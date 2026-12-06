@@ -235,7 +235,9 @@ func TestOwnMail(t *testing.T) {
 // which waits for the DKIM record and moves the mailboxes and the cell's
 // sender; the server keeps its name on the cell domain (E-340).
 func TestOwnMailDomain(t *testing.T) {
-	h := newHarness(t)
+	wiki := installed("wiki", "oidc")
+	wiki.Status.Mail = &cellv1.MailStatus{Address: "wiki@example.org", Sends: true}
+	h := newHarness(t, wiki)
 	ctx := context.Background()
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
 	h.server.Mailboxes = mail
@@ -289,6 +291,12 @@ func TestOwnMailDomain(t *testing.T) {
 		t.Errorf("switch with another person's mailbox: %d %v", code, body)
 	}
 	h.do("PATCH", "/v0/users/anna.smith", "admin", map[string]any{"email": "smith@example.org"})
+	// The switch moves the wiki's login to wiki@example.com too (E-341).
+	h.do("POST", "/v0/users", "admin", map[string]any{"username": "wendy", "name": "Wendy", "email": "Wiki@example.com"})
+	if code, body := h.do("PUT", "/v0/mail/domain", "admin", map[string]any{"domain": "example.com"}); code != 409 || !strings.Contains(fmt.Sprint(body), "Wiki@example.com of wendy, the app wiki's address") {
+		t.Errorf("switch onto an app's address: %d %v", code, body)
+	}
+	h.do("PATCH", "/v0/users/wendy", "admin", map[string]any{"email": "wendy@example.org"})
 	if code, body = h.do("PUT", "/v0/mail/domain", "admin", map[string]any{"domain": "example.com"}); code != 200 {
 		t.Fatalf("switch: %d %v", code, body)
 	}

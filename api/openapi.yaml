@@ -4824,7 +4824,7 @@ components:
         taken:
           type: array
           items: {type: string}
-          description: "Only before a switch (GET /v0/mail/domain): people whose address is on the domain while the mailbox of its name is another person's, as `<address> of <username>`. The switch waits until none is left."
+          description: "Only before a switch (GET /v0/mail/domain): people whose address is on the domain while the mailbox of its name is another person's, as `<address> of <username>`, or an app's login, which the switch moves there too (`<address> of <username>, the app <app>'s address`). The switch waits until none is left."
         missing:
           type: array
           items: {type: string}
