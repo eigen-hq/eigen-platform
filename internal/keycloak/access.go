@@ -379,6 +379,11 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 	}, nil); err != nil {
 		return err
 	}
+	// Support from outside signs in to no app, also with a group that
+	// may (E-392).
+	if err := c.gateFlow(ctx, flow); err != nil {
+		return err
+	}
 	if overrides["browser"] != fid {
 		overrides["browser"] = fid
 		rep["authenticationFlowBindingOverrides"] = overrides

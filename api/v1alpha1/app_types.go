@@ -284,6 +284,8 @@ type ImageSource struct {
 	// Resources of the app's container: requests the scheduler reserves,
 	// limits the machine enforces.
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+	// Probes of the app's container (E-382).
+	Probes *Probes `json:"probes,omitempty"`
 	// Containers run next to the app's container in its pod (workers,
 	// sidecars): they start, stop, restart and restore with it, and reach
 	// each other and the app at localhost, also under their names.
@@ -314,6 +316,51 @@ type Container struct {
 	// +kubebuilder:validation:MaxItems=16
 	Mounts    []Mount                     `json:"mounts,omitempty"`
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+	// Probes tell Kubernetes when the container has started, takes
+	// requests and still works (E-382).
+	Probes *Probes `json:"probes,omitempty"`
+}
+
+// Probes of a container (E-382): start holds the others back while a slow
+// app starts, ready keeps requests away while it does not answer, live
+// restarts it when it hangs. Without them Kubernetes takes a running
+// container as all three.
+type Probes struct {
+	Start *Probe `json:"start,omitempty"`
+	Ready *Probe `json:"ready,omitempty"`
+	Live  *Probe `json:"live,omitempty"`
+}
+
+// Probe asks the container one way: an HTTP path, a TCP port, or a
+// command run in it.
+// +kubebuilder:validation:XValidation:rule="(has(self.path) ? 1 : 0) + (has(self.tcp) && self.tcp ? 1 : 0) + (has(self.command) && size(self.command) > 0 ? 1 : 0) == 1",message="a probe asks one way: path (HTTP), tcp or command"
+type Probe struct {
+	// Path the container answers below 400 over HTTP.
+	// +kubebuilder:validation:Pattern=`^/`
+	// +kubebuilder:validation:MaxLength=200
+	Path string `json:"path,omitempty"`
+	// TCP: the port accepts connections.
+	TCP bool `json:"tcp,omitempty"`
+	// Port the path or tcp asks; default: the app's port (access.port).
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
+	// Command runs in the container; exit 0 passes.
+	// +kubebuilder:validation:MaxItems=16
+	Command []string `json:"command,omitempty"`
+	// PeriodSeconds between two asks; default 10.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=300
+	PeriodSeconds int32 `json:"periodSeconds,omitempty"`
+	// TimeoutSeconds one ask may take; default 5.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=60
+	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
+	// FailureThreshold is how many failed asks in a row count; default 3.
+	// A start probe gives the app FailureThreshold times PeriodSeconds.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=360
+	FailureThreshold int32 `json:"failureThreshold,omitempty"`
 }
 
 type Mount struct {
@@ -398,6 +445,28 @@ type Needs struct {
 	// "username" and "password"). The login goes with the app or when this
 	// is unset. A personal app or a copy gets a login that sends nothing.
 	Mail bool `json:"mail,omitempty"`
+	// Outbound are the ports a personal app reaches on the internet
+	// besides 80 and 443 (E-381), such as an outside mail server's IMAP
+	// 993: public addresses only. An admin approves them, not the owner.
+	// A company app's egress is open (E-191): for it they only tell the
+	// approver what it reaches.
+	// +kubebuilder:validation:MaxItems=16
+	// +listType=atomic
+	Outbound []Outbound `json:"outbound,omitempty"`
+}
+
+// Outbound is a port the app reaches on the internet (E-381).
+type Outbound struct {
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port"`
+	// +kubebuilder:validation:Enum=TCP;UDP
+	// +kubebuilder:default=TCP
+	Protocol corev1.Protocol `json:"protocol,omitempty"`
+	// Purpose tells the person who approves what the app reaches there,
+	// such as "IMAP of the company's mail provider".
+	// +kubebuilder:validation:MaxLength=200
+	Purpose string `json:"purpose,omitempty"`
 }
 
 type Credential struct {
@@ -418,7 +487,7 @@ type Cache struct {
 	Memory resource.Quantity `json:"memory,omitempty"`
 }
 
-// +kubebuilder:validation:XValidation:rule="self.size == oldSelf.size",message="resizing the database is not supported yet"
+// +kubebuilder:validation:XValidation:rule="self.engine == 'postgres' ? quantity(string(self.size)).compareTo(quantity(string(oldSelf.size))) >= 0 : self.size == oldSelf.size",message="a Postgres database grows only (E-383); MariaDB and MySQL keep their size"
 // +kubebuilder:validation:XValidation:rule="self.engine == oldSelf.engine",message="the engine of a database cannot change"
 type Database struct {
 	// Engine: postgres (CloudNativePG), mariadb or mysql (E-301).
@@ -432,9 +501,9 @@ type Database struct {
 	Memory *resource.Quantity `json:"memory,omitempty"`
 }
 
-// Resizing is not supported yet: a change could grow a volume, but its
-// rollback could not shrink it again.
-// +kubebuilder:validation:XValidation:rule="self.size == oldSelf.size",message="resizing a volume is not supported yet"
+// A volume grows, never shrinks (E-383): a person approves the change, and
+// its rollback keeps the size. Kubernetes refuses a smaller claim, and the
+// API a smaller size (a rule here costs more than CEL allows in a list).
 type Volume struct {
 	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
 	// +kubebuilder:validation:MaxLength=63
@@ -677,6 +746,9 @@ type AppStatus struct {
 	// +listType=map
 	// +listMapKey=name
 	Ports []PortStatus `json:"ports,omitempty"`
+	// Outside is where clients outside the cell reach the app's database
+	// (E-370); empty while it has none.
+	Outside *OutsideStatus `json:"outside,omitempty"`
 	// Hosts says where each host of access.hosts is served, once it is.
 	// +listType=map
 	// +listMapKey=name
@@ -751,6 +823,22 @@ type PortStatus struct {
 	// Address the port is open on; empty unless Open.
 	Address string `json:"address,omitempty"`
 	Message string `json:"message,omitempty"`
+}
+
+// OutsideStatus is where clients outside the cell reach the app's
+// database (E-370).
+type OutsideStatus struct {
+	// State: Open, Internal (a cell without an address: reached inside it
+	// only), Waiting or Blocked; Message says why.
+	State   string `json:"state"`
+	Message string `json:"message,omitempty"`
+	// Port of the database on the mesh's router and the cell's address.
+	Port int32 `json:"port,omitempty"`
+	// Mesh is the host the mesh's devices connect to.
+	Mesh string `json:"mesh,omitempty"`
+	// Public is the cell's address, while a client connects from the
+	// internet.
+	Public string `json:"public,omitempty"`
 }
 
 // HostStatus is where a host of the app is reached: https://<host> for an

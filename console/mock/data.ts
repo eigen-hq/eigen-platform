@@ -32,6 +32,7 @@ export type Cell = {
   // What each machine offers pods, what they ask for, and the copies of each cell model there, in bytes (E-281).
   machineRoom: { name: string; memory: number; requested: number; open: boolean; models: Record<string, number> }[];
   modelKeys: S["ModelKey"][];
+  databaseClients: S["DatabaseClient"][];
   channels: S["Channel"][];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
@@ -162,11 +163,11 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
-      spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com" } },
+      spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com" } },
       domain: { name: "notes.example.com", state: "Issuing", message: "Issuing certificate as Secret does not exist", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
-      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
       domain: { name: "docs.example.com", state: "Waiting", message: "DNS does not point docs.example.com at the cell yet", record: { type: "A", name: "docs.example.com", value: "203.0.113.7" } },
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
@@ -240,6 +241,13 @@ export function cell(now: number, domain: string): Cell {
           { kind: "memoryBelow", max: 900 * 1024 * 1024, for: 3600, state: "Passed", observed: 702 * 1024 * 1024, before: 512 * 1024 * 1024, at: at(25 * MIN) },
         ],
       },
+    }),
+    change("paperless-room-6tq1", "paperless", "update", "WaitingForApproval", 12 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      reason: "The volume media of Paperless-ngx is 91% full and grew 2 GB in the last week: at that pace it is full in 4 days. This grows it from 10 GB to 20 GB; m2 has 140 GB free for volumes.",
+      patch: { needs: { volumes: [{ name: "media", size: "20Gi", mountPath: "/usr/src/paperless/media" }] } },
+      approval: { required: true, at: null },
+      rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
     }),
     change("meet-ports-4hd2", "meet", "update", "WaitingForApproval", 9 * MIN, {
       reason: "Opens UDP 5060 (sip), from the console",
@@ -989,6 +997,10 @@ export function cell(now: number, domain: string): Cell {
       { name: "on-call", service: "pagerduty" },
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
+    ],
+    // A BI tool reads Paperless's database from the cell's network (E-370).
+    databaseClients: [
+      { app: "paperless", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
     ],
     modelKeys: [
       { name: "ci", created: at(9 * DAY), by: "anna", stopped: true },

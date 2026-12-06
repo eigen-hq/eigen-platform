@@ -3,9 +3,11 @@
   // for, the building blocks as switches, how people get in, storage,
   // settings and secrets. Beside it the app's receipt writes itself: what
   // it gets, what the person adds (+) and takes away (-). Only what differs
-  // from what the platform found goes to the API.
+  // from what the platform found goes to the API. On a running app's page
+  // (E-361) the same switches change its setup: app holds who it is for and
+  // where the change goes, and the found setup is the app's own.
   import type { components } from "../lib/api/schema";
-  import { BLOCKS, ENGINES, LOGINS, draftOf, draftProblems, parseEnv, receipt, secretName, setupFrom, type Deploy, type Draft } from "../lib/deploy";
+  import { BLOCKS, ENGINES, LOGINS, draftOf, draftProblems, parseEnv, receipt, secretName, setupFrom, type Deploy, type Draft, type Setup } from "../lib/deploy";
   import { NAME } from "../lib/package";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
@@ -14,7 +16,14 @@
   type Start = components["schemas"]["DeployStartRequest"];
   // verb names the button: a start prepares the app, an adjusted one
   // prepares it again (E-355).
-  let { d, busy, onstart, verb }: { d: Deploy; busy: boolean; onstart: (body: Start) => void; verb?: string } = $props();
+  type App = { personal: boolean; onsave: (setup: Setup) => void };
+  let {
+    d,
+    busy,
+    onstart,
+    verb,
+    app,
+  }: { d: Pick<Deploy, "found" | "proposedName" | "detected">; busy: boolean; onstart?: (body: Start) => void; verb?: string; app?: App } = $props();
 
   let appName = $state("");
   let touched = false;
@@ -32,10 +41,11 @@
     }
   });
 
-  const personal = $derived(mode === "personal");
+  const personal = $derived(app ? app.personal : mode === "personal");
   const nameProblem = $derived(appName && !NAME.test(appName) ? "Starts with a letter; lowercase letters, digits and dashes, up to 40." : "");
   const problems = $derived(draftProblems(draft, personal));
   const lines = $derived(receipt(d.found, draft, personal));
+  const changed = $derived(setupFrom(d.found, draft, personal));
   const domain = location.hostname.startsWith("console.") ? location.hostname.slice("console.".length) : "";
   const brings = $derived(
     d.detected?.kind === "compose" && d.detected.services?.length
@@ -49,7 +59,11 @@
     e.preventDefault();
     if (!appName || nameProblem || problems.length) return;
     const setup = setupFrom(d.found, draft, personal);
-    onstart({ name: appName, mode, ...(port ? { port: Number(port) } : {}), ...(setup ? { setup } : {}) });
+    if (app) {
+      if (setup) app.onsave(setup);
+      return;
+    }
+    onstart?.({ name: appName, mode, ...(port ? { port: Number(port) } : {}), ...(setup ? { setup } : {}) });
   }
 
   // A pasted .env file in a setting's name becomes one row per line; its
@@ -73,10 +87,10 @@
 </script>
 
 <section class="sec" aria-labelledby="h-start">
-  <div class="sec-head"><h2 id="h-start">Set it up and start it</h2></div>
+  <div class="sec-head"><h2 id="h-start">{app ? "Its setup" : "Set it up and start it"}</h2></div>
   <form class="start" onsubmit={submit}>
     <div class="groups">
-      <fieldset class="group">
+      {#if !app}<fieldset class="group">
         <legend>Name and who it is for</legend>
         <label class="field">Name of the app, also its address
           <input class="mono" bind:value={appName} oninput={() => (touched = true)} autocomplete="off" spellcheck="false" aria-invalid={!!nameProblem} /></label>
@@ -85,11 +99,11 @@
           <Segmented bind:value={mode} label="Who it is for" options={[["company", "For the company"], ["personal", "Just for me"]]} />
           <small>{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it." : "Everyone you let in can open it. You see what it gets before it installs."}</small>
         </div>
-      </fieldset>
+      </fieldset>{/if}
 
       <fieldset class="group">
         <legend>What the cell runs for it</legend>
-        <p class="lead">{brings}</p>
+        <p class="lead">{app ? "What it has now. Switch on what it needs, off what it no longer uses; switching one off drops its data." : brings}</p>
         <div class="blocks">
           {#each BLOCKS as b (b.key)}
             {@const x = draft.blocks[b.key]}
@@ -121,8 +135,8 @@
         {:else}
           <Segmented bind:value={draft.login} label="How people sign in" options={LOGINS} />
         {/if}
-        <label class="field port">Port it listens on
-          <input class="mono" type="number" min="1" max="65535" bind:value={port} placeholder={d.detected?.port ? String(d.detected.port) : "found by the platform"} /></label>
+        {#if !app}<label class="field port">Port it listens on
+          <input class="mono" type="number" min="1" max="65535" bind:value={port} placeholder={d.detected?.port ? String(d.detected.port) : "found by the platform"} /></label>{/if}
         {#if !personal}
           <details class="more" open={draft.ports.length + draft.hosts.length > 0}>
             <summary>More ways in <span class="count">{count(draft.ports.length + draft.hosts.length)}</span></summary>
@@ -192,7 +206,7 @@
             <button type="button" class="drop" aria-label="Remove secret {s.name}" onclick={() => draft.secrets.splice(i, 1)}><Icon name="x" size={14} /></button>
           </div>
         {/each}
-        <div class="adds"><Button kind="plain" size="sm" disabled={draft.secrets.length >= 16} onclick={() => draft.secrets.push({ name: "", description: "" })}><Icon name="plus" size={13} stroke={2} />Secret</Button></div>
+        {#if !app}<div class="adds"><Button kind="plain" size="sm" disabled={draft.secrets.length >= 16} onclick={() => draft.secrets.push({ name: "", description: "" })}><Icon name="plus" size={13} stroke={2} />Secret</Button></div>{/if}
       </details>
     </div>
 
@@ -210,8 +224,13 @@
       {#if problems.length}
         <ul class="problems">{#each problems as p (p)}<li>{p}</li>{/each}</ul>
       {/if}
-      <p class="decides">{personal ? "Installs at once, only for you." : "The platform prepares it; you see what it gets, then install it."}</p>
-      <Button type="submit" size="lg" disabled={busy || !appName || !!nameProblem || problems.length > 0}>{verb ?? (personal ? "Install it for me" : "Prepare it")}</Button>
+      {#if app}
+        <p class="decides">{personal ? "Applies at once; the app restarts with it." : "Goes through the app's approval, then the app restarts with it."}</p>
+        <Button type="submit" size="lg" disabled={busy || !changed || problems.length > 0}>{changed ? "Save the change" : "Nothing changed yet"}</Button>
+      {:else}
+        <p class="decides">{personal ? "Installs at once, only for you." : "The platform prepares it; you see what it gets, then install it."}</p>
+        <Button type="submit" size="lg" disabled={busy || !appName || !!nameProblem || problems.length > 0}>{verb ?? (personal ? "Install it for me" : "Prepare it")}</Button>
+      {/if}
     </aside>
   </form>
 </section>

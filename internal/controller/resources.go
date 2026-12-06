@@ -155,7 +155,8 @@ func network(app *cellv1.App) []client.Object {
 	}
 	egress := []networkingv1.NetworkPolicyEgressRule{
 		{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik")}},
-		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}}},
+		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
+			outboundPorts(app)...)},
 	}
 	if copied {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
@@ -196,6 +197,41 @@ func network(app *cellv1.App) []client.Object {
 			Egress:      append(egress, bucketEgress(app)...),
 		},
 	})
+}
+
+// withProbes gives container c the probes of the manifest (E-382); a port
+// left out is the app's.
+func withProbes(c *corev1.Container, p *cellv1.Probes, port int32) {
+	if p == nil {
+		return
+	}
+	probe := func(q *cellv1.Probe) *corev1.Probe {
+		if q == nil {
+			return nil
+		}
+		at := intstr.FromInt32(cmp.Or(q.Port, port))
+		out := &corev1.Probe{PeriodSeconds: cmp.Or(q.PeriodSeconds, 10), TimeoutSeconds: cmp.Or(q.TimeoutSeconds, 5), FailureThreshold: cmp.Or(q.FailureThreshold, 3)}
+		switch {
+		case q.Path != "":
+			out.HTTPGet = &corev1.HTTPGetAction{Path: q.Path, Port: at}
+		case q.TCP:
+			out.TCPSocket = &corev1.TCPSocketAction{Port: at}
+		default:
+			out.Exec = &corev1.ExecAction{Command: q.Command}
+		}
+		return out
+	}
+	c.StartupProbe, c.ReadinessProbe, c.LivenessProbe = probe(p.Start), probe(p.Ready), probe(p.Live)
+}
+
+// outboundPorts are the ports the app declared it reaches on the internet
+// (E-381); a person approved them with the change that declared them.
+func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
+	var out []networkingv1.NetworkPolicyPort
+	for _, o := range app.Spec.Needs.Outbound {
+		out = append(out, networkingv1.NetworkPolicyPort{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))})
+	}
+	return out
 }
 
 // bucketEgress lets a personal app with a bucket reach the object
@@ -259,7 +295,8 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},
 		}},
-		"managed": map[string]any{"roles": []any{ownerRole(app)}},
+		"managed":    map[string]any{"roles": []any{ownerRole(app)}},
+		"postgresql": map[string]any{"pg_hba": []any{outsideTLS}},
 	}
 	if PostgresImage != "" {
 		spec["imageName"] = PostgresImage
@@ -277,6 +314,10 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 		"spec":       spec,
 	}}
 }
+
+// outsideTLS refuses the logins of clients outside the cell without TLS
+// (E-370).
+const outsideTLS = "hostnossl all /^outside_ all reject"
 
 func ownerRole(app *cellv1.App) map[string]any {
 	return map[string]any{
@@ -406,6 +447,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 		VolumeMounts: slices.Concat(mounts, appMounts, fileMounts),
 		Resources:    src.Resources,
 	}}
+	withProbes(&containers[0], src.Probes, app.Spec.Access.Port)
 	names := []string{"app"}
 	for _, c := range src.Containers {
 		img, env := c.Repository+":"+c.Tag, mergeEnv(shared, c.Env, creds)
@@ -424,6 +466,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 			Name: c.Name, Image: img, Command: c.Command, Args: c.Args,
 			Env: env, VolumeMounts: own, Resources: c.Resources,
 		})
+		withProbes(&containers[len(containers)-1], c.Probes, app.Spec.Access.Port)
 		names = append(names, c.Name)
 	}
 

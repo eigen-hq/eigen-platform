@@ -24,7 +24,9 @@ import (
 
 const (
 	meshPolicy = "cell-mesh-policy"
-	meshName   = "cell-mesh"
+	// meshServeConfig holds the router's TCP forwards (E-370).
+	meshServeConfig = "cell-mesh-serve"
+	meshName        = "cell-mesh"
 	// policyAnnotation on the mesh's pods names the policy they read.
 	policyAnnotation = "cell.internal/policy"
 )
@@ -47,7 +49,7 @@ func (r *MeshReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == "cell-config" || o.GetName() == meshPolicy)
 		}))).
 		Watches(&corev1.Service{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetLabels()[portLabel] != ""
+			return o.GetLabels()[portLabel] != "" || o.GetLabels()[outsideLabel] != ""
 		}))).
 		Complete(r)
 }
@@ -64,14 +66,24 @@ func (r *MeshReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Re
 	if err := r.List(ctx, &open, client.HasLabels{portLabel}); err != nil {
 		return ctrl.Result{}, err
 	}
-	policy, err := meshRules(cfg.Address, open.Items)
+	var databases corev1.ServiceList
+	if err := r.List(ctx, &databases, client.HasLabels{outsideLabel}); err != nil {
+		return ctrl.Result{}, err
+	}
+	serve, routed, err := meshServe(databases.Items)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: meshPolicy, Namespace: cell.SystemNamespace},
-		Data: map[string]string{"policy.json": policy}}
-	if _, err := serverApply(ctx, r.Client, cm); err != nil {
+	policy, err := meshRules(cfg.Address, open.Items, routed)
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	// The router reads its forwards whenever they change (TS_SERVE_CONFIG).
+	for name, data := range map[string]map[string]string{meshPolicy: {"policy.json": policy}, meshServeConfig: {"serve.json": serve}} {
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: cell.SystemNamespace}, Data: data}
+		if _, err := serverApply(ctx, r.Client, cm); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 	var dep appsv1.Deployment
 	if err := r.Get(ctx, system(meshName), &dep); err != nil {
@@ -102,7 +114,7 @@ type meshRule struct {
 // meshRules is the Headscale policy for the cell's address and the ports
 // apps hold open on it: the operator's port Services on that address (an
 // app's own Service gets none, cell-external-ips).
-func meshRules(address string, open []corev1.Service) (string, error) {
+func meshRules(address string, open []corev1.Service, routed []int32) (string, error) {
 	members, host := []string{"autogroup:member"}, address+"/32"
 	ports := map[string][]int32{}
 	for _, svc := range open {
@@ -130,10 +142,35 @@ func meshRules(address string, open []corev1.Service) (string, error) {
 			acls = append(acls, meshRule{Action: "accept", Src: members, Proto: proto, Dst: []string{host + ":" + strings.Join(list, ",")}})
 		}
 	}
+	// The databases the router forwards (E-370), on its own mesh address.
+	if len(routed) > 0 {
+		var list []string
+		for _, n := range routed {
+			list = append(list, strconv.Itoa(int(n)))
+		}
+		acls = append(acls, meshRule{Action: "accept", Src: members, Proto: "tcp", Dst: []string{"tag:cell:" + strings.Join(list, ",")}})
+	}
 	b, err := json.MarshalIndent(map[string]any{
 		"tagOwners":     map[string][]string{"tag:cell": {}},
 		"autoApprovers": map[string]any{"routes": map[string][]string{host: {"tag:cell"}}},
 		"acls":          acls,
 	}, "", "  ")
 	return string(b), err
+}
+
+// meshServe is the router's serve config: each database opened to clients
+// outside the cell (E-370) on its port of the router's mesh address,
+// forwarded to its Service; routed are those ports, sorted.
+func meshServe(databases []corev1.Service) (string, []int32, error) {
+	tcp := map[string]any{}
+	var routed []int32
+	for _, svc := range databases {
+		for _, p := range svc.Spec.Ports {
+			tcp[strconv.Itoa(int(p.Port))] = map[string]any{"TCPForward": fmt.Sprintf("%s.%s.svc.cluster.local:%d", svc.Name, svc.Namespace, p.Port)}
+			routed = append(routed, p.Port)
+		}
+	}
+	slices.Sort(routed)
+	b, err := json.Marshal(map[string]any{"TCP": tcp})
+	return string(b), slices.Compact(routed), err
 }

@@ -125,7 +125,6 @@ func (c *Client) SupportAccounts(ctx context.Context, group string) ([]User, err
 const (
 	supportRole  = "cell-support"
 	supportScope = "cell-support-gate"
-	supportGate  = "cell-browser support gate"
 	browserFlow  = "cell-browser"
 )
 
@@ -194,25 +193,33 @@ func (c *Client) EnsureSupportGate(ctx context.Context, group string, clients []
 	}
 
 	// The browser flow's last step: a support account at a client
-	// without the scope is denied.
-	gate, err := c.flowStep(ctx, browserFlow, supportGate)
+	// without the scope is denied. Restricted apps have flows of their own
+	// and get the same step from EnsureAccess.
+	return c.gateFlow(ctx, browserFlow)
+}
+
+// gateFlow adds the support gate to a top-level sign-in flow as its last
+// step: a support account at a client without supportScope is denied.
+func (c *Client) gateFlow(ctx context.Context, flow string) error {
+	sub := flow + " support gate"
+	gate, err := c.flowStep(ctx, flow, sub)
 	if err != nil {
 		return err
 	}
 	if gate == nil {
-		if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(browserFlow)+"/executions/flow", map[string]string{
-			"alias": supportGate, "type": "basic-flow", "provider": "registration-page-form",
+		if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(flow)+"/executions/flow", map[string]string{
+			"alias": sub, "type": "basic-flow", "provider": "registration-page-form",
 			"description": "Support from outside signs in only to the console and the API (E-392)"}, nil); err != nil {
 			return err
 		}
-		if gate, err = c.flowStep(ctx, browserFlow, supportGate); err != nil {
+		if gate, err = c.flowStep(ctx, flow, sub); err != nil {
 			return err
 		}
 		if gate == nil {
-			return fmt.Errorf("keycloak: step %q of %q is missing after its creation", supportGate, browserFlow)
+			return fmt.Errorf("keycloak: step %q of %q is missing after its creation", sub, flow)
 		}
 	}
-	if err := c.require(ctx, browserFlow, gate, "CONDITIONAL"); err != nil {
+	if err := c.require(ctx, flow, gate, "CONDITIONAL"); err != nil {
 		return err
 	}
 	for _, s := range []struct {
@@ -223,28 +230,28 @@ func (c *Client) EnsureSupportGate(ctx context.Context, group string, clients []
 		{"conditional-client-scope", map[string]string{"client_scope": supportScope, "negate": "true"}},
 		{"deny-access-authenticator", map[string]string{"denyErrorMessage": "Support signs in only to the console."}},
 	} {
-		step, err := c.flowProvider(ctx, supportGate, s.provider)
+		step, err := c.flowProvider(ctx, sub, s.provider)
 		if err != nil {
 			return err
 		}
 		if step == nil {
-			if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(supportGate)+"/executions/execution", map[string]string{"provider": s.provider}, nil); err != nil {
+			if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(sub)+"/executions/execution", map[string]string{"provider": s.provider}, nil); err != nil {
 				return err
 			}
-			if step, err = c.flowProvider(ctx, supportGate, s.provider); err != nil {
+			if step, err = c.flowProvider(ctx, sub, s.provider); err != nil {
 				return err
 			}
 			if step == nil {
-				return fmt.Errorf("keycloak: step %q of %q is missing after its creation", s.provider, supportGate)
+				return fmt.Errorf("keycloak: step %q of %q is missing after its creation", s.provider, sub)
 			}
 		}
-		if err := c.require(ctx, supportGate, step, "REQUIRED"); err != nil {
+		if err := c.require(ctx, sub, step, "REQUIRED"); err != nil {
 			return err
 		}
 		if cfg, _ := step["authenticationConfig"].(string); cfg == "" {
 			id, _ := step["id"].(string)
 			if err := c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config",
-				map[string]any{"alias": supportGate + " " + s.provider, "config": s.config}, nil); err != nil {
+				map[string]any{"alias": sub + " " + s.provider, "config": s.config}, nil); err != nil {
 				return err
 			}
 		}

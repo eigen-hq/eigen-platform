@@ -323,6 +323,90 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	return false
 }
 
+// Next is the spec the change writes on app (nil for an install), exactly
+// as the change controller makes it: the whole spec of an install or a
+// replace, else the merge patch on the app's spec, each read by
+// encoding/json. ok is false for a change that writes no spec.
+func (s ChangeRequestSpec) Next(app *App) (next AppSpec, ok bool, err error) {
+	switch {
+	case s.Replace != nil:
+		err = json.Unmarshal(s.Replace.Raw, &next)
+	case s.Patch == nil:
+		return next, false, nil
+	case s.Action == "install" || app == nil:
+		err = json.Unmarshal(s.Patch.Raw, &next)
+	default:
+		var base, merged []byte
+		if base, err = json.Marshal(app.Spec); err == nil {
+			if merged, err = jsonpatch.MergePatch(base, s.Patch.Raw); err == nil {
+				err = json.Unmarshal(merged, &next)
+			}
+		}
+	}
+	return next, true, err
+}
+
+// ForAdmin says why the owner of personal app (nil for an install) may not
+// decide the change alone, "" when they may: it opens outbound ports
+// (E-381) or grows a volume or the database (E-383). A spec it cannot read
+// is for an admin.
+func (s ChangeRequestSpec) ForAdmin(app *App) string {
+	var cur AppSpec
+	if app != nil {
+		cur = app.Spec
+	}
+	next, ok, err := s.Next(app)
+	switch {
+	case !ok:
+		return ""
+	case err != nil:
+		return "the spec it writes cannot be read"
+	}
+	for _, o := range next.Needs.Outbound {
+		if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
+			return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
+		}) {
+			return "it opens outbound ports"
+		}
+	}
+	if g := Grown(cur, next); len(g) > 0 {
+		return "it grows " + strings.Join(g, ", ")
+	}
+	return ""
+}
+
+// Grown names what next grows of cur (E-383): its volumes and database,
+// such as "volume data from 1Gi to 2Gi". A rollback cannot shrink them.
+func Grown(cur, next AppSpec) []string {
+	var out []string
+	for _, v := range next.Needs.Volumes {
+		for _, c := range cur.Needs.Volumes {
+			if c.Name == v.Name && v.Size.Cmp(c.Size) > 0 {
+				out = append(out, "volume "+v.Name+" from "+c.Size.String()+" to "+v.Size.String())
+			}
+		}
+	}
+	if c, n := cur.Needs.Database, next.Needs.Database; c != nil && n != nil && n.Size.Cmp(c.Size) > 0 {
+		out = append(out, "the database from "+c.Size.String()+" to "+n.Size.String())
+	}
+	return out
+}
+
+// KeepSizes gives s the sizes of cur's volumes and database where they are
+// larger: a rollback to s keeps what a change grew (E-383).
+func (s *AppSpec) KeepSizes(cur AppSpec) {
+	for i := range s.Needs.Volumes {
+		for _, c := range cur.Needs.Volumes {
+			if c.Name == s.Needs.Volumes[i].Name && c.Size.Cmp(s.Needs.Volumes[i].Size) > 0 {
+				s.Needs.Volumes[i].Size = c.Size
+			}
+		}
+	}
+	if c, d := cur.Needs.Database, s.Needs.Database; c != nil && d != nil && c.Size.Cmp(d.Size) > 0 {
+		d.Size = c.Size
+	}
+}
+
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
 // installed). A copy is the agent's to try a change on (E-319): it holds no
 // one's work, reaches no other app but through its sign-in (E-318) and

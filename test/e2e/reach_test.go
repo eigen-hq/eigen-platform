@@ -227,3 +227,155 @@ func TestNightlyUpdate(t *testing.T) {
 	}
 	t.Logf("%s: %s (%s)", update, field(cr, "message"), field(cr, "reason"))
 }
+
+// A personal app reaches the internet on the ports it declared besides 80
+// and 443, and on no other, once an admin approved them; its owner's own
+// change that adds one waits for an admin (E-381).
+func TestOutboundPorts(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("outbound")
+	gone := func() {
+		code, cr := admin.call(t, http.MethodDelete, "/v0/apps/"+app+"?deleteData=true&reason=e2e", nil)
+		if code == http.StatusNotFound {
+			return
+		}
+		if code != http.StatusAccepted {
+			t.Fatalf("remove %s: %d %v", app, code, cr)
+		}
+		if field(cr, "approval", "decision") == nil {
+			admin.approve(t, field(cr, "name").(string))
+		}
+		admin.waitChange(t, field(cr, "name").(string), 10*time.Minute, "Succeeded")
+	}
+	gone()
+	t.Cleanup(gone)
+	manifest := strings.Replace(string(refManifest(t, "whoami")), "\n  access:\n", "\n  needs:\n    outbound:\n      - {port: 993, purpose: IMAP of the mail provider}\n  access:\n", 1)
+	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	waitFor(t, 5*time.Minute, func() error {
+		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
+		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
+	})
+	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	// The owner's install opens a port: it waits for an admin.
+	var install any
+	waitFor(t, 5*time.Minute, func() error {
+		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
+			if field(cr, "action") == "install" {
+				install = cr
+				return nil
+			}
+		}
+		return fmt.Errorf("no install of %s yet", app)
+	})
+	if field(install, "approval", "decision") != nil {
+		t.Fatalf("the owner decided outbound ports: %v", field(install, "approval"))
+	}
+	admin.approve(t, field(install, "name").(string))
+	admin.waitChange(t, field(install, "name").(string), 10*time.Minute, "Succeeded")
+
+	// A pod in the app's namespace stands in for the app: the policy holds
+	// for every pod there.
+	reach := func(host, port string) string {
+		pod := fmt.Sprintf("reach-%d", time.Now().UnixNano())
+		kubectl(t, "-n", "app-"+app, "run", pod, "--restart=Never", "--image=busybox:1.37", "--",
+			"sh", "-c", "nc -z -w 5 "+host+" "+port+" && echo open || echo closed")
+		defer kubectl(t, "-n", "app-"+app, "delete", "pod", pod, "--wait=false")
+		kubectl(t, "-n", "app-"+app, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=2m")
+		return kubectl(t, "-n", "app-"+app, "logs", pod)
+	}
+	if got := reach("imap.gmail.com", "993"); got != "open" {
+		t.Errorf("declared IMAP 993: %s", got)
+	}
+	if got := reach("pop.gmail.com", "995"); got != "closed" {
+		t.Errorf("undeclared POP3 995: %s", got)
+	}
+
+	more := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e",
+		"patch": map[string]any{"needs": map[string]any{"outbound": []any{map[string]any{"port": 993}, map[string]any{"port": 995}}}}}, http.StatusAccepted)
+	if field(more, "approval", "decision") != nil {
+		t.Errorf("the owner opened another port: %v", field(more, "approval"))
+	}
+	admin.do(t, http.MethodPost, "/v0/changes/"+field(more, "name").(string)+"/reject", nil, http.StatusOK)
+}
+
+// The app's container runs with the probes its manifest declares; a live
+// probe that fails restarts it, and the change's check rolls the update
+// back (E-382).
+func TestProbes(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("probes")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	install := refApp(t, "whoami", map[string]any{"name": app, "subdomain": app})
+	install["manifestYaml"] = strings.Replace(install["manifestYaml"].(string), "\n      tag: \"v{{ .app.version }}\"\n",
+		"\n      tag: \"v{{ .app.version }}\"\n      probes:\n        start: {path: /health, failureThreshold: 30}\n        ready: {path: /health}\n        live: {tcp: true}\n", 1)
+	if !strings.Contains(install["manifestYaml"].(string), "probes:") {
+		t.Fatal("the reference manifest of whoami moved on")
+	}
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", install), 10*time.Minute, "Succeeded")
+	probes := kubectl(t, "-n", "app-"+app, "get", "deployment", app, "-o",
+		"jsonpath={.spec.template.spec.containers[0].startupProbe.httpGet.path} {.spec.template.spec.containers[0].readinessProbe.httpGet.path} {.spec.template.spec.containers[0].livenessProbe.tcpSocket.port}")
+	if probes != "/health /health 80" {
+		t.Fatalf("probes of the app's container: %q", probes)
+	}
+
+	update := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"patch":  map[string]any{"source": map[string]any{"image": map[string]any{"probes": map[string]any{"live": map[string]any{"tcp": true, "port": 81}}}}},
+		"reason": "e2e: a live probe on a port nothing listens on", "checks": []any{map[string]any{"kind": "noRestarts", "for": 180}},
+	})
+	cr := admin.waitChange(t, update, 20*time.Minute, "RolledBack")
+	t.Logf("update: %s", field(cr, "message"))
+	if got := kubectl(t, "-n", "app-"+app, "get", "deployment", app, "-o", "jsonpath={.spec.template.spec.containers[0].livenessProbe.tcpSocket.port}"); got != "80" {
+		t.Errorf("live probe after the rollback: %s", got)
+	}
+}
+
+// TestGrowVolume grows memos' volume and Postgres database (E-383) in a
+// change that fails: the slip says what it grows, the rollback brings back
+// the rest but keeps the sizes, and the API refuses a smaller volume.
+func TestGrowVolume(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("grow")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "memos", map[string]any{"name": app, "subdomain": app})), 15*time.Minute, "Succeeded")
+	volume := func(size string) map[string]any {
+		return map[string]any{"volumes": []any{map[string]any{"name": "data", "size": size, "mountPath": "/var/opt/memos"}}}
+	}
+
+	if code, out := admin.call(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"patch": map[string]any{"needs": volume("1Gi")}, "reason": "e2e: smaller"}); code != http.StatusBadRequest {
+		t.Fatalf("a smaller volume: %d %v", code, out)
+	}
+
+	grow := volume("3Gi")
+	grow["database"] = map[string]any{"size": "2Gi"}
+	cr := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"patch":  map[string]any{"needs": grow, "source": map[string]any{"image": map[string]any{"probes": map[string]any{"live": map[string]any{"tcp": true, "port": 81}}}}},
+		"reason": "e2e: more room, with a live probe on a port nothing listens on", "checks": []any{map[string]any{"kind": "noRestarts", "for": 180}},
+	}, http.StatusAccepted)
+	name := field(cr, "name").(string)
+	cr = admin.waitChange(t, name, 5*time.Minute, "WaitingForApproval")
+	if keeps, _ := field(cr, "rollback", "keeps").([]any); len(keeps) != 2 {
+		t.Errorf("slip of a change that grows: %v", field(cr, "rollback"))
+	}
+	admin.approve(t, name)
+	cr = admin.waitChange(t, name, 30*time.Minute, "RolledBack")
+	t.Logf("change: %s", field(cr, "message"))
+
+	ns := "app-" + app
+	waitFor(t, 5*time.Minute, func() error {
+		if got := kubectl(t, "-n", ns, "get", "pvc", "data", "-o", "jsonpath={.spec.resources.requests.storage} {.status.capacity.storage}"); got != "3Gi 3Gi" {
+			return fmt.Errorf("volume after the rollback: %s", got)
+		}
+		return nil
+	})
+	if got := kubectl(t, "-n", ns, "get", "clusters.postgresql.cnpg.io", "-o", "jsonpath={.items[0].spec.storage.size}"); got != "2Gi" {
+		t.Errorf("database after the rollback: %s", got)
+	}
+	if got := kubectl(t, "-n", ns, "get", "deployment", app, "-o", "jsonpath={.spec.template.spec.containers[0].livenessProbe}"); got != "" {
+		t.Errorf("live probe after the rollback: %s", got)
+	}
+}

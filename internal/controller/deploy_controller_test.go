@@ -17,6 +17,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -556,7 +557,8 @@ func TestDeployFollowPinsImage(t *testing.T) {
 // placeholders are filled before the registry is asked (E-194).
 func TestDeployDigestPinsEveryImage(t *testing.T) {
 	asked := map[string]bool{}
-	r := &DeployReconciler{Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
+	c := fakeClient(k8s.Scheme())
+	r := &DeployReconciler{Client: c, Reader: c, Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
 		asked[ref] = true
 		return &oci.Image{Digest: testDigest}, nil
 	}}
@@ -586,10 +588,11 @@ func TestDeployDigestPinsEveryImage(t *testing.T) {
 	if err := r.digest(context.Background(), "app", &bad); !errors.Is(err, oci.ErrPermanent) {
 		t.Errorf("an unknown placeholder: %v", err)
 	}
-	// A tag that pins the app's image names it by one digest.
+	// A tag that pins the app's image names it by one digest; the registry
+	// is asked for its platforms by that digest (E-360).
 	asked = map[string]bool{}
 	tagged := cellv1.AppSpec{Version: "1.0", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app", Tag: "1.0@" + testDigest}}}
-	if err := r.digest(context.Background(), "app", &tagged); err != nil || len(asked) != 0 ||
+	if err := r.digest(context.Background(), "app", &tagged); err != nil || !asked["ghcr.io/o/app:1.0@"+testDigest] ||
 		imageOf(&tagged) != "ghcr.io/o/app:1.0@"+testDigest {
 		t.Errorf("a pinned tag: %v %s, asked %v", err, imageOf(&tagged), asked)
 	}
@@ -1813,5 +1816,88 @@ func TestDeployImageByPacker(t *testing.T) {
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, plain); err != nil || plain.Status.Task != "" || plain.Status.Change != "dep-plain-r0" {
 		t.Fatalf("an image without an agent: %v %s %s", err, plain.Status.Stage, plain.Status.Summary)
+	}
+}
+
+// testNode is a ready machine of arch with memory to allocate.
+func testNode(name, arch, memory string) *corev1.Node {
+	return &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{corev1.LabelArchStable: arch}},
+		Status: corev1.NodeStatus{NodeInfo: corev1.NodeSystemInfo{Architecture: arch},
+			Conditions:  []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}},
+			Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)}}}
+}
+
+// The images' platforms decide where an app runs (E-360): all of them,
+// within what the manifest names, and none of the cell's machines fails.
+func TestDeployPlacesByImages(t *testing.T) {
+	ctx := context.Background()
+	platforms := map[string][]string{"ghcr.io/o/both": {"linux/amd64", "linux/arm64"}, "ghcr.io/o/x86": {"linux/amd64"}, "ghcr.io/o/arm": {"linux/arm64"}}
+	resolve := func(_ context.Context, ref string) (*oci.Image, error) {
+		repo, _, _ := strings.Cut(ref, ":")
+		return &oci.Image{Digest: testDigest, Platforms: platforms[repo]}, nil
+	}
+	spec := func(app string, archs []cellv1.Architecture, more ...string) *cellv1.AppSpec {
+		s := &cellv1.AppSpec{Version: "1", Architectures: archs, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/" + app}}}
+		for _, m := range more {
+			s.Source.Image.Containers = append(s.Source.Image.Containers, cellv1.Container{Name: m, Repository: "ghcr.io/o/" + m, Tag: "1"})
+		}
+		return s
+	}
+	mixed := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "4Gi"))
+	x86 := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"))
+	for _, c := range []struct {
+		name string
+		cl   client.Client
+		spec *cellv1.AppSpec
+		want []cellv1.Architecture
+		why  string
+	}{
+		{"every machine", mixed, spec("both", nil), nil, ""},
+		{"a container for one", mixed, spec("both", nil, "x86"), []cellv1.Architecture{"amd64"}, ""},
+		{"the manifest's", mixed, spec("both", []cellv1.Architecture{"arm64"}), []cellv1.Architecture{"arm64"}, ""},
+		{"none in common", mixed, spec("x86", nil, "arm"), nil, "The app's images run on different platforms (linux/amd64; linux/arm64): no machine runs them all."},
+		{"none of the machines", x86, spec("arm", nil), nil, "The image runs on linux/arm64; the cell's machines are amd64."},
+	} {
+		r := &DeployReconciler{Client: c.cl, Reader: c.cl, Resolve: resolve}
+		err := r.digest(ctx, "app", c.spec)
+		var p placeError
+		switch {
+		case c.why == "" && (err != nil || !reflect.DeepEqual(c.spec.Architectures, c.want)):
+			t.Errorf("%s: %v %v, want %v", c.name, err, c.spec.Architectures, c.want)
+		case c.why != "" && (!errors.As(err, &p) || !strings.Contains(p.why, c.why)):
+			t.Errorf("%s: %v, want %q", c.name, err, c.why)
+		}
+	}
+}
+
+// An install starts only where its pods fit (E-360): their memory against
+// what the machines it may run on have unreserved.
+func TestDeployRoom(t *testing.T) {
+	ctx := context.Background()
+	busy := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-other", Name: "p"}, Spec: corev1.PodSpec{NodeName: "x", Containers: []corev1.Container{{Name: "c",
+		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("3Gi")}}}}}}
+	cl := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "2Gi"), busy)
+	r := &DeployReconciler{Client: cl, Reader: cl}
+	app := func(memory string, archs ...cellv1.Architecture) *cellv1.AppSpec {
+		return &cellv1.AppSpec{Architectures: archs, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app",
+			Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)}}}}}
+	}
+	withDB := app("1900Mi")
+	withDB.Needs.Database = &cellv1.Database{Engine: "mariadb"}
+	for _, c := range []struct {
+		name string
+		spec *cellv1.AppSpec
+		why  string
+	}{
+		{"no request", &cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app"}}}, ""},
+		{"fits the other machine", app("1536Mi"), ""},
+		{"pods on two machines", withDB, ""},
+		{"only where it is full", app("1536Mi", "amd64"), "App app needs 1.5 GiB of memory for its pods, the largest 1.5 GiB; the machines it may run on have 1.0 GiB unreserved (x 1.0 GiB)."},
+		{"larger than any", app("3Gi"), "the machines it may run on have 3.0 GiB unreserved (a 2.0 GiB, x 1.0 GiB)"},
+	} {
+		why, err := r.room(ctx, "app", c.spec)
+		if err != nil || c.why == "" && why != "" || !strings.Contains(why, c.why) {
+			t.Errorf("%s: %v %q, want %q", c.name, err, why, c.why)
+		}
 	}
 }

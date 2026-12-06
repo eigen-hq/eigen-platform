@@ -35,6 +35,7 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && typeof p.version === "string") return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
+      if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
       return `Change the settings of ${title}`;
     }
@@ -143,13 +144,15 @@ export function onFail(c: Change): string {
 export function rollbackLine(c: Change): string {
   const r = c.rollback;
   if (!r || r.kind === "none") return "";
-  if (r.kind === "spec") return "A rollback puts the previous settings back on the data as it is: nothing written is lost";
+  // A grown volume or database never shrinks again (E-383).
+  const keeps = r.keeps?.length ? `. It grows ${r.keeps.join(" and ")}, which no rollback shrinks again` : "";
+  if (r.kind === "spec") return `A rollback puts the previous settings back on the data as it is: nothing written is lost${keeps}`;
   const names = (r.loses ?? []).map((s) =>
     s === "database" ? "its database" : s === "bucket" ? "its file bucket" : s === "chart" ? "the chart's volumes" : `the volume ${s.replace(/^volume:/, "")}`,
   );
   const into = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "its data");
   const until = c.checks?.length ? `until the rollback, at the latest ${VERIFY / 60} minutes after it runs healthy` : "until the health check gives up";
-  return `A rollback brings back the backup taken right before the change: what the app writes into ${into} from then ${until} is lost`;
+  return `A rollback brings back the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}`;
 }
 
 /** How the task's try of the change on the app's copy went (E-319), "" for none. */
@@ -291,6 +294,10 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.bucket) out.push({ icon: "disk", text: "Keeps files in a bucket of its own (S3), backed up with the app" });
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
   if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
+  const outbound = Array.isArray(needs.outbound) ? needs.outbound.map(obj) : [];
+  const reaches = outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ");
+  // A personal app reaches only these besides 80 and 443; a company app's egress is open (E-191, E-381).
+  if (outbound.length) out.push(m.owner ? { icon: "globe", text: `Reaches servers on the internet on ${reaches}, besides 80 and 443`, warn: true } : { icon: "globe", text: `Reaches servers on the internet on ${reaches}` });
   if (whole) out.push(m.owner ? { icon: "globe", text: "Reaches the internet on ports 80 and 443 only" } : { icon: "globe", text: "Reaches the internet and the rest of the cell's network" });
   return out;
 }

@@ -67,9 +67,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Services of the cell (login, ingress, databases, storage, tool gateway, system mail) | open | |
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
 | A cache of the app's own (Valkey, memory only) | built, unit-tested (E-111); waits for the daily run | |
-| Outbound ports other than HTTP for apps: an app reaches the internet only on TCP 80 and 443 today (`appEgress`); declared outbound ports (SMTP 587, IMAP 993, STUN over UDP), approved by a person | open | |
-| Grow a volume or database of an app; a rollback cannot shrink one, so growing is a one-way change a person approves | open | Approval policy |
-| Probes per container from the manifest (start, ready, live) for apps that answer slowly or not on HTTP | open | |
+| Narrow a company app's internet to 80, 443 and its declared `needs.outbound` (personal apps have it, E-381) | open | O-81 |
 | The packer reads Helm charts too, not only Compose files | open | O-15 |
 | Technical actions in an app by an agent (e.g. set up a mailbox in an app) | open | O-14, O-18 |
 
@@ -79,12 +77,9 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | open; models: built (E-231) | |
-| Shared services from outside in one place: one console view lists every service of the cell a client outside can use (models, mail, login, databases, queues), each closed until an admin opens it, with its credentials per client, its address and its use; order: models (built, E-231) and login first, then mail clients, databases last and read only by default | open | Outside clients for a block |
+| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); an app's PostgreSQL: built, unit-tested (E-370), waits for the test on the cell; open: MariaDB and MySQL | |
 | Blocks of the cell on their own: a database (later a queue) without an app, with its own backups, updates and change log; any number of apps bind it by name in `needs` (two apps share one database), outside clients by their credentials | open | Outside clients for a block |
-| Further databases for apps (MariaDB, MySQL) | built, unit-tested (E-301); waits for the test on the cell | |
-| An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | Further databases for apps |
-| Object storage for apps (S3, a bucket of their own) | built, unit-tested (E-300); waits for the test on the cell | |
+| An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | |
 | Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
 | Event streaming for apps (the Kafka protocol) | open | |
 
@@ -94,9 +89,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Placement and preflight: an image's platforms decide where it runs; capacity checked before a start | open | |
-| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | |
-| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
 | Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
@@ -250,7 +242,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112); found out from the image itself open | |
+| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112), found out from the images for every deploy (E-360); open: a manifest installed straight through `POST /v0/apps` | |
 | Update of the platform to a release tag | running (E-59) | |
 | Short install address `get.eigen-platform.com` | running (E-59) | |
 

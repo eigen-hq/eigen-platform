@@ -144,6 +144,13 @@ func (r *deployRun) refused(t *testing.T, url, username string) {
 func (r *deployRun) start(t *testing.T, a *apiClient, name, app, mode string) {
 	t.Helper()
 	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": mode}, http.StatusAccepted)
+	r.started(t, a, name, app, mode)
+}
+
+// started cancels deploy name when the test ends, if it still runs, and
+// removes its app.
+func (r *deployRun) started(t *testing.T, a *apiClient, name, app, mode string) {
+	t.Helper()
 	t.Cleanup(func() {
 		remover := r.owner
 		if mode == "company" {
@@ -201,6 +208,10 @@ func TestDeployImage(t *testing.T) {
 	d = r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	wentThrough(t, d, "Understood", "Start", "Check", "Ready")
 	url := d["url"].(string)
+	// A multi-arch image runs on every machine (E-360).
+	if a := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.architectures}"); a != "" {
+		t.Fatalf("app %s runs only on %s", app, a)
+	}
 
 	// Only the owner reaches it (E-189).
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
@@ -235,6 +246,27 @@ func TestDeployImage(t *testing.T) {
 		}
 		if body := r.opens(t, d["url"].(string), other.username); !strings.Contains(body, other.username) {
 			t.Fatalf("the company app does not name %s: %.500s", other.username, body)
+		}
+	})
+
+	// The owner changes the running app with the switches of its start
+	// (E-361): a cache and a setting, decided by policy for a personal app.
+	t.Run("setup", func(t *testing.T) {
+		cr := r.owner.do(t, http.MethodPut, "/v0/apps/"+app+"/setup", map[string]any{"setup": map[string]any{
+			"cache": map[string]any{"use": true}, "settings": []any{map[string]any{"name": "E2E_SETTING", "value": "on"}},
+		}}, http.StatusAccepted)
+		if by := field(cr, "approval", "by"); by != "policy:personal" {
+			t.Fatalf("the setup change was decided by %v", by)
+		}
+		r.owner.waitChange(t, field(cr, "name").(string), 10*time.Minute, "Succeeded")
+		env := kubectl(t, "-n", "app-"+app, "get", "deployments", "-o", "jsonpath={.items[*].spec.template.spec.containers[*].env[*].name}")
+		for _, want := range []string{"E2E_SETTING", "REDIS_URL"} {
+			if !slices.Contains(strings.Fields(env), want) {
+				t.Fatalf("app %s's containers read %s, want %s", app, env, want)
+			}
+		}
+		if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
+			t.Fatalf("after the setup change whoami does not name %s: %.500s", r.owner.username, body)
 		}
 	})
 }
@@ -387,5 +419,171 @@ spec:
 	env := kubectl(t, "-n", "app-"+app, "get", "deployments", "-o", "jsonpath={.items[*].spec.template.spec.containers[*].env[*].name}")
 	if !slices.Contains(strings.Fields(env), "E2E_TOKEN") {
 		t.Fatalf("app %s's containers read %s", app, env)
+	}
+}
+
+// TestDeployPlacement: an app runs where its images run, found from the
+// images of the manifest it installs (E-360): an image for one
+// architecture, and a Compose file through the packer. One the cell has no
+// room for fails before it installs. The cell needs an amd64 and an arm64
+// machine.
+func TestDeployPlacement(t *testing.T) {
+	r := newDeployRun(t)
+	runsOn := func(t *testing.T, app string) string {
+		t.Helper()
+		var nodes string
+		waitFor(t, 2*time.Minute, func() error {
+			if nodes = kubectl(t, "-n", "app-"+app, "get", "pods", "-l", "app.kubernetes.io/name="+app, "-o", "jsonpath={.items[*].spec.nodeName}"); nodes == "" {
+				return fmt.Errorf("app %s has no pod on a machine", app)
+			}
+			return nil
+		})
+		var archs []string
+		for _, n := range strings.Fields(nodes) {
+			archs = append(archs, kubectl(t, "get", "node", n, "-o", `jsonpath={.metadata.labels.kubernetes\.io/arch}`))
+		}
+		return strings.Join(slices.Compact(archs), " ")
+	}
+	for _, c := range []struct{ name, arch string }{{"amd64/nginx:1.29-alpine", "amd64"}, {"arm64v8/nginx:1.29-alpine", "arm64"}} {
+		t.Run(c.arch, func(t *testing.T) {
+			app := deployPrefix() + "place-" + c.arch
+			name := r.owner.deploy(t, map[string]any{"kind": "image", "url": c.name})
+			r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+			r.start(t, r.owner, name, app, "personal")
+			r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+			if got := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.architectures}"); got != `["`+c.arch+`"]` {
+				t.Fatalf("app %s runs on %s", app, got)
+			}
+			if got := runsOn(t, app); got != c.arch {
+				t.Fatalf("app %s's pods run on %s machines", app, got)
+			}
+		})
+	}
+	t.Run("manifest", func(t *testing.T) {
+		app := deployPrefix() + "place-manifest"
+		manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: nginx
+spec:
+  title: Nginx for x86
+  version: "1.29"
+  source:
+    image:
+      repository: amd64/nginx
+      tag: "{{ .app.version }}-alpine"
+  access:
+    port: 80
+    auth:
+      mode: proxy
+`
+		name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
+		d := r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+		if a := fmt.Sprint(field(d, "manifest", "architectures")); a != "[amd64]" {
+			t.Fatalf("the manifest read runs on %s", a)
+		}
+		r.start(t, r.owner, name, app, "personal")
+		r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+		if got := runsOn(t, app); got != "amd64" {
+			t.Fatalf("app %s's pods run on %s machines", app, got)
+		}
+	})
+	t.Run("compose", func(t *testing.T) {
+		app := deployPrefix() + "place-compose"
+		name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: amd64/nginx:1.29-alpine\n    ports:\n      - \"8080:80\"\n"})
+		r.owner.waitDeploy(t, name, "Understood", 2*time.Minute)
+		r.start(t, r.owner, name, app, "personal")
+		r.owner.waitDeploy(t, name, "Ready", 15*time.Minute)
+		if got := runsOn(t, app); got != "amd64" {
+			t.Fatalf("app %s's pods run on %s machines", app, got)
+		}
+	})
+	t.Run("room", func(t *testing.T) {
+		app := deployPrefix() + "place-big"
+		manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: big
+spec:
+  title: Too big
+  version: "1.11.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+      resources:
+        requests:
+          memory: 512Gi
+  access:
+    port: 80
+    auth:
+      mode: proxy
+`
+		name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
+		r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+		r.start(t, r.owner, name, app, "personal")
+		d := r.owner.waitDeploy(t, name, "Failed", 3*time.Minute)
+		if s := fmt.Sprint(d["summary"]); !strings.Contains(s, "needs 512.0 GiB of memory") || !strings.Contains(s, "Add a machine") {
+			t.Fatalf("the deploy says %s", s)
+		}
+		if code, _ := r.owner.call(t, http.MethodGet, "/v0/apps/"+app, nil); code != http.StatusNotFound {
+			t.Fatalf("app %s: HTTP %d, want no app", app, code)
+		}
+	})
+}
+
+// TestDeployAssistant: a person's own assistant, such as Claude Code,
+// installs a personal app end to end through the cell's MCP endpoint with
+// the person's rights (E-362): it creates the deploy, waits until it is
+// understood and starts it. Credentials and approvals are not its tools.
+func TestDeployAssistant(t *testing.T) {
+	r := newDeployRun(t)
+	r.tc.passwordOnly(t)
+	app := deployPrefix() + "assist"
+	// call calls tool with a fresh token (they last five minutes) and
+	// returns the API's answer, which the gateway hands back as text.
+	call := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		code, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/call", map[string]any{"name": "cell-api_" + tool, "arguments": args})
+		content, _ := field(msg, "result", "content").([]any)
+		if code != http.StatusOK || field(msg, "result", "isError") == true || len(content) == 0 {
+			t.Fatalf("%s: HTTP %d %v", tool, code, msg)
+		}
+		var out map[string]any
+		if err := json.Unmarshal([]byte(fmt.Sprint(field(content[0], "text"))), &out); err != nil {
+			t.Fatalf("%s answered %v: %v", tool, content, err)
+		}
+		return out
+	}
+	waitFor(t, 3*time.Minute, func() error {
+		_, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/list", nil)
+		names := toolNames(msg)
+		if !slices.Contains(names, "cell-api_createDeploy") || !slices.Contains(names, "cell-api_startDeploy") {
+			return fmt.Errorf("the assistant sees %v", names)
+		}
+		for _, closed := range []string{"cell-api_setDeployCredentials", "cell-api_approveChange"} {
+			if slices.Contains(names, closed) {
+				t.Fatalf("the assistant sees %s", closed)
+			}
+		}
+		return nil
+	})
+
+	name, _ := call("createDeploy", map[string]any{"body": map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"}})["name"].(string)
+	if name == "" {
+		t.Fatal("createDeploy named no deploy")
+	}
+	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+	if got := call("getDeploy", map[string]any{"path": map[string]any{"name": name}}); got["stage"] != "Understood" {
+		t.Fatalf("getDeploy: %v", got)
+	}
+	call("startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"name": app, "mode": "personal"}})
+	r.started(t, r.owner, name, app, "personal")
+	d := r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+	if owner := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.owner}"); owner != r.owner.username {
+		t.Fatalf("app %s belongs to %q, want %s", app, owner, r.owner.username)
+	}
+	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, r.owner.username) {
+		t.Fatalf("whoami does not name %s: %.500s", r.owner.username, body)
 	}
 }

@@ -276,6 +276,9 @@ spec:
             - {name: TS_ROUTES, value: "${CELL_INGRESS_IP}/32"}
             - {name: TS_EXTRA_ARGS, value: "--login-server=https://mesh.${CELL_DOMAIN}"}
             - {name: SSL_CERT_FILE, value: /certs/bundle.crt}
+            # The databases opened to clients outside the cell (E-370): the
+            # operator writes the forwards, the router applies each change.
+            - {name: TS_SERVE_CONFIG, value: /etc/serve/serve.json}
             - name: TS_AUTHKEY
               valueFrom:
                 # Required: without it the router would start a login of its
@@ -283,6 +286,7 @@ spec:
                 secretKeyRef: {name: mesh-router, key: authkey}
           volumeMounts:
             - {name: certs, mountPath: /certs}
+            - {name: serve, mountPath: /etc/serve}
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 256Mi}
@@ -293,3 +297,5 @@ spec:
           emptyDir: {}
         - name: cell-ca
           configMap: {name: cell-ca, optional: true}
+        - name: serve
+          configMap: {name: cell-mesh-serve, optional: true}
