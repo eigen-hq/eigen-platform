@@ -51,8 +51,32 @@
   });
 
   // A company app's PostgreSQL opens; the API says why another does not.
-  const spec = (a: App) => a.spec as { owner?: string; needs?: { database?: { engine?: string } } };
+  type Spec = { owner?: string; source?: { image?: unknown; helm?: unknown }; needs?: { database?: { engine?: string; size?: string }; sharedDatabase?: string } };
+  const spec = (a: App) => a.spec as Spec;
   let databases = $derived(apps.filter((a) => spec(a).needs?.database?.engine === "postgres" && !spec(a).owner));
+  // Databases of the cell on their own (E-372): apps without a workload
+  // that other apps share by name.
+  let blocks = $derived(databases.filter((a) => !spec(a).source?.image && !spec(a).source?.helm));
+  const users = (b: App) => apps.filter((a) => spec(a).needs?.sharedDatabase === b.name).map((a) => a.title || a.name);
+  let adding = $state<{ name: string; size: string } | null>(null);
+  let asked = $state<{ text: string; bad?: boolean } | null>(null);
+  async function addDatabase(e: SubmitEvent) {
+    e.preventDefault();
+    if (!adding || busy) return;
+    busy = true;
+    asked = null;
+    const name = adding.name.trim();
+    try {
+      must(await api.POST("/v0/apps", { body: { name, database: { engine: "postgres", size: adding.size } } }));
+      adding = null;
+      asked = { text: `Database ${name} is asked for: it shows here once it runs. Apps use it with needs.sharedDatabase: ${name}.` };
+      load();
+    } catch (err) {
+      asked = { text: msg(err), bad: true };
+    } finally {
+      busy = false;
+    }
+  }
   let open = $derived(new Set((clients ?? []).map((c) => c.app)).size);
 
   type Service = { id: string; icon: IconName; name: string; use: string; at: string; count: number | null; unit: string };
@@ -146,6 +170,38 @@
   </ul>
 </section>
 
+<section class="sec" aria-labelledby="h-blocks">
+  <div class="sec-head">
+    <h2 id="h-blocks">Databases of the cell</h2>
+    <span>a database on its own that several apps share, backed up and updated by itself; clients from outside reach it like an app's</span>
+    {#if admin}<span class="end"><Button kind="outline" size="sm" onclick={() => { adding = { name: "", size: "5Gi" }; asked = null; }}>New database</Button></span>{/if}
+  </div>
+  {#if adding}
+    <form class="add" onsubmit={addDatabase}>
+      <label class="field">Name<input bind:value={adding.name} required pattern={"[a-z]([a-z0-9\\-]{0,38}[a-z0-9])?"} placeholder="reports" autocomplete="off" /></label>
+      <label class="field">Size<select bind:value={adding.size}><option value="1Gi">1 GB</option><option value="5Gi">5 GB</option><option value="20Gi">20 GB</option><option value="100Gi">100 GB</option></select></label>
+      {#if asked}<p class="note fail" role="alert">{asked.text}</p>{/if}
+      <div class="buttons"><Button kind="primary" size="sm" type="submit" disabled={busy}>Add database</Button><Button kind="plain" size="sm" type="button" onclick={() => (adding = null)}>Cancel</Button></div>
+    </form>
+  {/if}
+  {#if asked && !adding}<p class="note" class:fail={asked.bad} role="status">{asked.text}</p>{/if}
+  <ul class="list">
+    {#each blocks as b (b.name)}
+      {@const u = users(b)}
+      <li>
+        <a class="block row" href={`/apps/${b.name}`}>
+          <Tile icon="database" tone={b.phase === "Ready" ? "ok" : "neutral"} size={30} />
+          <span class="what"><strong>{b.title || b.name}</strong><small>{u.length ? `shared by ${u.join(", ")}` : "no app uses it yet"} · PostgreSQL, {spec(b).needs?.database?.size ?? "1Gi"}</small></span>
+          <code class="at mono">needs.sharedDatabase: {b.name}</code>
+          <span class="state">{#if b.phase === "Ready"}<Tag tone="ok">Runs</Tag>{:else}<Tag>{b.phase || "Starting"}</Tag>{/if}</span>
+        </a>
+      </li>
+    {:else}
+      <li class="empty">No database of its own yet. One that several apps share (a shop and its reports, a form tool and a dashboard) is added here; each app names it in its manifest.</li>
+    {/each}
+  </ul>
+</section>
+
 <section class="sec" aria-labelledby="h-databases">
   <div class="sec-head">
     <h2 id="h-databases">Databases from outside</h2>
@@ -205,7 +261,8 @@
 
 <style>
   .svc,
-  .client {
+  .client,
+  .block {
     display: grid;
     grid-template-columns: 30px minmax(0, 1fr) minmax(0, 15rem) 8.5rem auto;
     align-items: center;
@@ -214,7 +271,8 @@
     color: inherit;
     text-decoration: none;
   }
-  .svc {
+  .svc,
+  .block {
     grid-template-columns: 30px minmax(0, 1fr) minmax(0, 15rem) 8.5rem;
   }
   .what strong,
@@ -313,7 +371,8 @@
   }
   @media (max-width: 720px) {
     .svc,
-    .client {
+    .client,
+    .block {
       grid-template-columns: 30px minmax(0, 1fr) auto;
     }
     .at {

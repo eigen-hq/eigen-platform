@@ -3,16 +3,19 @@
 package e2e
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -385,7 +388,9 @@ func TestDatabaseOutside(t *testing.T) {
 	// The logins, from a client in the cell on the database's Service.
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
 	pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
-	script := `q() { PGPASSWORD="$2" psql "host=cell-outside port=$PORT dbname=t_s2_pg user=$1 sslmode=$3 connect_timeout=10" -tAc "$4" 2>&1 | tr '\n' ' '; echo; }
+	// A Service just made is not served everywhere at once.
+	script := `until pg_isready -q -h cell-outside -p "$PORT" -t 2; do sleep 1; done
+q() { PGPASSWORD="$2" psql "host=cell-outside port=$PORT dbname=t_s2_pg user=$1 sslmode=$3 connect_timeout=10" -tAc "$4" 2>&1 | tr '\n' ' '; echo; }
 echo "BI-READ:$(q outside_bi "$BI" require 'select v from cell_marker')"
 echo "BI-WRITE:$(q outside_bi "$BI" require "insert into cell_marker values ('bi')")"
 echo "ETL-WRITE:$(q outside_etl "$ETL" require "insert into cell_marker values ('etl')")"
@@ -413,8 +418,7 @@ echo DONE`
 		serve := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "tailscale", "serve", "status", "--json")
 		return check(strings.Contains(serve, fmt.Sprintf("cell-outside.%s.svc.cluster.local:%d", ns, port)), "router forwards %s", serve)
 	})
-	sslRequest := `printf '\000\000\000\010\004\322\026\057' | timeout 10 tailscale nc cell.mesh.internal ` + fmt.Sprint(port) + ` | head -c 1`
-	if answer := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "sh", "-c", sslRequest); answer != "S" {
+	if answer := meshPeer(t, tc, ns, port); answer != "S" {
 		t.Errorf("through the mesh the database answers %q to a TLS request", answer)
 	}
 
@@ -459,4 +463,199 @@ echo DONE`
 		err := tc.kube.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: "cell-outside"}, &corev1.Service{})
 		return check(err != nil, "service cell-outside stays")
 	})
+}
+
+// meshPeer joins the mesh as a device of a test user (a key of the cell's
+// Headscale, ephemeral) in namespace ns and asks the database at
+// cell.mesh.internal:port for TLS; it returns the first byte of the answer.
+// A device, not the router itself, so the mesh's rule for members counts.
+// Its input stays open until the answer is in: the router's forward drops a
+// connection whose client closed its side.
+func meshPeer(t *testing.T, tc *testCell, ns string, port int) string {
+	t.Helper()
+	const user = "e2e-mesh"
+	hs := func(args ...string) []map[string]any {
+		t.Helper()
+		out := kubectl(t, append([]string{"-n", "cell-system", "exec", "deploy/cell-mesh", "-c", "headscale", "--", "headscale", "-o", "json"}, args...)...)
+		var list []map[string]any
+		if strings.HasPrefix(out, "{") {
+			var one map[string]any
+			if err := json.Unmarshal([]byte(out), &one); err != nil {
+				t.Fatalf("headscale %v: %v", args, err)
+			}
+			return []map[string]any{one}
+		}
+		if err := json.Unmarshal([]byte(cmp.Or(out, "[]")), &list); err != nil {
+			t.Fatalf("headscale %v: %v: %s", args, err, out)
+		}
+		return list
+	}
+	userID := func() string {
+		for _, u := range hs("users", "list") {
+			if u["name"] == user {
+				return fmt.Sprint(u["id"])
+			}
+		}
+		return ""
+	}
+	if userID() == "" {
+		hs("users", "create", user)
+	}
+	id := userID()
+	t.Cleanup(func() {
+		for _, n := range hs("nodes", "list", "-u", user) {
+			hs("nodes", "delete", "-i", fmt.Sprint(n["id"]), "--force")
+		}
+		hs("users", "destroy", "-i", id, "--force")
+	})
+	key := fmt.Sprint(hs("preauthkeys", "create", "-u", id, "--ephemeral", "-e", "15m")[0]["key"])
+	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-mesh-router", "-o", "jsonpath={.spec.template.spec.containers[0].image}")
+	script := `tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/ts.sock >/tmp/d.log 2>&1 &
+ts() { tailscale --socket=/tmp/ts.sock "$@"; }
+sleep 2
+ts up --login-server="$LOGIN" --authkey="$KEY" --hostname=e2e-peer || { tail -20 /tmp/d.log; exit 1; }
+for i in $(seq 1 30); do
+  a=$( (printf '\000\000\000\010\004\322\026\057'; sleep 3) | timeout 10 tailscale --socket=/tmp/ts.sock nc cell.mesh.internal "$PORT" | head -c 1)
+  [ "$a" = S ] && break
+  sleep 2
+done
+echo "MESH:$a"
+ts logout`
+	pod := map[string]any{
+		"apiVersion": "v1", "kind": "Pod",
+		"metadata": map[string]any{"name": "mesh-peer", "namespace": ns},
+		"spec": map[string]any{
+			"restartPolicy": "Never",
+			"containers": []any{map[string]any{
+				"name": "peer", "image": image, "command": []string{"sh", "-c", script},
+				"env": []any{
+					map[string]any{"name": "LOGIN", "value": "https://mesh." + tc.cfg.Domain},
+					map[string]any{"name": "KEY", "value": key},
+					map[string]any{"name": "PORT", "value": fmt.Sprint(port)},
+					map[string]any{"name": "SSL_CERT_FILE", "value": "/certs/ca-certificates.crt"},
+				},
+				"volumeMounts": []any{map[string]any{"name": "ca", "mountPath": "/certs"}},
+			}},
+			"volumes": []any{map[string]any{"name": "ca", "configMap": map[string]any{"name": "cell-ca"}}},
+		},
+	}
+	raw, err := json.Marshal(pod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "peer.json")
+	if err := os.WriteFile(file, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kubectl(t, "apply", "-f", file)
+	defer kubectl(t, "-n", ns, "delete", "pod", "mesh-peer", "--wait=false")
+	kubectl(t, "-n", ns, "wait", "pod/mesh-peer", "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
+	logs := kubectl(t, "-n", ns, "logs", "mesh-peer")
+	_, answer, ok := strings.Cut(logs, "MESH:")
+	if !ok {
+		t.Logf("mesh peer: %s", logs)
+	}
+	return strings.TrimSpace(answer)
+}
+
+// sharerApp is a web app that shares database t-s2-db (E-372).
+func sharerApp(name string) string {
+	return `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: ` + name + `
+spec:
+  title: Shares a database
+  version: "1.12.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+      env:
+        - {name: DATABASE, value: "{{ .database.host }}/{{ .database.name }}"}
+  needs:
+    sharedDatabase: t-s2-db
+  access:
+    subdomain: ` + name + `
+    port: 80
+    auth: {mode: proxy}
+  health:
+    path: /health
+    timeoutSeconds: 300
+`
+}
+
+// A database of the cell on its own (E-372): an admin adds it by name, two
+// apps share it (what one creates the other writes), only they reach it,
+// clients from outside open on it, its backup and restore are its own, and
+// it is removed only once no app shares it. Three test apps at once.
+func TestSharedDatabaseBlock(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	const block, a, b = "t-s2-db", "t-s2-db-a", "t-s2-db-b"
+	for _, n := range []string{a, b, block} {
+		admin.removed(t, n)
+	}
+	t.Cleanup(func() { admin.removed(t, block) }) // after the apps' own cleanups
+	change := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": block, "database": map[string]any{"engine": "postgres"}})
+	admin.waitChange(t, change, 10*time.Minute, "Succeeded")
+	admin.testApp(t, a, sharerApp(a), 10*time.Minute)
+	admin.testApp(t, b, sharerApp(b), 10*time.Minute)
+
+	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
+	password := kubectl(t, "-n", "app-"+a, "get", "secret", "db-credentials", "-o", "jsonpath={.data.password}")
+	// sql runs a query as the database's owner from a pod in namespace ns.
+	sql := func(ns, query string) string {
+		t.Helper()
+		pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
+		script := `export PGPASSWORD="$(echo "$PW" | base64 -d)"
+psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db connect_timeout=10" -tAc "$Q" 2>&1 | tr '\n' ' '; echo`
+		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--command", "--", "sh", "-c", script)
+		defer kubectl(t, "-n", ns, "delete", "pod", pod, "--wait=false")
+		kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
+		return strings.TrimSpace(kubectl(t, "-n", ns, "logs", pod))
+	}
+	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "INSERT 0 1" {
+		t.Fatalf("app a creates a table: %q", got)
+	}
+	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+		t.Fatalf("app b writes app a's table: %q", got)
+	}
+	if env := kubectl(t, "-n", "app-"+a, "get", "deploy", a, "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="DATABASE")].value}`); env != "db-rw.app-t-s2-db.svc.cluster.local/t_s2_db" {
+		t.Errorf("app a's database values: %q", env)
+	}
+
+	// A client from outside opens on it like on an app's database.
+	admin.do(t, http.MethodPost, "/v0/apps/"+block+"/database/clients", map[string]any{"name": "bi"}, http.StatusCreated)
+	waitFor(t, 3*time.Minute, func() error {
+		for _, c := range admin.do(t, http.MethodGet, "/v0/databases/clients", nil, http.StatusOK).([]any) {
+			if field(c, "app") == block && field(c, "outside", "state") == "Open" {
+				return nil
+			}
+		}
+		return fmt.Errorf("client bi of %s not open", block)
+	})
+	admin.do(t, http.MethodDelete, "/v0/apps/"+block+"/database/clients/bi", nil, http.StatusNoContent)
+
+	// Its backup and restore are its own; the apps keep running.
+	m := marker{t: t, app: block}
+	bk := admin.backup(t, block)
+	m.sql("insert into shared values ('after')")
+	admin.restore(t, block, bk)
+	if got := sql("app-"+a, "select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+		t.Errorf("after the restore: %q, want a,b", got)
+	}
+
+	// While shared it stays; an app that stops sharing loses its way in.
+	if code, body := admin.call(t, http.MethodDelete, "/v0/apps/"+block, nil); code != http.StatusConflict {
+		t.Errorf("remove while shared: %d %v", code, body)
+	}
+	stop := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+b, map[string]any{
+		"patch": map[string]any{"needs": map[string]any{"sharedDatabase": nil}, "source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "e2e: stops sharing"})
+	admin.waitChange(t, stop, 10*time.Minute, "Succeeded")
+	waitFor(t, 2*time.Minute, func() error {
+		got := sql("app-"+b, "select 1")
+		return check(strings.Contains(got, "timeout"), "a former sharer still reaches it: %q", got)
+	})
+	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
 }

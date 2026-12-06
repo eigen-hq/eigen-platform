@@ -630,6 +630,10 @@ type installRequest struct {
 	Reason       string   `json:"reason"`
 	// Checks the app must pass once installed (E-108).
 	Checks []cellv1.Check `json:"checks"`
+	// Database adds a database of the cell on its own under name (E-372):
+	// no workload; apps use it by name in needs.sharedDatabase, clients
+	// outside the cell by their logins (E-370).
+	Database *cellv1.Database `json:"database"`
 }
 
 // reusesData warns an install's approvers, followed by the app's name, that
@@ -686,8 +690,21 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	var spec cellv1.AppSpec
 	name, risk := req.Name, "low"
 	switch {
-	case req.Catalog != "" && len(req.Manifest) > 0:
-		return errorf(http.StatusBadRequest, "give catalog or manifest, not both")
+	case req.Catalog != "" && len(req.Manifest) > 0, req.Database != nil && (req.Catalog != "" || len(req.Manifest) > 0):
+		return errorf(http.StatusBadRequest, "give one of catalog, manifest or database")
+	case req.Database != nil:
+		if req.Database.Engine != "postgres" {
+			return errorf(http.StatusBadRequest, "database: only PostgreSQL stands on its own for now (engine postgres)")
+		}
+		if name == "" {
+			return errorf(http.StatusBadRequest, "name is required with a database")
+		}
+		// No route serves it: its access only keeps the schema's shape.
+		spec = cellv1.AppSpec{Title: name, Version: "postgres", Needs: cellv1.Needs{Database: req.Database},
+			Access: cellv1.Access{Subdomain: "db-" + name, Port: 5432, Auth: cellv1.Auth{Mode: "none"}}}
+		if req.Reason == "" {
+			req.Reason = "add database " + name + ", for apps and clients to share"
+		}
 	case req.Catalog != "":
 		entry, err := s.catalogEntry(req.Catalog)
 		if err != nil {
@@ -1114,6 +1131,21 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if v := q.Get("deleteData"); v != "" {
 		if deleteData, err = strconv.ParseBool(v); err != nil {
 			return errorf(http.StatusBadRequest, "deleteData must be true or false")
+		}
+	}
+	if app.Block() {
+		var apps cellv1.AppList
+		if err := s.Kube.List(r.Context(), &apps); err != nil {
+			return err
+		}
+		var users []string
+		for _, a := range apps.Items {
+			if a.Spec.Needs.SharedDatabase == app.Name {
+				users = append(users, a.Name)
+			}
+		}
+		if len(users) > 0 {
+			return errorf(http.StatusConflict, "database %s is used by %s: remove them or give them another database first", app.Name, strings.Join(users, ", "))
 		}
 	}
 	reason := q.Get("reason")

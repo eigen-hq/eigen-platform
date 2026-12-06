@@ -953,6 +953,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
 
     case "POST apps": {
+      // A database of the cell on its own (E-372): asked like an install.
+      if (body.database) {
+        const name = String(body.name ?? "");
+        if (c.apps.some((a) => a.name === name)) throw new Refused(409, `app "${name}" is already installed`);
+        const change: S["ChangeRequest"] = {
+          name: `${name}-install-${c.changes.length}`, app: name, action: "install", requester: { kind: "Human", name: me.username },
+          reason: `add database ${name}, for apps and clients to share`, risk: "low", patch: null, approval: { required: true, at: null },
+          phase: "WaitingForApproval", createdAt: now, startedAt: null, finishedAt: null, checks: [], mayDecide: true, checkedFrom: null, rollback: { kind: "none" },
+        };
+        c.changes.unshift(change);
+        return change;
+      }
       // An install from the catalog; its approval adds the app as Installing.
       const entry = find(c.catalog, String(body.catalog ?? ""), "catalog entry");
       if (c.apps.some((a) => a.name === entry.name)) throw new Refused(409, `app "${entry.name}" is already installed`);

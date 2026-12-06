@@ -432,6 +432,12 @@ func (a *App) Postgres() bool {
 	return a.Spec.Needs.Database != nil && a.Spec.Needs.Database.Engine == "postgres"
 }
 
+// Block tells whether the app is a database of the cell on its own
+// (E-372): no workload, apps bind it by name (needs.sharedDatabase).
+func (a *App) Block() bool {
+	return a.Spec.Source.Helm == nil && a.Spec.Source.Image == nil
+}
+
 // MySQL tells whether the app's database is a MariaDB or MySQL of its own.
 func (a *App) MySQL() bool {
 	return a.Spec.Needs.Database != nil && a.Spec.Needs.Database.Engine != "postgres"

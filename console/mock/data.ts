@@ -172,6 +172,12 @@ export function cell(now: number, domain: string): Cell {
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
     }),
+    // A database of the cell on its own, shared by Outline (E-372).
+    app("reports", "reports", "postgres", {}, [], {
+      url: undefined,
+      spec: { title: "reports", version: "postgres", source: {}, needs: { database: { engine: "postgres", size: "5Gi" } }, access: { subdomain: "db-reports", auth: { mode: "none" } } },
+      data: { size: "5Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+    }),
     app("vaultwarden", "Vaultwarden", "1.36.0", { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, [], {
       phase: "NeedsAttention",
       // Waits for its mail login (E-341).
@@ -180,6 +186,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("outline", "Outline", "1.4.0", { image: { repository: "docker.io/outlinewiki/outline" } }, [], {
       phase: "Updating",
+      spec: { title: "Outline", version: "1.4.0", source: { image: { repository: "docker.io/outlinewiki/outline" } }, needs: { sharedDatabase: "reports" }, access: { subdomain: "outline", auth: { mode: "oidc" } } },
       runningVersion: "1.3.2",
       conditions: [{ type: "Ready", status: "True", reason: "Healthy" }, { type: "Progressing", status: "True", reason: "Updating" }],
     }),

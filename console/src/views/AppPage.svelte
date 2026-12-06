@@ -294,6 +294,8 @@
     return m ? Number(m[1]) * { Mi: 1 / 1024, Gi: 1, Ti: 1024 }[m[2] as "Mi" | "Gi" | "Ti"] : 0;
   };
   const needs = $derived(obj(obj(app.spec).needs));
+  // A database of the cell on its own (E-372): no workload, no web address.
+  const block = $derived(!obj(obj(app.spec).source).image && !obj(obj(app.spec).source).helm);
   const vols = $derived((Array.isArray(needs.volumes) ? (needs.volumes as unknown[]) : []).map(obj));
   const db = $derived(obj(needs.database));
   const growable = $derived(vols.some((v) => gib(v.size)) || (db.engine === "postgres" && gib(db.size) > 0));
@@ -615,7 +617,11 @@
   </section>
 {/if}
 
-<AppDomain {app} {admin} {changes} ask={(patch, reason) => act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+{#if block}
+  <p class="block-note">A database of the cell on its own: apps use it with <code class="mono">needs.sharedDatabase: {app.name}</code>, clients from outside under Organization, Databases from outside.</p>
+{:else}
+  <AppDomain {app} {admin} {changes} ask={(patch, reason) => act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+{/if}
 <AppClients {app} />
 
 {#if app.hosts.length}
@@ -1699,5 +1705,9 @@
     .solo .side {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  .block-note {
+    margin: 0 0 24px;
+    color: var(--color-text);
   }
 </style>
