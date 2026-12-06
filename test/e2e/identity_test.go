@@ -189,7 +189,10 @@ func TestSupportAccess(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		readBody(t, resp)
+		body := readBody(t, resp)
+		if resp.StatusCode != http.StatusOK {
+			t.Logf("e2e-support gets no token: HTTP %d %.200s", resp.StatusCode, body)
+		}
 		return resp.StatusCode == http.StatusOK
 	}
 	// The sweep locks a support account open without a grant.
@@ -251,17 +254,27 @@ func TestSupportAccess(t *testing.T) {
 		t.Error("support's read of the apps is not in the record")
 	}
 
-	// At its time the account locks by itself.
+	// At its time the account locks by itself. The denials above count
+	// as failed sign-ins, so the identity may hold the password back for a
+	// minute: the listing tells.
 	deadline = time.Now().Add(4 * time.Minute)
-	for gets() {
+	for open := true; open; {
 		if time.Now().After(deadline) {
 			t.Fatal("the support account is still open past its time")
 		}
 		time.Sleep(10 * time.Second)
-	}
-	for _, a := range admin.do(t, http.MethodGet, "/v0/support", nil, http.StatusOK).([]any) {
-		if field(a, "username") == "e2e-support" && field(a, "open") != false {
-			t.Errorf("listed as %v after its time", a)
+		open = false
+		for _, a := range admin.do(t, http.MethodGet, "/v0/support", nil, http.StatusOK).([]any) {
+			open = open || field(a, "username") == "e2e-support" && field(a, "open") == true
 		}
+	}
+	// The API refuses it from its time on; the sweep locks the account
+	// within its round of 30 seconds.
+	deadline = time.Now().Add(90 * time.Second)
+	for gets() {
+		if time.Now().After(deadline) {
+			t.Fatal("the support account still signs in 90 seconds past its time")
+		}
+		time.Sleep(10 * time.Second)
 	}
 }
