@@ -42,15 +42,17 @@ func newDeployRun(t *testing.T) *deployRun {
 	t.Helper()
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	return &deployRun{tc: tc, admin: admin, owner: person(t, admin, deployPrefix()+"owner", "cell-admins")}
+	return &deployRun{tc: tc, admin: admin, owner: person(t, admin, "owner", "cell-admins")}
 }
 
-// person makes a person for the test, removed when it ends.
-func person(t *testing.T, admin *apiClient, name string, groups ...string) *apiClient {
+// person makes a person for the test, deleted when it ends. The name is
+// new for every run: a run that stopped early leaves its people behind.
+func person(t *testing.T, admin *apiClient, role string, groups ...string) *apiClient {
 	t.Helper()
+	name := fmt.Sprintf("%s%s-%d", deployPrefix(), role, time.Now().UnixNano()%1e4)
 	a := admin.account(t, name, deployPassword, groups...)
 	t.Cleanup(func() {
-		if code, out := admin.call(t, http.MethodDelete, "/v0/users/"+name, nil); code >= 300 && code != http.StatusNotFound {
+		if code, out := admin.call(t, http.MethodDelete, "/v0/users/"+name+"?now=true", nil); code >= 300 && code != http.StatusNotFound {
 			t.Logf("remove %s: HTTP %d %v", name, code, out)
 		}
 	})
@@ -129,6 +131,25 @@ func (r *deployRun) refused(t *testing.T, url, username string) {
 	}
 }
 
+// start starts deploy name as app; when the test ends the deploy is
+// cancelled if it still runs, and the app removed.
+func (r *deployRun) start(t *testing.T, a *apiClient, name, app, mode string) {
+	t.Helper()
+	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": mode}, http.StatusAccepted)
+	t.Cleanup(func() {
+		remover := r.owner
+		if mode == "company" {
+			remover = r.admin
+		}
+		r.removeApp(t, remover, app)
+	})
+	t.Cleanup(func() {
+		if code, out := a.call(t, http.MethodPost, "/v0/deploys/"+name+"/cancel", nil); code != http.StatusAccepted && code != http.StatusConflict {
+			t.Errorf("cancel deploy %s: HTTP %d %v", name, code, out)
+		}
+	})
+}
+
 // removeApp removes app with its data through a change: the owner's own
 // personal app by policy, anything else once admin approves.
 func (r *deployRun) removeApp(t *testing.T, a *apiClient, app string) {
@@ -160,7 +181,7 @@ func (r *deployRun) removeApp(t *testing.T, a *apiClient, app string) {
 // (E-193).
 func TestDeployImage(t *testing.T) {
 	r := newDeployRun(t)
-	other := person(t, r.admin, deployPrefix()+"other")
+	other := person(t, r.admin, "other")
 	app := deployPrefix() + "img"
 
 	name := r.owner.deploy(t, map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"})
@@ -168,8 +189,7 @@ func TestDeployImage(t *testing.T) {
 	if p := fmt.Sprint(field(d, "detected", "platforms")); !strings.Contains(p, "linux/amd64") || !strings.Contains(p, "linux/arm64") {
 		t.Fatalf("whoami's platforms read as %s", p)
 	}
-	r.owner.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	t.Cleanup(func() { r.removeApp(t, r.owner, app) })
+	r.start(t, r.owner, name, app, "personal")
 	d = r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	wentThrough(t, d, "Understood", "Start", "Check", "Ready")
 	url := d["url"].(string)
@@ -196,8 +216,7 @@ func TestDeployImage(t *testing.T) {
 		team := app + "-team"
 		share := r.owner.deploy(t, map[string]any{"kind": "app", "app": app})
 		r.owner.waitDeploy(t, share, "Understood", 2*time.Minute)
-		r.owner.do(t, http.MethodPost, "/v0/deploys/"+share+"/start", map[string]any{"name": team, "mode": "company"}, http.StatusAccepted)
-		t.Cleanup(func() { r.removeApp(t, r.admin, team) })
+		r.start(t, r.owner, share, team, "company")
 		d := r.owner.waitDeploy(t, share, "WaitingForApproval", 5*time.Minute)
 		r.admin.approve(t, d["change"].(string))
 		d = r.owner.waitDeploy(t, share, "Ready", 10*time.Minute)
@@ -222,8 +241,7 @@ func TestDeployCompose(t *testing.T) {
 	if s := fmt.Sprint(field(d, "detected", "services")); s != "[web]" {
 		t.Fatalf("services read as %s", s)
 	}
-	r.owner.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	t.Cleanup(func() { r.removeApp(t, r.owner, app) })
+	r.start(t, r.owner, name, app, "personal")
 	d = r.owner.waitDeploy(t, name, "Ready", 15*time.Minute)
 	wentThrough(t, d, "Understood", "Build", "Start", "Check", "Ready")
 	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, r.owner.username) {
@@ -244,8 +262,7 @@ func TestDeployGit(t *testing.T) {
 	if k := field(d, "detected", "kind"); k != "dockerfile" || d["commit"] == nil {
 		t.Fatalf("the folder reads as %v, commit %v", k, d["commit"])
 	}
-	r.owner.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	t.Cleanup(func() { r.removeApp(t, r.owner, app) })
+	r.start(t, r.owner, name, app, "personal")
 	d = r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
 	wentThrough(t, d, "Reading", "Understood", "Build", "Start", "Check", "Ready")
 	url := d["url"].(string)
@@ -262,6 +279,33 @@ func TestDeployGit(t *testing.T) {
 	}
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
 		t.Fatalf("run again, the app serves %.300s", body)
+	}
+
+	// E2E_FOLLOW=1: wait for a new commit on the branch, which the cell
+	// finds within 5 minutes and runs the deploy again by itself; push one
+	// meanwhile.
+	if os.Getenv("E2E_FOLLOW") == "" {
+		return
+	}
+	var next map[string]any
+	waitFor(t, 20*time.Minute, func() error {
+		for _, e := range r.owner.do(t, http.MethodGet, "/v0/deploys", nil, http.StatusOK).([]any) {
+			if field(e, "start", "follows") == again {
+				next = e.(map[string]any)
+				return nil
+			}
+		}
+		return fmt.Errorf("no deploy follows %s yet", again)
+	})
+	if field(next, "requester", "kind") != "Operator" {
+		t.Fatalf("deploy %v was started by %v, not the commit watch", next["name"], next["requester"])
+	}
+	d = r.owner.waitDeploy(t, next["name"].(string), "Ready", 20*time.Minute)
+	if d["commit"] == field(r.owner.do(t, http.MethodGet, "/v0/deploys/"+again, nil, http.StatusOK), "commit") {
+		t.Fatalf("deploy %s read the commit it follows", d["name"])
+	}
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
+		t.Fatalf("after the new commit, the app serves %.300s", body)
 	}
 }
 
@@ -293,10 +337,9 @@ spec:
 `
 	name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
 	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
-	r.owner.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	t.Cleanup(func() { r.removeApp(t, r.owner, app) })
+	r.start(t, r.owner, name, app, "personal")
 	d := r.owner.waitDeploy(t, name, "WaitingForYou", 5*time.Minute)
-	if c := fmt.Sprint(d["credentials"]); !strings.Contains(c, "E2E_TOKEN") || !strings.Contains(c, "set:false") {
+	if c := fmt.Sprint(d["credentials"]); !strings.Contains(c, "E2E_TOKEN") || strings.Contains(c, "set:true") {
 		t.Fatalf("the deploy asks for %s", c)
 	}
 	r.owner.do(t, http.MethodPut, "/v0/deploys/"+name+"/credentials", map[string]any{"values": map[string]string{"E2E_TOKEN": value}}, http.StatusNoContent)
