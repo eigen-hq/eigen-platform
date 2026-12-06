@@ -121,7 +121,7 @@ func TestBackupBatchAndHooks(t *testing.T) {
 const keepApp = `apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:
-  name: t-s5-keep
+  name: t-s5-kept
 spec:
   title: Kept backups test
   version: "1.37"
@@ -134,7 +134,7 @@ spec:
       - {name: data, size: 64Mi, mountPath: /data}
     database: {engine: postgres}
   access:
-    subdomain: t-s5-keep
+    subdomain: t-s5-kept
     port: 8080
     auth: {mode: proxy}
   health:
@@ -191,7 +191,7 @@ func barmanKeep(t *testing.T, tc *testCell, app string, d *cellv1.DatabaseBackup
 func TestKeepBackup(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const app = "t-s5-keep"
+	const app = "t-s5-kept"
 	admin.testApp(t, app, keepApp, 15*time.Minute)
 	ctx := context.Background()
 	backUp := func() string {

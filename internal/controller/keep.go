@@ -38,11 +38,13 @@ const keepRetry = 30 * time.Minute
 // (KEEPS) and those an earlier cell kept that this one has no record of
 // (listed, not in KNOWN). It writes only a list that changed, and only it
 // writes the list; the backup job forgets the lists before the newest. It
-// reports whether the backup's snapshot is there to be kept.
+// reports whether the backup's snapshot is there to be kept. The list
+// starts with an empty line: restic saves no file from an empty stdin.
 const keepScript = `restic snapshots --retry-lock 10m --json --host "$APP.keeps" > /tmp/keeps.json
 : > /tmp/old
 if grep -q '"id"' /tmp/keeps.json; then restic dump --retry-lock 10m --host "$APP.keeps" latest /keeps > /tmp/old; fi
 {
+  echo
   for k in $(cat /tmp/old); do case " $KNOWN " in *" $k "*) ;; *) echo "$k" ;; esac; done
   for k in $KEEPS; do echo "$k"; done
 } | sort -u > /tmp/new
