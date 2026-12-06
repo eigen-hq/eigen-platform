@@ -389,3 +389,84 @@ spec:
 		t.Fatalf("app %s's containers read %s", app, env)
 	}
 }
+
+// TestDeployPlacement: an app runs where its images run, found from the
+// images of the manifest it installs (E-360): an image for one
+// architecture, and a Compose file through the packer. One the cell has no
+// room for fails before it installs. The cell needs an amd64 and an arm64
+// machine.
+func TestDeployPlacement(t *testing.T) {
+	r := newDeployRun(t)
+	runsOn := func(t *testing.T, app string) string {
+		t.Helper()
+		var nodes string
+		waitFor(t, 2*time.Minute, func() error {
+			if nodes = kubectl(t, "-n", "app-"+app, "get", "pods", "-l", "app.kubernetes.io/name="+app, "-o", "jsonpath={.items[*].spec.nodeName}"); nodes == "" {
+				return fmt.Errorf("app %s has no pod on a machine", app)
+			}
+			return nil
+		})
+		var archs []string
+		for _, n := range strings.Fields(nodes) {
+			archs = append(archs, kubectl(t, "get", "node", n, "-o", `jsonpath={.metadata.labels.kubernetes\.io/arch}`))
+		}
+		return strings.Join(slices.Compact(archs), " ")
+	}
+	for _, c := range []struct{ name, arch string }{{"amd64/nginx:1.29-alpine", "amd64"}, {"arm64v8/nginx:1.29-alpine", "arm64"}} {
+		t.Run(c.arch, func(t *testing.T) {
+			app := deployPrefix() + "place-" + c.arch
+			name := r.owner.deploy(t, map[string]any{"kind": "image", "url": c.name})
+			r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+			r.start(t, r.owner, name, app, "personal")
+			r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+			if got := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.architectures}"); got != `["`+c.arch+`"]` {
+				t.Fatalf("app %s runs on %s", app, got)
+			}
+			if got := runsOn(t, app); got != c.arch {
+				t.Fatalf("app %s's pods run on %s machines", app, got)
+			}
+		})
+	}
+	t.Run("compose", func(t *testing.T) {
+		app := deployPrefix() + "place-compose"
+		name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: amd64/nginx:1.29-alpine\n    ports:\n      - \"8080:80\"\n"})
+		r.owner.waitDeploy(t, name, "Understood", 2*time.Minute)
+		r.start(t, r.owner, name, app, "personal")
+		r.owner.waitDeploy(t, name, "Ready", 15*time.Minute)
+		if got := runsOn(t, app); got != "amd64" {
+			t.Fatalf("app %s's pods run on %s machines", app, got)
+		}
+	})
+	t.Run("room", func(t *testing.T) {
+		app := deployPrefix() + "place-big"
+		manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: big
+spec:
+  title: Too big
+  version: "1.11.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+      resources:
+        requests:
+          memory: 512Gi
+  access:
+    port: 80
+    auth:
+      mode: proxy
+`
+		name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
+		r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+		r.start(t, r.owner, name, app, "personal")
+		d := r.owner.waitDeploy(t, name, "Failed", 3*time.Minute)
+		if s := fmt.Sprint(d["summary"]); !strings.Contains(s, "needs 512.0 GiB of memory") || !strings.Contains(s, "Add a machine") {
+			t.Fatalf("the deploy says %s", s)
+		}
+		if code, _ := r.owner.call(t, http.MethodGet, "/v0/apps/"+app, nil); code != http.StatusNotFound {
+			t.Fatalf("app %s: HTTP %d, want no app", app, code)
+		}
+	})
+}

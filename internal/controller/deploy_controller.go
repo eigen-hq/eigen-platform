@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -407,11 +408,23 @@ func (r *DeployReconciler) registryTrouble(d *cellv1.Deploy, err error) (ctrl.Re
 // now, so the app runs what was read (E-194): the app's by the digest of
 // its version, a further container's by a digest after its tag. A tag may
 // hold the app's placeholders ({{ .app.version }}); one the deploy cannot
-// fill is an error asking again does not change.
+// fill is an error asking again does not change. The images' platforms
+// decide where the app runs (E-360): its architectures are those all of
+// them run on, within what the manifest names; a placeError when none of
+// the cell's machines is one of them.
 func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.AppSpec) error {
 	img := s.Source.Image
 	if img == nil || img.Repository == "" {
 		return nil
+	}
+	var platforms [][]string
+	look := func(ref string) (string, error) {
+		got, err := r.resolve(ctx, ref)
+		if err != nil {
+			return "", err
+		}
+		platforms = append(platforms, got.Platforms)
+		return got.Digest, nil
 	}
 	data := appData(name, s)
 	fill := func(v string) (string, error) {
@@ -438,16 +451,21 @@ func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.Ap
 		tag = strings.TrimSuffix(tag, m)
 		s.Digests[s.Version], img.Tag = dg, tag
 	}
-	if s.Digests[s.Version] == "" {
-		repo, err := fill(img.Repository)
+	repo, err := fill(img.Repository)
+	if err != nil {
+		return err
+	}
+	// An image the cell built is placed by its build (builtImage).
+	if dg := s.Digests[s.Version]; dg == "" || !strings.HasPrefix(repo, appRegistry+"/") {
+		ref := repo + ":" + tag
+		if dg != "" {
+			ref += "@" + string(dg)
+		}
+		got, err := look(ref)
 		if err != nil {
 			return err
 		}
-		got, err := r.resolve(ctx, repo+":"+tag)
-		if err != nil {
-			return err
-		}
-		s.Digests[s.Version] = cellv1.Digest(got.Digest)
+		s.Digests[s.Version] = cellv1.Digest(got)
 	}
 	for i := range img.Containers {
 		c := &img.Containers[i]
@@ -458,20 +476,156 @@ func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.Ap
 		if err != nil {
 			return err
 		}
-		if pinnedTag.MatchString(tag) {
-			c.Tag = tag
-			continue
-		}
 		repo, err := fill(cmp.Or(c.Repository, img.Repository))
 		if err != nil {
 			return err
 		}
-		got, err := r.resolve(ctx, repo+":"+tag)
+		dg, err := look(repo + ":" + tag)
 		if err != nil {
 			return err
 		}
-		c.Tag = tag + "@" + got.Digest
+		if !pinnedTag.MatchString(tag) {
+			tag += "@" + dg
+		}
+		c.Tag = tag
 	}
+	return r.place(ctx, s, platforms)
+}
+
+// room says why the cell has no room for a new app of spec, or "" (E-360):
+// the memory its pods request against what the machines it may run on have
+// unreserved, as the scheduler counts it. Each pod, largest first, goes to
+// the machine with the most room left. Without a machine it may run on,
+// placement says why elsewhere.
+func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
+	pods := podsMemory(spec)
+	var need int64
+	for _, p := range pods {
+		need += p
+	}
+	if need == 0 {
+		return "", nil
+	}
+	var nodes corev1.NodeList
+	if err := r.Reader.List(ctx, &nodes); err != nil {
+		return "", err
+	}
+	said, err := cell.ReadMachines(ctx, r.Reader)
+	if err != nil {
+		return "", err
+	}
+	free := map[string]int64{}
+	for _, n := range nodes.Items {
+		if m := said[n.Name]; cell.NodeReady(&n) && !n.Spec.Unschedulable && m.Leaving == "" && cell.Allows(spec, &n, m) {
+			free[n.Name] = n.Status.Allocatable.Memory().Value()
+		}
+	}
+	if len(free) == 0 {
+		return "", nil
+	}
+	var all corev1.PodList
+	if err := r.Reader.List(ctx, &all); err != nil {
+		return "", err
+	}
+	for _, p := range all.Items {
+		if _, ok := free[p.Spec.NodeName]; ok && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
+			for _, c := range p.Spec.Containers {
+				free[p.Spec.NodeName] -= c.Resources.Requests.Memory().Value()
+			}
+		}
+	}
+	left := maps.Clone(free)
+	slices.Sort(pods)
+	for _, p := range slices.Backward(pods) {
+		most := ""
+		for m := range left {
+			if most == "" || left[m] > left[most] || left[m] == left[most] && m < most {
+				most = m
+			}
+		}
+		if left[most] < p {
+			var have int64
+			machines := slices.Sorted(maps.Keys(free))
+			for i, m := range machines {
+				have += max(0, free[m])
+				machines[i] = fmt.Sprintf("%s %s", m, gib(max(0, free[m])))
+			}
+			return fmt.Sprintf("App %s needs %s of memory for its pods, the largest %s; the machines it may run on have %s unreserved (%s). Add a machine, or remove an app nobody needs, then deploy it again.",
+				name, gib(need), gib(pods[len(pods)-1]), gib(have), strings.Join(machines, ", ")), nil
+		}
+		left[most] -= p
+	}
+	return "", nil
+}
+
+// podsMemory is the memory each pod of a new app of s requests, as the
+// operator makes them: the app's own (its containers), the cache, a
+// MariaDB or MySQL, a Postgres given memory. A chart's pods are not known.
+func podsMemory(s *cellv1.AppSpec) []int64 {
+	var pods []int64
+	if img := s.Source.Image; img != nil {
+		m := img.Resources.Requests.Memory().Value()
+		for _, c := range img.Containers {
+			m += c.Resources.Requests.Memory().Value()
+		}
+		pods = append(pods, m)
+	}
+	if c := s.Needs.Cache; c != nil {
+		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
+	}
+	if db := s.Needs.Database; db != nil {
+		switch {
+		case db.Memory != nil:
+			pods = append(pods, db.Memory.Value())
+		case db.Engine == "mariadb" || db.Engine == "mysql":
+			pods = append(pods, 256<<20)
+		}
+	}
+	return pods
+}
+
+// gib says an amount of memory in GiB, as people buy it.
+func gib(b int64) string { return fmt.Sprintf("%.1f GiB", float64(b)/(1<<30)) }
+
+// placeError says why an app's images run on none of the cell's machines.
+type placeError struct{ why string }
+
+func (e placeError) Error() string { return e.why }
+
+// place sets the architectures of s to those every image runs on, within
+// those s names (E-360).
+func (r *DeployReconciler) place(ctx context.Context, s *cellv1.AppSpec, platforms [][]string) error {
+	if len(platforms) == 0 {
+		return nil
+	}
+	var all []string
+	for i, p := range platforms {
+		if i == 0 {
+			all = slices.Clone(p)
+			continue
+		}
+		all = slices.DeleteFunc(all, func(x string) bool { return !slices.Contains(p, x) })
+	}
+	if len(s.Architectures) > 0 {
+		all = slices.DeleteFunc(all, func(x string) bool {
+			return !slices.ContainsFunc(s.Architectures, func(a cellv1.Architecture) bool { return x == "linux/"+string(a) })
+		})
+	}
+	if len(all) == 0 && len(platforms) > 1 {
+		var each []string
+		for _, p := range platforms {
+			each = append(each, strings.Join(p, ", "))
+		}
+		return placeError{"The app's images run on different platforms (" + strings.Join(each, "; ") + "): no machine runs them all."}
+	}
+	archs, why, err := r.architectures(ctx, all)
+	if err != nil {
+		return err
+	}
+	if why != "" {
+		return placeError{why}
+	}
+	s.Architectures = archs
 	return nil
 }
 
@@ -544,6 +698,10 @@ func (r *DeployReconciler) named(ctx context.Context, d *cellv1.Deploy) (raw []b
 		return nil, "App " + in.App + " names its images by its own name, so as " + name + " it would run other images than were tested.", nil
 	}
 	if err := r.digest(ctx, name, s); err != nil {
+		var p placeError
+		if errors.As(err, &p) {
+			return nil, p.why, nil
+		}
 		return nil, "", err
 	}
 	if raw, err = json.Marshal(s); err != nil {
@@ -577,6 +735,11 @@ func unpinned(s *cellv1.AppSpec) string {
 // deploy failed, or a result to wait with.
 func (r *DeployReconciler) pin(ctx context.Context, d *cellv1.Deploy, name string, s *cellv1.AppSpec) (string, ctrl.Result, error) {
 	if err := r.digest(ctx, name, s); err != nil {
+		var p placeError
+		if errors.As(err, &p) {
+			res, _ := r.fail(d, p.why)
+			return p.why, res, nil
+		}
 		res, _ := r.registryTrouble(d, err)
 		return d.Status.Summary, res, nil
 	}
@@ -882,6 +1045,13 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	case apierrors.IsNotFound(err) && st.AppUID != "":
 		return r.fail(d, "App "+st.Name+" is gone: run the deploy again to install it.")
 	case apierrors.IsNotFound(err):
+		// An install starts only where it fits (E-360).
+		if why, err := r.room(ctx, st.Name, &spec); err != nil || why != "" {
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			return r.fail(d, why)
+		}
 	case err != nil:
 		return ctrl.Result{}, err
 	default:
@@ -1652,6 +1822,10 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 			return r.fail(d, why)
 		}
 		if err := r.digest(ctx, d.Spec.Start.Name, &spec); err != nil {
+			var p placeError
+			if errors.As(err, &p) {
+				return r.fail(d, fmt.Sprintf("Manifest %d: %s", d.Spec.Revision, p.why))
+			}
 			if errors.Is(err, oci.ErrPermanent) {
 				return r.fail(d, fmt.Sprintf("An image of manifest %d does not resolve: %v", d.Spec.Revision, err))
 			}
