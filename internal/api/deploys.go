@@ -1029,6 +1029,8 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	switch st := old.Spec.Start; {
 	case st == nil:
 		return errorf(http.StatusConflict, "deploy %s is not started: start it with this setup", old.Name)
+	case st.Mode == "personal" && c.Username != st.Owner:
+		return errorf(http.StatusForbidden, "app %s is %s's: only they change its deploy", st.Name, st.Owner)
 	case st.AppUID != "" || st.Follows != "":
 		return errorf(http.StatusConflict, "deploy %s updates app %s: run it again from the app's page", old.Name, st.Name)
 	case old.Spec.Cancelled || old.Status.AppUID != "" || old.Status.Stage == cellv1.DeployFailed || old.Status.Stage == cellv1.DeployCancelled || old.Status.Stage == cellv1.DeployReady ||
