@@ -63,6 +63,8 @@ var proposable = map[string]settingProposal{
 	// An app a person asked for by name (E-355): the deploy is theirs once
 	// they approve it, and they install what it prepared with one look.
 	"POST /v0/deploys": {op: "createDeploy", check: proposeDeploy, done: deployDone},
+	// Letting a person from outside into the cell (E-392).
+	"POST /v0/support": {op: "grantSupport", check: proposeSupport, done: supportDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }

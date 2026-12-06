@@ -214,13 +214,17 @@ func (s *Server) actionOf(rt route, r *http.Request, c *Caller) store.Action {
 
 // via adds to a call's detail that the person's assistant made it.
 func via(c *Caller, detail string) string {
+	tag := c.Support
+	if c.Via != "" {
+		tag = "via " + c.Via
+	}
 	switch {
-	case c.Via == "":
+	case tag == "":
 		return detail
 	case detail == "":
-		return "via " + c.Via
+		return tag
 	}
-	return "via " + c.Via + ": " + detail
+	return tag + ": " + detail
 }
 
 // outcomeOf is how a call that ended with err and status is recorded, with
@@ -252,7 +256,7 @@ func outcomeOf(err error, status int, note string) (outcome, detail string) {
 func (s *Server) refuse(rt route, w http.ResponseWriter, r *http.Request, c *Caller, err error) {
 	sw := &statusWriter{ResponseWriter: w}
 	s.fail(sw, r, err)
-	if rt.method == http.MethodGet || s.Actions == nil || unrecorded[rt.method+" "+rt.path] {
+	if rt.method == http.MethodGet && c.Support == "" || s.Actions == nil || unrecorded[rt.method+" "+rt.path] {
 		return
 	}
 	a := s.actionOf(rt, r, c)

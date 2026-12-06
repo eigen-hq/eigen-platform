@@ -1071,6 +1071,20 @@ func TestDeployRunAgainChain(t *testing.T) {
 			t.Errorf("image lost %v: same %v, %v, carried %q", lost, ok, err, d.Status.Image)
 		}
 	}
+
+	// A build the packer packed has no rules' change: the packer's first
+	// manifest is the commit's, so the same commit builds nothing.
+	packed := built.DeepCopy()
+	packed.Status.Change = "dep-0-r1"
+	installed := ran.DeepCopy()
+	installed.Name = "dep-0-r1"
+	d := &cellv1.Deploy{Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: packed.Name, AppUID: "u1"}},
+		Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Commit: "c1"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile"}}}
+	cl := fakeClient(k8s.Scheme(), packed, installed)
+	r = &DeployReconciler{Client: cl, Reader: cl, Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{}, nil }}
+	if ok, err := r.sameCommit(ctx, d); err != nil || !ok {
+		t.Errorf("the packer's first manifest of a build: same %v, %v", ok, err)
+	}
 }
 
 // The size cap counts what a change holds: an install its manifest, an

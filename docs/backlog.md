@@ -94,19 +94,10 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Deploys: one box for every way in (Git link, image, Compose file, manifest, catalog name, upload), stages the API owns (Queued, Reading, Understood, Build, Start, Check, Ready, waiting for you or for approval, Failed, Cancelled), cancel and retry (E-186) | built, unit-tested (E-186); waits for the test on the cell | |
-| Sources and detection: a Git repo fetched in a constrained Job into the cell's registry, detection by rules that never run project code, one plain question where the rules cannot decide (E-187) | built, unit-tested (E-187); waits for the test on the cell | Deploys |
-| Build pipeline: registry and builder in the cell, builds as Jobs without credentials in the build step, images by digest (E-188) | built, unit-tested (E-188); waits for the test on the cell | Sources |
-| Personal apps, gate 1: one owner, only the owner reaches it, no Helm, MCP, groups, models or backups, fresh namespace, the API decides as `policy:personal` (E-189, E-190) | built, unit-tested (E-189, E-190); waits for the test on the cell | Deploys |
-| Expiry of personal apps: 14 days without the owner opening it, warned at day 10, opening it resets the clock (E-192) | built, unit-tested (E-192); waits for the test on the cell | Personal apps, gate 1 |
-| Share with the company: a new install of the tested image, approved by an admin (E-193) | built, unit-tested (E-193); waits for the test on the cell | Personal apps, gate 1 |
-| Credentials the person enters for a deploy, write-only (E-103, E-199) | built, unit-tested (E-199); waits for the test on the cell | Deploys |
-| The packer for every input: reads the source and its scan, writes the manifest of the deploy, tries it as a personal app within 5 attempts (E-187, E-316) | built, unit-tested (E-187, E-316); waits for the test on the cell | Deploys, build pipeline |
-| Placement and preflight: an image's platforms decide where it runs; capacity checked before a start | open | Deploys |
-| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | Deploys |
-| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | Deploys |
-| Updates from source: a new commit rebuilds; a personal app updates itself, a company app gets an update change for an admin (E-195) | built, unit-tested (E-195): run again for every kind, commits followed every 5 minutes; waits for the test on the cell | Build pipeline |
-| Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | Personal apps, gate 1 |
+| Placement and preflight: an image's platforms decide where it runs; capacity checked before a start | open | |
+| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | |
+| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
+| Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
 | Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
 
@@ -142,7 +133,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 | Security overview: second factor, orphaned accounts, admins (E-115) | built, not yet verified on a cell | |
 | What goes to the model provider | open | E-48 |
 | Who can open what, what leaves the cell | open | Data access per app |
-| Escalation to human support (only with consent, time-limited, logged): a request with a reason, approved by an admin, expiring by itself. Learned from: Teleport (access requests) | open | |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |

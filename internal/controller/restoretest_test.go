@@ -114,4 +114,23 @@ func TestRestoreTester(t *testing.T) {
 		len(copies()) != 0 {
 		t.Fatalf("failed: %v %+v", err, notes.Status.RestoreTest)
 	}
+
+	// A removed copy's data goes; a namespace that is not a copy's, or of
+	// a copy still installed, stays.
+	space := func(name string, l map[string]string) *corev1.Namespace {
+		ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: l}}
+		if err := c.Create(ctx, ns); err != nil {
+			t.Fatal(err)
+		}
+		return ns
+	}
+	space("app-crm-rtest", map[string]string{cellv1.LabelRestoreTest: "crm", cellv1.LabelRetained: "true"})
+	space("app-wiki-rtest", map[string]string{cellv1.LabelRestoreTest: "wiki"})
+	space("app-notes-rtest", map[string]string{cellv1.LabelRetained: "true"})
+	test()
+	for name, kept := range map[string]bool{"app-crm-rtest": false, "app-wiki-rtest": true, "app-notes-rtest": true} {
+		if err := c.Get(ctx, client.ObjectKey{Name: name}, &corev1.Namespace{}); (err == nil) != kept {
+			t.Errorf("%s kept %v: %v", name, kept, err)
+		}
+	}
 }
