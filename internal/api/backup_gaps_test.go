@@ -149,7 +149,9 @@ func TestKeepBackup(t *testing.T) {
 		backup("notes-1", "notes", cellv1.RunCompleted, nil), backup("notes-2", "notes", cellv1.RunFailed, nil),
 		backup("notes-0", "notes", cellv1.RunCompleted, map[string]string{cellv1.LabelFormerTarget: "true"}),
 		backup("wiki-1", "wiki", cellv1.RunCompleted, nil), backup("gone-1", "gone", cellv1.RunCompleted, nil))
-	keep := func(name, role, method string) (int, any) { return h.do(method, "/v0/backups/"+name+"/keep", role, nil) }
+	keep := func(name, role, method string) (int, any) {
+		return h.do(method, "/v0/backups/"+name+"/keep", role, nil)
+	}
 	if code, body := keep("notes-1", "agent", "PUT"); code != 200 || field(body, "keep") != true || field(body, "kept") != nil {
 		t.Errorf("agent keeps: %d %v", code, body)
 	}
