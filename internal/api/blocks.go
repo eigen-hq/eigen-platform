@@ -34,6 +34,7 @@ var catalog = map[string]struct {
 	"LogExcerpt": {[]string{"appLogs"}, "find"},
 	"Events":     {[]string{"appEvents"}, "find"},
 	"Change":     {[]string{"getChange"}, ""},
+	"MailServer": {[]string{"getMail", "getMailDomain"}, ""},
 }
 
 // The A2UI id rule (UAX #31), short.
@@ -188,7 +189,7 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 		// The same rule as for the agent's calls: what one app's
 		// readings say must not end up in another's answer.
 		switch read.Operation {
-		case "nodeUsage":
+		case "nodeUsage", "getMail", "getMailDomain":
 		case "getChange":
 			var cr cellv1.ChangeRequest
 			err := s.Kube.Get(ctx, client.ObjectKey{Name: read.Params["name"]}, &cr)

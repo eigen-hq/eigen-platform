@@ -228,6 +228,7 @@ spec:
                           - LogExcerpt
                           - Events
                           - Change
+                          - MailServer
                           type: string
                         container:
                           description: Container narrows Containers to one container.

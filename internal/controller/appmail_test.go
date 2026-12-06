@@ -12,6 +12,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
@@ -21,6 +22,10 @@ type fakeAppMail struct {
 	removed []string
 	err     error
 }
+
+type fakePeople []keycloak.User
+
+func (f fakePeople) ListUsers(context.Context) ([]keycloak.User, error) { return f, nil }
 
 func (f *fakeAppMail) SetDomain(d string) { f.domain = d }
 
@@ -117,6 +122,15 @@ func TestAppMail(t *testing.T) {
 		t.Fatalf("relay: %+v", m)
 	}
 
+	// An address a person has in the identity waits for another name,
+	// also when that person's mailbox is named otherwise.
+	r.People = fakePeople{{Username: "anna.smith", Email: "Board@example.com"}}
+	board := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true}}}
+	calls := len(mail.have)
+	if _, wait, err := r.ensureMail(ctx, board); err != nil || !strings.Contains(wait, "anna.smith's address") || len(mail.have) != calls {
+		t.Fatalf("a person's address: %q %v, %d logins", wait, err, len(mail.have)-calls)
+	}
+
 	// A name a person has waits for another.
 	taken := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "anna"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true}}}
 	mail.err = stalwart.ErrTaken
@@ -127,7 +141,7 @@ func TestAppMail(t *testing.T) {
 
 	// A personal app gets a login the server does not know.
 	notes := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Owner: "anna", Needs: cellv1.Needs{Mail: true}}}
-	calls := len(mail.have)
+	calls = len(mail.have)
 	if _, _, err := r.ensureMail(ctx, notes); err != nil || len(mail.have) != calls {
 		t.Fatalf("personal: %v, %d logins", err, len(mail.have)-calls)
 	}

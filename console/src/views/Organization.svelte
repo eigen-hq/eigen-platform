@@ -13,13 +13,14 @@
   import { newest, STALE, turns } from "../lib/newest";
   import { replaced } from "../lib/draft";
   import { bytes, obj } from "../lib/change";
-  import { mailStates } from "../lib/mailhealth";
   import Avatar from "../lib/ui/Avatar.svelte";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import MailRecords from "../lib/ui/MailRecords.svelte";
+  import MailStates from "../lib/ui/MailStates.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import { resultRow } from "../lib/row";
@@ -1146,9 +1147,10 @@
     domainBusy = true;
     domainError = "";
     try {
-      mail = must(await api.PUT("/v0/mail/domain", { body: { domain } }));
+      const m = applied(await api.PUT("/v0/mail/domain", { body: { domain } }));
+      mail = m;
       domainOpen = false;
-      boxNote = { text: `Mail is on ${mail.ownServer?.domain} now. Mail apps sign in with the new addresses.` };
+      boxNote = { text: `Mail is on ${m.ownServer?.domain} now. Mail apps sign in with the new addresses.` };
       await loadBoxes();
     } catch (err) {
       domainError = msg(err);
@@ -1461,19 +1463,6 @@
     </section>
   {/if}
 
-  {#snippet recordList(records: MailServer["records"], narrow: boolean)}
-    <ul class="records" class:narrow>
-      {#each records as r (r.type + r.name)}
-        <li>
-          <Tag tone={r.set ? "ok" : "warn"}>{r.set ? "Set" : "Missing"}</Tag>
-          <code class="mono">{r.type}</code>
-          <code class="mono name">{r.name}</code>
-          <code class="mono value">{r.value}</code>
-        </li>
-      {/each}
-    </ul>
-  {/snippet}
-
   {#if admin}
   <section class="sec" aria-labelledby="h-mail">
     <div class="sec-head">
@@ -1497,13 +1486,11 @@
         <p class="line"><Tile icon="mail" size={28} /><span>No mail server yet. Invites come back as links to hand over, and warnings stay in the console.</span></p>
       {/if}
       {#if mail?.ownServer}
-        {#each mailStates(mail.ownServer) as m (m.key)}
-          <p class="line"><Tile icon={m.icon} tone={m.tone} size={28} /><span>{m.text}{#if m.link}{" "}<a href={m.link.href} target="_blank" rel="noreferrer">{m.link.label}</a>{/if}</span></p>
-        {/each}
+        <MailStates server={mail.ownServer} />
         {#if mail.own}
           <details class="raw">
             <summary>DNS records</summary>
-            {@render recordList(mail.ownServer.records, false)}
+            <MailRecords records={mail.ownServer.records} />
           </details>
         {:else}
           <ol class="mail-steps">
@@ -1512,7 +1499,7 @@
             <li>Add the other records below in your DNS. Each shows Set once DNS answers with it.</li>
             <li>Press <em>Use the cell's own server</em>. The cell first checks that it reaches the mail server of a person's address outside the cell's domain, so one person needs such an address, and changes nothing if it does not.</li>
           </ol>
-          {@render recordList(mail.ownServer.records, false)}
+          <MailRecords records={mail.ownServer.records} />
         {/if}
       {/if}
     </div>
@@ -2100,14 +2087,10 @@
       </form>
       {#if domainPreview}
         {@const p = domainPreview}
-        {@const missing = p.records.filter((r) => !r.set).length}
         <section class="help" aria-labelledby="h-domain-check">
           <h3 id="h-domain-check">{p.domain}</h3>
-          <p class="line"><Tile icon={p.proven ? "check" : "key"} tone={p.proven ? "ok" : "warn"} size={28} /><span>{p.proven ? `${p.domain} is proven yours: DNS answers with its DKIM key, so receivers trust mail from it.` : `Add the DKIM record below first. It proves ${p.domain} is yours and lets receivers trust mail from it.`}</span></p>
-          <p class="line"><Tile icon="mail" tone={missing ? "warn" : "ok"} size={28} /><span>{missing ? `${missing} of ${p.records.length} records still missing. If ${p.domain} has an SPF record already, add the address to it instead of a second one. Set MX last: until then mail to ${p.domain} still goes to its current provider.` : "Every record answers: mail from and to the domain runs through the cell."}</span></p>
-          {@render recordList(p.records, true)}
-          {#if p.taken?.length}<p class="line"><Tile icon="alert" tone="warn" size={28} /><span>The cell would put the mail to {p.taken.join(", ")} into another person's mailbox. Give them another address or their own mailbox first.</span></p>{/if}
-          {#if p.missing?.length}<p class="line"><Tile icon="users" tone="warn" size={28} /><span>No mailbox here yet for {p.missing.join(", ")}: once the cell takes {p.domain}, the mail it sends them bounces. Add their mailboxes first.</span></p>{/if}
+          <MailStates server={p} preview />
+          <MailRecords records={p.records} narrow />
           {#if p.domain !== cur.domain}
             <p class="ask">Switch to {p.domain}? Every mailbox and the cell's sender move to @{p.domain}. Mail apps then sign in with the new address, and mail to @{cur.domain} is no longer taken.</p>
             <div class="buttons"><Button disabled={domainBusy || !p.proven || !!p.taken?.length} onclick={() => switchDomain(p.domain)}>Switch to {p.domain}</Button></div>
@@ -2407,36 +2390,6 @@
   .mail-steps li + li {
     margin-top: 4px;
   }
-  .records {
-    margin: 14px 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--color-hairline);
-  }
-  .records li {
-    display: grid;
-    grid-template-columns: 76px 56px minmax(0, 1fr) minmax(0, 2fr);
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-hairline);
-    font-size: 12.5px;
-  }
-  .records code {
-    overflow-wrap: anywhere;
-  }
-  .records .value {
-    color: var(--color-text);
-  }
-  /* In a drawer the value goes under the name. */
-  .records.narrow li {
-    display: grid;
-    grid-template-columns: 64px 40px minmax(0, 1fr);
-    row-gap: 2px;
-  }
-  .records.narrow .value {
-    grid-column: 3;
-  }
   /* The providers in their order: a rank, the model, and moves. */
   .chain {
     margin: 16px 0 0;
@@ -2645,13 +2598,6 @@
     .group .faces {
       flex-basis: auto;
     }
-    .records li {
-      grid-template-columns: 76px 1fr;
-    }
-    .records .name,
-    .records .value {
-      grid-column: 1 / -1;
-    }
     .usage li {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -2708,10 +2654,6 @@
     }
     .sub .group {
       padding-left: 32px;
-    }
-    .records li {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 4px 12px;
     }
     .help li {
       flex-wrap: wrap;

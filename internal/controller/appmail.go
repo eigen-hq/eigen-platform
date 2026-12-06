@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -59,6 +60,19 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 			want = map[string]string{"username": want["username"], "password": token()}
 		}
 	} else {
+		// A new or moved address: a person's in the identity would hand
+		// their mail, password links included, to the app.
+		if addr := app.Name + "@" + domain; r.People != nil && !strings.EqualFold(want["username"], addr) {
+			users, err := r.People.ListUsers(ctx)
+			if err != nil {
+				return nil, "", err
+			}
+			for _, u := range users {
+				if strings.EqualFold(u.Email, addr) {
+					return nil, fmt.Sprintf("%s is %s's address: the app needs another name to send mail", addr, u.Username), nil
+				}
+			}
+		}
 		r.Mail.SetDomain(domain)
 		login, err := r.Mail.AppLogin(ctx, app.Name, want["passwordId"])
 		switch {

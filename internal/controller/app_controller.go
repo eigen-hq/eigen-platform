@@ -77,6 +77,11 @@ type Identity interface {
 
 type AppReconciler struct {
 	client.Client
+	// People are the identity's accounts: an app gets no mail address that
+	// is a person's (E-341). Nil: not checked.
+	People interface {
+		ListUsers(ctx context.Context) ([]keycloak.User, error)
+	}
 	// Reader reads past the cache; nil means the client.
 	Reader client.Reader
 	// loginSynced remembers when each app's login client was last written

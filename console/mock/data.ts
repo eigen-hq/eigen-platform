@@ -521,6 +521,27 @@ export function cell(now: number, domain: string): Cell {
         { at: at(7 * HOUR - 50_000), call: "GET /v0/changes/forgejo-update-3fd8" },
       ],
     }),
+    // An agent sets up mail on the company's own domain (E-343).
+    task("ask-mail-domain-7hq2", "ask", "", "Succeeded", 3 * HOUR, {
+      input: "Our mail should come from newco.example, not the cell's address.",
+      result: "Three records are missing at the DNS provider of newco.example; the DKIM record comes first.",
+      answer: {
+        summary: "The cell's mail server can take **newco.example** once its DNS proves the domain is yours. Add these at your DNS provider, the DKIM record first:\n\n- TXT `mail._domainkey.newco.example`: the DKIM key [step 2]\n- TXT `_dmarc.newco.example`: `v=DMARC1; p=quarantine`\n- MX `newco.example`: `10 mail.localhost`, last\n\nReply once they are set: I check them and propose the switch.",
+        understood: "Move the mailboxes and the cell's sender from the cell's domain to newco.example.",
+        findings: [
+          { claim: "The cell sends from its own mail server today, as cell@localhost.", status: "confirmed", steps: [1] },
+          { claim: "DNS does not answer with the DKIM record of newco.example yet, so the switch would be refused.", status: "confirmed", steps: [2], quote: "\"proven\": false" },
+        ],
+        blocks: [
+          { id: "domain", component: "MailServer", step: 2, read: { operation: "getMailDomain", params: { name: "newco.example" }, at: at(3 * HOUR - 20_000) } },
+          { id: "now", component: "MailServer", step: 1, read: { operation: "getMail", params: {}, at: at(3 * HOUR - 10_000) } },
+        ],
+      },
+      steps: [
+        { at: at(3 * HOUR - 10_000), call: "GET /v0/mail" },
+        { at: at(3 * HOUR - 20_000), call: "GET /v0/mail/domain?name=newco.example" },
+      ],
+    }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
       input: "paperless does not take new files",

@@ -138,6 +138,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		if a.Spec.Owner == req.Username {
 			return errorf(http.StatusConflict, "username %s still owns the personal app %s: remove it or pick another username", req.Username, a.Name)
 		}
+		if err := notAppMail(&a, req.Email); err != nil {
+			return err
+		}
 	}
 	// Only a deploy installs a personal app, so one still under way would
 	// give its app to the new person.
@@ -374,6 +377,17 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if req.Name == nil && req.Email == nil {
 		return errorf(http.StatusBadRequest, "change the name or the mail address")
 	}
+	if req.Email != nil && *req.Email != "" {
+		var apps cellv1.AppList
+		if err := s.Kube.List(r.Context(), &apps); err != nil {
+			return err
+		}
+		for _, a := range apps.Items {
+			if err := notAppMail(&a, *req.Email); err != nil {
+				return err
+			}
+		}
+	}
 	s.mailMu.Lock()
 	defer s.mailMu.Unlock()
 	u, err := s.Identity.UpdateUser(r.Context(), r.PathValue("name"), req.Name, req.Email)
@@ -381,6 +395,15 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return identityError(err)
 	}
 	writeJSON(w, http.StatusOK, viewUser(u))
+	return nil
+}
+
+// notAppMail refuses a person's address that is an app's sender (E-341):
+// the app's login reads the mail to it, password links included.
+func notAppMail(a *cellv1.App, email string) error {
+	if m := a.Status.Mail; m != nil && email != "" && strings.EqualFold(m.Address, email) {
+		return errorf(http.StatusConflict, "%s is the address the app %s sends from, and its mail goes to that app: give the person another address", email, a.Name)
+	}
 	return nil
 }
 

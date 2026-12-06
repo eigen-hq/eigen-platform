@@ -184,6 +184,7 @@ import WebAccess from "./WebAccess.svelte";
   const proposalTitle: Record<Proposal["operation"], string> = {
     setBackupTarget: "Set the backup target",
     setMail: "Set the mail server",
+    setMailDomain: "Move mail to another domain",
     setModels: "Set the model provider",
     setCellModel: "Run a model in the cell",
     callMCPTool: "Call a tool outside the cell",

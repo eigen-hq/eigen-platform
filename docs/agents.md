@@ -177,9 +177,10 @@ If a check fails on a change that no task belongs to, for example one made by ha
 Within what its `Agent` allows, an agent may:
 
 - read the cell's apps and machines with their usage over time, an app's pods, events, logs, backups and change log, and the catalog;
-- propose an update, a restart or an install, and, when you ask for it, removing an app or bringing back a backup, only for the app of their task. An ask about the whole cell may read the cell's state but not an app's logs, and may not propose changes.
+- propose an update, a restart or an install, and, when you ask for it, removing an app or bringing back a backup, only for the app of their task. An ask about the whole cell may read the cell's state but not an app's logs, and may not propose changes;
+- set up mail (E-343): read how the cell sends, the DNS records receivers check and the daily mail health, look up what a company's own mail domain needs, tell you which records to add at your DNS provider, and propose the switch once DNS proves the domain yours; give an app a mail login of its own (`needs.mail`) and check that it sends. The answer shows the server's states and records with the console's own component.
 
-Their tools are the operations of the platform API marked for agents (E-96). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents cannot see people and groups, mail, models or tasks they do not take.
+Their tools are the operations of the platform API marked for agents (E-96). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents cannot see people and groups or tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
 
 Admins add, change and pause agents with `kubectl` until the console has a screen for it. An agent that only looks into one app:
 
