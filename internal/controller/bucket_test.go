@@ -18,6 +18,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -341,17 +342,25 @@ func TestDropBuckets(t *testing.T) {
 	if done, err := dropBuckets(ctx, fake.NewClientBuilder().Build(), b, "app-x"); !done || err != nil || len(b.buckets) != 4 {
 		t.Errorf("without the object storage: done %v, err %v, left %v", done, err, b.buckets)
 	}
-	c := fake.NewClientBuilder().WithObjects(block, named).Build()
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-x"}}
+	c := fake.NewClientBuilder().WithObjects(block, named, ns).Build()
 	if done, err := dropBuckets(ctx, c, b, "app-x"); !done || err != nil {
 		t.Fatal(done, err)
 	}
 	if _, ok := b.buckets["app-x-abc123"]; ok || len(b.buckets) != 3 {
 		t.Errorf("left %v", b.buckets)
 	}
-	if err := c.Delete(ctx, named); err != nil {
+	if err := c.Delete(ctx, ns); err != nil {
 		t.Fatal(err)
 	}
-	if done, err := dropBuckets(ctx, c, b, "app-x"); !done || err != nil || len(b.buckets) != 2 {
+	// With its namespace the operator lost the right to read the Secret.
+	gone := interceptor.NewClient(c, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
+		if _, ok := o.(*corev1.Secret); ok && key.Namespace == "app-x" {
+			return apierrors.NewForbidden(corev1.Resource("secrets"), key.Name, nil)
+		}
+		return c.Get(ctx, key, o, opts...)
+	}})
+	if done, err := dropBuckets(ctx, gone, b, "app-x"); !done || err != nil || len(b.buckets) != 2 {
 		t.Errorf("namespace gone: done %v, err %v, left %v", done, err, b.buckets)
 	}
 }

@@ -95,11 +95,19 @@ func dropBuckets(ctx context.Context, c client.Reader, b Buckets, ns string) (bo
 	if err != nil || len(names) == 0 {
 		return err == nil, err
 	}
-	// Listed first: an app installed again makes its Secret before its
-	// bucket, so a bucket listed here is named by a Secret read after.
+	// Listed first: an app installed again makes its namespace and Secret
+	// before its bucket, so a bucket listed here is named by a Secret read
+	// after. The Secret is read only in a namespace that stands: the
+	// operator's right to read it goes with the namespace (Forbidden, not
+	// NotFound).
 	var keep corev1.Secret
-	if err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: bucketSecret}, &keep); client.IgnoreNotFound(err) != nil {
+	var standing corev1.Namespace
+	if err := c.Get(ctx, client.ObjectKey{Name: ns}, &standing); client.IgnoreNotFound(err) != nil {
 		return false, err
+	} else if err == nil {
+		if err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: bucketSecret}, &keep); client.IgnoreNotFound(err) != nil {
+			return false, err
+		}
 	}
 	done := true
 	for _, name := range names {
