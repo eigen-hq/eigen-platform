@@ -312,7 +312,7 @@ echo "$@" >> "$LOG"
 [ "$1 $2" != 'forget --dry-run' ] || echo "$FORGOT"
 case "$*" in
 "snapshots "*"--json --host notes.keeps") [ "$LISTS" != fail ] || exit 1; echo "$LISTS" ;;
-"dump "*"--host notes.keeps latest /keeps") printf '%s\n' $LISTED ;;
+"dump "*"--host notes.keeps latest /keeps") printf '%s\n' "" $LISTED ;;
 "snapshots --json --host notes --tag backup=notes-old --latest 1") echo '[{"time":"2026-10-01T05:00:00Z","tags":["backup=notes-old","db-server=pg-0","db-backup=b0"],"id":"'"$OLD"'"}]' ;;
 "snapshots --json --host notes --tag backup=notes-gone --latest 1") echo '[]' ;;
 snapshots*) echo '[{"id":"s3"}]' ;;

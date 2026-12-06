@@ -262,9 +262,11 @@ func TestKeepScript(t *testing.T) {
 		list                       string // the list written, "" if none
 		result                     string
 	}{
-		{`[{"id":"k1"}]`, "notes-old notes-1 notes-2", "notes-2 notes-3", "true", "notes-2\nnotes-3\nnotes-old\n", "kept"},
+		{`[{"id":"k1"}]`, "notes-old notes-1 notes-2", "notes-2 notes-3", "true", "\nnotes-2\nnotes-3\nnotes-old\n", "kept"},
 		{`[{"id":"k1"}]`, "notes-2 notes-old", "notes-2", "", "", "released"},
-		{"[]", "", "notes-3", "true", "notes-3\n", "kept"},
+		{"[]", "", "notes-3", "true", "\nnotes-3\n", "kept"},
+		// The last kept backup released: the list is empty, never no file.
+		{`[{"id":"k1"}]`, "notes-3", "", "", "\n", "released"},
 	} {
 		dir := t.TempDir()
 		if err := os.WriteFile(filepath.Join(dir, "restic"), []byte(resticStub), 0o755); err != nil {
