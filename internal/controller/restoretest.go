@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -72,6 +73,9 @@ func (t *RestoreTester) now() time.Time {
 func (t *RestoreTester) Test(ctx context.Context) error {
 	var apps cellv1.AppList
 	if err := t.Client.List(ctx, &apps); err != nil {
+		return err
+	}
+	if err := t.dropData(ctx, apps.Items); err != nil {
 		return err
 	}
 	for i := range apps.Items {
@@ -159,6 +163,34 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 		}
 	}
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
+}
+
+// dropData deletes what a removed copy of an app left: an app's removal
+// keeps its namespace with its volumes and database as retained data,
+// which for a copy nobody else deletes. A copy installed again under the
+// name adopts the namespace first, so the delete conflicts and the data
+// stays. Read past the cache: the operator only gets namespaces.
+// ponytail: a copy's bucket stays; drop it as a removal with deleteData
+// does once an app with a bucket is restore-tested.
+func (t *RestoreTester) dropData(ctx context.Context, apps []cellv1.App) error {
+	for _, a := range apps {
+		var ns corev1.Namespace
+		err := t.Reader.Get(ctx, client.ObjectKey{Name: Namespace(a.Name + restoreTestSuffix)}, &ns)
+		if apierrors.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if ns.Labels[cellv1.LabelRestoreTest] != a.Name || ns.Labels[cellv1.LabelRetained] != "true" || !ns.DeletionTimestamp.IsZero() {
+			continue
+		}
+		err = t.Client.Delete(ctx, &ns, client.Preconditions{UID: &ns.UID, ResourceVersion: &ns.ResourceVersion})
+		if client.IgnoreNotFound(err) != nil && !apierrors.IsConflict(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 // copySize is what a copy of the app asks for on disk: what its volume
