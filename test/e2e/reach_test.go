@@ -268,8 +268,8 @@ func TestOutboundPorts(t *testing.T) {
 		}
 		return fmt.Errorf("no install of %s yet", app)
 	})
-	if by := field(install, "approval", "by"); by != "policy:personal" {
-		t.Fatalf("the owner's install decided by %v", by)
+	if field(install, "approval", "decision") != "Approved" {
+		t.Fatalf("the owner's install waits: %v", field(install, "approval"))
 	}
 	admin.waitChange(t, field(install, "name").(string), 10*time.Minute, "Succeeded")
 
@@ -299,8 +299,8 @@ func TestOutboundPorts(t *testing.T) {
 		return map[string]any{"needs": map[string]any{"outbound": out}}
 	}
 	pop := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e", "patch": ports(995)}, http.StatusAccepted)
-	if by := field(pop, "approval", "by"); by != "policy:personal" {
-		t.Fatalf("the owner's new port decided by %v", by)
+	if field(pop, "approval", "decision") != "Approved" {
+		t.Fatalf("the owner's new port waits: %v", field(pop, "approval"))
 	}
 	admin.waitChange(t, field(pop, "name").(string), 10*time.Minute, "Succeeded")
 	if got := reach("pop.gmail.com", "995"); got != "open" {
