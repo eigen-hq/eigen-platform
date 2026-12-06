@@ -659,10 +659,15 @@ psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db conne
 	stop := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+b, map[string]any{
 		"patch": map[string]any{"needs": map[string]any{"sharedDatabase": nil}, "source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "e2e: stops sharing"})
 	admin.waitChange(t, stop, 10*time.Minute, "Succeeded")
+	// The cell's network rules reject it (refused) or drop it (timeout);
+	// the app that still shares it gets in.
 	waitFor(t, 2*time.Minute, func() error {
 		got := sql("app-"+b, "select 1", "no")
-		return check(strings.Contains(got, "timeout"), "a former sharer still reaches it: %q", got)
+		return check(strings.Contains(got, "timeout") || strings.Contains(got, "Connection refused"), "a former sharer still reaches it: %q", got)
 	})
+	if got := sql("app-"+a, "select 1"); got != "1" {
+		t.Errorf("the app that still shares it: %q", got)
+	}
 	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
 }
 
