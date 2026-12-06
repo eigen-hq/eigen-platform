@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
-	"path"
 	"regexp"
 	"slices"
 	"sort"
@@ -32,6 +30,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -66,26 +65,7 @@ func oneYAMLDocument(file string) ([]byte, error) {
 
 // --- catalog ---------------------------------------------------------------
 
-func (s *Server) catalog() ([]cellv1.App, error) {
-	files, err := fs.Glob(s.Catalog, "*/manifest.yaml")
-	if err != nil {
-		return nil, err
-	}
-	var apps []cellv1.App
-	for _, f := range files {
-		data, err := fs.ReadFile(s.Catalog, f)
-		if err != nil {
-			return nil, err
-		}
-		var app cellv1.App
-		if err := yaml.UnmarshalStrict(data, &app); err != nil {
-			return nil, err
-		}
-		app.Name = path.Dir(f)
-		apps = append(apps, app)
-	}
-	return apps, nil
-}
+func (s *Server) catalog() ([]cellv1.App, error) { return appcatalog.Entries(s.Catalog) }
 
 func (s *Server) catalogEntry(name string) (*cellv1.App, error) {
 	apps, err := s.catalog()

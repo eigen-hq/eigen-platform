@@ -84,6 +84,10 @@ type AppSpec struct {
 	// database's included, on another machine (E-244): it moves off a
 	// machine that dies without data loss, for double the disk and writes.
 	SecondCopy bool `json:"secondCopy,omitempty"`
+	// AutoUpdate lets the operator update the app to the catalog's version
+	// of its image in the cell's update window (E-380). The catalog's
+	// manifests set it; turning it off holds the app at its version.
+	AutoUpdate bool `json:"autoUpdate,omitempty"`
 	// Placement says where the app may run, in the admin's words (E-350).
 	Placement Placement `json:"placement,omitempty"`
 	// Downloads are the vendor's apps people install on their computer or

@@ -49,7 +49,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Improve changes, preview, undo with one call | open | |
 | Four-eyes principle | open | O-12 |
 | Approval policy: what the platform can undo applies itself, a person decides the rest (E-95) | built (E-205, E-221, E-237) | |
-| Update policy: a time window, an opt-out per app, no update when the backup before it fails. Learned from: Cloudron | open | O-09 |
 | Roles in the console: managers approve for their department, auditors read only | built | E-119 |
 
 ### Apps in operation
@@ -61,7 +60,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
 | Model access for apps: an app declares it in the manifest and gets the cell's model gateway with its own key and budget, no provider key in the app | running (E-81, verified on the test cell 2026-11-27) | Model gateway |
 | Packaging of an open-source project by an agent (Compose) | running | Helm charts: O-15 |
-| Update and remove | running (update by hand; update policy: O-09) | O-09 |
+| Update and remove | running (by hand; from the catalog in the update window, E-380) | |
 | Enforce data access per app: which people, which data | open | |
 | Reachability per app (public, behind login, company network only) | open | O-05 |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |

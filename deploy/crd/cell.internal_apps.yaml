@@ -346,6 +346,12 @@ spec:
                 maxItems: 2
                 type: array
                 x-kubernetes-list-type: set
+              autoUpdate:
+                description: |-
+                  AutoUpdate lets the operator update the app to the catalog's version
+                  of its image in the cell's update window (E-380). The catalog's
+                  manifests set it; turning it off holds the app at its version.
+                type: boolean
               backup:
                 description: |-
                   BackupPolicy says how often the platform backs the app up outside the
