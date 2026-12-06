@@ -556,3 +556,105 @@ ts logout`
 	}
 	return strings.TrimSpace(answer)
 }
+
+// sharerApp is a web app that shares database t-s2-db (E-372).
+func sharerApp(name string) string {
+	return `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: ` + name + `
+spec:
+  title: Shares a database
+  version: "1.12.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+      env:
+        - {name: DATABASE, value: "{{ .database.host }}/{{ .database.name }}"}
+  needs:
+    sharedDatabase: t-s2-db
+  access:
+    subdomain: ` + name + `
+    port: 80
+    auth: {mode: proxy}
+  health:
+    path: /health
+    timeoutSeconds: 300
+`
+}
+
+// A database of the cell on its own (E-372): an admin adds it by name, two
+// apps share it (what one creates the other writes), only they reach it,
+// clients from outside open on it, its backup and restore are its own, and
+// it is removed only once no app shares it. Three test apps at once.
+func TestSharedDatabaseBlock(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	const block, a, b = "t-s2-db", "t-s2-db-a", "t-s2-db-b"
+	for _, n := range []string{a, b, block} {
+		admin.removed(t, n)
+	}
+	t.Cleanup(func() { admin.removed(t, block) }) // after the apps' own cleanups
+	change := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": block, "database": map[string]any{"engine": "postgres"}})
+	admin.waitChange(t, change, 10*time.Minute, "Succeeded")
+	admin.testApp(t, a, sharerApp(a), 10*time.Minute)
+	admin.testApp(t, b, sharerApp(b), 10*time.Minute)
+
+	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
+	password := kubectl(t, "-n", "app-"+a, "get", "secret", "db-credentials", "-o", "jsonpath={.data.password}")
+	// sql runs a query as the database's owner from a pod in namespace ns.
+	sql := func(ns, query string) string {
+		t.Helper()
+		pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
+		script := `export PGPASSWORD="$(echo "$PW" | base64 -d)"
+psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db connect_timeout=10" -tAc "$Q" 2>&1 | tr '\n' ' '; echo`
+		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--command", "--", "sh", "-c", script)
+		defer kubectl(t, "-n", ns, "delete", "pod", pod, "--wait=false")
+		kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
+		return strings.TrimSpace(kubectl(t, "-n", ns, "logs", pod))
+	}
+	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "INSERT 0 1" {
+		t.Fatalf("app a creates a table: %q", got)
+	}
+	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+		t.Fatalf("app b writes app a's table: %q", got)
+	}
+	if env := kubectl(t, "-n", "app-"+a, "get", "deploy", a, "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="DATABASE")].value}`); env != "db-rw.app-t-s2-db.svc.cluster.local/t_s2_db" {
+		t.Errorf("app a's database values: %q", env)
+	}
+
+	// A client from outside opens on it like on an app's database.
+	admin.do(t, http.MethodPost, "/v0/apps/"+block+"/database/clients", map[string]any{"name": "bi"}, http.StatusCreated)
+	waitFor(t, 3*time.Minute, func() error {
+		for _, c := range admin.do(t, http.MethodGet, "/v0/databases/clients", nil, http.StatusOK).([]any) {
+			if field(c, "app") == block && field(c, "outside", "state") == "Open" {
+				return nil
+			}
+		}
+		return fmt.Errorf("client bi of %s not open", block)
+	})
+	admin.do(t, http.MethodDelete, "/v0/apps/"+block+"/database/clients/bi", nil, http.StatusNoContent)
+
+	// Its backup and restore are its own; the apps keep running.
+	m := marker{t: t, app: block}
+	bk := admin.backup(t, block)
+	m.sql("insert into shared values ('after')")
+	admin.restore(t, block, bk)
+	if got := sql("app-"+a, "select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+		t.Errorf("after the restore: %q, want a,b", got)
+	}
+
+	// While shared it stays; an app that stops sharing loses its way in.
+	if code, body := admin.call(t, http.MethodDelete, "/v0/apps/"+block, nil); code != http.StatusConflict {
+		t.Errorf("remove while shared: %d %v", code, body)
+	}
+	stop := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+b, map[string]any{
+		"patch": map[string]any{"needs": map[string]any{"sharedDatabase": nil}, "source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "e2e: stops sharing"})
+	admin.waitChange(t, stop, 10*time.Minute, "Succeeded")
+	waitFor(t, 2*time.Minute, func() error {
+		got := sql("app-"+b, "select 1")
+		return check(strings.Contains(got, "timeout"), "a former sharer still reaches it: %q", got)
+	})
+	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
+}
