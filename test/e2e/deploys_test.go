@@ -115,6 +115,14 @@ func wentThrough(t *testing.T, d map[string]any, want ...string) {
 // opens signs username in to the app at url and returns the page it serves.
 func (r *deployRun) opens(t *testing.T, url, username string) string {
 	t.Helper()
+	// The ingress serves a new certificate a few seconds after it is issued.
+	waitFor(t, time.Minute, func() error {
+		resp, err := r.tc.hc.Get(url + "/")
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	})
 	resp := r.tc.login(t, r.tc.browser(t), url+"/", username, deployPassword)
 	body := readBody(t, resp)
 	if resp.StatusCode != http.StatusOK {
