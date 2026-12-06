@@ -157,7 +157,9 @@ func TestTryOnCopy(t *testing.T) {
 
 	agent := tc.agentAccount(t, "e2e-try", cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{app},
 		Tools: []string{"copyApp", "updateApp", "getChange"}, Paused: true})
-	agent = agent.working(t, admin, app)
+	// A person's task: the try applies itself only for a task an admin who
+	// is a person opened (E-205), and the test's admin is a machine account.
+	agent = agent.working(t, person(t, admin, "try", "cell-admins"), app)
 	cp := agent.do(t, http.MethodPost, "/v0/apps/"+app+"/copy", map[string]any{"reason": "e2e: try first"}, http.StatusAccepted)
 	if field(cp, "app") != copied || field(cp, "approval", "decision") != nil {
 		t.Fatalf("copy: %v", cp)
