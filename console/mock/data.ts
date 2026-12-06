@@ -34,6 +34,7 @@ export type Cell = {
   modelKeys: S["ModelKey"][];
   channels: S["Channel"][];
   ssoClients: S["SSOClient"][];
+  support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
   modelsBudget: S["ModelsBudgetView"];
   modelPrices: S["ModelPriceList"];
@@ -41,6 +42,7 @@ export type Cell = {
   backupGaps: S["BackupGap"][];
   health: S["CellHealth"];
   backupSettings: S["BackupSettings"];
+  updateSettings: S["UpdateSettings"];
   mailBackup: S["MailBackup"];
   security: S["Security"];
   loginPolicy: S["LoginPolicy"];
@@ -145,7 +147,7 @@ export function cell(now: number, domain: string): Cell {
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, needs: { mail: true }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).
@@ -975,6 +977,10 @@ export function cell(now: number, domain: string): Cell {
       { name: "worker-1", memory: 31.2 * 2 ** 30, requested: 21.8 * 2 ** 30, open: true, models: {} },
       { name: "worker-2", memory: 7.6 * 2 ** 30, requested: 1.4 * 2 ** 30, open: false, models: {} },
     ],
+    support: [
+      { username: "dana", name: "Dana from Support", email: "dana@support.example", open: false },
+      { username: "lee", name: "Lee from Support", open: true, level: "look", since: new Date(Date.now() - 3600e3).toISOString(), until: new Date(Date.now() + 3 * 3600e3).toISOString(), reason: "the wiki is slow since Monday", by: "maria" },
+    ],
     ssoClients: [
       { name: "crm", title: "CRM", clientId: "cell-sso-crm", issuer: `https://auth.${domain}/realms/cell`, redirectUris: ["https://acme.crm.example.com/oidc/callback"], groups: ["engineering"], everyone: false },
       { name: "chat", title: "Team chat", clientId: "cell-sso-chat", issuer: `https://auth.${domain}/realms/cell`, redirectUris: ["https://acme.chat.example.com/auth/oidc/callback"], groups: [], everyone: true },
@@ -1026,6 +1032,7 @@ export function cell(now: number, domain: string): Cell {
       },
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
+    updateSettings: { start: 1, hours: 4 },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);
       const copies = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ name: `backup-${night(d).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, taken: night(d).toISOString() }));

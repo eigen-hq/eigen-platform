@@ -143,6 +143,9 @@ const (
 	// PolicyAutonomy decides an agent's change the operator can undo
 	// (ChangeRequestSpec.AppliesItself).
 	PolicyAutonomy = "policy:autonomy"
+	// PolicyUpdates decides the operator's update of an app to the
+	// catalog's version in the cell's update window (E-380).
+	PolicyUpdates = "policy:updates"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"

@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
-	"path"
 	"regexp"
 	"slices"
 	"sort"
@@ -32,6 +30,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -66,26 +65,7 @@ func oneYAMLDocument(file string) ([]byte, error) {
 
 // --- catalog ---------------------------------------------------------------
 
-func (s *Server) catalog() ([]cellv1.App, error) {
-	files, err := fs.Glob(s.Catalog, "*/manifest.yaml")
-	if err != nil {
-		return nil, err
-	}
-	var apps []cellv1.App
-	for _, f := range files {
-		data, err := fs.ReadFile(s.Catalog, f)
-		if err != nil {
-			return nil, err
-		}
-		var app cellv1.App
-		if err := yaml.UnmarshalStrict(data, &app); err != nil {
-			return nil, err
-		}
-		app.Name = path.Dir(f)
-		apps = append(apps, app)
-	}
-	return apps, nil
-}
+func (s *Server) catalog() ([]cellv1.App, error) { return appcatalog.Entries(s.Catalog) }
 
 func (s *Server) catalogEntry(name string) (*cellv1.App, error) {
 	apps, err := s.catalog()
@@ -295,8 +275,9 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	return v, err
 }
 
-// viewChangeFor is a change as the caller sees it. One the caller may decide
-// now they see whole, as they must to decide; once decided, as a viewer.
+// viewChangeFor is a change as the caller sees it. One of the kind the
+// caller decides they see whole, as they must to decide, and still after
+// the decision and the run (E-391); any other as a viewer.
 func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bool, changes []cellv1.ChangeRequest) changeView {
 	v := changeForAgent(c, viewChange(cr))
 	v.Rollback = rollbackOf(cr, app)
@@ -311,7 +292,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if c.Role != RoleAdmin || c.Via != "" {
 		v.Approval.Reason = ""
 	}
-	if v.MayDecide || !forViewer(c) {
+	if mine || !forViewer(c) {
 		return v
 	}
 	v.Patch, v.Replace, v.Message = json.RawMessage("null"), nil, ""
@@ -476,7 +457,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if err != nil && !apierrors.IsNotFound(err) {
 			return err
 		}
-		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username {
+		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && !spec.OpensOutbound(&app) {
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
 		}
 	}
@@ -1285,27 +1266,66 @@ type backupView struct {
 	Message     string     `json:"message,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	CompletedAt *time.Time `json:"completedAt"`
+	// Batch names the backup of several apps at once it is part of (E-401).
+	Batch string `json:"batch,omitempty"`
+	// Hooks are how the app's backup hooks went (E-402).
+	Hooks []cellv1.HookResult `json:"hooks,omitempty"`
 }
+
+// labelBatch marks the backups started together by one request (E-401).
+var labelBatch = cellv1.GroupVersion.Group + "/batch"
 
 func viewBackup(b *cellv1.Backup) backupView {
 	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase),
-		Message: b.Status.Message, CreatedAt: b.CreationTimestamp.Time, CompletedAt: timePtr(b.Status.CompletedAt)}
+		Message: b.Status.Message, CreatedAt: b.CreationTimestamp.Time, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks}
 }
 
 // backupsOf returns the app's backups, newest first.
 func (s *Server) backupsOf(ctx context.Context, app string) ([]backupView, error) {
+	return s.backupsWhere(ctx, func(b *cellv1.Backup) bool { return b.Spec.App == app })
+}
+
+// backupsWhere returns the backups keep says yes to, newest first.
+func (s *Server) backupsWhere(ctx context.Context, keep func(*cellv1.Backup) bool) ([]backupView, error) {
 	var list cellv1.BackupList
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, err
 	}
 	out := []backupView{}
 	for i := range list.Items {
-		if list.Items[i].Spec.App == app {
+		if keep(&list.Items[i]) {
 			out = append(out, viewBackup(&list.Items[i]))
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	return out, nil
+}
+
+// listAllBackups lists the backups of every app, or those of one batch
+// (?batch=), newest first: the result per app of a backup of several apps
+// at once (E-401). An agent on a task about an app reads that app's.
+func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	only := ""
+	if err := agentApp(r.Context(), c, &only); err != nil {
+		return err
+	}
+	batch := r.URL.Query().Get("batch")
+	out, err := s.backupsWhere(r.Context(), func(b *cellv1.Backup) bool {
+		return (only == "" || b.Spec.App == only) && (batch == "" || b.Labels[labelBatch] == batch)
+	})
+	if err != nil {
+		return err
+	}
+	if forViewer(c) {
+		for i := range out {
+			out[i].Message = ""
+			for j := range out[i].Hooks {
+				out[i].Hooks[j].Message = ""
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
 }
 
 func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -1320,6 +1340,9 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if forViewer(c) {
 		for i := range out {
 			out[i].Message = ""
+			for j := range out[i].Hooks {
+				out[i].Hooks[j].Message = ""
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -1412,6 +1435,109 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	affects(r.Context(), "backup/"+b.Name)
 	writeJSON(w, http.StatusCreated, viewBackup(b))
+	return nil
+}
+
+type backupBatchRequest struct {
+	// Apps to back up; none: every app.
+	Apps []string `json:"apps"`
+}
+
+type skippedView struct {
+	App    string `json:"app"`
+	Reason string `json:"reason"`
+}
+
+type backupBatchView struct {
+	Batch   string        `json:"batch"`
+	Backups []backupView  `json:"backups"`
+	Skipped []skippedView `json:"skipped"`
+}
+
+// createBackups starts a backup of every app, or of the apps named, at
+// once (E-401): one Backup per app, all with the batch's label, each going
+// its own way as a backup started by hand. An app the platform keeps no
+// backups of is skipped with the reason. It changes nothing, so it needs no
+// approval; an agent on a task about an app backs up only that app.
+func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req backupBatchRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	only := ""
+	if err := agentApp(r.Context(), c, &only); err != nil {
+		return err
+	}
+	if only != "" {
+		for _, a := range req.Apps {
+			if a != only {
+				return errorf(http.StatusForbidden, "task %s is about app %s, not %s", taskOf(r.Context()).Name, only, a)
+			}
+		}
+		req.Apps = []string{only}
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(r.Context(), &apps); err != nil {
+		return err
+	}
+	byName := map[string]*cellv1.App{}
+	names := []string{}
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		byName[a.Name] = a
+		// Every app, but not the weekly restore test's copy (E-275).
+		if len(req.Apps) == 0 && a.Labels[cellv1.LabelRestoreTest] == "" {
+			names = append(names, a.Name)
+		}
+	}
+	for _, n := range req.Apps {
+		if byName[n] == nil {
+			return errorf(http.StatusNotFound, "no app %q", n)
+		}
+		if !slices.Contains(names, n) {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	now := s.now().UTC().Format("20060102-150405")
+	batch := "batch-" + now
+	reason := fmt.Sprintf("manual, by %s, %d apps at once", c.Username, len(names))
+	if len(req.Apps) == 0 {
+		reason = "manual, by " + c.Username + ", all apps at once"
+	}
+	out := backupBatchView{Batch: batch, Backups: []backupView{}, Skipped: []skippedView{}}
+	for _, n := range names {
+		a := byName[n]
+		why := ""
+		switch {
+		case !a.DeletionTimestamp.IsZero():
+			why = "it is being removed"
+		case a.Spec.Owner != "":
+			why = "it is personal: the platform keeps no backups of it (E-189)"
+		case a.Spec.CopyOf != nil:
+			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups (E-318)"
+		case !a.HasData():
+			why = "it keeps no data"
+		}
+		if why != "" {
+			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: why})
+			continue
+		}
+		b := &cellv1.Backup{
+			ObjectMeta: metav1.ObjectMeta{Name: n + "-" + now, Labels: map[string]string{cellv1.LabelApp: n, labelBatch: batch}},
+			Spec:       cellv1.BackupSpec{App: n, Reason: reason},
+		}
+		if err := s.Kube.Create(r.Context(), b); err != nil {
+			if !apierrors.IsAlreadyExists(err) {
+				return err
+			}
+			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: "a backup of it started this second already"})
+			continue
+		}
+		affects(r.Context(), "backup/"+b.Name)
+		out.Backups = append(out.Backups, viewBackup(b))
+	}
+	writeJSON(w, http.StatusCreated, out)
 	return nil
 }
 

@@ -566,7 +566,7 @@ func TestRestoreRetriesFailedMove(t *testing.T) {
 	// fails the move after a while.
 	now := time.Now()
 	r.Now = func() time.Time { return now }
-	job.Status.StartTime = ptr(metav1.NewTime(now.Add(-moveStartWait + time.Minute)))
+	job.Status.StartTime = ptr(metav1.NewTime(now.Add(-restoreStartWait + time.Minute)))
 	if err := c.Status().Update(ctx, &job); err != nil {
 		t.Fatal(err)
 	}
@@ -580,7 +580,7 @@ func TestRestoreRetriesFailedMove(t *testing.T) {
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
 		t.Fatal(err)
 	}
-	want := "volumes: the restore of files did not start within 30m0s (no room on the machines left?); they stay empty and the app stopped until the move is retried: declare m2 gone again"
+	want := "volumes: the restore of files did not start within 30m0s (no room on the machines?); they stay empty and the app stopped until the move is retried: declare m2 gone again"
 	if err := c.Get(ctx, client.ObjectKeyFromObject(rs), &got); err != nil || got.Status.Phase != cellv1.RunFailed || got.Status.Message != want {
 		t.Fatalf("after the wait: %s %q %v", got.Status.Phase, got.Status.Message, err)
 	}
@@ -981,5 +981,60 @@ func TestFailedMoveSkipsMovesThatRecordedNothing(t *testing.T) {
 	restores = append(restores, move("moved-keel-4", 4, cellv1.RunCompleted, true))
 	if got := failedMove(restores, "keel", "keel-uid", ""); got != nil {
 		t.Errorf("repaired move still failed: %s", got.Name)
+	}
+}
+
+// A restore whose job gets no pod running (a volume Longhorn has no room
+// for) fails after a while with what Kubernetes said, and its job goes
+// (E-400): the restore ends instead of holding the app for good.
+func TestRestoreThatNeverStartsFails(t *testing.T) {
+	ctx := context.Background()
+	ns := "app-lark"
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "lark", UID: "lark-uid"},
+		Spec: cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "files"}}}}}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "restore-lark", Finalizers: []string{restoreFinalizer}},
+		Spec: cellv1.RestoreSpec{App: "lark"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepVolumes, AppUID: "lark-uid",
+			Resolved: &cellv1.ResolvedBackup{Backup: "lark-daily", VolumesSnapshot: "snap1", Claims: []string{"files"}, ClaimsRecorded: true}}}
+	c := fakeClient(k8s.Scheme(), app, rs, claim(ns, "files", "pv-a", nil), longhornCell())
+	withTarget(t, c, app)
+	now := time.Now()
+	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
+	step := func() *cellv1.Restore {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
+			t.Fatal(err)
+		}
+		var got cellv1.Restore
+		if err := c.Get(ctx, client.ObjectKeyFromObject(rs), &got); err != nil {
+			t.Fatal(err)
+		}
+		return &got
+	}
+	step()
+	var job batchv1.Job
+	if err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: jobName("restore", rs.Name)}, &job); err != nil {
+		t.Fatalf("no restore job: %v", err)
+	}
+	job.Status.StartTime = ptr(metav1.NewTime(now.Add(-restoreStartWait + time.Minute)))
+	if err := c.Status().Update(ctx, &job); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []struct{ pod, msg string }{{job.Name + "-x1", "volume is not ready for workloads"}, {"lark-web-1", "back-off"}} {
+		if err := c.Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: e.pod + ".1"}, Type: corev1.EventTypeWarning,
+			InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: e.pod}, Message: e.msg, LastTimestamp: metav1.NewTime(now)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := step(); got.Status.Phase != cellv1.RunRunning {
+		t.Fatalf("before the wait is up: %s %q", got.Status.Phase, got.Status.Message)
+	}
+	now = now.Add(2 * time.Minute)
+	want := "volumes: the restore of files did not start within 30m0s (volume is not ready for workloads); the app stays stopped until a restore succeeds"
+	if got := step(); got.Status.Phase != cellv1.RunFailed || got.Status.Message != want {
+		t.Errorf("after the wait: %s %q", got.Status.Phase, got.Status.Message)
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(&job), &batchv1.Job{}); !apierrors.IsNotFound(err) {
+		t.Errorf("the restore job that never started stays: %v", err)
 	}
 }

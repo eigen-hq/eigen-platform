@@ -348,6 +348,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return find(c.apps, b!, "app");
     case "GET apps/:name/backups":
       return c.backups.filter((x) => x.app === b);
+    case "GET backups":
+      return c.backups.filter((x) => !query.get("batch") || x.batch === query.get("batch"));
+    case "POST backups": {
+      const named = Array.isArray(body.apps) ? body.apps.map(String) : [];
+      const pick = named.length ? c.apps.filter((a) => named.includes(a.name)) : c.apps;
+      const batch = `batch-${Date.now()}`;
+      const made = pick
+        .filter((a) => !a.owner && !a.copyOf)
+        .map((a) => ({ name: `${a.name}-${Date.now()}`, app: a.name, reason: `manual, by anna, ${named.length ? `${pick.length} apps` : "all apps"} at once`, phase: "Running" as const, createdAt: new Date().toISOString(), completedAt: null, batch }));
+      c.backups.unshift(...made);
+      return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it (E-189)" : "it is a copy and reads its original's backups (E-318)" })) };
+    }
     case "GET apps/:name/events":
       return c.events[b!] ?? [];
     case "GET apps/:name/pods":
@@ -590,6 +602,23 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.cellModels = c.cellModels.filter((m) => m.name !== d);
       return undefined;
     }
+    case "GET support":
+      return c.support;
+    case "POST support": {
+      const r = body as S["SupportRequest"];
+      const a = r.account ? c.support.find((x) => x.username === r.account) : c.support.length === 1 ? c.support[0] : undefined;
+      if (!a) throw new Refused(404, `${r.account ?? "the account"} is no support account`);
+      if (!r.reason?.trim()) throw new Refused(400, "reason: say what support should look at");
+      const minutes = r.minutes ?? 240;
+      Object.assign(a, { open: true, level: r.level ?? "look", since: new Date().toISOString(), until: new Date(Date.now() + minutes * 60e3).toISOString(), reason: r.reason.trim(), by: "you" });
+      return a;
+    }
+    case "POST support/:name/end": {
+      const a = c.support.find((x) => x.username === b);
+      if (!a) throw new Refused(404, `${b} is no support account`);
+      Object.assign(a, { open: false, level: undefined, since: undefined, until: undefined, reason: undefined, by: undefined });
+      return a;
+    }
     case "GET sso-clients":
       return c.ssoClients;
     case "POST sso-clients":
@@ -664,6 +693,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.backupGaps;
     case "GET backup-target":
       return c.backupTarget;
+    case "GET update-settings":
+      return c.updateSettings;
+    case "PUT update-settings": {
+      const { start, hours } = body as S["UpdateSettings"];
+      if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
+      c.updateSettings = { start, hours };
+      return c.updateSettings;
+    }
     case "GET backup-settings":
       return c.backupSettings;
     case "PUT backup-settings": {

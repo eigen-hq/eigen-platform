@@ -346,6 +346,12 @@ spec:
                 maxItems: 2
                 type: array
                 x-kubernetes-list-type: set
+              autoUpdate:
+                description: |-
+                  AutoUpdate lets the operator update the app to the catalog's version
+                  of its image in the cell's update window (E-380). The catalog's
+                  manifests set it; turning it off holds the app at its version.
+                type: boolean
               backup:
                 description: |-
                   BackupPolicy says how often the platform backs the app up outside the
@@ -353,6 +359,67 @@ spec:
                   as long as the cell's retention says (30 days and the 3 newest unless
                   set, E-174, E-268), or longer if the app says so.
                 properties:
+                  hooks:
+                    description: |-
+                      Hooks run commands in the app's own containers before and after
+                      each backup (E-402): the app's export, its maintenance mode. A
+                      restore that starts the app runs the after hooks again, as the data
+                      comes back as the before hooks left it. A hook may run twice.
+                    items:
+                      description: |-
+                        BackupHook is a command the platform runs in a running pod of the app
+                        around a backup (E-402), without a shell unless the command starts one.
+                      properties:
+                        command:
+                          items:
+                            type: string
+                          maxItems: 32
+                          minItems: 1
+                          type: array
+                        container:
+                          description: Container is the name of the app's container
+                            to run in.
+                          maxLength: 63
+                          minLength: 1
+                          type: string
+                        name:
+                          maxLength: 40
+                          pattern: ^[a-z]([a-z0-9-]*[a-z0-9])?$
+                          type: string
+                        onError:
+                          default: fail
+                          description: |-
+                            OnError: fail the backup (default), or continue and keep the error
+                            on it.
+                          enum:
+                          - fail
+                          - continue
+                          type: string
+                        timeoutSeconds:
+                          default: 60
+                          format: int32
+                          maximum: 300
+                          minimum: 1
+                          type: integer
+                        when:
+                          description: |-
+                            When: before the backup, or after it, also after one that failed
+                            and after a restore.
+                          enum:
+                          - before
+                          - after
+                          type: string
+                      required:
+                      - command
+                      - container
+                      - name
+                      - when
+                      type: object
+                    maxItems: 8
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
                   keepCopies:
                     description: |-
                       KeepCopies keeps this many of the app's newest completed backups
@@ -614,6 +681,42 @@ spec:
                     minLength: 1
                     pattern: ^[A-Za-z0-9._:/@-]+$
                     type: string
+                  outbound:
+                    description: |-
+                      Outbound are the ports a personal app reaches on the internet
+                      besides 80 and 443 (E-381), such as an outside mail server's IMAP
+                      993: public addresses only. An admin approves them, not the owner.
+                      A company app's egress is open (E-191): for it they only tell the
+                      approver what it reaches.
+                    items:
+                      description: Outbound is a port the app reaches on the internet
+                        (E-381).
+                      properties:
+                        port:
+                          format: int32
+                          maximum: 65535
+                          minimum: 1
+                          type: integer
+                        protocol:
+                          default: TCP
+                          description: Protocol defines network protocols supported
+                            for things like container ports.
+                          enum:
+                          - TCP
+                          - UDP
+                          type: string
+                        purpose:
+                          description: |-
+                            Purpose tells the person who approves what the app reaches there,
+                            such as "IMAP of the company's mail provider".
+                          maxLength: 200
+                          type: string
+                      required:
+                      - port
+                      type: object
+                    maxItems: 16
+                    type: array
+                    x-kubernetes-list-type: atomic
                   secrets:
                     description: |-
                       Secrets are generated once (key "password") and kept across reinstalls;

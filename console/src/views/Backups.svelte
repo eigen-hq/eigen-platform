@@ -27,6 +27,7 @@
   type Settings = components["schemas"]["BackupSettings"];
   type Gap = components["schemas"]["BackupGap"];
   type MailBackup = components["schemas"]["MailBackup"];
+  type Batch = components["schemas"]["BackupBatch"];
 
   let { admin }: { admin: boolean } = $props();
   let polled = $state<Target | null>(null);
@@ -56,10 +57,8 @@
     try {
       const answer = await guardCopies(
         (async () => {
-          const [listed, gapped] = await Promise.all([api.GET("/v0/apps"), api.GET("/v0/backup-gaps")]);
-          const list = must(listed);
-          const b = await Promise.all(list.map((x) => api.GET("/v0/apps/{name}/backups", { params: { path: { name: x.name } } })));
-          return { list, b: b.flatMap((r) => must(r)), gaps: must(gapped) };
+          const [listed, all, gapped] = await Promise.all([api.GET("/v0/apps"), api.GET("/v0/backups"), api.GET("/v0/backup-gaps")]);
+          return { list: must(listed), b: must(all), gaps: must(gapped) };
         })(),
       );
       if (answer === STALE) return;
@@ -191,6 +190,42 @@
       stop();
     };
   });
+
+  // Back up several apps at once (E-401), for admins: every app by default.
+  // The result per app is each backup's own, found by the batch's name.
+  let choosing = $state(false);
+  let chosen = $state<string[]>([]);
+  let batchBusy = $state(false);
+  let batchError = $state("");
+  let started = $state<Batch | null>(null);
+  let backable = $derived((apps ?? []).filter((a) => !a.owner && !a.copyOf));
+  function openBatch() {
+    chosen = backable.map((a) => a.name);
+    batchError = "";
+    choosing = true;
+  }
+  async function startBatch(e: SubmitEvent) {
+    e.preventDefault();
+    if (batchBusy || !chosen.length) return;
+    batchBusy = true;
+    batchError = "";
+    try {
+      started = must(await api.POST("/v0/backups", { body: chosen.length === backable.length ? {} : { apps: chosen } }));
+      choosing = false;
+      void loadCopies();
+    } catch (err) {
+      batchError = err instanceof Error ? err.message : String(err);
+    } finally {
+      batchBusy = false;
+    }
+  }
+  // The newest batch, for a day: what each app's backup came to.
+  let batchName = $derived(backups.find((b) => b.batch)?.batch);
+  let batchRows = $derived(batchName ? backups.filter((b) => b.batch === batchName).sort((x, y) => x.app.localeCompare(y.app)) : []);
+  let batchFresh = $derived(batchRows.some((b) => running(b) || Date.now() - Date.parse(at(b)) < 24 * 3600 * 1000));
+  let skipped = $derived(started && started.batch === batchName ? started.skipped : []);
+  const tally = (phase: "ok" | "live" | "bad") =>
+    batchRows.filter((b) => (phase === "live" ? running(b) : phase === "bad" ? b.phase === "Failed" : b.phase === "Completed")).length;
 
   let form = $state(emptyForm());
   let editing = $state(false);
@@ -396,7 +431,37 @@
       <h2 id="h-apps">By app</h2>
       <span>{apps.length}</span>
       {#if apps.length}<span class="end">One bar per day, the last {DAYS}, today on the right</span>{/if}
+      {#if admin && target?.configured && backable.length}<Button kind="outline" size="sm" onclick={openBatch}>Back up now</Button>{/if}
     </div>
+    {#if batchName && batchFresh}
+      {@const live = tally("live")}
+      {@const bad = tally("bad")}
+      <div class="batch" role="status">
+        <div class="where">
+          <Tile icon="backups" tone={bad ? "warn" : live ? "neutral" : "ok"} pulse={live > 0} size={40} />
+          <span class="wn">
+            <strong>{live ? `Backing up ${batchRows.length} ${batchRows.length === 1 ? "app" : "apps"}` : bad ? `${bad} of ${batchRows.length} backups failed` : `${batchRows.length} ${batchRows.length === 1 ? "app" : "apps"} backed up`}</strong>
+            <small>Started {ago(batchRows[0]!.createdAt)}{#if batchRows[0]!.reason}, {batchRows[0]!.reason}{/if}: {tally("ok")} done, {live} running, {bad} failed.</small>
+          </span>
+        </div>
+        <ul class="per">
+          {#each batchRows as b (b.name)}
+            <li>
+              <Logo app={byName.get(b.app) ?? { name: b.app }} title={title(b.app)} size={22} />
+              <span class="pn">{title(b.app)}{#if b.message && b.phase === "Failed"}<small class="msg">{b.message}</small>{/if}</span>
+              <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
+            </li>
+          {/each}
+          {#each skipped as k (k.app)}
+            <li>
+              <Logo app={byName.get(k.app) ?? { name: k.app }} title={title(k.app)} size={22} />
+              <span class="pn">{title(k.app)}<small>{k.reason}</small></span>
+              <Tag>Skipped</Tag>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
     <ul class="list">
       {#each perApp as p (p.app.name)}
         <li>
@@ -456,6 +521,9 @@
                   <span class="ht">
                     <span>{title(b.app)}{#if b.reason}<small>, {b.reason}</small>{/if}</span>
                     {#if b.message && b.phase === "Failed"}<small class="msg">{b.message}</small>{/if}
+                    {#each (b.hooks ?? []).filter((h) => h.phase === "Skipped" || (h.phase === "Failed" && b.phase !== "Failed")) as h (`${h.when}/${h.name}`)}
+                      <small class:msg={h.phase === "Failed"}>{h.when === "before" ? "Before" : "After"} the backup, {h.name} {h.phase === "Failed" ? "failed" : "was skipped"}{h.message ? `: ${h.message}` : ""}</small>
+                    {/each}
                   </span>
                   <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
                 </li>
@@ -609,6 +677,22 @@
   </Drawer>
 {/if}
 
+{#if choosing}
+  <Drawer title="Back up now" subtitle="A copy of each app you pick, at once, as with a backup by hand. The apps keep running." onclose={() => (choosing = false)}>
+    <form onsubmit={startBatch}>
+      <fieldset class="picks">
+        <legend>Apps <button type="button" class="all" onclick={() => (chosen = chosen.length === backable.length ? [] : backable.map((a) => a.name))}>{chosen.length === backable.length ? "None" : "All"}</button></legend>
+        {#each backable as a (a.name)}
+          <label class="tick"><input type="checkbox" bind:group={chosen} value={a.name} /><Logo app={a} title={title(a.name)} size={22} />{title(a.name)}</label>
+        {/each}
+      </fieldset>
+      <p class="note">Personal apps and copies keep no backups. Mailboxes and the platform's own records keep their own schedule.</p>
+      {#if batchError}<p class="fail" role="alert">{batchError}</p>{/if}
+      <div><Button type="submit" size="lg" disabled={batchBusy || !chosen.length}>{batchBusy ? "Starting..." : chosen.length === backable.length ? "Back up every app" : `Back up ${chosen.length} ${chosen.length === 1 ? "app" : "apps"}`}</Button></div>
+    </form>
+  </Drawer>
+{/if}
+
 {#if editingDays}
   <Drawer title="How long copies stay" subtitle="For every app that keeps none of its own. Older copies are deleted for good: an app's files with its next backups, its database within 30 minutes." onclose={() => (editingDays = false)}>
     <form onsubmit={saveDays}>
@@ -621,6 +705,58 @@
 {/if}
 
 <style>
+  .batch {
+    margin-bottom: 12px;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .per {
+    margin: 0;
+    padding: 6px 24px 10px;
+    list-style: none;
+  }
+  .per li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--color-hairline);
+    font-size: 13px;
+  }
+  .per li:first-child {
+    border-top: 0;
+  }
+  .pn {
+    flex: 1;
+    min-width: 0;
+  }
+  .pn small {
+    display: block;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+  .pn small.msg {
+    color: var(--color-warn-text);
+  }
+  .picks {
+    display: grid;
+    gap: 10px;
+  }
+  .picks .tick {
+    align-items: center;
+  }
+  .all {
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .rtest.failed {
     color: var(--color-warn-text);
     font-weight: 600;

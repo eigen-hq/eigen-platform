@@ -72,3 +72,65 @@ func TestAgentStartsBackup(t *testing.T) {
 		t.Errorf("viewer: %d", code)
 	}
 }
+
+// One request backs up every app, or the apps named, at once; apps the
+// platform keeps no backups of are skipped with the reason, and the batch
+// lists the result per app (E-401). An agent backs up only its task's app.
+func TestBackupBatch(t *testing.T) {
+	app := func(name string, edit func(*cellv1.App)) *cellv1.App {
+		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}
+		a.Spec.Needs.Bucket = true
+		if edit != nil {
+			edit(a)
+		}
+		return a
+	}
+	h := newHarness(t, app("notes", nil), app("wiki", nil), app("mine", func(a *cellv1.App) { a.Spec.Owner = "lea" }),
+		app("plain", func(a *cellv1.App) { a.Spec.Needs.Bucket = false }),
+		app("wiki-copy", func(a *cellv1.App) { a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki", Backup: "wiki-1"} }),
+		app("wiki-rtest", func(a *cellv1.App) {
+			a.Labels = map[string]string{cellv1.LabelRestoreTest: "wiki"}
+			a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki", Backup: "wiki-1"}
+		}))
+	code, body := h.do("POST", "/v0/backups", "admin", map[string]any{})
+	if code != 201 {
+		t.Fatalf("all: %d %v", code, body)
+	}
+	batch, _ := field(body, "batch").(string)
+	started, _ := field(body, "backups").([]any)
+	skipped, _ := field(body, "skipped").([]any)
+	if batch == "" || len(started) != 2 || field(started[0], "app") != "notes" || field(started[1], "app") != "wiki" ||
+		field(started[0], "batch") != batch || field(started[0], "reason") != "manual, by admin-user, all apps at once" {
+		t.Errorf("started: %v", body)
+	}
+	if len(skipped) != 3 || field(skipped[0], "app") != "mine" || field(skipped[1], "app") != "plain" || field(skipped[2], "app") != "wiki-copy" ||
+		field(skipped[1], "reason") != "it keeps no data" {
+		t.Errorf("skipped (the restore test's copy not even named): %v", skipped)
+	}
+	if code, body := h.do("GET", "/v0/backups?batch="+batch, "viewer", nil); code != 200 || len(body.([]any)) != 2 {
+		t.Errorf("the batch: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/backups?batch=other", "viewer", nil); code != 200 || len(body.([]any)) != 0 {
+		t.Errorf("another batch: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/backups", "admin", map[string]any{"apps": []string{"wiki", "nope"}}); code != 404 {
+		t.Errorf("an unknown app: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/backups", "viewer", map[string]any{}); code != 403 {
+		t.Errorf("viewer: %d", code)
+	}
+	// The same second again: each app is skipped, nothing is lost.
+	if code, body := h.do("POST", "/v0/backups", "admin", map[string]any{"apps": []string{"notes"}}); code != 201 ||
+		field(field(body, "skipped").([]any)[0], "reason") != "a backup of it started this second already" {
+		t.Errorf("same second: %d %v", code, body)
+	}
+	// The harness's agent works on notes.
+	h = newHarness(t, app("notes", nil), app("wiki", nil))
+	if code, body := h.do("POST", "/v0/backups", "agent", map[string]any{"apps": []string{"wiki"}}); code != 403 {
+		t.Errorf("agent, another app: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/backups", "agent", map[string]any{}); code != 201 || len(field(body, "backups").([]any)) != 1 ||
+		field(field(body, "backups").([]any)[0], "app") != "notes" {
+		t.Errorf("agent: %d %v", code, body)
+	}
+}

@@ -151,6 +151,11 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list, delete]
+  # Backup hooks run the commands the app's manifest names in its own
+  # containers (E-402); create is what an exec over SPDY (POST) asks for.
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
   - apiGroups: [apps]
     resources: [deployments, statefulsets]
     verbs: [get, list, create, update, patch, delete]

@@ -1540,6 +1540,58 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/support:
+    get:
+      operationId: listSupport
+      description: |
+        The accounts of the people who support the cell from outside
+        (group cell-support, E-392) and whether each is let in: at which
+        level, since and until when, why and by whom. Outside a grant a
+        support account is locked and signs in nowhere.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The support accounts., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/SupportAccount"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: grantSupport
+      description: |
+        Lets a support account in for a while (E-392): it opens, and until
+        its time is up it reads what a viewer reads and an app's pods,
+        logs, events and usage (look), and with fix also restarts, backs up
+        and restores apps. It signs in only to the console and the API, to
+        no app and no outside service, and never changes people, rights,
+        agents or settings. Every call it makes is in the action record, reads too.
+        At its time the account locks again by itself and its sessions end.
+        A new grant replaces the one before. An agent's call proposes it in
+        its task instead (E-202): an admin approves it there. Propose it
+        when the task needs a person from outside, with what they should
+        look at as the reason.
+      x-agent: true
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SupportRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Let in., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/support/{name}/end:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: endSupport
+      description: Ends a support account's access now; it locks and its sessions end.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Ended., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/sso-clients:
     get:
       operationId: listSSOClients
@@ -2420,6 +2472,42 @@ paths:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A bash script., content: {text/x-shellscript: {schema: {type: string}}}}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/backups:
+    get:
+      operationId: listAllBackups
+      x-agent: true
+      description: |
+        The backups of every app, newest first, or with batch those of one
+        backup of several apps at once (E-401): the result per app. An agent
+        working on one app sees only that app's.
+      parameters:
+        - {name: batch, in: query, required: false, schema: {type: string}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The backups, newest first.", content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Backup"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createBackups
+      x-agent: true
+      description: |
+        Starts a backup of every app, or of the apps named, at once (E-401;
+        admins, and an agent on a task about an app for that app; it
+        changes nothing, so it needs no approval). Each app gets a backup of
+        its own with the batch's name; apps the platform keeps no backups of
+        (personal, copies, without data, being removed) are skipped with the
+        reason. Follow the result with GET /v0/backups?batch=. Mailboxes
+        and the platform's own records keep their own schedule.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: Backups started., content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatch"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/backup-gaps:
     get:
       operationId: listBackupGaps
@@ -2502,6 +2590,28 @@ paths:
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The settings., content: {application/json: {schema: {$ref: "#/components/schemas/BackupSettings"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/update-settings:
+    get:
+      operationId: getUpdateSettings
+      x-assistant: true
+      description: "When apps update from the catalog (E-380): the hour the window opens (UTC) and how long it stays open. An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setUpdateSettings
+      description: "Moves the update window (admins); the operator goes by it within 5 minutes. Each app turns its own updates on or off with autoUpdate in its manifest."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -3928,6 +4038,41 @@ components:
         message: {type: string}
         createdAt: {type: string, format: date-time}
         completedAt: {type: string, format: date-time, nullable: true}
+        batch: {type: string, description: "The backup of several apps at once this one is part of (E-401)."}
+        hooks:
+          type: array
+          description: How the app's backup hooks went, in the order they ran (E-402). Viewers get no message.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, when, phase, at]
+            properties:
+              name: {type: string}
+              when: {type: string, enum: [before, after]}
+              phase: {type: string, enum: [Succeeded, Failed, Skipped]}
+              message: {type: string}
+              at: {type: string, format: date-time}
+    BackupBatchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        apps: {type: array, items: {type: string}, description: The apps to back up; none or empty for every app.}
+    BackupBatch:
+      type: object
+      additionalProperties: false
+      required: [batch, backups, skipped]
+      properties:
+        batch: {type: string}
+        backups: {type: array, items: {$ref: "#/components/schemas/Backup"}}
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, reason]
+            properties:
+              app: {type: string}
+              reason: {type: string}
     BackupSettings:
       type: object
       additionalProperties: false
@@ -3935,6 +4080,13 @@ components:
       properties:
         retentionDays: {type: integer, minimum: 7, maximum: 365, description: Days a backup is kept.}
         keepCopies: {type: integer, minimum: 1, maximum: 100, description: "How many of each app's newest completed backups stay however old (E-268). An app may keep longer or more in its backup policy, never less."}
+    UpdateSettings:
+      type: object
+      additionalProperties: false
+      required: [start, hours]
+      properties:
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
+        hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
     User:
       type: object
       additionalProperties: false
@@ -4073,6 +4225,29 @@ components:
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
     GroupKind: {type: string, enum: [department, team, group]}
+    SupportAccount:
+      type: object
+      additionalProperties: false
+      required: [username, name, open]
+      properties:
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        open: {type: boolean, description: "Let in now."}
+        level: {type: string, enum: [look, fix]}
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time, description: "When the account locks again by itself."}
+        reason: {type: string}
+        by: {type: string, description: "The admin who let them in."}
+    SupportRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        account: {type: string, description: "The support account; default: the only one."}
+        reason: {type: string, minLength: 1, description: "What support should look at."}
+        level: {type: string, enum: [look, fix], default: look, description: "look reads; fix also restarts, backs up and restores apps."}
+        minutes: {type: integer, minimum: 1, maximum: 4320, default: 240}
     SSOClient:
       type: object
       additionalProperties: false
@@ -4304,7 +4479,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), or a call of an outside tool (E-203); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy, grantSupport]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}

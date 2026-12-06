@@ -43,6 +43,7 @@ var rules = []struct {
 }{
 	{"MtaStageAuth", "saslMechanisms", `{"match":{"0":{"if":"listener == 'apps'","then":"[login]"},"1":{"if":"is_tls","then":"[plain, login, oauthbearer, xoauth2]"}},"else":"false"}`},
 	{"MtaStageAuth", "require", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"local_port != 25"}`},
+	{"MtaStageRcpt", "script", `{"match":{},"else":"'` + noReplyScript + `'"}`},
 	{"MtaStageRcpt", "allowRelaying", `{"match":{"0":{"if":"listener == 'internal'","then":"true"}},"else":"!is_empty(authenticated_as)"}`},
 	{"MtaStageData", "dkimSignDomain", `{"match":{"0":{"if":"is_local_domain(sender_domain) && (!is_empty(authenticated_as) || listener == 'internal')","then":"sender_domain"}},"else":"false"}`},
 	{"MtaStageData", "script", `{"match":{"0":{"if":"!is_empty(authenticated_as)","then":"'` + fromScript + `'"}},"else":"false"}`},
@@ -140,8 +141,21 @@ func (c *Client) Setup(ctx context.Context) error {
 	if err := c.ensureRelay(ctx); err != nil {
 		return err
 	}
-	if err := c.ensureFrom(ctx); err != nil {
+	addrs, err := c.appAddresses(ctx)
+	if err != nil {
 		return err
+	}
+	for _, x := range []struct{ name, description, contents string }{
+		{fromScript, "Mail only from the address of the login (E-341)", fromSieve},
+		{noReplyScript, "No mail to apps' addresses (E-341)", noReplySieve(addrs)},
+	} {
+		changed, err := c.ensureScript(ctx, x.name, x.description, x.contents)
+		if err != nil {
+			return err
+		}
+		if changed {
+			c.settled = false
+		}
 	}
 
 	cert, certErr := c.certificate(ctx)

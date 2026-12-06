@@ -266,6 +266,25 @@
     asking = false;
   }
 
+  // Updates from the catalog in the cell's update window (E-380): on for
+  // catalog apps of an image, a change of the app to turn off or on.
+  // Ports it reaches on the internet besides 80 and 443 (E-381).
+  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj));
+  const autoUpdate = $derived(obj(app.spec).autoUpdate === true);
+  const autoAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).autoUpdate === "boolean"));
+  async function setAutoUpdate(on: boolean) {
+    await act(async () =>
+      outcome(
+        must(
+          await api.PATCH("/v0/apps/{name}", {
+            ...path,
+            body: { patch: { autoUpdate: on }, reason: on ? "updates from the catalog turned on in the console" : "held at its version in the console: no more updates from the catalog" },
+          }),
+        ),
+      ),
+    );
+  }
+
   // Where it runs (E-350): a new placement is a change of the app.
   const placementAsked = $derived(changes.some((c) => open(c) && c.action === "update" && "placement" in obj(c.patch)));
   async function setPlacement(p: { site?: string; sensitive?: boolean }, reason: string) {
@@ -511,6 +530,15 @@
         {#if source}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
       </span>
     {/if}
+    {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}
+      <span class="sub">{autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : "Holds its version: updates from the catalog wait for you."}</span>
+      {#if admin}
+        <span class="more-links">
+          {#if autoAsked}<span class="muted">A change of its updates is on its way.</span>
+          {:else}<button class="go" onclick={() => setAutoUpdate(!autoUpdate)}>{autoUpdate ? "Hold this version" : "Update by itself"}<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        </span>
+      {/if}
+    {/if}
   </div>
   <div class="fact">
     <h2><Tile icon="backups" size={26} />Last backup</h2>
@@ -575,7 +603,7 @@
         {:else if mail.sends}
           <span class="txt">
             Sends as {mail.address}
-            <small>{mail.relay ? `Relayed through ${mail.relay}, the mail server the cell sends through.` : "Delivered by the cell's mail server."} It can send from this address only.</small>
+            <small>{mail.relay ? `Relayed through ${mail.relay}, the mail server the cell sends through.` : "Delivered by the cell's mail server."} It can send from this address only, and replies to it are refused, since nobody reads them.</small>
           </span>
           <span class="where">
             <button class="addr" onclick={() => copy(mail.address)} aria-label="Copy {mail.address}">
@@ -646,6 +674,9 @@
       <p class="empty plain">A personal app opens no ports: only its owner reaches it, through the cell's login. Make it a company app to open one.</p>
     {:else}
       <p class="empty plain">{title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.</p>
+    {/if}
+    {#if outbound.length}
+      <p class="quiet-note">Reaches servers on the internet on {outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ")}{app.owner ? ", besides 80 and 443" : ""}.</p>
     {/if}
   </section>
 {/if}

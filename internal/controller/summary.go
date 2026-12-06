@@ -60,7 +60,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	}
 	var due []cellv1.ChangeRequest
 	for _, cr := range changes.Items {
-		if cr.Spec.Approval.By == cellv1.PolicyAutonomy && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" {
+		if (cr.Spec.Approval.By == cellv1.PolicyAutonomy || cr.Spec.Approval.By == cellv1.PolicyUpdates) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" {
 			due = append(due, cr)
 		}
 	}
@@ -81,7 +81,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		return err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Agents made these %d changes in the cell %s without a person, as each can be undone (E-95):\n\n", len(due), cfg.Domain)
+	fmt.Fprintf(&b, "These %d changes ran in the cell %s without a person, as each can be undone (E-95, E-380):\n\n", len(due), cfg.Domain)
 	for _, cr := range due {
 		// The agent wrote the reason: one line, cut short, so it reads as a
 		// note and not as a mail of its own.
@@ -89,12 +89,16 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		if r := []rune(reason); len(r) > 200 {
 			reason = string(r[:200]) + "..."
 		}
-		fmt.Fprintf(&b, "- %s: %s of %s by agent %s (task %s), %s. %s\n  https://%s/apps/%s\n",
+		by := fmt.Sprintf("agent %s (task %s)", cr.Spec.Requester.Name, cr.Spec.Task)
+		if cr.Spec.Approval.By == cellv1.PolicyUpdates {
+			by = "the operator, in the update window"
+		}
+		fmt.Fprintf(&b, "- %s: %s of %s by %s, %s. %s\n  https://%s/apps/%s\n",
 			cr.Status.FinishedAt.UTC().Format("2006-01-02 15:04 UTC"), cmp.Or(cr.Spec.Action, actionUpdate), cr.Spec.App,
-			cr.Spec.Requester.Name, cr.Spec.Task, strings.ToLower(string(cr.Status.Phase)), reason, cfg.Host("console"), cr.Spec.App)
+			by, strings.ToLower(string(cr.Status.Phase)), reason, cfg.Host("console"), cr.Spec.App)
 	}
-	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first).\n")
-	subject := fmt.Sprintf("What agents changed on their own (%s)", cfg.Domain)
+	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog on its page.\n")
+	subject := fmt.Sprintf("What changed on its own (%s)", cfg.Domain)
 	// Sent before it is marked: a mark that fails lists the change again.
 	if err := sender(s.Send)(ctx, *m, to, subject, b.String()); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)

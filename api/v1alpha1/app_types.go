@@ -84,6 +84,10 @@ type AppSpec struct {
 	// database's included, on another machine (E-244): it moves off a
 	// machine that dies without data loss, for double the disk and writes.
 	SecondCopy bool `json:"secondCopy,omitempty"`
+	// AutoUpdate lets the operator update the app to the catalog's version
+	// of its image in the cell's update window (E-380). The catalog's
+	// manifests set it; turning it off holds the app at its version.
+	AutoUpdate bool `json:"autoUpdate,omitempty"`
 	// Placement says where the app may run, in the admin's words (E-350).
 	Placement Placement `json:"placement,omitempty"`
 	// Downloads are the vendor's apps people install on their computer or
@@ -204,6 +208,42 @@ type BackupPolicy struct {
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=100
 	KeepCopies int32 `json:"keepCopies,omitempty"`
+	// Hooks run commands in the app's own containers before and after
+	// each backup (E-402): the app's export, its maintenance mode. A
+	// restore that starts the app runs the after hooks again, as the data
+	// comes back as the before hooks left it. A hook may run twice.
+	// +kubebuilder:validation:MaxItems=8
+	// +listType=map
+	// +listMapKey=name
+	Hooks []BackupHook `json:"hooks,omitempty"`
+}
+
+// BackupHook is a command the platform runs in a running pod of the app
+// around a backup (E-402), without a shell unless the command starts one.
+type BackupHook struct {
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
+	// +kubebuilder:validation:MaxLength=40
+	Name string `json:"name"`
+	// When: before the backup, or after it, also after one that failed
+	// and after a restore.
+	// +kubebuilder:validation:Enum=before;after
+	When string `json:"when"`
+	// Container is the name of the app's container to run in.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	Container string `json:"container"`
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=32
+	Command []string `json:"command"`
+	// OnError: fail the backup (default), or continue and keep the error
+	// on it.
+	// +kubebuilder:validation:Enum=fail;continue
+	// +kubebuilder:default=fail
+	OnError string `json:"onError,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=300
+	// +kubebuilder:default=60
+	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
 }
 
 // Source says where the app comes from. Strings in it may contain
@@ -358,6 +398,28 @@ type Needs struct {
 	// "username" and "password"). The login goes with the app or when this
 	// is unset. A personal app or a copy gets a login that sends nothing.
 	Mail bool `json:"mail,omitempty"`
+	// Outbound are the ports a personal app reaches on the internet
+	// besides 80 and 443 (E-381), such as an outside mail server's IMAP
+	// 993: public addresses only. An admin approves them, not the owner.
+	// A company app's egress is open (E-191): for it they only tell the
+	// approver what it reaches.
+	// +kubebuilder:validation:MaxItems=16
+	// +listType=atomic
+	Outbound []Outbound `json:"outbound,omitempty"`
+}
+
+// Outbound is a port the app reaches on the internet (E-381).
+type Outbound struct {
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port"`
+	// +kubebuilder:validation:Enum=TCP;UDP
+	// +kubebuilder:default=TCP
+	Protocol corev1.Protocol `json:"protocol,omitempty"`
+	// Purpose tells the person who approves what the app reaches there,
+	// such as "IMAP of the company's mail provider".
+	// +kubebuilder:validation:MaxLength=200
+	Purpose string `json:"purpose,omitempty"`
 }
 
 type Credential struct {

@@ -134,7 +134,8 @@ func login(addr, user, password, from string) error {
 // TestLiveMailDomain, and relays its mail to STALWART_TEST_RELAY (host:port as the server
 // reaches it, e.g. a Mailpit with MP_SMTP_AUTH_ACCEPT_ANY=1), whose API is
 // at STALWART_TEST_PIT. STALWART_TEST_APPS is the apps' port, which the
-// server binds after a restart that follows the first run.
+// server binds after a restart that follows the first run; STALWART_TEST_MX
+// is its port 25, if set.
 func TestLiveAppMail(t *testing.T) {
 	url, apps, relay, pit := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_APPS"), os.Getenv("STALWART_TEST_RELAY"), os.Getenv("STALWART_TEST_PIT")
 	if url == "" || apps == "" || relay == "" || pit == "" {
@@ -166,6 +167,27 @@ func TestLiveAppMail(t *testing.T) {
 	}
 	if boxes, _ := c.List(ctx); slices.ContainsFunc(boxes, func(m Mailbox) bool { return m.Name == "wiki" }) {
 		t.Error("the app's account is listed as a mailbox")
+	}
+	// A reply to the app's address is refused while the sender is still
+	// connected; a person's address takes mail (STALWART_TEST_MX, port 25).
+	if mx := os.Getenv("STALWART_TEST_MX"); mx != "" {
+		for to, refused := range map[string]bool{"Wiki@corp.test": true, "jane@corp.test": false} {
+			s, err := smtp.Dial(mx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := s.Hello("outside.test"); err != nil {
+				t.Fatal(err)
+			}
+			if err := s.Mail("someone@outside.test"); err != nil {
+				t.Fatal(err)
+			}
+			err = s.Rcpt(to)
+			if refused != (err != nil) || (refused && !strings.Contains(err.Error(), "nobody reads mail to it")) {
+				t.Errorf("mail to %s: %v", to, err)
+			}
+			_ = s.Close()
+		}
 	}
 	s, err := smtp.Dial(apps)
 	if err != nil {
@@ -271,6 +293,9 @@ func TestLiveAppMail(t *testing.T) {
 	}
 	if err := login2(apps, "wiki@corp.test", login.Secret); err == nil {
 		t.Error("the removed app still logs in")
+	}
+	if addrs, err := c.appAddresses(ctx); err != nil || len(addrs) != 0 {
+		t.Errorf("app addresses after the removal: %v %v", addrs, err)
 	}
 }
 

@@ -49,9 +49,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Improve changes, preview, undo with one call | open | |
 | Four-eyes principle | open | O-12 |
 | Approval policy: what the platform can undo applies itself, a person decides the rest (E-95) | built (E-205, E-221, E-237) | |
-| Update policy: a time window, an opt-out per app, no update when the backup before it fails. Learned from: Cloudron | open | O-09 |
 | Roles in the console: managers approve for their department, auditors read only | built | E-119 |
-| Managers see the details of decided and finished changes of their departments; today these are redacted for them as for viewers | open | Roles in the console |
 
 ### Apps in operation
 
@@ -62,14 +60,14 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
 | Model access for apps: an app declares it in the manifest and gets the cell's model gateway with its own key and budget, no provider key in the app | running (E-81, verified on the test cell 2026-11-27) | Model gateway |
 | Packaging of an open-source project by an agent (Compose) | running | Helm charts: O-15 |
-| Update and remove | running (update by hand; update policy: O-09) | O-09 |
+| Update and remove | running (by hand; from the catalog in the update window, E-380) | |
 | Enforce data access per app: which people, which data | open | |
 | Reachability per app (public, behind login, company network only) | open | O-05 |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
 | Services of the cell (login, ingress, databases, storage, tool gateway, system mail) | open | |
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
 | A cache of the app's own (Valkey, memory only) | built, unit-tested (E-111); waits for the daily run | |
-| Outbound ports other than HTTP for apps: an app reaches the internet only on TCP 80 and 443 today (`appEgress`); declared outbound ports (SMTP 587, IMAP 993, STUN over UDP), approved by a person | open | |
+| Narrow a company app's internet to 80, 443 and its declared `needs.outbound` (personal apps have it, E-381) | open | O-81 |
 | Grow a volume or database of an app; a rollback cannot shrink one, so growing is a one-way change a person approves | open | Approval policy |
 | Probes per container from the manifest (start, ready, live) for apps that answer slowly or not on HTTP | open | |
 | The packer reads Helm charts too, not only Compose files | open | O-15 |
@@ -96,19 +94,9 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Deploys: one box for every way in (Git link, image, Compose file, manifest, catalog name, upload), stages the API owns (Queued, Reading, Understood, Build, Start, Check, Ready, waiting for you or for approval, Failed, Cancelled), cancel and retry (E-186) | built, unit-tested (E-186); waits for the test on the cell | |
-| Sources and detection: a Git repo fetched in a constrained Job into the cell's registry, detection by rules that never run project code, one plain question where the rules cannot decide (E-187) | built, unit-tested (E-187); waits for the test on the cell | Deploys |
-| Build pipeline: registry and builder in the cell, builds as Jobs without credentials in the build step, images by digest (E-188) | built, unit-tested (E-188); waits for the test on the cell | Sources |
-| Personal apps, gate 1: one owner, only the owner reaches it, no Helm, MCP, groups, models or backups, fresh namespace, the API decides as `policy:personal` (E-189, E-190) | built, unit-tested (E-189, E-190); waits for the test on the cell | Deploys |
-| Expiry of personal apps: 14 days without the owner opening it, warned at day 10, opening it resets the clock (E-192) | built, unit-tested (E-192); waits for the test on the cell | Personal apps, gate 1 |
-| Share with the company: a new install of the tested image, approved by an admin (E-193) | built, unit-tested (E-193); waits for the test on the cell | Personal apps, gate 1 |
-| Credentials the person enters for a deploy, write-only (E-103, E-199) | built, unit-tested (E-199); waits for the test on the cell | Deploys |
-| The packer for every input: reads the source and its scan, writes the manifest of the deploy, tries it as a personal app within 5 attempts (E-187, E-316) | built, unit-tested (E-187, E-316); waits for the test on the cell | Deploys, build pipeline |
-| Placement and preflight: an image's platforms decide where it runs; capacity checked before a start | open | Deploys |
-| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | Deploys |
-| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | Deploys |
-| Updates from source: a new commit rebuilds; a personal app updates itself, a company app gets an update change for an admin (E-195) | built, unit-tested (E-195): run again for every kind, commits followed every 5 minutes; waits for the test on the cell | Build pipeline |
-| Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | Personal apps, gate 1 |
+| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | |
+| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
+| Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
 | Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
 
@@ -133,8 +121,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
 | Set and change the backup target (console, API) | running | |
 | Keep a single backup beyond retention (Cloudron). To solve first: a keep confirmed on the old target after a target switch (E-60), and keeps a replacement cell inherits from the bucket but cannot list or release | open | |
-| Backup of the whole cell or selected apps at once | open | |
-| Include app-own backups (hooks in the manifest: app export, maintenance mode): before and after, fail or continue on error, a timeout, the result kept on the backup. Learned from: Velero (backup hooks) | open | E-52 |
 | Export of all data and move to own infrastructure | open | |
 
 ### Audit and security
@@ -146,8 +132,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 | Security overview: second factor, orphaned accounts, admins (E-115) | built, not yet verified on a cell | |
 | What goes to the model provider | open | E-48 |
 | Who can open what, what leaves the cell | open | Data access per app |
-| Escalation to human support (only with consent, time-limited, logged): a request with a reason, approved by an admin, expiring by itself. Learned from: Teleport (access requests) | open | |
-| Check and fix: the MCP gateway's agents listener (`internal/controller/gateway.go`, port `AppToolsPort`, routes `/apps/<name>/mcp`) may take tool calls from any pod in the cluster and trust identity headers the caller sets (`X-Auth-Request-*`). Flagged by an automated review on 2026-12-01, not yet verified. If real: let only the API's pods reach the port (NetworkPolicy) and drop caller-set identity headers on that route | open | |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |
@@ -156,7 +140,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Narrow the platform's identity client: `cell-platform` holds `realm-admin` of the realm `cell` (not of `master`, E-235); `manage-users`, `manage-clients`, `manage-realm` and `view-events` would do | open | |
 | Pin third-party images by digest | running (`deploy/images.lock`, E-76) | |
 | Short-lived tokens for the tool gateway | running, not yet verified (E-74) | |
 | Do not count the wait for the login proxy against the deadline of the app | running, not yet verified (E-75) | |
@@ -274,7 +257,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112); found out from the image itself open | |
+| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112), found out from the images for every deploy (E-360); open: a manifest installed straight through `POST /v0/apps` | |
 | Update of the platform to a release tag | running (E-59) | |
 | Short install address `get.eigen-platform.com` | running (E-59) | |
 

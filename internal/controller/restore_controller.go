@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/base64"
@@ -75,6 +76,8 @@ type RestoreReconciler struct {
 	// Restored is called when an app's data was replaced (its login client
 	// must be written again, its credentials may come from another cell).
 	Restored func(app string)
+	// Exec runs the app's after-backup hooks once it runs again (E-402).
+	Exec Exec
 }
 
 func (r *RestoreReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -463,17 +466,6 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				return ctrl.Result{}, err
 			}
 			if !done {
-				// Room the machines left lack may never come: a move whose
-				// restore got no pod running for a while fails, to be retried.
-				if move && (job.Status.Ready == nil || *job.Status.Ready == 0) && job.Status.StartTime != nil &&
-					r.now().Sub(job.Status.StartTime.Time) > moveStartWait {
-					if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
-						return ctrl.Result{}, err
-					}
-					return fail("volumes: the restore of " + strings.Join(claims, ", ") + " did not start within " + moveStartWait.String() +
-						" (no room on the machines left?); they stay empty and the app stopped until the move is retried: declare " +
-						rs.Spec.Machine + " gone again")
-				}
 				// A volume lost with a machine declared gone never mounts:
 				// the restore gives way to the app's move (E-229).
 				if !move {
@@ -488,6 +480,26 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 					if err != nil {
 						return ctrl.Result{}, err
 					}
+				}
+				// Room the machines lack, or a volume that does not attach,
+				// may never come: a restore that got no pod running for a
+				// while fails with what Kubernetes said, and its job goes so
+				// it cannot start later under the running app (E-400).
+				if job.Status.Failed == 0 && (job.Status.Ready == nil || *job.Status.Ready == 0) && job.Status.StartTime != nil &&
+					r.now().Sub(job.Status.StartTime.Time) > restoreStartWait {
+					why, err := podWarning(ctx, apiReader(r.Reader, r), ns, job.Name)
+					if err != nil {
+						return ctrl.Result{}, err
+					}
+					if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
+						return ctrl.Result{}, err
+					}
+					msg := "volumes: the restore of " + cmp.Or(strings.Join(claims, ", "), "the app's data") + " did not start within " + restoreStartWait.String() +
+						" (" + cmp.Or(why, "no room on the machines?") + ")"
+					if move {
+						return fail(msg + "; they stay empty and the app stopped until the move is retried: declare " + rs.Spec.Machine + " gone again")
+					}
+					return fail(msg + "; the app stays stopped until a restore succeeds")
 				}
 				return wait, nil
 			}
@@ -564,6 +576,25 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				}
 				if err := r.start(ctx, &rs, ns); err != nil {
 					return ctrl.Result{}, err
+				}
+				// The data came back as the before hooks left it (E-402): the
+				// after hooks run once the app runs again, for a while.
+				if hasHooks(&app, hookAfter) {
+					if rs.Status.AppStartedAt == nil {
+						rs.Status.AppStartedAt = ptr(metav1.NewTime(r.now()))
+						return wait, r.Status().Update(ctx, &rs)
+					}
+					failed, waiting, err := runHooks(ctx, r, r.Exec, &app, hookAfter, &rs.Status.Hooks, r.now(),
+						r.now().Sub(rs.Status.AppStartedAt.Time) < hookWait, func() error { return r.Status().Update(ctx, &rs) })
+					if err != nil {
+						return ctrl.Result{}, err
+					}
+					if waiting {
+						return wait, nil
+					}
+					if failed != "" {
+						rs.Status.Message += "; after hook " + failed
+					}
 				}
 			}
 		}
@@ -783,8 +814,30 @@ func (r *RestoreReconciler) start(ctx context.Context, rs *cellv1.Restore, ns st
 	return r.scale(ctx, ns, rs.Status.Replicas, false, chart)
 }
 
-// moveStartWait is how long a move's restore may get no pod running.
-const moveStartWait = 30 * time.Minute
+// restoreStartWait is how long a restore may get no pod running.
+const restoreStartWait = 30 * time.Minute
+
+// podWarning is the newest warning about a pod of the job, such as a
+// volume that does not attach.
+func podWarning(ctx context.Context, rd client.Reader, ns, job string) (string, error) {
+	var events corev1.EventList
+	if err := rd.List(ctx, &events, client.InNamespace(ns)); err != nil {
+		return "", err
+	}
+	var why string
+	var at time.Time
+	for _, e := range events.Items {
+		last := e.LastTimestamp.Time
+		if e.Series != nil {
+			last = e.Series.LastObservedTime.Time
+		}
+		last = cmp.Or(last, e.EventTime.Time, e.CreationTimestamp.Time)
+		if e.Type == corev1.EventTypeWarning && e.InvolvedObject.Kind == "Pod" && strings.HasPrefix(e.InvolvedObject.Name, job+"-") && !last.Before(at) {
+			why, at = e.Message, last
+		}
+	}
+	return why, nil
+}
 
 // restoreFieldManager owns the fields a restore sets to stop the app.
 const restoreFieldManager = "cell-restore"

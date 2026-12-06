@@ -76,6 +76,22 @@ type BackupStatus struct {
 	// Dump names the engine (mariadb or mysql) of the app's database whose
 	// dump the snapshot holds (E-301).
 	Dump string `json:"dump,omitempty"`
+	// Hooks are how the app's backup hooks went, in the order they ran
+	// (E-402).
+	Hooks []HookResult `json:"hooks,omitempty"`
+}
+
+// HookResult is how one backup hook went (E-402).
+type HookResult struct {
+	Name string `json:"name"`
+	When string `json:"when"`
+	// Phase: Succeeded, Failed, or Skipped while no pod of the app runs
+	// its container.
+	Phase string `json:"phase"`
+	// Message says why it failed or was skipped: an exit code, a timeout.
+	// The command's output is not kept: it may hold a secret.
+	Message string      `json:"message,omitempty"`
+	At      metav1.Time `json:"at"`
 }
 
 // NewestCompleted is the app's backup that completed last, if any.
@@ -163,6 +179,11 @@ type RestoreStatus struct {
 	Replicas map[string]int32 `json:"replicas,omitempty"`
 	// AppUID binds the restore to the app it started on.
 	AppUID string `json:"appUID,omitempty"`
+	// AppStartedAt is when the restore started the app again; its after
+	// hooks (E-402) wait for it from then.
+	AppStartedAt *metav1.Time `json:"appStartedAt,omitempty"`
+	// Hooks are how the app's after hooks went once it ran again.
+	Hooks []HookResult `json:"hooks,omitempty"`
 	// Lost and LostDatabase are what a restore for a machine declared gone
 	// brings back: volume claims, and whether the database's volume.
 	Lost         []LostClaim `json:"lost,omitempty"`
@@ -298,6 +319,30 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 		// A check that fails after the app was healthy rolls the data back
 		// over what people wrote since: a person decides on that.
 		return s.Patch != nil && len(s.Checks) == 0 && patchWithin(s.Patch.Raw, selfApplying)
+	}
+	return false
+}
+
+// OpensOutbound says whether the change gives app (nil for an install)
+// outbound ports it does not have (E-381): another person than a personal
+// app's owner approves those, so the owner's policy does not decide it.
+func (s ChangeRequestSpec) OpensOutbound(app *App) bool {
+	var had []Outbound
+	if app != nil {
+		had = app.Spec.Needs.Outbound
+	}
+	for _, raw := range []*apiextensionsv1.JSON{s.Patch, s.Replace} {
+		var doc struct {
+			Needs *struct {
+				Outbound []Outbound `json:"outbound"`
+			} `json:"needs"`
+		}
+		if raw == nil || json.Unmarshal(raw.Raw, &doc) != nil {
+			continue
+		}
+		if doc.Needs != nil && len(doc.Needs.Outbound) > 0 && !reflect.DeepEqual(doc.Needs.Outbound, had) {
+			return true
+		}
 	}
 	return false
 }

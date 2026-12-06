@@ -46,7 +46,7 @@ func TestSummary(t *testing.T) {
 	if err := s.Summarize(ctx, now); err != nil || len(bodies) != 1 {
 		t.Fatalf("with one a day old: %v %v", err, bodies)
 	}
-	if b := bodies[0]; !strings.Contains(b, "these 2 changes") || !strings.Contains(b, "restart of wiki by agent ops (task t-1), succeeded. It hung.") ||
+	if b := bodies[0]; !strings.Contains(b, "These 2 changes") || !strings.Contains(b, "restart of wiki by agent ops (task t-1), succeeded. It hung.") ||
 		!strings.Contains(b, "https://console.cell.example.com/apps/wiki") {
 		t.Errorf("summary: %s", b)
 	}
