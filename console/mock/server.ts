@@ -146,6 +146,10 @@ function written(x: Record<string, unknown>, c: Cell, kept: string[] = []) {
 
 // What the API opens to an account without a console role.
 const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
+const withSetup = (a: S["App"]): S["App"] => ({
+  setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
+  ...a,
+});
 const openToAll = ["GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
@@ -342,10 +346,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET mcp-servers/:name/tools":
       find(c.mcpServers, b!, "MCP server");
       return { tools: c.mcpTools[b!] ?? [] };
+    // The setup in a deploy's words (E-361), as the API derives it from the manifest.
     case "GET apps":
-      return c.apps;
+      return c.apps.map(withSetup);
     case "GET apps/:name":
-      return find(c.apps, b!, "app");
+      return withSetup(find(c.apps, b!, "app"));
     case "GET apps/:name/backups":
       return c.backups.filter((x) => x.app === b);
     case "GET backups":
@@ -378,6 +383,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (typeof body.trusted === "boolean") n.trusted = body.trusted;
       return n;
     }
+    case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
       const ch = {

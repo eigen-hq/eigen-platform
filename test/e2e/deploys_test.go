@@ -241,6 +241,27 @@ func TestDeployImage(t *testing.T) {
 			t.Fatalf("the company app does not name %s: %.500s", other.username, body)
 		}
 	})
+
+	// The owner changes the running app with the switches of its start
+	// (E-361): a cache and a setting, decided by policy for a personal app.
+	t.Run("setup", func(t *testing.T) {
+		cr := r.owner.do(t, http.MethodPut, "/v0/apps/"+app+"/setup", map[string]any{"setup": map[string]any{
+			"cache": map[string]any{"use": true}, "settings": []any{map[string]any{"name": "E2E_SETTING", "value": "on"}},
+		}}, http.StatusAccepted)
+		if by := field(cr, "approval", "by"); by != "policy:personal" {
+			t.Fatalf("the setup change was decided by %v", by)
+		}
+		r.owner.waitChange(t, field(cr, "name").(string), 10*time.Minute, "Succeeded")
+		env := kubectl(t, "-n", "app-"+app, "get", "deployments", "-o", "jsonpath={.items[*].spec.template.spec.containers[*].env[*].name}")
+		for _, want := range []string{"E2E_SETTING", "REDIS_URL"} {
+			if !slices.Contains(strings.Fields(env), want) {
+				t.Fatalf("app %s's containers read %s, want %s", app, env, want)
+			}
+		}
+		if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
+			t.Fatalf("after the setup change whoami does not name %s: %.500s", r.owner.username, body)
+		}
+	})
 }
 
 // TestDeployCompose: the packer turns a Compose file into a personal app

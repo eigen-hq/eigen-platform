@@ -38,6 +38,7 @@
   import ContainerPanel from "./ContainerPanel.svelte";
   import Slip from "./Slip.svelte";
   import Placement from "./Placement.svelte";
+  import DeployStart from "./DeployStart.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -287,6 +288,16 @@
 
   // Where it runs (E-350): a new placement is a change of the app.
   const placementAsked = $derived(changes.some((c) => open(c) && c.action === "update" && "placement" in obj(c.patch)));
+  // Its setup with the switches of a deploy's start (E-361); the change
+  // goes through the app's approval like any update.
+  let setting = $state(false);
+  const setup = (s: components["schemas"]["DeploySetup"]) =>
+    act(async () => {
+      const done = outcome(must(await api.PUT("/v0/apps/{name}/setup", { ...path, body: { setup: s, reason: "changed its setup in the console" } })));
+      setting = false;
+      return done;
+    });
+
   async function setPlacement(p: { site?: string; sensitive?: boolean }, reason: string) {
     const patch = { placement: { site: p.site ?? null, sensitive: p.sensitive ?? null } };
     await act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))));
@@ -679,6 +690,20 @@
       <p class="quiet-note">Reaches servers on the internet on {outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ")}{app.owner ? ", besides 80 and 443" : ""}.</p>
     {/if}
   </section>
+{/if}
+
+{#if admin && app.setup}
+  {#if setting}
+    <DeployStart d={{ found: app.setup, proposedName: app.name }} busy={false} app={{ personal: !!app.owner, onsave: setup }} />
+  {:else}
+    <section class="sec" aria-labelledby="h-setup">
+      <div class="sec-head">
+        <h2 id="h-setup">Setup</h2>
+        <span>Database, cache, sign-in, storage, settings</span>
+        <span class="end"><button class="go" onclick={() => (setting = true)}>Change its setup<Icon name="arrow" size={13} stroke={2.2} /></button></span>
+      </div>
+    </section>
+  {/if}
 {/if}
 
 {#if nodes.length > 1}
