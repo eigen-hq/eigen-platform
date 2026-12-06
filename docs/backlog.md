@@ -68,7 +68,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
 | A cache of the app's own (Valkey, memory only) | built, unit-tested (E-111); waits for the daily run | |
 | Narrow a company app's internet to 80, 443 and its declared `needs.outbound` (personal apps have it, E-381) | open | O-81 |
-| Grow a volume or database of an app; a rollback cannot shrink one, so growing is a one-way change a person approves | open | Approval policy |
 | The packer reads Helm charts too, not only Compose files | open | O-15 |
 | Technical actions in an app by an agent (e.g. set up a mailbox in an app) | open | O-14, O-18 |
 

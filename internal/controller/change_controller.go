@@ -518,14 +518,20 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return rollback(fmt.Sprintf("unhealthy after %s (%s)", timeout, reason))
 	}
 
-	// 4. Rollback: previous spec, then the data of the backup.
+	// 4. Rollback: previous spec, then the data of the backup. What the
+	// change grew keeps its size: a volume does not shrink (E-383).
 	var prev cellv1.AppSpec
 	if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &prev); err != nil {
 		return ctrl.Result{}, err
 	}
+	prev.KeepSizes(app.Spec)
+	want, err := json.Marshal(prev)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
 	if cur, err := json.Marshal(app.Spec); err != nil {
 		return ctrl.Result{}, err
-	} else if !sameJSON(cur, cr.Status.PreviousSpec.Raw) {
+	} else if !sameJSON(cur, want) {
 		app.Spec = prev
 		if err := r.Update(ctx, &app); err != nil {
 			return ctrl.Result{}, err
@@ -1035,8 +1041,8 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	switch {
 	case owner == "":
 		return "decided by " + by + ", but app " + cr.Spec.App + " is not personal: an admin decides"
-	case by == cellv1.PolicyPersonal && cr.Spec.OpensOutbound(installed(app, gone)):
-		return "decided by " + by + ", but the change opens outbound ports: an admin decides"
+	case by == cellv1.PolicyPersonal && cr.Spec.ForAdmin(installed(app, gone)) != "":
+		return "decided by " + by + ", but " + cr.Spec.ForAdmin(installed(app, gone)) + ": an admin decides"
 	case by == cellv1.PolicyExpiry && cr.Spec.Action != actionRemove:
 		return by + " only removes an app"
 	case !gone && cr.Spec.Approval.AppUID != string(app.UID) && (by == cellv1.PolicyExpiry || cr.Spec.Approval.AppUID != ""):

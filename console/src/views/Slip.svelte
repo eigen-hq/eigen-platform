@@ -109,7 +109,7 @@
         {#if groups}<span><Icon name="users" size={13} stroke={2} />Open to {groups.length ? groups.join(", ") : "everyone"}</span>{/if}
       </p>
       {#if tried}<p class="loss" class:warn={c.tried?.phase === "Failed" || c.tried?.phase === "RolledBack"}><Icon name="copy" size={13} stroke={2} />{tried}.</p>{/if}
-      {#if loss}<p class="loss" class:warn={c.rollback?.kind === "restore"}><Icon name="restore" size={13} stroke={2} />{loss}.</p>{/if}
+      {#if loss}<p class="loss" class:warn={c.rollback?.kind === "restore" || !!c.rollback?.keeps?.length}><Icon name="restore" size={13} stroke={2} />{loss}.</p>{/if}
       {#if grants(c).length}
         <ul class="gets" aria-label="What the app gets">
           {#each grants(c) as g (g.text)}<li class:warn={g.warn}><Icon name={g.icon} size={13} stroke={2} />{g.text}</li>{/each}

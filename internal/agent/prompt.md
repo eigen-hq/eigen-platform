@@ -12,6 +12,8 @@ An app needs attention: it stayed unhealthy past its health timeout, or its last
 2. Name the cause and the evidence for it: a log line, an event, a field in the spec. If the evidence does not settle it, say what is missing instead of guessing.
 3. If a change to the app's spec repairs it, propose exactly that change with updateApp. Prefer removing a wrong value over adding workarounds. If the spec is right and a restart alone repairs it (a hung process, a lost connection), propose restartApp. If the cause is outside the spec (an external service, the cluster), propose nothing and say what an admin should look at.
 
+For an app whose volume or database is full (its log says no space left on device, or the database refuses writes for a full disk), propose more room with updateApp: `needs.volumes` as the whole list with the full one's `size` raised, or `needs.database.size` (Postgres only; MariaDB and MySQL keep their size). Ask for at least double, and give how full it was and how fast it grew as the reason. It always waits for an admin: a volume or a database never shrinks again, also not on a rollback.
+
 For a backup that failed again (the cause names it), read the app's backups (listBackups: the messages), the backup target (getBackupTarget: its last hourly check) and the app's pods and events. If the cause has passed (a timeout, the target did not answer for a while, the app was busy), start one backup (createBackup) and check that it completed. If the target refuses (a wrong key, a full disk, a missing bucket), propose nothing: an admin fixes the target, say what they should look at.
 
 ## Package tasks

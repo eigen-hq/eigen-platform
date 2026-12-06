@@ -13,7 +13,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	k8sjson "sigs.k8s.io/json"
 )
 
 // Lifecycle of Backup, Restore, ChangeRequest and Task.
@@ -324,50 +323,88 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	return false
 }
 
-// OpensOutbound says whether the change gives app (nil for an install)
-// outbound ports it does not have (E-381): another person than a personal
-// app's owner approves those, so the owner's policy does not decide it. The
-// patch is applied as the operator applies it and read case-sensitively as
-// the cluster reads it; one that cannot be read opens ports.
-func (s ChangeRequestSpec) OpensOutbound(app *App) bool {
-	cur := AppSpec{}
+// Next is the spec the change writes on app (nil for an install), exactly
+// as the change controller makes it: the whole spec of an install or a
+// replace, else the merge patch on the app's spec, each read by
+// encoding/json. ok is false for a change that writes no spec.
+func (s ChangeRequestSpec) Next(app *App) (next AppSpec, ok bool, err error) {
+	switch {
+	case s.Replace != nil:
+		err = json.Unmarshal(s.Replace.Raw, &next)
+	case s.Patch == nil:
+		return next, false, nil
+	case s.Action == "install" || app == nil:
+		err = json.Unmarshal(s.Patch.Raw, &next)
+	default:
+		var base, merged []byte
+		if base, err = json.Marshal(app.Spec); err == nil {
+			if merged, err = jsonpatch.MergePatch(base, s.Patch.Raw); err == nil {
+				err = json.Unmarshal(merged, &next)
+			}
+		}
+	}
+	return next, true, err
+}
+
+// ForAdmin says why the owner of personal app (nil for an install) may not
+// decide the change alone, "" when they may: it opens outbound ports
+// (E-381) or grows a volume or the database (E-383). A spec it cannot read
+// is for an admin.
+func (s ChangeRequestSpec) ForAdmin(app *App) string {
+	var cur AppSpec
 	if app != nil {
 		cur = app.Spec
 	}
-	open := func(raw []byte) bool {
-		var next struct {
-			Needs struct {
-				Outbound []Outbound `json:"outbound"`
-			} `json:"needs"`
+	next, ok, err := s.Next(app)
+	switch {
+	case !ok:
+		return ""
+	case err != nil:
+		return "the spec it writes cannot be read"
+	}
+	for _, o := range next.Needs.Outbound {
+		if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
+			return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
+		}) {
+			return "it opens outbound ports"
 		}
-		if err := k8sjson.UnmarshalCaseSensitivePreserveInts(raw, &next); err != nil {
-			return true
-		}
-		for _, o := range next.Needs.Outbound {
-			if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
-				return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
-			}) {
-				return true
+	}
+	if g := Grown(cur, next); len(g) > 0 {
+		return "it grows " + strings.Join(g, ", ")
+	}
+	return ""
+}
+
+// Grown names what next grows of cur (E-383): its volumes and database,
+// such as "volume data from 1Gi to 2Gi". A rollback cannot shrink them.
+func Grown(cur, next AppSpec) []string {
+	var out []string
+	for _, v := range next.Needs.Volumes {
+		for _, c := range cur.Needs.Volumes {
+			if c.Name == v.Name && v.Size.Cmp(c.Size) > 0 {
+				out = append(out, "volume "+v.Name+" from "+c.Size.String()+" to "+v.Size.String())
 			}
 		}
-		return false
 	}
-	if s.Replace != nil && open(s.Replace.Raw) {
-		return true
+	if c, n := cur.Needs.Database, next.Needs.Database; c != nil && n != nil && n.Size.Cmp(c.Size) > 0 {
+		out = append(out, "the database from "+c.Size.String()+" to "+n.Size.String())
 	}
-	if s.Patch == nil {
-		return false
-	}
-	// An install's patch is the whole spec.
-	base := []byte("{}")
-	if s.Action != "install" && app != nil {
-		var err error
-		if base, err = json.Marshal(cur); err != nil {
-			return true
+	return out
+}
+
+// KeepSizes gives s the sizes of cur's volumes and database where they are
+// larger: a rollback to s keeps what a change grew (E-383).
+func (s *AppSpec) KeepSizes(cur AppSpec) {
+	for i := range s.Needs.Volumes {
+		for _, c := range cur.Needs.Volumes {
+			if c.Name == s.Needs.Volumes[i].Name && c.Size.Cmp(s.Needs.Volumes[i].Size) > 0 {
+				s.Needs.Volumes[i].Size = c.Size
+			}
 		}
 	}
-	merged, err := jsonpatch.MergePatch(base, s.Patch.Raw)
-	return err != nil || open(merged)
+	if c, d := cur.Needs.Database, s.Needs.Database; c != nil && d != nil && c.Size.Cmp(d.Size) > 0 {
+		d.Size = c.Size
+	}
 }
 
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not

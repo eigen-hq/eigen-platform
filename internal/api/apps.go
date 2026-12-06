@@ -467,7 +467,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if err != nil && !apierrors.IsNotFound(err) {
 			return err
 		}
-		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && !spec.OpensOutbound(&app) {
+		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
 		}
 	}
@@ -912,6 +912,9 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	if err != nil {
 		return err
 	}
+	if err := growsOnly(app, spec); err != nil {
+		return err
+	}
 	if spec.SecondCopy && !app.Spec.SecondCopy {
 		if req.Reason, err = s.secondCopy(r.Context(), app, spec, req.Reason); err != nil {
 			return err
@@ -961,6 +964,19 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
 		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
+}
+
+// growsOnly refuses a smaller volume or database, which would lose data,
+// and a larger one where the cell cannot grow it: on one machine's own
+// disk (no Longhorn, the operator reports no data) (E-383).
+func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
+	if shrunk := cellv1.Grown(*spec, app.Spec); len(shrunk) > 0 {
+		return errorf(http.StatusBadRequest, "volumes and databases only grow, a smaller one would lose data: keep %s", strings.Join(shrunk, ", "))
+	}
+	if grown := cellv1.Grown(app.Spec, *spec); len(grown) > 0 && app.Status.Data == nil {
+		return errorf(http.StatusConflict, "app %s keeps its data on one machine's own disk, which cannot grow: growing needs a cell with Longhorn storage", app.Name)
+	}
+	return nil
 }
 
 // secondCopy checks that the app's data can have a second copy (E-244): a
@@ -1680,6 +1696,9 @@ type rollbackView struct {
 	// Loses names the stores whose writes since that backup a restore
 	// loses: database, volume:<name>, bucket, chart (a chart's volumes).
 	Loses []string `json:"loses,omitempty"`
+	// Keeps names what the change grows, which no rollback shrinks again
+	// (E-383), such as "volume data from 1Gi to 2Gi".
+	Keeps []string `json:"keeps,omitempty"`
 }
 
 // rollbackOf says what a rollback of cr does to app as it is now, by the
@@ -1690,10 +1709,14 @@ func rollbackOf(cr *cellv1.ChangeRequest, app *cellv1.App) *rollbackView {
 	if (cr.Spec.Action != "" && cr.Spec.Action != "update") || app == nil {
 		return &rollbackView{Kind: "none"}
 	}
-	if !app.Backed() || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
-		return &rollbackView{Kind: "spec"}
+	var keeps []string
+	if next, ok, err := cr.Spec.Next(app); ok && err == nil {
+		keeps = cellv1.Grown(app.Spec, next)
 	}
-	v := &rollbackView{Kind: "restore", Loses: []string{}}
+	if !app.Backed() || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
+		return &rollbackView{Kind: "spec", Keeps: keeps}
+	}
+	v := &rollbackView{Kind: "restore", Loses: []string{}, Keeps: keeps}
 	n := app.Spec.Needs
 	if n.Database != nil {
 		v.Loses = append(v.Loses, "database")

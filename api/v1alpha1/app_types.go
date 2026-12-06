@@ -487,7 +487,7 @@ type Cache struct {
 	Memory resource.Quantity `json:"memory,omitempty"`
 }
 
-// +kubebuilder:validation:XValidation:rule="self.size == oldSelf.size",message="resizing the database is not supported yet"
+// +kubebuilder:validation:XValidation:rule="self.engine == 'postgres' ? quantity(string(self.size)).compareTo(quantity(string(oldSelf.size))) >= 0 : self.size == oldSelf.size",message="a Postgres database grows only (E-383); MariaDB and MySQL keep their size"
 // +kubebuilder:validation:XValidation:rule="self.engine == oldSelf.engine",message="the engine of a database cannot change"
 type Database struct {
 	// Engine: postgres (CloudNativePG), mariadb or mysql (E-301).
@@ -501,9 +501,9 @@ type Database struct {
 	Memory *resource.Quantity `json:"memory,omitempty"`
 }
 
-// Resizing is not supported yet: a change could grow a volume, but its
-// rollback could not shrink it again.
-// +kubebuilder:validation:XValidation:rule="self.size == oldSelf.size",message="resizing a volume is not supported yet"
+// A volume grows, never shrinks (E-383): a person approves the change, and
+// its rollback keeps the size. Kubernetes refuses a smaller claim, and the
+// API a smaller size (a rule here costs more than CEL allows in a list).
 type Volume struct {
 	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
 	// +kubebuilder:validation:MaxLength=63
