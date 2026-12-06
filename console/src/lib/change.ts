@@ -297,7 +297,9 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   const outbound = Array.isArray(needs.outbound) ? needs.outbound.map(obj) : [];
   const reaches = outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ");
   // A personal app reaches only these besides 80 and 443; a company app's egress is open (E-191, E-381).
-  if (outbound.length) out.push(m.owner ? { icon: "globe", text: `Reaches servers on the internet on ${reaches}, besides 80 and 443`, warn: true } : { icon: "globe", text: `Reaches servers on the internet on ${reaches}` });
+  // Port 25 sends mail in the cell's name (E-384).
+  const smtp = outbound.some((o) => o.port === 25 && o.protocol !== "UDP");
+  if (outbound.length) out.push({ icon: "globe", text: `Reaches servers on the internet on ${reaches}${m.owner ? ", besides 80 and 443" : ""}`, warn: smtp });
   if (whole) out.push(m.owner ? { icon: "globe", text: "Reaches the internet on ports 80 and 443 only" } : { icon: "globe", text: "Reaches the internet and the rest of the cell's network" });
   return out;
 }

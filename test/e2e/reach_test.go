@@ -257,7 +257,7 @@ func TestOutboundPorts(t *testing.T) {
 		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
 	})
 	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	// The owner's install opens a port: it waits for an admin.
+	// The owner decides the ports of their own app (E-384).
 	var install any
 	waitFor(t, 5*time.Minute, func() error {
 		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
@@ -268,18 +268,18 @@ func TestOutboundPorts(t *testing.T) {
 		}
 		return fmt.Errorf("no install of %s yet", app)
 	})
-	if field(install, "approval", "decision") != nil {
-		t.Fatalf("the owner decided outbound ports: %v", field(install, "approval"))
+	if by := field(install, "approval", "by"); by != "policy:personal" {
+		t.Fatalf("the owner's install decided by %v", by)
 	}
-	admin.approve(t, field(install, "name").(string))
 	admin.waitChange(t, field(install, "name").(string), 10*time.Minute, "Succeeded")
 
 	// A pod in the app's namespace stands in for the app: the policy holds
-	// for every pod there.
+	// for every pod there. It waits a few seconds first: kube-router puts a
+	// new pod under its namespace's policies only once it saw it start.
 	reach := func(host, port string) string {
 		pod := fmt.Sprintf("reach-%d", time.Now().UnixNano())
 		kubectl(t, "-n", "app-"+app, "run", pod, "--restart=Never", "--image=busybox:1.37", "--",
-			"sh", "-c", "nc -z -w 5 "+host+" "+port+" && echo open || echo closed")
+			"sh", "-c", "sleep 5; nc -z -w 5 "+host+" "+port+" && echo open || echo closed")
 		defer kubectl(t, "-n", "app-"+app, "delete", "pod", pod, "--wait=false")
 		kubectl(t, "-n", "app-"+app, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=2m")
 		return kubectl(t, "-n", "app-"+app, "logs", pod)
@@ -291,12 +291,27 @@ func TestOutboundPorts(t *testing.T) {
 		t.Errorf("undeclared POP3 995: %s", got)
 	}
 
-	more := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e",
-		"patch": map[string]any{"needs": map[string]any{"outbound": []any{map[string]any{"port": 993}, map[string]any{"port": 995}}}}}, http.StatusAccepted)
-	if field(more, "approval", "decision") != nil {
-		t.Errorf("the owner opened another port: %v", field(more, "approval"))
+	ports := func(more ...int) any {
+		out := []any{map[string]any{"port": 993}}
+		for _, p := range more {
+			out = append(out, map[string]any{"port": p})
+		}
+		return map[string]any{"needs": map[string]any{"outbound": out}}
 	}
-	admin.do(t, http.MethodPost, "/v0/changes/"+field(more, "name").(string)+"/reject", nil, http.StatusOK)
+	pop := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e", "patch": ports(995)}, http.StatusAccepted)
+	if by := field(pop, "approval", "by"); by != "policy:personal" {
+		t.Fatalf("the owner's new port decided by %v", by)
+	}
+	admin.waitChange(t, field(pop, "name").(string), 10*time.Minute, "Succeeded")
+	if got := reach("pop.gmail.com", "995"); got != "open" {
+		t.Errorf("POP3 995 the owner opened: %s", got)
+	}
+
+	smtp := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e", "patch": ports(995, 25)}, http.StatusAccepted)
+	if field(smtp, "approval", "decision") != nil {
+		t.Errorf("the owner opened port 25: %v", field(smtp, "approval"))
+	}
+	admin.do(t, http.MethodPost, "/v0/changes/"+field(smtp, "name").(string)+"/reject", nil, http.StatusOK)
 }
 
 // The app's container runs with the probes its manifest declares; a live
@@ -341,16 +356,23 @@ func TestGrowVolume(t *testing.T) {
 	app := testApp("grow")
 	admin.removed(t, app)
 	t.Cleanup(func() { admin.removed(t, app) })
-	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "memos", map[string]any{"name": app, "subdomain": app})), 15*time.Minute, "Succeeded")
+	// The reference memos keeps SQLite on a 1Gi volume: a Postgres database
+	// it does not use is enough to grow one.
+	install := refApp(t, "memos", map[string]any{"name": app, "subdomain": app})
+	install["manifestYaml"] = strings.Replace(install["manifestYaml"].(string), "\n  needs:\n", "\n  needs:\n    database: {engine: postgres, size: 1Gi}\n", 1)
+	if !strings.Contains(install["manifestYaml"].(string), "engine: postgres") {
+		t.Fatal("the reference manifest of memos moved on")
+	}
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", install), 15*time.Minute, "Succeeded")
 	volume := func(size string) map[string]any {
 		return map[string]any{"volumes": []any{map[string]any{"name": "data", "size": size, "mountPath": "/var/opt/memos"}}}
 	}
 
-	if code, out := admin.call(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"patch": map[string]any{"needs": volume("1Gi")}, "reason": "e2e: smaller"}); code != http.StatusBadRequest {
+	if code, out := admin.call(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"patch": map[string]any{"needs": volume("512Mi")}, "reason": "e2e: smaller"}); code != http.StatusBadRequest {
 		t.Fatalf("a smaller volume: %d %v", code, out)
 	}
 
-	grow := volume("3Gi")
+	grow := volume("2Gi")
 	grow["database"] = map[string]any{"size": "2Gi"}
 	cr := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
 		"patch":  map[string]any{"needs": grow, "source": map[string]any{"image": map[string]any{"probes": map[string]any{"live": map[string]any{"tcp": true, "port": 81}}}}},
@@ -367,7 +389,7 @@ func TestGrowVolume(t *testing.T) {
 
 	ns := "app-" + app
 	waitFor(t, 5*time.Minute, func() error {
-		if got := kubectl(t, "-n", ns, "get", "pvc", "data", "-o", "jsonpath={.spec.resources.requests.storage} {.status.capacity.storage}"); got != "3Gi 3Gi" {
+		if got := kubectl(t, "-n", ns, "get", "pvc", "data", "-o", "jsonpath={.spec.resources.requests.storage} {.status.capacity.storage}"); got != "2Gi 2Gi" {
 			return fmt.Errorf("volume after the rollback: %s", got)
 		}
 		return nil
