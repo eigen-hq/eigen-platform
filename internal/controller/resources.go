@@ -58,9 +58,8 @@ const (
 	hostRoutes     = "cell-hosts"
 	movedRoutes    = "cell-moved"
 	cachePort      = 6379
-	// traefikHTTPS is the ingress pods' HTTPS port (k3s's Traefik,
-	// websecure) behind the Service's 443.
-	traefikHTTPS = 8443
+	// identityHTTPS is Keycloak's HTTPS port, where copies sign in (E-318).
+	identityHTTPS = 8443
 )
 
 // Namespace of an app.
@@ -116,7 +115,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // 80 and 443 and, with a bucket, the object storage's S3 port: nothing
 // else of the cell (E-191, A-24, E-303). A copy's pods reach less (E-318):
 // only its namespace, DNS and its bucket, and if it signs in by OIDC the
-// ingress's HTTPS port, the way to the identity; its backup jobs the
+// identity's HTTPS port (its cell DNS sends it there); its backup jobs the
 // gateway.
 func network(app *cellv1.App) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
@@ -130,6 +129,10 @@ func network(app *cellv1.App) []client.Object {
 			PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{key: value}},
 		}
 	}
+	identity := networkingv1.NetworkPolicyPeer{
+		NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
+		PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "keycloak"}},
+	}
 	public := networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
 		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}
 	if app.Spec.Access.Auth.Mode == "proxy" {
@@ -140,10 +143,7 @@ func network(app *cellv1.App) []client.Object {
 				PodSelector: metav1.LabelSelector{MatchLabels: map[string]string{componentLabel: loginProxy}},
 				PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeEgress},
 				Egress: []networkingv1.NetworkPolicyEgressRule{{
-					To: []networkingv1.NetworkPolicyPeer{{
-						NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
-						PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "keycloak"}},
-					}},
+					To:    []networkingv1.NetworkPolicyPeer{identity},
 					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(8080))}},
 				}},
 			},
@@ -155,16 +155,13 @@ func network(app *cellv1.App) []client.Object {
 	}
 	if copied {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
-		// The identity's address is the ingress's, so the copy reaches every
-		// app's address with it, behind its sign-in as from outside: an app
-		// that cannot reach the identity may not even start (Forgejo checks
-		// its sign-in source at start).
-		// ponytail: the whole ingress; a route of the identity's own if a
-		// copy calling other apps turns up.
+		// An app may not even start without its identity (Forgejo checks its
+		// sign-in source at start). Its address resolves to Keycloak itself
+		// for a copy, not to the ingress, so no other app is reached.
 		if app.Spec.Access.Auth.Mode == "oidc" {
 			egress = append(egress, networkingv1.NetworkPolicyEgressRule{
-				To:    []networkingv1.NetworkPolicyPeer{kube("app.kubernetes.io/name", "traefik")},
-				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(traefikHTTPS))}},
+				To:    []networkingv1.NetworkPolicyPeer{identity},
+				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(identityHTTPS))}},
 			})
 		}
 		objs = append(objs, &networkingv1.NetworkPolicy{
