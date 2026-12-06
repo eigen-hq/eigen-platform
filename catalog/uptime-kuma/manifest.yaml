@@ -16,6 +16,7 @@ metadata:
 spec:
   title: Uptime Kuma
   version: "2.5.13"
+  autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified
   # 2026-12-05. A new version needs a new entry, or it runs by tag.
   digests:

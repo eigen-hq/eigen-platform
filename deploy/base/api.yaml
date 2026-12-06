@@ -247,6 +247,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-web]
     verbs: [get, patch]
+  # The update window (E-380).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-updates]
+    verbs: [get, patch]
   - apiGroups: [""]
     resources: [secrets]
     verbs: [create]
@@ -339,6 +344,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backup-settings
+  namespace: cell-system
+---
+# When apps update from the catalog (E-380); ships without data, so an
+# update keeps the window an admin set.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-updates
   namespace: cell-system
 ---
 # The model provider (E-80): the API reads what the operator tells about it

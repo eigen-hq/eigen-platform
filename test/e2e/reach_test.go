@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -188,4 +189,41 @@ func TestTryOnCopy(t *testing.T) {
 	admin.do(t, http.MethodPost, "/v0/changes/"+name+"/reject", nil, http.StatusOK)
 	agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/finish", map[string]any{"result": "tried on " + copied}, http.StatusOK)
 	t.Logf("tried on the copy: %v; rollback: %v", tried, field(cr, "rollback"))
+}
+
+// An app that asks for it takes the catalog's newer version of its image in
+// the cell's update window, by policy and after a backup (E-380).
+func TestNightlyUpdate(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("nightly")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	manifest := strings.Replace(string(refManifest(t, "memos")), "\n  version: \"26.11.1\"\n", "\n  version: \"26.11.1\"\n  autoUpdate: true\n", 1)
+	if !strings.Contains(manifest, "autoUpdate") {
+		t.Fatal("the reference manifest of memos moved on from 26.11.1")
+	}
+	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "subdomain": app, "manifestYaml": manifest})
+	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
+
+	// The window opens now, for this test.
+	was := admin.do(t, http.MethodGet, "/v0/update-settings", nil, http.StatusOK)
+	t.Cleanup(func() { admin.do(t, http.MethodPut, "/v0/update-settings", was, http.StatusOK) })
+	admin.do(t, http.MethodPut, "/v0/update-settings", map[string]any{"start": time.Now().UTC().Hour(), "hours": 2}, http.StatusOK)
+
+	var update string
+	waitFor(t, 8*time.Minute, func() error {
+		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
+			if field(cr, "approval", "by") == cellv1.PolicyUpdates {
+				update = field(cr, "name").(string)
+				return nil
+			}
+		}
+		return fmt.Errorf("no update of %s by policy yet", app)
+	})
+	cr := admin.waitChange(t, update, 20*time.Minute, "Succeeded")
+	if v := admin.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK); field(v, "version") != "26.11.3" || field(cr, "backup") == nil {
+		t.Fatalf("after the update: app %v, change %v", field(v, "version"), cr)
+	}
+	t.Logf("%s: %s (%s)", update, field(cr, "message"), field(cr, "reason"))
 }

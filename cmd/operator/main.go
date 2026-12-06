@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/controller"
 	"github.com/eigen-hq/eigen-platform/internal/health"
@@ -225,6 +226,9 @@ func run() error {
 		return err
 	}
 	if err := mgr.Add(&controller.ProbeTargets{Client: mgr.GetClient()}); err != nil {
+		return err
+	}
+	if err := mgr.Add(&controller.Updater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Catalog: catalog.FS}); err != nil {
 		return err
 	}
 	if err := mgr.AddHealthzCheck("ping", healthz.Ping); err != nil {

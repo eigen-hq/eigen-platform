@@ -676,6 +676,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.backupGaps;
     case "GET backup-target":
       return c.backupTarget;
+    case "GET update-settings":
+      return c.updateSettings;
+    case "PUT update-settings": {
+      const { start, hours } = body as S["UpdateSettings"];
+      if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
+      c.updateSettings = { start, hours };
+      return c.updateSettings;
+    }
     case "GET backup-settings":
       return c.backupSettings;
     case "PUT backup-settings": {
