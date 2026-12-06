@@ -94,7 +94,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Placement and preflight: an image's platforms decide where it runs; capacity checked before a start | open | |
 | The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | |
 | Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
@@ -258,7 +257,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112); found out from the image itself open | |
+| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112), found out from the images for every deploy (E-360); open: a manifest installed straight through `POST /v0/apps` | |
 | Update of the platform to a release tag | running (E-59) | |
 | Short install address `get.eigen-platform.com` | running (E-59) | |
 
