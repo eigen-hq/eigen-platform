@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -34,8 +33,9 @@ var copyName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // RestoreTester restores each backed-up app's newest backup as a copy once
 // a week, checks that the copy comes up healthy and removes it again
 // (E-275), a rule and no agent (guardrail 1). One copy at a time across
-// the cell, as a copy takes as much memory and disk as its app, and none
-// starts while the cell is degraded or a disk warning is open. The result
+// the cell, as a copy takes as much memory and disk as its app; none
+// starts while the cell is degraded, and an app is tested only while its
+// copy fits on a machine below Longhorn's 75 % line. The result
 // is the app's status.restoreTest; a failed one warns through the health
 // check. A copy reaches only its namespace, DNS and its bucket (E-318), so
 // it mails nobody.
@@ -87,10 +87,9 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 	if st.State == health.StateDegraded {
 		return nil
 	}
-	for _, f := range st.Findings {
-		if strings.HasPrefix(f.ID, "disk/") && f.Severity != health.OK {
-			return nil
-		}
+	room, longhorn, err := health.Room(ctx, t.Reader)
+	if err != nil {
+		return err
 	}
 	var backups cellv1.BackupList
 	if err := t.Client.List(ctx, &backups); err != nil {
@@ -103,7 +102,8 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		last := cellv1.NewestCompleted(backups.Items, a.Name)
 		if !a.Backed() || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
 			!copyName.MatchString(a.Name+restoreTestSuffix) ||
-			a.Status.RestoreTest != nil && now.Sub(a.Status.RestoreTest.At.Time) < restoreTestEvery {
+			a.Status.RestoreTest != nil && now.Sub(a.Status.RestoreTest.At.Time) < restoreTestEvery ||
+			longhorn && copySize(a) > room {
 			continue
 		}
 		// The longest untested first; never tested before all.
@@ -159,6 +159,21 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 		}
 	}
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
+}
+
+// copySize is what a copy of the app takes on disk at most: its volumes
+// and its database as declared.
+// ponytail: one machine's room for all of it; with several replicas on
+// several machines, check each machine Longhorn would place one on.
+func copySize(a *cellv1.App) int64 {
+	var n int64
+	for _, v := range a.Spec.Needs.Volumes {
+		n += v.Size.Value()
+	}
+	if db := a.Spec.Needs.Database; db != nil {
+		n += db.Size.Value()
+	}
+	return n
 }
 
 // started is when the restore test of a copy started.

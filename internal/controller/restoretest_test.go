@@ -9,6 +9,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -17,20 +18,21 @@ import (
 )
 
 // Each app's newest backup comes back as a copy once a week, one at a
-// time and not while a disk fills; the result goes to the app and the copy
-// goes (E-275).
+// time and only while the copy fits below Longhorn's line, also with a
+// disk warning open; the result goes to the app and the copy goes (E-275).
 func TestRestoreTester(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
-	app := func(name string, tested time.Duration) *cellv1.App {
+	sized := func(name string, tested time.Duration, size string) *cellv1.App {
 		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name},
-			Spec: cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+			Spec: cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse(size)}}}}}
 		a.Status.Phase = cellv1.PhaseReady
 		if tested > 0 {
 			a.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.NewTime(now.Add(-tested)), Passed: true}
 		}
 		return a
 	}
+	app := func(name string, tested time.Duration) *cellv1.App { return sized(name, tested, "1Gi") }
 	done := func(name, app string) *cellv1.Backup {
 		at := metav1.NewTime(now.Add(-time.Hour))
 		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.BackupSpec{App: app},
@@ -42,8 +44,16 @@ func TestRestoreTester(t *testing.T) {
 	}
 	disk := health.Finding{Result: health.Result{ID: "disk/m1", Severity: health.Warn}}
 	cm := status(disk)
-	c := fakeClient(k8s.Scheme(), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
-		done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm)
+	// 5 GiB below the 75 % line.
+	const gib = int64(1) << 30
+	node := &unstructured.Unstructured{Object: map[string]any{"status": map[string]any{"diskStatus": map[string]any{
+		"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": 30 * gib}}}}}
+	node.SetAPIVersion("longhorn.io/v1beta2")
+	node.SetKind("Node")
+	node.SetNamespace("longhorn-system")
+	node.SetName("m1")
+	c := fakeClient(k8s.Scheme(), sized("big", 0, "10Gi"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
+		done("big-1", "big"), done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm, node)
 	tester := &RestoreTester{Client: c, Reader: c, Now: func() time.Time { return now }}
 	copies := func() []cellv1.App {
 		t.Helper()
@@ -66,20 +76,11 @@ func TestRestoreTester(t *testing.T) {
 		}
 	}
 	test()
-	if len(copies()) != 0 {
-		t.Fatal("started while a disk fills")
-	}
-	fresh := status()
-	cm.Data = fresh.Data
-	if err := c.Update(ctx, cm); err != nil {
-		t.Fatal(err)
-	}
-	test()
 	test()
 	cs := copies()
 	if len(cs) != 1 || cs[0].Name != "crm-rtest" || cs[0].Spec.CopyOf == nil || cs[0].Spec.CopyOf.Backup != "crm-1" ||
 		cs[0].Spec.Access.Subdomain != "crm-rtest" || cs[0].Labels[cellv1.LabelRestoreTest] != "crm" {
-		t.Fatalf("the never tested app first, once: %+v", cs)
+		t.Fatalf("the never tested app that fits first, once: %+v", cs)
 	}
 
 	// The copy comes up: the app has passed, the copy goes.
