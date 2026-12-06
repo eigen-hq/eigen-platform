@@ -393,9 +393,11 @@ func diskParts(ctx context.Context, rd client.Reader, machine string, nodes []co
 	return strings.Join(parts, ", ")
 }
 
-// Room is the most a new volume can take on one machine before
-// Longhorn's 75 % line, from Longhorn's view of its disks; ok is false on
-// a cell without Longhorn.
+// Room is the most a new volume can take on one disk, from Longhorn's view
+// of its disks and the two limits its scheduler checks (with the defaults
+// the cell keeps): the free space stays above 25 %, and what volumes ask
+// for together stays within the disk less its reserve (over-provisioning
+// 100 %). ok is false on a cell without Longhorn.
 func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
@@ -407,13 +409,12 @@ func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error
 	}
 	for _, n := range list.Items {
 		disks, _, _ := unstructured.NestedMap(n.Object, "status", "diskStatus")
-		var size, free int64
-		for _, d := range disks {
+		for name, d := range disks {
 			m, _ := d.(map[string]any)
-			size += number(m["storageMaximum"])
-			free += number(m["storageAvailable"])
+			size := number(m["storageMaximum"])
+			reserved, _, _ := unstructured.NestedFieldNoCopy(n.Object, "spec", "disks", name, "storageReserved")
+			room = max(room, min(number(m["storageAvailable"])-size/4, size-number(reserved)-number(m["storageScheduled"])))
 		}
-		room = max(room, free-size/4)
 	}
 	return room, true, nil
 }

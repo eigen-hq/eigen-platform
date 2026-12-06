@@ -44,15 +44,22 @@ func TestRestoreTester(t *testing.T) {
 	}
 	disk := health.Finding{Result: health.Result{ID: "disk/m1", Severity: health.Warn}}
 	cm := status(disk)
-	// 5 GiB below the 75 % line.
+	// 5 GiB below the 75 % line, 2 GiB left for what volumes ask for
+	// (Longhorn refuses a volume past either).
 	const gib = int64(1) << 30
-	node := &unstructured.Unstructured{Object: map[string]any{"status": map[string]any{"diskStatus": map[string]any{
-		"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": 30 * gib}}}}}
+	node := &unstructured.Unstructured{Object: map[string]any{
+		"spec": map[string]any{"disks": map[string]any{"default": map[string]any{"storageReserved": 10 * gib}}},
+		"status": map[string]any{"diskStatus": map[string]any{
+			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": 30 * gib, "storageScheduled": 88 * gib}}}}}
 	node.SetAPIVersion("longhorn.io/v1beta2")
 	node.SetKind("Node")
 	node.SetNamespace("longhorn-system")
 	node.SetName("m1")
-	c := fakeClient(k8s.Scheme(), sized("big", 0, "10Gi"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
+	// A chart's volumes are not declared: its claims count.
+	chart := sized("chart", 0, "1Gi")
+	chart.Spec.Needs.Volumes, chart.Spec.Source.Helm = nil, &cellv1.HelmSource{Chart: "chart"}
+	chart.Status.Data = &cellv1.DataStatus{Size: resource.MustParse("3Gi")}
+	c := fakeClient(k8s.Scheme(), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
 		done("big-1", "big"), done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm, node)
 	tester := &RestoreTester{Client: c, Reader: c, Now: func() time.Time { return now }}
 	copies := func() []cellv1.App {
