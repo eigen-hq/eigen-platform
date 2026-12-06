@@ -68,7 +68,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
 | A cache of the app's own (Valkey, memory only) | built, unit-tested (E-111); waits for the daily run | |
 | Narrow a company app's internet to 80, 443 and its declared `needs.outbound` (personal apps have it, E-381) | open | O-81 |
-| Grow a volume or database of an app; a rollback cannot shrink one, so growing is a one-way change a person approves | open | Approval policy |
 | The packer reads Helm charts too, not only Compose files | open | O-15 |
 | Technical actions in an app by an agent (e.g. set up a mailbox in an app) | open | O-14, O-18 |
 
@@ -79,11 +78,8 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 | Feature | Status | Depends on |
 |---|---|---|
 | Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); an app's PostgreSQL: built, unit-tested (E-370), waits for the test on the cell; open: MariaDB and MySQL | |
-| Shared services from outside in one place: one console view lists every service of the cell a client outside can use (models, mail, login, databases, queues), each closed until an admin opens it, with its credentials per client, its address and its use; order: models (built, E-231) and login first, then mail clients, databases last and read only by default | open | Outside clients for a block |
 | Blocks of the cell on their own: a database (later a queue) without an app, with its own backups, updates and change log; any number of apps bind it by name in `needs` (two apps share one database), outside clients by their credentials | open | Outside clients for a block |
-| Further databases for apps (MariaDB, MySQL) | built, unit-tested (E-301); waits for the test on the cell | |
-| An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | Further databases for apps |
-| Object storage for apps (S3, a bucket of their own) | built, unit-tested (E-300); waits for the test on the cell | |
+| An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | |
 | Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
 | Event streaming for apps (the Kafka protocol) | open | |
 
@@ -93,8 +89,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| The setup's switches on a running app: the same panel as a deploy's start (E-255) on the app's page, a change goes through the app's approval | open | |
-| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
 | Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
@@ -127,7 +121,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Change history with originator and result | running | |
 | Audit log with export | built (E-118): console audit log per period with CSV export; not yet verified on a cell | Action record |
-| Security overview: second factor, orphaned accounts, admins (E-115) | built, not yet verified on a cell | |
 | What goes to the model provider | open | E-48 |
 | Who can open what, what leaves the cell | open | Data access per app |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
@@ -156,15 +149,8 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Accounts and groups, members, app password | running | |
 | Access per app through groups | running | |
-| Departments and teams as structure of the identity service (E-117) | built, not yet verified on a cell | |
-| Invite a person: a mail with a link, the person sets password and second factor; no credentials sent by hand | built, not yet verified on a cell | System mail |
-| Remove a person (admins; not themselves, superusers or service accounts) | built, not yet verified on a cell | |
-| Removing a person locks them at once and deletes them after 20 days; until then one click restores them. Learned from: Google Workspace (E-271) | built, not yet verified on a cell | Remove a person |
-| Change a person's name and mail address (admins, console and API; not superusers or service accounts) | built, not yet verified on a cell | |
-| Single sign-on for the company's other tools: an admin registers an outside SaaS as a client of the cell's identity service (OIDC; SAML is O-45), so people log in there with their cell account and lose access when they are locked or removed (E-270) | built, not yet verified on a cell | |
+| Invite a person: a mail with a link, the person sets password and second factor; no credentials sent by hand | built; on the test cell the invite is mailed (e2e `TestPeople`, 2026-12-06); not yet: a person following the link | System mail |
 | Person changes with approval | open | |
-| Account help: reset link, second factor, sign-out, lock (E-114) | built, not yet verified on a cell | |
-| Login policy: second factor required, password length (E-116) | built, not yet verified on a cell | |
 
 ### Agents
 

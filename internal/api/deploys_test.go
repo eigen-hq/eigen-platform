@@ -80,6 +80,14 @@ func TestDeploys(t *testing.T) {
 	if code != 201 || field(body, "stage") != cellv1.DeployQueued || field(body, "requester", "name") != "admin-user" {
 		t.Fatalf("drop: %d %v", code, body)
 	}
+	// A person's assistant drops and starts as the person; credentials'
+	// values stay in the console (E-362).
+	if code, body := h.do("POST", "/v0/deploys", "assistant", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != 201 || field(body, "requester", "name") != "admin-user" {
+		t.Errorf("an assistant's drop: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/deploys/dep-a/credentials", "assistant", map[string]any{"values": map[string]string{"X": "y"}}); code != 403 || !strings.Contains(fmt.Sprint(body), "an assistant may not") {
+		t.Errorf("an assistant's credentials: %d %v", code, body)
+	}
 
 	// A secret typed as a setting is refused (E-257).
 	secret := map[string]any{"settings": []map[string]string{{"name": "SMTP_PASSWORD", "value": "hunter2"}}}
@@ -87,7 +95,7 @@ func TestDeploys(t *testing.T) {
 		!strings.Contains(field(body, "error").(string), "SMTP_PASSWORD looks like a secret") {
 		t.Errorf("a secret as a setting: %d %v", code, body)
 	}
-	code, body = h.do("POST", "/v0/deploys/dep-a/start", "admin", map[string]any{"name": "board", "mode": "personal"})
+	code, body = h.do("POST", "/v0/deploys/dep-a/start", "assistant", map[string]any{"name": "board", "mode": "personal"})
 	if code != 202 || field(body, "start", "owner") != "admin-user" {
 		t.Fatalf("start: %d %v", code, body)
 	}

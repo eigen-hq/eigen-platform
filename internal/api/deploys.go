@@ -950,13 +950,18 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "port: 1 to 65535")
 	}
-	// A secret typed as a setting would stand in the manifest, the change
-	// and the app for everyone who reads them (E-257).
-	if req.Setup != nil {
-		for _, e := range req.Setup.Settings {
-			if !e.Remove && e.Value != "" && cell.SecretName(e.Name) {
-				return errorf(http.StatusBadRequest, "setting %s looks like a secret: add it under secrets, and enter its value once the deploy started", e.Name)
-			}
+	return secretSettings(req.Setup)
+}
+
+// secretSettings refuses a secret typed as a setting: it would stand in the
+// manifest, the change and the app for everyone who reads them (E-257).
+func secretSettings(set *cellv1.DeploySetup) error {
+	if set == nil {
+		return nil
+	}
+	for _, e := range set.Settings {
+		if !e.Remove && e.Value != "" && cell.SecretName(e.Name) {
+			return errorf(http.StatusBadRequest, "setting %s looks like a secret: add it under secrets, and enter its value once the deploy started", e.Name)
 		}
 	}
 	return nil

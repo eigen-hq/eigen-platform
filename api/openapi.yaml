@@ -304,6 +304,34 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/setup:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppSetup
+      x-agent: true
+      description: >-
+        Proposes a change of the app with the switches of a deploy's start
+        (E-255, E-361): building blocks on or off with the variables they
+        fill, how people sign in, ports and names, storage, settings, a
+        secret taken away. Start from the app's setup (GET /v0/apps/{name})
+        and send what differs; an entry marked remove takes it away. It
+        becomes a merge patch on the manifest and goes through the app's
+        approval like PATCH /v0/apps/{name}: a personal app's owner decides
+        their own, a company app waits for an admin unless it can be undone
+        (E-95). A personal app keeps the cell's login, no ports, names or
+        models. A new secret comes with a deploy, whose page takes its value.
+        409 when the setup changes nothing.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SetupRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/restart:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -414,6 +442,7 @@ paths:
     post:
       operationId: createDeploy
       x-agent: true
+      x-assistant: true
       description: |
         Records what a person dropped in the box: a Git repository, an image,
         a Compose file, a manifest, a catalog entry, or a personal app to
@@ -425,6 +454,8 @@ paths:
         repository's https link) or catalog (catalog: the entry's name). A
         person approves it in the task; the deploy is theirs then. Propose
         the app's official image when it publishes one.
+        A person's own assistant (E-362) creates it as the person: wait in
+        getDeploy until stage Understood, then call startDeploy.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployRequest"}}}
@@ -467,6 +498,7 @@ paths:
     get:
       operationId: getDeploy
       x-agent: true
+      x-assistant: true
       description: "A deploy: what was given, what the platform found, the manifest it installs, its stage and history. An agent reads only the deploy its task is about."
       responses:
         default: {$ref: "#/components/responses/Error"}
@@ -494,6 +526,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: startDeploy
+      x-assistant: true
       description: |
         Starts an understood deploy with the app's name and who it is for:
         personal (just the caller, decided by policy, E-189) or company
@@ -501,6 +534,12 @@ paths:
         (E-255): building blocks, sign-in, ports, addresses, storage,
         settings and secrets to enter. 409 once started, cancelled, failed,
         still being read, or when the name is taken.
+        Then wait in getDeploy: stage Ready gives the app's url. Through a
+        person's assistant (E-362) a personal app runs at once; a company
+        app waits in stage WaitingForApproval until an admin approves it in
+        the console, and the values of credentials it needs (stage
+        WaitingForYou) are entered by the person in the console, never
+        through an assistant.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}
@@ -3603,6 +3642,9 @@ components:
             sends: {type: boolean, description: "False for a personal app or a copy: their login does not work, so they send nothing as the company."}
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
         spec: {type: object, additionalProperties: true, description: The app manifest (App spec).}
+        setup:
+          $ref: "#/components/schemas/DeploySetup"
+          description: "The manifest in the words of a deploy's start (E-255): what PUT /v0/apps/{name}/setup changes. Absent for viewers."
     DomainState:
       type: object
       additionalProperties: false
@@ -3656,6 +3698,13 @@ components:
       properties:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+    SetupRequest:
+      type: object
+      additionalProperties: false
+      required: [setup]
+      properties:
+        setup: {$ref: "#/components/schemas/DeploySetup"}
+        reason: {type: string, description: "Why, for the person who reviews the change."}
     RestartRequest:
       type: object
       additionalProperties: false
@@ -4045,6 +4094,10 @@ components:
               type: array
               items: {type: string}
               description: "restore only: the stores whose writes since the backup are lost: database, volume:<name>, bucket, chart (a chart's volumes)."
+            keeps:
+              type: array
+              items: {type: string}
+              description: "What the change grows, which no rollback shrinks again (E-383), such as \"volume data from 1Gi to 2Gi\"."
         tried:
           type: object
           additionalProperties: false

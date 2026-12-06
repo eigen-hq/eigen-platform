@@ -38,6 +38,7 @@
   import ContainerPanel from "./ContainerPanel.svelte";
   import Slip from "./Slip.svelte";
   import Placement from "./Placement.svelte";
+  import DeployStart from "./DeployStart.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -285,8 +286,57 @@
     );
   }
 
+  // More room for its volumes and its Postgres database (E-383): one way, a
+  // rollback keeps the new size, so a person approves it. Sizes in GiB; a
+  // size the drawer cannot read (MiB that are no whole GiB) stays as it is.
+  const gib = (q: unknown) => {
+    const m = /^(\d+(?:\.\d+)?)(Mi|Gi|Ti)$/.exec(String(q ?? ""));
+    return m ? Number(m[1]) * { Mi: 1 / 1024, Gi: 1, Ti: 1024 }[m[2] as "Mi" | "Gi" | "Ti"] : 0;
+  };
+  const needs = $derived(obj(obj(app.spec).needs));
+  const vols = $derived((Array.isArray(needs.volumes) ? (needs.volumes as unknown[]) : []).map(obj));
+  const db = $derived(obj(needs.database));
+  const growable = $derived(vols.some((v) => gib(v.size)) || (db.engine === "postgres" && gib(db.size) > 0));
+  const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
+  let room = $state<Record<string, number> | null>(null);
+  function editRoom() {
+    note = null;
+    room = Object.fromEntries([
+      ...vols.filter((v) => gib(v.size)).map((v) => [`v:${v.name}`, Math.ceil(gib(v.size))]),
+      ...(db.engine === "postgres" && gib(db.size) ? [["db", Math.ceil(gib(db.size))]] : []),
+    ]);
+  }
+  const roomWas = (k: string) => gib(k === "db" ? db.size : vols.find((v) => `v:${v.name}` === k)?.size);
+  const grows = $derived(room ? Object.entries(room).filter(([k, n]) => n > roomWas(k)) : []);
+  async function saveRoom() {
+    if (asking || !room || !grows.length) return;
+    asking = true;
+    const r = room;
+    const grown = (k: string, was: unknown) => ((r[k] ?? 0) > roomWas(k) ? `${r[k]}Gi` : was);
+    const patch: Record<string, unknown> = {};
+    if (grows.some(([k]) => k.startsWith("v:"))) patch.volumes = vols.map((v) => ({ ...v, size: grown(`v:${v.name}`, v.size) }));
+    if (grows.some(([k]) => k === "db")) patch.database = { size: grown("db", db.size) };
+    const what = grows.map(([k, n]) => `${k === "db" ? "the database" : `volume ${k.slice(2)}`} to ${n} GB`).join(", ");
+    await act(async () => {
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: patch }, reason: `More room: ${what}, from the console` } }));
+      room = null;
+      return outcome(c);
+    });
+    asking = false;
+  }
+
   // Where it runs (E-350): a new placement is a change of the app.
   const placementAsked = $derived(changes.some((c) => open(c) && c.action === "update" && "placement" in obj(c.patch)));
+  // Its setup with the switches of a deploy's start (E-361); the change
+  // goes through the app's approval like any update.
+  let setting = $state(false);
+  const setup = (s: components["schemas"]["DeploySetup"]) =>
+    act(async () => {
+      const done = outcome(must(await api.PUT("/v0/apps/{name}/setup", { ...path, body: { setup: s, reason: "changed its setup in the console" } })));
+      setting = false;
+      return done;
+    });
+
   async function setPlacement(p: { site?: string; sensitive?: boolean }, reason: string) {
     const patch = { placement: { site: p.site ?? null, sensitive: p.sensitive ?? null } };
     await act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))));
@@ -462,8 +512,11 @@
       >
         {#if !trouble.length}
           <button class="item" onclick={picked(diagnose)}><Icon name="spark" size={15} stroke={2} /><span>Let Ops diagnose it<small>It only reads.</small></span></button>
-          <hr />
         {/if}
+        {#if admin && growable && !growAsked && app.data}
+          <button class="item" onclick={picked(editRoom)}><Icon name="plus" size={15} stroke={2} /><span>Give it more room<small>Bigger volumes or database, never smaller again.</small></span></button>
+        {/if}
+        {#if !trouble.length || (admin && growable && !growAsked && app.data)}<hr />{/if}
         {#each [["remove", "Remove, keep the data", false], ["purge", "Remove and delete the data", true]] as const as [key, label, danger] (key)}
           {#if confirming === key}
             <div class="ask" class:danger>
@@ -679,6 +732,20 @@
       <p class="quiet-note">Reaches servers on the internet on {outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ")}{app.owner ? ", besides 80 and 443" : ""}.</p>
     {/if}
   </section>
+{/if}
+
+{#if admin && app.setup}
+  {#if setting}
+    <DeployStart d={{ found: app.setup, proposedName: app.name }} busy={false} app={{ personal: !!app.owner, onsave: setup }} />
+  {:else}
+    <section class="sec" aria-labelledby="h-setup">
+      <div class="sec-head">
+        <h2 id="h-setup">Setup</h2>
+        <span>Database, cache, sign-in, storage, settings</span>
+        <span class="end"><button class="go" onclick={() => (setting = true)}>Change its setup<Icon name="arrow" size={13} stroke={2.2} /></button></span>
+      </div>
+    </section>
+  {/if}
 {/if}
 
 {#if nodes.length > 1}
@@ -954,6 +1021,25 @@
       <div class="actions">
         <Button onclick={savePorts} disabled={!drafted || asking}>Propose</Button>
         <Button kind="plain" onclick={() => (draft = null)}>Cancel</Button>
+      </div>
+    </div>
+  </Drawer>
+{/if}
+
+{#if admin && room}
+  <Drawer title="More room for {title}" subtitle="A volume or the database only grows: no rollback makes it smaller again. The new sizes are a change: they apply once someone approves it." onclose={() => (room = null)}>
+    <div class="form">
+      {#each Object.keys(room) as k (k)}
+        <label class="field">{k === "db" ? "Database" : `Volume ${k.slice(2)}`}, in GB
+          <input class="mono" type="number" min={Math.ceil(roomWas(k))} max="10000" step="1" required bind:value={room[k]} />
+          <small>Has {roomWas(k)} GB now.</small>
+        </label>
+      {/each}
+      {#if grows.length}<p class="hint">Takes {grows.reduce((n, [k, v]) => n + v - roomWas(k), 0)} GB more of the cell's disk{copyOn ? ", twice with the second copy" : ""}.</p>{/if}
+      {#if note?.bad}<p class="fail" role="alert">{note.text}</p>{/if}
+      <div class="actions">
+        <Button onclick={saveRoom} disabled={!grows.length || asking}>Propose</Button>
+        <Button kind="plain" onclick={() => (room = null)}>Cancel</Button>
       </div>
     </div>
   </Drawer>

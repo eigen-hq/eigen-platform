@@ -146,6 +146,10 @@ function written(x: Record<string, unknown>, c: Cell, kept: string[] = []) {
 
 // What the API opens to an account without a console role.
 const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
+const withSetup = (a: S["App"]): S["App"] => ({
+  setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
+  ...a,
+});
 const openToAll = ["GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
@@ -342,10 +346,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET mcp-servers/:name/tools":
       find(c.mcpServers, b!, "MCP server");
       return { tools: c.mcpTools[b!] ?? [] };
+    // The setup in a deploy's words (E-361), as the API derives it from the manifest.
     case "GET apps":
-      return c.apps;
+      return c.apps.map(withSetup);
     case "GET apps/:name":
-      return find(c.apps, b!, "app");
+      return withSetup(find(c.apps, b!, "app"));
     case "GET apps/:name/backups":
       return c.backups.filter((x) => x.app === b);
     case "GET backups":
@@ -386,6 +391,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (typeof body.trusted === "boolean") n.trusted = body.trusted;
       return n;
     }
+    case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
       const ch = {
@@ -668,6 +674,26 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "POST channels/:name/test":
       if (!c.channels.some((x) => x.name === b)) throw new Refused(404, `no channel ${b}`);
       return undefined;
+    case "GET databases/:name":
+      if (b !== "clients") throw new Refused(404, `No route ${method} ${path}.`);
+      return c.databaseClients;
+    case "POST apps/:name/database/clients": {
+      const app = find(c.apps, b!, "app");
+      const { name, write = false, public: pub = false } = body as { name: string; write?: boolean; public?: boolean };
+      if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 30`);
+      if ((app.spec as { needs?: { database?: { engine?: string } } }).needs?.database?.engine !== "postgres") throw new Refused(400, `${app.name} has no PostgreSQL database`);
+      if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `${app.name} has a client "${name}": remove it first to make a new one`);
+      const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? 5432 + new Set(c.databaseClients.map((x) => x.app)).size;
+      const pubAt = pub || c.databaseClients.some((x) => x.app === app.name && x.public) ? "203.0.113.7" : undefined;
+      const k: S["DatabaseClient"] = { app: app.name, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
+      c.databaseClients = [...c.databaseClients.map((x) => (x.app === app.name ? { ...x, outside: k.outside } : x)), k].sort((x, y) => `${x.app}.${x.name}`.localeCompare(`${y.app}.${y.name}`));
+      return { ...k, password: crypto.randomUUID().replaceAll("-", "") };
+    }
+    case "DELETE apps/:name/database/clients/:id": {
+      if (!c.databaseClients.some((x) => x.app === b && x.name === f)) throw new Refused(404, `no client "${f}" of ${b}`);
+      c.databaseClients = c.databaseClients.filter((x) => !(x.app === b && x.name === f));
+      return undefined;
+    }
     case "GET models/keys":
       return c.modelKeys;
     case "POST models/keys": {

@@ -331,3 +331,51 @@ func TestProbes(t *testing.T) {
 		t.Errorf("live probe after the rollback: %s", got)
 	}
 }
+
+// TestGrowVolume grows memos' volume and Postgres database (E-383) in a
+// change that fails: the slip says what it grows, the rollback brings back
+// the rest but keeps the sizes, and the API refuses a smaller volume.
+func TestGrowVolume(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("grow")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "memos", map[string]any{"name": app, "subdomain": app})), 15*time.Minute, "Succeeded")
+	volume := func(size string) map[string]any {
+		return map[string]any{"volumes": []any{map[string]any{"name": "data", "size": size, "mountPath": "/var/opt/memos"}}}
+	}
+
+	if code, out := admin.call(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"patch": map[string]any{"needs": volume("1Gi")}, "reason": "e2e: smaller"}); code != http.StatusBadRequest {
+		t.Fatalf("a smaller volume: %d %v", code, out)
+	}
+
+	grow := volume("3Gi")
+	grow["database"] = map[string]any{"size": "2Gi"}
+	cr := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"patch":  map[string]any{"needs": grow, "source": map[string]any{"image": map[string]any{"probes": map[string]any{"live": map[string]any{"tcp": true, "port": 81}}}}},
+		"reason": "e2e: more room, with a live probe on a port nothing listens on", "checks": []any{map[string]any{"kind": "noRestarts", "for": 180}},
+	}, http.StatusAccepted)
+	name := field(cr, "name").(string)
+	cr = admin.waitChange(t, name, 5*time.Minute, "WaitingForApproval")
+	if keeps, _ := field(cr, "rollback", "keeps").([]any); len(keeps) != 2 {
+		t.Errorf("slip of a change that grows: %v", field(cr, "rollback"))
+	}
+	admin.approve(t, name)
+	cr = admin.waitChange(t, name, 30*time.Minute, "RolledBack")
+	t.Logf("change: %s", field(cr, "message"))
+
+	ns := "app-" + app
+	waitFor(t, 5*time.Minute, func() error {
+		if got := kubectl(t, "-n", ns, "get", "pvc", "data", "-o", "jsonpath={.spec.resources.requests.storage} {.status.capacity.storage}"); got != "3Gi 3Gi" {
+			return fmt.Errorf("volume after the rollback: %s", got)
+		}
+		return nil
+	})
+	if got := kubectl(t, "-n", ns, "get", "clusters.postgresql.cnpg.io", "-o", "jsonpath={.items[0].spec.storage.size}"); got != "2Gi" {
+		t.Errorf("database after the rollback: %s", got)
+	}
+	if got := kubectl(t, "-n", ns, "get", "deployment", app, "-o", "jsonpath={.spec.template.spec.containers[0].livenessProbe}"); got != "" {
+		t.Errorf("live probe after the rollback: %s", got)
+	}
+}

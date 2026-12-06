@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -77,25 +78,31 @@ func TestOutboundPorts(t *testing.T) {
 	}
 }
 
-// A key in another case is no way around the admin: the cluster keeps
-// only "outbound" (E-381).
+// A key in another case is no way around the admin: the check reads the
+// spec as the change controller writes it (E-381).
 func TestOpensOutboundCase(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Outbound: []cellv1.Outbound{{Port: 993}}}}}
-	for patch, want := range map[string]bool{
-		`{"needs":{"outbound":[{"port":25}],"OUTBOUND":[]}}`:     true,
-		`{"needs":{"OUTBOUND":[{"port":25}]}}`:                   false,
-		`{"needs":{"outbound":[{"port":993,"protocol":"TCP"}]}}`: false,
-		`{"needs":{"outbound":[{"port":993,"protocol":"UDP"}]}}`: true,
-		`{"needs":{"outbound":[]}}`:                              false,
-		`not json`:                                               true,
+	base, _ := json.Marshal(app.Spec)
+	for _, patch := range []string{
+		`{"needs":{"outbound":[{"port":25}],"OUTBOUND":[]}}`, `{"needs":{"OUTBOUND":[{"port":25}]}}`, `{"Needs":{"Outbound":[{"port":25}]}}`,
+		`{"needs":{"outbound":[{"port":993,"protocol":"TCP"}]}}`, `{"needs":{"outbound":[{"port":993,"protocol":"UDP"}]}}`, `{"needs":{"outbound":[]}}`,
 	} {
+		spec, err := patched(base, []byte(patch))
+		if err != nil {
+			t.Fatal(err)
+		}
+		approved := len(spec.Needs.Outbound) == 1 && spec.Needs.Outbound[0].Port == 993 && spec.Needs.Outbound[0].Protocol != corev1.ProtocolUDP
+		opens := len(spec.Needs.Outbound) > 0 && !approved
 		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
-		if got := cr.OpensOutbound(app); got != want {
-			t.Errorf("%s: %v", patch, got)
+		if got := cr.ForAdmin(app) != ""; got != opens {
+			t.Errorf("%s: check %v, the change writes %v", patch, got, spec.Needs.Outbound)
 		}
 	}
-	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[{"port":993}]}}`)}}
-	if !install.OpensOutbound(nil) {
+	if cr := (cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte("not json")}}); cr.ForAdmin(app) == "" {
+		t.Error("an unreadable patch")
+	}
+	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[],"OUTBOUND":[{"port":993}]}}`)}}
+	if install.ForAdmin(nil) == "" {
 		t.Error("an install with a port")
 	}
 }

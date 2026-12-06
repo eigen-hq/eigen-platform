@@ -28,6 +28,7 @@
   import Segmented from "../lib/ui/Segmented.svelte";
   import ModelRoom from "../lib/ui/ModelRoom.svelte";
   import GroupDrawer, { KINDS, kindHint } from "./GroupDrawer.svelte";
+  import OutsideServices from "./OutsideServices.svelte";
 
   type User = components["schemas"]["User"];
   type Group = components["schemas"]["Group"];
@@ -1462,6 +1463,8 @@
       {/each}
     </ul>
   </section>
+
+  {#if admin}<OutsideServices {admin} />{/if}
 
   <section class="sec" aria-labelledby="h-sso">
     <div class="sec-head">

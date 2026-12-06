@@ -1176,8 +1176,8 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		return r.fail(d, fmt.Sprintf("The deploy with its manifest is larger than %d MiB: make the manifest smaller.", maxHeld>>20))
 	}
 	// Another person's manifest for a personal deploy (an admin's), and
-	// outbound ports (E-381), wait for an admin.
-	if st.Mode == "personal" && (cr.Spec.Requester.Kind != "Human" || cr.Spec.Requester.Name == st.By) && !cr.Spec.OpensOutbound(&app) {
+	// outbound ports or a grown volume (E-381, E-383), wait for an admin.
+	if st.Mode == "personal" && (cr.Spec.Requester.Kind != "Human" || cr.Spec.Requester.Name == st.By) && cr.Spec.ForAdmin(&app) == "" {
 		cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal,
 			At: ptr(metav1.NewTime(r.now())), AppUID: cr.Spec.Approval.AppUID}
 	}
