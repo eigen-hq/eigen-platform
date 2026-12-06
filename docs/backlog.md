@@ -51,7 +51,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Approval policy: what the platform can undo applies itself, a person decides the rest (E-95) | built (E-205, E-221, E-237) | |
 | Update policy: a time window, an opt-out per app, no update when the backup before it fails. Learned from: Cloudron | open | O-09 |
 | Roles in the console: managers approve for their department, auditors read only | built | E-119 |
-| Managers see the details of decided and finished changes of their departments; today these are redacted for them as for viewers | open | Roles in the console |
 
 ### Apps in operation
 
