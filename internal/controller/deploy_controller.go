@@ -595,6 +595,8 @@ func (e placeError) Error() string { return e.why }
 // place sets the architectures of s to those every image runs on, within
 // those s names (E-360).
 func (r *DeployReconciler) place(ctx context.Context, s *cellv1.AppSpec, platforms [][]string) error {
+	// An image whose registry names no platform says nothing about where.
+	platforms = slices.DeleteFunc(platforms, func(p []string) bool { return len(p) == 0 })
 	if len(platforms) == 0 {
 		return nil
 	}
