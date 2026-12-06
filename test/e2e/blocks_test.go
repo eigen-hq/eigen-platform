@@ -33,8 +33,10 @@ import (
 // removes it with its data when the test ends.
 func (a *apiClient) testApp(t *testing.T, name, manifest string, timeout time.Duration) {
 	t.Helper()
+	// The cell's restore test may have copied it (E-318): the copy goes too.
+	a.removed(t, name+"-rtest")
 	a.removed(t, name)
-	t.Cleanup(func() { a.removed(t, name) })
+	t.Cleanup(func() { a.removed(t, name); a.removed(t, name+"-rtest") })
 	change := a.propose(t, a, http.MethodPost, "/v0/apps", map[string]any{"manifestYaml": manifest})
 	a.waitChange(t, change, timeout, "Succeeded")
 }
@@ -593,10 +595,10 @@ func TestSharedDatabaseBlock(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	const block, a, b = "t-s2-db", "t-s2-db-a", "t-s2-db-b"
-	for _, n := range []string{a, b, block} {
+	for _, n := range []string{a, b, block, block + "-rtest"} {
 		admin.removed(t, n)
 	}
-	t.Cleanup(func() { admin.removed(t, block) }) // after the apps' own cleanups
+	t.Cleanup(func() { admin.removed(t, block); admin.removed(t, block+"-rtest") }) // after the apps' own cleanups
 	change := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": block, "database": map[string]any{"engine": "postgres"}})
 	admin.waitChange(t, change, 10*time.Minute, "Succeeded")
 	admin.testApp(t, a, sharerApp(a), 10*time.Minute)
@@ -605,12 +607,14 @@ func TestSharedDatabaseBlock(t *testing.T) {
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
 	password := kubectl(t, "-n", "app-"+a, "get", "secret", "db-credentials", "-o", "jsonpath={.data.password}")
 	// sql runs a query as the database's owner from a pod in namespace ns.
-	sql := func(ns, query string) string {
+	// It waits until the database answers, unless reach is "no".
+	sql := func(ns, query string, reach ...string) string {
 		t.Helper()
 		pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
 		script := `export PGPASSWORD="$(echo "$PW" | base64 -d)"
+[ "$REACH" = no ] || until pg_isready -q -h db-rw.app-t-s2-db.svc.cluster.local -t 2; do sleep 1; done
 psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db connect_timeout=10" -tAc "$Q" 2>&1 | tr '\n' ' '; echo`
-		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--command", "--", "sh", "-c", script)
+		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--env=REACH="+strings.Join(reach, ""), "--command", "--", "sh", "-c", script)
 		defer kubectl(t, "-n", ns, "delete", "pod", pod, "--wait=false")
 		kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
 		return strings.TrimSpace(kubectl(t, "-n", ns, "logs", pod))
@@ -654,7 +658,7 @@ psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db conne
 		"patch": map[string]any{"needs": map[string]any{"sharedDatabase": nil}, "source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "e2e: stops sharing"})
 	admin.waitChange(t, stop, 10*time.Minute, "Succeeded")
 	waitFor(t, 2*time.Minute, func() error {
-		got := sql("app-"+b, "select 1")
+		got := sql("app-"+b, "select 1", "no")
 		return check(strings.Contains(got, "timeout"), "a former sharer still reaches it: %q", got)
 	})
 	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
