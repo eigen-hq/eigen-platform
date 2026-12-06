@@ -614,6 +614,35 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/updates:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setDeployUpdates
+      description: |
+        Says what a started Git deploy follows (E-363): hold (the app keeps
+        its version until a person runs the deploy again; the default),
+        commits (each new commit of its branch runs it again within 5
+        minutes) or releases (each new release, a version tag such as
+        v1.4.0 or 2.1 above the newest one now, runs it again with that
+        tag; pre-releases such as v2.0.0-rc.1 do not count). GitHub,
+        GitLab and Forgejo releases are tags, so all of them count. A
+        personal app updates itself, a company app's update waits for an
+        admin. Set it on the deploy its chain ends with (409 on one another
+        deploy ran again); a personal app's is its owner's alone. 400 for
+        commits on a tag or commit, which never get new commits; 502 when
+        the repository does not answer.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/DeployUpdatesRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/deploys/{name}/credentials:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -3763,7 +3792,7 @@ components:
       required: [kind]
       properties:
         kind: {type: string, enum: [git, image, compose, manifest, catalog, app]}
-        url: {type: string, maxLength: 500, description: "git: an https link to the repository; image: an image reference."}
+        url: {type: string, maxLength: 500, description: "git: an https link to the repository, or to its page of a branch, folder, tag, release or commit on GitHub, GitLab, Forgejo or Gitea, which gives ref and path where they are empty (E-363); image: an image reference."}
         ref: {type: string, maxLength: 200, description: "git: branch, tag or commit; empty: the default branch."}
         path: {type: string, maxLength: 200, description: "git: the app's folder in the repository."}
         text: {type: string, maxLength: 65536, description: "compose or manifest: the file."}
@@ -3910,6 +3939,20 @@ components:
       additionalProperties: false
       properties:
         text: {type: string, description: "compose or manifest: the new version of the file."}
+    DeployUpdatesRequest:
+      type: object
+      additionalProperties: false
+      required: [follow]
+      properties:
+        follow: {type: string, enum: [hold, commits, releases]}
+    DeployUpdates:
+      type: object
+      additionalProperties: false
+      required: [follow]
+      description: What a Git deploy follows (E-363); absent, it holds its version.
+      properties:
+        follow: {type: string, enum: [commits, releases]}
+        since: {type: string, description: "releases: the newest release tag when they were switched on or last taken; absent: the repository had none."}
     DeployCredentialsRequest:
       type: object
       additionalProperties: false
@@ -3989,6 +4032,7 @@ components:
             name: {type: string}
         start: {$ref: "#/components/schemas/DeployStart"}
         cancelled: {type: boolean}
+        updates: {$ref: "#/components/schemas/DeployUpdates"}
         revision: {type: integer, format: int32, description: "Manifests given to the deploy (at most 5)."}
         stage:
           type: string

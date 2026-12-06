@@ -286,6 +286,31 @@
     );
   }
 
+  // What its Git source brings by itself (E-363): nothing until a person
+  // runs it again, each new release, or each new commit of its branch.
+  const gitSource = $derived(source?.input.kind === "git" && source.start ? source : undefined);
+  const following = $derived(gitSource?.updates?.follow ?? "hold");
+  const followText = $derived.by(() => {
+    if (!gitSource) return "";
+    const waits = app.owner ? "" : " Each update waits for an admin's approval.";
+    if (following === "releases") {
+      const since = gitSource.updates?.since;
+      return `Takes each new release of its repository${since ? ` after ${since}` : ""} by itself.${waits}`;
+    }
+    if (following === "commits") return `Takes each new commit of ${gitSource.input.ref || "the default branch"} by itself, within 5 minutes.${waits}`;
+    return "Holds this version: Update from source takes what is new.";
+  });
+  async function setFollow(f: "hold" | "commits" | "releases") {
+    if (!gitSource) return;
+    note = null;
+    try {
+      must(await api.PUT("/v0/deploys/{name}/updates", { params: { path: { name: gitSource.name } }, body: { follow: f } }));
+      onchange();
+    } catch (e) {
+      note = { text: why(e), bad: true };
+    }
+  }
+
   // More room for its volumes and its Postgres database (E-383): one way, a
   // rollback keeps the new size, so a person approves it. Sizes in GiB; a
   // size the drawer cannot read (MiB that are no whole GiB) stays as it is.
@@ -588,6 +613,23 @@
         {/if}
         {#if source}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
       </span>
+    {/if}
+    {#if gitSource}
+      <span class="sub">{followText}</span>
+      {#if admin}
+        <span class="more-links">
+          <Segmented
+            label="Updates from its repository"
+            value={following}
+            onpick={setFollow}
+            options={[
+              ["hold", "Hold this version"],
+              ["releases", "Each new release"],
+              ["commits", "Every new commit"],
+            ]}
+          />
+        </span>
+      {/if}
     {/if}
     {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}
       <span class="sub">{autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : "Holds its version: updates from the catalog wait for you."}</span>

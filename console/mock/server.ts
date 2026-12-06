@@ -846,6 +846,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.deploys.unshift(deploy);
       return deploy;
     }
+    case "PUT deploys/:name/updates": {
+      const deploy = find(c.deploys, b!, "deploy");
+      if (deploy.input.kind !== "git" || !deploy.start) throw new Refused(400, `${b} is no started Git deploy.`);
+      if (body.follow === "commits" && /^v?\d/.test(deploy.input.ref ?? "")) throw new Refused(400, `${deploy.input.ref} is no branch, so it gets no new commits.`);
+      if (body.follow === "hold") delete deploy.updates;
+      else deploy.updates = { follow: body.follow as "commits" | "releases", ...(body.follow === "releases" ? { since: "v1.3.0" } : {}) };
+      return deploy;
+    }
     case "PUT deploys/:name/credentials": {
       const deploy = find(c.deploys, b!, "deploy");
       if (!deploy.start || deploy.cancelled) throw new Refused(409, `${b} is not started or cancelled.`);

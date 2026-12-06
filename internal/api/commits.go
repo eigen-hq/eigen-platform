@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"golang.org/x/mod/semver"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -27,10 +30,12 @@ var gitClient = oci.SafeClient()
 // commitID is a full commit: a ref that is one never moves.
 var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
-// WatchCommits runs a repository's deploy again when its branch or tag
-// names a new commit (E-195), every interval until ctx ends: a personal
-// app updates itself, a company app's update waits for an admin. An app
-// that is gone stays gone.
+// WatchCommits runs a Git deploy again when what it follows (E-363) is
+// new, every interval until ctx ends: a new commit of its branch, or a new
+// release, which it then builds by its tag. A personal app updates
+// itself, a company app's update waits for an admin (E-195). A deploy
+// that follows nothing holds its version, and an app that is gone stays
+// gone.
 // The starter's account and right are checked again: a locked account or
 // one that may no longer start the deploy updates nothing.
 // ponytail: asks every repository each round; a webhook when there are
@@ -66,8 +71,9 @@ func (s *Server) watchCommits(ctx context.Context) error {
 	for i := range list.Items {
 		d := &list.Items[i]
 		in, st := d.Spec.Input, d.Status.Stage
-		if in.Kind != "git" || d.Spec.Start == nil || followed[d.Name] || d.Spec.Cancelled ||
-			st != cellv1.DeployReady && st != cellv1.DeployFailed || commitID.MatchString(in.Ref) {
+		updates := d.Spec.Updates.DeepCopy()
+		if in.Kind != "git" || updates == nil || d.Spec.Start == nil || followed[d.Name] || d.Spec.Cancelled ||
+			st != cellv1.DeployReady && st != cellv1.DeployFailed {
 			continue
 		}
 		known := lastCommit(d, byName)
@@ -76,10 +82,24 @@ func (s *Server) watchCommits(ctx context.Context) error {
 		if known == "" || (d.Status.Source == nil || d.Status.Source.Commit == "") && s.now().Sub(d.CreationTimestamp.Time) < time.Hour {
 			continue
 		}
-		commit, err := remoteCommit(ctx, in.URL, in.Ref)
+		refs, err := remoteRefs(ctx, in.URL)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("deploy %s: %w", d.Name, err))
 			continue
+		}
+		commit, what := "", ""
+		switch updates.Follow {
+		case cellv1.FollowCommits:
+			if commitID.MatchString(in.Ref) {
+				continue
+			}
+			commit, what = resolveRef(refs, in.Ref), "commit "
+		case cellv1.FollowReleases:
+			tag, c := newestRelease(refs)
+			if tag == "" || semver.Compare(release(tag), release(updates.Since)) <= 0 {
+				continue
+			}
+			commit, what, in.Ref, updates.Since = c, "release "+tag+", commit ", tag, tag
 		}
 		if commit == "" || commit == known {
 			continue
@@ -110,7 +130,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			continue
 		}
 		next := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: followName(d)}, Spec: cellv1.DeploySpec{
-			Input: in, Start: start, Requester: cellv1.Requester{Kind: "Operator", Name: "commit watch"}}}
+			Input: in, Start: start, Updates: updates, Requester: cellv1.Requester{Kind: "Operator", Name: "commit watch"}}}
 		// The run is on the record before it starts, also one that fails
 		// before its change; the record ends with whether it started.
 		var id int64
@@ -123,9 +143,9 @@ func (s *Server) watchCommits(ctx context.Context) error {
 		}
 		err = s.Kube.Create(ctx, next)
 		if s.Actions != nil {
-			outcome, detail := store.Succeeded, "commit "+commit
+			outcome, detail := store.Succeeded, what+commit
 			if err != nil {
-				outcome, detail = store.Failed, "commit "+commit+": not started"
+				outcome, detail = store.Failed, what+commit+": not started"
 			}
 			if err := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); err != nil {
 				errs = append(errs, fmt.Errorf("deploy %s again: %w", d.Name, err))
@@ -138,7 +158,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			errs = append(errs, fmt.Errorf("deploy %s again: %w", d.Name, err))
 			continue
 		}
-		s.log().Info("a new commit runs a deploy again", "deploy", next.Name, "follows", d.Name, "commit", commit)
+		s.log().Info("a new commit runs a deploy again", "deploy", next.Name, "follows", d.Name, "ref", in.Ref, "commit", commit)
 	}
 	return errors.Join(errs...)
 }
@@ -160,41 +180,90 @@ func lastCommit(d *cellv1.Deploy, byName map[string]*cellv1.Deploy) string {
 // maxRefs is the most of a repository's ref list read.
 const maxRefs = 8 << 20
 
-// remoteCommit is the commit ref names in the public repository at url,
-// read from its ref list over smart HTTP; "" when it names none. ref
-// resolves as git fetch resolves it; empty is HEAD, and a tag is the
-// commit it points to.
-func remoteCommit(ctx context.Context, url, ref string) (string, error) {
+// remoteRefs is the ref list of the public repository at url, read over
+// smart HTTP: name to commit.
+func remoteRefs(ctx context.Context, url string) (map[string]string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(url, "/")+"/info/refs?service=git-upload-pack", nil)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	req.Header.Set("User-Agent", "git/2 (cell)")
 	res, err := gitClient.Do(req)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%s: %s", url, res.Status)
+		return nil, fmt.Errorf("%s: %s", url, res.Status)
 	}
 	refs, err := readRefs(bufio.NewReader(io.LimitReader(res.Body, maxRefs)))
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", url, err)
+		return nil, fmt.Errorf("%s: %w", url, err)
 	}
-	names := []string{"HEAD"}
-	if ref != "" {
-		names = []string{ref, "refs/" + ref, "refs/tags/" + ref, "refs/heads/" + ref}
+	return refs, nil
+}
+
+// refNames are the names ref may stand for, as git fetch resolves it;
+// empty is HEAD.
+func refNames(ref string) []string {
+	if ref == "" {
+		return []string{"HEAD"}
 	}
-	for _, n := range names {
+	return []string{ref, "refs/" + ref, "refs/tags/" + ref, "refs/heads/" + ref}
+}
+
+// resolveRef is the commit ref names in refs, a tag the commit it points
+// to; "" when it names none.
+func resolveRef(refs map[string]string, ref string) string {
+	for _, n := range refNames(ref) {
 		if c := refs[n+"^{}"]; c != "" {
-			return c, nil
+			return c
 		}
 		if c := refs[n]; c != "" {
-			return c, nil
+			return c
 		}
 	}
-	return "", nil
+	return ""
+}
+
+// isBranch says whether ref names a branch in refs: the default branch
+// for an empty one.
+func isBranch(refs map[string]string, ref string) bool {
+	for _, n := range refNames(ref) {
+		if refs[n] != "" {
+			return n == "HEAD" || strings.HasPrefix(n, "refs/heads/")
+		}
+	}
+	return false
+}
+
+// release is the version a release tag names, as semver with a v: v1.2.3,
+// 1.2 or v2, also with build data; "" for a pre-release (1.2.0-rc.1) and
+// any other tag, which no release follows (E-363).
+func release(tag string) string {
+	v := "v" + strings.TrimPrefix(tag, "v")
+	if !semver.IsValid(v) || semver.Prerelease(v) != "" {
+		return ""
+	}
+	return v
+}
+
+// newestRelease is the release tag with the highest version in refs and
+// the commit it points to; "" when there is none.
+func newestRelease(refs map[string]string) (tag, commit string) {
+	for n := range refs {
+		t, ok := strings.CutPrefix(n, "refs/tags/")
+		if !ok || strings.HasSuffix(t, "^{}") || release(t) == "" {
+			continue
+		}
+		if c := semver.Compare(release(t), release(tag)); c > 0 || c == 0 && t < tag {
+			tag = t
+		}
+	}
+	if tag == "" {
+		return "", ""
+	}
+	return tag, resolveRef(refs, "refs/tags/"+tag)
 }
 
 // readRefs reads a smart HTTP ref advertisement: name to commit.
@@ -234,4 +303,39 @@ func readRefs(r *bufio.Reader) (map[string]string, error) {
 			refs[name] = id
 		}
 	}
+}
+
+// forgeLink reads the link of a forge's page as the repository, the ref
+// and the folder the page shows (E-363): a branch or folder
+// (GitHub /tree/<ref>/<folder>, GitLab /-/tree/<ref>/<folder>, Forgejo
+// and Gitea /src/branch|tag|commit/<ref>/<folder>), a release or tag
+// (/releases/tag/<tag>, GitLab /-/tags/<tag> and /-/releases/<tag>) or a
+// commit (/commit/<id>). Any other link is the repository itself. A ref
+// with a slash reads as its first part and a folder.
+func forgeLink(u *url.URL) (repo *url.URL, ref, folder string) {
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	at := func(i, n int) (*url.URL, string, string) {
+		if len(parts) <= n {
+			return u, "", ""
+		}
+		r := *u
+		r.Path, r.RawPath = "/"+strings.Join(parts[:i], "/"), ""
+		return &r, parts[n], strings.Join(parts[n+1:], "/")
+	}
+	for i, p := range parts {
+		next := ""
+		if i+1 < len(parts) {
+			next = parts[i+1]
+		}
+		switch {
+		case i >= 2 && p == "-" && slices.Contains([]string{"tree", "tags", "releases", "commit"}, next):
+			return at(i, i+2)
+		case i == 2 && (p == "tree" || p == "commit"):
+			return at(i, i+1)
+		case i == 2 && p == "releases" && next == "tag",
+			i == 2 && p == "src" && slices.Contains([]string{"branch", "tag", "commit"}, next):
+			return at(i, i+2)
+		}
+	}
+	return u, "", ""
 }

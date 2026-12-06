@@ -506,6 +506,29 @@ spec:
                 - mode
                 - name
                 type: object
+              updates:
+                description: |-
+                  Updates says when the cell runs a Git deploy again by itself
+                  (E-363); none: the app holds its version until a person runs it
+                  again. A person changes it on the deploy its chain ends with.
+                properties:
+                  follow:
+                    description: |-
+                      Follow: commits runs it again on each new commit of its branch,
+                      releases on each new release: a version tag above Since.
+                    enum:
+                    - commits
+                    - releases
+                    type: string
+                  since:
+                    description: |-
+                      Since is the newest release when releases were switched on or last
+                      taken; empty: the repository had none.
+                    maxLength: 200
+                    type: string
+                required:
+                - follow
+                type: object
             required:
             - input
             - requester
