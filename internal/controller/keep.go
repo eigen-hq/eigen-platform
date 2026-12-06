@@ -39,16 +39,16 @@ const keepRetry = 30 * time.Minute
 // (listed, not in KNOWN). It writes only a list that changed, and only it
 // writes the list; the backup job forgets the lists before the newest. It
 // reports whether the backup's snapshot is there to be kept.
-const keepScript = `restic snapshots --json --host "$APP.keeps" > /tmp/keeps.json
+const keepScript = `restic snapshots --retry-lock 10m --json --host "$APP.keeps" > /tmp/keeps.json
 : > /tmp/old
-if grep -q '"id"' /tmp/keeps.json; then restic dump --host "$APP.keeps" latest /keeps > /tmp/old; fi
+if grep -q '"id"' /tmp/keeps.json; then restic dump --retry-lock 10m --host "$APP.keeps" latest /keeps > /tmp/old; fi
 {
   for k in $(cat /tmp/old); do case " $KNOWN " in *" $k "*) ;; *) echo "$k" ;; esac; done
   for k in $KEEPS; do echo "$k"; done
 } | sort -u > /tmp/new
 sort -u /tmp/old | cmp -s - /tmp/new || restic backup --retry-lock 10m --host "$APP.keeps" --stdin-from-command --stdin-filename keeps -- cat /tmp/new > /dev/null
 if [ -z "$KEEP" ]; then echo released > /dev/termination-log; exit 0; fi
-restic snapshots --json --host "$APP" --tag "backup=$BACKUP" > /tmp/own.json
+restic snapshots --retry-lock 10m --json --host "$APP" --tag "backup=$BACKUP" > /tmp/own.json
 if grep -q '"id"' /tmp/own.json; then echo kept; else echo missing; fi > /dev/termination-log`
 
 // keep marks the backup's keep in the target, or takes it back: on the
@@ -93,6 +93,15 @@ func (r *BackupReconciler) keep(ctx context.Context, b *cellv1.Backup) (ctrl.Res
 		return ctrl.Result{}, nil
 	}
 	if former {
+		// A release there only clears the wish, so the clock can take the
+		// record; the former target keeps its marks.
+		if !b.Spec.Keep && (b.Status.KeptVolumes || b.Status.KeptDatabase) {
+			b.Status.KeptVolumes, b.Status.KeptDatabase = false, false
+			b.Status.KeepMessage = ""
+			if err := r.Status().Update(ctx, b); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
 		return ctrl.Result{}, r.keepMessage(ctx, b, "it is on the cell's former backup target, which the cell no longer writes to")
 	}
 	var app cellv1.App
@@ -220,15 +229,17 @@ func (r *BackupReconciler) keepMessage(ctx context.Context, b *cellv1.Backup, ms
 	return r.Status().Update(ctx, b)
 }
 
-// keptNames are the app's backups the cell keeps, by their spec, on its
-// current target, and every backup of the app the cell has a record of.
+// keptNames are the app's backups the cell keeps, by their spec, and
+// every backup of the app the cell has a record of, both on its current
+// target. A backup on the former target is neither: if the target only
+// got a new key, its name stays on the list there.
 func keptNames(backups []cellv1.Backup, app string) (keeps, known []string) {
 	for _, b := range backups {
-		if b.Spec.App != app || b.Status.Phase == "" {
+		if b.Spec.App != app || b.Status.Phase == "" || b.Labels[cellv1.LabelFormerTarget] == "true" {
 			continue
 		}
 		known = append(known, b.Name)
-		if b.Spec.Keep && b.Status.Phase == cellv1.RunCompleted && b.Labels[cellv1.LabelFormerTarget] != "true" {
+		if b.Spec.Keep && b.Status.Phase == cellv1.RunCompleted {
 			keeps = append(keeps, b.Name)
 		}
 	}

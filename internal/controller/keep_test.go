@@ -80,9 +80,11 @@ func TestKeepMarksTarget(t *testing.T) {
 		}
 		return b
 	}
+	former := record("quill-0", true, false, map[string]string{cellv1.LabelFormerTarget: "true"})
+	former.Status.KeptVolumes = true
 	c := keepClient(&now, targetSecret(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}},
 		record("quill-1", true, true, nil), record("quill-2", false, false, nil),
-		record("quill-0", true, false, map[string]string{cellv1.LabelFormerTarget: "true"}))
+		former)
 	r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", BarmanImage: "barman:test", Now: func() time.Time { return now }}
 	step := func(name string) (ctrl.Result, *cellv1.Backup) {
 		t.Helper()
@@ -113,8 +115,9 @@ func TestKeepMarksTarget(t *testing.T) {
 	if restic == nil || barman == nil {
 		t.Fatalf("jobs: %v %v", restic, barman)
 	}
-	// The former target's backup is no longer listed in the new one.
-	if env := jobEnv(restic); env["KEEP"] != "true" || env["KEEPS"] != "quill-1" || env["KNOWN"] != "quill-0 quill-1 quill-2" {
+	// A backup on the former target is neither kept nor known here: if
+	// the target only got a new key, its name stays on the list.
+	if env := jobEnv(restic); env["KEEP"] != "true" || env["KEEPS"] != "quill-1" || env["KNOWN"] != "quill-1 quill-2" {
 		t.Errorf("restic env %v", env)
 	}
 	if a := args(barman); !strings.HasPrefix(a, "--target standalone ") || !strings.HasSuffix(a, " pg-1 b-quill-1") {
@@ -177,9 +180,16 @@ func TestKeepMarksTarget(t *testing.T) {
 		t.Errorf("did not wait: %v", res)
 	}
 
-	// The former target is out of reach.
-	if _, b := step("quill-0"); job(jobName("keep", "quill-0")) != nil || b.Status.KeepMessage != "it is on the cell's former backup target, which the cell no longer writes to" {
-		t.Errorf("former target: %+v", b.Status)
+	// The former target is out of reach; a release there only clears
+	// the wish, and the marks the cell no longer reaches.
+	_, b = step("quill-0")
+	b.Spec.Keep = false
+	if err := c.Update(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	if _, b := step("quill-0"); b.Status.KeptVolumes || job(jobName("release", "quill-0")) != nil ||
+		b.Status.KeepMessage != "it is on the cell's former backup target, which the cell no longer writes to" {
+		t.Errorf("former target released: %+v", b.Status)
 	}
 }
 

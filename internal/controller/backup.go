@@ -377,7 +377,9 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 // prune that failed is tried again and frees what forget let go. A pod
 // killed, or a forget that fails partway, before that line loses the IDs.
 // Next come up to 3 kept backups on the app's list that the cell has no
-// record of (E-403). A list it cannot read skips the forget.
+// record of (E-403). A list it cannot read skips the forget. Its forgets
+// and prune wait for the short lock of a keep job (forget locks the
+// repository also for a dry run).
 const (
 	backupScript = `restic cat config >/dev/null 2>&1 || restic init
 printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
@@ -392,7 +394,7 @@ fi
 for k in $(cat /tmp/keeps); do keep="$keep --keep-tag backup=$k"; done
 set --
 if [ -n "$listed" ]; then
-  restic forget --dry-run --json --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
+  restic forget --dry-run --json --retry-lock 5m --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
   set -- $(awk '{ n = split($0, g, /"remove":/); for (i = 2; i <= n; i++) { sub(/"reasons":.*/, "", g[i]); print g[i] } }' /tmp/forget.json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 | head -n 23)
   [ $# -eq 0 ] || restic forget --retry-lock 5m "$@"
   [ "$(grep -o '"id"' /tmp/keeps.json | wc -l)" -le 1 ] || restic forget --retry-lock 5m --host "$APP.keeps" --keep-last 1 > /dev/null
