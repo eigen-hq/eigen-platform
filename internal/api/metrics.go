@@ -91,7 +91,10 @@ type figure struct {
 // most a minute).
 func usage(agg, prefix, sel string) func(time.Duration) []figure {
 	return func(step time.Duration) []figure {
-		window := fmt.Sprintf("[%ds:%ds]", int(max(step, time.Minute).Seconds()), int(min(step, time.Minute).Seconds()))
+		// At most 300 points per series and window: a week at a minute's
+		// resolution is more than a small cell's store answers (the trends
+		// and impact of a week, found on the test cell).
+		window := fmt.Sprintf("[%ds:%ds]", int(max(step, time.Minute).Seconds()), int(max(min(step, time.Minute), step/300).Seconds()))
 		return []figure{
 			{name: "cpu", query: "avg_over_time(" + agg + "(rate(" + prefix + "_cpu_usage_seconds_total" + sel + "[1m]))" + window + ")"},
 			{name: "memory", query: "avg_over_time(" + agg + "(" + prefix + "_memory_working_set_bytes" + sel + ")" + window + ")", whole: true},
