@@ -138,11 +138,12 @@ var loginForm = regexp.MustCompile(`<form[^>]*id="kc-form-login"[^>]*action="([^
 // refusals are the identity's pages that end a sign-in, by their words
 // (deploy/base/identity-theme/login.messages_en.properties).
 var refusals = map[string]string{
-	"no access to this app":            "the identity denied access",
-	"Set up your second factor":        "a second factor to set up",
-	"Code from your authenticator app": "a second factor to prove",
-	"Wrong username or password":       "wrong username or password",
-	"This account is locked":           "the account is locked",
+	"no access to this app":                "the identity denied access",
+	"Set up your second factor":            "a second factor to set up",
+	"Code from your authenticator app":     "a second factor to prove",
+	"Wrong username or password":           "wrong username or password",
+	"This account is locked":               "the account is locked",
+	"Support signs in only to the console": "support signs in only to the console",
 }
 
 // tryLogin is login that returns the identity's reason instead of the

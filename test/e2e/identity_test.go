@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // An admin registers an outside service for single sign-on (E-270): a
@@ -205,6 +208,39 @@ func TestSupportAccess(t *testing.T) {
 	}
 	support.do(t, http.MethodGet, "/v0/apps", nil, http.StatusOK)
 	support.do(t, http.MethodGet, "/v0/users", nil, http.StatusForbidden)
+	support.do(t, http.MethodGet, "/v0/actions", nil, http.StatusForbidden)
+	// It signs in to the console, and to no app.
+	console := "https://" + tc.cfg.Host("console")
+	b := tc.browser(t)
+	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
+		if req.URL.Host == tc.cfg.Host("console") {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	verifier := "e2e-support-verifier-e2e-support-verifier-e2e"
+	sum := sha256.Sum256([]byte(verifier))
+	start := keycloak.Issuer("https://"+tc.cfg.Host("auth")) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {"cell-console"},
+		"redirect_uri": {console}, "response_type": {"code"}, "scope": {"openid"}, "code_challenge_method": {"S256"},
+		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}}.Encode()
+	if resp, denied := tc.tryLogin(t, b, start, "e2e-support", password); denied != "" {
+		t.Errorf("support is turned away from the console: %s", denied)
+	} else if loc := resp.Header.Get("Location"); !strings.Contains(loc, "code=") {
+		t.Errorf("the console's sign-in ended at %q", loc)
+	}
+	admin.installed(t, "whoami", 5*time.Minute)
+	whoami := "https://" + tc.cfg.Host("whoami") + "/"
+	if _, denied := tc.tryLogin(t, tc.browser(t), whoami, "e2e-support", password); denied != "support signs in only to the console" {
+		t.Errorf("support at an app: %q", denied)
+	}
+	// Also with the session the console's sign-in left.
+	resp, err := b.Get(whoami)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := readBody(t, resp); !strings.Contains(page, "Support signs in only to the console") {
+		t.Errorf("support with a session at an app got HTTP %d at %s", resp.StatusCode, resp.Request.URL)
+	}
 	support.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusForbidden)
 	recorded := false
 	for _, a := range field(admin.do(t, http.MethodGet, "/v0/actions?limit=200", nil, http.StatusOK), "actions").([]any) {
