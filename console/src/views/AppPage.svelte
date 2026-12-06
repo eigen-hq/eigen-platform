@@ -297,7 +297,11 @@
   // A database of the cell on its own (E-372): no workload, no web address.
   const block = $derived(!obj(obj(app.spec).source).image && !obj(obj(app.spec).source).helm);
   const vols = $derived((Array.isArray(needs.volumes) ? (needs.volumes as unknown[]) : []).map(obj));
-  const db = $derived(obj(needs.database));
+  // A database without a size ("0") has the operator's 1Gi.
+  const db = $derived.by((): Record<string, unknown> => {
+    const d = obj(needs.database);
+    return { ...d, size: !d.size || d.size === "0" ? "1Gi" : d.size };
+  });
   const growable = $derived(vols.some((v) => gib(v.size)) || (db.engine === "postgres" && gib(db.size) > 0));
   const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
   let room = $state<Record<string, number> | null>(null);

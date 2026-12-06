@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // A port reaches past the departments when it opens or moves, also onto the
@@ -83,5 +84,28 @@ func TestHooksNeedPerson(t *testing.T) {
 	cp := &App{Spec: AppSpec{CopyOf: &CopyOf{App: "a"}}}
 	if (ChangeRequestSpec{Action: "update", Patch: patch}).AppliesItselfOn(cp) {
 		t.Error("a copy's hooks applied themselves")
+	}
+}
+
+// A database without a size has the operator's 1Gi: growing it starts
+// there, and a smaller size is no growth (E-383).
+func TestGrownFromNoSize(t *testing.T) {
+	db := func(size string) AppSpec {
+		d := &Database{Engine: "postgres"}
+		if size != "" {
+			d.Size = resource.MustParse(size)
+		}
+		return AppSpec{Needs: Needs{Database: d}}
+	}
+	if g := Grown(db(""), db("2Gi")); len(g) != 1 || g[0] != "the database from 1Gi to 2Gi" {
+		t.Errorf("grown: %v", g)
+	}
+	if g := Grown(db(""), db("512Mi")); len(g) != 0 {
+		t.Errorf("512Mi grows a database of 1Gi: %v", g)
+	}
+	prev := db("")
+	prev.KeepSizes(db("2Gi"))
+	if got := prev.Needs.Database.Size.String(); got != "2Gi" {
+		t.Errorf("kept %s", got)
 	}
 }

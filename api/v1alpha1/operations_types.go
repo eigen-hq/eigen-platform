@@ -12,6 +12,7 @@ import (
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -397,10 +398,20 @@ func Grown(cur, next AppSpec) []string {
 			}
 		}
 	}
-	if c, n := cur.Needs.Database, next.Needs.Database; c != nil && n != nil && n.Size.Cmp(c.Size) > 0 {
-		out = append(out, "the database from "+c.Size.String()+" to "+n.Size.String())
+	if c, n := cur.Needs.Database, next.Needs.Database; c != nil && n != nil {
+		if was, now := c.Room(), n.Room(); now.Cmp(was) > 0 {
+			out = append(out, "the database from "+was.String()+" to "+now.String())
+		}
 	}
 	return out
+}
+
+// Room is the database's size, 1Gi when it has none ("0").
+func (d *Database) Room() resource.Quantity {
+	if d.Size.IsZero() {
+		return resource.MustParse("1Gi")
+	}
+	return d.Size
 }
 
 // KeepSizes gives s the sizes of cur's volumes and database where they are
@@ -413,8 +424,10 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 			}
 		}
 	}
-	if c, d := cur.Needs.Database, s.Needs.Database; c != nil && d != nil && c.Size.Cmp(d.Size) > 0 {
-		d.Size = c.Size
+	if c, d := cur.Needs.Database, s.Needs.Database; c != nil && d != nil {
+		if bigger, now := c.Room(), d.Room(); bigger.Cmp(now) > 0 {
+			d.Size = bigger
+		}
 	}
 }
 
