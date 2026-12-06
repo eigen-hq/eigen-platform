@@ -67,6 +67,7 @@ func run() error {
 		Client:      mgr.GetClient(),
 		Reader:      mgr.GetAPIReader(),
 		Identity:    identity,
+		People:      identity,
 		SystemCAs:   systemCAs,
 		BridgeImage: os.Getenv("BRIDGE_IMAGE"),
 	}

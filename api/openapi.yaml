@@ -974,10 +974,14 @@ paths:
   /v0/mail:
     get:
       operationId: getMail
+      x-agent: true
       description: |
         The SMTP server the cell sends its mail through (invites). Never the
-        password. On a cell with a mail server of its own, also that server's
-        sender and the DNS records receivers need, each looked up now.
+        password. On a cell with a mail server of its own, also that server
+        (ownServer): its mail domain and sender, the DNS records receivers
+        need, each looked up now (set: DNS answers with it), and the daily
+        health check (E-342): blocklists, the domain's MTA-STS policy and the
+        certificate mail apps see. The MailServer block draws ownServer.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The mail settings., content: {application/json: {schema: {$ref: "#/components/schemas/Mail"}}}}
@@ -1078,10 +1082,14 @@ paths:
   /v0/mail/domain:
     get:
       operationId: getMailDomain
+      x-agent: true
       description: |
         The own mail server with the mail domain name, before an admin
         switches to it (E-340): its sender and the DNS records it would need,
-        each looked up now. 409 on a cell without its own mail server.
+        each looked up now (set), proven once DNS answers with the DKIM
+        record, and the people whose mail the switch would misplace (taken)
+        or bounce (missing). 409 on a cell without its own mail server. The
+        MailServer block draws it.
       parameters:
         - {name: name, in: query, required: true, schema: {type: string}, description: "The domain, such as example.com."}
       responses:
@@ -1100,6 +1108,10 @@ paths:
         addresses; mail to the old ones is no longer taken. A domain of its
         own needs its DKIM record first (409 until DNS answers with it). The
         server keeps its name on the cell domain.
+        An agent's call proposes it in its task instead (E-343): an admin
+        approves it there. Propose it only once getMailDomain says proven
+        and lists no one under taken.
+      x-agent: true
       requestBody:
         required: true
         content:
@@ -1113,6 +1125,7 @@ paths:
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Switched., content: {application/json: {schema: {$ref: "#/components/schemas/Mail"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -4236,7 +4249,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), or a call of an outside tool (E-203); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setModels, setCellModel, callMCPTool, createDeploy]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}
@@ -4555,8 +4568,8 @@ components:
               id: {type: string, pattern: "^[A-Za-z_][A-Za-z0-9_]{0,31}$", description: "Your name for the block, unique in the answer: a letter or _, then letters, digits or _."}
               component:
                 type: string
-                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change]
-                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks."
+                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer]
+                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing."
               step: {type: integer, minimum: 1, description: "The step whose reading the block shows: every tool result starts with its step number, [step N]. It reads the app the task is about."}
               title: {type: string, maxLength: 120, description: "A heading when the component's name says too little, such as Memory before the crash."}
               figure: {type: string, enum: [memory, cpu], description: "UsageChart only: draw this figure alone; without it both."}

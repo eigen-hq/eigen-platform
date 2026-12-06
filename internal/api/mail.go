@@ -200,9 +200,17 @@ func mailDomainName(raw string) (string, error) {
 	return d, nil
 }
 
+// counted stands in for a list of people: how many, an admin sees who.
+func counted(people []string) []string {
+	if len(people) == 0 {
+		return people
+	}
+	return []string{fmt.Sprintf("%d people (an admin sees who in Organization, Mail domain)", len(people))}
+}
+
 // getMailDomain shows the DNS records the own server would need with the
 // mail domain ?name=, each looked up now, before an admin switches to it.
-func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	o, err := s.ownMail(r.Context())
 	if err != nil {
 		return err
@@ -220,6 +228,10 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 	if s.Mailboxes != nil && d != o.domain {
 		if v.Taken, v.Missing, err = s.strayMail(r.Context(), d); err != nil {
 			return err
+		}
+		// Agents see no people (E-343): how many, not who.
+		if c.Role == RoleAgent {
+			v.Taken, v.Missing = counted(v.Taken), counted(v.Missing)
 		}
 	}
 	writeJSON(w, http.StatusOK, v)

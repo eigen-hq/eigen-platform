@@ -56,7 +56,7 @@ var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
-	RoleAgent: {"PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
+	RoleAgent: {"PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -323,8 +323,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
-		{"GET", "/v0/mail", RoleAdmin, s.getMail},
-		{"GET", "/v0/mail/domain", RoleAdmin, s.getMailDomain},
+		{"GET", "/v0/mail", RoleAgent, s.getMail},
+		{"GET", "/v0/mail/domain", RoleAgent, s.getMailDomain},
 		{"PUT", "/v0/mail/domain", RoleAdmin, s.setMailDomain},
 		{"GET", "/v0/channels", RoleAdmin, s.listChannels},
 		{"PUT", "/v0/channels/{name}", RoleAdmin, s.setChannel},

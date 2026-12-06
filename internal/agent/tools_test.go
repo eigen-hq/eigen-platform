@@ -61,9 +61,9 @@ func TestOperations(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "copyApp", "createBackup", "createDeploy", "createNote", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getModelRoom", "getModels", "getRemoteTask", "installApp",
+	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "copyApp", "createBackup", "createDeploy", "createNote", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getModelRoom", "getModels", "getRemoteTask", "installApp",
 		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listNodes", "listPods", "listRemoteAgents", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "restartApp",
-		"restoreApp", "searchContext", "sendRemoteMessage", "setBackupTarget", "setCellModel", "setDeployManifest", "setMail", "setModels", "trends", "updateApp", "updateNote", "webSearch"}
+		"restoreApp", "searchContext", "sendRemoteMessage", "setBackupTarget", "setCellModel", "setDeployManifest", "setMail", "setMailDomain", "setModels", "trends", "updateApp", "updateNote", "webSearch"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %q, want %q", names, want)
 	}

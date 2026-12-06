@@ -21,6 +21,8 @@
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import MailRecords from "../lib/ui/MailRecords.svelte";
+  import MailStates from "../lib/ui/MailStates.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import UsageChart from "../lib/ui/UsageChart.svelte";
 
@@ -32,7 +34,8 @@
     | { kind: "pods"; pods: Pod[] }
     | { kind: "log"; lines: string[] }
     | { kind: "events"; events: components["schemas"]["AppEvent"][] }
-    | { kind: "change"; change: Change };
+    | { kind: "change"; change: Change }
+    | { kind: "mail"; server: components["schemas"]["MailServer"] | null; preview: boolean };
   type Shown = { got?: Got; failed?: string; now: boolean; busy: boolean };
 
   let {
@@ -87,6 +90,10 @@
         return { kind: "events", events: must(await api.GET("/v0/apps/{name}/events", path)) };
       case "getChange":
         return { kind: "change", change: must(await api.GET("/v0/changes/{name}", path)) };
+      case "getMail":
+        return { kind: "mail", server: must(await api.GET("/v0/mail")).ownServer ?? null, preview: false };
+      case "getMailDomain":
+        return { kind: "mail", server: must(await api.GET("/v0/mail/domain", { params: { query: { name } } })), preview: true };
     }
     throw new Error(`This console cannot show ${r.operation} yet.`);
   }
@@ -124,6 +131,7 @@
     LogExcerpt: "logs",
     Events: "server",
     Change: "changes",
+    MailServer: "mail",
   };
   function nameOf(b: Block): string {
     if (b.title) return b.title;
@@ -143,6 +151,8 @@
         return "What the cluster said";
       case "Change":
         return "The change";
+      case "MailServer":
+        return b.read?.operation === "getMailDomain" ? `Mail on ${p.name ?? ""}` : "The cell's mail server";
     }
   }
 
@@ -180,7 +190,7 @@
     return d === "Today" ? clock24(iso) : `${d}, ${clock24(iso)}`;
   }
   // A chart and a log need the width; the rest pair up.
-  const wide = (b: Block) => b.component === "UsageChart" || b.component === "LogExcerpt" || (b.component === "Containers" && !b.container);
+  const wide = (b: Block) => b.component === "UsageChart" || b.component === "LogExcerpt" || b.component === "MailServer" || (b.component === "Containers" && !b.container);
   // A block with no partner beside it takes the whole row: no hole.
   const full = $derived.by(() => {
     const out = blocks.map(wide);
@@ -255,6 +265,14 @@
               {#if c.message}<span class="cm">{c.message}</span>{/if}
             </li>
           {/each}
+          {#if g.app.mail}
+            {@const m = g.app.mail}
+            <li>
+              <Icon name="mail" size={13} stroke={2.2} />
+              <span class="ct">Mail</span>
+              <span class="cm">{m.sends ? `Sends as ${m.address}${m.relay ? `, relayed through ${m.relay}` : ", delivered by the cell's mail server"}` : "Sends no mail: a personal app or a copy"}</span>
+            </li>
+          {/if}
         </ul>
       {:else if g.kind === "pods"}
         {@const list = g.pods.flatMap((pod) => pod.containers.filter((c) => !b.container || c.name === b.container).map((c) => ({ pod, c })))}
@@ -293,6 +311,20 @@
           <EventList events={(hit.length ? hit : g.events).slice(0, 8)} label={nameOf(b)} />
         {:else}
           <p class="none">The cluster has nothing to say about it now.</p>
+        {/if}
+      {:else if g.kind === "mail"}
+        {#if g.server}
+          {@const open = g.preview || g.server.records.some((r) => !r.set)}
+          <div class="mail">
+            <MailStates server={g.server} preview={g.preview} />
+          </div>
+          {#if open}
+            <MailRecords records={g.server.records} />
+          {:else}
+            <details class="raw"><summary>DNS records</summary><MailRecords records={g.server.records} /></details>
+          {/if}
+        {:else}
+          <p class="none">The cell has no mail server of its own: it sends through the admin's.</p>
         {/if}
       {:else if g.kind === "change"}
         {@const c = g.change}
@@ -643,5 +675,18 @@
     .wait span {
       animation: none;
     }
+  }
+  .mail {
+    display: grid;
+    gap: 10px;
+    padding: 12px 14px 0;
+  }
+  .raw {
+    padding: 10px 14px 0;
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  .raw summary {
+    cursor: pointer;
   }
 </style>

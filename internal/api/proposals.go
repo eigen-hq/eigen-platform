@@ -51,6 +51,9 @@ var proposable = map[string]settingProposal{
 		done: backupDone},
 	"PUT /v0/mail": {op: "setMail", credentials: []string{"password"}, check: proposeMail,
 		done: func(context.Context, *Server, []byte) (string, error) { return "the mail server is set", nil }},
+	// Every address moves, and mail to the old ones is no longer taken: a
+	// person decides (E-343).
+	"PUT /v0/mail/domain": {op: "setMailDomain", check: proposeMailDomain, done: mailDomainDone},
 	"PUT /v0/models": {op: "setModels", credentials: []string{"apiKey"}, check: proposeModels,
 		done: func(context.Context, *Server, []byte) (string, error) {
 			return "the model provider is saved; the model gateway takes it up shortly; a new one comes last in the order and serves only while the ones before fail, until an admin moves it", nil
@@ -150,6 +153,41 @@ func proposeBackup(body []byte) (any, []string, error) {
 	}
 	q.AccessKey, q.SecretKey, q.Password = "", "", ""
 	return q, need, nil
+}
+
+// proposeMailDomain checks a mail domain an agent proposes; that DNS
+// proves it is checked again when a person approves it.
+func proposeMailDomain(body []byte) (any, []string, error) {
+	var q struct {
+		Domain string `json:"domain"`
+	}
+	if err := strictJSON(body, &q); err != nil {
+		return nil, nil, err
+	}
+	if q.Domain != "" {
+		d, err := mailDomainName(q.Domain)
+		if err != nil {
+			return nil, nil, err
+		}
+		q.Domain = d
+	}
+	return q, nil, nil
+}
+
+// mailDomainDone says where the mail went, from setMailDomain's answer.
+func mailDomainDone(_ context.Context, _ *Server, answer []byte) (string, error) {
+	var m struct {
+		OwnServer *struct {
+			Domain string `json:"domain"`
+		} `json:"ownServer"`
+	}
+	if err := json.Unmarshal(answer, &m); err != nil {
+		return "", fmt.Errorf("reading the switch's answer: %w", err)
+	}
+	if m.OwnServer == nil {
+		return "", errors.New("the switch answered without the mail server")
+	}
+	return "the mailboxes and the cell's sender are on @" + m.OwnServer.Domain + " now; read getMail to check its records", nil
 }
 
 func proposeMail(body []byte) (any, []string, error) {
