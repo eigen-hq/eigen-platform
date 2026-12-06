@@ -324,11 +324,22 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 	}
 }
 
-// baseBackupJob fails unless base backup d is in its live archive. It reaches
-// the archive like the plugin: through the gateway, with the credentials
-// of the archive's store (barman-cloud-backup-show exits 1 for a backup
-// the archive does not hold, its log says so).
+// baseBackupJob fails unless base backup d is in its live archive
+// (barman-cloud-backup-show exits 1 for a backup the archive does not
+// hold, its log says so).
 func baseBackupJob(app *cellv1.App, image, name string, d *cellv1.DatabaseBackup) *batchv1.Job {
+	return barmanJob(app, image, name, "/venv/bin/barman-cloud-backup-show", barmanStore(d))
+}
+
+// barmanStore are the arguments that name base backup d in its archive.
+func barmanStore(d *cellv1.DatabaseBackup) []string {
+	return []string{"--cloud-provider", "aws-s3", "--endpoint-url", gatewayURL, "s3://postgres", d.ServerName, d.BackupID}
+}
+
+// barmanJob runs a barman command on the app's archives. It reaches them
+// like the plugin: through the gateway, with the credentials of the
+// archive's store.
+func barmanJob(app *cellv1.App, image, name, command string, args []string) *batchv1.Job {
 	secret := func(env, key string) corev1.EnvVar {
 		return corev1.EnvVar{Name: env, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: backupSecret}, Key: key}}}
@@ -345,8 +356,8 @@ func baseBackupJob(app *cellv1.App, image, name string, d *cellv1.DatabaseBackup
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
 					Name:    "barman",
 					Image:   image,
-					Command: []string{"/venv/bin/barman-cloud-backup-show"},
-					Args:    []string{"--cloud-provider", "aws-s3", "--endpoint-url", gatewayURL, "s3://postgres", d.ServerName, d.BackupID},
+					Command: []string{command},
+					Args:    args,
 					Env: []corev1.EnvVar{secret("AWS_ACCESS_KEY_ID", "CRYPT_ACCESS_KEY_ID"),
 						secret("AWS_SECRET_ACCESS_KEY", "CRYPT_ACCESS_SECRET_KEY"), secret("AWS_DEFAULT_REGION", "REGION")},
 					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
@@ -365,15 +376,37 @@ func baseBackupJob(app *cellv1.App, image, name string, d *cellv1.DatabaseBackup
 // failed copy: on a full bucket no new snapshot moves the window on, so a
 // prune that failed is tried again and frees what forget let go. A pod
 // killed, or a forget that fails partway, before that line loses the IDs.
+// Next come up to 3 kept backups on the app's list that the cell has no
+// record of (E-403). A list it cannot read skips the forget.
 const (
 	backupScript = `restic cat config >/dev/null 2>&1 || restic init
 printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
 keep=""
 for k in $KEEP_BACKUPS; do keep="$keep --keep-tag backup=$k"; done
-restic forget --dry-run --json --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
-set -- $(awk '{ n = split($0, g, /"remove":/); for (i = 2; i <= n; i++) { sub(/"reasons":.*/, "", g[i]); print g[i] } }' /tmp/forget.json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 | head -n 23)
-[ $# -eq 0 ] || restic forget "$@"
+listed=""
+: > /tmp/keeps
+if restic snapshots --json --host "$APP.keeps" > /tmp/keeps.json 2> /dev/null; then
+  listed=1
+  if grep -q '"id"' /tmp/keeps.json; then restic dump --host "$APP.keeps" latest /keeps > /tmp/keeps || { listed=""; : > /tmp/keeps; }; fi
+fi
+for k in $(cat /tmp/keeps); do keep="$keep --keep-tag backup=$k"; done
+set --
+if [ -n "$listed" ]; then
+  restic forget --dry-run --json --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
+  set -- $(awk '{ n = split($0, g, /"remove":/); for (i = 2; i <= n; i++) { sub(/"reasons":.*/, "", g[i]); print g[i] } }' /tmp/forget.json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 | head -n 23)
+  [ $# -eq 0 ] || restic forget --retry-lock 5m "$@"
+  [ "$(grep -o '"id"' /tmp/keeps.json | wc -l)" -le 1 ] || restic forget --retry-lock 5m --host "$APP.keeps" --keep-last 1 > /dev/null
+fi
 printf 'removed %s: %s\n' $# "$*" > /dev/termination-log
+n=0
+for k in $(cat /tmp/keeps); do
+  case " $KNOWN " in *" $k "*) continue ;; esac
+  [ "$n" -lt 3 ] || break
+  restic snapshots --json --host "$APP" --tag "backup=$k" --latest 1 > /tmp/kept.json 2> /dev/null || continue
+  grep -q '"id"' /tmp/kept.json || continue
+  n=$((n + 1))
+  printf 'kept %s %s\n' "$k" "$(grep -oE '"(id|time)":"[^"]*"|"db-(server|backup)=[^"]*"' /tmp/kept.json | tr -d '"' | tr '\n' ' ')" >> /dev/termination-log
+done
 claims=""
 for c in $CLAIMS; do claims="$claims --tag claim=$c"; done
 copy=0
@@ -386,7 +419,7 @@ else
   restic snapshots --json --host "$APP" --tag "backup=$BACKUP" --latest 1 >> /dev/termination-log
 fi
 if [ $# -gt 0 ] || [ "$copy" -ne 0 ]; then
-  restic prune 2> /tmp/prune.err || { rc=$?; printf '\nprune failed: exit %s: %s\n' "$rc" "$(tail -c 500 /tmp/prune.err)" >> /dev/termination-log; }
+  restic prune --retry-lock 5m 2> /tmp/prune.err || { rc=$?; printf '\nprune failed: exit %s: %s\n' "$rc" "$(tail -c 500 /tmp/prune.err)" >> /dev/termination-log; }
 fi
 exit "$copy"`
 	lookupScript = `if [ -n "${SNAPSHOT:-}" ]; then
@@ -490,10 +523,12 @@ func removedLine(message string) ([]string, string) {
 	return ids, rest
 }
 
-// backupResult reads what a backup job reported after its removed line:
-// its snapshot, then the error of a prune that failed after it.
+// backupResult reads what a backup job reported after its removed line and
+// the kept backups it found: its snapshot, then the error of a prune that
+// failed after it.
 func backupResult(message string) (snapshot, string, error) {
 	_, message = removedLine(message)
+	_, message = keptLines(message)
 	snap, pruneErr, _ := strings.Cut(message, "\nprune failed: ")
 	s, err := parseSnapshot(snap)
 	return s, strings.TrimSpace(pruneErr), err

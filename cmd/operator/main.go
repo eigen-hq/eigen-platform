@@ -143,7 +143,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone, Exec: exec}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone, BarmanImage: barman, Exec: exec}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin, Exec: exec}).SetupWithManager(mgr); err != nil {

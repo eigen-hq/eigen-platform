@@ -360,6 +360,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.backups.unshift(...made);
       return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it (E-189)" : "it is a copy and reads its original's backups (E-318)" })) };
     }
+    case "PUT backups/:name/keep":
+    case "DELETE backups/:name/keep": {
+      const k = find(c.backups, b!, "backup");
+      if (method === "PUT" && k.phase !== "Completed") throw new Refused(409, `backup ${k.name} did not complete: only a completed backup can be kept`);
+      k.keep = method === "PUT";
+      k.kept = k.keep;
+      return k;
+    }
     case "GET apps/:name/events":
       return c.events[b!] ?? [];
     case "GET apps/:name/pods":

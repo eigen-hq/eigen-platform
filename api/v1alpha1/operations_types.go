@@ -55,6 +55,9 @@ type BackupSpec struct {
 	App string `json:"app"`
 	// Reason: scheduled, manual, pre-change or a free text.
 	Reason string `json:"reason,omitempty"`
+	// Keep keeps the backup beyond the retention until it is released
+	// (E-403). The status says what of it is kept in the target.
+	Keep bool `json:"keep,omitempty"`
 }
 
 type BackupStatus struct {
@@ -80,6 +83,19 @@ type BackupStatus struct {
 	// Hooks are how the app's backup hooks went, in the order they ran
 	// (E-402).
 	Hooks []HookResult `json:"hooks,omitempty"`
+	// KeptVolumes: the snapshot is on the app's list of kept backups in
+	// the target, which a cell that comes after reads too (E-403).
+	KeptVolumes bool `json:"keptVolumes,omitempty"`
+	// KeptDatabase: the base backup carries barman's keep annotation.
+	KeptDatabase bool `json:"keptDatabase,omitempty"`
+	// KeepMessage says why the last mark of the keep in the target failed.
+	KeepMessage string `json:"keepMessage,omitempty"`
+}
+
+// Kept tells whether the backup is kept in the target as asked: its
+// snapshot on the list, its base backup annotated (E-403).
+func (b *Backup) Kept() bool {
+	return b.Spec.Keep && b.Status.KeptVolumes && (b.Status.Database == nil || b.Status.KeptDatabase)
 }
 
 // HookResult is how one backup hook went (E-402).

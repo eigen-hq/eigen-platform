@@ -1270,14 +1270,72 @@ type backupView struct {
 	Batch string `json:"batch,omitempty"`
 	// Hooks are how the app's backup hooks went (E-402).
 	Hooks []cellv1.HookResult `json:"hooks,omitempty"`
+	// Keep: kept beyond the retention as asked; Kept: the target holds it
+	// too (E-403).
+	Keep         bool   `json:"keep,omitempty"`
+	Kept         bool   `json:"kept,omitempty"`
+	KeepMessage  string `json:"keepMessage,omitempty"`
+	FormerTarget bool   `json:"formerTarget,omitempty"`
 }
 
 // labelBatch marks the backups started together by one request (E-401).
 var labelBatch = cellv1.GroupVersion.Group + "/batch"
 
 func viewBackup(b *cellv1.Backup) backupView {
+	created := b.CreationTimestamp.Time
+	if s := b.Status.StartedAt; s != nil && s.Time.Before(created) {
+		created = s.Time // a kept backup the cell found in the target (E-403)
+	}
 	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase),
-		Message: b.Status.Message, CreatedAt: b.CreationTimestamp.Time, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks}
+		Message: b.Status.Message, CreatedAt: created, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks,
+		Keep: b.Spec.Keep, Kept: b.Kept(), KeepMessage: b.Status.KeepMessage, FormerTarget: b.Labels[cellv1.LabelFormerTarget] == "true"}
+}
+
+// keepBackup keeps a completed backup beyond the retention until it is
+// released (E-403); releaseBackup lets the retention take it again.
+func (s *Server) keepBackup(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	return s.setKeep(w, r, c, true)
+}
+
+func (s *Server) releaseBackup(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	return s.setKeep(w, r, c, false)
+}
+
+func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, c *Caller, keep bool) error {
+	ctx := r.Context()
+	var b cellv1.Backup
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: r.PathValue("name")}, &b); err != nil {
+		if apierrors.IsNotFound(err) {
+			return errorf(http.StatusNotFound, "no backup %q", r.PathValue("name"))
+		}
+		return err
+	}
+	app := b.Spec.App
+	if err := agentApp(ctx, c, &app); err != nil {
+		return err
+	}
+	if keep && !b.Spec.Keep {
+		if b.Status.Phase != cellv1.RunCompleted {
+			return errorf(http.StatusConflict, "backup %s did not complete: only a completed backup can be kept", b.Name)
+		}
+		if b.Labels[cellv1.LabelFormerTarget] == "true" {
+			return errorf(http.StatusConflict, "backup %s is on the cell's former backup target, which the cell no longer reads or prunes", b.Name)
+		}
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &cellv1.App{}); apierrors.IsNotFound(err) {
+			return errorf(http.StatusConflict, "app %s is removed: the cell prunes none of its backups", b.Spec.App)
+		} else if err != nil {
+			return err
+		}
+	}
+	if b.Spec.Keep != keep {
+		b.Spec.Keep = keep
+		if err := s.Kube.Update(ctx, &b); err != nil {
+			return err
+		}
+		affects(ctx, "backup/"+b.Name)
+	}
+	writeJSON(w, http.StatusOK, viewBackup(&b))
+	return nil
 }
 
 // backupsOf returns the app's backups, newest first.
@@ -1318,7 +1376,7 @@ func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	if forViewer(c) {
 		for i := range out {
-			out[i].Message = ""
+			out[i].Message, out[i].KeepMessage = "", ""
 			for j := range out[i].Hooks {
 				out[i].Hooks[j].Message = ""
 			}
@@ -1339,7 +1397,7 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	if forViewer(c) {
 		for i := range out {
-			out[i].Message = ""
+			out[i].Message, out[i].KeepMessage = "", ""
 			for j := range out[i].Hooks {
 				out[i].Hooks[j].Message = ""
 			}

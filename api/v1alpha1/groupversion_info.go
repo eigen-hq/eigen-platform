@@ -31,6 +31,9 @@ func register(objs ...runtime.Object) {
 var (
 	LabelApp      = GroupVersion.Group + "/app"
 	LabelRetained = GroupVersion.Group + "/retained"
+	// LabelFormerTarget marks a backup that went to the cell's former
+	// backup target (E-403): the cell neither prunes nor reads it there.
+	LabelFormerTarget = GroupVersion.Group + "/former-target"
 	// LabelRestoreTest marks the copy a restore test made of the app it
 	// names (E-275).
 	LabelRestoreTest = GroupVersion.Group + "/restore-test"

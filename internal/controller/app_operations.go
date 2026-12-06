@@ -325,9 +325,10 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 		// their base backups; completed volume backups go with their
 		// snapshots (pruneRecords). The newest completed ones the app keeps
 		// however old stay: the newest may be all the app has while newer
-		// ones fail; and so do the sources of unfinished restores.
+		// ones fail; and so do the sources of unfinished restores and the
+		// backups kept beyond the retention (E-403).
 		if b.Status.CompletedAt != nil && (b.Status.Phase != cellv1.RunCompleted || b.Status.Database != nil) &&
-			now.Sub(b.Status.CompletedAt.Time) > retention && !slices.Contains(kept, b) && b != anchor && !slices.Contains(sources, b.Name) {
+			now.Sub(b.Status.CompletedAt.Time) > retention && !slices.Contains(kept, b) && b != anchor && !slices.Contains(sources, b.Name) && !b.Spec.Keep {
 			if err := r.Delete(ctx, b); client.IgnoreNotFound(err) != nil {
 				return err
 			}

@@ -648,12 +648,10 @@ func (r *RestoreReconciler) lookup(ctx context.Context, rs *cellv1.Restore, app 
 	resolved := &cellv1.ResolvedBackup{Backup: snap.tag("backup"), VolumesSnapshot: snap.ID,
 		Claims: snap.tags("claim"), ClaimsRecorded: snap.tag("claims") == "recorded", Bucket: snap.tag("bucket") == "recorded",
 		Dump: snap.tag("dump")}
+	// A record's snapshot is read by its ID: its tags say what the record
+	// says, also for a kept backup the cell found in the target (E-403).
 	if sn := snap.tag("db-server"); sn != "" {
 		resolved.Database = &cellv1.DatabaseBackup{ServerName: sn, BackupID: snap.tag("db-backup")}
-	}
-	if record != nil {
-		resolved = &cellv1.ResolvedBackup{Backup: record.Name, VolumesSnapshot: record.Status.VolumesSnapshot, Database: record.Status.Database,
-			Claims: record.Status.Claims, ClaimsRecorded: record.Status.ClaimsRecorded, Bucket: record.Status.Bucket, Dump: record.Status.Dump}
 	}
 	return resolved, true, nil
 }

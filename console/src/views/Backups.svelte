@@ -286,6 +286,34 @@
   });
   const HISTORY = 60;
 
+  // Backups kept beyond the retention (E-403): an admin keeps one before a
+  // risky step or for good, and releases it here. The cell keeps it at
+  // once; the target holds the mark for a cell after this one.
+  let kept = $derived(backups.filter((b) => b.keep));
+  let keeping = $state("");
+  let keepError = $state("");
+  async function setKeep(b: Backup, keep: boolean) {
+    keeping = b.name;
+    keepError = "";
+    try {
+      const at = { params: { path: { name: b.name } } };
+      const answer = must(keep ? await api.PUT("/v0/backups/{name}/keep", at) : await api.DELETE("/v0/backups/{name}/keep", at));
+      backups = backups.map((x) => (x.name === answer.name ? answer : x));
+    } catch (e) {
+      keepError = e instanceof Error ? e.message : String(e);
+    } finally {
+      keeping = "";
+    }
+  }
+  const keepNote = (b: Backup) =>
+    b.formerTarget
+      ? "On the former backup target, which the cell no longer prunes"
+      : b.keepMessage
+        ? `The backup target does not hold the mark yet: ${b.keepMessage}`
+        : b.kept
+          ? ""
+          : "Marking it in the backup target";
+
   const gapTag = { none: "No copy", failed: "Failed", late: "Late" } as const;
   const every = { hourly: "every hour", daily: "every day", weekly: "every week", none: "" } as const;
   function why(g: Gap): string {
@@ -310,6 +338,7 @@
 {#if failedCopies}<p class="fail" role="alert">{failedCopies}</p>{/if}
 {#if failedSettings}<p class="fail" role="alert">{failedSettings}</p>{/if}
 {#if failedMail}<p class="fail" role="alert">{failedMail}</p>{/if}
+{#if keepError}<p class="fail" role="alert">{keepError}</p>{/if}
 
 {#if target}
   <section class="sec" aria-labelledby="h-target">
@@ -491,6 +520,29 @@
     </ul>
   </section>
 
+  {#if kept.length}
+    <section class="sec" aria-labelledby="h-kept">
+      <div class="sec-head">
+        <h2 id="h-kept">Kept beyond the retention</h2>
+        <span>{kept.length}</span>
+      </div>
+      <ul class="list">
+        {#each kept as b (b.name)}
+          {@const note = keepNote(b)}
+          <li class="hist">
+            <time class="mono" datetime={at(b)} title={ago(at(b))}>{at(b).slice(0, 10)}</time>
+            <Logo app={byName.get(b.app) ?? { name: b.app }} title={title(b.app)} size={24} />
+            <span class="ht">
+              <span>{title(b.app)}{#if b.reason}<small>, {b.reason}</small>{/if}</span>
+              {#if note}<small class:msg={!!b.keepMessage}>{note}</small>{/if}
+            </span>
+            {#if admin}<Button kind="plain" size="sm" disabled={keeping === b.name} onclick={() => setKeep(b, false)}>Release</Button>{/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <section class="sec" aria-labelledby="h-history">
     <div class="sec-head">
       <h2 id="h-history">History</h2>
@@ -525,6 +577,12 @@
                       <small class:msg={h.phase === "Failed"}>{h.when === "before" ? "Before" : "After"} the backup, {h.name} {h.phase === "Failed" ? "failed" : "was skipped"}{h.message ? `: ${h.message}` : ""}</small>
                     {/each}
                   </span>
+                  {#if b.keep}<Tag>Kept</Tag>{:else if admin && b.phase === "Completed" && !b.formerTarget}<Button
+                      kind="plain"
+                      size="sm"
+                      disabled={keeping === b.name}
+                      onclick={() => setKeep(b, true)}>Keep</Button
+                    >{/if}
                   <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
                 </li>
               {/each}

@@ -56,6 +56,11 @@ spec:
                 x-kubernetes-validations:
                 - message: app is immutable
                   rule: self == oldSelf
+              keep:
+                description: |-
+                  Keep keeps the backup beyond the retention until it is released
+                  (E-403). The status says what of it is kept in the target.
+                type: boolean
               reason:
                 description: 'Reason: scheduled, manual, pre-change or a free text.'
                 type: string
@@ -130,6 +135,19 @@ spec:
                   - when
                   type: object
                 type: array
+              keepMessage:
+                description: KeepMessage says why the last mark of the keep in the
+                  target failed.
+                type: string
+              keptDatabase:
+                description: 'KeptDatabase: the base backup carries barman''s keep
+                  annotation.'
+                type: boolean
+              keptVolumes:
+                description: |-
+                  KeptVolumes: the snapshot is on the app's list of kept backups in
+                  the target, which a cell that comes after reads too (E-403).
+                type: boolean
               message:
                 type: string
               phase:
