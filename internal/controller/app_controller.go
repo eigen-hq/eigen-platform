@@ -529,6 +529,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	data["volumes"] = volumes
 
+	// An app that stopped sharing a database keeps no login of it, and a
+	// database of its own never takes that login over (E-372).
+	if app.Spec.Needs.SharedDatabase == "" {
+		if err := r.dropSharedLogin(ctx, ns); err != nil {
+			return false, "", err
+		}
+	}
 	if app.Postgres() {
 		ready, msg, err := r.ensureDatabase(ctx, app, target)
 		if err != nil || !ready {
@@ -1481,10 +1488,8 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		return ctrl.Result{}, err
 	}
 	// The login of a database it shared stays with that database (E-372).
-	if app.Spec.Needs.SharedDatabase != "" {
-		if err := r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: dbCredentials}}); client.IgnoreNotFound(err) != nil {
-			return ctrl.Result{}, err
-		}
+	if err := r.dropSharedLogin(ctx, ns); err != nil {
+		return ctrl.Result{}, err
 	}
 	// Past the cache: a key added just now must not outlive the app.
 	if err := r.dropTurn(ctx, ns, app, apiReader(r.Reader, r)); err != nil {

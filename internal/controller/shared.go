@@ -23,7 +23,12 @@ import (
 // no route or login. Apps that name it in needs.sharedDatabase use its
 // database with its owner's login, so what one creates the others read
 // and write.
-const sharedName = "cell-shared"
+const (
+	sharedName = "cell-shared"
+	// sharedOfLabel marks the copy of a shared database's login in a
+	// sharer's namespace, with the database's name.
+	sharedOfLabel = "cell.internal/shared-of"
+)
 
 // installBlock runs a database of the cell on its own.
 func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg cell.Config, target *backupTarget) (bool, string, error) {
@@ -60,7 +65,7 @@ func (r *AppReconciler) admitSharers(ctx context.Context, block *cellv1.App) err
 	}
 	var from []string
 	for _, a := range apps.Items {
-		if a.Spec.Needs.SharedDatabase == block.Name && a.DeletionTimestamp.IsZero() {
+		if a.Spec.Needs.SharedDatabase == block.Name && a.DeletionTimestamp.IsZero() && placedWith(block, &a) {
 			from = append(from, Namespace(a.Name))
 		}
 	}
@@ -100,8 +105,8 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 	}
 	// Its data stays where the database keeps it (E-350): an app that reads
 	// it runs there too.
-	if p := block.Spec.Placement; p.Sensitive && !app.Spec.Placement.Sensitive || p.Site != "" && app.Spec.Placement.Site != p.Site {
-		return nil, fmt.Sprintf("database %s keeps its data %s: the app must run there too (placement)", name, placed(p)), nil
+	if !placedWith(&block, app) {
+		return nil, fmt.Sprintf("database %s keeps its data %s: the app must run there too (placement)", name, placed(block.Spec.Placement)), r.dropSharedLogin(ctx, Namespace(app.Name))
 	}
 	if !apimeta.IsStatusConditionTrue(block.Status.Conditions, condDatabase) {
 		return nil, "database " + name + " is starting", nil
@@ -111,7 +116,9 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 		return nil, "", err
 	}
 	// Applied each pass: a new password of the block reaches its sharers.
-	if _, err := r.apply(ctx, &corev1.Secret{ObjectMeta: meta(app, dbCredentials), Type: corev1.SecretTypeBasicAuth,
+	m := meta(app, dbCredentials)
+	m.Labels[sharedOfLabel] = name
+	if _, err := r.apply(ctx, &corev1.Secret{ObjectMeta: m, Type: corev1.SecretTypeBasicAuth,
 		Data: map[string][]byte{"username": login.Data["username"], "password": login.Data["password"]}}); err != nil {
 		return nil, "", err
 	}
@@ -137,4 +144,23 @@ func placed(p cellv1.Placement) string {
 		return "at site " + p.Site
 	}
 	return "on trusted machines"
+}
+
+// placedWith tells whether app runs where block keeps its data (E-350).
+func placedWith(block, app *cellv1.App) bool {
+	p := block.Spec.Placement
+	return (!p.Sensitive || app.Spec.Placement.Sensitive) && (p.Site == "" || app.Spec.Placement.Site == p.Site)
+}
+
+// dropSharedLogin deletes the copy of a shared database's login from
+// namespace ns, once its app no longer may use it.
+func (r *AppReconciler) dropSharedLogin(ctx context.Context, ns string) error {
+	var s corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCredentials}, &s); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if s.Labels[sharedOfLabel] == "" {
+		return nil
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, &s, client.Preconditions{UID: &s.UID}))
 }

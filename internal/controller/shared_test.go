@@ -92,15 +92,34 @@ func TestSharedDatabase(t *testing.T) {
 	sharer("books")
 	admits("[app-books app-shop]")
 
+	// An app that stops sharing loses its way in and its copy of the login.
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "books"}, &shop); err != nil {
+		t.Fatal(err)
+	}
+	shop.Spec.Needs.SharedDatabase, shop.Spec.Source.Image.Env = "", nil
+	if err := k8s.Update(ctx, &shop); err != nil {
+		t.Fatal(err)
+	}
+	admits("[app-shop]")
+	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-books", Name: dbCredentials}})
+	// A database kept on trusted machines admits only apps that run there.
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "ledger"}, block); err != nil {
+		t.Fatal(err)
+	}
+	block.Spec.Placement.Sensitive = true
+	if err := k8s.Update(ctx, block); err != nil {
+		t.Fatal(err)
+	}
+	admits("")
+	waitPhaseMessage(t, "shop", "on trusted machines")
+	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shop", Name: dbCredentials}})
+
 	for _, name := range []string{"shop", "books"} {
 		if err := k8s.Delete(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	admits("")
-	// Their retained namespaces keep no login of the database.
-	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shop", Name: dbCredentials}},
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-books", Name: dbCredentials}})
 }
 
 func mustGet(t *testing.T, ns string) *unstructured.Unstructured {
