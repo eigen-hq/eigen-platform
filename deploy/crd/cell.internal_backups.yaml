@@ -99,6 +99,37 @@ spec:
                   Dump names the engine (mariadb or mysql) of the app's database whose
                   dump the snapshot holds (E-301).
                 type: string
+              hooks:
+                description: |-
+                  Hooks are how the app's backup hooks went, in the order they ran
+                  (E-402).
+                items:
+                  description: HookResult is how one backup hook went (E-402).
+                  properties:
+                    at:
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        Message says why it failed or was skipped: an exit code, a timeout.
+                        The command's output is not kept: it may hold a secret.
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      description: |-
+                        Phase: Succeeded, Failed, or Skipped while no pod of the app runs
+                        its container.
+                      type: string
+                    when:
+                      type: string
+                  required:
+                  - at
+                  - name
+                  - phase
+                  - when
+                  type: object
+                type: array
               message:
                 type: string
               phase:

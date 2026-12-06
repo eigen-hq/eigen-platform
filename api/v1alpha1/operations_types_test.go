@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -68,5 +69,19 @@ func TestServiceName(t *testing.T) {
 		if got != want || (err != nil) != (want == "") {
 			t.Errorf("%q: %q, %v; want %q", tmpl, got, err, want)
 		}
+	}
+}
+
+// Backup hooks run code in the app's containers: a change of them waits
+// for a person, for an app and for its copy alike (E-402).
+func TestHooksNeedPerson(t *testing.T) {
+	patch := &apiextensionsv1.JSON{Raw: []byte(`{"backup":{"hooks":[{"name":"x","when":"before","container":"app","command":["sh"]}]}}`)}
+	app := &App{Spec: AppSpec{Needs: Needs{Volumes: []Volume{{Name: "data"}}}}}
+	if !app.NeedsPerson(patch) {
+		t.Error("an app's hooks applied themselves")
+	}
+	cp := &App{Spec: AppSpec{CopyOf: &CopyOf{App: "a"}}}
+	if (ChangeRequestSpec{Action: "update", Patch: patch}).AppliesItselfOn(cp) {
+		t.Error("a copy's hooks applied themselves")
 	}
 }

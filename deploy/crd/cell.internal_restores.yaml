@@ -83,12 +83,48 @@ spec:
             type: object
           status:
             properties:
+              appStartedAt:
+                description: |-
+                  AppStartedAt is when the restore started the app again; its after
+                  hooks (E-402) wait for it from then.
+                format: date-time
+                type: string
               appUID:
                 description: AppUID binds the restore to the app it started on.
                 type: string
               completedAt:
                 format: date-time
                 type: string
+              hooks:
+                description: Hooks are how the app's after hooks went once it ran
+                  again.
+                items:
+                  description: HookResult is how one backup hook went (E-402).
+                  properties:
+                    at:
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        Message says why it failed or was skipped: an exit code, a timeout.
+                        The command's output is not kept: it may hold a secret.
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      description: |-
+                        Phase: Succeeded, Failed, or Skipped while no pod of the app runs
+                        its container.
+                      type: string
+                    when:
+                      type: string
+                  required:
+                  - at
+                  - name
+                  - phase
+                  - when
+                  type: object
+                type: array
               lost:
                 description: |-
                   Lost and LostDatabase are what a restore for a machine declared gone
