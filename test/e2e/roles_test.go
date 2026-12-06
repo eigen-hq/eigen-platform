@@ -44,12 +44,21 @@ func TestRoles(t *testing.T) {
 
 	admin.installed(t, "whoami", 5*time.Minute)
 	admin.installed(t, "forgejo", 15*time.Minute)
-	setAccess := func(groups []string) {
+	setAccess := func(groups []string) string {
 		change := admin.propose(t, admin, http.MethodPut, "/v0/apps/whoami/access", map[string]any{"groups": groups})
 		admin.waitChange(t, change, 5*time.Minute, "Succeeded")
+		return change
 	}
-	setAccess([]string{"e2e-dept"})
+	opened := setAccess([]string{"e2e-dept"})
 	t.Cleanup(func() { setAccess([]string{}) })
+	// A finished change of the kind the manager decides they read whole;
+	// the auditor reads it as a viewer does (E-391).
+	if field(manager.do(t, http.MethodGet, "/v0/changes/"+opened, nil, http.StatusOK), "patch") == nil {
+		t.Errorf("the manager reads %s without its patch", opened)
+	}
+	if field(auditor.do(t, http.MethodGet, "/v0/changes/"+opened, nil, http.StatusOK), "patch") != nil {
+		t.Errorf("the auditor reads the patch of %s", opened)
+	}
 
 	mine := field(admin.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusAccepted), "name").(string)
 	other := field(admin.do(t, http.MethodPost, "/v0/apps/forgejo/restart", map[string]any{}, http.StatusAccepted), "name").(string)
