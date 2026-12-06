@@ -154,6 +154,9 @@ type Server struct {
 	// Pods reads container logs (the controller-runtime client cannot).
 	Pods     corev1client.PodsGetter
 	Identity Identity
+	// SupportGate is set once the identity keeps support accounts to the
+	// console and the API (E-392); until then nobody from support is let in.
+	SupportGate atomic.Bool
 	// Authenticate turns a bearer token into a caller.
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
 	// Transcripts keeps what agents and models said in tasks (E-98); nil
