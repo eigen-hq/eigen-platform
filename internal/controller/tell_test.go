@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/shoutrrr/pkg/types"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
@@ -28,6 +29,9 @@ func TestTell(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
+	// The cell's client reaches no server on this machine.
+	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
+	notify.HTTPClient = srv.Client()
 	channels := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: notify.Secret},
 		Data: map[string][]byte{"hook": []byte("generic+" + srv.URL + "/in?skiptlsverify=yes&template=json")}}
 	mail := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
