@@ -516,11 +516,20 @@ func TestCopyResources(t *testing.T) {
 	if len(egress.Spec.Egress) != 1 || len(egress.Spec.Egress[0].To) != 2 || egress.Spec.Egress[0].Ports != nil {
 		t.Errorf("copy reaches more than its namespace and DNS: %+v", egress.Spec.Egress)
 	}
-	// One that signs in by OIDC reaches the identity through the ingress.
+	// One that signs in by OIDC reaches the identity, and not the ingress.
 	app.Spec.Access.Auth.Mode = "oidc"
 	egress = network(app)[2].(*networkingv1.NetworkPolicy)
-	if len(egress.Spec.Egress) != 2 || egress.Spec.Egress[1].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "traefik" ||
-		egress.Spec.Egress[1].Ports[0].Port.IntVal != traefikHTTPS {
+	if len(egress.Spec.Egress) != 2 || len(egress.Spec.Egress[1].To) != 1 || len(egress.Spec.Egress[1].Ports) != 1 ||
+		egress.Spec.Egress[1].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "keycloak" ||
+		egress.Spec.Egress[1].To[0].NamespaceSelector.MatchLabels[corev1.LabelMetadataName] != cell.SystemNamespace ||
+		egress.Spec.Egress[1].Ports[0].Port.IntVal != identityHTTPS {
 		t.Errorf("an OIDC copy's way to the identity: %+v", egress.Spec.Egress)
+	}
+	for _, r := range egress.Spec.Egress {
+		for _, p := range r.To {
+			if p.PodSelector != nil && p.PodSelector.MatchLabels["app.kubernetes.io/name"] == "traefik" {
+				t.Errorf("an OIDC copy reaches the ingress: %+v", egress.Spec.Egress)
+			}
+		}
 	}
 }

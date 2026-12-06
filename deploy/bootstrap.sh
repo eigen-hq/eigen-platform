@@ -233,7 +233,6 @@ export IDENTITY_THEME_SUM
 retry apply identity.yaml
 progress "starting its database"
 retry kubectl -n cell-system wait cluster/identity-db --for=condition=Ready --timeout=10s >/dev/null
-wait_ready Keycloak cell-system 10 keycloak
 
 step "Login page"
 cacert=()
@@ -264,18 +263,21 @@ login_ready() {
   curl -fsS -o /dev/null "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
     "https://auth.$CELL_DOMAIN/realms/cell/.well-known/openid-configuration"
 }
-for i in $(seq 72); do
+# Keycloak serves the certificate to copies itself (E-318), so it starts
+# only once the certificate is there.
+for i in $(seq 120); do
   login_ready 2>/dev/null && break
   why=""
   # A failed query is tried again with the next round; its error is in the log.
   [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "auth.$CELL_DOMAIN") || why=""
   case $why in invalid:*) cert_failed "${why#invalid: }" ;; esac
-  if [ "$i" -eq 72 ]; then
+  if [ "$i" -eq 120 ]; then
     [ -z "$why" ] || cert_failed "${why#*: }"
-    login_ready || die "https://auth.$CELL_DOMAIN did not answer within 6 minutes: kubectl -n cell-system get pods,certificates"
+    login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
   fi
   sleep 5
 done
+wait_ready Keycloak cell-system 10 keycloak
 # The platform's client signs in with its secret; the secret goes in on
 # stdin, not the command line.
 ptoken=$(secret_value cell-system identity-platform token)
@@ -304,6 +306,9 @@ step "Cluster DNS"
 # browsers do, without hairpin NAT or public DNS. Only addresses: the other
 # records of the domain (the mail server's TXT, E-84) come from its DNS. The
 # domain itself and www are a website elsewhere, never the cell (E-151).
+# Copies of apps (namespaces app-<name>-copy and -rtest, E-318) find the
+# identity at Keycloak itself, the one address of the cell they reach;
+# CoreDNS knows a pod's namespace by its address (pods verified).
 domain_re=$(printf '%s' "$CELL_DOMAIN" | sed 's/[.]/\\./g')
 # The PTR of a public cell address comes from public DNS, as receivers see
 # it: k3s would answer it with the machine's name (NodeHosts), and the own
@@ -325,6 +330,17 @@ metadata:
   namespace: kube-system
 data:
   cell.server: |
+    $CELL_DOMAIN:53 {
+      view copies {
+        expr type() in ['A', 'AAAA'] && name() == 'auth.$CELL_DOMAIN.' && metadata('kubernetes/client-namespace') matches '^app-.+-(copy|rtest)\$'
+      }
+      metadata
+      errors
+      rewrite name regex ^auth\.$domain_re\.?\$ keycloak.cell-system.svc.cluster.local answer auto
+      kubernetes cluster.local {
+        pods verified
+      }
+    }
     $CELL_DOMAIN:53 {
       view addresses {
         expr type() in ['A', 'AAAA'] && name() != 'mail.$CELL_DOMAIN.' && name() != '$CELL_DOMAIN.' && name() != 'www.$CELL_DOMAIN.'

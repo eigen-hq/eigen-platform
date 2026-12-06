@@ -564,6 +564,16 @@ spec:
               value: xforwarded
             - name: KC_HEALTH_ENABLED
               value: "true"
+            # Copies of apps reach the identity here, with the ingress's
+            # certificate, and nothing else of the cell (E-318); the files
+            # are read again every hour.
+            - name: KC_HTTPS_CERTIFICATE_FILE
+              value: /etc/cell/tls/tls.crt
+            - name: KC_HTTPS_CERTIFICATE_KEY_FILE
+              value: /etc/cell/tls/tls.key
+            # The probes speak HTTP; the management port would take on HTTPS.
+            - name: KC_HTTP_MANAGEMENT_SCHEME
+              value: http
             # One instance: no cluster cache to discover.
             - name: KC_CACHE
               value: local
@@ -573,6 +583,7 @@ spec:
               valueFrom: {secretKeyRef: {name: identity-admin, key: password}}
           ports:
             - {name: http, containerPort: 8080}
+            - {name: https, containerPort: 8443}
             - {name: management, containerPort: 9000}
           startupProbe:
             httpGet: {path: /health/started, port: management}
@@ -591,7 +602,11 @@ spec:
           volumeMounts:
             - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
             - {name: theme, mountPath: /opt/keycloak/themes/cell, readOnly: true}
+            - {name: tls, mountPath: /etc/cell/tls, readOnly: true}
       volumes:
+        # Made by cert-manager for the ingress below: Keycloak waits for it.
+        - name: tls
+          secret: {secretName: auth-tls}
         - name: realm
           configMap: {name: identity-realm}
         - name: theme
@@ -618,6 +633,8 @@ spec:
   selector: {app.kubernetes.io/name: keycloak}
   ports:
     - {name: http, port: 8080, targetPort: http}
+    # auth.<domain> resolves here for copies of apps (bootstrap.sh).
+    - {name: https, port: 443, targetPort: https}
 ---
 # Only the cell's realm and the theme's files are public; the admin API and
 # the master realm stay inside the cell.
