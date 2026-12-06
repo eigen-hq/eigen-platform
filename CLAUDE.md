@@ -37,7 +37,7 @@ The bar is the UX of the best products (Linear is the usual example): people enj
 - Start from the question the person brings to the screen, then the picture that answers it: a map, a chart, a diagram before text. High level first; logs, diffs and raw data one deliberate click deeper.
 - Every item on a screen leads to an action: open it, fix it, or hand it to an agent from the ask box right there, with that item as context.
 - An agent's answer shows what it understood, the causes it checked (confirmed and ruled out, with evidence), its plan, and a receipt that proves the result. Numbers come from the platform, never from the model.
-- The visual system is in E-93 (one meaning per color, motion only for live agent work). Both tones, a narrow screen, keyboard and screen reader basics.
+- The visual system is in E-93 (a calm UI where only live agent work moves). Both tones, a narrow screen, keyboard and screen reader basics.
 - Look at it before you call it done: `make console-mock` (`http://localhost:5210`), both tones, a narrow width.
 
 ## Decide without asking
@@ -60,7 +60,9 @@ Ask, once, short, with your recommendation, only for:
 - what customers pay, which customers come first, and what to build next when the backlog does not say;
 - which apps go into the curated catalog: top products only, never one added on your own;
 - a change of the console's visual direction;
-- anything on a person's own machines or software. The platform on the test cell (the VPS) is yours to change.
+- anything outside the platform on a person's machine, such as the software next to the cell on the test VPS (Docker, Tailscale, monitoring).
+
+The platform on the test cell holds nothing of value: change it without asking, within the deploy rules under "Do not". Elsewhere, confirm before anything destructive or hard to undo.
 
 ## Docs (read on demand, not up front)
 
