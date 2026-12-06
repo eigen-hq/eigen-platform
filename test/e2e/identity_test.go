@@ -171,3 +171,61 @@ func TestRemoveAndRestore(t *testing.T) {
 		t.Error("a deleted person's password still gets a token")
 	}
 }
+
+// An admin lets a support account in to look for a while (E-392): locked
+// before, it reads apps and nothing about people, cannot restart, its
+// reads are in the record, and it locks again at its time by itself.
+func TestSupportAccess(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	const password = "e2e-Passw0rd-not-secret"
+	support := admin.account(t, "e2e-support", password, "cell-support")
+	t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/users/e2e-support?now=true", nil) })
+	gets := func() bool {
+		resp, err := tc.grant("cell-api", "e2e-support", password)
+		if err != nil {
+			t.Fatal(err)
+		}
+		readBody(t, resp)
+		return resp.StatusCode == http.StatusOK
+	}
+	// The sweep locks a support account open without a grant.
+	deadline := time.Now().Add(2 * time.Minute)
+	for gets() {
+		if time.Now().After(deadline) {
+			t.Fatal("a support account without a grant stays open")
+		}
+		time.Sleep(5 * time.Second)
+	}
+	admin.do(t, http.MethodPost, "/v0/users/e2e-support/unlock", nil, http.StatusConflict)
+
+	g := admin.do(t, http.MethodPost, "/v0/support", map[string]any{"account": "e2e-support", "reason": "e2e: look at whoami", "level": "look", "minutes": 2}, http.StatusOK)
+	if field(g, "open") != true || field(g, "level") != "look" {
+		t.Fatalf("let in: %v", g)
+	}
+	support.do(t, http.MethodGet, "/v0/apps", nil, http.StatusOK)
+	support.do(t, http.MethodGet, "/v0/users", nil, http.StatusForbidden)
+	support.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusForbidden)
+	recorded := false
+	for _, a := range field(admin.do(t, http.MethodGet, "/v0/actions?limit=200", nil, http.StatusOK), "actions").([]any) {
+		d, _ := field(a, "detail").(string)
+		recorded = recorded || field(a, "actor") == "e2e-support" && field(a, "action") == "listApps" && strings.Contains(d, "support (look until")
+	}
+	if !recorded {
+		t.Error("support's read of the apps is not in the record")
+	}
+
+	// At its time the account locks by itself.
+	deadline = time.Now().Add(4 * time.Minute)
+	for gets() {
+		if time.Now().After(deadline) {
+			t.Fatal("the support account is still open past its time")
+		}
+		time.Sleep(10 * time.Second)
+	}
+	for _, a := range admin.do(t, http.MethodGet, "/v0/support", nil, http.StatusOK).([]any) {
+		if field(a, "username") == "e2e-support" && field(a, "open") != false {
+			t.Errorf("listed as %v after its time", a)
+		}
+	}
+}
