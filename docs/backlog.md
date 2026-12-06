@@ -130,7 +130,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Change history with originator and result | running | |
 | Audit log with export | built (E-118): console audit log per period with CSV export; not yet verified on a cell | Action record |
-| Security overview: second factor, orphaned accounts, admins (E-115) | built, not yet verified on a cell | |
 | What goes to the model provider | open | E-48 |
 | Who can open what, what leaves the cell | open | Data access per app |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
@@ -159,15 +158,8 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Accounts and groups, members, app password | running | |
 | Access per app through groups | running | |
-| Departments and teams as structure of the identity service (E-117) | built, not yet verified on a cell | |
-| Invite a person: a mail with a link, the person sets password and second factor; no credentials sent by hand | built, not yet verified on a cell | System mail |
-| Remove a person (admins; not themselves, superusers or service accounts) | built, not yet verified on a cell | |
-| Removing a person locks them at once and deletes them after 20 days; until then one click restores them. Learned from: Google Workspace (E-271) | built, not yet verified on a cell | Remove a person |
-| Change a person's name and mail address (admins, console and API; not superusers or service accounts) | built, not yet verified on a cell | |
-| Single sign-on for the company's other tools: an admin registers an outside SaaS as a client of the cell's identity service (OIDC; SAML is O-45), so people log in there with their cell account and lose access when they are locked or removed (E-270) | built, not yet verified on a cell | |
+| Invite a person: a mail with a link, the person sets password and second factor; no credentials sent by hand | built; on the test cell the invite is mailed (e2e `TestPeople`, 2026-12-06); not yet: a person following the link | System mail |
 | Person changes with approval | open | |
-| Account help: reset link, second factor, sign-out, lock (E-114) | built, not yet verified on a cell | |
-| Login policy: second factor required, password length (E-116) | built, not yet verified on a cell | |
 
 ### Agents
 
