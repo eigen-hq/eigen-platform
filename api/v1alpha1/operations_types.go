@@ -363,9 +363,11 @@ func (s ChangeRequestSpec) Next(app *App) (next AppSpec, ok bool, err error) {
 }
 
 // ForAdmin says why the owner of personal app (nil for an install) may not
-// decide the change alone, "" when they may: it opens outbound ports
-// (E-381) or grows a volume or the database (E-383). A spec it cannot read
-// is for an admin.
+// decide the change alone, "" when they may. Their own app is theirs to
+// change, new outbound ports and a grown volume too (E-381, E-383), except
+// port 25: mail an app sends straight to the internet speaks for the cell's
+// address, and spam lands it on block lists for everyone. A spec it cannot
+// read is for an admin.
 func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	var cur AppSpec
 	if app != nil {
@@ -378,15 +380,8 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	case err != nil:
 		return "the spec it writes cannot be read"
 	}
-	for _, o := range next.Needs.Outbound {
-		if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
-			return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
-		}) {
-			return "it opens outbound ports"
-		}
-	}
-	if g := Grown(cur, next); len(g) > 0 {
-		return "it grows " + strings.Join(g, ", ")
+	if smtp := func(o Outbound) bool { return o.Port == 25 && o.Protocol != corev1.ProtocolUDP }; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
+		return "it sends mail straight to the internet on port 25"
 	}
 	return ""
 }

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -61,17 +62,17 @@ func TestOutboundPorts(t *testing.T) {
 		t.Errorf("a copy reaches the internet: %v", got)
 	}
 
-	// The owner's own change decides nothing about new ports.
+	// The owner decides new ports of their own app, but port 25.
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	change := func(patch string) *cellv1.ChangeRequest {
 		return &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "mail", Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)},
 			Requester: cellv1.Requester{Kind: "Human", Name: "ada"},
 			Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal, At: ptr(metav1.NewTime(now))}}}
 	}
-	if why := byPolicy(change(`{"needs":{"outbound":[{"port":587}]}}`), false, app, now); why == "" {
-		t.Error("the owner opened a port")
+	if why := byPolicy(change(`{"needs":{"outbound":[{"port":25}]}}`), false, app, now); why == "" {
+		t.Error("the owner opened port 25")
 	}
-	for _, patch := range []string{`{"title":"Mail"}`, `{"needs":{"outbound":[{"port":993},{"port":3478,"protocol":"UDP"}]}}`, `{"needs":{"outbound":null}}`} {
+	for _, patch := range []string{`{"title":"Mail"}`, `{"needs":{"outbound":[{"port":587},{"port":3478,"protocol":"UDP"}]}}`, `{"needs":{"outbound":null}}`, `{"needs":{"volumes":[{"name":"data","size":"5Gi"}]}}`} {
 		if why := byPolicy(change(patch), false, app, now); why != "" {
 			t.Errorf("%s: %s", patch, why)
 		}
@@ -85,14 +86,13 @@ func TestOpensOutboundCase(t *testing.T) {
 	base, _ := json.Marshal(app.Spec)
 	for _, patch := range []string{
 		`{"needs":{"outbound":[{"port":25}],"OUTBOUND":[]}}`, `{"needs":{"OUTBOUND":[{"port":25}]}}`, `{"Needs":{"Outbound":[{"port":25}]}}`,
-		`{"needs":{"outbound":[{"port":993,"protocol":"TCP"}]}}`, `{"needs":{"outbound":[{"port":993,"protocol":"UDP"}]}}`, `{"needs":{"outbound":[]}}`,
+		`{"needs":{"outbound":[{"port":993,"protocol":"TCP"}]}}`, `{"needs":{"outbound":[{"port":25,"protocol":"UDP"}]}}`, `{"needs":{"outbound":[]}}`,
 	} {
 		spec, err := patched(base, []byte(patch))
 		if err != nil {
 			t.Fatal(err)
 		}
-		approved := len(spec.Needs.Outbound) == 1 && spec.Needs.Outbound[0].Port == 993 && spec.Needs.Outbound[0].Protocol != corev1.ProtocolUDP
-		opens := len(spec.Needs.Outbound) > 0 && !approved
+		opens := slices.ContainsFunc(spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 25 && o.Protocol != corev1.ProtocolUDP })
 		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
 		if got := cr.ForAdmin(app) != ""; got != opens {
 			t.Errorf("%s: check %v, the change writes %v", patch, got, spec.Needs.Outbound)
@@ -101,8 +101,8 @@ func TestOpensOutboundCase(t *testing.T) {
 	if cr := (cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte("not json")}}); cr.ForAdmin(app) == "" {
 		t.Error("an unreadable patch")
 	}
-	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[],"OUTBOUND":[{"port":993}]}}`)}}
+	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[],"OUTBOUND":[{"port":25}]}}`)}}
 	if install.ForAdmin(nil) == "" {
-		t.Error("an install with a port")
+		t.Error("an install with port 25")
 	}
 }
