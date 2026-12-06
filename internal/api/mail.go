@@ -20,6 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/mailcheck"
@@ -241,12 +242,26 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller
 // strayMail is who of the people with an address on domain d would lose
 // the mail the cell sends them once it takes d's mail itself (E-340):
 // taken, an address whose mailbox is another person's, where the cell
-// would put their mail, invites aside (inviteUser); missing, an address
-// without a mailbox here, whose mail would bounce.
+// would put their mail, invites aside (inviteUser), or an app's sender,
+// whose login reads it (E-341); missing, an address without a mailbox
+// here, whose mail would bounce.
 func (s *Server) strayMail(ctx context.Context, d string) (taken, missing []string, err error) {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
 		return nil, nil, identityError(err)
+	}
+	// The switch renames every account, an app's too: wiki@ moves to d.
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, nil, err
+	}
+	senders := map[string]string{}
+	for _, a := range apps.Items {
+		if m := a.Status.Mail; m != nil {
+			if l, _, ok := strings.Cut(m.Address, "@"); ok {
+				senders[strings.ToLower(l)] = a.Name
+			}
+		}
 	}
 	boxes, err := s.Mailboxes.List(ctx)
 	if err != nil {
@@ -259,6 +274,10 @@ func (s *Server) strayMail(ctx context.Context, d string) (taken, missing []stri
 	for _, u := range users {
 		l, dom, ok := strings.Cut(u.Email, "@")
 		if !ok || u.Machine || !strings.EqualFold(dom, d) {
+			continue
+		}
+		if app, ok := senders[strings.ToLower(l)]; ok {
+			taken = append(taken, u.Email+" of "+u.Username+", the app "+app+"'s address")
 			continue
 		}
 		i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == strings.ToLower(l) })
@@ -316,7 +335,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 			return err
 		}
 		if len(taken) > 0 {
-			return errorf(http.StatusConflict, "the cell would put the mail to %s into another person's mailbox: give them another address or their own mailbox first", strings.Join(taken, ", "))
+			return errorf(http.StatusConflict, "the cell would put the mail to %s into a mailbox that is not theirs: give them another address or their own mailbox first", strings.Join(taken, ", "))
 		}
 	}
 	var val any = d
