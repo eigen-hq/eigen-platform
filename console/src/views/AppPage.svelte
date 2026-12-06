@@ -266,6 +266,23 @@
     asking = false;
   }
 
+  // Updates from the catalog in the cell's update window (E-380): on for
+  // catalog apps of an image, a change of the app to turn off or on.
+  const autoUpdate = $derived(obj(app.spec).autoUpdate === true);
+  const autoAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).autoUpdate === "boolean"));
+  async function setAutoUpdate(on: boolean) {
+    await act(async () =>
+      outcome(
+        must(
+          await api.PATCH("/v0/apps/{name}", {
+            ...path,
+            body: { patch: { autoUpdate: on }, reason: on ? "updates from the catalog turned on in the console" : "held at its version in the console: no more updates from the catalog" },
+          }),
+        ),
+      ),
+    );
+  }
+
   // Where it runs (E-350): a new placement is a change of the app.
   const placementAsked = $derived(changes.some((c) => open(c) && c.action === "update" && "placement" in obj(c.patch)));
   async function setPlacement(p: { site?: string; sensitive?: boolean }, reason: string) {
@@ -510,6 +527,15 @@
         {/if}
         {#if source}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
       </span>
+    {/if}
+    {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}
+      <span class="sub">{autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : "Holds its version: updates from the catalog wait for you."}</span>
+      {#if admin}
+        <span class="more-links">
+          {#if autoAsked}<span class="muted">A change of its updates is on its way.</span>
+          {:else}<button class="go" onclick={() => setAutoUpdate(!autoUpdate)}>{autoUpdate ? "Hold this version" : "Update by itself"}<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        </span>
+      {/if}
     {/if}
   </div>
   <div class="fact">

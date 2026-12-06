@@ -1012,6 +1012,9 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 		}
 		return ""
 	}
+	if by == cellv1.PolicyUpdates {
+		return updatePolicy(cr, gone, app, now)
+	}
 	if by != cellv1.PolicyPersonal && by != cellv1.PolicyExpiry {
 		return ""
 	}

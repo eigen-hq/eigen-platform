@@ -2486,6 +2486,28 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/update-settings:
+    get:
+      operationId: getUpdateSettings
+      x-assistant: true
+      description: "When apps update from the catalog (E-380): the hour the window opens (UTC) and how long it stays open. An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setUpdateSettings
+      description: "Moves the update window (admins); the operator goes by it within 5 minutes. Each app turns its own updates on or off with autoUpdate in its manifest."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/tools:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -3938,6 +3960,13 @@ components:
       properties:
         retentionDays: {type: integer, minimum: 7, maximum: 365, description: Days a backup is kept.}
         keepCopies: {type: integer, minimum: 1, maximum: 100, description: "How many of each app's newest completed backups stay however old (E-268). An app may keep longer or more in its backup policy, never less."}
+    UpdateSettings:
+      type: object
+      additionalProperties: false
+      required: [start, hours]
+      properties:
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
+        hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
     User:
       type: object
       additionalProperties: false
