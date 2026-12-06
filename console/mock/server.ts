@@ -348,6 +348,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return find(c.apps, b!, "app");
     case "GET apps/:name/backups":
       return c.backups.filter((x) => x.app === b);
+    case "GET backups":
+      return c.backups.filter((x) => !query.get("batch") || x.batch === query.get("batch"));
+    case "POST backups": {
+      const named = Array.isArray(body.apps) ? body.apps.map(String) : [];
+      const pick = named.length ? c.apps.filter((a) => named.includes(a.name)) : c.apps;
+      const batch = `batch-${Date.now()}`;
+      const made = pick
+        .filter((a) => !a.owner && !a.copyOf)
+        .map((a) => ({ name: `${a.name}-${Date.now()}`, app: a.name, reason: `manual, by anna, ${named.length ? `${pick.length} apps` : "all apps"} at once`, phase: "Running" as const, createdAt: new Date().toISOString(), completedAt: null, batch }));
+      c.backups.unshift(...made);
+      return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it (E-189)" : "it is a copy and reads its original's backups (E-318)" })) };
+    }
     case "GET apps/:name/events":
       return c.events[b!] ?? [];
     case "GET apps/:name/pods":

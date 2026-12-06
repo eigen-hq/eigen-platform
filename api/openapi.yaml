@@ -2365,6 +2365,42 @@ paths:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A bash script., content: {text/x-shellscript: {schema: {type: string}}}}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/backups:
+    get:
+      operationId: listAllBackups
+      x-agent: true
+      description: |
+        The backups of every app, newest first, or with batch those of one
+        backup of several apps at once (E-401): the result per app. An agent
+        working on one app sees only that app's.
+      parameters:
+        - {name: batch, in: query, required: false, schema: {type: string}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The backups, newest first.", content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Backup"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createBackups
+      x-agent: true
+      description: |
+        Starts a backup of every app, or of the apps named, at once (E-401;
+        admins, and an agent on a task about an app for that app; it
+        changes nothing, so it needs no approval). Each app gets a backup of
+        its own with the batch's name; apps the platform keeps no backups of
+        (personal, copies, without data, being removed) are skipped with the
+        reason. Follow the result with GET /v0/backups?batch=. Mailboxes
+        and the platform's own records keep their own schedule.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: Backups started., content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatch"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/backup-gaps:
     get:
       operationId: listBackupGaps
@@ -3873,6 +3909,28 @@ components:
         message: {type: string}
         createdAt: {type: string, format: date-time}
         completedAt: {type: string, format: date-time, nullable: true}
+        batch: {type: string, description: "The backup of several apps at once this one is part of (E-401)."}
+    BackupBatchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        apps: {type: array, items: {type: string}, description: The apps to back up; none or empty for every app.}
+    BackupBatch:
+      type: object
+      additionalProperties: false
+      required: [batch, backups, skipped]
+      properties:
+        batch: {type: string}
+        backups: {type: array, items: {$ref: "#/components/schemas/Backup"}}
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, reason]
+            properties:
+              app: {type: string}
+              reason: {type: string}
     BackupSettings:
       type: object
       additionalProperties: false
