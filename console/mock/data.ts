@@ -32,6 +32,7 @@ export type Cell = {
   // What each machine offers pods, what they ask for, and the copies of each cell model there, in bytes (E-281).
   machineRoom: { name: string; memory: number; requested: number; open: boolean; models: Record<string, number> }[];
   modelKeys: S["ModelKey"][];
+  databaseClients: S["DatabaseClient"][];
   channels: S["Channel"][];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
@@ -166,7 +167,7 @@ export function cell(now: number, domain: string): Cell {
       domain: { name: "notes.example.com", state: "Issuing", message: "Issuing certificate as Secret does not exist", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
-      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
       domain: { name: "docs.example.com", state: "Waiting", message: "DNS does not point docs.example.com at the cell yet", record: { type: "A", name: "docs.example.com", value: "203.0.113.7" } },
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
@@ -989,6 +990,10 @@ export function cell(now: number, domain: string): Cell {
       { name: "on-call", service: "pagerduty" },
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
+    ],
+    // A BI tool reads Paperless's database from the cell's network (E-370).
+    databaseClients: [
+      { app: "paperless", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
     ],
     modelKeys: [
       { name: "ci", created: at(9 * DAY), by: "anna", stopped: true },
