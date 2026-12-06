@@ -20,8 +20,9 @@ import (
 // Realm is the cell's realm; deploy/base/identity.yaml declares it.
 const Realm = "cell"
 
-// PlatformClient is the client operator and API act as (E-77): it holds
-// realm-admin and introspects tokens.
+// PlatformClient is the client operator and API act as (E-235): it holds
+// manage-users, manage-clients, manage-realm and view-events of the realm,
+// not realm-admin (E-390), and introspects tokens.
 const PlatformClient = "cell-platform"
 
 // ConsoleClient is the console's login client; an invite link ends there.
