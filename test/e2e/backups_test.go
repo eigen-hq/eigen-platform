@@ -226,8 +226,7 @@ func TestKeepBackup(t *testing.T) {
 		}
 		return nil
 	})
-	at := tc.backupStatus(t, kept).CompletedAt
-	db := tc.backupStatus(t, kept).Database
+	started, done, db := tc.backupStatus(t, kept).StartedAt, tc.backupStatus(t, kept).CompletedAt, tc.backupStatus(t, kept).Database
 	if db == nil {
 		t.Fatal("the backup has no database part")
 	}
@@ -245,7 +244,9 @@ func TestKeepBackup(t *testing.T) {
 		if err := tc.kube.Get(ctx, client.ObjectKey{Name: kept}, &b); err != nil {
 			return err
 		}
-		if !b.Spec.Keep || b.Status.CompletedAt == nil || !b.Status.CompletedAt.Equal(at) || !b.Kept() {
+		// Its time is its snapshot's, taken while the backup ran.
+		at := b.Status.CompletedAt
+		if !b.Spec.Keep || at == nil || at.Before(started) || done.Before(at) || !b.Kept() {
 			return fmt.Errorf("adopted: %+v %+v", b.Spec, b.Status)
 		}
 		return nil
