@@ -681,6 +681,42 @@ spec:
                     minLength: 1
                     pattern: ^[A-Za-z0-9._:/@-]+$
                     type: string
+                  outbound:
+                    description: |-
+                      Outbound are the ports a personal app reaches on the internet
+                      besides 80 and 443 (E-381), such as an outside mail server's IMAP
+                      993: public addresses only. An admin approves them, not the owner.
+                      A company app's egress is open (E-191): for it they only tell the
+                      approver what it reaches.
+                    items:
+                      description: Outbound is a port the app reaches on the internet
+                        (E-381).
+                      properties:
+                        port:
+                          format: int32
+                          maximum: 65535
+                          minimum: 1
+                          type: integer
+                        protocol:
+                          default: TCP
+                          description: Protocol defines network protocols supported
+                            for things like container ports.
+                          enum:
+                          - TCP
+                          - UDP
+                          type: string
+                        purpose:
+                          description: |-
+                            Purpose tells the person who approves what the app reaches there,
+                            such as "IMAP of the company's mail provider".
+                          maxLength: 200
+                          type: string
+                      required:
+                      - port
+                      type: object
+                    maxItems: 16
+                    type: array
+                    x-kubernetes-list-type: atomic
                   secrets:
                     description: |-
                       Secrets are generated once (key "password") and kept across reinstalls;

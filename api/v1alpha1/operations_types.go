@@ -323,6 +323,30 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	return false
 }
 
+// OpensOutbound says whether the change gives app (nil for an install)
+// outbound ports it does not have (E-381): another person than a personal
+// app's owner approves those, so the owner's policy does not decide it.
+func (s ChangeRequestSpec) OpensOutbound(app *App) bool {
+	var had []Outbound
+	if app != nil {
+		had = app.Spec.Needs.Outbound
+	}
+	for _, raw := range []*apiextensionsv1.JSON{s.Patch, s.Replace} {
+		var doc struct {
+			Needs *struct {
+				Outbound []Outbound `json:"outbound"`
+			} `json:"needs"`
+		}
+		if raw == nil || json.Unmarshal(raw.Raw, &doc) != nil {
+			continue
+		}
+		if doc.Needs != nil && len(doc.Needs.Outbound) > 0 && !reflect.DeepEqual(doc.Needs.Outbound, had) {
+			return true
+		}
+	}
+	return false
+}
+
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
 // installed). A copy is the agent's to try a change on (E-319): it holds no
 // one's work, reaches no other app but through its sign-in (E-318) and

@@ -155,7 +155,8 @@ func network(app *cellv1.App) []client.Object {
 	}
 	egress := []networkingv1.NetworkPolicyEgressRule{
 		{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik")}},
-		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}}},
+		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
+			outboundPorts(app)...)},
 	}
 	if copied {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
@@ -196,6 +197,16 @@ func network(app *cellv1.App) []client.Object {
 			Egress:      append(egress, bucketEgress(app)...),
 		},
 	})
+}
+
+// outboundPorts are the ports the app declared it reaches on the internet
+// (E-381); a person approved them with the change that declared them.
+func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
+	var out []networkingv1.NetworkPolicyPort
+	for _, o := range app.Spec.Needs.Outbound {
+		out = append(out, networkingv1.NetworkPolicyPort{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))})
+	}
+	return out
 }
 
 // bucketEgress lets a personal app with a bucket reach the object
