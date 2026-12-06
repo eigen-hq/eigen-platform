@@ -1485,6 +1485,57 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/support:
+    get:
+      operationId: listSupport
+      description: |
+        The accounts of the people who support the cell from outside
+        (group cell-support, E-392) and whether each is let in: at which
+        level, since and until when, why and by whom. Outside a grant a
+        support account is locked and signs in nowhere.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The support accounts., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/SupportAccount"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: grantSupport
+      description: |
+        Lets a support account in for a while (E-392): it opens, and until
+        its time is up it reads what a viewer reads and an app's pods,
+        logs, events and usage (look), and with fix also restarts, backs up
+        and restores apps. It never changes people, rights, agents or
+        settings. Every call it makes is in the action record, reads too.
+        At its time the account locks again by itself and its sessions end.
+        A new grant replaces the one before. An agent's call proposes it in
+        its task instead (E-202): an admin approves it there. Propose it
+        when the task needs a person from outside, with what they should
+        look at as the reason.
+      x-agent: true
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SupportRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Let in., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/support/{name}/end:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: endSupport
+      description: Ends a support account's access now; it locks and its sessions end.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Ended., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/sso-clients:
     get:
       operationId: listSSOClients
@@ -4105,6 +4156,29 @@ components:
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
     GroupKind: {type: string, enum: [department, team, group]}
+    SupportAccount:
+      type: object
+      additionalProperties: false
+      required: [username, name, open]
+      properties:
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        open: {type: boolean, description: "Let in now."}
+        level: {type: string, enum: [look, fix]}
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time, description: "When the account locks again by itself."}
+        reason: {type: string}
+        by: {type: string, description: "The admin who let them in."}
+    SupportRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        account: {type: string, description: "The support account; default: the only one."}
+        reason: {type: string, minLength: 1, description: "What support should look at."}
+        level: {type: string, enum: [look, fix], default: look, description: "look reads; fix also restarts, backs up and restores apps."}
+        minutes: {type: integer, minimum: 1, maximum: 4320, default: 240}
     SSOClient:
       type: object
       additionalProperties: false
@@ -4336,7 +4410,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), or a call of an outside tool (E-203); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy, grantSupport]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}

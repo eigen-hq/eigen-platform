@@ -602,6 +602,23 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.cellModels = c.cellModels.filter((m) => m.name !== d);
       return undefined;
     }
+    case "GET support":
+      return c.support;
+    case "POST support": {
+      const r = body as S["SupportRequest"];
+      const a = r.account ? c.support.find((x) => x.username === r.account) : c.support.length === 1 ? c.support[0] : undefined;
+      if (!a) throw new Refused(404, `${r.account ?? "the account"} is no support account`);
+      if (!r.reason?.trim()) throw new Refused(400, "reason: say what support should look at");
+      const minutes = r.minutes ?? 240;
+      Object.assign(a, { open: true, level: r.level ?? "look", since: new Date().toISOString(), until: new Date(Date.now() + minutes * 60e3).toISOString(), reason: r.reason.trim(), by: "you" });
+      return a;
+    }
+    case "POST support/:name/end": {
+      const a = c.support.find((x) => x.username === b);
+      if (!a) throw new Refused(404, `${b} is no support account`);
+      Object.assign(a, { open: false, level: undefined, since: undefined, until: undefined, reason: undefined, by: undefined });
+      return a;
+    }
     case "GET sso-clients":
       return c.ssoClients;
     case "POST sso-clients":
