@@ -679,12 +679,7 @@ func TestOperationValidation(t *testing.T) {
 		return nil
 	})
 
-	app := readyDataApp(t, "sizes")
-	defer removeApp(t, app)
-	app.Spec.Needs.Database.Size = resource.MustParse("50Gi")
-	if err := k8s.Update(ctx, app); !apierrors.IsInvalid(err) {
-		t.Errorf("database resize accepted: %v", err)
-	}
+	// A database grows only (E-383): TestGrowVolume.
 }
 
 // Apps with volumes but no database get backup credentials too.
@@ -1697,31 +1692,6 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 	}
 	if suspended("nightly") || !suspended("paused") {
 		t.Errorf("after the restore: nightly suspended %v, paused suspended %v", suspended("nightly"), suspended("paused"))
-	}
-}
-
-// Volumes cannot be resized: a change that grows one fails before it is
-// applied, so no rollback has to shrink it.
-func TestVolumeResizeIsRejected(t *testing.T) {
-	ctx := context.Background()
-	app := readyDataApp(t, "vellum")
-	defer removeApp(t, app)
-	cr := &cellv1.ChangeRequest{
-		ObjectMeta: metav1.ObjectMeta{Name: "vellum-grow"},
-		Spec: cellv1.ChangeRequestSpec{App: "vellum", Requester: cellv1.Requester{Kind: "Human", Name: "alice"},
-			Patch:    &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"volumes":[{"name":"files","size":"2Gi","mountPath":"/files"}]}}`)},
-			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "alice"}},
-	}
-	if err := k8s.Create(ctx, cr); err != nil {
-		t.Fatal(err)
-	}
-	completeBackup(t, "app-vellum", "vellum-grow-pre", "pre-v", "snap-v")
-	if done := changePhase(t, "vellum-grow", cellv1.RunFailed); !strings.Contains(done.Status.Message, "resizing a volume is not supported") {
-		t.Errorf("change failed with %q", done.Status.Message)
-	}
-	var a cellv1.App
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "vellum"}, &a); err != nil || a.Spec.Needs.Volumes[0].Size.String() != "1Gi" {
-		t.Errorf("volume changed: %v %+v", err, a.Spec.Needs.Volumes)
 	}
 }
 
