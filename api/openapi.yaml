@@ -442,6 +442,7 @@ paths:
     post:
       operationId: createDeploy
       x-agent: true
+      x-assistant: true
       description: |
         Records what a person dropped in the box: a Git repository, an image,
         a Compose file, a manifest, a catalog entry, or a personal app to
@@ -453,6 +454,8 @@ paths:
         repository's https link) or catalog (catalog: the entry's name). A
         person approves it in the task; the deploy is theirs then. Propose
         the app's official image when it publishes one.
+        A person's own assistant (E-362) creates it as the person: wait in
+        getDeploy until stage Understood, then call startDeploy.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployRequest"}}}
@@ -495,6 +498,7 @@ paths:
     get:
       operationId: getDeploy
       x-agent: true
+      x-assistant: true
       description: "A deploy: what was given, what the platform found, the manifest it installs, its stage and history. An agent reads only the deploy its task is about."
       responses:
         default: {$ref: "#/components/responses/Error"}
@@ -522,6 +526,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: startDeploy
+      x-assistant: true
       description: |
         Starts an understood deploy with the app's name and who it is for:
         personal (just the caller, decided by policy, E-189) or company
@@ -529,6 +534,12 @@ paths:
         (E-255): building blocks, sign-in, ports, addresses, storage,
         settings and secrets to enter. 409 once started, cancelled, failed,
         still being read, or when the name is taken.
+        Then wait in getDeploy: stage Ready gives the app's url. Through a
+        person's assistant (E-362) a personal app runs at once; a company
+        app waits in stage WaitingForApproval until an admin approves it in
+        the console, and the values of credentials it needs (stage
+        WaitingForYou) are entered by the person in the console, never
+        through an assistant.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}

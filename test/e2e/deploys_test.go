@@ -144,6 +144,13 @@ func (r *deployRun) refused(t *testing.T, url, username string) {
 func (r *deployRun) start(t *testing.T, a *apiClient, name, app, mode string) {
 	t.Helper()
 	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": mode}, http.StatusAccepted)
+	r.started(t, a, name, app, mode)
+}
+
+// started cancels deploy name when the test ends, if it still runs, and
+// removes its app.
+func (r *deployRun) started(t *testing.T, a *apiClient, name, app, mode string) {
+	t.Helper()
 	t.Cleanup(func() {
 		remover := r.owner
 		if mode == "company" {
@@ -523,4 +530,60 @@ spec:
 			t.Fatalf("app %s: HTTP %d, want no app", app, code)
 		}
 	})
+}
+
+// TestDeployAssistant: a person's own assistant, such as Claude Code,
+// installs a personal app end to end through the cell's MCP endpoint with
+// the person's rights (E-362): it creates the deploy, waits until it is
+// understood and starts it. Credentials and approvals are not its tools.
+func TestDeployAssistant(t *testing.T) {
+	r := newDeployRun(t)
+	r.tc.passwordOnly(t)
+	app := deployPrefix() + "assist"
+	// call calls tool with a fresh token (they last five minutes) and
+	// returns the API's answer, which the gateway hands back as text.
+	call := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		code, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/call", map[string]any{"name": "cell-api_" + tool, "arguments": args})
+		content, _ := field(msg, "result", "content").([]any)
+		if code != http.StatusOK || field(msg, "result", "isError") == true || len(content) == 0 {
+			t.Fatalf("%s: HTTP %d %v", tool, code, msg)
+		}
+		var out map[string]any
+		if err := json.Unmarshal([]byte(fmt.Sprint(field(content[0], "text"))), &out); err != nil {
+			t.Fatalf("%s answered %v: %v", tool, content, err)
+		}
+		return out
+	}
+	waitFor(t, 3*time.Minute, func() error {
+		_, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/list", nil)
+		names := toolNames(msg)
+		if !slices.Contains(names, "cell-api_createDeploy") || !slices.Contains(names, "cell-api_startDeploy") {
+			return fmt.Errorf("the assistant sees %v", names)
+		}
+		for _, closed := range []string{"cell-api_setDeployCredentials", "cell-api_approveChange"} {
+			if slices.Contains(names, closed) {
+				t.Fatalf("the assistant sees %s", closed)
+			}
+		}
+		return nil
+	})
+
+	name, _ := call("createDeploy", map[string]any{"body": map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"}})["name"].(string)
+	if name == "" {
+		t.Fatal("createDeploy named no deploy")
+	}
+	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+	if got := call("getDeploy", map[string]any{"path": map[string]any{"name": name}}); got["stage"] != "Understood" {
+		t.Fatalf("getDeploy: %v", got)
+	}
+	call("startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"name": app, "mode": "personal"}})
+	r.started(t, r.owner, name, app, "personal")
+	d := r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+	if owner := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.owner}"); owner != r.owner.username {
+		t.Fatalf("app %s belongs to %q, want %s", app, owner, r.owner.username)
+	}
+	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, r.owner.username) {
+		t.Fatalf("whoami does not name %s: %.500s", r.owner.username, body)
+	}
 }
