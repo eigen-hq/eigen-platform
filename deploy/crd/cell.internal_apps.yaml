@@ -778,6 +778,10 @@ spec:
                 x-kubernetes-validations:
                 - message: an app has a database of its own or shares one, not both
                   rule: '!has(self.sharedDatabase) || !has(self.database)'
+                - message: an app does not switch between a database of its own and
+                    a shared one; remove and reinstall
+                  rule: '!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase)
+                    && has(self.database))'
                 - message: bucketPublic needs bucket
                   rule: '!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket)
                     && self.bucket)'
@@ -1755,6 +1759,9 @@ spec:
                 - message: set one of helm or image, or neither for a database of
                     the cell on its own
                   rule: '!(has(self.helm) && has(self.image))'
+                - message: an app and a database of the cell on its own do not turn
+                    into each other; remove and reinstall
+                  rule: has(self.image) == has(oldSelf.image)
                 - message: switching between helm and image is not supported; remove
                     and reinstall the app
                   rule: has(self.helm) == has(oldSelf.helm)

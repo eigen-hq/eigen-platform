@@ -79,6 +79,16 @@ func TestSharedDatabase(t *testing.T) {
 		})
 	}
 	admits("[app-shop]")
+	// It does not switch to a database of its own: the copied login would
+	// become its owner's.
+	var shop cellv1.App
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "shop"}, &shop); err != nil {
+		t.Fatal(err)
+	}
+	shop.Spec.Needs.SharedDatabase, shop.Spec.Needs.Database = "", &cellv1.Database{Engine: "postgres"}
+	if err := k8s.Update(ctx, &shop); err == nil || !strings.Contains(err.Error(), "does not switch") {
+		t.Errorf("switch to a database of its own: %v", err)
+	}
 	sharer("books")
 	admits("[app-books app-shop]")
 
@@ -88,6 +98,9 @@ func TestSharedDatabase(t *testing.T) {
 		}
 	}
 	admits("")
+	// Their retained namespaces keep no login of the database.
+	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shop", Name: dbCredentials}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-books", Name: dbCredentials}})
 }
 
 func mustGet(t *testing.T, ns string) *unstructured.Unstructured {

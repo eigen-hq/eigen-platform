@@ -1480,6 +1480,12 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	if err := r.dropCopy(ctx, ns, app, cell.AppCredentialsSecret); err != nil {
 		return ctrl.Result{}, err
 	}
+	// The login of a database it shared stays with that database (E-372).
+	if app.Spec.Needs.SharedDatabase != "" {
+		if err := r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: dbCredentials}}); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	// Past the cache: a key added just now must not outlive the app.
 	if err := r.dropTurn(ctx, ns, app, apiReader(r.Reader, r)); err != nil {
 		return ctrl.Result{}, err

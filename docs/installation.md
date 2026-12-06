@@ -141,6 +141,7 @@ The cell sets up the mail server, its certificate, the spam filter and the DKIM 
 | You | Where | Why |
 |---|---|---|
 | Open inbound TCP 25, 465 and 993 | The provider's firewall and the server's own (ufw, nftables) | 25 receives mail from other servers, 465 sends from mail apps, 993 reads mail in mail apps |
+| Only if a database takes clients from the internet: open inbound TCP on its port (5432 and up, as the console shows it) | The provider's firewall and the server's own (ufw, nftables) | A BI tool or server outside the cell connects to an app's database (E-370); devices in the mesh need nothing opened |
 | Set the MX record `cell.example.com MX 10 mail.cell.example.com` | Your domain provider | Other servers find your mail server through it |
 
 The console shows each DNS record under *Organization*, *System mail* and whether DNS answers with it. It cannot see your firewall from inside the cell. Check the ports from another computer, not from the server:

@@ -251,6 +251,7 @@ type BackupHook struct {
 // Source says where the app comes from. Strings in it may contain
 // placeholders such as {{ .database.host }} (Go templates, see docs).
 // +kubebuilder:validation:XValidation:rule="!(has(self.helm) && has(self.image))",message="set one of helm or image, or neither for a database of the cell on its own"
+// +kubebuilder:validation:XValidation:rule="has(self.image) == has(oldSelf.image)",message="an app and a database of the cell on its own do not turn into each other; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="has(self.helm) == has(oldSelf.helm)",message="switching between helm and image is not supported; remove and reinstall the app"
 type Source struct {
 	Helm  *HelmSource  `json:"helm,omitempty"`
@@ -381,6 +382,7 @@ type File struct {
 
 // Needs are shared services the platform provides.
 // +kubebuilder:validation:XValidation:rule="!has(self.sharedDatabase) || !has(self.database)",message="an app has a database of its own or shares one, not both"
+// +kubebuilder:validation:XValidation:rule="!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase) && has(self.database))",message="an app does not switch between a database of its own and a shared one; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket) && self.bucket)",message="bucketPublic needs bucket"
 type Needs struct {
 	Database *Database `json:"database,omitempty"`

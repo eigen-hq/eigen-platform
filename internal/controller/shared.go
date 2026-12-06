@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	corev1 "k8s.io/api/core/v1"
@@ -44,7 +45,10 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 	if err := r.admitSharers(ctx, app); err != nil {
 		return false, "", err
 	}
-	return true, "", r.ensureOutside(ctx, app, cfg)
+	if err := r.ensureOutside(ctx, app, cfg); err != nil {
+		return false, "", err
+	}
+	return true, "", nil
 }
 
 // admitSharers lets the apps that share the block's database reach it,
@@ -94,6 +98,11 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 	if !block.Block() || !block.Postgres() {
 		return nil, "app " + name + " is not a database of the cell on its own", nil
 	}
+	// Its data stays where the database keeps it (E-350): an app that reads
+	// it runs there too.
+	if p := block.Spec.Placement; p.Sensitive && !app.Spec.Placement.Sensitive || p.Site != "" && app.Spec.Placement.Site != p.Site {
+		return nil, fmt.Sprintf("database %s keeps its data %s: the app must run there too (placement)", name, placed(p)), nil
+	}
 	if !apimeta.IsStatusConditionTrue(block.Status.Conditions, condDatabase) {
 		return nil, "database " + name + " is starting", nil
 	}
@@ -118,4 +127,14 @@ func sharedBlock(_ context.Context, o client.Object) []reconcile.Request {
 		return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: app.Spec.Needs.SharedDatabase}}}
 	}
 	return nil
+}
+
+func placed(p cellv1.Placement) string {
+	switch {
+	case p.Site != "" && p.Sensitive:
+		return "at site " + p.Site + " on trusted machines"
+	case p.Site != "":
+		return "at site " + p.Site
+	}
+	return "on trusted machines"
 }
