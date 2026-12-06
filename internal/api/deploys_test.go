@@ -320,11 +320,17 @@ func TestAgainDeploy(t *testing.T) {
 		ranDeploy("dep-compose", "compose", "stack", ""),
 		ranDeploy("dep-cat", "catalog", "cat", ""), ranDeploy("dep-up", "upload", "up", ""), running, early, understoodDeploy("dep-wait"))
 
-	code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", nil)
-	if code != 201 || field(body, "start", "follows") != "dep-notes" || field(body, "start", "appUID") != "u1" ||
+	code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", map[string]any{"ref": "v2"})
+	if code != 201 || field(body, "start", "follows") != "dep-notes" || field(body, "input", "ref") != "v2" || field(body, "start", "appUID") != "u1" ||
 		field(body, "start", "by") != "admin-user" || field(body, "input", "url") != "https://git.example.com/o/dep-notes" ||
 		field(body, "updates", "follow") != "releases" || field(body, "updates", "since") != "v1.2.0" {
 		t.Fatalf("again: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/dep-taken/again", "admin", map[string]any{"ref": "v2"}); code != 409 {
+		t.Errorf("another ref of an app it did not make: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/dep-compose/again", "admin", map[string]any{"ref": "v2"}); code != 400 {
+		t.Errorf("a ref for a Compose file: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", nil); code != 409 || !strings.Contains(field(body, "error").(string), "already") {
 		t.Errorf("run again twice: %d %v", code, body)
@@ -547,7 +553,8 @@ func TestSetDeployUpdates(t *testing.T) {
 	if code, body := put("u-main", "hold"); code != 200 || field(body, "updates") != nil {
 		t.Errorf("hold: %d %v", code, body)
 	}
-	if code, body := put("u-tag", "releases"); code != 200 {
+	// An app on a release takes each newer one, also one out already.
+	if code, body := put("u-tag", "releases"); code != 200 || field(body, "updates", "since") != "v1" {
 		t.Errorf("a tag's releases: %d %v", code, body)
 	}
 	for _, c := range []struct {
@@ -585,7 +592,7 @@ func TestForgeLink(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		repo, ref, folder := forgeLink(u)
+		repo, ref, folder := forgeLink(u, "")
 		if got := [3]string{repo.String(), ref, folder}; got != want {
 			t.Errorf("%s: %v, want %v", link, got, want)
 		}
@@ -595,6 +602,15 @@ func TestForgeLink(t *testing.T) {
 	code, body := h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://github.com/o/r/tree/dev/apps/web", "path": "api"})
 	if code != 201 || field(body, "input", "url") != "https://github.com/o/r" || field(body, "input", "ref") != "dev" || field(body, "input", "path") != "api" {
 		t.Errorf("a page link: %d %v", code, body)
+	}
+	// A copied link's view query goes; a typed ref with a slash stays whole.
+	code, body = h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://gitlab.com/g/r/-/tree/feat/login/web?ref_type=heads", "ref": "feat/login"})
+	if code != 201 || field(body, "input", "url") != "https://gitlab.com/g/r" || field(body, "input", "ref") != "feat/login" || field(body, "input", "path") != "web" {
+		t.Errorf("a page link with a query: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://github.com/o/r?tab=readme-ov-file#install"})
+	if code != 201 || field(body, "input", "url") != "https://github.com/o/r" || field(body, "input", "ref") != nil {
+		t.Errorf("a repository link with a query: %d %v", code, body)
 	}
 	for tag, want := range map[string]string{"v1.2.3": "v1.2.3", "1.2": "v1.2", "v2": "v2", "v1.0.0+build.5": "v1.0.0+build.5",
 		"v1.3.0-rc.1": "", "nightly": "", "release-1.2": "", "": ""} {

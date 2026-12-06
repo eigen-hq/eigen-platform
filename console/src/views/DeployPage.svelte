@@ -134,6 +134,8 @@
   let archive = $state<File | null>(null);
   // The folder of the app in the archive: a new release may name it anew.
   let folder = $state("");
+  // A Git deploy may take another branch, tag or commit (E-363).
+  let ref = $state("");
   const archiveProblem = $derived(archive ? uploadProblem(archive) : "");
   function runAgain() {
     if (!d) return;
@@ -142,13 +144,14 @@
       const next =
         kind === "files" && archive
           ? must(await api.POST("/v0/deploys/upload", { params: { query: { file: archive.name, again: name, path: folder.trim() } }, body: "", bodySerializer: () => archive, headers: { "Content-Type": "application/octet-stream" } }))
-          : must(await api.POST("/v0/deploys/{name}/again", { ...path(), body: kind === "text" ? { text } : {} }));
+          : must(await api.POST("/v0/deploys/{name}/again", { ...path(), body: kind === "text" ? { text } : d!.input.kind === "git" && ref.trim() !== (d!.input.ref ?? "") ? { ref: ref.trim() } : {} }));
       onnavigate(itemPath("/deploys", next.name));
     });
   }
   function openRerun() {
     if (!d) return;
-    if (again(d) === "read") return runAgain();
+    if (again(d) === "read" && d.input.kind !== "git") return runAgain();
+    ref = d.input.ref ?? "";
     text = d.input.text ?? "";
     archive = null;
     folder = d.input.path ?? "";
@@ -294,12 +297,15 @@
           {#if archiveProblem}<p class="problem">{archiveProblem}</p>{/if}
           <label class="field">Folder of the app in it, empty for the top
             <input class="mono" bind:value={folder} autocomplete="off" spellcheck="false" /></label>
+        {:else if d.input.kind === "git"}
+          <label class="field">Branch, tag or commit
+            <input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch" /></label>
         {:else}
           <label class="field">The new version of the file
             <textarea bind:value={text} rows="9" spellcheck="false"></textarea></label>
         {/if}
         <div class="buttons">
-          <Button disabled={busy || (again(d) === "files" ? !archive || !!archiveProblem : !text.trim())} onclick={runAgain}>Run again</Button>
+          <Button disabled={busy || (again(d) === "files" ? !archive || !!archiveProblem : again(d) === "text" && !text.trim())} onclick={runAgain}>Run again</Button>
           <Button kind="plain" onclick={() => (rerun = false)}>Cancel</Button>
         </div>
       </div>

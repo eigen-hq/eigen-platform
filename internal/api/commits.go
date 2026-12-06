@@ -311,8 +311,9 @@ func readRefs(r *bufio.Reader) (map[string]string, error) {
 // and Gitea /src/branch|tag|commit/<ref>/<folder>), a release or tag
 // (/releases/tag/<tag>, GitLab /-/tags/<tag> and /-/releases/<tag>) or a
 // commit (/commit/<id>). Any other link is the repository itself. A ref
-// with a slash reads as its first part and a folder.
-func forgeLink(u *url.URL) (repo *url.URL, ref, folder string) {
+// with a slash reads as its first part and a folder, unless the person
+// typed it (typed): then the folder is what follows it.
+func forgeLink(u *url.URL, typed string) (repo *url.URL, ref, folder string) {
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
 	at := func(i, n int) (*url.URL, string, string) {
 		if len(parts) <= n {
@@ -320,6 +321,9 @@ func forgeLink(u *url.URL) (repo *url.URL, ref, folder string) {
 		}
 		r := *u
 		r.Path, r.RawPath = "/"+strings.Join(parts[:i], "/"), ""
+		if rest := strings.Join(parts[n:], "/"); typed != "" && strings.HasPrefix(rest+"/", typed+"/") {
+			return &r, typed, strings.TrimPrefix(strings.TrimPrefix(rest, typed), "/")
+		}
 		return &r, parts[n], strings.Join(parts[n+1:], "/")
 	}
 	for i, p := range parts {

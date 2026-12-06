@@ -156,12 +156,14 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	switch req.Kind {
 	case "git":
 		u, err := url.Parse(strings.TrimSpace(req.URL))
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user, query or fragment")
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user")
 		}
-		// A forge's page of a branch, tag, release or commit names the
-		// repository and what to take from it (E-363).
-		u, ref, path := forgeLink(u)
+		// A link copied from a forge's page carries its view in the query
+		// (?tab=readme, ?ref_type=heads); the page names the repository and
+		// what to take from it (E-363).
+		u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+		u, ref, path := forgeLink(u, strings.TrimSpace(req.Ref))
 		in.URL, req.Ref, req.Path = u.String(), cmp.Or(strings.TrimSpace(req.Ref), ref), cmp.Or(strings.TrimSpace(req.Path), path)
 		if in.Ref = strings.TrimSpace(req.Ref); in.Ref != "" && (!gitRef.MatchString(in.Ref) || strings.HasPrefix(in.Ref, "-")) {
 			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit")
@@ -333,6 +335,8 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 type againRequest struct {
 	// Text is a new version of the file a compose or manifest deploy read.
 	Text string `json:"text"`
+	// Ref is another branch, tag or commit for a Git deploy (E-363).
+	Ref string `json:"ref"`
 }
 
 // againDeploy runs a deploy again (E-195): the same repository, image or
@@ -366,6 +370,12 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if req.Text != "" {
 			return errorf(http.StatusBadRequest, "text: only a compose or manifest deploy takes a new file")
 		}
+	}
+	if ref := strings.TrimSpace(req.Ref); ref != "" {
+		if in.Kind != "git" || !gitRef.MatchString(ref) || strings.HasPrefix(ref, "-") {
+			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit of a Git deploy")
+		}
+		in.Ref = ref
 	}
 	start, err := s.followUp(r.Context(), old, c.Username, c.ID)
 	if err != nil {
@@ -1149,7 +1159,8 @@ type deployUpdatesRequest struct {
 // (nothing), each new commit of its branch, or each new release. It takes
 // the deploy its chain ends with, as running it again does; a personal
 // app's is its owner's alone. Releases count from the newest one now, so
-// switching them on moves nothing by itself.
+// switching them on from a branch moves nothing by itself; from a release
+// tag, each newer release counts.
 func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req deployUpdatesRequest
 	if err := readJSON(r, &req); err != nil {
@@ -1188,10 +1199,16 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 			return errorf(http.StatusBadGateway, "the repository's branches and tags do not answer: %v", err)
 		}
 		updates = &cellv1.DeployUpdates{Follow: req.Follow}
-		if req.Follow == cellv1.FollowReleases {
+		ref := d.Spec.Input.Ref
+		switch {
+		case req.Follow == cellv1.FollowReleases && release(ref) != "":
+			// It runs a release: each newer one counts.
+			updates.Since = ref
+		case req.Follow == cellv1.FollowReleases:
+			// A branch or commit: releases from now on, never back.
 			updates.Since, _ = newestRelease(refs)
-		} else if ref := d.Spec.Input.Ref; !isBranch(refs, ref) {
-			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: follow its releases, or deploy a branch", cmp.Or(ref, "the default branch"))
+		case !isBranch(refs, ref):
+			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: follow its releases, or run it again from a branch", cmp.Or(ref, "the default branch"))
 		}
 	default:
 		return errorf(http.StatusBadRequest, "follow: hold, commits or releases")
