@@ -48,6 +48,8 @@ spec:
 # everything else through the admin API. ponytail: a change here reaches only
 # a new cell, fine while pre-alpha (E-226); a realm migration once there are users.
 # ${cell_platform_token} and ${cell_admin_password} come from the pod's environment.
+# The platform's service account holds only the realm-management roles its
+# calls need, not realm-admin (E-390).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -146,7 +148,10 @@ data:
           "serviceAccountClientId": "cell-platform",
           "clientRoles": {
             "realm-management": [
-              "realm-admin"
+              "manage-users",
+              "manage-clients",
+              "manage-realm",
+              "view-events"
             ]
           }
         }
