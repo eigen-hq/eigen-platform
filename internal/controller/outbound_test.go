@@ -76,3 +76,26 @@ func TestOutboundPorts(t *testing.T) {
 		}
 	}
 }
+
+// A key in another case is no way around the admin: the cluster keeps
+// only "outbound" (E-381).
+func TestOpensOutboundCase(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Outbound: []cellv1.Outbound{{Port: 993}}}}}
+	for patch, want := range map[string]bool{
+		`{"needs":{"outbound":[{"port":25}],"OUTBOUND":[]}}`:     true,
+		`{"needs":{"OUTBOUND":[{"port":25}]}}`:                   false,
+		`{"needs":{"outbound":[{"port":993,"protocol":"TCP"}]}}`: false,
+		`{"needs":{"outbound":[{"port":993,"protocol":"UDP"}]}}`: true,
+		`{"needs":{"outbound":[]}}`:                              false,
+		`not json`:                                               true,
+	} {
+		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
+		if got := cr.OpensOutbound(app); got != want {
+			t.Errorf("%s: %v", patch, got)
+		}
+	}
+	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[{"port":993}]}}`)}}
+	if !install.OpensOutbound(nil) {
+		t.Error("an install with a port")
+	}
+}
