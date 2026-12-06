@@ -746,6 +746,9 @@ type AppStatus struct {
 	// +listType=map
 	// +listMapKey=name
 	Ports []PortStatus `json:"ports,omitempty"`
+	// Outside is where clients outside the cell reach the app's database
+	// (E-370); empty while it has none.
+	Outside *OutsideStatus `json:"outside,omitempty"`
 	// Hosts says where each host of access.hosts is served, once it is.
 	// +listType=map
 	// +listMapKey=name
@@ -820,6 +823,22 @@ type PortStatus struct {
 	// Address the port is open on; empty unless Open.
 	Address string `json:"address,omitempty"`
 	Message string `json:"message,omitempty"`
+}
+
+// OutsideStatus is where clients outside the cell reach the app's
+// database (E-370).
+type OutsideStatus struct {
+	// State: Open, Internal (a cell without an address: reached inside it
+	// only), Waiting or Blocked; Message says why.
+	State   string `json:"state"`
+	Message string `json:"message,omitempty"`
+	// Port of the database on the mesh's router and the cell's address.
+	Port int32 `json:"port,omitempty"`
+	// Mesh is the host the mesh's devices connect to.
+	Mesh string `json:"mesh,omitempty"`
+	// Public is the cell's address, while a client connects from the
+	// internet.
+	Public string `json:"public,omitempty"`
 }
 
 // HostStatus is where a host of the app is reached: https://<host> for an

@@ -78,7 +78,7 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | open; models: built (E-231) | |
+| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); an app's PostgreSQL: built, unit-tested (E-370), waits for the test on the cell; open: MariaDB and MySQL | |
 | Shared services from outside in one place: one console view lists every service of the cell a client outside can use (models, mail, login, databases, queues), each closed until an admin opens it, with its credentials per client, its address and its use; order: models (built, E-231) and login first, then mail clients, databases last and read only by default | open | Outside clients for a block |
 | Blocks of the cell on their own: a database (later a queue) without an app, with its own backups, updates and change log; any number of apps bind it by name in `needs` (two apps share one database), outside clients by their credentials | open | Outside clients for a block |
 | Further databases for apps (MariaDB, MySQL) | built, unit-tested (E-301); waits for the test on the cell | |

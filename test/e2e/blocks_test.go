@@ -8,8 +8,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -150,7 +153,9 @@ func TestBucketBlock(t *testing.T) {
 		allowed = preflight(origin)
 		return check(allowed == origin, "preflight from %s: allowed %q", origin, allowed)
 	})
-	if got := preflight("https://elsewhere.example"); !strings.HasPrefix(got, "refused") {
+	got := preflight("https://elsewhere.example")
+	t.Logf("preflight from another site: %s", got)
+	if !strings.HasPrefix(got, "refused") {
 		t.Errorf("preflight from another site allowed %q", got)
 	}
 	req, _ := http.NewRequest(http.MethodPut, presign(http.MethodPut, object, id, secret, time.Now()), strings.NewReader("from a browser"))
@@ -311,8 +316,147 @@ func TestMySQLBlock(t *testing.T) {
 			if got := sql("select v from cell_marker"); got != "before" {
 				t.Errorf("marker after the restore: %q", got)
 			}
-			admin.installed(t, app, 10*time.Minute)
+			admin.installedAs(t, app, nil, 10*time.Minute)
 			t.Logf("Memos on %s: backup %s with its dump, restored, the app runs again", engine, b)
 		})
 	}
+}
+
+const pgApp = `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: t-s2-pg
+spec:
+  title: Database for clients outside
+  version: "1.12.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+  needs:
+    database: {engine: postgres}
+  access:
+    subdomain: t-s2-pg
+    port: 80
+    auth: {mode: proxy}
+  health:
+    path: /health
+    timeoutSeconds: 300
+`
+
+// Clients outside the cell reach an app's PostgreSQL (E-370): a login per
+// client, read only unless it writes, TLS only; the mesh's router forwards
+// the database's port, and the cell's address takes it only while a client
+// connects from the internet. E2E_HOLD (a duration) keeps the database open
+// to the internet that long, for a client on another machine.
+func TestDatabaseOutside(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	const app = "t-s2-pg"
+	ns := "app-" + app
+	admin.testApp(t, app, pgApp, 10*time.Minute)
+	m := marker{t: t, app: app}
+	m.sql("create table if not exists cell_marker (v text); delete from cell_marker; insert into cell_marker values ('app')")
+
+	add := func(body map[string]any) string {
+		t.Helper()
+		return field(admin.do(t, http.MethodPost, "/v0/apps/"+app+"/database/clients", body, http.StatusCreated), "password").(string)
+	}
+	outside := func(want func(o any) bool) any {
+		t.Helper()
+		var o any
+		waitFor(t, 3*time.Minute, func() error {
+			for _, c := range admin.do(t, http.MethodGet, "/v0/databases/clients", nil, http.StatusOK).([]any) {
+				if field(c, "app") == app {
+					o = field(c, "outside")
+				}
+			}
+			return check(want(o), "outside %v", o)
+		})
+		return o
+	}
+	bi, etl := add(map[string]any{"name": "bi"}), add(map[string]any{"name": "etl", "write": true})
+	o := outside(func(o any) bool { return field(o, "state") == "Open" && field(o, "public") == nil })
+	port := int(field(o, "port").(float64))
+	if field(o, "mesh") != "cell.mesh.internal" {
+		t.Errorf("mesh %v", o)
+	}
+
+	// The logins, from a client in the cell on the database's Service.
+	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
+	pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
+	script := `q() { PGPASSWORD="$2" psql "host=cell-outside port=$PORT dbname=t_s2_pg user=$1 sslmode=$3 connect_timeout=10" -tAc "$4" 2>&1 | tr '\n' ' '; echo; }
+echo "BI-READ:$(q outside_bi "$BI" require 'select v from cell_marker')"
+echo "BI-WRITE:$(q outside_bi "$BI" require "insert into cell_marker values ('bi')")"
+echo "ETL-WRITE:$(q outside_etl "$ETL" require "insert into cell_marker values ('etl')")"
+echo "BI-PLAIN:$(q outside_bi "$BI" disable 'select 1')"
+echo "BI-TLS:$(q outside_bi "$BI" require 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')"
+echo DONE`
+	kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, fmt.Sprintf("--env=PORT=%d", port), "--env=BI="+bi, "--env=ETL="+etl, "--command", "--", "sh", "-c", script)
+	defer kubectl(t, "-n", ns, "delete", "pod", pod, "--wait=false")
+	kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
+	got := map[string]string{}
+	for _, l := range strings.Split(kubectl(t, "-n", ns, "logs", pod), "\n") {
+		if k, v, ok := strings.Cut(l, ":"); ok {
+			got[k] = strings.TrimSpace(v)
+		}
+	}
+	t.Logf("logins: %v", got)
+	if got["BI-READ"] != "app" || !strings.Contains(got["BI-WRITE"], "permission denied") || got["ETL-WRITE"] != "INSERT 0 1" ||
+		!strings.Contains(got["BI-PLAIN"], "no encryption") || got["BI-TLS"] != "t" {
+		t.Errorf("logins: %v", got)
+	}
+
+	// Devices in the mesh: the router forwards the port to the database.
+	router := kubectl(t, "-n", "cell-system", "get", "pod", "-l", "app.kubernetes.io/name=cell-mesh-router", "-o", "jsonpath={.items[0].metadata.name}")
+	waitFor(t, 3*time.Minute, func() error { // the mounted forwards follow within a minute or so
+		serve := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "tailscale", "serve", "status", "--json")
+		return check(strings.Contains(serve, fmt.Sprintf("cell-outside.%s.svc.cluster.local:%d", ns, port)), "router forwards %s", serve)
+	})
+	sslRequest := `printf '\000\000\000\010\004\322\026\057' | timeout 10 tailscale nc cell.mesh.internal ` + fmt.Sprint(port) + ` | head -c 1`
+	if answer := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "sh", "-c", sslRequest); answer != "S" {
+		t.Errorf("through the mesh the database answers %q to a TLS request", answer)
+	}
+
+	// The internet reaches the database only while a client connects from it.
+	addr := net.JoinHostPort(tc.cfg.Address, strconv.Itoa(port))
+	answers := func() string {
+		c, err := net.DialTimeout("tcp", addr, 5*time.Second)
+		if err != nil {
+			return "closed"
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+		b := make([]byte, 1)
+		if _, err := c.Write([]byte{0, 0, 0, 8, 4, 210, 22, 47}); err != nil {
+			return err.Error()
+		}
+		if _, err := io.ReadFull(c, b); err != nil {
+			return err.Error()
+		}
+		return string(b)
+	}
+	if got := answers(); got != "closed" {
+		t.Errorf("%s answers %q before a client connects from the internet", addr, got)
+	}
+	remote := add(map[string]any{"name": "remote", "public": true})
+	outside(func(o any) bool { return field(o, "public") == tc.cfg.PublicAddress })
+	waitFor(t, time.Minute, func() error { return check(answers() == "S", "%s does not answer", addr) })
+	t.Logf("open from the internet at %s:%d", tc.cfg.PublicAddress, port)
+	if hold, _ := time.ParseDuration(os.Getenv("E2E_HOLD")); hold > 0 {
+		t.Logf("holding %s: psql \"host=%s port=%d dbname=t_s2_pg user=outside_remote sslmode=require\" with password %s", hold, tc.cfg.PublicAddress, port, remote)
+		time.Sleep(hold)
+	}
+	admin.do(t, http.MethodDelete, "/v0/apps/"+app+"/database/clients/remote", nil, http.StatusNoContent)
+	waitFor(t, 2*time.Minute, func() error { return check(answers() == "closed", "%s still answers", addr) })
+
+	// The last client goes: the database closes.
+	for _, c := range []string{"bi", "etl"} {
+		admin.do(t, http.MethodDelete, "/v0/apps/"+app+"/database/clients/"+c, nil, http.StatusNoContent)
+	}
+	outside(func(o any) bool { return o == nil })
+	waitFor(t, time.Minute, func() error {
+		err := tc.kube.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: "cell-outside"}, &corev1.Service{})
+		return check(err != nil, "service cell-outside stays")
+	})
 }
