@@ -204,6 +204,42 @@ type BackupPolicy struct {
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=100
 	KeepCopies int32 `json:"keepCopies,omitempty"`
+	// Hooks run commands in the app's own containers before and after
+	// each backup (E-402): the app's export, its maintenance mode. A
+	// restore that starts the app runs the after hooks again, as the data
+	// comes back as the before hooks left it. A hook may run twice.
+	// +kubebuilder:validation:MaxItems=8
+	// +listType=map
+	// +listMapKey=name
+	Hooks []BackupHook `json:"hooks,omitempty"`
+}
+
+// BackupHook is a command the platform runs in a running pod of the app
+// around a backup (E-402), without a shell unless the command starts one.
+type BackupHook struct {
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
+	// +kubebuilder:validation:MaxLength=40
+	Name string `json:"name"`
+	// When: before the backup, or after it, also after one that failed
+	// and after a restore.
+	// +kubebuilder:validation:Enum=before;after
+	When string `json:"when"`
+	// Container is the name of the app's container to run in.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	Container string `json:"container"`
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=32
+	Command []string `json:"command"`
+	// OnError: fail the backup (default), or continue and keep the error
+	// on it.
+	// +kubebuilder:validation:Enum=fail;continue
+	// +kubebuilder:default=fail
+	OnError string `json:"onError,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=300
+	// +kubebuilder:default=60
+	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
 }
 
 // Source says where the app comes from. Strings in it may contain
