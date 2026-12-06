@@ -1070,9 +1070,10 @@ func does(cr *cellv1.ChangeRequest) string {
 
 // sameCommit says whether d, run again, fetched the commit the deploy it
 // follows made the app of: nothing to build, and the app stays. Only when
-// that one ended with its rules' change, the packer's for a Compose file,
-// or none: a fix after the rules' change may have put an older manifest
-// back, and the rules' change of the commit then still has to run.
+// that one ended with its first change (the rules', or the packer's first
+// manifest of a build), the packer's for a Compose file, or none: a fix
+// after the first change may have put an older manifest back, and the
+// rules' change of the commit then still has to run.
 func (r *DeployReconciler) sameCommit(ctx context.Context, d *cellv1.Deploy) (bool, error) {
 	st, src := d.Spec.Start, d.Status.Source
 	if st.Follows == "" || st.AppUID == "" || src == nil || src.Commit == "" {
@@ -1088,11 +1089,11 @@ func (r *DeployReconciler) sameCommit(ctx context.Context, d *cellv1.Deploy) (bo
 	if f.Status.Change != "" {
 		// Its last change must be the one in place: a packer's manifest that
 		// changed nothing after a rolled-back change leaves Change on that one.
-		cr, _, err := r.inPlace(ctx, &f, st.AppUID)
+		cr, first, err := r.inPlace(ctx, &f, st.AppUID)
 		if err != nil || cr == nil || cr.Name != f.Status.Change {
 			return false, err
 		}
-		if !compose(&f) && cr.Name != f.Name+"-r0" {
+		if !compose(&f) && (first == nil || cr.Name != first.Name) {
 			return false, nil
 		}
 	}
@@ -1173,7 +1174,8 @@ func (r *DeployReconciler) base(ctx context.Context, d *cellv1.Deploy) ([]byte, 
 
 // from names what holds the manifest the deploy d runs again left on d's
 // app to compare with; nil when not known. One with a change still in
-// place left the rules' manifest when the rules' change took effect, so
+// place left its first manifest (the rules', or the packer's first of a
+// build) when its first change took effect, so
 // later fixes count as edits on top; else, and always for a Compose file,
 // which the rules do not read, the manifest of that change. One that
 // changed nothing names itself in its status.from, its status.manifest
@@ -1193,12 +1195,12 @@ func (r *DeployReconciler) from(ctx context.Context, d *cellv1.Deploy) (*cellv1.
 	if f.Spec.Start == nil || f.Spec.Start.AppUID != "" && f.Spec.Start.AppUID != uid {
 		return nil, nil
 	}
-	cr, rules, err := r.inPlace(ctx, &f, uid)
+	cr, first, err := r.inPlace(ctx, &f, uid)
 	switch {
 	case err != nil:
 		return nil, err
-	case cr != nil && rules != nil && !compose(&f):
-		return &cellv1.DeployBase{Change: rules.Name}, nil
+	case cr != nil && first != nil && !compose(&f):
+		return &cellv1.DeployBase{Change: first.Name}, nil
 	case cr != nil:
 		return &cellv1.DeployBase{Change: cr.Name}, nil
 	case f.Spec.Start.AppUID == "":
@@ -1232,32 +1234,36 @@ func (r *DeployReconciler) held(ctx context.Context, b *cellv1.DeployBase) ([]by
 }
 
 // inPlace is the latest revision's change of f still in place on app uid,
-// and the rules' change (revision 0) when it took effect on it. A change
-// took effect when it succeeded, or as an install that failed after it
-// applied, which leaves the app as installed for diagnosis. An update that
-// failed rolled the spec back.
+// and f's first change when it took effect on it: the rules' (revision 0),
+// or the packer's first manifest of a build it packed, which has none. A
+// change took effect when it succeeded, or as an install that failed after
+// it applied, which leaves the app as installed for diagnosis. An update
+// that failed rolled the spec back.
 func (r *DeployReconciler) inPlace(ctx context.Context, f *cellv1.Deploy, uid string) (*cellv1.ChangeRequest, *cellv1.ChangeRequest, error) {
 	changes, err := r.changes(ctx, f)
 	if err != nil {
 		return nil, nil, err
 	}
-	var out, rules *cellv1.ChangeRequest
-	latest := int64(-1)
+	var out, first *cellv1.ChangeRequest
+	latest, lowest := int64(-1), int64(-1)
 	for i, cr := range changes {
-		put := cr.Status.Phase == cellv1.RunSucceeded ||
-			cr.Spec.Action == actionInstall && cr.Status.Phase == cellv1.RunFailed && cr.Status.AppliedAt != nil
 		rev, err := strconv.ParseInt(cr.Name[strings.LastIndex(cr.Name, "-r")+2:], 10, 32)
-		if !put || cr.Status.AppUID != uid || err != nil {
+		if err != nil {
 			continue
 		}
-		if rev == 0 {
-			rules = &changes[i]
+		put := cr.Status.AppUID == uid && (cr.Status.Phase == cellv1.RunSucceeded ||
+			cr.Spec.Action == actionInstall && cr.Status.Phase == cellv1.RunFailed && cr.Status.AppliedAt != nil)
+		if lowest < 0 || rev < lowest {
+			first, lowest = nil, rev
+			if put {
+				first = &changes[i]
+			}
 		}
-		if rev > latest {
+		if put && rev > latest {
 			out, latest = &changes[i], rev
 		}
 	}
-	return out, rules, nil
+	return out, first, nil
 }
 
 // manifestOf is the manifest change cr of a deploy put in place, nil when

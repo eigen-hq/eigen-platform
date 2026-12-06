@@ -1,0 +1,391 @@
+//go:build e2e
+
+package e2e
+
+import (
+	"cmp"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// The deploy pipeline on a cell (E-186 to E-199, E-316, E-355): a published
+// image, a Compose file and a Git repository each become a personal app its
+// owner alone opens; a personal app shared becomes a company app once an
+// admin approves; a deploy runs again from its source; credentials only the
+// person knows reach the app and nobody reads them back.
+
+// deployPassword is the test people's password.
+const deployPassword = "e2e-Deploy-owner-1"
+
+// deployPrefix starts the names of the test's apps and people:
+// E2E_APP_PREFIX keeps runs on a shared cell apart.
+func deployPrefix() string { return cmp.Or(os.Getenv("E2E_APP_PREFIX"), "e2e-") }
+
+type deployRun struct {
+	tc           *testCell
+	admin, owner *apiClient
+}
+
+// newDeployRun signs in an admin and a person of cell-admins who owns the
+// personal apps (gate 1 of E-191: personal apps are for admins).
+func newDeployRun(t *testing.T) *deployRun {
+	t.Helper()
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	return &deployRun{tc: tc, admin: admin, owner: person(t, admin, "owner", "cell-admins")}
+}
+
+// person makes a person for the test, deleted when it ends. The name is
+// new for every run: a run that stopped early leaves its people behind.
+func person(t *testing.T, admin *apiClient, role string, groups ...string) *apiClient {
+	t.Helper()
+	name := fmt.Sprintf("%s%s-%d", deployPrefix(), role, time.Now().UnixNano()%1e4)
+	a := admin.account(t, name, deployPassword, groups...)
+	t.Cleanup(func() {
+		if code, out := admin.call(t, http.MethodDelete, "/v0/users/"+name+"?now=true", nil); code >= 300 && code != http.StatusNotFound {
+			t.Logf("remove %s: HTTP %d %v", name, code, out)
+		}
+	})
+	return a
+}
+
+// deploy drops req in the box and returns the deploy's name; it starts
+// Queued (E-186).
+func (a *apiClient) deploy(t *testing.T, req map[string]any) string {
+	t.Helper()
+	d := a.do(t, http.MethodPost, "/v0/deploys", req, http.StatusCreated)
+	if st := field(d, "stage"); st != "Queued" {
+		t.Fatalf("a new deploy is %v, want Queued: %v", st, d)
+	}
+	return field(d, "name").(string)
+}
+
+// waitDeploy polls deploy name until it reaches stage want; it fails when
+// the deploy ends in another stage.
+func (a *apiClient) waitDeploy(t *testing.T, name, want string, timeout time.Duration) map[string]any {
+	t.Helper()
+	var d map[string]any
+	waitFor(t, timeout, func() error {
+		d = a.do(t, http.MethodGet, "/v0/deploys/"+name, nil, http.StatusOK).(map[string]any)
+		switch st := d["stage"]; st {
+		case want:
+			return nil
+		case "Ready", "Failed", "Cancelled":
+			t.Fatalf("deploy %s ended %v, want %s: %v (path %v)", name, st, want, d["summary"], stages(d))
+		}
+		return fmt.Errorf("deploy %s is %v: %v", name, d["stage"], d["summary"])
+	})
+	t.Logf("deploy %s is %s: %v (path %v)", name, want, d["summary"], stages(d))
+	return d
+}
+
+// stages is the path a deploy took, from its history.
+func stages(d map[string]any) []string {
+	var out []string
+	for _, e := range d["history"].([]any) {
+		out = append(out, field(e, "stage").(string))
+	}
+	return out
+}
+
+// wentThrough fails unless deploy d passed the stages want in this order.
+func wentThrough(t *testing.T, d map[string]any, want ...string) {
+	t.Helper()
+	path, i := stages(d), 0
+	for _, s := range path {
+		if i < len(want) && s == want[i] {
+			i++
+		}
+	}
+	if i < len(want) {
+		t.Fatalf("deploy %v went %v, want %v in order", d["name"], path, want)
+	}
+}
+
+// opens signs username in to the app at url and returns the page it serves.
+func (r *deployRun) opens(t *testing.T, url, username string) string {
+	t.Helper()
+	// The ingress serves a new certificate a few seconds after it is issued.
+	waitFor(t, time.Minute, func() error {
+		resp, err := r.tc.hc.Get(url + "/")
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	})
+	resp := r.tc.login(t, r.tc.browser(t), url+"/", username, deployPassword)
+	body := readBody(t, resp)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("%s opens %s: HTTP %d %.300s", username, url, resp.StatusCode, body)
+	}
+	return body
+}
+
+// refused fails unless the cell's login turns username away from url.
+func (r *deployRun) refused(t *testing.T, url, username string) {
+	t.Helper()
+	if _, denied := r.tc.tryLogin(t, r.tc.browser(t), url+"/", username, deployPassword); denied == "" {
+		t.Fatalf("%s opened %s", username, url)
+	}
+}
+
+// start starts deploy name as app; when the test ends the deploy is
+// cancelled if it still runs, and the app removed.
+func (r *deployRun) start(t *testing.T, a *apiClient, name, app, mode string) {
+	t.Helper()
+	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": mode}, http.StatusAccepted)
+	t.Cleanup(func() {
+		remover := r.owner
+		if mode == "company" {
+			remover = r.admin
+		}
+		r.removeApp(t, remover, app)
+	})
+	t.Cleanup(func() {
+		if code, out := a.call(t, http.MethodPost, "/v0/deploys/"+name+"/cancel", nil); code != http.StatusAccepted && code != http.StatusConflict {
+			t.Errorf("cancel deploy %s: HTTP %d %v", name, code, out)
+		}
+	})
+}
+
+// removeApp removes app with its data through a change: the owner's own
+// personal app by policy, anything else once admin approves.
+func (r *deployRun) removeApp(t *testing.T, a *apiClient, app string) {
+	t.Helper()
+	code, cr := a.call(t, http.MethodDelete, "/v0/apps/"+app+"?deleteData=true&reason=e2e", nil)
+	switch {
+	case code == http.StatusNotFound:
+		return
+	case code != http.StatusAccepted:
+		t.Errorf("remove %s: HTTP %d %v", app, code, cr)
+		return
+	}
+	name := field(cr, "name").(string)
+	if field(cr, "approval", "decision") == nil {
+		r.admin.approve(t, name)
+	}
+	a.waitChange(t, name, 10*time.Minute, "Succeeded")
+	waitFor(t, 5*time.Minute, func() error {
+		if code, _ := a.call(t, http.MethodGet, "/v0/apps/"+app, nil); code != http.StatusNotFound {
+			return fmt.Errorf("app %s is still there", app)
+		}
+		return nil
+	})
+}
+
+// TestDeployImage: a published image becomes a personal app its owner
+// alone opens, with an expiry the login's sign-ins move (E-189, E-192);
+// shared, it becomes a company app everyone opens once an admin approves
+// (E-193).
+func TestDeployImage(t *testing.T) {
+	r := newDeployRun(t)
+	other := person(t, r.admin, "other")
+	app := deployPrefix() + "img"
+
+	name := r.owner.deploy(t, map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"})
+	d := r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+	if p := fmt.Sprint(field(d, "detected", "platforms")); !strings.Contains(p, "linux/amd64") || !strings.Contains(p, "linux/arm64") {
+		t.Fatalf("whoami's platforms read as %s", p)
+	}
+	r.start(t, r.owner, name, app, "personal")
+	d = r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+	wentThrough(t, d, "Understood", "Start", "Check", "Ready")
+	url := d["url"].(string)
+
+	// Only the owner reaches it (E-189).
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
+		t.Fatalf("whoami does not name %s: %.500s", r.owner.username, body)
+	}
+	r.refused(t, url, other.username)
+
+	// Expiry (E-192) by its state: 14 days from the start, and the owner's
+	// sign-in is on the login's record (A-27), which moves it.
+	got := r.owner.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK)
+	expires, err := time.Parse(time.RFC3339, fmt.Sprint(field(got, "expiresAt")))
+	if err != nil || expires.Before(time.Now().Add(13*24*time.Hour)) || expires.After(time.Now().Add(14*24*time.Hour+time.Minute)) {
+		t.Fatalf("app %s expires %v (%v), want in 14 days", app, field(got, "expiresAt"), err)
+	}
+	used, err := r.tc.ident.LastUse(context.Background(), app, r.owner.username)
+	if err != nil || time.Since(used) > 10*time.Minute {
+		t.Fatalf("the login's last sign-in of %s to %s: %v %v", r.owner.username, app, used, err)
+	}
+
+	t.Run("share", func(t *testing.T) {
+		team := app + "-team"
+		share := r.owner.deploy(t, map[string]any{"kind": "app", "app": app})
+		r.owner.waitDeploy(t, share, "Understood", 2*time.Minute)
+		r.start(t, r.owner, share, team, "company")
+		d := r.owner.waitDeploy(t, share, "WaitingForApproval", 5*time.Minute)
+		r.admin.approve(t, d["change"].(string))
+		d = r.owner.waitDeploy(t, share, "Ready", 10*time.Minute)
+		// The tested image, by its digest.
+		img, _ := field(d, "image").(string)
+		if !strings.Contains(img, "@sha256:") {
+			t.Fatalf("the company app runs %q, not the tested digest", img)
+		}
+		if body := r.opens(t, d["url"].(string), other.username); !strings.Contains(body, other.username) {
+			t.Fatalf("the company app does not name %s: %.500s", other.username, body)
+		}
+	})
+}
+
+// TestDeployCompose: the packer turns a Compose file into a personal app
+// (E-187, E-316).
+func TestDeployCompose(t *testing.T) {
+	r := newDeployRun(t)
+	app := deployPrefix() + "compose"
+	name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: traefik/whoami:v1.11.0\n    ports:\n      - \"8080:80\"\n"})
+	d := r.owner.waitDeploy(t, name, "Understood", 2*time.Minute)
+	if s := fmt.Sprint(field(d, "detected", "services")); s != "[web]" {
+		t.Fatalf("services read as %s", s)
+	}
+	r.start(t, r.owner, name, app, "personal")
+	d = r.owner.waitDeploy(t, name, "Ready", 15*time.Minute)
+	wentThrough(t, d, "Understood", "Build", "Start", "Check", "Ready")
+	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, r.owner.username) {
+		t.Fatalf("whoami does not name %s: %.500s", r.owner.username, body)
+	}
+}
+
+// TestDeployGit: a folder of a public repository is fetched, built in the
+// cell and packed into a personal app (E-187, E-188, E-316); run again, it
+// reads the branch anew and keeps the app running (E-195).
+func TestDeployGit(t *testing.T) {
+	r := newDeployRun(t)
+	app := deployPrefix() + "git"
+	name := r.owner.deploy(t, gitFolder("test/deploy/hello"))
+	d := r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
+	if k := field(d, "detected", "kind"); k != "dockerfile" || d["commit"] == nil {
+		t.Fatalf("the folder reads as %v, commit %v", k, d["commit"])
+	}
+	r.start(t, r.owner, name, app, "personal")
+	d = r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
+	wentThrough(t, d, "Reading", "Understood", "Build", "Start", "Check", "Ready")
+	url, first := d["url"].(string), d
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
+		t.Fatalf("the built app serves %.300s", body)
+	}
+
+	// Update from source: a new commit rebuilds and updates the app, the
+	// same one leaves it as it runs.
+	again := field(r.owner.do(t, http.MethodPost, "/v0/deploys/"+name+"/again", nil, http.StatusCreated), "name").(string)
+	d = r.owner.waitDeploy(t, again, "Ready", 20*time.Minute)
+	if field(d, "start", "follows") != name {
+		t.Fatalf("deploy %s follows %v, want %s", again, field(d, "start", "follows"), name)
+	}
+	if d["commit"] == first["commit"] && slices.Contains(stages(d), "Build") {
+		t.Fatalf("deploy %s built commit %v again: %v", again, d["commit"], stages(d))
+	}
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
+		t.Fatalf("run again, the app serves %.300s", body)
+	}
+
+	// E2E_FOLLOW=1: wait for a new commit on the branch, which the cell
+	// finds within 5 minutes and runs the deploy again by itself; push one
+	// meanwhile.
+	if os.Getenv("E2E_FOLLOW") == "" {
+		return
+	}
+	var next map[string]any
+	waitFor(t, 20*time.Minute, func() error {
+		for _, e := range r.owner.do(t, http.MethodGet, "/v0/deploys", nil, http.StatusOK).([]any) {
+			if field(e, "start", "follows") == again {
+				next = e.(map[string]any)
+				return nil
+			}
+		}
+		return fmt.Errorf("no deploy follows %s yet", again)
+	})
+	if field(next, "requester", "kind") != "Operator" {
+		t.Fatalf("deploy %v was started by %v, not the commit watch", next["name"], next["requester"])
+	}
+	d = r.owner.waitDeploy(t, next["name"].(string), "Ready", 20*time.Minute)
+	if d["commit"] == field(r.owner.do(t, http.MethodGet, "/v0/deploys/"+again, nil, http.StatusOK), "commit") {
+		t.Fatalf("deploy %s read the commit it follows", d["name"])
+	}
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
+		t.Fatalf("after the new commit, the app serves %.300s", body)
+	}
+}
+
+// gitFolder is a deploy of a folder of this repository: E2E_GIT_REF names
+// the branch (default main).
+func gitFolder(path string) map[string]any {
+	return map[string]any{"kind": "git", "url": "https://github.com/eigen-hq/eigen-platform", "ref": cmp.Or(os.Getenv("E2E_GIT_REF"), "main"), "path": path}
+}
+
+// TestDeployRailpack: a folder without a Dockerfile, a static site here,
+// is built by Railpack in the cell (E-188, A-26).
+func TestDeployRailpack(t *testing.T) {
+	r := newDeployRun(t)
+	app := deployPrefix() + "site"
+	name := r.owner.deploy(t, gitFolder("test/deploy/site"))
+	d := r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
+	if k := field(d, "detected", "kind"); k != "language" {
+		t.Fatalf("the folder reads as %v", k)
+	}
+	r.start(t, r.owner, name, app, "personal")
+	d = r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
+	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, "hello from Railpack") {
+		t.Fatalf("the built site serves %.300s", body)
+	}
+}
+
+// TestDeployCredentials: a deploy waits for what only the person knows,
+// takes it write-only and gives it to the app (E-199).
+func TestDeployCredentials(t *testing.T) {
+	r := newDeployRun(t)
+	app := deployPrefix() + "cred"
+	const value = "e2e-credential-value-7"
+	manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: whoami
+spec:
+  title: Whoami
+  version: "1.11.0"
+  source:
+    image:
+      repository: traefik/whoami
+      tag: "v{{ .app.version }}"
+  access:
+    port: 80
+    auth:
+      mode: proxy
+  needs:
+    credentials:
+      - name: E2E_TOKEN
+        description: Any value
+`
+	name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
+	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+	r.start(t, r.owner, name, app, "personal")
+	d := r.owner.waitDeploy(t, name, "WaitingForYou", 5*time.Minute)
+	if c := fmt.Sprint(d["credentials"]); !strings.Contains(c, "E2E_TOKEN") || strings.Contains(c, "set:true") {
+		t.Fatalf("the deploy asks for %s", c)
+	}
+	r.owner.do(t, http.MethodPut, "/v0/deploys/"+name+"/credentials", map[string]any{"values": map[string]string{"E2E_TOKEN": value}}, http.StatusNoContent)
+	d = r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+	if raw, _ := json.Marshal(d); strings.Contains(string(raw), value) || !strings.Contains(fmt.Sprint(d["credentials"]), "set:true") {
+		t.Fatalf("the deploy shows %s", raw)
+	}
+	// The app's containers get it from the store, which holds the value.
+	store := kubectl(t, "-n", cell.CredentialsNamespace, "get", "secret", cell.CredentialStore(app, r.owner.username), "-o", "jsonpath={.data.E2E_TOKEN}")
+	if got, err := base64.StdEncoding.DecodeString(store); err != nil || string(got) != value {
+		t.Fatalf("the credential store of %s holds %q for E2E_TOKEN (%v)", app, got, err)
+	}
+	env := kubectl(t, "-n", "app-"+app, "get", "deployments", "-o", "jsonpath={.items[*].spec.template.spec.containers[*].env[*].name}")
+	if !slices.Contains(strings.Fields(env), "E2E_TOKEN") {
+		t.Fatalf("app %s's containers read %s", app, env)
+	}
+}
