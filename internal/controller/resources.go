@@ -99,6 +99,10 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 	if retained {
 		l[cellv1.LabelRetained] = "true"
 	}
+	// The restore test finds its copy's data by it, to delete it (E-275).
+	if t := app.Labels[cellv1.LabelRestoreTest]; t != "" {
+		l[cellv1.LabelRestoreTest] = t
+	}
 	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: Namespace(app.Name), Labels: l}}
 	if app.Spec.Owner != "" {
 		ns.Annotations = map[string]string{cellv1.AnnotationOwner: app.Spec.Owner}
