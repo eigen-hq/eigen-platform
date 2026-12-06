@@ -91,17 +91,18 @@ func TestOpensOutboundCase(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		opens := len(spec.Needs.Outbound) > 0 && !(len(spec.Needs.Outbound) == 1 && spec.Needs.Outbound[0].Port == 993 && spec.Needs.Outbound[0].Protocol != corev1.ProtocolUDP)
+		approved := len(spec.Needs.Outbound) == 1 && spec.Needs.Outbound[0].Port == 993 && spec.Needs.Outbound[0].Protocol != corev1.ProtocolUDP
+		opens := len(spec.Needs.Outbound) > 0 && !approved
 		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
-		if got := cr.OpensOutbound(app); got != opens {
+		if got := cr.ForAdmin(app) != ""; got != opens {
 			t.Errorf("%s: check %v, the change writes %v", patch, got, spec.Needs.Outbound)
 		}
 	}
-	if cr := (cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte("not json")}}); !cr.OpensOutbound(app) {
+	if cr := (cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte("not json")}}); cr.ForAdmin(app) == "" {
 		t.Error("an unreadable patch")
 	}
 	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[],"OUTBOUND":[{"port":993}]}}`)}}
-	if !install.OpensOutbound(nil) {
+	if install.ForAdmin(nil) == "" {
 		t.Error("an install with a port")
 	}
 }

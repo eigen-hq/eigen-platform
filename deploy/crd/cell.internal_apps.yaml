@@ -656,8 +656,10 @@ spec:
                     - engine
                     type: object
                     x-kubernetes-validations:
-                    - message: resizing the database is not supported yet
-                      rule: self.size == oldSelf.size
+                    - message: a Postgres database grows only (E-383); MariaDB and
+                        MySQL keep their size
+                      rule: 'self.engine == ''postgres'' ? quantity(string(self.size)).compareTo(quantity(string(oldSelf.size)))
+                        >= 0 : self.size == oldSelf.size'
                     - message: the engine of a database cannot change
                       rule: self.engine == oldSelf.engine
                   mail:
@@ -737,8 +739,9 @@ spec:
                   volumes:
                     items:
                       description: |-
-                        Resizing is not supported yet: a change could grow a volume, but its
-                        rollback could not shrink it again.
+                        A volume grows, never shrinks (E-383): a person approves the change, and
+                        its rollback keeps the size. Kubernetes refuses a smaller claim, and the
+                        API a smaller size (a rule here costs more than CEL allows in a list).
                       properties:
                         mountPath:
                           description: MountPath in the container (image apps).
@@ -757,9 +760,6 @@ spec:
                       - name
                       - size
                       type: object
-                      x-kubernetes-validations:
-                      - message: resizing a volume is not supported yet
-                        rule: self.size == oldSelf.size
                     maxItems: 16
                     type: array
                     x-kubernetes-list-map-keys:

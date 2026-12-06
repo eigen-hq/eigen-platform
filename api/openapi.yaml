@@ -4052,6 +4052,10 @@ components:
               type: array
               items: {type: string}
               description: "restore only: the stores whose writes since the backup are lost: database, volume:<name>, bucket, chart (a chart's volumes)."
+            keeps:
+              type: array
+              items: {type: string}
+              description: "What the change grows, which no rollback shrinks again (E-383), such as \"volume data from 1Gi to 2Gi\"."
         tried:
           type: object
           additionalProperties: false
