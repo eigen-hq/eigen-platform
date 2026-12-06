@@ -155,7 +155,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Narrow the platform's identity client: `cell-platform` holds `realm-admin` of the realm `cell` (not of `master`, E-235); `manage-users`, `manage-clients`, `manage-realm` and `view-events` would do | open | |
 | Pin third-party images by digest | running (`deploy/images.lock`, E-76) | |
 | Short-lived tokens for the tool gateway | running, not yet verified (E-74) | |
 | Do not count the wait for the login proxy against the deadline of the app | running, not yet verified (E-75) | |
