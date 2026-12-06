@@ -114,23 +114,36 @@ func (a *apiClient) login(t *testing.T) string {
 // empty body (204) is nil.
 func (a *apiClient) call(t *testing.T, method, path string, in any) (int, any) {
 	t.Helper()
-	var body io.Reader
+	var b []byte
 	if in != nil {
-		b, _ := json.Marshal(in)
-		body = bytes.NewReader(b)
+		b, _ = json.Marshal(in)
 	}
-	req, _ := http.NewRequest(method, "https://"+a.tc.cfg.Host("api")+path, body)
-	req.Header.Set("Authorization", "Bearer "+a.bearer(t))
-	req.Header.Set("Content-Type", "application/json")
-	if a.task != "" {
-		req.Header.Set("X-Cell-Task", a.task)
-		req.Header.Set("X-Cell-Attempt", a.attempt)
+	var resp *http.Response
+	var data string
+	// A deploy of main takes the API away for a minute or two: the ingress
+	// answers "no available server" without passing the request on, so
+	// asking again is safe, also for a proposal.
+	for start := time.Now(); ; time.Sleep(5 * time.Second) {
+		var body io.Reader
+		if b != nil {
+			body = bytes.NewReader(b)
+		}
+		req, _ := http.NewRequest(method, "https://"+a.tc.cfg.Host("api")+path, body)
+		req.Header.Set("Authorization", "Bearer "+a.bearer(t))
+		req.Header.Set("Content-Type", "application/json")
+		if a.task != "" {
+			req.Header.Set("X-Cell-Task", a.task)
+			req.Header.Set("X-Cell-Attempt", a.attempt)
+		}
+		var err error
+		if resp, err = a.tc.hc.Do(req); err != nil {
+			t.Fatal(err)
+		}
+		data = readBody(t, resp)
+		if resp.StatusCode != http.StatusServiceUnavailable || strings.TrimSpace(data) != "no available server" || time.Since(start) > 10*time.Minute {
+			break
+		}
 	}
-	resp, err := a.tc.hc.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	data := readBody(t, resp)
 	var out any
 	if data == "" && resp.StatusCode == http.StatusNoContent {
 		return resp.StatusCode, nil
