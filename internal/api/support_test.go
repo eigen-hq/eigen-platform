@@ -12,18 +12,6 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-func (f *fakeIdentity) SupportAccounts(_ context.Context, group string) ([]keycloak.User, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	out := []keycloak.User{}
-	for _, name := range f.groups[group] {
-		if u, ok := f.users[name]; ok {
-			out = append(out, u)
-		}
-	}
-	return out, nil
-}
-
 func (f *fakeIdentity) Support(_ context.Context, username string) (*keycloak.SupportGrant, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -158,6 +146,15 @@ func TestSupportAccess(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 409 {
 		t.Errorf("plain unlock of a support account: %d", code)
 	}
+	// A removed one is restored by unlocking, then let in as any other.
+	id = h.server.Identity.(*fakeIdentity)
+	u := id.users["sam"]
+	removed := time.Now()
+	u.Removed = &removed
+	id.users["sam"] = u
+	if code, body := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 200 {
+		t.Errorf("restoring a removed support account: %d %v", code, body)
+	}
 	h.do("POST", "/v0/support", "admin", map[string]any{"reason": "again"})
 	if code, body := h.do("POST", "/v0/support/sam/end", "admin", nil); code != 200 || field(body, "open") != false {
 		t.Errorf("end: %d %v", code, body)
@@ -177,11 +174,25 @@ func TestSupportSweepLocksUngranted(t *testing.T) {
 	u := id.users["sam"]
 	u.Active = true
 	id.users["sam"] = u
+	// An admin, a machine account and a superuser put in the group stay
+	// what they are: open, and no support account.
+	id.users["ada"] = keycloak.User{Username: "ada", Active: true, Groups: []string{GroupSupport, GroupAdmins}}
+	id.users["bot"] = keycloak.User{Username: "bot", Active: true, Machine: true, Groups: []string{GroupSupport}}
+	id.users["root"] = keycloak.User{Username: "root", Active: true, Superuser: true, Groups: []string{GroupSupport}}
+	id.groups[GroupSupport] = append(id.groups[GroupSupport], "ada", "bot", "root")
 	if err := h.server.expireSupport(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if id.users["sam"].Active {
 		t.Error("an open support account without a grant stays open")
+	}
+	for _, name := range []string{"ada", "bot", "root"} {
+		if !id.users[name].Active {
+			t.Errorf("the sweep locked %s", name)
+		}
+	}
+	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"account": "ada", "reason": "x"}); code != 404 {
+		t.Errorf("letting an admin in as support: %d %v", code, body)
 	}
 }
 

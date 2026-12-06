@@ -94,30 +94,6 @@ func (c *Client) Support(ctx context.Context, username string) (*SupportGrant, e
 	return u.support(), nil
 }
 
-// SupportAccounts are the members of group with their grants; their
-// Groups name only group.
-func (c *Client) SupportAccounts(ctx context.Context, group string) ([]User, error) {
-	all, err := c.groups(ctx)
-	if err != nil {
-		return nil, err
-	}
-	g, ok := byName(all, group)
-	if !ok {
-		return []User{}, nil
-	}
-	var ms []kuser
-	if err := c.do(ctx, http.MethodGet, "groups/"+g.ID+"/members?briefRepresentation=false&max=100000", nil, &ms); err != nil {
-		return nil, err
-	}
-	out := []User{}
-	for _, m := range ms {
-		if !hiddenUser(m.Username) {
-			out = append(out, m.view([]string{group}, false, nil))
-		}
-	}
-	return out, nil
-}
-
 // The gate (E-392): a support account signs in only to the clients that
 // carry the client scope supportScope, the console and the API. The
 // realm's browser flow denies it everywhere else, also with a session it
