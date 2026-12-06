@@ -1061,6 +1061,183 @@ spec:
                               maxLength: 40
                               pattern: ^[a-z]([a-z0-9-]*[a-z0-9])?$
                               type: string
+                            probes:
+                              description: |-
+                                Probes tell Kubernetes when the container has started, takes
+                                requests and still works (E-382).
+                              properties:
+                                live:
+                                  description: |-
+                                    Probe asks the container one way: an HTTP path, a TCP port, or a
+                                    command run in it.
+                                  properties:
+                                    command:
+                                      description: Command runs in the container;
+                                        exit 0 passes.
+                                      items:
+                                        type: string
+                                      maxItems: 16
+                                      type: array
+                                    failureThreshold:
+                                      description: |-
+                                        FailureThreshold is how many failed asks in a row count; default 3.
+                                        A start probe gives the app FailureThreshold times PeriodSeconds.
+                                      format: int32
+                                      maximum: 360
+                                      minimum: 1
+                                      type: integer
+                                    path:
+                                      description: Path the container answers below
+                                        400 over HTTP.
+                                      maxLength: 200
+                                      pattern: ^/
+                                      type: string
+                                    periodSeconds:
+                                      description: PeriodSeconds between two asks;
+                                        default 10.
+                                      format: int32
+                                      maximum: 300
+                                      minimum: 1
+                                      type: integer
+                                    port:
+                                      description: 'Port the path or tcp asks; default:
+                                        the app''s port (access.port).'
+                                      format: int32
+                                      maximum: 65535
+                                      minimum: 1
+                                      type: integer
+                                    tcp:
+                                      description: 'TCP: the port accepts connections.'
+                                      type: boolean
+                                    timeoutSeconds:
+                                      description: TimeoutSeconds one ask may take;
+                                        default 5.
+                                      format: int32
+                                      maximum: 60
+                                      minimum: 1
+                                      type: integer
+                                  type: object
+                                  x-kubernetes-validations:
+                                  - message: 'a probe asks one way: path (HTTP), tcp
+                                      or command'
+                                    rule: '(has(self.path) ? 1 : 0) + (has(self.tcp)
+                                      && self.tcp ? 1 : 0) + (has(self.command) &&
+                                      size(self.command) > 0 ? 1 : 0) == 1'
+                                ready:
+                                  description: |-
+                                    Probe asks the container one way: an HTTP path, a TCP port, or a
+                                    command run in it.
+                                  properties:
+                                    command:
+                                      description: Command runs in the container;
+                                        exit 0 passes.
+                                      items:
+                                        type: string
+                                      maxItems: 16
+                                      type: array
+                                    failureThreshold:
+                                      description: |-
+                                        FailureThreshold is how many failed asks in a row count; default 3.
+                                        A start probe gives the app FailureThreshold times PeriodSeconds.
+                                      format: int32
+                                      maximum: 360
+                                      minimum: 1
+                                      type: integer
+                                    path:
+                                      description: Path the container answers below
+                                        400 over HTTP.
+                                      maxLength: 200
+                                      pattern: ^/
+                                      type: string
+                                    periodSeconds:
+                                      description: PeriodSeconds between two asks;
+                                        default 10.
+                                      format: int32
+                                      maximum: 300
+                                      minimum: 1
+                                      type: integer
+                                    port:
+                                      description: 'Port the path or tcp asks; default:
+                                        the app''s port (access.port).'
+                                      format: int32
+                                      maximum: 65535
+                                      minimum: 1
+                                      type: integer
+                                    tcp:
+                                      description: 'TCP: the port accepts connections.'
+                                      type: boolean
+                                    timeoutSeconds:
+                                      description: TimeoutSeconds one ask may take;
+                                        default 5.
+                                      format: int32
+                                      maximum: 60
+                                      minimum: 1
+                                      type: integer
+                                  type: object
+                                  x-kubernetes-validations:
+                                  - message: 'a probe asks one way: path (HTTP), tcp
+                                      or command'
+                                    rule: '(has(self.path) ? 1 : 0) + (has(self.tcp)
+                                      && self.tcp ? 1 : 0) + (has(self.command) &&
+                                      size(self.command) > 0 ? 1 : 0) == 1'
+                                start:
+                                  description: |-
+                                    Probe asks the container one way: an HTTP path, a TCP port, or a
+                                    command run in it.
+                                  properties:
+                                    command:
+                                      description: Command runs in the container;
+                                        exit 0 passes.
+                                      items:
+                                        type: string
+                                      maxItems: 16
+                                      type: array
+                                    failureThreshold:
+                                      description: |-
+                                        FailureThreshold is how many failed asks in a row count; default 3.
+                                        A start probe gives the app FailureThreshold times PeriodSeconds.
+                                      format: int32
+                                      maximum: 360
+                                      minimum: 1
+                                      type: integer
+                                    path:
+                                      description: Path the container answers below
+                                        400 over HTTP.
+                                      maxLength: 200
+                                      pattern: ^/
+                                      type: string
+                                    periodSeconds:
+                                      description: PeriodSeconds between two asks;
+                                        default 10.
+                                      format: int32
+                                      maximum: 300
+                                      minimum: 1
+                                      type: integer
+                                    port:
+                                      description: 'Port the path or tcp asks; default:
+                                        the app''s port (access.port).'
+                                      format: int32
+                                      maximum: 65535
+                                      minimum: 1
+                                      type: integer
+                                    tcp:
+                                      description: 'TCP: the port accepts connections.'
+                                      type: boolean
+                                    timeoutSeconds:
+                                      description: TimeoutSeconds one ask may take;
+                                        default 5.
+                                      format: int32
+                                      maximum: 60
+                                      minimum: 1
+                                      type: integer
+                                  type: object
+                                  x-kubernetes-validations:
+                                  - message: 'a probe asks one way: path (HTTP), tcp
+                                      or command'
+                                    rule: '(has(self.path) ? 1 : 0) + (has(self.tcp)
+                                      && self.tcp ? 1 : 0) + (has(self.command) &&
+                                      size(self.command) > 0 ? 1 : 0) == 1'
+                              type: object
                             repository:
                               description: 'Repository of the image; default: the
                                 app''s, with its tag and digest.'
@@ -1318,6 +1495,181 @@ spec:
                           - path
                           type: object
                         type: array
+                      probes:
+                        description: Probes of the app's container (E-382).
+                        properties:
+                          live:
+                            description: |-
+                              Probe asks the container one way: an HTTP path, a TCP port, or a
+                              command run in it.
+                            properties:
+                              command:
+                                description: Command runs in the container; exit 0
+                                  passes.
+                                items:
+                                  type: string
+                                maxItems: 16
+                                type: array
+                              failureThreshold:
+                                description: |-
+                                  FailureThreshold is how many failed asks in a row count; default 3.
+                                  A start probe gives the app FailureThreshold times PeriodSeconds.
+                                format: int32
+                                maximum: 360
+                                minimum: 1
+                                type: integer
+                              path:
+                                description: Path the container answers below 400
+                                  over HTTP.
+                                maxLength: 200
+                                pattern: ^/
+                                type: string
+                              periodSeconds:
+                                description: PeriodSeconds between two asks; default
+                                  10.
+                                format: int32
+                                maximum: 300
+                                minimum: 1
+                                type: integer
+                              port:
+                                description: 'Port the path or tcp asks; default:
+                                  the app''s port (access.port).'
+                                format: int32
+                                maximum: 65535
+                                minimum: 1
+                                type: integer
+                              tcp:
+                                description: 'TCP: the port accepts connections.'
+                                type: boolean
+                              timeoutSeconds:
+                                description: TimeoutSeconds one ask may take; default
+                                  5.
+                                format: int32
+                                maximum: 60
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: 'a probe asks one way: path (HTTP), tcp or
+                                command'
+                              rule: '(has(self.path) ? 1 : 0) + (has(self.tcp) &&
+                                self.tcp ? 1 : 0) + (has(self.command) && size(self.command)
+                                > 0 ? 1 : 0) == 1'
+                          ready:
+                            description: |-
+                              Probe asks the container one way: an HTTP path, a TCP port, or a
+                              command run in it.
+                            properties:
+                              command:
+                                description: Command runs in the container; exit 0
+                                  passes.
+                                items:
+                                  type: string
+                                maxItems: 16
+                                type: array
+                              failureThreshold:
+                                description: |-
+                                  FailureThreshold is how many failed asks in a row count; default 3.
+                                  A start probe gives the app FailureThreshold times PeriodSeconds.
+                                format: int32
+                                maximum: 360
+                                minimum: 1
+                                type: integer
+                              path:
+                                description: Path the container answers below 400
+                                  over HTTP.
+                                maxLength: 200
+                                pattern: ^/
+                                type: string
+                              periodSeconds:
+                                description: PeriodSeconds between two asks; default
+                                  10.
+                                format: int32
+                                maximum: 300
+                                minimum: 1
+                                type: integer
+                              port:
+                                description: 'Port the path or tcp asks; default:
+                                  the app''s port (access.port).'
+                                format: int32
+                                maximum: 65535
+                                minimum: 1
+                                type: integer
+                              tcp:
+                                description: 'TCP: the port accepts connections.'
+                                type: boolean
+                              timeoutSeconds:
+                                description: TimeoutSeconds one ask may take; default
+                                  5.
+                                format: int32
+                                maximum: 60
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: 'a probe asks one way: path (HTTP), tcp or
+                                command'
+                              rule: '(has(self.path) ? 1 : 0) + (has(self.tcp) &&
+                                self.tcp ? 1 : 0) + (has(self.command) && size(self.command)
+                                > 0 ? 1 : 0) == 1'
+                          start:
+                            description: |-
+                              Probe asks the container one way: an HTTP path, a TCP port, or a
+                              command run in it.
+                            properties:
+                              command:
+                                description: Command runs in the container; exit 0
+                                  passes.
+                                items:
+                                  type: string
+                                maxItems: 16
+                                type: array
+                              failureThreshold:
+                                description: |-
+                                  FailureThreshold is how many failed asks in a row count; default 3.
+                                  A start probe gives the app FailureThreshold times PeriodSeconds.
+                                format: int32
+                                maximum: 360
+                                minimum: 1
+                                type: integer
+                              path:
+                                description: Path the container answers below 400
+                                  over HTTP.
+                                maxLength: 200
+                                pattern: ^/
+                                type: string
+                              periodSeconds:
+                                description: PeriodSeconds between two asks; default
+                                  10.
+                                format: int32
+                                maximum: 300
+                                minimum: 1
+                                type: integer
+                              port:
+                                description: 'Port the path or tcp asks; default:
+                                  the app''s port (access.port).'
+                                format: int32
+                                maximum: 65535
+                                minimum: 1
+                                type: integer
+                              tcp:
+                                description: 'TCP: the port accepts connections.'
+                                type: boolean
+                              timeoutSeconds:
+                                description: TimeoutSeconds one ask may take; default
+                                  5.
+                                format: int32
+                                maximum: 60
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: 'a probe asks one way: path (HTTP), tcp or
+                                command'
+                              rule: '(has(self.path) ? 1 : 0) + (has(self.tcp) &&
+                                self.tcp ? 1 : 0) + (has(self.command) && size(self.command)
+                                > 0 ? 1 : 0) == 1'
+                        type: object
                       repository:
                         type: string
                       resources:

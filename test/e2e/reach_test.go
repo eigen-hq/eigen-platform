@@ -298,3 +298,36 @@ func TestOutboundPorts(t *testing.T) {
 	}
 	admin.do(t, http.MethodPost, "/v0/changes/"+field(more, "name").(string)+"/reject", nil, http.StatusOK)
 }
+
+// The app's container runs with the probes its manifest declares; a live
+// probe that fails restarts it, and the change's check rolls the update
+// back (E-382).
+func TestProbes(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("probes")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	install := refApp(t, "whoami", map[string]any{"name": app, "subdomain": app})
+	install["manifestYaml"] = strings.Replace(install["manifestYaml"].(string), "\n      tag: \"v{{ .app.version }}\"\n",
+		"\n      tag: \"v{{ .app.version }}\"\n      probes:\n        start: {path: /health, failureThreshold: 30}\n        ready: {path: /health}\n        live: {tcp: true}\n", 1)
+	if !strings.Contains(install["manifestYaml"].(string), "probes:") {
+		t.Fatal("the reference manifest of whoami moved on")
+	}
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", install), 10*time.Minute, "Succeeded")
+	probes := kubectl(t, "-n", "app-"+app, "get", "deployment", app, "-o",
+		"jsonpath={.spec.template.spec.containers[0].startupProbe.httpGet.path} {.spec.template.spec.containers[0].readinessProbe.httpGet.path} {.spec.template.spec.containers[0].livenessProbe.tcpSocket.port}")
+	if probes != "/health /health 80" {
+		t.Fatalf("probes of the app's container: %q", probes)
+	}
+
+	update := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"patch":  map[string]any{"source": map[string]any{"image": map[string]any{"probes": map[string]any{"live": map[string]any{"tcp": true, "port": 81}}}}},
+		"reason": "e2e: a live probe on a port nothing listens on", "checks": []any{map[string]any{"kind": "noRestarts", "for": 180}},
+	})
+	cr := admin.waitChange(t, update, 20*time.Minute, "RolledBack")
+	t.Logf("update: %s", field(cr, "message"))
+	if got := kubectl(t, "-n", "app-"+app, "get", "deployment", app, "-o", "jsonpath={.spec.template.spec.containers[0].livenessProbe.tcpSocket.port}"); got != "80" {
+		t.Errorf("live probe after the rollback: %s", got)
+	}
+}

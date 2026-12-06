@@ -284,6 +284,8 @@ type ImageSource struct {
 	// Resources of the app's container: requests the scheduler reserves,
 	// limits the machine enforces.
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+	// Probes of the app's container (E-382).
+	Probes *Probes `json:"probes,omitempty"`
 	// Containers run next to the app's container in its pod (workers,
 	// sidecars): they start, stop, restart and restore with it, and reach
 	// each other and the app at localhost, also under their names.
@@ -314,6 +316,51 @@ type Container struct {
 	// +kubebuilder:validation:MaxItems=16
 	Mounts    []Mount                     `json:"mounts,omitempty"`
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+	// Probes tell Kubernetes when the container has started, takes
+	// requests and still works (E-382).
+	Probes *Probes `json:"probes,omitempty"`
+}
+
+// Probes of a container (E-382): start holds the others back while a slow
+// app starts, ready keeps requests away while it does not answer, live
+// restarts it when it hangs. Without them Kubernetes takes a running
+// container as all three.
+type Probes struct {
+	Start *Probe `json:"start,omitempty"`
+	Ready *Probe `json:"ready,omitempty"`
+	Live  *Probe `json:"live,omitempty"`
+}
+
+// Probe asks the container one way: an HTTP path, a TCP port, or a
+// command run in it.
+// +kubebuilder:validation:XValidation:rule="(has(self.path) ? 1 : 0) + (has(self.tcp) && self.tcp ? 1 : 0) + (has(self.command) && size(self.command) > 0 ? 1 : 0) == 1",message="a probe asks one way: path (HTTP), tcp or command"
+type Probe struct {
+	// Path the container answers below 400 over HTTP.
+	// +kubebuilder:validation:Pattern=`^/`
+	// +kubebuilder:validation:MaxLength=200
+	Path string `json:"path,omitempty"`
+	// TCP: the port accepts connections.
+	TCP bool `json:"tcp,omitempty"`
+	// Port the path or tcp asks; default: the app's port (access.port).
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
+	// Command runs in the container; exit 0 passes.
+	// +kubebuilder:validation:MaxItems=16
+	Command []string `json:"command,omitempty"`
+	// PeriodSeconds between two asks; default 10.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=300
+	PeriodSeconds int32 `json:"periodSeconds,omitempty"`
+	// TimeoutSeconds one ask may take; default 5.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=60
+	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
+	// FailureThreshold is how many failed asks in a row count; default 3.
+	// A start probe gives the app FailureThreshold times PeriodSeconds.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=360
+	FailureThreshold int32 `json:"failureThreshold,omitempty"`
 }
 
 type Mount struct {
