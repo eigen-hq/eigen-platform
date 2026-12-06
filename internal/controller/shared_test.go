@@ -21,10 +21,10 @@ import (
 // admits them follows who shares it.
 func TestSharedDatabase(t *testing.T) {
 	ctx := context.Background()
-	block := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger"}, Spec: cellv1.AppSpec{
-		Title: "ledger", Version: "postgres", Backup: cellv1.BackupPolicy{Schedule: "none"},
+	block := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "stockroom"}, Spec: cellv1.AppSpec{
+		Title: "stockroom", Version: "postgres", Backup: cellv1.BackupPolicy{Schedule: "none"},
 		Needs:  cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}},
-		Access: cellv1.Access{Subdomain: "db-ledger", Port: 5432, Auth: cellv1.Auth{Mode: "none"}},
+		Access: cellv1.Access{Subdomain: "db-stockroom", Port: 5432, Auth: cellv1.Auth{Mode: "none"}},
 	}}
 	if err := k8s.Create(ctx, block); err != nil {
 		t.Fatal(err)
@@ -32,45 +32,45 @@ func TestSharedDatabase(t *testing.T) {
 	sharer := func(name string) {
 		t.Helper()
 		spec := plainSpec(name)
-		spec.Needs.SharedDatabase = "ledger"
+		spec.Needs.SharedDatabase = "stockroom"
 		spec.Source.Image.Env = []corev1.EnvVar{{Name: "DB", Value: "{{ .database.host }}/{{ .database.name }}"}}
 		if err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// An app that shares it waits for it.
-	sharer("shop")
-	waitPhaseMessage(t, "shop", "database ledger is starting")
+	sharer("stock-shop")
+	waitPhaseMessage(t, "stock-shop", "database stockroom is starting")
 
-	setReady(t, mustGet(t, "app-ledger"))
+	setReady(t, mustGet(t, "app-stockroom"))
 	// Set up as an app is: a restore of it may start.
-	if c := apimeta.FindStatusCondition(phase(t, "ledger", cellv1.PhaseReady).Status.Conditions, condWorkload); c == nil || c.Status != metav1.ConditionTrue {
+	if c := apimeta.FindStatusCondition(phase(t, "stockroom", cellv1.PhaseReady).Status.Conditions, condWorkload); c == nil || c.Status != metav1.ConditionTrue {
 		t.Errorf("workload condition %+v", c)
 	}
 	var routes networkingv1.IngressList
-	if err := k8s.List(ctx, &routes, client.InNamespace("app-ledger")); err != nil || len(routes.Items) != 0 {
+	if err := k8s.List(ctx, &routes, client.InNamespace("app-stockroom")); err != nil || len(routes.Items) != 0 {
 		t.Errorf("a database on its own has routes: %v %d", err, len(routes.Items))
 	}
 
-	d := kubelet(t, "app-shop", "shop")
-	if env := d.Spec.Template.Spec.Containers[0].Env; len(env) == 0 || env[0].Value != "db-rw.app-ledger.svc.cluster.local/ledger" {
+	d := kubelet(t, "app-stock-shop", "stock-shop")
+	if env := d.Spec.Template.Spec.Containers[0].Env; len(env) == 0 || env[0].Value != "db-rw.app-stockroom.svc.cluster.local/stockroom" {
 		t.Errorf("shop's database %v", env)
 	}
 	var owner, copied corev1.Secret
-	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-ledger", Name: dbCredentials}, &owner); err != nil {
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-stockroom", Name: dbCredentials}, &owner); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, func() error {
-		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-shop", Name: dbCredentials}, &copied); err != nil {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-stock-shop", Name: dbCredentials}, &copied); err != nil {
 			return err
 		}
-		return holds(string(copied.Data["password"]) == string(owner.Data["password"]) && string(copied.Data["username"]) == "ledger", "login %v", copied.Data)
+		return holds(string(copied.Data["password"]) == string(owner.Data["password"]) && string(copied.Data["username"]) == "stockroom", "login %v", copied.Data)
 	})
 	admits := func(want string) {
 		t.Helper()
 		eventually(t, func() error {
 			var np networkingv1.NetworkPolicy
-			err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-ledger", Name: sharedName}, &np)
+			err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-stockroom", Name: sharedName}, &np)
 			if want == "" {
 				return holds(err != nil, "rule stays")
 			}
@@ -81,32 +81,32 @@ func TestSharedDatabase(t *testing.T) {
 			return holds(got == want, "admits %s, want %s", got, want)
 		})
 	}
-	admits("[app-shop]")
+	admits("[app-stock-shop]")
 	// It does not switch to a database of its own: the copied login would
 	// become its owner's.
 	var shop cellv1.App
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "shop"}, &shop); err != nil {
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-shop"}, &shop); err != nil {
 		t.Fatal(err)
 	}
 	shop.Spec.Needs.SharedDatabase, shop.Spec.Needs.Database = "", &cellv1.Database{Engine: "postgres"}
 	if err := k8s.Update(ctx, &shop); err == nil || !strings.Contains(err.Error(), "does not switch") {
 		t.Errorf("switch to a database of its own: %v", err)
 	}
-	sharer("books")
-	admits("[app-books app-shop]")
+	sharer("stock-books")
+	admits("[app-stock-books app-stock-shop]")
 
 	// An app that stops sharing loses its way in and its copy of the login.
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "books"}, &shop); err != nil {
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-books"}, &shop); err != nil {
 		t.Fatal(err)
 	}
 	shop.Spec.Needs.SharedDatabase, shop.Spec.Source.Image.Env = "", nil
 	if err := k8s.Update(ctx, &shop); err != nil {
 		t.Fatal(err)
 	}
-	admits("[app-shop]")
-	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-books", Name: dbCredentials}})
+	admits("[app-stock-shop]")
+	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-stock-books", Name: dbCredentials}})
 	// A database kept on trusted machines admits only apps that run there.
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "ledger"}, block); err != nil {
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "stockroom"}, block); err != nil {
 		t.Fatal(err)
 	}
 	block.Spec.Placement.Sensitive = true
@@ -114,10 +114,10 @@ func TestSharedDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	admits("")
-	waitPhaseMessage(t, "shop", "on trusted machines")
-	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shop", Name: dbCredentials}})
+	waitPhaseMessage(t, "stock-shop", "on trusted machines")
+	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-stock-shop", Name: dbCredentials}})
 
-	for _, name := range []string{"shop", "books"} {
+	for _, name := range []string{"stock-shop", "stock-books"} {
 		if err := k8s.Delete(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}); err != nil {
 			t.Fatal(err)
 		}
