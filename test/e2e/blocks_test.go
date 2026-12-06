@@ -468,8 +468,9 @@ echo DONE`
 // meshPeer joins the mesh as a device of a test user (a key of the cell's
 // Headscale, ephemeral) in namespace ns and asks the database at
 // cell.mesh.internal:port for TLS; it returns the first byte of the answer.
-// The router cannot be its own client: its serve forwards only what comes
-// from other devices.
+// A device, not the router itself, so the mesh's rule for members counts.
+// Its input stays open until the answer is in: the router's forward drops a
+// connection whose client closed its side.
 func meshPeer(t *testing.T, tc *testCell, ns string, port int) string {
 	t.Helper()
 	const user = "e2e-mesh"
@@ -514,7 +515,7 @@ ts() { tailscale --socket=/tmp/ts.sock "$@"; }
 sleep 2
 ts up --login-server="$LOGIN" --authkey="$KEY" --hostname=e2e-peer || { tail -20 /tmp/d.log; exit 1; }
 for i in $(seq 1 30); do
-  a=$(printf '\000\000\000\010\004\322\026\057' | timeout 10 tailscale --socket=/tmp/ts.sock nc cell.mesh.internal "$PORT" | head -c 1)
+  a=$( (printf '\000\000\000\010\004\322\026\057'; sleep 3) | timeout 10 tailscale --socket=/tmp/ts.sock nc cell.mesh.internal "$PORT" | head -c 1)
   [ "$a" = S ] && break
   sleep 2
 done
