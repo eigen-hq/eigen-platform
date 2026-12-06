@@ -251,13 +251,11 @@ func TestDeployCompose(t *testing.T) {
 
 // TestDeployGit: a folder of a public repository is fetched, built in the
 // cell and packed into a personal app (E-187, E-188, E-316); run again, it
-// reads the branch anew and keeps the app running (E-195). E2E_GIT_REF
-// names the branch (default main).
+// reads the branch anew and keeps the app running (E-195).
 func TestDeployGit(t *testing.T) {
 	r := newDeployRun(t)
 	app := deployPrefix() + "git"
-	name := r.owner.deploy(t, map[string]any{"kind": "git", "url": "https://github.com/eigen-hq/eigen-platform",
-		"ref": cmp.Or(os.Getenv("E2E_GIT_REF"), "main"), "path": "test/deploy/hello"})
+	name := r.owner.deploy(t, gitFolder("test/deploy/hello"))
 	d := r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
 	if k := field(d, "detected", "kind"); k != "dockerfile" || d["commit"] == nil {
 		t.Fatalf("the folder reads as %v, commit %v", k, d["commit"])
@@ -265,7 +263,7 @@ func TestDeployGit(t *testing.T) {
 	r.start(t, r.owner, name, app, "personal")
 	d = r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
 	wentThrough(t, d, "Reading", "Understood", "Build", "Start", "Check", "Ready")
-	url := d["url"].(string)
+	url, first := d["url"].(string), d
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
 		t.Fatalf("the built app serves %.300s", body)
 	}
@@ -276,6 +274,9 @@ func TestDeployGit(t *testing.T) {
 	d = r.owner.waitDeploy(t, again, "Ready", 20*time.Minute)
 	if field(d, "start", "follows") != name {
 		t.Fatalf("deploy %s follows %v, want %s", again, field(d, "start", "follows"), name)
+	}
+	if d["commit"] == first["commit"] && slices.Contains(stages(d), "Build") {
+		t.Fatalf("deploy %s built commit %v again: %v", again, d["commit"], stages(d))
 	}
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
 		t.Fatalf("run again, the app serves %.300s", body)
@@ -306,6 +307,29 @@ func TestDeployGit(t *testing.T) {
 	}
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
 		t.Fatalf("after the new commit, the app serves %.300s", body)
+	}
+}
+
+// gitFolder is a deploy of a folder of this repository: E2E_GIT_REF names
+// the branch (default main).
+func gitFolder(path string) map[string]any {
+	return map[string]any{"kind": "git", "url": "https://github.com/eigen-hq/eigen-platform", "ref": cmp.Or(os.Getenv("E2E_GIT_REF"), "main"), "path": path}
+}
+
+// TestDeployRailpack: a folder without a Dockerfile, a static site here,
+// is built by Railpack in the cell (E-188, A-26).
+func TestDeployRailpack(t *testing.T) {
+	r := newDeployRun(t)
+	app := deployPrefix() + "site"
+	name := r.owner.deploy(t, gitFolder("test/deploy/site"))
+	d := r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
+	if k := field(d, "detected", "kind"); k != "language" {
+		t.Fatalf("the folder reads as %v", k)
+	}
+	r.start(t, r.owner, name, app, "personal")
+	d = r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
+	if body := r.opens(t, d["url"].(string), r.owner.username); !strings.Contains(body, "hello from Railpack") {
+		t.Fatalf("the built site serves %.300s", body)
 	}
 }
 
