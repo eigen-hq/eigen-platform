@@ -77,7 +77,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
 		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
-		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}},
+		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil), "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
@@ -219,6 +219,25 @@ func TestSetupRelay(t *testing.T) {
 
 // A settings reload that failed stays owed: the next pass makes it although
 // the stored settings match by then, and a pass after it makes none.
+// Mail to an app's address is refused at RCPT TO (E-341): the script lists
+// the apps' accounts, not the people's.
+func TestSetupNoReply(t *testing.T) {
+	objects := settled(t)
+	objects["Account"] = []map[string]any{{"id": "w", "name": "wiki", "emailAddress": "Wiki@example.org", "externalId": appMarker + "wiki"},
+		{"id": "j", "name": "jane", "emailAddress": "jane@example.org"}}
+	reloads := 0
+	srv := fakeServer(objects, func() bool { reloads++; return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true}
+	if err := c.Setup(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := noReplySieve([]string{"wiki@example.org"})
+	if got := objects["SieveSystemScript"][1]["contents"]; got != want || reloads != 1 || !strings.Contains(want, `"wiki@example.org"`) {
+		t.Errorf("script %q after %d reloads, want %q", got, reloads, want)
+	}
+}
+
 func TestSetupReloadsUntilDone(t *testing.T) {
 	objects := settled(t)
 	objects["MtaStageAuth"][0]["require"] = "false" // until the first pass

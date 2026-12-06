@@ -71,6 +71,9 @@ func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) 
 		if a == nil {
 			return Login{}, errors.New("mail server: the app's account is not there after it was made")
 		}
+		if err := c.noReply(ctx); err != nil {
+			return Login{}, err
+		}
 	}
 	login := Login{Address: a.Address}
 	var ids []string
@@ -113,8 +116,10 @@ func (c *Client) RemoveApp(ctx context.Context, app string) error {
 	if err != nil || a == nil {
 		return err
 	}
-	_, err = c.set(ctx, "Account", map[string]any{"destroy": []string{a.ID}})
-	return err
+	if _, err = c.set(ctx, "Account", map[string]any{"destroy": []string{a.ID}}); err != nil {
+		return err
+	}
+	return c.noReply(ctx)
 }
 
 // appAccount is the app's account on the mail domain, nil without one;
@@ -162,8 +167,60 @@ if anyof (address :all :count "ne" :comparator "i;ascii-numeric" "from" "1",
 }
 `
 
-// ensureFrom keeps the script fromScript as it should be.
-func (c *Client) ensureFrom(ctx context.Context) error {
+// noReplyScript refuses mail to an app's address while the sender is still
+// connected (E-341): an app only sends, and nobody reads its account. At
+// RCPT TO, the sending server tells its user; a bounce of ours after the
+// fact would go to forged senders too (backscatter) and risk the cell's
+// address on a blocklist. Every session runs it (MtaStageRcpt), so a
+// person on the cell who replies hears it from their mail app at once.
+const noReplyScript = "app-no-reply"
+
+// noReplySieve refuses mail to addrs, the apps' addresses.
+func noReplySieve(addrs []string) string {
+	s := `require ["envelope", "reject", "variables"];` + "\n"
+	if len(addrs) == 0 {
+		return s
+	}
+	return s + `if envelope :all :comparator "i;unicode-casemap" :is "to" ["` + strings.Join(addrs, `", "`) + `"] {
+    reject "550 5.1.1 ${envelope.to} only sends an app's notifications: nobody reads mail to it.";
+}
+`
+}
+
+// appAddresses are the addresses of the apps' accounts, sorted.
+func (c *Client) appAddresses(ctx context.Context) ([]string, error) {
+	var all []account
+	if err := c.list(ctx, "Account", nil, &all); err != nil {
+		return nil, err
+	}
+	var addrs []string
+	for _, a := range all {
+		if a.isApp() && a.Address != "" {
+			addrs = append(addrs, strings.ToLower(a.Address))
+		}
+	}
+	slices.Sort(addrs)
+	return addrs, nil
+}
+
+// noReply puts the script noReplyScript on the apps' addresses now, for an
+// app's account just made or removed, and reloads the settings when it
+// changed; Setup keeps it so on every pass, after a domain switch too.
+func (c *Client) noReply(ctx context.Context) error {
+	addrs, err := c.appAddresses(ctx)
+	if err != nil {
+		return err
+	}
+	changed, err := c.ensureScript(ctx, noReplyScript, "No mail to apps' addresses (E-341)", noReplySieve(addrs))
+	if err != nil || !changed {
+		return err
+	}
+	return c.action(ctx, "ReloadSettings")
+}
+
+// ensureScript keeps the system Sieve script name as it should be and says
+// whether it changed it.
+func (c *Client) ensureScript(ctx context.Context, name, description, contents string) (bool, error) {
 	var scripts []struct {
 		ID       string `json:"id"`
 		Name     string `json:"name"`
@@ -171,21 +228,19 @@ func (c *Client) ensureFrom(ctx context.Context) error {
 		IsActive bool   `json:"isActive"`
 	}
 	if err := c.list(ctx, "SieveSystemScript", nil, &scripts); err != nil {
-		return err
+		return false, err
 	}
-	want := map[string]any{"name": fromScript, "description": "Mail only from the address of the login (E-341)", "contents": fromSieve, "isActive": true}
+	want := map[string]any{"name": name, "description": description, "contents": contents, "isActive": true}
 	for _, x := range scripts {
-		if x.Name != fromScript {
+		if x.Name != name {
 			continue
 		}
-		if x.Contents == fromSieve && x.IsActive {
-			return nil
+		if x.Contents == contents && x.IsActive {
+			return false, nil
 		}
 		_, err := c.set(ctx, "SieveSystemScript", map[string]any{"update": map[string]any{x.ID: want}})
-		c.settled = false
-		return err
+		return true, err
 	}
 	_, err := c.create(ctx, "SieveSystemScript", want)
-	c.settled = false
-	return err
+	return true, err
 }
