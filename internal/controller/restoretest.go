@@ -161,9 +161,10 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 }
 
-// copySize is what a copy of the app takes on disk at most: its volumes
-// and its database as declared.
-// ponytail: one machine's room for all of it; with several replicas on
+// copySize is what a copy of the app asks for on disk: what its volume
+// claims ask for together, also those its chart makes, or its volumes and
+// database as declared while it has none yet.
+// ponytail: one disk's room for all of it; with several replicas on
 // several machines, check each machine Longhorn would place one on.
 func copySize(a *cellv1.App) int64 {
 	var n int64
@@ -172,6 +173,9 @@ func copySize(a *cellv1.App) int64 {
 	}
 	if db := a.Spec.Needs.Database; db != nil {
 		n += db.Size.Value()
+	}
+	if a.Status.Data != nil {
+		n = max(n, a.Status.Data.Size.Value())
 	}
 	return n
 }
