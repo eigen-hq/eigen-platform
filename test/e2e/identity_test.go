@@ -210,7 +210,7 @@ func TestSupportAccess(t *testing.T) {
 	support.do(t, http.MethodGet, "/v0/users", nil, http.StatusForbidden)
 	support.do(t, http.MethodGet, "/v0/actions", nil, http.StatusForbidden)
 	// It signs in to the console, and to no app.
-	console := "https://" + tc.cfg.Host("console")
+	console := "https://" + tc.cfg.Host("console") + "/"
 	b := tc.browser(t)
 	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
 		if req.URL.Host == tc.cfg.Host("console") {
