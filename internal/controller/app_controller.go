@@ -1330,6 +1330,11 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			return ctrl.Result{}, err
 		}
 	}
+	// Its clients outside the cell go with it (E-370): an app installed
+	// again under the name opens its database only when an admin says so.
+	if err := r.dropOutsideClients(ctx, app); err != nil {
+		return ctrl.Result{}, err
+	}
 	if err := r.Identity.Delete(ctx, app.Name); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -1391,11 +1396,6 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			if !done {
 				return ctrl.Result{RequeueAfter: time.Second}, nil
 			}
-		}
-		// Its clients outside the cell go with it (E-370): an app installed
-		// again under the name opens its database only when an admin says so.
-		if err := r.dropOutsideClients(ctx, app); err != nil {
-			return ctrl.Result{}, err
 		}
 		for _, label := range []string{hostLabel, portOfLabel, outsideOfLabel} {
 			if err := r.release(ctx, label, app.Name); err != nil {

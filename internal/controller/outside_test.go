@@ -161,6 +161,29 @@ func TestDatabaseOutside(t *testing.T) {
 	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "outside-bi"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-5433"}})
+
+	// Removing the app removes its clients and their passwords, not other
+	// apps': one installed again under the name opens only when an admin
+	// says so.
+	clients(map[string]string{"report.bi": "pw-bi", "other.x": "pw-x"}, map[string]cell.DatabaseClient{"report.bi": {}, "other.x": {}})
+	outside("&{State:Open Message: Port:5433 Mesh:cell.mesh.internal Public:}")
+	if err := k8s.Delete(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "report"}}); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		var cm corev1.ConfigMap
+		var store corev1.Secret
+		if err := k8s.Get(ctx, system(cell.DatabaseClients), &cm); err != nil {
+			return err
+		}
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, &store); err != nil {
+			return err
+		}
+		_, kept := store.Data["other.x"]
+		return holds(len(cm.Data) == 1 && cm.Data["other.x"] != "" && len(store.Data) == 1 && kept, "after removal: clients %v, passwords %d", cm.Data, len(store.Data))
+	})
+	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-5433"}})
 }
 
 // The router forwards each opened database on its port, and the mesh lets
