@@ -167,7 +167,9 @@ func (tc *testCell) tryLogin(t *testing.T, b *http.Client, start, username, pass
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.Request.URL.Host != tc.cfg.Host("auth") {
+	// A redirect the browser was told not to follow (a service outside
+	// the cell) is the sign-in passing too.
+	if resp.Request.URL.Host != tc.cfg.Host("auth") || resp.StatusCode/100 == 3 {
 		return resp, ""
 	}
 	page = readBody(t, resp)
