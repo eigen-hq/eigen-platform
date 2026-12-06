@@ -295,8 +295,9 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	return v, err
 }
 
-// viewChangeFor is a change as the caller sees it. One the caller may decide
-// now they see whole, as they must to decide; once decided, as a viewer.
+// viewChangeFor is a change as the caller sees it. One of the kind the
+// caller decides they see whole, as they must to decide, and still after
+// the decision and the run (E-391); any other as a viewer.
 func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bool, changes []cellv1.ChangeRequest) changeView {
 	v := changeForAgent(c, viewChange(cr))
 	v.Rollback = rollbackOf(cr, app)
@@ -311,7 +312,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if c.Role != RoleAdmin || c.Via != "" {
 		v.Approval.Reason = ""
 	}
-	if v.MayDecide || !forViewer(c) {
+	if mine || !forViewer(c) {
 		return v
 	}
 	v.Patch, v.Replace, v.Message = json.RawMessage("null"), nil, ""
