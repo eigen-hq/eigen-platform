@@ -74,6 +74,7 @@ func supportHarness(t *testing.T) (*harness, *store.Memory) {
 	id.groups[GroupSupport] = []string{"sam"}
 	mem := &store.Memory{}
 	h.server.Actions = mem
+	h.server.SupportGate.Store(true)
 	return h, mem
 }
 
@@ -88,6 +89,11 @@ func TestSupportAccess(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/apps", sam, nil); code != 403 {
 		t.Errorf("support before any grant reads apps: %d", code)
 	}
+	h.server.SupportGate.Store(false)
+	if code, _ := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "x"}); code != 503 {
+		t.Errorf("grant before the gate stands: %d", code)
+	}
+	h.server.SupportGate.Store(true)
 	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"level": "look"}); code != 400 {
 		t.Errorf("grant without a reason: %d %v", code, body)
 	}
@@ -183,7 +189,7 @@ func TestSupportSweepLocksUngranted(t *testing.T) {
 // agents, tokens, settings or support access. Writes are an allowlist.
 func TestSupportRoutes(t *testing.T) {
 	h := newHarness(t)
-	forbidden := []string{"/v0/users", "/v0/groups", "/v0/sso-clients", "/v0/login-policy", "/v0/support", "/v0/agents"}
+	forbidden := []string{"/v0/users", "/v0/groups", "/v0/sso-clients", "/v0/login-policy", "/v0/support", "/v0/agents", "/v0/actions"}
 	var writes []string
 	for _, rt := range h.server.routes() {
 		for _, role := range []string{RoleSupportLook, RoleSupportFix} {
