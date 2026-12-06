@@ -504,12 +504,14 @@ func meshPeer(t *testing.T, tc *testCell, ns string, port int) string {
 		hs("users", "create", user)
 	}
 	id := userID()
-	t.Cleanup(func() {
+	// Gone before the test closes the database: its last client going
+	// rewrites the mesh's rules, and Headscale restarts with them.
+	defer func() {
 		for _, n := range hs("nodes", "list", "-u", user) {
 			hs("nodes", "delete", "-i", fmt.Sprint(n["id"]), "--force")
 		}
 		hs("users", "destroy", "-i", id, "--force")
-	})
+	}()
 	key := fmt.Sprint(hs("preauthkeys", "create", "-u", id, "--ephemeral", "-e", "15m")[0]["key"])
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-mesh-router", "-o", "jsonpath={.spec.template.spec.containers[0].image}")
 	script := `tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/ts.sock >/tmp/d.log 2>&1 &
@@ -619,10 +621,10 @@ psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db conne
 		kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
 		return strings.TrimSpace(kubectl(t, "-n", ns, "logs", pod))
 	}
-	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "INSERT 0 1" {
+	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "CREATE TABLE INSERT 0 1" {
 		t.Fatalf("app a creates a table: %q", got)
 	}
-	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "INSERT 0 1 a,b" {
 		t.Fatalf("app b writes app a's table: %q", got)
 	}
 	if env := kubectl(t, "-n", "app-"+a, "get", "deploy", a, "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="DATABASE")].value}`); env != "db-rw.app-t-s2-db.svc.cluster.local/t_s2_db" {
