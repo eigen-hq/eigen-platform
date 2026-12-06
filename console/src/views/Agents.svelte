@@ -184,7 +184,7 @@ import WebAccess from "./WebAccess.svelte";
   const proposalTitle: Record<Proposal["operation"], string> = {
     setBackupTarget: "Set the backup target",
     setMail: "Set the mail server",
-    setMailDomain: "Move mail to another domain",
+    setMailDomain: "Move the mail domain",
     setModels: "Set the model provider",
     setCellModel: "Run a model in the cell",
     callMCPTool: "Call a tool outside the cell",
@@ -192,9 +192,10 @@ import WebAccess from "./WebAccess.svelte";
   };
   const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key" };
   // A call's endpoint only pins the server's save for the API.
-  const shownValue = (p: Proposal, k: string, v: unknown) => !(p.operation === "callMCPTool" && k === "endpoint") && v !== "" && v !== null && v !== undefined;
+  const shownValue = (p: Proposal, k: string, v: unknown) =>
+    !(p.operation === "callMCPTool" && k === "endpoint") && (v !== "" || p.operation === "setMailDomain") && v !== null && v !== undefined;
   // A value as the setting means it: tokensPerHour 0 sets no limit.
-  const valueText = (k: string, v: unknown) => (k === "tokensPerHour" && v === 0 ? "no limit" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  const valueText = (k: string, v: unknown) => (k === "tokensPerHour" && v === 0 ? "no limit" : k === "domain" && v === "" ? "back to the cell's domain" : typeof v === "object" ? JSON.stringify(v) : String(v));
   // Credentials, the pending decision and its error are per task and
   // proposal: a decision that ends while another task is open leaves it be.
   const proposalKey = (name: string, p: Proposal) => `${name}/${p.step}`;

@@ -181,8 +181,11 @@ func mailDomainDone(_ context.Context, _ *Server, answer []byte) (string, error)
 			Domain string `json:"domain"`
 		} `json:"ownServer"`
 	}
-	if err := json.Unmarshal(answer, &m); err != nil || m.OwnServer == nil {
-		return "", fmt.Errorf("the switch answered without the mail server: %v", err)
+	if err := json.Unmarshal(answer, &m); err != nil {
+		return "", fmt.Errorf("reading the switch's answer: %w", err)
+	}
+	if m.OwnServer == nil {
+		return "", errors.New("the switch answered without the mail server")
 	}
 	return "the mailboxes and the cell's sender are on @" + m.OwnServer.Domain + " now; read getMail to check its records", nil
 }

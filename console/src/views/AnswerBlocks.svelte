@@ -267,7 +267,7 @@
           {/each}
           {#if g.app.mail}
             {@const m = g.app.mail}
-            <li class:bad={!m.sends}>
+            <li>
               <Icon name="mail" size={13} stroke={2.2} />
               <span class="ct">Mail</span>
               <span class="cm">{m.sends ? `Sends as ${m.address}${m.relay ? `, relayed through ${m.relay}` : ", delivered by the cell's mail server"}` : "Sends no mail: a personal app or a copy"}</span>
