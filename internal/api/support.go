@@ -1,0 +1,297 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// Human support (E-392): the people who support the cell from outside have
+// accounts in GroupSupport, locked until an admin lets one in, at a level
+// and for a while. Then the API gives them a support role, call by call,
+// so the grant ends at its time whatever token they still hold, and every
+// call they make is in the action record, reads too. A sweep locks the
+// account again once its time is up.
+
+const (
+	GroupSupport = "cell-support"
+	// Look reads what a viewer reads and an app's pods, logs, events and
+	// usage; fix also restarts, backs up and restores an app.
+	SupportLook = "look"
+	SupportFix  = "fix"
+	// The roles of a support account while let in. They have no rank: a
+	// route opens to them only through supportMay.
+	RoleSupportLook = "support-look"
+	RoleSupportFix  = "support-fix"
+	// supportMax is how long one grant lasts at most.
+	supportMax = 72 * time.Hour
+)
+
+// supportWrites are the changing calls a support role may make. An
+// allowlist: a route added later stays closed to support until it is named
+// here. Nothing here outlives the grant: no people, rights, agents,
+// tokens, settings or support access itself.
+var supportWrites = map[string]map[string]bool{
+	RoleSupportLook: {},
+	RoleSupportFix: {"POST /v0/apps/{name}/restart": true, "POST /v0/apps/{name}/backups": true,
+		"POST /v0/apps/{name}/restore": true},
+}
+
+// supportReads are the reads past a viewer's that a support role makes
+// to find a fault.
+var supportReads = map[string]bool{"GET /v0/apps/{name}/pods": true, "GET /v0/apps/{name}/logs": true,
+	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true, "GET /v0/actions": true}
+
+// supportMay tells whether a support role may call rt: every read a viewer
+// may, the reads above and its level's writes.
+func supportMay(role string, rt route) bool {
+	writes, ok := supportWrites[role]
+	if !ok {
+		return false
+	}
+	call := rt.method + " " + rt.path
+	if rt.method == http.MethodGet && (rank[rt.role] <= rank[RoleViewer] || supportReads[call]) {
+		return true
+	}
+	return writes[call]
+}
+
+// asSupport is c with the role its grant gives now: a copy, as the
+// caller is cached past the grant's end. A member of GroupSupport who is
+// also in a role group keeps that role.
+func (s *Server) asSupport(ctx context.Context, c *Caller) (*Caller, error) {
+	if c.Role != RoleNone || !slices.Contains(c.Groups, GroupSupport) {
+		return c, nil
+	}
+	sc := *c
+	sc.Support = "support, not let in"
+	g, err := s.Identity.Support(ctx, c.Username)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	if g != nil && g.Until.After(s.now()) {
+		sc.Role = map[string]string{SupportLook: RoleSupportLook, SupportFix: RoleSupportFix}[g.Level]
+		if sc.Role == "" {
+			sc.Role = RoleNone
+		}
+		sc.Support = fmt.Sprintf("support (%s until %s, let in by %s)", g.Level, g.Until.UTC().Format("2006-01-02 15:04 UTC"), g.By)
+	}
+	return &sc, nil
+}
+
+type supportView struct {
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Email    string `json:"email,omitempty"`
+	// Open: let in now; the rest describes the grant.
+	Open   bool       `json:"open"`
+	Level  string     `json:"level,omitempty"`
+	Since  *time.Time `json:"since,omitempty"`
+	Until  *time.Time `json:"until,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+	By     string     `json:"by,omitempty"`
+}
+
+func (s *Server) viewSupport(u keycloak.User) supportView {
+	v := supportView{Username: u.Username, Name: u.Name, Email: u.Email}
+	if g := u.Support; g != nil && u.Active && g.Until.After(s.now()) {
+		since, until := g.Since, g.Until
+		v.Open, v.Level, v.Since, v.Until, v.Reason, v.By = true, g.Level, &since, &until, g.Reason, g.By
+	}
+	return v
+}
+
+// supportAccount is the support account of the name; with none, the only
+// one there is.
+func (s *Server) supportAccount(ctx context.Context, name string) (keycloak.User, error) {
+	all, err := s.Identity.SupportAccounts(ctx, GroupSupport)
+	if err != nil {
+		return keycloak.User{}, identityError(err)
+	}
+	if name == "" {
+		if len(all) != 1 {
+			return keycloak.User{}, errorf(http.StatusBadRequest, "account: name one of the %d support accounts (group %s)", len(all), GroupSupport)
+		}
+		return all[0], nil
+	}
+	i := slices.IndexFunc(all, func(u keycloak.User) bool { return strings.EqualFold(u.Username, name) })
+	if i < 0 {
+		return keycloak.User{}, errorf(http.StatusNotFound, "%s is no support account: add them to the group %s first", name, GroupSupport)
+	}
+	return all[i], nil
+}
+
+func (s *Server) listSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	all, err := s.Identity.SupportAccounts(r.Context(), GroupSupport)
+	if err != nil {
+		return identityError(err)
+	}
+	out := []supportView{}
+	for _, u := range all {
+		out = append(out, s.viewSupport(u))
+	}
+	slices.SortFunc(out, func(a, b supportView) int { return strings.Compare(a.Username, b.Username) })
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+type supportRequest struct {
+	// Account is the support account to let in; empty for the only one.
+	Account string `json:"account,omitempty"`
+	Reason  string `json:"reason"`
+	Level   string `json:"level,omitempty"`
+	Minutes int    `json:"minutes,omitempty"`
+}
+
+// check fills the defaults (look, four hours) and refuses the rest.
+func (q *supportRequest) check() error {
+	q.Reason = strings.TrimSpace(q.Reason)
+	if q.Reason == "" {
+		return errorf(http.StatusBadRequest, "reason: say what support should look at")
+	}
+	if q.Level == "" {
+		q.Level = SupportLook
+	}
+	if q.Level != SupportLook && q.Level != SupportFix {
+		return errorf(http.StatusBadRequest, "level: %q is neither %s nor %s", q.Level, SupportLook, SupportFix)
+	}
+	if q.Minutes == 0 {
+		q.Minutes = 240
+	}
+	if q.Minutes < 1 || time.Duration(q.Minutes)*time.Minute > supportMax {
+		return errorf(http.StatusBadRequest, "minutes: from 1 to %d", int(supportMax/time.Minute))
+	}
+	return nil
+}
+
+// proposeSupport checks an agent's proposal to let support in (E-202).
+func proposeSupport(body []byte) (any, []string, error) {
+	var q supportRequest
+	if err := strictJSON(body, &q); err != nil {
+		return nil, nil, err
+	}
+	return q, nil, q.check()
+}
+
+func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var q supportRequest
+	if err := readJSON(r, &q); err != nil {
+		return err
+	}
+	if err := q.check(); err != nil {
+		return err
+	}
+	u, err := s.supportAccount(r.Context(), q.Account)
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(u.Username, c.Username) {
+		return errorf(http.StatusForbidden, "%s may not let themselves in", c.Username)
+	}
+	if u.Removed != nil {
+		return errorf(http.StatusConflict, "%s is removed: restore them first", u.Username)
+	}
+	now := s.now().UTC().Truncate(time.Second)
+	g := keycloak.SupportGrant{Level: q.Level, Since: now, Until: now.Add(time.Duration(q.Minutes) * time.Minute), Reason: q.Reason, By: c.Username}
+	u, err = s.Identity.GrantSupport(r.Context(), u.Username, g)
+	if err != nil {
+		return identityError(err)
+	}
+	actionDetail(r.Context(), fmt.Sprintf("%s until %s: %s", g.Level, g.Until.Format("2006-01-02 15:04 UTC"), g.Reason))
+	writeJSON(w, http.StatusOK, s.viewSupport(u))
+	return nil
+}
+
+func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	if r.PathValue("name") == "" {
+		return errorf(http.StatusBadRequest, "name the support account")
+	}
+	u, err := s.supportAccount(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	if u, err = s.Identity.EndSupport(r.Context(), u.Username); err != nil {
+		return identityError(err)
+	}
+	writeJSON(w, http.StatusOK, s.viewSupport(u))
+	return nil
+}
+
+// ExpireSupport locks, each pass, the support accounts whose time is up,
+// and any open without a grant (one an admin unlocked in the identity, or
+// added to the group while open).
+func (s *Server) ExpireSupport(ctx context.Context, every time.Duration) {
+	for {
+		if err := s.expireSupport(ctx); err != nil && ctx.Err() == nil {
+			s.log().Error("support access not ended", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+func (s *Server) expireSupport(ctx context.Context) error {
+	all, err := s.Identity.SupportAccounts(ctx, GroupSupport)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, u := range all {
+		if !u.Active || u.Support != nil && u.Support.Until.After(s.now()) {
+			continue
+		}
+		detail := "open without support access"
+		if u.Support != nil {
+			detail = "support access ended at " + u.Support.Until.UTC().Format("2006-01-02 15:04 UTC")
+		}
+		errs = append(errs, s.endSupportNow(ctx, u.Username, detail))
+	}
+	return errors.Join(errs...)
+}
+
+// endSupportNow locks a support account for the sweep, recorded first.
+func (s *Server) endSupportNow(ctx context.Context, name, detail string) error {
+	var id int64
+	var err error
+	if s.Actions != nil {
+		id, err = s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: "endSupport",
+			Targets: []string{"user/" + name}, StartedAt: s.now().UTC()})
+		if err != nil {
+			return fmt.Errorf("%s not locked: its record in the audit log: %w", name, err)
+		}
+	}
+	_, err = s.Identity.EndSupport(ctx, name)
+	if s.Actions != nil {
+		outcome := store.Succeeded
+		if err != nil {
+			outcome, detail = store.Failed, err.Error()
+		}
+		if eerr := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); eerr != nil {
+			err = errors.Join(err, eerr)
+		}
+	}
+	return err
+}
+
+// supportDone says whom an approval let in, from grantSupport's answer.
+func supportDone(_ context.Context, _ *Server, answer []byte) (string, error) {
+	var v supportView
+	if err := json.Unmarshal(answer, &v); err != nil {
+		return "", fmt.Errorf("reading the grant's answer: %w", err)
+	}
+	if !v.Open || v.Until == nil {
+		return "", errors.New("the grant answered without an open account")
+	}
+	return fmt.Sprintf("%s from support is let in to %s until %s", v.Username, v.Level, v.Until.UTC().Format("2006-01-02 15:04 UTC")), nil
+}

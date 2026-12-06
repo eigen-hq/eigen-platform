@@ -34,6 +34,7 @@ export type Cell = {
   modelKeys: S["ModelKey"][];
   channels: S["Channel"][];
   ssoClients: S["SSOClient"][];
+  support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
   modelsBudget: S["ModelsBudgetView"];
   modelPrices: S["ModelPriceList"];
@@ -975,6 +976,10 @@ export function cell(now: number, domain: string): Cell {
       { name: "cell-1", memory: 15.6 * 2 ** 30, requested: 11.2 * 2 ** 30, open: true, models: { "cell-qwen": 6 * 2 ** 30 } },
       { name: "worker-1", memory: 31.2 * 2 ** 30, requested: 21.8 * 2 ** 30, open: true, models: {} },
       { name: "worker-2", memory: 7.6 * 2 ** 30, requested: 1.4 * 2 ** 30, open: false, models: {} },
+    ],
+    support: [
+      { username: "dana", name: "Dana from Support", email: "dana@support.example", open: false },
+      { username: "lee", name: "Lee from Support", open: true, level: "look", since: new Date(Date.now() - 3600e3).toISOString(), until: new Date(Date.now() + 3 * 3600e3).toISOString(), reason: "the wiki is slow since Monday", by: "maria" },
     ],
     ssoClients: [
       { name: "crm", title: "CRM", clientId: "cell-sso-crm", issuer: `https://auth.${domain}/realms/cell`, redirectUris: ["https://acme.crm.example.com/oidc/callback"], groups: ["engineering"], everyone: false },
