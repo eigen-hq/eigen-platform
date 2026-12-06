@@ -2547,6 +2547,37 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/backups/{name}/keep:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: keepBackup
+      x-agent: true
+      description: |
+        Keeps a completed backup beyond the retention until it is released
+        (E-403; admins, and an agent on a task about the app; it deletes
+        nothing, so it needs no approval). The cell keeps it at once; kept
+        turns true once the backup target holds the mark too, which a cell
+        after this one on the same target reads. Refused for a backup on
+        the cell's former target and for a removed app.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The backup., content: {application/json: {schema: {$ref: "#/components/schemas/Backup"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: releaseBackup
+      description: |
+        Releases a kept backup (E-403; admins): the retention takes it again,
+        with the next backup of the app once it is older than the retention.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The backup., content: {application/json: {schema: {$ref: "#/components/schemas/Backup"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/backup-gaps:
     get:
       operationId: listBackupGaps
@@ -4114,6 +4145,10 @@ components:
               phase: {type: string, enum: [Succeeded, Failed, Skipped]}
               message: {type: string}
               at: {type: string, format: date-time}
+        keep: {type: boolean, description: "Kept beyond the retention as asked (E-403): the cell keeps it."}
+        kept: {type: boolean, description: "The backup target holds the keep too, for a cell after this one."}
+        keepMessage: {type: string, description: "Why the target does not hold the keep as asked. Viewers get none."}
+        formerTarget: {type: boolean, description: "On the cell's former backup target, which the cell no longer reads or prunes."}
     BackupBatchRequest:
       type: object
       additionalProperties: false

@@ -30,6 +30,8 @@ type BackupReconciler struct {
 	ResticImage string
 	// RcloneImage copies an app's bucket into its backup (E-300).
 	RcloneImage string
+	// BarmanImage marks a kept backup's base backup (E-403).
+	BarmanImage string
 	// Exec runs the app's backup hooks in its pods (E-402).
 	Exec Exec
 	Now  func() time.Time
@@ -44,6 +46,7 @@ func (r *BackupReconciler) hooks(ctx context.Context, b *cellv1.Backup, app *cel
 func (r *BackupReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Backup{}).
 		Watches(&batchv1.Job{}, byRunLabel(labelBackup)).
+		Watches(&batchv1.Job{}, byRunLabel(labelKeep)).
 		Complete(r)
 }
 
@@ -95,8 +98,15 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if b.DeletionTimestamp.IsZero() && controllerutil.AddFinalizer(&b, backupFinalizer) {
 		return ctrl.Result{RequeueAfter: time.Second}, r.Update(ctx, &b)
 	}
+	if b.Labels[labelAdopted] != "" && b.Status.Phase == "" {
+		// Its status, which says it is done, follows (adopt).
+		return ctrl.Result{RequeueAfter: 2 * time.Second}, nil
+	}
 	if b.Status.Phase == cellv1.RunCompleted || b.Status.Phase == cellv1.RunFailed {
-		return ctrl.Result{}, release()
+		if err := release(); err != nil {
+			return ctrl.Result{}, err
+		}
+		return r.keep(ctx, &b)
 	}
 	var app cellv1.App
 	appErr := r.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &app)
@@ -257,14 +267,19 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	keep = append(keep, sources...)
+	// And those kept beyond the retention, by the wish: the list in the
+	// target follows (E-403). The job keeps the listed ones too and
+	// reports those the cell has no record of.
+	keeps, known := keptNames(all.Items, app.Name)
+	keep = append(append(keep, sources...), keeps...)
 	job := resticJob(&app, r.ResticImage, jobName("backup", b.Name), backupScript, claims, true,
 		corev1.EnvVar{Name: "BACKUP", Value: b.Name},
 		corev1.EnvVar{Name: "DB_SERVER", Value: dbServer},
 		corev1.EnvVar{Name: "DB_BACKUP", Value: dbBackup},
 		corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")},
 		corev1.EnvVar{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
-		corev1.EnvVar{Name: "KEEP_BACKUPS", Value: strings.Join(keep, " ")})
+		corev1.EnvVar{Name: "KEEP_BACKUPS", Value: strings.Join(keep, " ")},
+		corev1.EnvVar{Name: "KNOWN", Value: strings.Join(known, " ")})
 	if app.Spec.Needs.Bucket && app.Spec.Owner == "" {
 		withBucket(job, r.RcloneImage, false)
 	}
@@ -292,6 +307,12 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// the backup complete (E-174).
 	if err := r.pruneRecords(ctx, b.Spec.App, job); err != nil {
 		return ctrl.Result{}, err
+	}
+	_, rest := removedLine(out)
+	if kept, _ := keptLines(rest); len(kept) > 0 {
+		if err := r.adopt(ctx, &app, kept); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 	snap, pruneErr, err := backupResult(out)
 	if err != nil {

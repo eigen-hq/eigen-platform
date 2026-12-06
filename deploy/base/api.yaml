@@ -17,7 +17,8 @@ rules:
     verbs: [get, list, watch]
   - apiGroups: [cell.internal]
     resources: [backups]
-    verbs: [create]
+    # update: an admin keeps or releases a backup (E-403).
+    verbs: [create, update]
   - apiGroups: [cell.internal]
     resources: [changerequests]
     verbs: [get, list, watch, create, update]

@@ -169,20 +169,33 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 // keeps its namespace with its volumes and database as retained data,
 // which for a copy nobody else deletes. A copy installed again under the
 // name adopts the namespace first, so the delete conflicts and the data
-// stays. Read past the cache: the operator only gets namespaces.
+// stays. Read past the cache: the operator only gets namespaces. The
+// apps tested are those installed and those removed since, whose backup
+// records stay: an app removed while its copy ran left the copy's data.
 // ponytail: a copy's bucket stays; drop it as a removal with deleteData
 // does once an app with a bucket is restore-tested.
 func (t *RestoreTester) dropData(ctx context.Context, apps []cellv1.App) error {
+	var backups cellv1.BackupList
+	if err := t.Client.List(ctx, &backups); err != nil {
+		return err
+	}
+	tested := map[string]bool{}
 	for _, a := range apps {
+		tested[a.Name] = true
+	}
+	for _, b := range backups.Items {
+		tested[b.Spec.App] = true
+	}
+	for name := range tested {
 		var ns corev1.Namespace
-		err := t.Reader.Get(ctx, client.ObjectKey{Name: Namespace(a.Name + restoreTestSuffix)}, &ns)
+		err := t.Reader.Get(ctx, client.ObjectKey{Name: Namespace(name + restoreTestSuffix)}, &ns)
 		if apierrors.IsNotFound(err) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		if ns.Labels[cellv1.LabelRestoreTest] != a.Name || ns.Labels[cellv1.LabelRetained] != "true" || !ns.DeletionTimestamp.IsZero() {
+		if ns.Labels[cellv1.LabelRestoreTest] != name || ns.Labels[cellv1.LabelRetained] != "true" || !ns.DeletionTimestamp.IsZero() {
 			continue
 		}
 		err = t.Client.Delete(ctx, &ns, client.Preconditions{UID: &ns.UID, ResourceVersion: &ns.ResourceVersion})

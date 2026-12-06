@@ -113,7 +113,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 | Restore over the current state | running | |
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
 | Set and change the backup target (console, API) | running | |
-| Keep a single backup beyond retention (Cloudron). To solve first: a keep confirmed on the old target after a target switch (E-60), and keeps a replacement cell inherits from the bucket but cannot list or release | open | |
 | Export of all data and move to own infrastructure | open | |
 
 ### Audit and security

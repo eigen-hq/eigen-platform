@@ -314,6 +314,15 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		// The target the gateway and bootstrap read, with the password and
 		// gateway key kept (they derive the apps' keys and encrypt backups).
 		if !switched {
+			// The backups so far stay on the former target, which the cell
+			// no longer reads or prunes; a keep there is out of its reach
+			// (E-403). Marked first: once the target changed, nothing
+			// repeats this.
+			if len(target.Data["rclone.conf"]) > 0 {
+				if err := r.markFormer(ctx); err != nil {
+					return nil, false, err
+				}
+			}
 			if target.Data == nil {
 				target.Data = map[string][]byte{}
 			}
@@ -631,4 +640,27 @@ func scanHostKeys(ctx context.Context, host string, port int) ([]byte, error) {
 		return nil, fmt.Errorf("reading the SSH host keys: %s offered none the cell takes", addr)
 	}
 	return []byte(strings.Join(lines, "\n") + "\n"), nil
+}
+
+// markFormer marks every backup that ended as one on the former target.
+func (r *BackupTargetReconciler) markFormer(ctx context.Context) error {
+	var list cellv1.BackupList
+	if err := r.List(ctx, &list); err != nil {
+		return err
+	}
+	for i := range list.Items {
+		b := &list.Items[i]
+		if !finished(b.Status.Phase) || b.Labels[cellv1.LabelFormerTarget] == "true" {
+			continue
+		}
+		patch := client.MergeFrom(b.DeepCopy())
+		if b.Labels == nil {
+			b.Labels = map[string]string{}
+		}
+		b.Labels[cellv1.LabelFormerTarget] = "true"
+		if err := r.Patch(ctx, b, patch); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	return nil
 }

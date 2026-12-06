@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -132,5 +133,52 @@ func TestBackupBatch(t *testing.T) {
 	if code, body := h.do("POST", "/v0/backups", "agent", map[string]any{}); code != 201 || len(field(body, "backups").([]any)) != 1 ||
 		field(field(body, "backups").([]any)[0], "app") != "notes" {
 		t.Errorf("agent: %d %v", code, body)
+	}
+}
+
+// A completed backup is kept beyond the retention until an admin releases
+// it; an agent on the app's task may keep it, not release it. A backup that
+// did not complete, one on the former target and one of a removed app are
+// not kept (E-403).
+func TestKeepBackup(t *testing.T) {
+	backup := func(name, app string, phase cellv1.RunPhase, labels map[string]string) *cellv1.Backup {
+		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: labels}, Spec: cellv1.BackupSpec{App: app},
+			Status: cellv1.BackupStatus{Phase: phase, VolumesSnapshot: "s-" + name}}
+	}
+	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}},
+		backup("notes-1", "notes", cellv1.RunCompleted, nil), backup("notes-2", "notes", cellv1.RunFailed, nil),
+		backup("notes-0", "notes", cellv1.RunCompleted, map[string]string{cellv1.LabelFormerTarget: "true"}),
+		backup("wiki-1", "wiki", cellv1.RunCompleted, nil), backup("gone-1", "gone", cellv1.RunCompleted, nil))
+	keep := func(name, role, method string) (int, any) {
+		return h.do(method, "/v0/backups/"+name+"/keep", role, nil)
+	}
+	if code, body := keep("notes-1", "agent", "PUT"); code != 200 || field(body, "keep") != true || field(body, "kept") != nil {
+		t.Errorf("agent keeps: %d %v", code, body)
+	}
+	if code, body := keep("wiki-1", "agent", "PUT"); code != 403 {
+		t.Errorf("agent, another app: %d %v", code, body)
+	}
+	if code, body := keep("notes-1", "agent", "DELETE"); code != 403 {
+		t.Errorf("agent releases: %d %v", code, body)
+	}
+	if code, _ := keep("wiki-1", "viewer", "PUT"); code != 403 {
+		t.Errorf("viewer: %d", code)
+	}
+	for name, want := range map[string]string{
+		"notes-2": "backup notes-2 did not complete: only a completed backup can be kept",
+		"notes-0": "backup notes-0 is on the cell's former backup target, which the cell no longer reads or prunes",
+		"gone-1":  "app gone is removed: the cell prunes none of its backups",
+		"none":    `no backup "none"`,
+	} {
+		if code, body := keep(name, "admin", "PUT"); (code != 409 && code != 404) || field(body, "error") != want {
+			t.Errorf("%s: %d %v", name, code, body)
+		}
+	}
+	if code, body := keep("notes-1", "admin", "DELETE"); code != 200 || field(body, "keep") != nil {
+		t.Errorf("admin releases: %d %v", code, body)
+	}
+	var b cellv1.Backup
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "notes-1"}, &b); err != nil || b.Spec.Keep {
+		t.Errorf("released: %v %v", b.Spec, err)
 	}
 }

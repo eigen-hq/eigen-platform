@@ -127,8 +127,14 @@ func TestRestoreTester(t *testing.T) {
 	space("app-crm-rtest", map[string]string{cellv1.LabelRestoreTest: "crm", cellv1.LabelRetained: "true"})
 	space("app-wiki-rtest", map[string]string{cellv1.LabelRestoreTest: "wiki"})
 	space("app-notes-rtest", map[string]string{cellv1.LabelRetained: "true"})
+	// An app removed while its copy ran: its backups stay, so does the
+	// copy's data, until the tester drops it.
+	space("app-gone-rtest", map[string]string{cellv1.LabelRestoreTest: "gone", cellv1.LabelRetained: "true"})
+	if err := c.Create(ctx, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "gone-1"}, Spec: cellv1.BackupSpec{App: "gone"}}); err != nil {
+		t.Fatal(err)
+	}
 	test()
-	for name, kept := range map[string]bool{"app-crm-rtest": false, "app-wiki-rtest": true, "app-notes-rtest": true} {
+	for name, kept := range map[string]bool{"app-crm-rtest": false, "app-wiki-rtest": true, "app-notes-rtest": true, "app-gone-rtest": false} {
 		if err := c.Get(ctx, client.ObjectKey{Name: name}, &corev1.Namespace{}); (err == nil) != kept {
 			t.Errorf("%s kept %v: %v", name, kept, err)
 		}

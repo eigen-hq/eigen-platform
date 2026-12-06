@@ -372,11 +372,11 @@ func TestCheckJob(t *testing.T) {
 func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	ctx := context.Background()
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
-		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "prefix": []byte("cell.test")}}
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "prefix": []byte("cell.test"), "rclone.conf": []byte("[old]\n")}}
 	req := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetRequest, UID: "req-1"},
 		Data: map[string][]byte{"endpoint": []byte("https://s3.test"), "region": []byte("us-east-1"), "bucket": []byte("bkt"),
 			"accessKey": []byte("AKID"), "secretKey": []byte("sk"), "requester": []byte("ann"), "requestedAt": []byte("2026-11-25T10:00:00Z")}}
-	running := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"},
+	running := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes", Keep: true},
 		Status: cellv1.BackupStatus{Phase: cellv1.RunRunning}}
 	gateway := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: backupGateway}}
 	notes := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}
@@ -418,7 +418,7 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	if ch := reconcileStatus(); ch.State != cell.CheckRunning || !strings.Contains(ch.Message, "1 running") {
 		t.Fatalf("while a backup runs: %+v", ch)
 	}
-	if err := c.Get(ctx, client.ObjectKeyFromObject(target), target); err != nil || len(target.Data["rclone.conf"]) != 0 {
+	if err := c.Get(ctx, client.ObjectKeyFromObject(target), target); err != nil || string(target.Data["rclone.conf"]) != "[old]\n" {
 		t.Fatalf("switched while a backup runs: %v %q", err, target.Data["rclone.conf"])
 	}
 	running.Status.Phase = cellv1.RunCompleted
@@ -445,6 +445,13 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	}
 	if len(first) != 1 || first[0] != "notes-target-req-1" {
 		t.Fatalf("first backups at the new target: %v", first)
+	}
+	// The backups before stay on the former target, a keep with them
+	// (E-403); those at the new one do not.
+	for _, b := range backups.Items {
+		if former := b.Labels[cellv1.LabelFormerTarget] == "true"; former != (b.Name == "notes-1") {
+			t.Errorf("%s: former target %v", b.Name, former)
+		}
 	}
 }
 

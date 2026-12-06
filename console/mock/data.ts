@@ -339,6 +339,9 @@ export function cell(now: number, domain: string): Cell {
       message: a.name === "paperless" && d === 2 ? "The target did not answer in time." : a.name === "memos" && d === 0 ? "volumes: restic: unable to create lock in backend: context deadline exceeded" : undefined,
       createdAt: at(5 * HOUR + d * DAY + 4 * MIN),
       completedAt: at(5 * HOUR + d * DAY),
+      // Kept before an update (E-403); one still being marked in the target.
+      ...(a.name === "nextcloud" && d === 6 ? { reason: "before the update to 31", keep: true, kept: true } : {}),
+      ...(a.name === "outline" && d === 1 ? { keep: true } : {}),
     })),
   );
 
