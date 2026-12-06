@@ -50,7 +50,7 @@ func TestSingleSignOn(t *testing.T) {
 			return nil
 		}
 		start := issuer + "/protocol/openid-connect/auth?" + url.Values{"client_id": {clientID}, "redirect_uri": {cb},
-			"response_type": {"code"}, "scope": {"openid"}, "state": {"e2e"}}.Encode()
+			"response_type": {"code"}, "scope": {"openid profile email"}, "state": {"e2e"}}.Encode()
 		resp, denied := tc.tryLogin(t, b, start, user, password)
 		if denied != "" {
 			return "", denied
