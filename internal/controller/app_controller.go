@@ -165,6 +165,8 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.DatabaseClients
 		}))).
+		// An app starts or stops sharing a database on its own (E-372).
+		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(sharedBlock)).
 		Watches(&cellv1.Backup{}, byApp).
 		Watches(&cellv1.Restore{}, byApp).
 		Watches(&cellv1.ChangeRequest{}, byApp).
@@ -405,6 +407,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err != nil {
 		return false, "", err
 	}
+	if app.Block() {
+		return r.installBlock(ctx, app, cfg, target)
+	}
 	ns := Namespace(app.Name)
 	host := cfg.Host(app.Spec.Access.Subdomain)
 	// A changed port closes before any step of the change can hold it up.
@@ -524,6 +529,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	data["volumes"] = volumes
 
+	// An app that stopped sharing a database keeps no login of it, and a
+	// database of its own never takes that login over (E-372).
+	if app.Spec.Needs.SharedDatabase == "" {
+		if err := r.dropSharedLogin(ctx, ns); err != nil {
+			return false, "", err
+		}
+	}
 	if app.Postgres() {
 		ready, msg, err := r.ensureDatabase(ctx, app, target)
 		if err != nil || !ready {
@@ -535,6 +547,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			"host": dbCluster + "-rw." + ns + ".svc.cluster.local", "port": "5432",
 			"name": dbName(app), "user": dbName(app), "secretName": dbCredentials, "scheme": "postgresql",
 		}
+	}
+	if app.Spec.Needs.SharedDatabase != "" {
+		db, wait, err := r.ensureShared(ctx, app)
+		if err != nil || wait != "" {
+			r.condition(app, condDatabase, false, "Waiting", wait)
+			return false, "database: " + wait, err
+		}
+		r.condition(app, condDatabase, true, "Ready", "")
+		data["database"] = db
 	}
 	if db, wait, err := r.ensureMySQL(ctx, app); err != nil || wait != "" {
 		r.condition(app, condDatabase, false, "Waiting", wait)
@@ -1330,6 +1351,11 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			return ctrl.Result{}, err
 		}
 	}
+	// Its clients outside the cell go with it (E-370): an app installed
+	// again under the name opens its database only when an admin says so.
+	if err := r.dropOutsideClients(ctx, app); err != nil {
+		return ctrl.Result{}, err
+	}
 	if err := r.Identity.Delete(ctx, app.Name); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -1391,11 +1417,6 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			if !done {
 				return ctrl.Result{RequeueAfter: time.Second}, nil
 			}
-		}
-		// Its clients outside the cell go with it (E-370): an app installed
-		// again under the name opens its database only when an admin says so.
-		if err := r.dropOutsideClients(ctx, app); err != nil {
-			return ctrl.Result{}, err
 		}
 		for _, label := range []string{hostLabel, portOfLabel, outsideOfLabel} {
 			if err := r.release(ctx, label, app.Name); err != nil {
@@ -1464,6 +1485,10 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	// its data, and the app's TURN secret stops working; a chart's
 	// uninstall hook may still read them.
 	if err := r.dropCopy(ctx, ns, app, cell.AppCredentialsSecret); err != nil {
+		return ctrl.Result{}, err
+	}
+	// The login of a database it shared stays with that database (E-372).
+	if err := r.dropSharedLogin(ctx, ns); err != nil {
 		return ctrl.Result{}, err
 	}
 	// Past the cache: a key added just now must not outlive the app.

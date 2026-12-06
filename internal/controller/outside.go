@@ -134,13 +134,26 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 		keep[outsideName+"/rule"] = true
 	}
 	keep[outsideName] = true
-	if _, err := r.apply(ctx, append(objs, svc)...); err != nil {
+	applied, err := r.apply(ctx, append(objs, svc)...)
+	if err != nil {
 		return err
+	}
+	// A client connects once CloudNativePG made its login: until then the
+	// database says so instead of Open.
+	var making []string
+	for _, u := range applied {
+		done, _, _ := unstructured.NestedBool(u.Object, "status", "applied")
+		seen, _, _ := unstructured.NestedInt64(u.Object, "status", "observedGeneration")
+		if u.GetKind() == "DatabaseRole" && (!done || seen < u.GetGeneration()) {
+			making = append(making, strings.TrimPrefix(u.GetName(), "outside-"))
+		}
 	}
 	if err := r.closeOutside(ctx, app, keep); err != nil {
 		return err
 	}
-	if cfg.Address == "" {
+	if len(making) > 0 {
+		st.State, st.Message = cellv1.PortWaiting, "making the logins of "+strings.Join(making, ", ")
+	} else if cfg.Address == "" {
 		st.State, st.Message = cellv1.PortInternal, fmt.Sprintf("the cell has no outside address and no mesh: reached inside it at %s.%s:%d", outsideName, Namespace(app.Name), st.Port)
 	} else {
 		st.State, st.Mesh = cellv1.PortOpen, cell.MeshHost

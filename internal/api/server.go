@@ -140,7 +140,6 @@ type Identity interface {
 	UpdateSSO(ctx context.Context, c keycloak.SSOClient) error
 	RemoveSSO(ctx context.Context, name string) error
 	// Support access (E-392).
-	SupportAccounts(ctx context.Context, group string) ([]keycloak.User, error)
 	Support(ctx context.Context, username string) (*keycloak.SupportGrant, error)
 	GrantSupport(ctx context.Context, username string, g keycloak.SupportGrant) (keycloak.User, error)
 	EndSupport(ctx context.Context, username string) (keycloak.User, error)

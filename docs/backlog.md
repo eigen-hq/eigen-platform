@@ -78,7 +78,7 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 | Feature | Status | Depends on |
 |---|---|---|
 | Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); an app's PostgreSQL: built, unit-tested (E-370), waits for the test on the cell; open: MariaDB and MySQL | |
-| Blocks of the cell on their own: a database (later a queue) without an app, with its own backups, updates and change log; any number of apps bind it by name in `needs` (two apps share one database), outside clients by their credentials | open | Outside clients for a block |
+| MariaDB or MySQL of the cell on their own, shared by apps like a PostgreSQL (E-372) | open | |
 | An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | |
 | Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
 | Event streaming for apps (the Kafka protocol) | open | |

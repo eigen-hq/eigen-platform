@@ -244,6 +244,28 @@ func TestSupportAccess(t *testing.T) {
 	if page := readBody(t, resp); !strings.Contains(page, "Support signs in only to the console") {
 		t.Errorf("support with a session at an app got HTTP %d at %s", resp.StatusCode, resp.Request.URL)
 	}
+	// Also at a service open to the support group itself, which signs in
+	// through a flow of its own.
+	const saas, cb = "saas.e2e.invalid", "https://saas.e2e.invalid/callback"
+	admin.call(t, http.MethodDelete, "/v0/sso-clients/e2e-support", nil) // left by an earlier run
+	reg := admin.do(t, http.MethodPost, "/v0/sso-clients", map[string]any{"name": "e2e-support", "redirectUris": []string{cb}, "groups": []string{"cell-support"}}, http.StatusCreated)
+	t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/sso-clients/e2e-support", nil) })
+	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
+		if req.URL.Host == saas {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	issuer, _ := field(reg, "issuer").(string)
+	clientID, _ := field(reg, "clientId").(string)
+	resp, err = b.Get(issuer + "/protocol/openid-connect/auth?" + url.Values{"client_id": {clientID}, "redirect_uri": {cb},
+		"response_type": {"code"}, "scope": {"openid"}, "state": {"e2e"}}.Encode())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := readBody(t, resp); !strings.Contains(page, "Support signs in only to the console") {
+		t.Errorf("support at a service open to its group got HTTP %d, sent to %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
 	support.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusForbidden)
 	recorded := false
 	for _, a := range field(admin.do(t, http.MethodGet, "/v0/actions?limit=200", nil, http.StatusOK), "actions").([]any) {

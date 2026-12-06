@@ -1,18 +1,23 @@
 # CLAUDE.md
 
-Instructions for coding agents in this repo.
+Instructions for coding agents in this repo. Codex reads the same file as `AGENTS.md`.
 
-## What this is
+## The product (read this first)
 
-A platform that runs any self-hostable software per customer in a "cell" of its own (a k3s cluster). Its own operator does everything deterministic (install, restart, back up, update, roll back). AI agents take over only what rules cannot cover, and they act only through the platform API.
+The platform runs a company's whole IT. The company picks the software it wants: apps from the curated catalog, the office suite, or its own builds. With one click it runs in a "cell" of the company's own (a k3s cluster), hosted by us or on the company's own servers (E-06). From then on the platform operates it: sign-in, backups, updates, repairs, rollbacks. The company needs no IT department.
 
-## Stage: pre-alpha, ship features (read this first)
+- **Who it is for (E-403).** First: small and young companies without IT staff, which today end up on Microsoft 365 or Google Workspace by default. The person who runs the cell is often not technical. Build identity, rights and screens for a company with departments, not for a team of five.
+- **Service as a Software (E-95).** The platform does the IT work; it does not hand people tools to do it themselves. The operator does what a rule can do (guardrail 1). Agents do the rest, and they carry it out, not only propose it: a change the platform can undo applies itself. A person decides only what an undo cannot bring back, what reaches outside the cell, what costs money and what widens rights. Today agents' restarts, narrow updates, safe settings and catalog installs apply themselves (E-205, E-237); the rest waits for an admin.
+- **One brain for all agents (E-78).** One identity, one provider-agnostic model API, the cell's context and the apps' MCP tools. Each agent, ours or a person's own assistant, gets what its rights allow.
+- **This repo and the office UI.** This repo is the platform, the API, the MCP gateway, the agents and the console: technical operation, for IT. The office UI, where staff do their daily work, lives in another repo and is an app of the cell like any other; it reaches the platform only through the API.
+
+## Stage: pre-alpha, ship features
 
 **We are pre-alpha: the product does not really work yet, and there are no users and no paying customers.** Nothing breaks for anyone when something is unstable, so stability does not matter yet. What matters is progress: build features, fast.
 
 - No backward compatibility (E-226). Nothing keeps old releases, old settings, old data formats or what an earlier install left behind working: no migrations, no code paths for older releases, no cleanup of leftovers, no refusal of retired settings. Remove such code when you meet it. The test cell (the VPS) is moved by hand or reinstalled when a change breaks it; say in your report what to run there.
 - Pre-alpha ends with the first user. From then on every change keeps existing cells working and moves them itself.
-- Speed beats polish. Ship the working slice, then the next feature.
+- Speed beats robustness and completeness, never the quality of what people see and use (see "World-class UX from the first commit"). Ship the working slice, then the next feature.
 - This changes once there are paying customers. Until then, do not slow down for robustness nobody needs yet.
 
 ## Customer value first, technology second
@@ -23,7 +28,41 @@ The platform is deep technical work, and that makes it easy to ship mechanisms i
 - Cut the feature by those use cases, not by the mechanism. People choose what they want in their own words ("keep this app's data in Germany", "run it only on machines we trust"). The mechanism (node selectors, drains, ingress routes, DNS records) stays underneath, at most one click deeper.
 - The test: someone without IT knowledge (from HR, from marketing, a teacher) reaches the goal with the console and the agents, without help. A working mechanism alone is not done.
 - When the technology and the person's experience pull apart, the person wins unless a guardrail forbids it.
-- Speed still beats polish: a small slice that serves a real use case beats a complete mechanism nobody asked for.
+- A small slice that serves a real use case beats a complete mechanism nobody asked for.
+
+## World-class UX from the first commit
+
+The bar is the UX of the best products (Linear is the usual example): people enjoy opening the console because it makes their task easy. This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
+
+- Start from the question the person brings to the screen, then the picture that answers it: a map, a chart, a diagram before text. High level first; logs, diffs and raw data one deliberate click deeper.
+- Every item on a screen leads to an action: open it, fix it, or hand it to an agent from the ask box right there, with that item as context.
+- An agent's answer shows what it understood, the causes it checked (confirmed and ruled out, with evidence), its plan, and a receipt that proves the result. Numbers come from the platform, never from the model.
+- The visual system is in E-93 (a calm UI where only live agent work moves). Both tones, a narrow screen, keyboard and screen reader basics.
+- Look at it before you call it done: `make console-mock` (`http://localhost:5210`), both tones, a narrow width.
+
+## Decide without asking
+
+Decide like a senior engineer who knows the product. Record a real decision as an E-xx, list it in your report, and keep building.
+
+Decide yourself:
+
+- Anything whose answer follows from the product, the guardrails or earlier entries. A later E-xx wins over an earlier one; the start of an entry names the ones that replaced or narrowed it.
+- Open points (O-xx) whose answer follows from the above: record them as E-xx and delete the O-xx row.
+- Least privilege: a role or agent that can read or do more than it needs gets narrowed (E-63).
+- Every real bug a review, the commit gate or a test finds, cheap edge cases included. Skip only a fix that is expensive or burdens everyone for a case almost nobody meets, and say so.
+- Build the target directly, no throwaway interim steps. Prefer no new service over a new one.
+- Look at how leading projects solve the same problem (read open-source code, observe closed products) and take what they do better; note it as "Learned from" in the backlog row or the E-xx.
+- One API for every client: no console-only backend logic, tokens and components reusable, so mobile and desktop clients and a look per customer can follow.
+- Install the tools you need on your machine.
+
+Ask, once, short, with your recommendation, only for:
+
+- what customers pay, which customers come first, and what to build next when the backlog does not say;
+- which apps go into the curated catalog: top products only, never one added on your own;
+- a change of the console's visual direction;
+- anything outside the platform on a person's machine, such as the software next to the cell on the test VPS (Docker, Tailscale, monitoring).
+
+The platform on the test cell holds nothing of value: change it without asking, within the deploy rules under "Do not". Elsewhere, confirm before anything destructive or hard to undo.
 
 ## Docs (read on demand, not up front)
 
@@ -46,7 +85,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - A new architecture decision or a new dependency: an entry in `docs/decisions.md`.
 - Clean up when work is done: delete its merged branches locally and on the remote, remove its worktree, delete temporary files, and delete fully built rows from `docs/backlog.md` (`docs/status.md` holds what runs). Leave other sessions' branches and worktrees alone.
 - Assumptions (A-xx) may be used. If one turns out wrong or expensive: stop, state the finding and the alternative, do not rebuild silently.
-- Decide open points (O-xx) whose answer follows from the guardrails and earlier decisions; record them as E-xx, delete the O-xx row, and list them in your report. Ask only for real product or business choices (what customers pay, which customers, what comes first), as soon as they block the current work.
+- When a new entry replaces, narrows, refines or amends an earlier one, mark the earlier one at its start in the same commit (`*Narrowed by E-xx.*`).
+- Build what the backlog holds, no extras on the side. No MVPs, milestones or phases (E-37): the backlog is ordered by dependency.
 
 ## Speed: minimal checks, straight to main
 

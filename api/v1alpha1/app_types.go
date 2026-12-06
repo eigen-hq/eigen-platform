@@ -37,6 +37,8 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || (!has(self.access.domain) && (!has(self.access.formerDomains) || size(self.access.formerDomains) == 0))",message="a personal app or a copy has no domain of its own: it stays on the cell's address"
+// +kubebuilder:validation:XValidation:rule="has(self.source.helm) || has(self.source.image) || (has(self.needs) && has(self.needs.database) && self.needs.database.engine == 'postgres')",message="an app without helm or image is a database of the cell on its own (E-372): it needs a PostgreSQL database"
+// +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
 // +kubebuilder:validation:XValidation:rule="!has(self.contextCheck) || (has(self.needs) && has(self.needs.context) && self.needs.context && self.access.auth.mode != 'none')",message="contextCheck needs needs.context and a login with the cell's accounts (auth oidc or proxy)"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
@@ -248,7 +250,8 @@ type BackupHook struct {
 
 // Source says where the app comes from. Strings in it may contain
 // placeholders such as {{ .database.host }} (Go templates, see docs).
-// +kubebuilder:validation:XValidation:rule="has(self.helm) != has(self.image)",message="set exactly one of helm or image"
+// +kubebuilder:validation:XValidation:rule="!(has(self.helm) && has(self.image))",message="set one of helm or image, or neither for a database of the cell on its own"
+// +kubebuilder:validation:XValidation:rule="has(self.image) == has(oldSelf.image)",message="an app and a database of the cell on its own do not turn into each other; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="has(self.helm) == has(oldSelf.helm)",message="switching between helm and image is not supported; remove and reinstall the app"
 type Source struct {
 	Helm  *HelmSource  `json:"helm,omitempty"`
@@ -378,9 +381,18 @@ type File struct {
 }
 
 // Needs are shared services the platform provides.
+// +kubebuilder:validation:XValidation:rule="!has(self.sharedDatabase) || !has(self.database)",message="an app has a database of its own or shares one, not both"
+// +kubebuilder:validation:XValidation:rule="!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase) && has(self.database))",message="an app does not switch between a database of its own and a shared one; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket) && self.bucket)",message="bucketPublic needs bucket"
 type Needs struct {
 	Database *Database `json:"database,omitempty"`
+	// SharedDatabase names a database of the cell on its own (E-372), an
+	// app without a workload, that this app uses with others: templates
+	// see it as {{ .database.* }} like a database of the app's own. Its
+	// data is backed up, restored and rolled back with that database, not
+	// with this app.
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`
+	SharedDatabase string `json:"sharedDatabase,omitempty"`
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:MaxItems=16

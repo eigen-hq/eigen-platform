@@ -3666,9 +3666,18 @@ components:
     InstallRequest:
       type: object
       additionalProperties: false
-      description: Exactly one of catalog, manifest and manifestYaml.
+      description: Exactly one of catalog, manifest, manifestYaml and database.
       properties:
         catalog: {type: string, description: Catalog entry to install.}
+        database:
+          type: object
+          additionalProperties: false
+          required: [engine]
+          description: "A database of the cell on its own under name (E-372): no workload; apps use it with needs.sharedDatabase set to its name, clients outside the cell with logins of their own (E-370). PostgreSQL only."
+          properties:
+            engine: {type: string, enum: [postgres]}
+            size: {type: string, description: "Its volume, such as 5Gi (default 1Gi)."}
+            memory: {type: string, description: "Memory of its server, such as 512Mi (default: no limit)."}
         manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
         manifestYaml: {type: string, description: "A manifest file as in the catalog: YAML of an App with apiVersion cell.internal/v1alpha1, kind, metadata.name and spec."}
         name: {type: string, description: "Name of the app (default: the catalog name, or metadata.name of manifestYaml; required with a manifest)."}

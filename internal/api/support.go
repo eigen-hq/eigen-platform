@@ -110,10 +110,23 @@ func (s *Server) viewSupport(u keycloak.User) supportView {
 	return v
 }
 
+// supportAccounts are the members of the support group who are nothing
+// else: a person with a role from another group, a machine account or a
+// superuser put in it keeps what they are, stays open and is never swept.
+func (s *Server) supportAccounts(ctx context.Context) ([]keycloak.User, error) {
+	all, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(all, func(u keycloak.User) bool {
+		return !slices.Contains(u.Groups, GroupSupport) || RoleOf(u.Groups) != RoleNone || u.Machine || u.Superuser
+	}), nil
+}
+
 // supportAccount is the support account of the name; with none, the only
 // one there is.
 func (s *Server) supportAccount(ctx context.Context, name string) (keycloak.User, error) {
-	all, err := s.Identity.SupportAccounts(ctx, GroupSupport)
+	all, err := s.supportAccounts(ctx)
 	if err != nil {
 		return keycloak.User{}, identityError(err)
 	}
@@ -131,7 +144,7 @@ func (s *Server) supportAccount(ctx context.Context, name string) (keycloak.User
 }
 
 func (s *Server) listSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	all, err := s.Identity.SupportAccounts(r.Context(), GroupSupport)
+	all, err := s.supportAccounts(r.Context())
 	if err != nil {
 		return identityError(err)
 	}
@@ -201,7 +214,7 @@ func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller)
 		return errorf(http.StatusForbidden, "%s may not let themselves in", c.Username)
 	}
 	if u.Removed != nil {
-		return errorf(http.StatusConflict, "%s is removed: restore them first", u.Username)
+		return errorf(http.StatusConflict, "%s is removed: to have them back, delete them now and add them again", u.Username)
 	}
 	now := s.now().UTC().Truncate(time.Second)
 	g := keycloak.SupportGrant{Level: q.Level, Since: now, Until: now.Add(time.Duration(q.Minutes) * time.Minute), Reason: q.Reason, By: c.Username}
@@ -246,7 +259,7 @@ func (s *Server) ExpireSupport(ctx context.Context, every time.Duration) {
 }
 
 func (s *Server) expireSupport(ctx context.Context) error {
-	all, err := s.Identity.SupportAccounts(ctx, GroupSupport)
+	all, err := s.supportAccounts(ctx)
 	if err != nil {
 		return err
 	}

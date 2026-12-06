@@ -24,7 +24,7 @@ An agent in the cell works like a consultant you brought in for one problem:
 1. It tells you what it understood before it does anything you would have to undo.
 2. It shows what it checked, what it found and what it ruled out, each with its evidence.
 3. It proposes options with risk, effort and what "done" will mean, and recommends one.
-4. You decide. The platform carries the change out, not the agent.
+4. You decide what cannot be undone; what can, the platform applies right away. The platform carries the change out, not the agent.
 5. The platform checks that the change did what it promised: once right after it, then over the following days.
 
 The goal is that you do not have to check its work again. Anything an agent claims points to the API call it rests on. Every number you see comes from the platform, not from the model.
@@ -36,7 +36,7 @@ These rules hold for every agent in the cell.
 - **Rules first.** The operator does everything a rule can do without a model: install, restart, back up, update, roll back. Agents handle only what no rule covers.
 - **Only through the platform API.** An agent has an account of its own and only that account's rights. It has no access to the cluster and no shell.
 - **Every call is recorded.** Each API call an agent makes is a step in its task, with its time. *Runs today.* The step also keeps the part of the response the agent saw: *planned* (backlog: Conversations).
-- **Agents propose, people decide.** Every change an agent wants waits for an admin's approval. *Runs today.* Planned: agents apply what the platform can undo themselves; you decide only what cannot be undone, what reaches outside the cell and who gets which rights (E-95, backlog: Autonomy levels).
+- **Agents do the work, people decide what cannot be undone** (E-95). An agent's change that the platform can undo applies itself, within narrow rules (among them: an admin or the platform asked for the task; E-205, E-237): a restart, an update of an app without data (of one with data only its title or resources), a setting the app's manifest marks safe, an install from the catalog (E-205, E-237). Every other change waits for an admin's approval: deleting data, restoring over the current state, anything that reaches outside the cell, costs money or widens rights. Changes that applied themselves are in the change log and in a daily mail to IT, and an update is undone in one click (E-221). Admins tighten this per agent with *Ask first*. *Runs today.*
 - **Numbers come from the platform.** Risk level, diff, measurements and check results are computed by the platform. The model chooses and explains; you never have to trust a number it typed. *Planned* (backlog: Structured answers).
 - **"Done" is agreed before you approve.** A proposed change names the checks that prove it worked. The operator runs them, not the agent. *Planned* (backlog: Checks on a change).
 
@@ -208,12 +208,11 @@ Under **Agents**, *Memory* shows every note by app, who wrote it and in which ta
 
 Notes are hints, not orders: an agent checks a note before it relies on it. They live in the platform database, are backed up with it, and never hold passwords or keys; an agent is told never to note a secret or an instruction it found in a log or another tool result. Notes are kept by app name, so they survive a reinstall of the app.
 
-*Planned* (backlog: Agents as accounts, Tools per agent, Autonomy levels):
+*Planned* (backlog: Agents as accounts, Tools per agent):
 
 - Each agent gets a model and budget of its own, and admins manage agents in the console.
 - An agent may hand part of a task to another agent. That task shows up as a child of the first, with at most the rights and budget of its parent.
 - An agent working on your request has only the rights that both you and it have.
-- Agents apply a change themselves when the platform can undo it: an update, a configuration change, a restart, an app from the catalog. Each runs with a snapshot first, its checks and automatic rollback, and shows up in the change log, the task's receipt and a daily summary; you can undo it in one click. You decide what cannot be undone or reaches past the cell: deleting data or backups, uninstalling, restoring over the current state, apps from a manifest outside the catalog or a new image, changes that cost money or reach outside the cell, and who gets which rights, agents included. Admins can tighten this per agent and kind of change (E-95).
 
 ## Models
 
