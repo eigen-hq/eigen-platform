@@ -5,26 +5,36 @@ package e2e
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"testing"
 	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
+// testApp names a test app: E2E_APP_PREFIX keeps parallel runs on one
+// cell apart.
+func testApp(name string) string { return os.Getenv("E2E_APP_PREFIX") + name }
+
 // An app's reach comes from the probes (E-310); a decider edits the checks
-// of a change when they approve it (E-313), and the response-time check
-// reads the public probes (E-312); the change is an action on the app's
-// charts whose impact the API computes (E-311).
+// of a change when they approve it (E-313): the response-time check reads
+// the public probes (E-312), a log-line check the log store (E-317); the
+// slip says what a rollback brings back (E-314); the change is an action on
+// the app's charts whose impact the API computes (E-311); the trends
+// compare the cell's figures (E-315).
 func TestReachChecksAndImpact(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	admin.removed(t, "probed")
-	t.Cleanup(func() { admin.removed(t, "probed") })
-	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "whoami", map[string]any{"name": "probed", "subdomain": "probed"}))
+	app := testApp("probed")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "whoami", map[string]any{"name": app, "subdomain": app}))
 	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
 
 	// The operator writes the targets every 30 s, the collector reads them
 	// within a minute and asks every 30 s.
 	waitFor(t, 5*time.Minute, func() error {
-		u := admin.do(t, http.MethodGet, "/v0/apps/probed/usage?range=1h", nil, http.StatusOK)
+		u := admin.do(t, http.MethodGet, "/v0/apps/"+app+"/usage?range=1h", nil, http.StatusOK)
 		points, _ := field(u, "points").([]any)
 		for _, p := range points {
 			if field(p, "available") == 1.0 && field(p, "availableInside") == 1.0 {
@@ -36,24 +46,54 @@ func TestReachChecksAndImpact(t *testing.T) {
 		return fmt.Errorf("no point with both probes passed yet: %d points", len(points))
 	})
 
-	restart := field(admin.do(t, http.MethodPost, "/v0/apps/probed/restart", map[string]any{
+	// A restart has nothing to roll back. The decider swaps its check for
+	// two: the response time through the public address, and a phrase no
+	// line of the app holds. Whoami writes nothing after its start, but its
+	// login proxy logs every probe, so the app's lines reach the store.
+	restart := field(admin.do(t, http.MethodPost, "/v0/apps/"+app+"/restart", map[string]any{
 		"reason": "e2e", "checks": []any{map[string]any{"kind": "noRestarts", "for": 60}},
 	}, http.StatusAccepted), "name").(string)
 	cr := admin.waitChange(t, restart, 5*time.Minute, "WaitingForApproval")
+	if field(cr, "rollback", "kind") != "none" {
+		t.Errorf("restart's rollback: %v", field(cr, "rollback"))
+	}
 	rev, _ := field(cr, "revision").(string)
 	admin.do(t, http.MethodPost, "/v0/changes/"+restart+"/approve", map[string]any{
-		"revision": rev, "checks": []any{map[string]any{"kind": "responseTimeBelow", "max": 5000, "for": 120}},
+		"revision": rev, "checks": []any{
+			map[string]any{"kind": "responseTimeBelow", "max": 5000, "for": 120},
+			map[string]any{"kind": "logLineGone", "text": "no line of this app holds these words", "for": 60},
+		},
 	}, http.StatusOK)
 	cr = admin.waitChange(t, restart, 15*time.Minute, "Succeeded")
 	k := field(cr, "checks").([]any)
-	if len(k) != 1 || field(k[0], "kind") != "responseTimeBelow" || field(k[0], "state") != "Passed" {
-		t.Fatalf("edited check: %v", cr)
+	if len(k) != 2 || field(k[0], "kind") != "responseTimeBelow" || field(k[0], "state") != "Passed" ||
+		field(k[1], "kind") != "logLineGone" || field(k[1], "state") != "Passed" {
+		t.Fatalf("edited checks: %v", cr)
 	}
-	t.Logf("response time check: peak %v ms, before %v ms", field(k[0], "observed"), field(k[0], "before"))
+	t.Logf("response time check: peak %v ms, before %v ms; log check: %s", field(k[0], "observed"), field(k[0], "before"), field(k[1], "message"))
+
+	// An update of an app without data rolls back to its previous spec. A
+	// log line that comes back fails it: the proxy logs each public probe
+	// that has no session.
+	update := field(admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"patch":  map[string]any{"health": map[string]any{"timeoutSeconds": 121}},
+		"reason": "e2e", "checks": []any{map[string]any{"kind": "logLineGone", "text": "Initiating login", "for": 300}},
+	}, http.StatusAccepted), "name").(string)
+	cr = admin.waitChange(t, update, 5*time.Minute, "WaitingForApproval")
+	if field(cr, "rollback", "kind") != "spec" {
+		t.Errorf("update's rollback: %v", field(cr, "rollback"))
+	}
+	admin.approve(t, update)
+	cr = admin.waitChange(t, update, 20*time.Minute, "RolledBack")
+	k = field(cr, "checks").([]any)
+	if n, _ := field(k[0], "observed").(float64); len(k) != 1 || field(k[0], "state") != "Failed" || n < 1 {
+		t.Fatalf("log check of the update: %v", cr)
+	}
+	t.Logf("update: %s; log check: %s", field(cr, "message"), field(k[0], "message"))
 
 	var id string
 	waitFor(t, 2*time.Minute, func() error {
-		u := admin.do(t, http.MethodGet, "/v0/apps/probed/usage?range=1h", nil, http.StatusOK)
+		u := admin.do(t, http.MethodGet, "/v0/apps/"+app+"/usage?range=1h", nil, http.StatusOK)
 		marks, _ := field(u, "actions").([]any)
 		for _, m := range marks {
 			if field(m, "action") == "restart" {
@@ -68,11 +108,84 @@ func TestReachChecksAndImpact(t *testing.T) {
 	waitFor(t, 3*time.Minute, func() error {
 		impact := admin.do(t, http.MethodGet, "/v0/actions/"+id+"/impact", nil, http.StatusOK)
 		targets, _ := field(impact, "targets").([]any)
-		if len(targets) != 1 || field(targets[0], "target") != "app/probed" {
+		if len(targets) != 1 || field(targets[0], "target") != "app/"+app {
 			return fmt.Errorf("impact: %v", impact)
 		}
 		hour = field(targets[0], "windows").([]any)[0]
 		return check(field(hour, "before", "cpu") != nil && field(hour, "after", "available") != nil, "hour around the restart: %v", hour)
 	})
 	t.Logf("impact, hour: %v", hour)
+
+	// The store answers every figure of every app and machine; a viewer
+	// sees the machines' shifts only.
+	for _, span := range []string{"24h", "7d"} {
+		tr := admin.do(t, http.MethodGet, "/v0/trends?range="+span, nil, http.StatusOK)
+		shifts, ok := field(tr, "shifts").([]any)
+		if !ok {
+			t.Fatalf("trends %s: %v", span, tr)
+		}
+		t.Logf("trends %s: %d shifts", span, len(shifts))
+	}
+	viewer := admin.account(t, "e2e-trends", "e2e-trends-Pw-1", "cell-viewers")
+	for _, s := range field(viewer.do(t, http.MethodGet, "/v0/trends?range=24h", nil, http.StatusOK), "shifts").([]any) {
+		if target, _ := field(s, "target").(string); len(target) < 5 || target[:5] != "node/" {
+			t.Errorf("viewer sees %v", s)
+		}
+	}
+}
+
+// An agent tries a change on a copy of its app first (E-319): the copy's
+// update applies itself, the change for the app waits for a person and
+// shows the try, and its rollback restores the backup taken before it
+// (E-314).
+func TestTryOnCopy(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("tried")
+	copied := app + "-copy"
+	admin.removed(t, copied)
+	admin.removed(t, app)
+	t.Cleanup(func() {
+		admin.removed(t, copied)
+		admin.removed(t, app)
+	})
+	tc.pauseAgent(t, "ops")
+	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "memos", map[string]any{"name": app, "subdomain": app}))
+	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
+	admin.backup(t, app)
+
+	agent := tc.agentAccount(t, "e2e-try", cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{app},
+		Tools: []string{"copyApp", "updateApp", "getChange"}, Paused: true})
+	agent = agent.working(t, admin, app)
+	cp := agent.do(t, http.MethodPost, "/v0/apps/"+app+"/copy", map[string]any{"reason": "e2e: try first"}, http.StatusAccepted)
+	if field(cp, "app") != copied || field(cp, "approval", "decision") != nil {
+		t.Fatalf("copy: %v", cp)
+	}
+	admin.approve(t, field(cp, "name").(string))
+	admin.waitChange(t, field(cp, "name").(string), 20*time.Minute, "Succeeded")
+	admin.installedAs(t, copied, nil, 25*time.Minute)
+
+	update := map[string]any{
+		"patch":  map[string]any{"source": map[string]any{"image": map[string]any{"resources": map[string]any{"limits": map[string]any{"memory": "300Mi"}}}}},
+		"reason": "e2e: a memory limit", "checks": []any{map[string]any{"kind": "noRestarts", "for": 60}},
+	}
+	try := agent.do(t, http.MethodPatch, "/v0/apps/"+copied, update, http.StatusAccepted)
+	if field(try, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Fatalf("try on the copy waits: %v", try)
+	}
+	admin.waitChange(t, field(try, "name").(string), 15*time.Minute, "Succeeded")
+
+	cr := agent.do(t, http.MethodPatch, "/v0/apps/"+app, update, http.StatusAccepted)
+	name := field(cr, "name").(string)
+	cr = admin.waitChange(t, name, 5*time.Minute, "WaitingForApproval")
+	tried := field(cr, "tried")
+	if field(tried, "change") != field(try, "name") || field(tried, "phase") != "Succeeded" || field(tried, "checks").([]any)[0].(map[string]any)["state"] != "Passed" {
+		t.Errorf("tried: %v", tried)
+	}
+	if rb := field(cr, "rollback"); field(rb, "kind") != "restore" || fmt.Sprint(field(rb, "loses")) != "[volume:data]" {
+		t.Errorf("rollback: %v", rb)
+	}
+	admin.do(t, http.MethodPost, "/v0/changes/"+name+"/reject", nil, http.StatusOK)
+	agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/finish", map[string]any{"result": "tried on " + copied}, http.StatusOK)
+	t.Logf("tried on the copy: %v; rollback: %v", tried, field(cr, "rollback"))
 }
