@@ -1,0 +1,121 @@
+package controller
+
+import (
+	"context"
+	"slices"
+
+	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// A database of the cell on its own (E-372) is an app without a workload:
+// its namespace, database, backups and clients from outside as an app's,
+// no route or login. Apps that name it in needs.sharedDatabase use its
+// database with its owner's login, so what one creates the others read
+// and write.
+const sharedName = "cell-shared"
+
+// installBlock runs a database of the cell on its own.
+func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg cell.Config, target *backupTarget) (bool, string, error) {
+	objs := append([]client.Object{namespaceObj(app, false)}, grants(app)...)
+	if _, err := r.apply(ctx, append(objs, network(app)...)...); err != nil {
+		return false, "", err
+	}
+	if target != nil {
+		if _, err := r.apply(ctx, backupResources(app, target)...); err != nil {
+			return false, "", err
+		}
+	}
+	ready, msg, err := r.ensureDatabase(ctx, app, target)
+	if err != nil || !ready {
+		r.condition(app, condDatabase, false, "Waiting", msg)
+		return false, "database: " + msg, err
+	}
+	r.condition(app, condDatabase, true, "Ready", "")
+	if err := r.admitSharers(ctx, app); err != nil {
+		return false, "", err
+	}
+	return true, "", r.ensureOutside(ctx, app, cfg)
+}
+
+// admitSharers lets the apps that share the block's database reach it,
+// and only them; the rule goes with the last of them.
+func (r *AppReconciler) admitSharers(ctx context.Context, block *cellv1.App) error {
+	var apps cellv1.AppList
+	if err := r.List(ctx, &apps); err != nil {
+		return err
+	}
+	var from []string
+	for _, a := range apps.Items {
+		if a.Spec.Needs.SharedDatabase == block.Name && a.DeletionTimestamp.IsZero() {
+			from = append(from, Namespace(a.Name))
+		}
+	}
+	np := &networkingv1.NetworkPolicy{ObjectMeta: meta(block, sharedName)}
+	if len(from) == 0 {
+		return client.IgnoreNotFound(r.Delete(ctx, np))
+	}
+	slices.Sort(from)
+	np.Spec = networkingv1.NetworkPolicySpec{
+		PodSelector: metav1.LabelSelector{MatchLabels: map[string]string{"cnpg.io/cluster": dbCluster}},
+		PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
+		Ingress: []networkingv1.NetworkPolicyIngressRule{{
+			From: []networkingv1.NetworkPolicyPeer{{NamespaceSelector: &metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
+				{Key: corev1.LabelMetadataName, Operator: metav1.LabelSelectorOpIn, Values: from},
+			}}}},
+			Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))}},
+		}},
+	}
+	_, err := r.apply(ctx, np)
+	return err
+}
+
+// ensureShared gives the app the database it shares: the block's owner
+// login in Secret db-credentials of the app's namespace and the values
+// templates see as {{ .database.* }}. A wait says why not yet.
+func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[string]any, string, error) {
+	name := app.Spec.Needs.SharedDatabase
+	var block cellv1.App
+	if err := r.Get(ctx, client.ObjectKey{Name: name}, &block); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, "database " + name + " is not there", nil
+		}
+		return nil, "", err
+	}
+	if !block.Block() || !block.Postgres() {
+		return nil, "app " + name + " is not a database of the cell on its own", nil
+	}
+	if !apimeta.IsStatusConditionTrue(block.Status.Conditions, condDatabase) {
+		return nil, "database " + name + " is starting", nil
+	}
+	var login corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(name), Name: dbCredentials}, &login); err != nil {
+		return nil, "", err
+	}
+	// Applied each pass: a new password of the block reaches its sharers.
+	if _, err := r.apply(ctx, &corev1.Secret{ObjectMeta: meta(app, dbCredentials), Type: corev1.SecretTypeBasicAuth,
+		Data: map[string][]byte{"username": login.Data["username"], "password": login.Data["password"]}}); err != nil {
+		return nil, "", err
+	}
+	return map[string]any{
+		"host": dbCluster + "-rw." + Namespace(name) + ".svc.cluster.local", "port": "5432",
+		"name": dbName(&block), "user": dbName(&block), "secretName": dbCredentials, "scheme": "postgresql",
+	}, "", nil
+}
+
+// sharedBlock wakes the database an app shares, which admits the app.
+func sharedBlock(_ context.Context, o client.Object) []reconcile.Request {
+	if app, ok := o.(*cellv1.App); ok && app.Spec.Needs.SharedDatabase != "" {
+		return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: app.Spec.Needs.SharedDatabase}}}
+	}
+	return nil
+}

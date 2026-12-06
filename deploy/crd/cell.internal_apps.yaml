@@ -726,6 +726,15 @@ spec:
                     items:
                       type: string
                     type: array
+                  sharedDatabase:
+                    description: |-
+                      SharedDatabase names a database of the cell on its own (E-372), an
+                      app without a workload, that this app uses with others: templates
+                      see it as {{ .database.* }} like a database of the app's own. Its
+                      data is backed up, restored and rolled back with that database, not
+                      with this app.
+                    pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
+                    type: string
                   turn:
                     description: |-
                       Turn gives the app the cell's shared TURN server for calls (E-252),
@@ -767,6 +776,8 @@ spec:
                     x-kubernetes-list-type: map
                 type: object
                 x-kubernetes-validations:
+                - message: an app has a database of its own or shares one, not both
+                  rule: '!has(self.sharedDatabase) || !has(self.database)'
                 - message: bucketPublic needs bucket
                   rule: '!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket)
                     && self.bucket)'
@@ -1741,8 +1752,9 @@ spec:
                     type: object
                 type: object
                 x-kubernetes-validations:
-                - message: set exactly one of helm or image
-                  rule: has(self.helm) != has(self.image)
+                - message: set one of helm or image, or neither for a database of
+                    the cell on its own
+                  rule: '!(has(self.helm) && has(self.image))'
                 - message: switching between helm and image is not supported; remove
                     and reinstall the app
                   rule: has(self.helm) == has(oldSelf.helm)
@@ -1799,6 +1811,14 @@ spec:
               rule: '!(has(self.owner) || has(self.copyOf)) || (!has(self.access.domain)
                 && (!has(self.access.formerDomains) || size(self.access.formerDomains)
                 == 0))'
+            - message: 'an app without helm or image is a database of the cell on
+                its own (E-372): it needs a PostgreSQL database'
+              rule: has(self.source.helm) || has(self.source.image) || (has(self.needs)
+                && has(self.needs.database) && self.needs.database.engine == 'postgres')
+            - message: 'a personal app or a copy shares no database: it would change
+                the live data (E-372)'
+              rule: '!(has(self.owner) || has(self.copyOf)) || !has(self.needs) ||
+                !has(self.needs.sharedDatabase)'
             - message: contextCheck needs needs.context and a login with the cell's
                 accounts (auth oidc or proxy)
               rule: '!has(self.contextCheck) || (has(self.needs) && has(self.needs.context)

@@ -165,6 +165,8 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.DatabaseClients
 		}))).
+		// An app starts or stops sharing a database on its own (E-372).
+		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(sharedBlock)).
 		Watches(&cellv1.Backup{}, byApp).
 		Watches(&cellv1.Restore{}, byApp).
 		Watches(&cellv1.ChangeRequest{}, byApp).
@@ -405,6 +407,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err != nil {
 		return false, "", err
 	}
+	if app.Block() {
+		return r.installBlock(ctx, app, cfg, target)
+	}
 	ns := Namespace(app.Name)
 	host := cfg.Host(app.Spec.Access.Subdomain)
 	// A changed port closes before any step of the change can hold it up.
@@ -535,6 +540,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			"host": dbCluster + "-rw." + ns + ".svc.cluster.local", "port": "5432",
 			"name": dbName(app), "user": dbName(app), "secretName": dbCredentials, "scheme": "postgresql",
 		}
+	}
+	if app.Spec.Needs.SharedDatabase != "" {
+		db, wait, err := r.ensureShared(ctx, app)
+		if err != nil || wait != "" {
+			r.condition(app, condDatabase, false, "Waiting", wait)
+			return false, "database: " + wait, err
+		}
+		r.condition(app, condDatabase, true, "Ready", "")
+		data["database"] = db
 	}
 	if db, wait, err := r.ensureMySQL(ctx, app); err != nil || wait != "" {
 		r.condition(app, condDatabase, false, "Waiting", wait)
