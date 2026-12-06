@@ -55,13 +55,14 @@ const (
 )
 
 var (
-	gvkCertificate = schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}
-	gvkCluster     = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}
-	gvkHelmRelease = schema.GroupVersionKind{Group: "helm.toolkit.fluxcd.io", Version: "v2", Kind: "HelmRelease"}
-	gvkHelmRepo    = schema.GroupVersionKind{Group: "source.toolkit.fluxcd.io", Version: "v1", Kind: "HelmRepository"}
-	gvkOCIRepo     = schema.GroupVersionKind{Group: "source.toolkit.fluxcd.io", Version: "v1", Kind: "OCIRepository"}
-	gvkMiddleware  = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "Middleware"}
-	gvkRouteTCP    = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "IngressRouteTCP"}
+	gvkCertificate  = schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}
+	gvkCluster      = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}
+	gvkDatabaseRole = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "DatabaseRole"}
+	gvkHelmRelease  = schema.GroupVersionKind{Group: "helm.toolkit.fluxcd.io", Version: "v2", Kind: "HelmRelease"}
+	gvkHelmRepo     = schema.GroupVersionKind{Group: "source.toolkit.fluxcd.io", Version: "v1", Kind: "HelmRepository"}
+	gvkOCIRepo      = schema.GroupVersionKind{Group: "source.toolkit.fluxcd.io", Version: "v1", Kind: "OCIRepository"}
+	gvkMiddleware   = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "Middleware"}
+	gvkRouteTCP     = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "IngressRouteTCP"}
 )
 
 // Identity manages login clients; implemented by *keycloak.Client.
@@ -159,6 +160,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A new mail domain moves the apps' mail logins (E-340, E-341).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail
+		}))).
+		// An admin adds or removes a client outside the cell (E-370).
+		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.DatabaseClients
 		}))).
 		Watches(&cellv1.Backup{}, byApp).
 		Watches(&cellv1.Restore{}, byApp).
@@ -596,6 +601,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err := r.ensurePorts(ctx, app, cfg, svc); err != nil {
 		return false, "", err
 	}
+	if err := r.ensureOutside(ctx, app, cfg); err != nil {
+		return false, "", err
+	}
 	if err := ensureACMEAccount(ctx, r.Client, cfg, host); err != nil {
 		return false, "", err
 	}
@@ -745,6 +753,9 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	}
 	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); len(roles) == 0 {
 		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}
+	}
+	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
+		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
 	}
 	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
 		spec["imageName"] = PostgresImage
@@ -1315,6 +1326,9 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		if _, err := r.closePorts(ctx, app, nil); err != nil {
 			return ctrl.Result{}, err
 		}
+		if err := r.closeOutside(ctx, app, nil); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 	if err := r.Identity.Delete(ctx, app.Name); err != nil {
 		return ctrl.Result{}, err
@@ -1378,7 +1392,12 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 				return ctrl.Result{RequeueAfter: time.Second}, nil
 			}
 		}
-		for _, label := range []string{hostLabel, portOfLabel} {
+		// Its clients outside the cell go with it (E-370): an app installed
+		// again under the name opens its database only when an admin says so.
+		if err := r.dropOutsideClients(ctx, app); err != nil {
+			return ctrl.Result{}, err
+		}
+		for _, label := range []string{hostLabel, portOfLabel, outsideOfLabel} {
 			if err := r.release(ctx, label, app.Name); err != nil {
 				return ctrl.Result{}, err
 			}

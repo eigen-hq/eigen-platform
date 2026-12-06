@@ -1,0 +1,282 @@
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// Clients outside the cell reach an app's Postgres database (E-370): each
+// with a login of its own (a CloudNativePG DatabaseRole, read only unless
+// it writes), devices in the mesh through the mesh's router at
+// cell.mesh.internal, and the internet on the cell's address only while a
+// client that connects from there is listed.
+const (
+	// outsideLabel marks the objects that open an app's database: the
+	// Service (value database), a client's Secret and DatabaseRole (value:
+	// the client).
+	outsideLabel = "cell.internal/outside"
+	// outsideOfLabel names the app that reserved the database's port.
+	outsideOfLabel = "cell.internal/outside-of"
+	outsideName    = "cell-outside"
+	postgresPort   = 5432
+	// outsidePorts is how many ports from postgresPort the cell tries for
+	// its databases.
+	outsidePorts = 100
+)
+
+// outsideClients are the clients of app's database, none for a database
+// the cell does not open: another engine, a personal app's or a copy's.
+func (r *AppReconciler) outsideClients(ctx context.Context, app *cellv1.App) (map[string]cell.DatabaseClient, error) {
+	db := app.Spec.Needs.Database
+	if db == nil || db.Engine != "" && db.Engine != "postgres" || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+		return nil, nil
+	}
+	var cm corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.DatabaseClients), &cm); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	return cell.DatabaseClientsOf(cm.Data, app.Name), nil
+}
+
+// ensureOutside opens the app's database to its clients outside the cell
+// and closes it once none is left; app.Status.Outside says where they
+// connect.
+func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg cell.Config) error {
+	clients, err := r.outsideClients(ctx, app)
+	if err != nil {
+		return err
+	}
+	if len(clients) == 0 {
+		app.Status.Outside = nil
+		return r.closeOutside(ctx, app, nil)
+	}
+	var store corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, &store); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	keep := map[string]bool{}
+	var objs []client.Object
+	public := false
+	for _, name := range slices.Sorted(maps.Keys(clients)) {
+		c := clients[name]
+		password := store.Data[cell.DatabaseClientKey(app.Name, name)]
+		if len(password) == 0 {
+			continue // the API writes it first: none means it was removed
+		}
+		public = public || c.Public
+		obj, user := "outside-"+name, cell.DatabaseClientUser(name)
+		keep[obj] = true
+		m := meta(app, obj)
+		m.Labels[outsideLabel] = name
+		roleLabels := toAny(m.Labels)
+		// CloudNativePG reads a changed password only from a Secret so labeled.
+		m.Labels["cnpg.io/reload"] = "true"
+		inRoles := []any{"pg_read_all_data"}
+		if c.Write {
+			inRoles = append(inRoles, "pg_write_all_data")
+		}
+		objs = append(objs,
+			&corev1.Secret{ObjectMeta: m, Type: corev1.SecretTypeBasicAuth, Data: map[string][]byte{"username": []byte(user), "password": password}},
+			&unstructured.Unstructured{Object: map[string]any{
+				"apiVersion": "postgresql.cnpg.io/v1", "kind": "DatabaseRole",
+				"metadata": map[string]any{"name": obj, "namespace": Namespace(app.Name), "labels": roleLabels},
+				"spec": map[string]any{
+					"cluster": map[string]any{"name": dbCluster}, "name": user, "login": true, "inRoles": inRoles,
+					"passwordSecret": map[string]any{"name": obj},
+					// Removing the client drops its login; it owns nothing, as
+					// it only reads and writes the app's tables.
+					"databaseRoleReclaimPolicy": "delete",
+					"comment":                   "client outside the cell (E-370), added by " + c.By,
+				},
+			}})
+	}
+	st, err := r.outsidePort(ctx, app, cfg)
+	if err != nil || st.Port == 0 {
+		app.Status.Outside = &st
+		return err
+	}
+	m := meta(app, outsideName)
+	m.Labels[outsideLabel] = "database"
+	pods := map[string]string{"cnpg.io/cluster": dbCluster, "cnpg.io/instanceRole": "primary"}
+	svc := &corev1.Service{ObjectMeta: m, Spec: corev1.ServiceSpec{
+		Selector: pods,
+		Ports:    []corev1.ServicePort{{Name: "postgres", Port: st.Port, TargetPort: intstr.FromInt32(postgresPort)}},
+	}}
+	if public && cfg.Address != "" {
+		svc.Spec.ExternalIPs = []string{cfg.Address}
+		st.Public = cfg.PublicAddress
+		// Traffic from the internet arrives from any source: the namespace
+		// admits only the cell.
+		objs = append(objs, &networkingv1.NetworkPolicy{ObjectMeta: m, Spec: networkingv1.NetworkPolicySpec{
+			PodSelector: metav1.LabelSelector{MatchLabels: pods},
+			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
+			Ingress: []networkingv1.NetworkPolicyIngressRule{{Ports: []networkingv1.NetworkPolicyPort{
+				{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))},
+			}}},
+		}})
+		keep[outsideName+"/rule"] = true
+	}
+	keep[outsideName] = true
+	if _, err := r.apply(ctx, append(objs, svc)...); err != nil {
+		return err
+	}
+	if err := r.closeOutside(ctx, app, keep); err != nil {
+		return err
+	}
+	if cfg.Address == "" {
+		st.State, st.Message = cellv1.PortInternal, fmt.Sprintf("the cell has no outside address and no mesh: reached inside it at %s.%s:%d", outsideName, Namespace(app.Name), st.Port)
+	} else {
+		st.State, st.Mesh = cellv1.PortOpen, cell.MeshHost
+	}
+	app.Status.Outside = &st
+	return nil
+}
+
+// outsidePort is the port the app's database holds for its clients: the
+// one it reserved, else the first from 5432 that no app, port or the
+// machine holds on the cell's address. Port 0 says why there is none yet.
+func (r *AppReconciler) outsidePort(ctx context.Context, app *cellv1.App, cfg cell.Config) (cellv1.OutsideStatus, error) {
+	var held corev1.ConfigMapList
+	if err := r.List(ctx, &held, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{outsideOfLabel: app.Name}); err != nil {
+		return cellv1.OutsideStatus{}, err
+	}
+	for _, cm := range held.Items {
+		var n int32
+		if _, err := fmt.Sscanf(cm.Name, "port-tcp-%d", &n); err == nil {
+			return cellv1.OutsideStatus{Port: n}, nil
+		}
+	}
+	hostHolds, err := r.hostPorts(ctx, cfg)
+	if err != nil {
+		return cellv1.OutsideStatus{}, err
+	}
+	for n := int32(postgresPort); n < postgresPort+outsidePorts; n++ {
+		p := cellv1.Port{Name: "database", Port: n, Protocol: corev1.ProtocolTCP}
+		if st, holds := hostHolds(p); holds {
+			if st.State == cellv1.PortWaiting {
+				return cellv1.OutsideStatus{State: st.State, Message: st.Message}, nil
+			}
+			continue
+		}
+		taken, err := r.reserve(ctx, app, portReservation(p), outsideOfLabel, fmt.Sprintf("port %d/tcp", n))
+		if err != nil {
+			return cellv1.OutsideStatus{}, err
+		}
+		if taken == "" {
+			return cellv1.OutsideStatus{Port: n}, nil
+		}
+	}
+	return cellv1.OutsideStatus{State: cellv1.PortBlocked, Message: fmt.Sprintf("ports %d to %d are all taken", postgresPort, postgresPort+outsidePorts-1)}, nil
+}
+
+// closeOutside deletes what opens the app's database but keep (none: all,
+// and its port goes too). A client's login goes before its Secret.
+func (r *AppReconciler) closeOutside(ctx context.Context, app *cellv1.App, keep map[string]bool) error {
+	ns := client.InNamespace(Namespace(app.Name))
+	var secrets corev1.SecretList
+	if err := r.List(ctx, &secrets, ns, client.HasLabels{outsideLabel}); err != nil {
+		return err
+	}
+	for i := range secrets.Items {
+		s := &secrets.Items[i]
+		if keep[s.Name] {
+			continue
+		}
+		role := &unstructured.Unstructured{}
+		role.SetGroupVersionKind(gvkDatabaseRole)
+		role.SetNamespace(s.Namespace)
+		role.SetName(s.Name)
+		if err := r.Delete(ctx, role); client.IgnoreNotFound(err) != nil && !apimeta.IsNoMatchError(err) {
+			return err
+		}
+		if err := r.Delete(ctx, s); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	if !keep[outsideName+"/rule"] {
+		np := &networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: outsideName}}
+		if err := r.Delete(ctx, np); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	if keep[outsideName] {
+		return nil
+	}
+	svc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: outsideName}}
+	if err := r.Delete(ctx, svc); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	return r.release(ctx, outsideOfLabel, app.Name)
+}
+
+// outsideApps wakes the apps named in ConfigMap DatabaseClients; an app
+// whose last client went is not named and closes at its next pass.
+func outsideApps(_ context.Context, o client.Object) []reconcile.Request {
+	cm, ok := o.(*corev1.ConfigMap)
+	if !ok {
+		return nil
+	}
+	apps := map[string]bool{}
+	for k := range cm.Data {
+		if app, _, ok := strings.Cut(k, "."); ok {
+			apps[app] = true
+		}
+	}
+	var out []reconcile.Request
+	for app := range apps {
+		out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: app}})
+	}
+	return out
+}
+
+// dropOutsideClients removes a removed app's clients and their passwords.
+func (r *AppReconciler) dropOutsideClients(ctx context.Context, app *cellv1.App) error {
+	var cm corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.DatabaseClients), &cm); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	var store corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, &store); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	gone := map[string]any{}
+	for name := range cell.DatabaseClientsOf(cm.Data, app.Name) {
+		gone[cell.DatabaseClientKey(app.Name, name)] = nil
+	}
+	if len(gone) > 0 {
+		patch, err := json.Marshal(map[string]any{"data": gone})
+		if err != nil {
+			return err
+		}
+		if err := r.Patch(ctx, &cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+			return err
+		}
+	}
+	// The operator may update the credentials, not patch them.
+	n := len(store.Data)
+	maps.DeleteFunc(store.Data, func(k string, _ []byte) bool {
+		name, ok := strings.CutPrefix(k, app.Name+".")
+		return ok && !strings.Contains(name, ".")
+	})
+	if len(store.Data) == n {
+		return nil
+	}
+	return r.Update(ctx, &store)
+}

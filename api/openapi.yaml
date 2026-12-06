@@ -1375,6 +1375,61 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/databases/clients:
+    get:
+      operationId: listDatabaseClients
+      description: The clients outside the cell with a login to an app's database (E-370), without their passwords, and where they connect.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The clients.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/DatabaseClient"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/database/clients:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: addDatabaseClient
+      description: |
+        Gives a client outside the cell, such as a BI tool, a laptop or
+        another server, a login of its own to the app's PostgreSQL database
+        (E-370). It reads only unless write is set. Devices in the cell's
+        mesh reach the database at cell.mesh.internal; with public, the
+        database also answers on the cell's address while the client is
+        listed. Logins need TLS. The answer holds the password once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 30, pattern: "^[a-z][a-z0-9-]{0,29}$", description: What the client is; its login is outside_<name>.}
+                write: {type: boolean, description: It may change data; default read only.}
+                public: {type: boolean, description: It connects from the internet; default only from the mesh.}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: "The client with its password, shown once.", content: {application/json: {schema: {$ref: "#/components/schemas/DatabaseClientMade"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/database/clients/{client}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: client, in: path, required: true, schema: {type: string}}
+    delete:
+      operationId: removeDatabaseClient
+      description: Removes a client's login; the database closes to the outside with its last client.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/models/usage:
     get:
       operationId: getModelsUsage
@@ -4977,6 +5032,46 @@ components:
         key: {type: string, description: The key; the cell keeps only its hash.}
         anthropicUrl: {type: string, description: The address an Anthropic client takes.}
         openaiUrl: {type: string, description: The address an OpenAI-compatible client takes.}
+    DatabaseClient:
+      type: object
+      additionalProperties: false
+      required: [app, name, user, database, write, public, created, by]
+      properties:
+        app: {type: string}
+        name: {type: string}
+        user: {type: string, description: The login.}
+        database: {type: string}
+        write: {type: boolean}
+        public: {type: boolean}
+        created: {type: string, format: date-time}
+        by: {type: string, description: Who added it.}
+        outside: {$ref: "#/components/schemas/OutsideStatus"}
+    DatabaseClientMade:
+      type: object
+      additionalProperties: false
+      required: [app, name, user, database, write, public, created, by, password]
+      properties:
+        app: {type: string}
+        name: {type: string}
+        user: {type: string, description: The login.}
+        database: {type: string}
+        write: {type: boolean}
+        public: {type: boolean}
+        created: {type: string, format: date-time}
+        by: {type: string, description: Who added it.}
+        outside: {$ref: "#/components/schemas/OutsideStatus"}
+        password: {type: string, description: Shown once.}
+    OutsideStatus:
+      type: object
+      additionalProperties: false
+      required: [state]
+      description: Where clients outside the cell reach the app's database, once the operator opened it.
+      properties:
+        state: {type: string, enum: [Open, Internal, Waiting, Blocked]}
+        message: {type: string}
+        port: {type: integer}
+        mesh: {type: string, description: The host the mesh's devices connect to.}
+        public: {type: string, description: "The cell's address, while a client connects from the internet."}
     ModelsBudget:
       type: object
       additionalProperties: false

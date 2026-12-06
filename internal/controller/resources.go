@@ -255,7 +255,8 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},
 		}},
-		"managed": map[string]any{"roles": []any{ownerRole(app)}},
+		"managed":    map[string]any{"roles": []any{ownerRole(app)}},
+		"postgresql": map[string]any{"pg_hba": []any{outsideTLS}},
 	}
 	if PostgresImage != "" {
 		spec["imageName"] = PostgresImage
@@ -273,6 +274,10 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 		"spec":       spec,
 	}}
 }
+
+// outsideTLS refuses the logins of clients outside the cell without TLS
+// (E-370).
+const outsideTLS = "hostnossl all /^outside_ all reject"
 
 func ownerRole(app *cellv1.App) map[string]any {
 	return map[string]any{

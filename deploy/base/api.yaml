@@ -334,6 +334,15 @@ metadata:
   name: cell-model-keys
   namespace: cell-system
 ---
+# The clients outside the cell with a login to an app's database (E-370):
+# the API adds and removes one, the operator makes its login. Ships without
+# data; their passwords are in the Secret of the name in cell-credentials.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-database-clients
+  namespace: cell-system
+---
 # How long backups are kept (E-174); ships without data like cell-budget.
 apiVersion: v1
 kind: ConfigMap
@@ -351,11 +360,11 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-models-status, cell-models-room, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets]
+    resourceNames: [cell-models-status, cell-models-room, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients]
     verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-budget, cell-mailboxes, cell-machines, cell-machines-gone, cell-model-keys, cell-mail-dns]
+    resourceNames: [cell-budget, cell-mailboxes, cell-machines, cell-machines-gone, cell-model-keys, cell-mail-dns, cell-database-clients]
     verbs: [patch]
   - apiGroups: [""]
     resources: [secrets]
