@@ -283,10 +283,8 @@ func dbName(app *cellv1.App) string { return strings.ReplaceAll(app.BackupApp(),
 // db-credentials secret (also after restoring another cell's database).
 // archive names the WAL archive; empty means the cell has no backup target.
 func database(app *cellv1.App, archive string) *unstructured.Unstructured {
-	size := app.Spec.Needs.Database.Size.String()
-	if app.Spec.Needs.Database.Size.IsZero() {
-		size = "1Gi"
-	}
+	room := app.Spec.Needs.Database.Room()
+	size := room.String()
 	spec := map[string]any{
 		"instances": int64(1),
 		"storage":   map[string]any{"size": size},
