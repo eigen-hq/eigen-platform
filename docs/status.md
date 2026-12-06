@@ -361,7 +361,7 @@ Status 2026-11-27: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 - Ports between the machines open without a firewall: machines talk only on the shared network (E-57); the firewall blocks 6443, 10250, 5001 and 51820 from outside.
 - Base services need too much memory for a small VM: measured (see Cell by command); swap components if needed.
 - "Runs" is not "integrated": show two levels in the catalog, generic and integrated.
-- Trust in agents: every change waits for approval until checks on a change run; then agents apply what the platform can undo and a person decides the rest (E-95); log from the start.
+- Trust in agents: agents' changes that the platform can undo apply themselves within narrow rules, a person decides the rest (E-95, E-205, E-237); every change is logged, IT gets a daily summary, and an update is undone in one click (E-221).
 - An admin can point the mail host or the model address at a service inside the cell and read its answer in the check error (security review 2026-11-27, low): admins only, accepted for now; with narrower admin roles refuse cluster, private and loopback addresses, require https for a remote model address, drop the remote's text from check errors.
 
 ## Local development
