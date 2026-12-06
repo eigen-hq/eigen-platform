@@ -44,8 +44,9 @@ func TestSharedDatabase(t *testing.T) {
 
 	setReady(t, mustGet(t, "app-stockroom"))
 	// Set up as an app is: a restore of it may start.
-	if c := apimeta.FindStatusCondition(phase(t, "stockroom", cellv1.PhaseReady).Status.Conditions, condWorkload); c == nil || c.Status != metav1.ConditionTrue {
-		t.Errorf("workload condition %+v", c)
+	ready := phase(t, "stockroom", cellv1.PhaseReady)
+	if c := apimeta.FindStatusCondition(ready.Status.Conditions, condWorkload); c == nil || c.Status != metav1.ConditionTrue || ready.Status.WorkloadGeneration != ready.Generation {
+		t.Errorf("workload condition %+v, generation %d of %d", c, ready.Status.WorkloadGeneration, ready.Generation)
 	}
 	var routes networkingv1.IngressList
 	if err := k8s.List(ctx, &routes, client.InNamespace("app-stockroom")); err != nil || len(routes.Items) != 0 {
@@ -85,34 +86,35 @@ func TestSharedDatabase(t *testing.T) {
 	// It does not switch to a database of its own: the copied login would
 	// become its owner's.
 	var shop cellv1.App
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-shop"}, &shop); err != nil {
-		t.Fatal(err)
-	}
-	shop.Spec.Needs.SharedDatabase, shop.Spec.Needs.Database = "", &cellv1.Database{Engine: "postgres"}
-	if err := k8s.Update(ctx, &shop); err == nil || !strings.Contains(err.Error(), "does not switch") {
-		t.Errorf("switch to a database of its own: %v", err)
-	}
+	eventually(t, func() error { // the operator writes its status meanwhile
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-shop"}, &shop); err != nil {
+			return err
+		}
+		shop.Spec.Needs.SharedDatabase, shop.Spec.Needs.Database = "", &cellv1.Database{Engine: "postgres"}
+		err := k8s.Update(ctx, &shop)
+		return holds(err != nil && strings.Contains(err.Error(), "does not switch"), "switch to a database of its own: %v", err)
+	})
 	sharer("stock-books")
 	admits("[app-stock-books app-stock-shop]")
 
 	// An app that stops sharing loses its way in and its copy of the login.
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-books"}, &shop); err != nil {
-		t.Fatal(err)
-	}
-	shop.Spec.Needs.SharedDatabase, shop.Spec.Source.Image.Env = "", nil
-	if err := k8s.Update(ctx, &shop); err != nil {
-		t.Fatal(err)
-	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "stock-books"}, &shop); err != nil {
+			return err
+		}
+		shop.Spec.Needs.SharedDatabase, shop.Spec.Source.Image.Env = "", nil
+		return k8s.Update(ctx, &shop)
+	})
 	admits("[app-stock-shop]")
 	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-stock-books", Name: dbCredentials}})
 	// A database kept on trusted machines admits only apps that run there.
-	if err := k8s.Get(ctx, client.ObjectKey{Name: "stockroom"}, block); err != nil {
-		t.Fatal(err)
-	}
-	block.Spec.Placement.Sensitive = true
-	if err := k8s.Update(ctx, block); err != nil {
-		t.Fatal(err)
-	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "stockroom"}, block); err != nil {
+			return err
+		}
+		block.Spec.Placement.Sensitive = true
+		return k8s.Update(ctx, block)
+	})
 	admits("")
 	waitPhaseMessage(t, "stock-shop", "on trusted machines")
 	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-stock-shop", Name: dbCredentials}})
