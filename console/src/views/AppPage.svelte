@@ -575,7 +575,7 @@
         {:else if mail.sends}
           <span class="txt">
             Sends as {mail.address}
-            <small>{mail.relay ? `Relayed through ${mail.relay}, the mail server the cell sends through.` : "Delivered by the cell's mail server."} It can send from this address only.</small>
+            <small>{mail.relay ? `Relayed through ${mail.relay}, the mail server the cell sends through.` : "Delivered by the cell's mail server."} It can send from this address only, and replies to it are refused, since nobody reads them.</small>
           </span>
           <span class="where">
             <button class="addr" onclick={() => copy(mail.address)} aria-label="Copy {mail.address}">
