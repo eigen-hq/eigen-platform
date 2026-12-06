@@ -13,7 +13,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	k8sjson "sigs.k8s.io/json"
 )
 
 // Lifecycle of Backup, Restore, ChangeRequest and Task.
@@ -326,48 +325,43 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 
 // OpensOutbound says whether the change gives app (nil for an install)
 // outbound ports it does not have (E-381): another person than a personal
-// app's owner approves those, so the owner's policy does not decide it. The
-// patch is applied as the operator applies it and read case-sensitively as
-// the cluster reads it; one that cannot be read opens ports.
+// app's owner approves those, so the owner's policy does not decide it. It
+// reads the spec the change writes exactly as the change controller makes
+// it (the whole spec of an install or a replace, else the merge patch on
+// the app's spec, each read by encoding/json); one it cannot read opens
+// ports.
 func (s ChangeRequestSpec) OpensOutbound(app *App) bool {
-	cur := AppSpec{}
+	var cur, next AppSpec
 	if app != nil {
 		cur = app.Spec
 	}
-	open := func(raw []byte) bool {
-		var next struct {
-			Needs struct {
-				Outbound []Outbound `json:"outbound"`
-			} `json:"needs"`
-		}
-		if err := k8sjson.UnmarshalCaseSensitivePreserveInts(raw, &next); err != nil {
-			return true
-		}
-		for _, o := range next.Needs.Outbound {
-			if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
-				return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
-			}) {
-				return true
+	var err error
+	switch {
+	case s.Replace != nil:
+		err = json.Unmarshal(s.Replace.Raw, &next)
+	case s.Patch == nil:
+		return false
+	case s.Action == "install" || app == nil:
+		err = json.Unmarshal(s.Patch.Raw, &next)
+	default:
+		var base, merged []byte
+		if base, err = json.Marshal(cur); err == nil {
+			if merged, err = jsonpatch.MergePatch(base, s.Patch.Raw); err == nil {
+				err = json.Unmarshal(merged, &next)
 			}
 		}
-		return false
 	}
-	if s.Replace != nil && open(s.Replace.Raw) {
+	if err != nil {
 		return true
 	}
-	if s.Patch == nil {
-		return false
-	}
-	// An install's patch is the whole spec.
-	base := []byte("{}")
-	if s.Action != "install" && app != nil {
-		var err error
-		if base, err = json.Marshal(cur); err != nil {
+	for _, o := range next.Needs.Outbound {
+		if !slices.ContainsFunc(cur.Needs.Outbound, func(h Outbound) bool {
+			return h.Port == o.Port && cmp.Or(h.Protocol, corev1.ProtocolTCP) == cmp.Or(o.Protocol, corev1.ProtocolTCP)
+		}) {
 			return true
 		}
 	}
-	merged, err := jsonpatch.MergePatch(base, s.Patch.Raw)
-	return err != nil || open(merged)
+	return false
 }
 
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
