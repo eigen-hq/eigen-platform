@@ -329,6 +329,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 			if name, ok := strings.CutPrefix(token, "agent-"); ok {
 				return &Caller{Username: "cell-agent-" + name + "." + name + "-1", Role: RoleAgent, Groups: []string{GroupAgents}}, nil
 			}
+			// support:<username>: an account in the support group only.
+			if username, ok := strings.CutPrefix(token, "support:"); ok {
+				return &Caller{Username: username, ID: "uid-" + username, Role: RoleNone, Groups: []string{GroupSupport}}, nil
+			}
 			if username, ok := strings.CutPrefix(token, "account:"); ok {
 				return &Caller{Username: username, Role: RoleAgent, Groups: []string{GroupAgents}}, nil
 			}

@@ -469,6 +469,12 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := notYourself(name, c, "unlock"); err != nil {
 		return err
 	}
+	// A support account opens only through support access (E-392).
+	if _, err := s.supportAccount(r.Context(), name); err == nil {
+		return errorf(http.StatusConflict, "%s is a support account: let them in through support access, for a while", name)
+	} else if apiErr := (*Error)(nil); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
+		return err
+	}
 	s.mailMu.Lock()
 	defer s.mailMu.Unlock()
 	u, err := s.Identity.UnlockUser(r.Context(), name)

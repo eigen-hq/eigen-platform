@@ -19,6 +19,7 @@
   import Logo from "../lib/ui/Logo.svelte";
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
+  import UpdateWindow from "./UpdateWindow.svelte";
 
   type App = components["schemas"]["App"];
   type Entry = components["schemas"]["CatalogEntry"];
@@ -204,6 +205,8 @@
   {:else if !failed}
     <p class="empty plain">Reading the apps</p>
   {/if}
+
+  <UpdateWindow {admin} />
 
   <!-- Adding an app is a write: viewers see what runs, not the catalog (E-63). -->
   {#if admin && adding}

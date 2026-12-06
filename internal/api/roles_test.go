@@ -17,7 +17,7 @@ import (
 // What auditors and managers get past what viewers read. A route stays
 // closed to them unless it is added here and to granted on purpose.
 var grantedRoutes = map[string][]string{
-	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients"},
+	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support"},
 	RoleManager: {"POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject"},
 }
 
@@ -95,7 +95,8 @@ func TestManagerDecides(t *testing.T) {
 	fix := pendingTask("crm-fix")
 	fix.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Answer: &cellv1.TaskAnswer{Summary: "x",
 		Options: []cellv1.TaskOption{{Title: "Move the port", Change: "crm-port"}, {Title: "Remove it", Change: "crm-remove"}}}}
-	// One of their app that is done they see as a viewer does.
+	// One of their app that is done they no longer decide, but still see
+	// whole (E-391).
 	done := waiting("crm-done", "crm", "update", `{"version":"1"}`)
 	done.Status.Phase = cellv1.RunSucceeded
 	h := newHarness(t, app("crm", "sales"), app("board", "sales-east"), app("wiki"), app("ledger", "sales", "finance"),
@@ -128,14 +129,16 @@ func TestManagerDecides(t *testing.T) {
 		id.groups[name], id.structure[name] = nil, g
 	}
 
-	// What waits for them: they see it whole and may decide it; the rest
-	// stays redacted for them, as for a viewer.
+	// What waits for them: they see it whole and may decide it; what they
+	// decided they still see whole; the rest stays redacted for them, as
+	// for a viewer.
 	_, body := h.do("GET", "/v0/changes", "manager:sales", nil)
 	may := map[string]bool{}
 	for _, c := range body.([]any) {
 		name := field(c, "name").(string)
 		may[name] = field(c, "mayDecide").(bool)
-		if may[name] && field(c, "action") == "update" && field(c, "patch") == nil || !may[name] && (field(c, "patch") != nil || field(c, "reason") != "") {
+		whole := may[name] || name == "crm-done"
+		if whole && field(c, "action") == "update" && (field(c, "patch") == nil || field(c, "reason") == "") || !whole && (field(c, "patch") != nil || field(c, "reason") != "") {
 			t.Errorf("manager sees %s: %v", name, c)
 		}
 	}

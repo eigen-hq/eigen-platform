@@ -11,8 +11,11 @@ on:
 permissions:
   contents: read
   packages: write
+# One run per commit: every commit of main gets its image, also when main
+# moves fast (a group per branch kept one pending run and cancelled the rest,
+# so a deploy of such a commit waited for an image that never came).
 concurrency:
-  group: platform-image-${{ github.ref }}
+  group: platform-image-${{ github.sha }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -53,14 +56,14 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.name }}
         run: |
-          tags=$GITHUB_SHA
-          case $GITHUB_REF in
-            refs/heads/main) tags="$tags main" ;;
-            refs/tags/v*) tags="$tags $GITHUB_REF_NAME" ;;
-          esac
           # Checked again: a run of the same commit may have pushed it since.
-          if docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" >/dev/null 2>&1; then
-            for t in $tags; do docker buildx imagetools create -t "$IMAGE:$t" "$IMAGE:$GITHUB_SHA"; done
-          else
-            make platform-image PLATFORM_TAGS="$tags"
+          if ! docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" >/dev/null 2>&1; then
+            make platform-image PLATFORM_TAGS="$GITHUB_SHA"
           fi
+          tag() { docker buildx imagetools create -t "$IMAGE:$1" "$IMAGE:$GITHUB_SHA"; }
+          case $GITHUB_REF in
+            # Runs of main overlap: only the head of main takes the tag main,
+            # so an older run that ends later does not move it back.
+            refs/heads/main) [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ] || tag main ;;
+            refs/tags/v*) tag "$GITHUB_REF_NAME" ;;
+          esac

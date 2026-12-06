@@ -61,6 +61,8 @@ type User struct {
 	// else. DropMailbox: their mailbox goes when they are deleted (E-272).
 	Removed     *time.Time
 	DropMailbox bool
+	// Support is a support account's grant while it is let in (E-392).
+	Support *SupportGrant
 }
 
 // machineAttr marks a machine account; a person has none.
@@ -89,7 +91,7 @@ func (u kuser) machine() bool {
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.Email, UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
-		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0}
+		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support()}
 }
 
 // removedAttr marks a removed person with the time of the removal; an

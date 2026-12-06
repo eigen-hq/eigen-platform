@@ -189,6 +189,7 @@ import WebAccess from "./WebAccess.svelte";
     setCellModel: "Run a model in the cell",
     callMCPTool: "Call a tool outside the cell",
     createDeploy: "Prepare an app to install",
+    grantSupport: "Let support in for a while",
   };
   const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key" };
   // A call's endpoint only pins the server's save for the API.

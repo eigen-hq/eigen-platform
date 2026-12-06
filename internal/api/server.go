@@ -53,10 +53,11 @@ const (
 var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAuditor: 1, RoleAgent: 2, RoleAdmin: 3}
 
 var granted = map[string]map[string]bool{
-	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true},
+	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
+		"GET /v0/support": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
-	RoleAgent: {"PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
+	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -74,6 +75,9 @@ type Caller struct {
 	// For is the role of the person an agent's task works for, when that
 	// person is no admin: the agent reads as they would (E-234).
 	For string `json:"-"`
+	// Support describes a support account's access for the record; empty
+	// for everyone else (E-392).
+	Support string `json:"-"`
 }
 
 // ViaAssistant marks a call a person's assistant makes through the MCP
@@ -135,6 +139,11 @@ type Identity interface {
 	CreateSSO(ctx context.Context, c keycloak.SSOClient) (string, error)
 	UpdateSSO(ctx context.Context, c keycloak.SSOClient) error
 	RemoveSSO(ctx context.Context, name string) error
+	// Support access (E-392).
+	SupportAccounts(ctx context.Context, group string) ([]keycloak.User, error)
+	Support(ctx context.Context, username string) (*keycloak.SupportGrant, error)
+	GrantSupport(ctx context.Context, username string, g keycloak.SupportGrant) (keycloak.User, error)
+	EndSupport(ctx context.Context, username string) (keycloak.User, error)
 	// AdminChanges are changes to who may do what made in the identity
 	// itself, not through the platform (E-264).
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
@@ -285,6 +294,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}", RoleViewer, s.getApp},
 		{"PATCH", "/v0/apps/{name}", RoleAgent, s.updateApp},
 		{"DELETE", "/v0/apps/{name}", RoleAgent, s.removeApp},
+		{"GET", "/v0/backups", RoleViewer, s.listAllBackups},
+		{"POST", "/v0/backups", RoleAgent, s.createBackups},
 		{"GET", "/v0/apps/{name}/backups", RoleViewer, s.listBackups},
 		{"POST", "/v0/apps/{name}/backups", RoleAgent, s.createBackup},
 		{"POST", "/v0/apps/{name}/restore", RoleAgent, s.restoreApp},
@@ -359,6 +370,9 @@ func (s *Server) routes() []route {
 		{"PATCH", "/v0/groups/{name}", RoleAdmin, s.setGroupStructure},
 		{"PATCH", "/v0/groups/{name}/members", RoleAdmin, s.changeGroupMembers},
 		{"GET", "/v0/sso-clients", RoleAdmin, s.listSSO},
+		{"GET", "/v0/support", RoleAdmin, s.listSupport},
+		{"POST", "/v0/support", RoleAdmin, s.grantSupport},
+		{"POST", "/v0/support/{name}/end", RoleAdmin, s.endSupport},
 		{"POST", "/v0/sso-clients", RoleAdmin, s.createSSO},
 		{"PUT", "/v0/sso-clients/{name}", RoleAdmin, s.updateSSO},
 		{"DELETE", "/v0/sso-clients/{name}", RoleAdmin, s.removeSSO},
@@ -412,6 +426,8 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/backup-target", RoleAdmin, s.setBackupTarget},
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
+		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
+		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
@@ -485,7 +501,16 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				writeError(w, errorf(http.StatusUnauthorized, "invalid token: %v", err))
 				return
 			}
-			if got, ok := rank[c.Role]; (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] {
+			// A support account's role comes from its grant, call by call.
+			if c, err = s.asSupport(r.Context(), c); err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			if got, ok := rank[c.Role]; (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) {
+				if c.Support != "" {
+					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
+					return
+				}
 				if c.Role == RoleNone {
 					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")))
 					return
@@ -572,7 +597,8 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				return h(w, r, c)
 			}
 		}
-		if rt.method != http.MethodGet && s.Actions != nil && !unrecorded[rt.method+" "+rt.path] {
+		// Support's reads are recorded too (E-392).
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && !unrecorded[rt.method+" "+rt.path] {
 			s.act(run, w, r, c)
 			return
 		}
