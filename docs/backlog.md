@@ -90,7 +90,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Deploys for outside agents: `createDeploy` and `startDeploy` as MCP tools, so an agent like Claude Code installs an app end to end with the person's rights | open | |
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
 | Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |

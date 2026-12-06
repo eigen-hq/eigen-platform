@@ -825,6 +825,9 @@ type updateRequest struct {
 	Patch  json.RawMessage `json:"patch"`
 	Reason string          `json:"reason"`
 	Checks []cellv1.Check  `json:"checks"`
+	// pinned runs the change only on the app as it is now: its patch
+	// was made from it.
+	pinned bool
 }
 
 func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -883,7 +886,9 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if string(patch) == "{}" {
 		return errorf(http.StatusConflict, "app %s has this setup already", app.Name)
 	}
-	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name)})
+	// The patch holds whole lists (ports, settings, storage) as they are
+	// now: on a changed app it would drop what another change added.
+	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name), pinned: true})
 }
 
 // update records req as an update change of app, the way PATCH does.
@@ -900,7 +905,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	// A value restored is the one read now: an admin who changes it
 	// before this change applies must not get the old one back.
 	var pin []*cellv1.App
-	if !bytes.Equal(sent, req.Patch) {
+	if req.pinned || !bytes.Equal(sent, req.Patch) {
 		pin = append(pin, app)
 	}
 	spec, err := checkPatch(app, req.Patch)
