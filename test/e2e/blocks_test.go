@@ -3,16 +3,19 @@
 package e2e
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -385,7 +388,9 @@ func TestDatabaseOutside(t *testing.T) {
 	// The logins, from a client in the cell on the database's Service.
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
 	pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
-	script := `q() { PGPASSWORD="$2" psql "host=cell-outside port=$PORT dbname=t_s2_pg user=$1 sslmode=$3 connect_timeout=10" -tAc "$4" 2>&1 | tr '\n' ' '; echo; }
+	// A Service just made is not served everywhere at once.
+	script := `until pg_isready -q -h cell-outside -p "$PORT" -t 2; do sleep 1; done
+q() { PGPASSWORD="$2" psql "host=cell-outside port=$PORT dbname=t_s2_pg user=$1 sslmode=$3 connect_timeout=10" -tAc "$4" 2>&1 | tr '\n' ' '; echo; }
 echo "BI-READ:$(q outside_bi "$BI" require 'select v from cell_marker')"
 echo "BI-WRITE:$(q outside_bi "$BI" require "insert into cell_marker values ('bi')")"
 echo "ETL-WRITE:$(q outside_etl "$ETL" require "insert into cell_marker values ('etl')")"
@@ -413,8 +418,7 @@ echo DONE`
 		serve := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "tailscale", "serve", "status", "--json")
 		return check(strings.Contains(serve, fmt.Sprintf("cell-outside.%s.svc.cluster.local:%d", ns, port)), "router forwards %s", serve)
 	})
-	sslRequest := `printf '\000\000\000\010\004\322\026\057' | timeout 10 tailscale nc cell.mesh.internal ` + fmt.Sprint(port) + ` | head -c 1`
-	if answer := kubectl(t, "-n", "cell-system", "exec", router, "-c", "tailscale", "--", "sh", "-c", sslRequest); answer != "S" {
+	if answer := meshPeer(t, tc, ns, port); answer != "S" {
 		t.Errorf("through the mesh the database answers %q to a TLS request", answer)
 	}
 
@@ -459,4 +463,96 @@ echo DONE`
 		err := tc.kube.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: "cell-outside"}, &corev1.Service{})
 		return check(err != nil, "service cell-outside stays")
 	})
+}
+
+// meshPeer joins the mesh as a device of a test user (a key of the cell's
+// Headscale, ephemeral) in namespace ns and asks the database at
+// cell.mesh.internal:port for TLS; it returns the first byte of the answer.
+// The router cannot be its own client: its serve forwards only what comes
+// from other devices.
+func meshPeer(t *testing.T, tc *testCell, ns string, port int) string {
+	t.Helper()
+	const user = "e2e-mesh"
+	hs := func(args ...string) []map[string]any {
+		t.Helper()
+		out := kubectl(t, append([]string{"-n", "cell-system", "exec", "deploy/cell-mesh", "-c", "headscale", "--", "headscale", "-o", "json"}, args...)...)
+		var list []map[string]any
+		if strings.HasPrefix(out, "{") {
+			var one map[string]any
+			if err := json.Unmarshal([]byte(out), &one); err != nil {
+				t.Fatalf("headscale %v: %v", args, err)
+			}
+			return []map[string]any{one}
+		}
+		if err := json.Unmarshal([]byte(cmp.Or(out, "[]")), &list); err != nil {
+			t.Fatalf("headscale %v: %v: %s", args, err, out)
+		}
+		return list
+	}
+	userID := func() string {
+		for _, u := range hs("users", "list") {
+			if u["name"] == user {
+				return fmt.Sprint(u["id"])
+			}
+		}
+		return ""
+	}
+	if userID() == "" {
+		hs("users", "create", user)
+	}
+	id := userID()
+	t.Cleanup(func() {
+		for _, n := range hs("nodes", "list", "-u", user) {
+			hs("nodes", "delete", "-i", fmt.Sprint(n["id"]), "--force")
+		}
+		hs("users", "destroy", "-i", id, "--force")
+	})
+	key := fmt.Sprint(hs("preauthkeys", "create", "-u", id, "--ephemeral", "-e", "15m")[0]["key"])
+	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-mesh-router", "-o", "jsonpath={.spec.template.spec.containers[0].image}")
+	script := `tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/ts.sock >/tmp/d.log 2>&1 &
+ts() { tailscale --socket=/tmp/ts.sock "$@"; }
+sleep 2
+ts up --login-server="$LOGIN" --authkey="$KEY" --hostname=e2e-peer || { tail -20 /tmp/d.log; exit 1; }
+for i in $(seq 1 30); do
+  a=$(printf '\000\000\000\010\004\322\026\057' | timeout 10 tailscale --socket=/tmp/ts.sock nc cell.mesh.internal "$PORT" | head -c 1)
+  [ "$a" = S ] && break
+  sleep 2
+done
+echo "MESH:$a"
+ts logout`
+	pod := map[string]any{
+		"apiVersion": "v1", "kind": "Pod",
+		"metadata": map[string]any{"name": "mesh-peer", "namespace": ns},
+		"spec": map[string]any{
+			"restartPolicy": "Never",
+			"containers": []any{map[string]any{
+				"name": "peer", "image": image, "command": []string{"sh", "-c", script},
+				"env": []any{
+					map[string]any{"name": "LOGIN", "value": "https://mesh." + tc.cfg.Domain},
+					map[string]any{"name": "KEY", "value": key},
+					map[string]any{"name": "PORT", "value": fmt.Sprint(port)},
+					map[string]any{"name": "SSL_CERT_FILE", "value": "/certs/ca-certificates.crt"},
+				},
+				"volumeMounts": []any{map[string]any{"name": "ca", "mountPath": "/certs"}},
+			}},
+			"volumes": []any{map[string]any{"name": "ca", "configMap": map[string]any{"name": "cell-ca"}}},
+		},
+	}
+	raw, err := json.Marshal(pod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "peer.json")
+	if err := os.WriteFile(file, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kubectl(t, "apply", "-f", file)
+	defer kubectl(t, "-n", ns, "delete", "pod", "mesh-peer", "--wait=false")
+	kubectl(t, "-n", ns, "wait", "pod/mesh-peer", "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
+	logs := kubectl(t, "-n", ns, "logs", "mesh-peer")
+	_, answer, ok := strings.Cut(logs, "MESH:")
+	if !ok {
+		t.Logf("mesh peer: %s", logs)
+	}
+	return strings.TrimSpace(answer)
 }
