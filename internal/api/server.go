@@ -316,6 +316,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/deploys/{name}/adjust", RoleAdmin, s.adjustDeploy},
 		{"POST", "/v0/deploys/{name}/cancel", RoleAdmin, s.cancelDeploy},
 		{"POST", "/v0/deploys/{name}/again", RoleAdmin, s.againDeploy},
+		{"PUT", "/v0/deploys/{name}/updates", RoleAdmin, s.setDeployUpdates},
 		{"PUT", "/v0/deploys/{name}/credentials", RoleAdmin, s.setDeployCredentials},
 		{"PUT", "/v0/deploys/{name}/manifest", RoleAgent, s.setDeployManifest},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},

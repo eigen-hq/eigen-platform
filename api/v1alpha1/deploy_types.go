@@ -49,7 +49,31 @@ type DeploySpec struct {
 	// CancelledBy is the person who cancelled it; the operator stops the
 	// packer's task in their name.
 	CancelledBy string `json:"cancelledBy,omitempty"`
+	// Updates says when the cell runs a Git deploy again by itself
+	// (E-363); none: the app holds its version until a person runs it
+	// again. A person changes it on the deploy its chain ends with.
+	// +optional
+	Updates *DeployUpdates `json:"updates,omitempty"`
 }
+
+// DeployUpdates is what a Git deploy follows in its repository (E-363).
+type DeployUpdates struct {
+	// Follow: commits runs it again on each new commit of its branch,
+	// releases on each new release: a version tag above Since.
+	// +kubebuilder:validation:Enum=commits;releases
+	Follow string `json:"follow"`
+	// Since is the newest release when releases were switched on or last
+	// taken; empty: the repository had none.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Since string `json:"since,omitempty"`
+}
+
+// What a Git deploy follows (E-363).
+const (
+	FollowCommits  = "commits"
+	FollowReleases = "releases"
+)
 
 // MaxDeployRevisions is how many manifests a deploy takes (E-187). The
 // spec.revision Maximum marker must match it: markers cannot name a

@@ -854,10 +854,12 @@ export function cell(now: number, domain: string): Cell {
       commit: "51b0d3e2aa",
       start: started("notes", 3 * HOUR - MIN),
     }),
-    deploy("standup-a1b2", { kind: "image", url: "ghcr.io/lea/standup:latest" }, "Ready", 2 * DAY, [["Reading", 2 * DAY], ["Understood", 2 * DAY - MIN], ["Start", 2 * DAY - 2 * MIN], ["Check", 2 * DAY - 3 * MIN], ["Ready", 2 * DAY - 4 * MIN]], {
-      summary: "An image for linux/arm64 and linux/amd64 that listens on port 8000.",
-      detected: { kind: "image", port: 8000, platforms: ["linux/amd64", "linux/arm64"] },
-      image: "ghcr.io/lea/standup@sha256:a41f9c2",
+    deploy("standup-a1b2", { kind: "git", url: "https://github.com/lea/standup", ref: "main" }, "Ready", 2 * DAY, [["Reading", 2 * DAY], ["Understood", 2 * DAY - MIN], ["Build", 2 * DAY - 2 * MIN], ["Start", 2 * DAY - 3 * MIN], ["Check", 2 * DAY - 4 * MIN], ["Ready", 2 * DAY - 5 * MIN]], {
+      summary: "A Dockerfile that listens on port 8000.",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 8000 },
+      commit: "9c1e4a7b20",
+      image: "registry.cell-system/lea/standup@sha256:a41f9c2",
+      updates: { follow: "releases", since: "v1.3.0" },
       start: started("standup", 2 * DAY - MIN, "personal"),
       app: "standup",
       appUID: "uid-standup",

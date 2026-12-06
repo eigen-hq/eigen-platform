@@ -322,11 +322,14 @@ func TestDeployGit(t *testing.T) {
 		t.Fatalf("run again, the app serves %.300s", body)
 	}
 
-	// E2E_FOLLOW=1: wait for a new commit on the branch, which the cell
-	// finds within 5 minutes and runs the deploy again by itself; push one
-	// meanwhile.
+	// E2E_FOLLOW=1: switch on every new commit (E-363), then wait for a
+	// new commit on the branch, which the cell finds within 5 minutes and
+	// runs the deploy again by itself; push one meanwhile.
 	if os.Getenv("E2E_FOLLOW") == "" {
 		return
+	}
+	if u := r.owner.do(t, http.MethodPut, "/v0/deploys/"+again+"/updates", map[string]any{"follow": "commits"}, http.StatusOK); field(u, "updates", "follow") != "commits" {
+		t.Fatalf("deploy %s follows %v", again, field(u, "updates"))
 	}
 	var next map[string]any
 	waitFor(t, 20*time.Minute, func() error {

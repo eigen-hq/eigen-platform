@@ -45,6 +45,7 @@ type deployView struct {
 	Requester requesterView          `json:"requester"`
 	Start     *cellv1.DeployStart    `json:"start,omitempty"`
 	Cancelled bool                   `json:"cancelled"`
+	Updates   *cellv1.DeployUpdates  `json:"updates,omitempty"`
 	Revision  int32                  `json:"revision"`
 	Stage     string                 `json:"stage"`
 	Summary   string                 `json:"summary"`
@@ -87,7 +88,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 	v := deployView{
 		Name: d.Name, Requester: requesterView{Kind: d.Spec.Requester.Kind, Name: d.Spec.Requester.Name},
 		Input:     deployInputView{Kind: in.Kind, URL: in.URL, Ref: in.Ref, Path: in.Path, Text: in.Text, Catalog: in.Catalog, App: in.App, File: in.File},
-		Cancelled: d.Spec.Cancelled, Revision: d.Spec.Revision,
+		Cancelled: d.Spec.Cancelled, Updates: d.Spec.Updates, Revision: d.Spec.Revision,
 		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Proposed: d.Status.Name,
 		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
@@ -155,10 +156,15 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	switch req.Kind {
 	case "git":
 		u, err := url.Parse(strings.TrimSpace(req.URL))
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user, query or fragment")
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user")
 		}
-		in.URL = u.String()
+		// A link copied from a forge's page carries its view in the query
+		// (?tab=readme, ?ref_type=heads); the page names the repository and
+		// what to take from it (E-363).
+		u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+		u, ref, path := forgeLink(u, strings.TrimSpace(req.Ref))
+		in.URL, req.Ref, req.Path = u.String(), cmp.Or(strings.TrimSpace(req.Ref), ref), cmp.Or(strings.TrimSpace(req.Path), path)
 		if in.Ref = strings.TrimSpace(req.Ref); in.Ref != "" && (!gitRef.MatchString(in.Ref) || strings.HasPrefix(in.Ref, "-")) {
 			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit")
 		}
@@ -202,7 +208,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	default:
 		return errorf(http.StatusBadRequest, "kind: git, image, compose, manifest, catalog or app")
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, in, nil)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, in, nil, nil)
 }
 
 // deployText checks the file a compose or manifest deploy reads.
@@ -231,9 +237,10 @@ func folder(p string) (string, error) {
 }
 
 // newDeploy records a deploy of in; start, when given, runs another deploy
-// again (E-195): the operator reads the input and goes on by itself.
-func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, in cellv1.DeployInput, start *cellv1.DeployStart) error {
-	d := &cellv1.Deploy{ObjectMeta: meta, Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start}}
+// again (E-195): the operator reads the input and goes on by itself, and
+// the new deploy follows what that one followed (E-363).
+func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, in cellv1.DeployInput, start *cellv1.DeployStart, updates *cellv1.DeployUpdates) error {
+	d := &cellv1.Deploy{ObjectMeta: meta, Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: updates}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
 		case apierrors.IsInvalid(err):
@@ -322,12 +329,14 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		return errorf(http.StatusBadGateway, "the cell's registry does not take the upload: %v", err)
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, in, start)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, in, start, nil)
 }
 
 type againRequest struct {
 	// Text is a new version of the file a compose or manifest deploy read.
 	Text string `json:"text"`
+	// Ref is another branch, tag or commit for a Git deploy (E-363).
+	Ref string `json:"ref"`
 }
 
 // againDeploy runs a deploy again (E-195): the same repository, image or
@@ -362,6 +371,12 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusBadRequest, "text: only a compose or manifest deploy takes a new file")
 		}
 	}
+	if ref := strings.TrimSpace(req.Ref); ref != "" {
+		if in.Kind != "git" || !gitRef.MatchString(ref) || strings.HasPrefix(ref, "-") {
+			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit of a Git deploy")
+		}
+		in.Ref = ref
+	}
 	start, err := s.followUp(r.Context(), old, c.Username, c.ID)
 	if err != nil {
 		return err
@@ -371,7 +386,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, in, start)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, in, start, old.Spec.Updates)
 }
 
 // followName is the name of the deploy that runs old again: one name for
@@ -1054,7 +1069,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
 	// The new deploy first: one the cluster refuses leaves this one as it was.
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{GenerateName: "deploy-"},
-		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now())}}
+		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "%v", err)
@@ -1133,6 +1148,84 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	writeJSON(w, http.StatusAccepted, viewDeploy(d))
+	return nil
+}
+
+type deployUpdatesRequest struct {
+	Follow string `json:"follow"`
+}
+
+// setDeployUpdates says what a started Git deploy follows (E-363): hold
+// (nothing), each new commit of its branch, or each new release. It takes
+// the deploy its chain ends with, as running it again does; a personal
+// app's is its owner's alone. Releases count from the newest one now, so
+// switching them on from a branch moves nothing by itself; from a release
+// tag, each newer release counts.
+func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req deployUpdatesRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	d, err := s.deploy(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	st := d.Spec.Start
+	switch {
+	case d.Spec.Input.Kind != "git":
+		return errorf(http.StatusBadRequest, "deploy %s is not from a Git repository: run it again to update it", d.Name)
+	case st == nil:
+		return errorf(http.StatusConflict, "deploy %s is not started: start it first", d.Name)
+	case st.Mode == "personal" && c.Username != st.Owner:
+		return errorf(http.StatusForbidden, "app %s is %s's: only they change its updates", st.Name, st.Owner)
+	case d.Spec.Cancelled:
+		return errorf(http.StatusConflict, "deploy %s was cancelled", d.Name)
+	}
+	var list cellv1.DeployList
+	if err := s.Kube.List(r.Context(), &list); err != nil {
+		return err
+	}
+	for _, x := range list.Items {
+		if x.Spec.Start != nil && x.Spec.Start.Follows == d.Name {
+			return errorf(http.StatusConflict, "deploy %s ran deploy %s again: change that one", x.Name, d.Name)
+		}
+	}
+	var updates *cellv1.DeployUpdates
+	switch req.Follow {
+	case "hold":
+	case cellv1.FollowCommits, cellv1.FollowReleases:
+		refs, err := remoteRefs(r.Context(), d.Spec.Input.URL)
+		if err != nil {
+			return errorf(http.StatusBadGateway, "the repository's branches and tags do not answer: %v", err)
+		}
+		updates = &cellv1.DeployUpdates{Follow: req.Follow}
+		ref := d.Spec.Input.Ref
+		switch {
+		case req.Follow == cellv1.FollowReleases && release(ref) != "":
+			// It runs a release: each newer one counts.
+			updates.Since = ref
+		case req.Follow == cellv1.FollowReleases:
+			// A branch or commit: releases from now on, never back.
+			updates.Since, _ = newestRelease(refs)
+		case !isBranch(refs, ref):
+			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: follow its releases, or run it again from a branch", cmp.Or(ref, "the default branch"))
+		}
+	default:
+		return errorf(http.StatusBadRequest, "follow: hold, commits or releases")
+	}
+	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if d, err = s.deploy(r.Context(), d.Name); err != nil {
+			return err
+		}
+		d.Spec.Updates = updates
+		return s.Kube.Update(r.Context(), d)
+	})
+	if err != nil {
+		return err
+	}
+	affects(r.Context(), "app/"+st.Name)
+	actionDetail(r.Context(), req.Follow)
+	writeJSON(w, http.StatusOK, viewDeploy(d))
 	return nil
 }
 

@@ -843,7 +843,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (c.deploys.some((x) => x.start?.follows === old.name)) throw new Refused(409, `${b} ran again already.`);
       const deploy = { ...old, name: `${old.start?.name ?? old.name}-${Math.random().toString(36).slice(2, 6)}`, stage: "Reading" as const, summary: "", question: undefined, detected: undefined, app: undefined, appUID: undefined, cancelled: false, createdAt: now, history: [{ stage: "Reading", at: now }], ...(old.start ? { start: { ...old.start, at: now, follows: old.name, ...(old.appUID ? { appUID: old.appUID } : {}) } } : {}) };
       if (typeof body.text === "string" && body.text) deploy.input = { ...old.input, text: body.text };
+      if (typeof body.ref === "string" && body.ref) deploy.input = { ...old.input, ref: body.ref };
       c.deploys.unshift(deploy);
+      return deploy;
+    }
+    case "PUT deploys/:name/updates": {
+      const deploy = find(c.deploys, b!, "deploy");
+      if (deploy.input.kind !== "git" || !deploy.start) throw new Refused(400, `${b} is no started Git deploy.`);
+      if (body.follow === "commits" && /^v?\d/.test(deploy.input.ref ?? "")) throw new Refused(400, `${deploy.input.ref} is no branch, so it gets no new commits.`);
+      if (body.follow === "hold") delete deploy.updates;
+      else deploy.updates = { follow: body.follow as "commits" | "releases", ...(body.follow === "releases" ? { since: "v1.3.0" } : {}) };
       return deploy;
     }
     case "PUT deploys/:name/credentials": {

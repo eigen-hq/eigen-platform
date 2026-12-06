@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -312,17 +313,24 @@ func TestAgainDeploy(t *testing.T) {
 	reinstalled.Name = "dep-twice-r1"
 	h := newHarness(t,
 		ranDeploy("dep-twice", "git", "twice", ""), installOf("dep-twice", "twice", "u1"), reinstalled, appWithUID("twice", "u2", ""),
-		ranDeploy("dep-notes", "git", "notes", ""), installOf("dep-notes", "notes", "u1"), appWithUID("notes", "u1", ""),
+		following(ranDeploy("dep-notes", "git", "notes", ""), cellv1.FollowReleases, "v1.2.0"), installOf("dep-notes", "notes", "u1"), appWithUID("notes", "u1", ""),
 		ranDeploy("dep-ada", "git", "ada-app", "ada"),
 		ranDeploy("dep-gone", "image", "gone-app", ""),
 		ranDeploy("dep-taken", "git", "taken", ""), appWithUID("taken", "u9", ""),
 		ranDeploy("dep-compose", "compose", "stack", ""),
 		ranDeploy("dep-cat", "catalog", "cat", ""), ranDeploy("dep-up", "upload", "up", ""), running, early, understoodDeploy("dep-wait"))
 
-	code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", nil)
-	if code != 201 || field(body, "start", "follows") != "dep-notes" || field(body, "start", "appUID") != "u1" ||
-		field(body, "start", "by") != "admin-user" || field(body, "input", "url") != "https://git.example.com/o/dep-notes" {
+	code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", map[string]any{"ref": "v2"})
+	if code != 201 || field(body, "start", "follows") != "dep-notes" || field(body, "input", "ref") != "v2" || field(body, "start", "appUID") != "u1" ||
+		field(body, "start", "by") != "admin-user" || field(body, "input", "url") != "https://git.example.com/o/dep-notes" ||
+		field(body, "updates", "follow") != "releases" || field(body, "updates", "since") != "v1.2.0" {
 		t.Fatalf("again: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/dep-taken/again", "admin", map[string]any{"ref": "v2"}); code != 409 {
+		t.Errorf("another ref of an app it did not make: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/dep-compose/again", "admin", map[string]any{"ref": "v2"}); code != 400 {
+		t.Errorf("a ref for a Compose file: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-notes/again", "admin", nil); code != 409 || !strings.Contains(field(body, "error").(string), "already") {
 		t.Errorf("run again twice: %d %v", code, body)
@@ -393,31 +401,69 @@ func gitFake(t *testing.T, refs ...string) *httptest.Server {
 	return srv
 }
 
-// A branch's new commit runs its deploy again, once; a pinned commit, the
-// same commit and a gone app do not (E-195).
-func TestWatchCommits(t *testing.T) {
-	head, tag, peeled := strings.Repeat("b", 40), strings.Repeat("c", 40), strings.Repeat("d", 40)
-	srv := gitFake(t, head+" HEAD", head+" refs/heads/main", tag+" refs/tags/v1", peeled+" refs/tags/v1^{}")
+// following makes d follow what its repository brings (E-363).
+func following(d *cellv1.Deploy, follow, since string) *cellv1.Deploy {
+	d.Spec.Updates = &cellv1.DeployUpdates{Follow: follow, Since: since}
+	return d
+}
+
+// head is the main branch of gitRepo; v1.2.0 its newest release.
+var (
+	head, peeled, newest = strings.Repeat("b", 40), strings.Repeat("d", 40), strings.Repeat("e", 40)
+	gitRepo              = []string{head + " HEAD", head + " refs/heads/main", strings.Repeat("c", 40) + " refs/tags/v1", peeled + " refs/tags/v1^{}",
+		newest + " refs/tags/v1.2.0", strings.Repeat("f", 40) + " refs/tags/v1.3.0-rc.1", strings.Repeat("1", 40) + " refs/tags/nightly",
+		strings.Repeat("2", 40) + " refs/tags/1.1"}
+)
+
+// useGit points the API's Git client at srv.
+func useGit(t *testing.T, srv *httptest.Server) {
 	old := gitClient
 	gitClient = srv.Client()
 	t.Cleanup(func() { gitClient = old })
+}
+
+// A deploy follows what a person switched on (E-363): a branch's new
+// commit or a new release runs it again, once; a deploy that follows
+// nothing, a pinned commit, the same commit, an older release and a gone
+// app do not (E-195).
+func TestWatchCommits(t *testing.T) {
+	srv := gitFake(t, gitRepo...)
+	useGit(t, srv)
 	ctx := context.Background()
+	refs, err := remoteRefs(ctx, srv.URL+"/o/a")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for ref, want := range map[string]string{"": head, "main": head, "refs/heads/main": head, "v1": peeled, "nope": ""} {
-		if got, err := remoteCommit(ctx, srv.URL+"/o/a", ref); err != nil || got != want {
-			t.Errorf("ref %q: %q %v", ref, got, err)
+		if got := resolveRef(refs, ref); got != want {
+			t.Errorf("ref %q: %q", ref, got)
 		}
 	}
-	if _, err := remoteCommit(ctx, srv.URL+"/o/b", ""); err == nil {
+	for ref, want := range map[string]bool{"": true, "main": true, "refs/heads/main": true, "v1": false, "nope": false} {
+		if isBranch(refs, ref) != want {
+			t.Errorf("ref %q a branch: %v", ref, !want)
+		}
+	}
+	if tag, commit := newestRelease(refs); tag != "v1.2.0" || commit != newest {
+		t.Errorf("newest release: %s %s", tag, commit)
+	}
+	if _, err := remoteRefs(ctx, srv.URL+"/o/b"); err == nil {
 		t.Error("a missing repository answered")
 	}
 
 	git := func(name, ref, app, commit string) *cellv1.Deploy {
 		d := ranDeploy(name, "git", app, "ada")
 		d.Spec.Input.URL, d.Spec.Input.Ref, d.Status.Source.Commit = srv.URL+"/o/a", ref, commit
-		return d
+		return following(d, cellv1.FollowCommits, "")
 	}
+	hold := git("w-hold", "main", "wi", strings.Repeat("a", 40))
+	hold.Spec.Updates = nil
 	h := newHarness(t,
 		git("w-new", "main", "wa", strings.Repeat("a", 40)), installOf("w-new", "wa", "ua"), appWithUID("wa", "ua", "ada"),
+		hold, installOf("w-hold", "wi", "ui"), appWithUID("wi", "ui", "ada"),
+		// A new release moves the app to its tag; one it has does not.
+		following(git("w-rel", "v1", "wj", peeled), cellv1.FollowReleases, "v1"), installOf("w-rel", "wj", "uj"), appWithUID("wj", "uj", "ada"),
+		following(git("w-rel-now", "main", "wk", head), cellv1.FollowReleases, "v1.2.0"), installOf("w-rel-now", "wk", "uk"), appWithUID("wk", "uk", "ada"),
 		git("w-same", "", "wb", head), appWithUID("wb", "ub", "ada"),
 		git("w-pinned", strings.Repeat("a", 40), "wc", strings.Repeat("a", 40)), appWithUID("wc", "uc", "ada"),
 		git("w-gone", "main", "wd", strings.Repeat("a", 40)),
@@ -452,8 +498,8 @@ func TestWatchCommits(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if all, _ := mem.Actions(ctx, store.ActionFilter{Limit: 10}); len(all) != 2 || all[0].Action != "redeploy" ||
-		all[0].Outcome != store.Succeeded || all[1].Outcome != store.Succeeded {
+	if all, _ := mem.Actions(ctx, store.ActionFilter{Limit: 10}); len(all) != 3 || all[0].Action != "redeploy" ||
+		all[0].Outcome != store.Succeeded || all[1].Outcome != store.Succeeded || all[2].Outcome != store.Succeeded {
 		t.Errorf("runs again on the record: %+v", all)
 	}
 	var list cellv1.DeployList
@@ -466,9 +512,111 @@ func TestWatchCommits(t *testing.T) {
 			again[d.Spec.Start.Follows] = d
 		}
 	}
-	if n := again["w-new"]; len(again) != 2 || n.Spec.Start.AppUID != "ua" || n.Spec.Start.By != "ada" || n.Spec.Start.Owner != "ada" ||
-		again["w-retry"].Spec.Start.AppUID != "ue" {
+	if n := again["w-new"]; len(again) != 3 || n.Spec.Start.AppUID != "ua" || n.Spec.Start.By != "ada" || n.Spec.Start.Owner != "ada" ||
+		n.Spec.Updates == nil || n.Spec.Updates.Follow != cellv1.FollowCommits || again["w-retry"].Spec.Start.AppUID != "ue" {
 		t.Fatalf("runs again: %+v", again)
+	}
+	if r := again["w-rel"]; r.Spec.Input.Ref != "v1.2.0" || r.Spec.Updates == nil || r.Spec.Updates.Since != "v1.2.0" || r.Spec.Start.AppUID != "uj" {
+		t.Errorf("a new release: %+v %+v", r.Spec.Input, r.Spec.Updates)
+	}
+}
+
+// A person switches what a started Git deploy follows (E-363): releases
+// count from the newest one, commits need a branch; only the deploy its
+// chain ends with, and a personal app's only by its owner.
+func TestSetDeployUpdates(t *testing.T) {
+	srv := gitFake(t, gitRepo...)
+	useGit(t, srv)
+	git := func(name, ref, owner string) *cellv1.Deploy {
+		d := ranDeploy(name, "git", name+"-app", owner)
+		d.Spec.Input.URL, d.Spec.Input.Ref, d.Spec.Start.At = srv.URL+"/o/a", ref, metav1.Now()
+		return d
+	}
+	next := git("u-next", "main", "")
+	next.Spec.Start.Follows = "u-old"
+	wait := git("u-wait", "main", "")
+	wait.Spec.Start = nil
+	h := newHarness(t, git("u-main", "main", ""), git("u-tag", "v1", ""), git("u-ada", "", "ada"), git("u-old", "main", ""), next,
+		ranDeploy("u-image", "image", "img", ""), wait)
+	put := func(name, follow string) (int, map[string]any) {
+		t.Helper()
+		code, body := h.do("PUT", "/v0/deploys/"+name+"/updates", "admin", map[string]any{"follow": follow})
+		m, _ := body.(map[string]any)
+		return code, m
+	}
+	if code, body := put("u-main", "releases"); code != 200 || field(body, "updates", "follow") != "releases" || field(body, "updates", "since") != "v1.2.0" {
+		t.Errorf("releases: %d %v", code, body)
+	}
+	if code, body := put("u-main", "commits"); code != 200 || field(body, "updates", "follow") != "commits" || field(body, "updates", "since") != nil {
+		t.Errorf("commits: %d %v", code, body)
+	}
+	if code, body := put("u-main", "hold"); code != 200 || field(body, "updates") != nil {
+		t.Errorf("hold: %d %v", code, body)
+	}
+	// An app on a release takes each newer one, also one out already.
+	if code, body := put("u-tag", "releases"); code != 200 || field(body, "updates", "since") != "v1" {
+		t.Errorf("a tag's releases: %d %v", code, body)
+	}
+	for _, c := range []struct {
+		name, follow string
+		want         int
+	}{
+		{"u-tag", "commits", 400}, {"u-main", "always", 400}, {"u-image", "releases", 400},
+		{"u-ada", "commits", 403}, {"u-old", "commits", 409}, {"u-wait", "commits", 409}, {"u-none", "commits", 404},
+	} {
+		if code, body := put(c.name, c.follow); code != c.want {
+			t.Errorf("%s %s: %d %v, want %d", c.name, c.follow, code, body, c.want)
+		}
+	}
+}
+
+// A forge's page link names the repository and what to take from it
+// (E-363).
+func TestForgeLink(t *testing.T) {
+	for link, want := range map[string][3]string{
+		"https://github.com/o/r":                            {"https://github.com/o/r", "", ""},
+		"https://github.com/o/r.git":                        {"https://github.com/o/r.git", "", ""},
+		"https://github.com/o/r/tree/dev/apps/web":          {"https://github.com/o/r", "dev", "apps/web"},
+		"https://github.com/o/r/releases/tag/v1.2.0":        {"https://github.com/o/r", "v1.2.0", ""},
+		"https://github.com/o/r/commit/" + head:             {"https://github.com/o/r", head, ""},
+		"https://gitlab.com/g/sub/r/-/tree/main/web":        {"https://gitlab.com/g/sub/r", "main", "web"},
+		"https://gitlab.com/g/r/-/tags/v2":                  {"https://gitlab.com/g/r", "v2", ""},
+		"https://gitlab.com/g/r/-/releases/v2":              {"https://gitlab.com/g/r", "v2", ""},
+		"https://codeberg.org/o/r/src/branch/main/apps/web": {"https://codeberg.org/o/r", "main", "apps/web"},
+		"https://git.example.com/o/r/src/tag/v1/web":        {"https://git.example.com/o/r", "v1", "web"},
+		"https://git.example.com/o/r/releases/tag/v1":       {"https://git.example.com/o/r", "v1", ""},
+		"https://github.com/o/r/tree":                       {"https://github.com/o/r/tree", "", ""},
+		"https://gitlab.com/g/sub/r/-/merge_requests/1":     {"https://gitlab.com/g/sub/r/-/merge_requests/1", "", ""},
+	} {
+		u, err := url.Parse(link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		repo, ref, folder := forgeLink(u, "")
+		if got := [3]string{repo.String(), ref, folder}; got != want {
+			t.Errorf("%s: %v, want %v", link, got, want)
+		}
+	}
+	// A ref or folder the person gave wins over the link's.
+	h := newHarness(t)
+	code, body := h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://github.com/o/r/tree/dev/apps/web", "path": "api"})
+	if code != 201 || field(body, "input", "url") != "https://github.com/o/r" || field(body, "input", "ref") != "dev" || field(body, "input", "path") != "api" {
+		t.Errorf("a page link: %d %v", code, body)
+	}
+	// A copied link's view query goes; a typed ref with a slash stays whole.
+	code, body = h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://gitlab.com/g/r/-/tree/feat/login/web?ref_type=heads", "ref": "feat/login"})
+	if code != 201 || field(body, "input", "url") != "https://gitlab.com/g/r" || field(body, "input", "ref") != "feat/login" || field(body, "input", "path") != "web" {
+		t.Errorf("a page link with a query: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://github.com/o/r?tab=readme-ov-file#install"})
+	if code != 201 || field(body, "input", "url") != "https://github.com/o/r" || field(body, "input", "ref") != nil {
+		t.Errorf("a repository link with a query: %d %v", code, body)
+	}
+	for tag, want := range map[string]string{"v1.2.3": "v1.2.3", "1.2": "v1.2", "v2": "v2", "v1.0.0+build.5": "v1.0.0+build.5",
+		"v1.3.0-rc.1": "", "nightly": "", "release-1.2": "", "": ""} {
+		if got := release(tag); got != want {
+			t.Errorf("release %q: %q, want %q", tag, got, want)
+		}
 	}
 }
 

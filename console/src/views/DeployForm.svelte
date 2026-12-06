@@ -85,7 +85,7 @@
       <input bind:value={link} autocomplete="off" spellcheck="false" placeholder="Mattermost, https://codeberg.org/team/wiki or ghcr.io/team/wiki:2.1" /></label>
     {#if link.trim() && kind === "git"}
       <div class="pair">
-        <label class="field">Branch, tag or commit<input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch" /></label>
+        <label class="field">Branch, tag or commit<input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch, or what the link shows" /></label>
         <label class="field">Folder of the app<input class="mono" bind:value={folder} autocomplete="off" spellcheck="false" placeholder="the top" /></label>
       </div>
     {/if}
