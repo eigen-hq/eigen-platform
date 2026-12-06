@@ -393,6 +393,31 @@ func diskParts(ctx context.Context, rd client.Reader, machine string, nodes []co
 	return strings.Join(parts, ", ")
 }
 
+// Room is the most a new volume can take on one machine before
+// Longhorn's 75 % line, from Longhorn's view of its disks; ok is false on
+// a cell without Longhorn.
+func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error) {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
+	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
+		if meta.IsNoMatchError(err) {
+			return 0, false, nil
+		}
+		return 0, false, err
+	}
+	for _, n := range list.Items {
+		disks, _, _ := unstructured.NestedMap(n.Object, "status", "diskStatus")
+		var size, free int64
+		for _, d := range disks {
+			m, _ := d.(map[string]any)
+			size += number(m["storageMaximum"])
+			free += number(m["storageAvailable"])
+		}
+		room = max(room, free-size/4)
+	}
+	return room, true, nil
+}
+
 func number(v any) int64 {
 	switch n := v.(type) {
 	case int64:
