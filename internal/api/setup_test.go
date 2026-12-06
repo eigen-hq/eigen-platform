@@ -33,6 +33,10 @@ func TestAppSetup(t *testing.T) {
 		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: name}, &cr); err != nil {
 			t.Fatal(err)
 		}
+		// Its lists are whole: it runs only on the app it was made from.
+		if cr.Annotations[cellv1.AnnotationAppGeneration] == "" {
+			t.Errorf("change %s is not pinned to the app", name)
+		}
 		var p map[string]any
 		if err := json.Unmarshal(cr.Spec.Patch.Raw, &p); err != nil {
 			t.Fatal(err)
