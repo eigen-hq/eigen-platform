@@ -76,6 +76,8 @@ type RestoreReconciler struct {
 	// Restored is called when an app's data was replaced (its login client
 	// must be written again, its credentials may come from another cell).
 	Restored func(app string)
+	// Exec runs the app's after-backup hooks once it runs again (E-402).
+	Exec Exec
 }
 
 func (r *RestoreReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -574,6 +576,25 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				}
 				if err := r.start(ctx, &rs, ns); err != nil {
 					return ctrl.Result{}, err
+				}
+				// The data came back as the before hooks left it (E-402): the
+				// after hooks run once the app runs again, for a while.
+				if hasHooks(&app, hookAfter) {
+					if rs.Status.AppStartedAt == nil {
+						rs.Status.AppStartedAt = ptr(metav1.NewTime(r.now()))
+						return wait, r.Status().Update(ctx, &rs)
+					}
+					failed, waiting, err := runHooks(ctx, r, r.Exec, &app, hookAfter, &rs.Status.Hooks, r.now(),
+						r.now().Sub(rs.Status.AppStartedAt.Time) < hookWait, func() error { return r.Status().Update(ctx, &rs) })
+					if err != nil {
+						return ctrl.Result{}, err
+					}
+					if waiting {
+						return wait, nil
+					}
+					if failed != "" {
+						rs.Status.Message += "; after hook " + failed
+					}
 				}
 			}
 		}

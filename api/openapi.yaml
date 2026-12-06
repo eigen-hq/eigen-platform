@@ -3932,6 +3932,19 @@ components:
         createdAt: {type: string, format: date-time}
         completedAt: {type: string, format: date-time, nullable: true}
         batch: {type: string, description: "The backup of several apps at once this one is part of (E-401)."}
+        hooks:
+          type: array
+          description: How the app's backup hooks went, in the order they ran (E-402). Viewers get no message.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, when, phase, at]
+            properties:
+              name: {type: string}
+              when: {type: string, enum: [before, after]}
+              phase: {type: string, enum: [Succeeded, Failed, Skipped]}
+              message: {type: string}
+              at: {type: string, format: date-time}
     BackupBatchRequest:
       type: object
       additionalProperties: false
