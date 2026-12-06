@@ -33,8 +33,10 @@ import (
 // removes it with its data when the test ends.
 func (a *apiClient) testApp(t *testing.T, name, manifest string, timeout time.Duration) {
 	t.Helper()
+	// The cell's restore test may have copied it (E-318): the copy goes too.
+	a.removed(t, name+"-rtest")
 	a.removed(t, name)
-	t.Cleanup(func() { a.removed(t, name) })
+	t.Cleanup(func() { a.removed(t, name); a.removed(t, name+"-rtest") })
 	change := a.propose(t, a, http.MethodPost, "/v0/apps", map[string]any{"manifestYaml": manifest})
 	a.waitChange(t, change, timeout, "Succeeded")
 }
@@ -357,7 +359,7 @@ func TestDatabaseOutside(t *testing.T) {
 	admin := tc.adminAPI(t)
 	const app = "t-s2-pg"
 	ns := "app-" + app
-	admin.testApp(t, app, pgApp, 10*time.Minute)
+	admin.testApp(t, app, strings.Replace(pgApp, "subdomain: t-s2-pg", "subdomain: "+freshHost(app), 1), 10*time.Minute)
 	m := marker{t: t, app: app}
 	m.sql("create table if not exists cell_marker (v text); delete from cell_marker; insert into cell_marker values ('app')")
 
@@ -502,12 +504,14 @@ func meshPeer(t *testing.T, tc *testCell, ns string, port int) string {
 		hs("users", "create", user)
 	}
 	id := userID()
-	t.Cleanup(func() {
+	// Gone before the test closes the database: its last client going
+	// rewrites the mesh's rules, and Headscale restarts with them.
+	defer func() {
 		for _, n := range hs("nodes", "list", "-u", user) {
 			hs("nodes", "delete", "-i", fmt.Sprint(n["id"]), "--force")
 		}
 		hs("users", "destroy", "-i", id, "--force")
-	})
+	}()
 	key := fmt.Sprint(hs("preauthkeys", "create", "-u", id, "--ephemeral", "-e", "15m")[0]["key"])
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-mesh-router", "-o", "jsonpath={.spec.template.spec.containers[0].image}")
 	script := `tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/ts.sock >/tmp/d.log 2>&1 &
@@ -576,7 +580,7 @@ spec:
   needs:
     sharedDatabase: t-s2-db
   access:
-    subdomain: ` + name + `
+    subdomain: ` + freshHost(name) + `
     port: 80
     auth: {mode: proxy}
   health:
@@ -593,10 +597,10 @@ func TestSharedDatabaseBlock(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	const block, a, b = "t-s2-db", "t-s2-db-a", "t-s2-db-b"
-	for _, n := range []string{a, b, block} {
+	for _, n := range []string{a, b, block, block + "-rtest"} {
 		admin.removed(t, n)
 	}
-	t.Cleanup(func() { admin.removed(t, block) }) // after the apps' own cleanups
+	t.Cleanup(func() { admin.removed(t, block); admin.removed(t, block+"-rtest") }) // after the apps' own cleanups
 	change := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": block, "database": map[string]any{"engine": "postgres"}})
 	admin.waitChange(t, change, 10*time.Minute, "Succeeded")
 	admin.testApp(t, a, sharerApp(a), 10*time.Minute)
@@ -605,20 +609,22 @@ func TestSharedDatabaseBlock(t *testing.T) {
 	image := kubectl(t, "-n", "cell-system", "get", "deploy", "cell-operator", "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="POSTGRES_IMAGE")].value}`)
 	password := kubectl(t, "-n", "app-"+a, "get", "secret", "db-credentials", "-o", "jsonpath={.data.password}")
 	// sql runs a query as the database's owner from a pod in namespace ns.
-	sql := func(ns, query string) string {
+	// It waits until the database answers, unless reach is "no".
+	sql := func(ns, query string, reach ...string) string {
 		t.Helper()
 		pod := fmt.Sprintf("psql-%d", time.Now().UnixNano()%1e6)
 		script := `export PGPASSWORD="$(echo "$PW" | base64 -d)"
+[ "$REACH" = no ] || until pg_isready -q -h db-rw.app-t-s2-db.svc.cluster.local -t 2; do sleep 1; done
 psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db connect_timeout=10" -tAc "$Q" 2>&1 | tr '\n' ' '; echo`
-		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--command", "--", "sh", "-c", script)
+		kubectl(t, "-n", ns, "run", pod, "--restart=Never", "--image="+image, "--env=PW="+password, "--env=Q="+query, "--env=REACH="+strings.Join(reach, ""), "--command", "--", "sh", "-c", script)
 		defer kubectl(t, "-n", ns, "delete", "pod", pod, "--wait=false")
 		kubectl(t, "-n", ns, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=3m")
 		return strings.TrimSpace(kubectl(t, "-n", ns, "logs", pod))
 	}
-	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "INSERT 0 1" {
+	if got := sql("app-"+a, "create table shared (v text); insert into shared values ('a')"); got != "CREATE TABLE INSERT 0 1" {
 		t.Fatalf("app a creates a table: %q", got)
 	}
-	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "a,b" {
+	if got := sql("app-"+b, "insert into shared values ('b'); select string_agg(v, ',' order by v) from shared"); got != "INSERT 0 1 a,b" {
 		t.Fatalf("app b writes app a's table: %q", got)
 	}
 	if env := kubectl(t, "-n", "app-"+a, "get", "deploy", a, "-o", `jsonpath={.spec.template.spec.containers[0].env[?(@.name=="DATABASE")].value}`); env != "db-rw.app-t-s2-db.svc.cluster.local/t_s2_db" {
@@ -654,8 +660,14 @@ psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db conne
 		"patch": map[string]any{"needs": map[string]any{"sharedDatabase": nil}, "source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "e2e: stops sharing"})
 	admin.waitChange(t, stop, 10*time.Minute, "Succeeded")
 	waitFor(t, 2*time.Minute, func() error {
-		got := sql("app-"+b, "select 1")
+		got := sql("app-"+b, "select 1", "no")
 		return check(strings.Contains(got, "timeout"), "a former sharer still reaches it: %q", got)
 	})
 	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
+}
+
+// freshHost is a subdomain for a test app, new each run: Let's Encrypt
+// issues at most five certificates a week for the same name.
+func freshHost(app string) string {
+	return app + "-" + strconv.FormatInt(time.Now().UnixNano()%1e9, 36)
 }

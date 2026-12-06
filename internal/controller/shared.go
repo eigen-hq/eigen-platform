@@ -47,6 +47,8 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 		return false, "database: " + msg, err
 	}
 	r.condition(app, condDatabase, true, "Ready", "")
+	// Set up: a restore waits for this (no workload runs).
+	r.condition(app, condWorkload, true, "Ready", "a database on its own runs no workload")
 	if err := r.admitSharers(ctx, app); err != nil {
 		return false, "", err
 	}

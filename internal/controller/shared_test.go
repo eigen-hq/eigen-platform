@@ -43,7 +43,10 @@ func TestSharedDatabase(t *testing.T) {
 	waitPhaseMessage(t, "shop", "database ledger is starting")
 
 	setReady(t, mustGet(t, "app-ledger"))
-	phase(t, "ledger", cellv1.PhaseReady)
+	// Set up as an app is: a restore of it may start.
+	if c := apimeta.FindStatusCondition(phase(t, "ledger", cellv1.PhaseReady).Status.Conditions, condWorkload); c == nil || c.Status != metav1.ConditionTrue {
+		t.Errorf("workload condition %+v", c)
+	}
 	var routes networkingv1.IngressList
 	if err := k8s.List(ctx, &routes, client.InNamespace("app-ledger")); err != nil || len(routes.Items) != 0 {
 		t.Errorf("a database on its own has routes: %v %d", err, len(routes.Items))
