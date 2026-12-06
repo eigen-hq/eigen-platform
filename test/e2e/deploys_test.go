@@ -201,6 +201,10 @@ func TestDeployImage(t *testing.T) {
 	d = r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	wentThrough(t, d, "Understood", "Start", "Check", "Ready")
 	url := d["url"].(string)
+	// A multi-arch image runs on every machine (E-360).
+	if a := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.architectures}"); a != "" {
+		t.Fatalf("app %s runs only on %s", app, a)
+	}
 
 	// Only the owner reaches it (E-189).
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
@@ -427,6 +431,35 @@ func TestDeployPlacement(t *testing.T) {
 			}
 		})
 	}
+	t.Run("manifest", func(t *testing.T) {
+		app := deployPrefix() + "place-manifest"
+		manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: nginx
+spec:
+  title: Nginx for x86
+  version: "1.29"
+  source:
+    image:
+      repository: amd64/nginx
+      tag: "{{ .app.version }}-alpine"
+  access:
+    port: 80
+    auth:
+      mode: proxy
+`
+		name := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": manifest})
+		d := r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
+		if a := fmt.Sprint(field(d, "manifest", "architectures")); a != "[amd64]" {
+			t.Fatalf("the manifest read runs on %s", a)
+		}
+		r.start(t, r.owner, name, app, "personal")
+		r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
+		if got := runsOn(t, app); got != "amd64" {
+			t.Fatalf("app %s's pods run on %s machines", app, got)
+		}
+	})
 	t.Run("compose", func(t *testing.T) {
 		app := deployPrefix() + "place-compose"
 		name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: amd64/nginx:1.29-alpine\n    ports:\n      - \"8080:80\"\n"})
