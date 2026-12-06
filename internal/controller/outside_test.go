@@ -106,13 +106,6 @@ func TestDatabaseOutside(t *testing.T) {
 	if got := role("outside-etl"); !slices.Equal(got, []string{"pg_read_all_data", "pg_write_all_data"}) {
 		t.Errorf("etl writes: %v", got)
 	}
-	var pw corev1.Secret
-	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "outside-bi"}, &pw); err != nil {
-		t.Fatal(err)
-	}
-	if string(pw.Data["username"]) != "outside_bi" || string(pw.Data["password"]) != "pw-bi" || pw.Labels["cnpg.io/reload"] != "true" {
-		t.Errorf("bi's secret %v %v", pw.Labels, pw.Data)
-	}
 	outside := func(want string) *cellv1.OutsideStatus {
 		t.Helper()
 		var app cellv1.App
@@ -123,6 +116,30 @@ func TestDatabaseOutside(t *testing.T) {
 			return holds(fmt.Sprintf("%+v", app.Status.Outside) == want, "outside %+v, want %s", app.Status.Outside, want)
 		})
 		return app.Status.Outside
+	}
+	// Open once CloudNativePG made the logins.
+	outside("&{State:Waiting Message:making the logins of bi, etl Port:5433 Mesh: Public:192.0.2.10}")
+	applied := func(names ...string) {
+		t.Helper()
+		for _, n := range names {
+			eventually(t, func() error {
+				u, err := get(ctx, gvkDatabaseRole, ns, n)
+				if err != nil {
+					return err
+				}
+				_ = unstructured.SetNestedField(u.Object, true, "status", "applied")
+				_ = unstructured.SetNestedField(u.Object, u.GetGeneration(), "status", "observedGeneration")
+				return k8s.Status().Update(ctx, u)
+			})
+		}
+	}
+	applied("outside-bi", "outside-etl")
+	var pw corev1.Secret
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "outside-bi"}, &pw); err != nil {
+		t.Fatal(err)
+	}
+	if string(pw.Data["username"]) != "outside_bi" || string(pw.Data["password"]) != "pw-bi" || pw.Labels["cnpg.io/reload"] != "true" {
+		t.Errorf("bi's secret %v %v", pw.Labels, pw.Data)
 	}
 	// 5432 is the machine's: the database takes the next port.
 	outside("&{State:Open Message: Port:5433 Mesh:cell.mesh.internal Public:192.0.2.10}")
@@ -166,6 +183,7 @@ func TestDatabaseOutside(t *testing.T) {
 	// apps': one installed again under the name opens only when an admin
 	// says so.
 	clients(map[string]string{"report.bi": "pw-bi", "other.x": "pw-x"}, map[string]cell.DatabaseClient{"report.bi": {}, "other.x": {}})
+	applied("outside-bi")
 	outside("&{State:Open Message: Port:5433 Mesh:cell.mesh.internal Public:}")
 	if err := k8s.Delete(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "report"}}); err != nil {
 		t.Fatal(err)
