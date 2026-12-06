@@ -190,6 +190,9 @@ type appView struct {
 	Data           *cellv1.DataStatus    `json:"data,omitempty"`
 	Mail           *cellv1.MailStatus    `json:"mail,omitempty"`
 	Spec           json.RawMessage       `json:"spec"`
+	// Setup is the manifest in the words of a deploy's start (E-255), where
+	// the app's page changes it (E-361); nil for viewers.
+	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
 }
 
 type lastBackup struct {
@@ -229,7 +232,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.ExpiresAt = &e.Time
 	}
 	raw, err := json.Marshal(a.Spec)
-	v.Spec = raw
+	v.Spec, v.Setup = raw, cellv1.SetupOf(&a.Spec)
 	return v, err
 }
 
@@ -261,10 +264,17 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	v, err := viewApp(a)
 	if err == nil && c.Role == RoleAgent {
 		v.Spec = cell.WithholdJSON(v.Spec)
+		// The setup in the words of the spec the agent reads.
+		var withheld cellv1.AppSpec
+		if err := json.Unmarshal(v.Spec, &withheld); err != nil {
+			return v, err
+		}
+		v.Setup = cellv1.SetupOf(&withheld)
 	}
 	if err != nil || !forViewer(c) {
 		return v, err
 	}
+	v.Setup = nil
 	for i := range v.Conditions {
 		v.Conditions[i].Message = ""
 	}
@@ -826,6 +836,58 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	return s.update(w, r, c, app, req)
+}
+
+type setupRequest struct {
+	Setup  *cellv1.DeploySetup `json:"setup"`
+	Reason string              `json:"reason"`
+}
+
+// setAppSetup changes a running app with the switches of a deploy's start
+// (E-255, E-361): the setup becomes a merge patch on its manifest, which
+// goes through the app's approval as any update does.
+func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	var req setupRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if req.Setup == nil {
+		return errorf(http.StatusBadRequest, "setup: what to change")
+	}
+	if err := secretSettings(req.Setup); err != nil {
+		return err
+	}
+	next := app.Spec.DeepCopy()
+	req.Setup.Apply(next)
+	if next.Owner != "" {
+		// A personal app stays one (E-189).
+		(&cellv1.DeployStart{Owner: next.Owner, Name: next.Access.Subdomain}).Settle(next)
+	}
+	cur, err := json.Marshal(app.Spec)
+	if err != nil {
+		return err
+	}
+	want, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	patch, err := jsonpatch.CreateMergePatch(cur, want)
+	if err != nil {
+		return err
+	}
+	if string(patch) == "{}" {
+		return errorf(http.StatusConflict, "app %s has this setup already", app.Name)
+	}
+	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name)})
+}
+
+// update records req as an update change of app, the way PATCH does.
+func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *cellv1.App, req updateRequest) error {
 	// An agent read the spec with its secrets withheld (viewAppFor).
 	cur, err := json.Marshal(app.Spec)
 	if err != nil {

@@ -304,6 +304,34 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/setup:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppSetup
+      x-agent: true
+      description: >-
+        Proposes a change of the app with the switches of a deploy's start
+        (E-255, E-361): building blocks on or off with the variables they
+        fill, how people sign in, ports and names, storage, settings, a
+        secret taken away. Start from the app's setup (GET /v0/apps/{name})
+        and send what differs; an entry marked remove takes it away. It
+        becomes a merge patch on the manifest and goes through the app's
+        approval like PATCH /v0/apps/{name}: a personal app's owner decides
+        their own, a company app waits for an admin unless it can be undone
+        (E-95). A personal app keeps the cell's login, no ports, names or
+        models. A new secret comes with a deploy, whose page takes its value.
+        409 when the setup changes nothing.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SetupRequest"}}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/restart:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -3572,6 +3600,9 @@ components:
             sends: {type: boolean, description: "False for a personal app or a copy: their login does not work, so they send nothing as the company."}
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
         spec: {type: object, additionalProperties: true, description: The app manifest (App spec).}
+        setup:
+          $ref: "#/components/schemas/DeploySetup"
+          description: "The manifest in the words of a deploy's start (E-255): what PUT /v0/apps/{name}/setup changes. Absent for viewers."
     DomainState:
       type: object
       additionalProperties: false
@@ -3625,6 +3656,13 @@ components:
       properties:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+    SetupRequest:
+      type: object
+      additionalProperties: false
+      required: [setup]
+      properties:
+        setup: {$ref: "#/components/schemas/DeploySetup"}
+        reason: {type: string, description: "Why, for the person who reviews the change."}
     RestartRequest:
       type: object
       additionalProperties: false

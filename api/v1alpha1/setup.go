@@ -266,7 +266,8 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 		if !on {
 			spec.Needs.Cache = nil
 		} else if spec.Needs.Cache == nil {
-			spec.Needs.Cache = &Cache{}
+			// Its default said, not a 0 a reader takes for none.
+			spec.Needs.Cache = &Cache{Memory: resource.MustParse("256Mi")}
 		}
 	})
 	wire("turn", s.Turn, func(on bool) { spec.Needs.Turn = on })
