@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -146,15 +147,21 @@ func TestSupportAccess(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 409 {
 		t.Errorf("plain unlock of a support account: %d", code)
 	}
-	// A removed one is restored by unlocking, then let in as any other.
+	// A removed one stays removed: restored, it would bring back a grant
+	// still running.
 	id = h.server.Identity.(*fakeIdentity)
 	u := id.users["sam"]
 	removed := time.Now()
 	u.Removed = &removed
 	id.users["sam"] = u
-	if code, body := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 200 {
-		t.Errorf("restoring a removed support account: %d %v", code, body)
+	if code, _ := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 409 {
+		t.Errorf("restoring a removed support account: %d", code)
 	}
+	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "x"}); code != 409 || !strings.Contains(fmt.Sprint(body), "delete them now") {
+		t.Errorf("letting a removed support account in: %d %v", code, body)
+	}
+	u.Removed = nil
+	id.users["sam"] = u
 	h.do("POST", "/v0/support", "admin", map[string]any{"reason": "again"})
 	if code, body := h.do("POST", "/v0/support/sam/end", "admin", nil); code != 200 || field(body, "open") != false {
 		t.Errorf("end: %d %v", code, body)

@@ -214,7 +214,7 @@ func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller)
 		return errorf(http.StatusForbidden, "%s may not let themselves in", c.Username)
 	}
 	if u.Removed != nil {
-		return errorf(http.StatusConflict, "%s is removed: restore them first", u.Username)
+		return errorf(http.StatusConflict, "%s is removed: to have them back, delete them now and add them again", u.Username)
 	}
 	now := s.now().UTC().Truncate(time.Second)
 	g := keycloak.SupportGrant{Level: q.Level, Since: now, Until: now.Add(time.Duration(q.Minutes) * time.Minute), Reason: q.Reason, By: c.Username}
