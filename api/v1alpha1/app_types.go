@@ -398,6 +398,28 @@ type Needs struct {
 	// "username" and "password"). The login goes with the app or when this
 	// is unset. A personal app or a copy gets a login that sends nothing.
 	Mail bool `json:"mail,omitempty"`
+	// Outbound are the ports a personal app reaches on the internet
+	// besides 80 and 443 (E-381), such as an outside mail server's IMAP
+	// 993: public addresses only. An admin approves them, not the owner.
+	// A company app's egress is open (E-191): for it they only tell the
+	// approver what it reaches.
+	// +kubebuilder:validation:MaxItems=16
+	// +listType=atomic
+	Outbound []Outbound `json:"outbound,omitempty"`
+}
+
+// Outbound is a port the app reaches on the internet (E-381).
+type Outbound struct {
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port"`
+	// +kubebuilder:validation:Enum=TCP;UDP
+	// +kubebuilder:default=TCP
+	Protocol corev1.Protocol `json:"protocol,omitempty"`
+	// Purpose tells the person who approves what the app reaches there,
+	// such as "IMAP of the company's mail provider".
+	// +kubebuilder:validation:MaxLength=200
+	Purpose string `json:"purpose,omitempty"`
 }
 
 type Credential struct {

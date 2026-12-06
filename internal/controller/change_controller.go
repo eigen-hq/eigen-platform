@@ -1035,6 +1035,8 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	switch {
 	case owner == "":
 		return "decided by " + by + ", but app " + cr.Spec.App + " is not personal: an admin decides"
+	case by == cellv1.PolicyPersonal && cr.Spec.OpensOutbound(installed(app, gone)):
+		return "decided by " + by + ", but the change opens outbound ports: an admin decides"
 	case by == cellv1.PolicyExpiry && cr.Spec.Action != actionRemove:
 		return by + " only removes an app"
 	case !gone && cr.Spec.Approval.AppUID != string(app.UID) && (by == cellv1.PolicyExpiry || cr.Spec.Approval.AppUID != ""):

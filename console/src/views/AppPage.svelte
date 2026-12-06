@@ -268,6 +268,8 @@
 
   // Updates from the catalog in the cell's update window (E-380): on for
   // catalog apps of an image, a change of the app to turn off or on.
+  // Ports it reaches on the internet besides 80 and 443 (E-381).
+  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj));
   const autoUpdate = $derived(obj(app.spec).autoUpdate === true);
   const autoAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).autoUpdate === "boolean"));
   async function setAutoUpdate(on: boolean) {
@@ -672,6 +674,9 @@
       <p class="empty plain">A personal app opens no ports: only its owner reaches it, through the cell's login. Make it a company app to open one.</p>
     {:else}
       <p class="empty plain">{title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.</p>
+    {/if}
+    {#if outbound.length}
+      <p class="quiet-note">Reaches servers on the internet on {outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ")}{app.owner ? ", besides 80 and 443" : ""}.</p>
     {/if}
   </section>
 {/if}

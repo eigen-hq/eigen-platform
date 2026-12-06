@@ -227,3 +227,74 @@ func TestNightlyUpdate(t *testing.T) {
 	}
 	t.Logf("%s: %s (%s)", update, field(cr, "message"), field(cr, "reason"))
 }
+
+// A personal app reaches the internet on the ports it declared besides 80
+// and 443, and on no other, once an admin approved them; its owner's own
+// change that adds one waits for an admin (E-381).
+func TestOutboundPorts(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("outbound")
+	gone := func() {
+		code, cr := admin.call(t, http.MethodDelete, "/v0/apps/"+app+"?deleteData=true&reason=e2e", nil)
+		if code == http.StatusNotFound {
+			return
+		}
+		if code != http.StatusAccepted {
+			t.Fatalf("remove %s: %d %v", app, code, cr)
+		}
+		if field(cr, "approval", "decision") == nil {
+			admin.approve(t, field(cr, "name").(string))
+		}
+		admin.waitChange(t, field(cr, "name").(string), 10*time.Minute, "Succeeded")
+	}
+	gone()
+	t.Cleanup(gone)
+	manifest := strings.Replace(string(refManifest(t, "whoami")), "\n  access:\n", "\n  needs:\n    outbound:\n      - {port: 993, purpose: IMAP of the mail provider}\n  access:\n", 1)
+	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	waitFor(t, 5*time.Minute, func() error {
+		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
+		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
+	})
+	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	// The owner's install opens a port: it waits for an admin.
+	var install any
+	waitFor(t, 5*time.Minute, func() error {
+		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
+			if field(cr, "action") == "install" {
+				install = cr
+				return nil
+			}
+		}
+		return fmt.Errorf("no install of %s yet", app)
+	})
+	if field(install, "approval", "decision") != nil {
+		t.Fatalf("the owner decided outbound ports: %v", field(install, "approval"))
+	}
+	admin.approve(t, field(install, "name").(string))
+	admin.waitChange(t, field(install, "name").(string), 10*time.Minute, "Succeeded")
+
+	// A pod in the app's namespace stands in for the app: the policy holds
+	// for every pod there.
+	reach := func(host, port string) string {
+		pod := fmt.Sprintf("reach-%d", time.Now().UnixNano())
+		kubectl(t, "-n", "app-"+app, "run", pod, "--restart=Never", "--image=busybox:1.37", "--",
+			"sh", "-c", "nc -z -w 5 "+host+" "+port+" && echo open || echo closed")
+		defer kubectl(t, "-n", "app-"+app, "delete", "pod", pod, "--wait=false")
+		kubectl(t, "-n", "app-"+app, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=2m")
+		return kubectl(t, "-n", "app-"+app, "logs", pod)
+	}
+	if got := reach("imap.gmail.com", "993"); got != "open" {
+		t.Errorf("declared IMAP 993: %s", got)
+	}
+	if got := reach("pop.gmail.com", "995"); got != "closed" {
+		t.Errorf("undeclared POP3 995: %s", got)
+	}
+
+	more := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e",
+		"patch": map[string]any{"needs": map[string]any{"outbound": []any{map[string]any{"port": 993}, map[string]any{"port": 995}}}}}, http.StatusAccepted)
+	if field(more, "approval", "decision") != nil {
+		t.Errorf("the owner opened another port: %v", field(more, "approval"))
+	}
+	admin.do(t, http.MethodPost, "/v0/changes/"+field(more, "name").(string)+"/reject", nil, http.StatusOK)
+}
