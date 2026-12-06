@@ -1268,6 +1268,8 @@ type backupView struct {
 	CompletedAt *time.Time `json:"completedAt"`
 	// Batch names the backup of several apps at once it is part of (E-401).
 	Batch string `json:"batch,omitempty"`
+	// Hooks are how the app's backup hooks went (E-402).
+	Hooks []cellv1.HookResult `json:"hooks,omitempty"`
 }
 
 // labelBatch marks the backups started together by one request (E-401).
@@ -1275,7 +1277,7 @@ var labelBatch = cellv1.GroupVersion.Group + "/batch"
 
 func viewBackup(b *cellv1.Backup) backupView {
 	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase),
-		Message: b.Status.Message, CreatedAt: b.CreationTimestamp.Time, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch]}
+		Message: b.Status.Message, CreatedAt: b.CreationTimestamp.Time, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks}
 }
 
 // backupsOf returns the app's backups, newest first.
@@ -1317,6 +1319,9 @@ func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Calle
 	if forViewer(c) {
 		for i := range out {
 			out[i].Message = ""
+			for j := range out[i].Hooks {
+				out[i].Hooks[j].Message = ""
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -1335,6 +1340,9 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if forViewer(c) {
 		for i := range out {
 			out[i].Message = ""
+			for j := range out[i].Hooks {
+				out[i].Hooks[j].Message = ""
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, out)

@@ -1504,8 +1504,9 @@ paths:
         Lets a support account in for a while (E-392): it opens, and until
         its time is up it reads what a viewer reads and an app's pods,
         logs, events and usage (look), and with fix also restarts, backs up
-        and restores apps. It never changes people, rights, agents or
-        settings. Every call it makes is in the action record, reads too.
+        and restores apps. It signs in only to the console and the API, to
+        no app and no outside service, and never changes people, rights,
+        agents or settings. Every call it makes is in the action record, reads too.
         At its time the account locks again by itself and its sessions end.
         A new grant replaces the one before. An agent's call proposes it in
         its task instead (E-202): an admin approves it there. Propose it
@@ -3983,6 +3984,19 @@ components:
         createdAt: {type: string, format: date-time}
         completedAt: {type: string, format: date-time, nullable: true}
         batch: {type: string, description: "The backup of several apps at once this one is part of (E-401)."}
+        hooks:
+          type: array
+          description: How the app's backup hooks went, in the order they ran (E-402). Viewers get no message.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, when, phase, at]
+            properties:
+              name: {type: string}
+              when: {type: string, enum: [before, after]}
+              phase: {type: string, enum: [Succeeded, Failed, Skipped]}
+              message: {type: string}
+              at: {type: string, format: date-time}
     BackupBatchRequest:
       type: object
       additionalProperties: false

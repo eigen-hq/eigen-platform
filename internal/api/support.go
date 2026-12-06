@@ -46,9 +46,10 @@ var supportWrites = map[string]map[string]bool{
 }
 
 // supportReads are the reads past a viewer's that a support role makes
-// to find a fault.
+// to find a fault. Not the action record: who did what to whom is the
+// auditors'.
 var supportReads = map[string]bool{"GET /v0/apps/{name}/pods": true, "GET /v0/apps/{name}/logs": true,
-	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true, "GET /v0/actions": true}
+	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true}
 
 // supportMay tells whether a support role may call rt: every read a viewer
 // may, the reads above and its level's writes.
@@ -182,6 +183,9 @@ func proposeSupport(body []byte) (any, []string, error) {
 }
 
 func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	if !s.SupportGate.Load() {
+		return errorf(http.StatusServiceUnavailable, "the identity does not yet keep support to the console: try again in a minute")
+	}
 	var q supportRequest
 	if err := readJSON(r, &q); err != nil {
 		return err

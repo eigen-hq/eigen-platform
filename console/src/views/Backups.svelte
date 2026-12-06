@@ -521,6 +521,9 @@
                   <span class="ht">
                     <span>{title(b.app)}{#if b.reason}<small>, {b.reason}</small>{/if}</span>
                     {#if b.message && b.phase === "Failed"}<small class="msg">{b.message}</small>{/if}
+                    {#each (b.hooks ?? []).filter((h) => h.phase === "Skipped" || (h.phase === "Failed" && b.phase !== "Failed")) as h (`${h.when}/${h.name}`)}
+                      <small class:msg={h.phase === "Failed"}>{h.when === "before" ? "Before" : "After"} the backup, {h.name} {h.phase === "Failed" ? "failed" : "was skipped"}{h.message ? `: ${h.message}` : ""}</small>
+                    {/each}
                   </span>
                   <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
                 </li>

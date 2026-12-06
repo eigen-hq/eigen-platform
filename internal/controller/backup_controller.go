@@ -30,7 +30,15 @@ type BackupReconciler struct {
 	ResticImage string
 	// RcloneImage copies an app's bucket into its backup (E-300).
 	RcloneImage string
-	Now         func() time.Time
+	// Exec runs the app's backup hooks in its pods (E-402).
+	Exec Exec
+	Now  func() time.Time
+}
+
+// hooks runs the app's hooks of when for the backup, each result kept on it.
+func (r *BackupReconciler) hooks(ctx context.Context, b *cellv1.Backup, app *cellv1.App, when string) (string, error) {
+	failed, _, err := runHooks(ctx, r, r.Exec, app, when, &b.Status.Hooks, r.now(), false, func() error { return r.Status().Update(ctx, b) })
+	return failed, err
 }
 
 func (r *BackupReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -65,6 +73,16 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			if stopped, err := r.cancel(ctx, &b); err != nil || !stopped {
 				return ctrl.Result{RequeueAfter: 2 * time.Second}, err
 			}
+			// What the before hooks did is undone also when the backup is
+			// cancelled (E-402).
+			var app cellv1.App
+			if err := r.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &app); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			} else if err == nil {
+				if _, err := r.hooks(ctx, &b, &app, hookAfter); err != nil {
+					return ctrl.Result{}, err
+				}
+			}
 		}
 		if err := release(); err != nil {
 			return ctrl.Result{}, err
@@ -80,7 +98,23 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if b.Status.Phase == cellv1.RunCompleted || b.Status.Phase == cellv1.RunFailed {
 		return ctrl.Result{}, release()
 	}
+	var app cellv1.App
+	appErr := r.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &app)
+	if client.IgnoreNotFound(appErr) != nil {
+		return ctrl.Result{}, appErr
+	}
 	end := func(phase cellv1.RunPhase, msg string) (ctrl.Result, error) {
+		// A started backup ends with the app's after hooks, also one that
+		// failed: they undo what the before hooks did (E-402).
+		if b.Status.Phase == cellv1.RunRunning && appErr == nil {
+			failed, err := r.hooks(ctx, &b, &app, hookAfter)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if failed != "" {
+				phase, msg = cellv1.RunFailed, msg+"; after hook "+failed
+			}
+		}
 		b.Status.Phase, b.Status.Message, b.Status.CompletedAt = phase, msg, ptr(metav1.NewTime(r.now()))
 		if err := r.Status().Update(ctx, &b); err != nil {
 			return ctrl.Result{}, err
@@ -97,12 +131,8 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if target == nil {
 		return fail("the cell has no backup target")
 	}
-	var app cellv1.App
-	if err := r.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &app); err != nil {
-		if apierrors.IsNotFound(err) {
-			return fail("app " + b.Spec.App + " does not exist")
-		}
-		return ctrl.Result{}, err
+	if appErr != nil {
+		return fail("app " + b.Spec.App + " does not exist")
 	}
 	if b.Status.Phase == "" || b.Status.Phase == cellv1.RunPending {
 		if !app.DeletionTimestamp.IsZero() {
@@ -142,6 +172,12 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &b)
 	}
 	ns := Namespace(app.Name)
+	// The app's before hooks run first: its export, its maintenance mode.
+	if failed, err := r.hooks(ctx, &b, &app, hookBefore); err != nil {
+		return ctrl.Result{}, err
+	} else if failed != "" {
+		return fail("before hook " + failed)
+	}
 
 	if app.Postgres() && (b.Status.Database == nil || b.Status.Database.BackupID == "") {
 		cluster := &unstructured.Unstructured{}

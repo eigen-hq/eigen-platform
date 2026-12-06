@@ -139,10 +139,14 @@ func run() error {
 	if barman == "" {
 		return fmt.Errorf("BARMAN_IMAGE is not set")
 	}
-	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone}).SetupWithManager(mgr); err != nil {
+	exec, err := controller.PodExec(mgr.GetConfig())
+	if err != nil {
 		return err
 	}
-	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone, Exec: exec}).SetupWithManager(mgr); err != nil {
+		return err
+	}
+	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin, Exec: exec}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic}).SetupWithManager(mgr); err != nil {

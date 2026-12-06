@@ -254,6 +254,16 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.SweepAppEntries(ctx, 10*time.Minute)
 	// Removed people go 20 days after their removal (E-271).
 	go platform.DeleteRemoved(ctx, time.Hour)
+	// Support from outside signs in only to the console and the API
+	// (E-392). Apart from the rest: until the gate stands, no one from
+	// support is let in, and everything else runs.
+	go func() {
+		if retry(ctx, log, "support gate", func() error {
+			return identity.EnsureSupportGate(ctx, cellapi.GroupSupport, []string{apiClient, consoleClient})
+		}) == nil {
+			platform.SupportGate.Store(true)
+		}
+	}()
 	go platform.ExpireSupport(ctx, 30*time.Second)
 	// postmaster@ and abuse@ reach the admins (E-273).
 	go platform.KeepAdminMail(ctx, time.Minute)
