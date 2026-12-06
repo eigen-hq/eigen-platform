@@ -770,10 +770,21 @@ func TestAdjustDeploy(t *testing.T) {
 	up.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", Name: "board", Mode: "company",
 		Setup: &cellv1.DeploySetup{Cache: &cellv1.SetupBlock{Use: true}}}
 	up.Status.Stage = cellv1.DeployWaitingForApproval
-	h := newHarness(t, up, understoodDeploy("dep-fresh"))
+	theirs := understoodDeploy("dep-theirs")
+	theirs.Spec.Start = &cellv1.DeployStart{By: "other-admin", ByID: "uid-other-admin", Name: "diary", Mode: "personal", Owner: "other-admin"}
+	theirs.Status.Stage = cellv1.DeployWaitingForApproval
+	h := newHarness(t, up, theirs, understoodDeploy("dep-fresh"))
 	ctx := context.Background()
 	if code, body := h.do("POST", "/v0/deploys/dep-fresh/adjust", "admin", map[string]any{"name": "fresh", "mode": "company"}); code != 409 {
 		t.Errorf("adjusting a deploy not started: %d %v", code, body)
+	}
+	// Another person's personal deploy is theirs alone: adjusting it would
+	// end theirs and install the app as the caller's.
+	if code, body := h.do("POST", "/v0/deploys/dep-theirs/adjust", "admin", map[string]any{"name": "diary", "mode": "personal"}); code != 403 {
+		t.Errorf("adjusting another person's personal deploy: %d %v", code, body)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "dep-theirs"}, theirs); err != nil || theirs.Spec.Cancelled {
+		t.Errorf("another person's personal deploy ended: %v %v", err, theirs.Spec.Cancelled)
 	}
 	code, body := h.do("POST", "/v0/deploys/dep-up/adjust", "admin", map[string]any{"name": "board", "mode": "company",
 		"setup": map[string]any{"database": map[string]any{"use": true, "engine": "mariadb"}}})
