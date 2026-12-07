@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One deploy on its own page (E-186, E-409): which app it brings and where
+  // One deploy on its own page (E-186, E-410): which app it brings and where
   // it stands, at a glance; what waits for a person (its start, the one
   // look before the install, credentials, a failure and the ways on); its
   // phases connected, each opening what happens in it, with the packer's
@@ -202,7 +202,7 @@
     });
   }
 
-  // Run again: read anew (with a note for the packer, E-410), with a new
+  // Run again: read anew (with a note for the packer, E-411), with a new
   // version of the file, or new files.
   let rerun = $state(false);
   let text = $state("");

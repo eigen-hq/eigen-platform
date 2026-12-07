@@ -369,7 +369,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   return out;
 }
 
-// The deploy as connected phases (E-409): what happens one after the
+// The deploy as connected phases (E-410): what happens one after the
 // other, from the source to the running app. The history's stages map onto
 // them; a loop (a manifest that did not run, so the packer writes the
 // next) goes back to an earlier phase, which then runs again.

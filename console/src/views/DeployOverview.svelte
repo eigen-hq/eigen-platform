@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What is inside an app a deploy brings, at a glance (E-409): its
+  // What is inside an app a deploy brings, at a glance (E-410): its
   // services, settings, what it is built with, its files, and what the cell
   // gives it (ways in, sign-in, storage, building blocks). Each tile says
   // it in a few words and a picture; a click opens all of it one level

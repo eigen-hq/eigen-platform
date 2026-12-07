@@ -2,7 +2,7 @@
   // One task as a conversation (E-99, E-107): what it was asked, the turns
   // so far, the agent's answer with its options, findings and evidence,
   // the reply box, and every API call it made. A page of its own under
-  // /agents/<task>, or embedded in another page (a deploy's packer, E-409)
+  // /agents/<task>, or embedded in another page (a deploy's packer, E-410)
   // without the page's head and facts.
   import { tick, untrack } from "svelte";
   import { api, must } from "../lib/api/client";

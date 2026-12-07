@@ -1,4 +1,4 @@
-// Syntax colors for a source file (E-409): highlight.js's core with the
+// Syntax colors for a source file (E-410): highlight.js's core with the
 // grammars a deploy's files need. It writes class names, which the
 // console's code tokens color: the console's CSP allows no inline style.
 // Loaded only when a file is shown.

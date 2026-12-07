@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A deploy's source as an editor shows it (E-409, E-410): the whole repository as
+  // A deploy's source as an editor shows it (E-410, E-411): the whole repository as
   // a tree to click through, an icon per kind of file, the files the
   // platform read marked, and a file's text with its syntax colored. The
   // tree comes from the API at once; a file's text when it is opened.
