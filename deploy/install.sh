@@ -32,12 +32,8 @@ source "$here/lib.sh"
 hold_lock /run/cell-install.lock || die "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
 settings=/etc/cell/install.env
 saved=(CELL_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP)
-if [ -f "$settings" ]; then
-  # Saved settings fill in what this run does not set.
-  while IFS='=' read -r key value; do
-    [ -n "${!key:-}" ] || export "$key=$value"
-  done <"$settings"
-fi
+# Saved settings fill in what this run does not set.
+load_settings "$settings"
 # get.sh writes the release into VERSION; a clone names its commit.
 version=$(cat "$repo/VERSION" 2>/dev/null || git -c safe.directory="$repo" -C "$repo" describe --tags --always --dirty 2>/dev/null || echo dev)
 [ -f "$settings" ] && action=Updating || action=Installing
