@@ -610,8 +610,8 @@ func (d *DB) RestoreNote(ctx context.Context, id int64, by string) (Note, error)
 }
 
 // DeleteNote removes the retired note id for good, for a note that must
-// not stay even retired (a leaked password, say); a live note is retired
-// first. A note that replaced it keeps its text.
+// not stay even retired (a leaked password, say). A live note is refused:
+// retire it first. A note that replaced it keeps its text.
 func (d *DB) DeleteNote(ctx context.Context, id int64) error {
 	return d.write(ctx, func(tx pgx.Tx) error {
 		old, err := d.note(ctx, tx, id)
