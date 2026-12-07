@@ -229,7 +229,7 @@
       {:else}
         <div class="blank">
           <Icon name="code" size={22} />
-          <p>Pick a file to read it.{#if used.size} The ones with a dot are those the platform read to understand the app.{/if}</p>
+          <p>Pick a file to read it.{#if used.size}{" "}The ones with a dot are those the platform read to understand the app.{/if}</p>
         </div>
       {/if}
     </div>

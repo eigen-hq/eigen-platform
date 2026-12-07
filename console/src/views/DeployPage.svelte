@@ -9,7 +9,7 @@
   // (E-103).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { again, deployState, draftOf, ended, focus, given, missing, phases, receipt, startable, takesCredentials, uploadProblem, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { again, deployState, draftOf, ended, focus, given, missing, phases, receipt, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
@@ -352,9 +352,10 @@
       </div>
       <ul class="gets">
         {#if d.detected?.scan?.services?.length}
+          {@const svcs = uniqueServices(d.detected.scan.services)}
           <li class="svcs">
-            <span class="logos">{#each d.detected.scan.services.slice(0, 6) as s (s.name)}<Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={22} />{/each}</span>
-            {d.detected.scan.services.length} services
+            <span class="logos">{#each svcs.slice(0, 6) as s (s.name)}<Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={22} />{/each}</span>
+            {svcs.length} services
           </li>
         {/if}
         {#each gets as g, i (i)}<li><Icon name={g.icon} size={15} stroke={2} />{g.text}</li>{/each}

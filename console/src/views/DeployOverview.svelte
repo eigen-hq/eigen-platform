@@ -5,7 +5,7 @@
   // it in a few words and a picture; a click opens all of it one level
   // deeper, down to every variable and every file.
   import type { Snippet } from "svelte";
-  import { BLOCKS, ENGINES, type Deploy, type Setup } from "../lib/deploy";
+  import { BLOCKS, ENGINES, uniqueServices, type Deploy, type Setup } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKeys, mark, stackOf, type Mark as M } from "../lib/logos";
   import Drawer from "../lib/ui/Drawer.svelte";
@@ -48,7 +48,8 @@
 
   // Services: a ready-made image's own logo, Docker's for one built here.
   const serviceMark = (s: Service): M | undefined => (s.image ? mark(imageKeys(s.image)) : mark(["docker"]));
-  const services = $derived(scan?.services ?? []);
+  const services = $derived(uniqueServices(scan?.services));
+  const composeFiles = $derived(new Set(scan?.services?.map((s) => s.file)).size);
   const built = $derived(services.filter((s) => !s.image && s.build));
   // The services in columns by how they call each other: what nobody
   // depends on first (people reach it), then what those depend on.
@@ -227,7 +228,7 @@
 </div>
 
 {#if open === "services"}
-  <Drawer wide title="Services" subtitle="What runs for {name}: {plural(services.length, 'service')} from {scan?.services?.[0]?.file ?? 'the Compose file'}, in the order people reach them." onclose={() => (open = "")}>
+  <Drawer wide title="Services" subtitle="What runs for {name}: {plural(services.length, 'service')} from {composeFiles > 1 ? `${composeFiles} Compose files` : (scan?.services?.[0]?.file ?? 'the Compose file')}, in the order people reach them." onclose={() => (open = "")}>
     <div class="map" aria-label="How the services call each other">
       {#each layers as col, i (i)}
         {#if i}<span class="arrow" aria-hidden="true"><Icon name="right" size={16} stroke={1.6} /></span>{/if}
