@@ -1,23 +1,32 @@
 <script lang="ts">
-  // One deploy on its own page: what was given, what the platform found,
-  // where it stands and what waits for a person: its start (a name, for the
-  // company or for one person), credentials, a manifest, cancelling it,
-  // running it again (E-186, E-195, E-199). Credentials go one way: the
-  // page sends them and keeps nothing; the API never returns them (E-103).
+  // One deploy on its own page (E-186, E-410): which app it brings and where
+  // it stands, at a glance; what waits for a person (its start, the one
+  // look before the install, credentials, a failure and the ways on); its
+  // phases connected, each opening what happens in it, with the packer's
+  // conversation in its preparation; and what is inside the app, each part
+  // one click deeper down to every variable and file. Credentials go one
+  // way: the page sends them and keeps nothing; the API never returns them
+  // (E-103).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { again, deployState, draftOf, ended, given, missing, receipt, stageLabel, startable, takesCredentials, uploadProblem, type Deploy } from "../lib/deploy";
+  import { again, deployState, draftOf, ended, focus, given, missing, phases, receipt, startable, takesCredentials, uploadProblem, type Deploy, type PhaseKey } from "../lib/deploy";
+  import type { Entry } from "../lib/files";
+  import { imageKey, imageKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
-    import { tagTone } from "../lib/phase";
+  import { tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
+  import type { Task } from "../lib/task";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
-  import DeployScan from "./DeployScan.svelte";
-  import DeployStart from "./DeployStart.svelte";
   import Icon from "../lib/ui/Icon.svelte";
-    import Tag from "../lib/ui/Tag.svelte";
-
-  type Files = components["schemas"]["DeployFiles"];
+  import Logo from "../lib/ui/Logo.svelte";
+  import Mark from "../lib/ui/Mark.svelte";
+  import Tag from "../lib/ui/Tag.svelte";
+  import DeployFailure from "./DeployFailure.svelte";
+  import DeployOverview from "./DeployOverview.svelte";
+  import DeployPipeline from "./DeployPipeline.svelte";
+  import DeployStart from "./DeployStart.svelte";
+  import TaskView from "./TaskView.svelte";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
   let d = $state<Deploy | null>(null);
@@ -84,9 +93,72 @@
       .catch((e) => (prepareProblem = why(e)));
   });
 
+  // The source's tree, once per deploy: the overview counts and maps it,
+  // the files drawer shows it.
+  let tree = $state<{ key: string; files: Entry[]; truncated: boolean } | null>(null);
+  let treeFailed = $state("");
+  const treeKey = $derived(d?.source ? `${d.name}@${d.source}` : "");
+  $effect(() => {
+    const key = treeKey;
+    if (!key || tree?.key === key) return;
+    let gone = false;
+    api
+      .GET("/v0/deploys/{name}/tree", path())
+      .then((r) => {
+        if (gone) return;
+        const t = must(r);
+        tree = { key, files: t.files, truncated: !!t.truncated };
+        treeFailed = "";
+      })
+      .catch((e) => !gone && (treeFailed = why(e)));
+    return () => {
+      gone = true;
+    };
+  });
+  // The files the platform read, from the top of the source.
+  const used = $derived(new Map((d?.detected?.scan?.files ?? []).map((f) => [[d?.input.path, f.path].filter(Boolean).join("/"), f.kind] as const)));
+
+  // The packer's task, for a failure's cause and options.
+  let packer = $state<Task | null>(null);
+  const packerKey = $derived(d?.stage === "Failed" && d.task ? d.task : "");
+  $effect(() => {
+    const t = packerKey;
+    if (!t) return;
+    let gone = false;
+    api
+      .GET("/v0/tasks/{name}", { params: { path: { name: t } } })
+      .then((r) => !gone && (packer = must(r)))
+      .catch((e) => !gone && (note = { text: `The packer's task is not readable now: ${why(e)}`, bad: true }));
+    return () => {
+      gone = true;
+    };
+  });
+
+  // The phases; the one shown follows where it stands until a person picks one.
+  const steps = $derived(d ? phases(d) : []);
+  let picked = $state<PhaseKey | null>(null);
+  const selected = $derived<PhaseKey>(picked ?? (steps.length ? focus(steps).key : "read"));
+  const shown = $derived(steps.find((p) => p.key === selected));
+  const toWork = () => {
+    picked = "prepare";
+    document.getElementById("phases")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   // What it prepared, in plain words, and the one click that installs it.
   let adjusting = $state(false);
-  const gets = $derived(d?.found ? receipt(d.found, draftOf(d.found), d.start?.mode === "personal") : []);
+  const gets = $derived.by(() => {
+    const lines = d?.found ? receipt(d.found, draftOf(d.found), d.start?.mode === "personal") : [];
+    // Ways in and storage as one chip each; the overview below lists them.
+    const ports = lines.filter((l) => l.text.startsWith("Port ")).length;
+    const names = lines.filter((l) => l.text.startsWith("Name ")).length;
+    const disks = lines.filter((l) => l.icon === "disk");
+    const gib = disks.reduce((n, l) => n + (parseFloat(l.detail ?? "") || 0), 0);
+    return [
+      ...lines.filter((l) => l.icon !== "globe" && l.icon !== "disk").map((l) => ({ icon: l.icon, text: l.text })),
+      ...(ports || names ? [{ icon: "globe" as const, text: [ports && `${ports} ${ports === 1 ? "port" : "ports"}`, names && `${names} more ${names === 1 ? "name" : "names"}`].filter(Boolean).join(", ") }] : []),
+      ...(disks.length ? [{ icon: "disk" as const, text: `${Math.round(gib * 10) / 10} GiB kept in ${disks.length} ${disks.length === 1 ? "folder" : "folders"}` }] : []),
+    ];
+  });
   function install() {
     const change = d?.change;
     if (!change) return;
@@ -130,7 +202,8 @@
     });
   }
 
-  // Run again: read anew, with a new version of the file, or new files.
+  // Run again: read anew (with a note for the packer, E-411), with a new
+  // version of the file, or new files.
   let rerun = $state(false);
   let text = $state("");
   let archive = $state<File | null>(null);
@@ -139,59 +212,90 @@
   // A Git deploy may take another branch, tag or commit (E-363).
   let ref = $state("");
   const archiveProblem = $derived(archive ? uploadProblem(archive) : "");
-  function runAgain() {
+  function runAgain(packerNote = "") {
     if (!d) return;
     const kind = again(d);
+    const body: components["schemas"]["DeployAgainRequest"] = {
+      ...(kind === "text" && text ? { text } : {}),
+      ...(d.input.kind === "git" && rerun && ref.trim() !== (d.input.ref ?? "") ? { ref: ref.trim() } : {}),
+      ...(packerNote ? { note: packerNote } : {}),
+    };
     act(async () => {
       const next =
         kind === "files" && archive
           ? must(await api.POST("/v0/deploys/upload", { params: { query: { file: archive.name, again: name, path: folder.trim() } }, body: "", bodySerializer: () => archive, headers: { "Content-Type": "application/octet-stream" } }))
-          : must(await api.POST("/v0/deploys/{name}/again", { ...path(), body: kind === "text" ? { text } : d!.input.kind === "git" && ref.trim() !== (d!.input.ref ?? "") ? { ref: ref.trim() } : {} }));
+          : must(await api.POST("/v0/deploys/{name}/again", { ...path(), body }));
       onnavigate(itemPath("/deploys", next.name));
     });
   }
   function openRerun() {
     if (!d) return;
-    if (again(d) === "read" && d.input.kind !== "git") return runAgain();
     ref = d.input.ref ?? "";
     text = d.input.text ?? "";
     archive = null;
     folder = d.input.path ?? "";
     rerun = true;
   }
+  // Ops looks into a failure as an ask task of its own.
+  function ask() {
+    if (!d) return;
+    const x = d;
+    act(async () => {
+      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: `Deploy ${x.name} of app ${title} failed: ${x.summary} Find out why and what I can do.` } }));
+      onnavigate(itemPath("/agents", t.name));
+    });
+  }
 
-  // The file the platform went by, read once from the fetched files.
-  let shown = $state<Files | null>(null);
-  const looked = $derived(d?.source && d.detected?.path ? d.detected.path : "");
-  $effect(() => {
-    if (!looked) return;
-    const file = looked;
-    let gone = false;
-    api
-      .GET("/v0/deploys/{name}/files", { params: { path: { name }, query: { path: file } } })
-      .then((r) => {
-        if (!gone) shown = must(r);
-      })
-      .catch((e) => {
-        if (!gone) shown = { path: file, withheld: why(e) };
-      });
-    return () => {
-      gone = true;
-    };
-  });
-
-  const found: Record<NonNullable<Deploy["detected"]>["kind"], string> = {
-    manifest: "An App manifest",
-    compose: "A Compose file",
-    dockerfile: "A Dockerfile",
-    language: "Source code without a Dockerfile",
-    image: "A finished image",
-    catalog: "An app of the catalog",
-    app: "A personal app",
-    unknown: "Nothing the rules know: the agent reads it once you start it",
-  };
   const title = $derived(d ? (d.start?.name ?? d.proposedName ?? d.name) : name);
   const now = $derived(d ? deployState(d) : null);
+  const domain = location.hostname.startsWith("console.") ? location.hostname.slice("console.".length) : "";
+  const at = $derived(d ? (d.history.at(-1)?.at ?? d.createdAt) : "");
+  const failedPhase = $derived(steps.find((p) => p.state === "failed"));
+  // In a person's words: where it stands now.
+  const status = $derived.by(() => {
+    if (!d) return "";
+    if (prepares) return `Preparing it as ${d.proposedName || d.name}.`;
+    switch (d.stage) {
+      case "Queued":
+      case "Reading":
+        return "Fetching what you gave.";
+      case "Understood":
+        return d.start ? "Starting." : "Read and understood: it waits for its start.";
+      case "Build":
+        return d.task ? "The packer prepares it." : "The cell builds it.";
+      case "WaitingForYou":
+        return missing(d).length ? "Waits for credentials only you know." : "The packer asks you something.";
+      case "WaitingForApproval":
+        return "Ready to install: look at what it gets, then install it.";
+      case "Start":
+        return "Installing.";
+      case "Check":
+        return "Checking that it answers.";
+      case "Ready":
+        return d.url ? `Runs at ${d.url.replace(/^https:\/\//, "")}.` : "Runs.";
+      case "Failed":
+        return `${failedPhase?.title ?? "It"} failed ${ago(at)}.`;
+      case "Cancelled":
+        return `Cancelled ${ago(at)}.`;
+    }
+  });
+  // The logo of what it brings: the app's own when known, the image's.
+  const heroKeys = $derived(d ? [title, d.input.kind === "image" && d.input.url ? imageKey(d.input.url) : "", d.input.catalog ?? "", d.input.url?.split("/").pop() ?? ""].filter(Boolean) : []);
+  // Where it came from, with the host's mark.
+  const sourceMark = $derived(d ? sourceMark_(d.input.kind, d.input.url) : undefined);
+  const repo = $derived(d?.input.kind === "git" ? (d.input.url ?? "").replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "") : "");
+  // A phase's time: how long it ran, from its first entry to the next phase's.
+  const lasted = (k: PhaseKey) => {
+    const p = steps.find((x) => x.key === k);
+    const first = p?.entries[0]?.at;
+    if (!first || !d) return "";
+    const after = d.history.find((h) => Date.parse(h.at) > Date.parse(p!.entries.at(-1)!.at) && !p!.entries.includes(h))?.at;
+    const ms = (after ? Date.parse(after) : p!.state === "live" || p!.state === "you" ? Date.now() : Date.parse(p!.entries.at(-1)!.at)) - Date.parse(first);
+    const s = Math.max(0, Math.round(ms / 1000));
+    return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 360) / 10} h`;
+  };
+  const stageWord: Record<string, string> = { Queued: "Queued", Reading: "Fetching", Understood: "Understood", Build: "Preparing", WaitingForYou: "Waits for you", WaitingForApproval: "Ready to install", Start: "Installing", Check: "Checking", Ready: "Running", Failed: "Failed", Cancelled: "Cancelled" };
+  const PHASE_STATE: Record<string, string> = { done: "Done", live: "Now", you: "Waits for you", failed: "Failed", stopped: "Cancelled", todo: "To come", skipped: "Not needed" };
 </script>
 
 <nav class="crumb" aria-label="Breadcrumb"><a href="/apps">Apps</a><span aria-hidden="true">/</span><span>{title}</span></nav>
@@ -199,71 +303,92 @@
 {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
 
 {#if d && now}
-  <header class="page-head head">
-    <div>
-      <p class="id">
-        <Tag tone={tagTone(now.tone)}>{now.label}</Tag>
-        <span class="chip mono">{d.name}</span>
-        {#if d.change}<a class="chip" href={itemPath("/changes", d.change)}><Icon name="changes" size={12} stroke={2} />The change</a>{/if}
-        {#if d.task}<a class="chip" href={itemPath("/agents", d.task)}><Icon name="agents" size={12} stroke={2} />Packer's work</a>{/if}
-        {#if d.app}<a class="chip mono" href={itemPath("/apps", d.app)}><Icon name="apps" size={12} stroke={2} />{d.app}</a>{/if}
-        {#if d.start?.follows}<a class="chip" href={itemPath("/deploys", d.start.follows)}>The deploy before</a>{/if}
+  <header class="hero">
+    <Logo keys={heroKeys} {title} size={60} busy={d.stage === "Build" && !!d.task} />
+    <div class="who">
+      <h1>{title}</h1>
+      <p class="src">
+        {#if sourceMark}<Mark mark={sourceMark} size={14} />{/if}
+        {#if repo}<span class="mono">{repo}</span>{:else}<span>{given(d)}</span>{/if}
+        {#if d.input.ref}<span class="sep" aria-hidden="true"></span><Icon name="branch" size={13} /><span class="mono">{d.input.ref}</span>{/if}
+        {#if d.input.path}<span class="sep" aria-hidden="true"></span><Icon name="folder" size={13} /><span class="mono">{d.input.path}</span>{/if}
+        {#if d.commit}<span class="sep" aria-hidden="true"></span><Icon name="commit" size={13} /><span class="mono">{d.commit.slice(0, 7)}</span>{/if}
       </p>
-      <h1>{d.question || d.summary || now.label}</h1>
-      <p>
-        From {given(d)}, asked by {d.requester.name} {ago(d.createdAt)}.
-        {#if d.start}Started by {d.start.by} as {d.start.mode === "personal" ? `a personal app of ${d.start.owner ?? d.start.by}` : "a company app"}.{/if}
+      <p class="status">
+        <Tag tone={tagTone(now.tone)}>{now.label}</Tag>
+        <span>{status}</span>
       </p>
     </div>
     <div class="end">
       {#if d.stage === "Ready" && d.url}
-        <a class="open" href={d.url} target="_blank" rel="noopener noreferrer">Open {title}<Icon name="external" size={14} stroke={2} /></a>
-      {:else if !ended(d)}
-        <Button kind="warn" disabled={busy} onclick={() => act(async () => must(await api.POST("/v0/deploys/{name}/cancel", path())))}>Cancel deploy</Button>
-      {/if}
-      {#if again(d) !== "none" && !rerun}
-        <Button kind="outline" disabled={busy} onclick={openRerun}><Icon name="restart" size={14} stroke={2} />Run again</Button>
+        <Button href={d.url} external size="lg">Open {title}<Icon name="external" size={14} stroke={2} /></Button>
+      {:else if d.stage === "Failed" && again(d) !== "none"}
+        <Button size="lg" disabled={busy} onclick={() => (again(d!) === "files" ? openRerun() : runAgain())}><Icon name="restart" size={14} stroke={2} />Try again</Button>
       {/if}
     </div>
   </header>
 
   {#if note}<p class={note.bad ? "fail" : "note"} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
 
-  {#if prepares}
-    <p class="note" role="status">Preparing {title}: the platform reads what it needs.</p>
+  <!-- What waits for a person, first. -->
+  {#if d.stage === "Failed" && failedPhase}
+    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
+  {:else if prepares}
+    <p class="note now" role="status"><span class="spinner" aria-hidden="true"></span>Preparing {title}: the platform starts it and the packer reads what it needs.</p>
   {:else if startable(d)}
     {#if prepareProblem}<p class="fail" role="alert">{prepareProblem}</p>{/if}
-    <DeployStart {d} {busy} onstart={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/start", { ...path(), body })))} />
-  {/if}
-
-  {#if d.stage === "WaitingForApproval" && d.change && !adjusting}
-    <section class="sec" aria-labelledby="h-install">
-      <div class="card ready">
-        <h2 id="h-install">{title} is ready to install</h2>
-        <p class="hint">This is what it gets. Nothing runs until you install it.</p>
-        <ul class="gets">
-          {#each gets as g, i (i)}<li><Icon name={g.icon} size={15} stroke={2} />{g.icon === "disk" ? `Storage, ${g.detail}` : g.text}</li>{/each}
-        </ul>
+    <div class="now"><DeployStart {d} {busy} onstart={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/start", { ...path(), body })))} /></div>
+  {:else if d.stage === "WaitingForApproval" && d.change && !adjusting}
+    <section class="now ready" aria-labelledby="h-install">
+      <div class="rh">
+        <div>
+          <h2 id="h-install">{title} is ready to install</h2>
+          <p>This is what it gets. Nothing runs until you install it; the platform takes a snapshot first and rolls back on its own if it does not start.</p>
+        </div>
         <div class="buttons">
           <Button size="lg" disabled={busy} onclick={install}>Install {title}</Button>
-          <Button kind="outline" disabled={busy} onclick={() => (adjusting = true)}>Adjust</Button>
+          <Button kind="outline" size="lg" disabled={busy} onclick={() => (adjusting = true)}>Adjust</Button>
         </div>
       </div>
+      <ul class="gets">
+        {#if d.detected?.scan?.services?.length}
+          <li class="svcs">
+            <span class="logos">{#each d.detected.scan.services.slice(0, 6) as s (s.name)}<Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={22} />{/each}</span>
+            {d.detected.scan.services.length} services
+          </li>
+        {/if}
+        {#each gets as g, i (i)}<li><Icon name={g.icon} size={15} stroke={2} />{g.text}</li>{/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if d.stage === "WaitingForYou" && d.task && d.question && !missing(d).length}
+    <section class="now card asks" aria-labelledby="h-asks">
+      <div class="ch">
+        <span class="badge agent" aria-hidden="true"><Icon name="agents" size={17} stroke={2} /></span>
+        <div>
+          <h2 id="h-asks">The packer asks you</h2>
+          <p class="q">{d.question}</p>
+        </div>
+      </div>
+      <div><Button onclick={toWork}>Answer it<Icon name="down" size={14} stroke={2} /></Button></div>
     </section>
   {/if}
 
   {#if adjusting && d.start && d.stage === "WaitingForApproval"}
-    <DeployStart {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} />
+    <div class="now"><DeployStart {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} /></div>
   {/if}
 
-  {#if takesCredentials(d)}
-    <section class="sec" aria-labelledby="h-creds">
-      <div class="sec-head">
-        <h2 id="h-creds">Credentials</h2>
-        <span>{missing(d).length ? `${missing(d).length} of ${d.credentials.length} still missing` : "all set"}</span>
+  {#if takesCredentials(d) && (missing(d).length || d.stage === "WaitingForYou")}
+    <section class="now card creds" aria-labelledby="h-creds">
+      <div class="ch">
+        <span class="badge" aria-hidden="true"><Icon name="key" size={17} stroke={2} /></span>
+        <div>
+          <h2 id="h-creds">{missing(d).length ? `${missing(d).length === 1 ? "One value" : `${missing(d).length} values`} only you know` : "Credentials"}</h2>
+          <p>They go straight into the cell. No agent and no page reads them back; to change one, enter it again.</p>
+        </div>
       </div>
-      <form class="card" onsubmit={enter}>
-        <p class="hint"><Icon name="lock" size={13} stroke={2} />They go straight into the cell. No agent and no page reads them back; to change one, enter it again.</p>
+      <form onsubmit={enter}>
         {#each d.credentials as c (c.name)}
           <label class="field">
             <span class="cred"><span class="mono">{c.name}</span>{#if c.set}<Tag tone="ok">set</Tag>{/if}</span>
@@ -276,22 +401,115 @@
     </section>
   {/if}
 
-  {#if d.stage === "WaitingForYou" && d.start}
-    <section class="sec" aria-labelledby="h-manifest">
-      <div class="sec-head"><h2 id="h-manifest">Give it a manifest</h2></div>
-      <form class="card" onsubmit={give}>
-        <p class="hint">Write the App manifest yourself; the platform checks it and installs it as this deploy. Or cancel and run it again with other files.</p>
-        <label class="field">App manifest
-          <textarea bind:value={yaml} rows="9" spellcheck="false" placeholder={"apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata:\n  name: " + title + "\nspec: ..."}></textarea></label>
-        <div><Button type="submit" disabled={busy || !yaml.trim()}>Install this manifest</Button></div>
-      </form>
+  <!-- The phases, connected; the one picked shows what happens in it. -->
+  <section class="sec phases" id="phases" aria-label="Phases">
+    <DeployPipeline phases={steps} {selected} onselect={(k) => (picked = k)} id="dp" />
+    {#if shown}
+      <div class="panel" role="tabpanel" id="dp-panel" aria-labelledby="dp-tab-{shown.key}">
+        <div class="ph">
+          <h2>{shown.title}</h2>
+          <Tag tone={shown.state === "failed" ? "warn" : shown.state === "live" && shown.key === "prepare" ? "agent" : shown.state === "done" ? "ok" : "neutral"}>{PHASE_STATE[shown.state]}</Tag>
+          {#if lasted(shown.key)}<span class="dim">{lasted(shown.key)}{shown.runs > 1 ? `, ${shown.runs} runs` : ""}</span>{/if}
+        </div>
+        <p class="does">{shown.does}</p>
+
+        <div class="io">
+          <div>
+            <h3>Goes in</h3>
+            <dl>
+              {#if shown.key === "read"}
+                <div><dt>{d.input.kind === "git" ? "Repository" : d.input.kind === "image" ? "Image" : "Given"}</dt><dd class="mono">{given(d)}</dd></div>
+                {#if d.input.path}<div><dt>Folder</dt><dd class="mono">{d.input.path}</dd></div>{/if}
+              {:else if shown.key === "understand"}
+                <div><dt>Files</dt><dd>{tree ? `${tree.files.filter((f) => f.kind !== "folder").length} in the source` : d.source ? "the fetched source" : given(d)}</dd></div>
+              {:else if shown.key === "prepare"}
+                <div><dt>Found</dt><dd>{d.detected?.kind === "compose" ? `A Compose file of ${d.detected.services?.length ?? 0} services` : (d.detected?.kind ?? "what the rules found")}</dd></div>
+                {#if d.start?.setup}<div><dt>Setup</dt><dd>As chosen at the start</dd></div>{/if}
+                {#if d.start?.note}<div><dt>Your note</dt><dd>{d.start.note}</dd></div>{/if}
+              {:else if shown.key === "install"}
+                <div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} written` : "not yet"}</dd></div>
+                {#if d.credentials.length}<div><dt>Credentials</dt><dd>{d.credentials.filter((c) => c.set).length} of {d.credentials.length} set</dd></div>{/if}
+              {:else}
+                <div><dt>App</dt><dd class="mono">{d.app ?? title}</dd></div>
+              {/if}
+            </dl>
+          </div>
+          <div>
+            <h3>Comes out</h3>
+            <dl>
+              {#if shown.key === "read"}
+                {#if d.commit}<div><dt>Commit</dt><dd class="mono">{d.commit.slice(0, 10)}</dd></div>{/if}
+                {#if d.image && d.input.kind === "image"}<div><dt>Image</dt><dd class="mono">{d.image}</dd></div>{/if}
+                {#if tree}<div><dt>Source</dt><dd>{tree.files.filter((f) => f.kind !== "folder").length} files kept in the cell</dd></div>{:else if !d.commit}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
+              {:else if shown.key === "understand"}
+                {#if d.detected}
+                  <div><dt>It is</dt><dd>{d.detected.kind === "compose" ? "A Compose file" : d.detected.kind === "dockerfile" ? "A Dockerfile" : d.detected.kind === "image" ? "A finished image" : d.detected.kind === "manifest" ? "An App manifest" : d.detected.kind === "language" ? "Source code without a Dockerfile" : d.detected.kind}{#if d.detected.path}, <span class="mono">{d.detected.path}</span>{/if}</dd></div>
+                  {#if d.detected.port}<div><dt>Listens on</dt><dd class="mono">{d.detected.port}</dd></div>{/if}
+                  {#if d.detected.scan?.variables?.length}<div><dt>Settings</dt><dd>{d.detected.scan.variables.length} found</dd></div>{/if}
+                  {#if d.detected.platforms?.length}<div><dt>Runs on</dt><dd class="mono">{d.detected.platforms.join(", ")}</dd></div>{/if}
+                  {#if d.proposedName}<div><dt>Name</dt><dd class="mono">{d.proposedName}</dd></div>{/if}
+                {:else}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
+              {:else if shown.key === "prepare"}
+                <div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} of at most 5` : "not yet"}</dd></div>
+                {#if d.image && d.input.kind !== "image"}<div><dt>Image</dt><dd class="mono">{d.image}</dd></div>{/if}
+              {:else if shown.key === "install"}
+                {#if d.change}<div><dt>Change</dt><dd><a class="mono" href={itemPath("/changes", d.change)}>{d.change}</a></dd></div>{/if}
+                {#if d.app}<div><dt>App</dt><dd><a class="mono" href={itemPath("/apps", d.app)}>{d.app}</a></dd></div>{/if}
+                {#if !d.change && !d.app}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
+              {:else if shown.key === "run" && d.url}
+                <div><dt>Address</dt><dd><a class="mono" href={d.url} target="_blank" rel="noopener noreferrer">{d.url.replace(/^https:\/\//, "")}</a></dd></div>
+              {:else}
+                <div><dt>{shown.state === "done" ? "Healthy" : "Nothing yet"}</dt><dd></dd></div>
+              {/if}
+            </dl>
+          </div>
+        </div>
+
+        {#if shown.key === "prepare" && d.task}
+          <div class="talk">
+            <h3>The packer's work <span>its conversation; answer it or tell it something while it works</span></h3>
+            {#key d.task}<TaskView name={d.task} admin embedded ended={ended(d) ? `This deploy ended, so the packer cannot install anything from here. ${again(d) !== "none" ? "Try again above: it reads your words first." : ""}`.trim() : ""} />{/key}
+          </div>
+        {/if}
+
+        {#if shown.entries.length}
+          <ol class="record" aria-label="What the platform recorded in this phase">
+            {#each shown.entries as h, i (i)}
+              <li><time class="mono" datetime={h.at}>{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><span>{stageWord[h.stage] ?? h.stage}</span>{#if h.note}<small>{h.note}</small>{/if}</li>
+            {/each}
+          </ol>
+        {/if}
+      </div>
+    {/if}
+  </section>
+
+  {#if d.detected || d.found}
+    <section class="sec" aria-labelledby="h-inside">
+      <div class="sec-head"><h2 id="h-inside">What is inside</h2><span>{d.detected?.scan?.partial ? "The rules stopped at a limit; the packer reads on." : "One click deeper shows all of it."}</span></div>
+      {#if treeFailed}<p class="fail" role="alert">The file tree is not readable now: {treeFailed}</p>{/if}
+      <DeployOverview {d} entries={tree?.files ?? null} truncated={tree?.truncated} {used} {domain} />
     </section>
   {/if}
 
-  {#if rerun}
-    <section class="sec" aria-labelledby="h-again">
-      <div class="sec-head"><h2 id="h-again">Run it again</h2></div>
-      <div class="card">
+  <section class="sec" aria-labelledby="h-about">
+    <div class="sec-head"><h2 id="h-about">This deploy</h2></div>
+    <div class="about">
+      <dl>
+        <div><dt>Asked by</dt><dd>{d.requester.name}, {ago(d.createdAt)}</dd></div>
+        {#if d.start}<div><dt>Started by</dt><dd>{d.start.by}, as {d.start.mode === "personal" ? `a personal app of ${d.start.owner ?? d.start.by}` : "a company app"}</dd></div>{/if}
+        <div><dt>Deploy</dt><dd class="mono">{d.name}</dd></div>
+        {#if d.start?.follows}<div><dt>Runs again</dt><dd><a class="mono" href={itemPath("/deploys", d.start.follows)}>{d.start.follows}</a></dd></div>{/if}
+        {#if d.task}<div><dt>Packer's task</dt><dd><a class="mono" href={itemPath("/agents", d.task)}>{d.task}</a></dd></div>{/if}
+      </dl>
+      <div class="acts">
+        {#if again(d) !== "none" && !rerun}<Button kind="outline" disabled={busy} onclick={openRerun}><Icon name="restart" size={14} stroke={2} />Run again</Button>{/if}
+        {#if !ended(d)}<Button kind="warn" disabled={busy} onclick={() => act(async () => must(await api.POST("/v0/deploys/{name}/cancel", path())))}>Cancel deploy</Button>{/if}
+      </div>
+    </div>
+
+    {#if rerun}
+      <div class="card again">
+        <h3>Run it again</h3>
         {#if again(d) === "files"}
           <label class="field">New files, as a .zip, .tar.gz or .tgz
             <input type="file" accept=".zip,.tar.gz,.tgz" onchange={(e) => (archive = e.currentTarget.files?.[0] ?? null)} /></label>
@@ -301,52 +519,28 @@
         {:else if d.input.kind === "git"}
           <label class="field">Branch, tag or commit
             <input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch" /></label>
-        {:else}
+        {:else if again(d) === "text"}
           <label class="field">The new version of the file
             <textarea bind:value={text} rows="9" spellcheck="false"></textarea></label>
         {/if}
         <div class="buttons">
-          <Button disabled={busy || (again(d) === "files" ? !archive || !!archiveProblem : again(d) === "text" && !text.trim())} onclick={runAgain}>Run again</Button>
+          <Button disabled={busy || (again(d) === "files" ? !archive || !!archiveProblem : again(d) === "text" && !text.trim())} onclick={() => runAgain()}>Run again</Button>
           <Button kind="plain" onclick={() => (rerun = false)}>Cancel</Button>
         </div>
       </div>
-    </section>
-  {/if}
+    {/if}
 
-  {#if d.detected}
-    <section class="sec" aria-labelledby="h-found">
-      <div class="sec-head"><h2 id="h-found">What the platform found</h2></div>
-      <dl class="found">
-        <div><dt>It is</dt><dd>{found[d.detected.kind]}{#if d.detected.path}, <span class="mono">{d.detected.path}</span>{/if}</dd></div>
-        {#if d.detected.port}<div><dt>Listens on</dt><dd class="mono">{d.detected.port}</dd></div>{/if}
-        {#if d.detected.services?.length}<div><dt>Services</dt><dd class="mono">{d.detected.services.join(", ")}</dd></div>{/if}
-        {#if d.detected.platforms?.length}<div><dt>Runs on</dt><dd class="mono">{d.detected.platforms.join(", ")}</dd></div>{/if}
-        {#if d.commit}<div><dt>Commit</dt><dd class="mono">{d.commit.slice(0, 10)}</dd></div>{/if}
-        {#if d.image}<div><dt>Image</dt><dd class="mono">{d.image}</dd></div>{/if}
-      </dl>
-      {#if d.detected.scan}<DeployScan scan={d.detected.scan} />{/if}
-      {#if shown}
-        <figure class="file">
-          <figcaption class="mono">{shown.path}</figcaption>
-          {#if shown.withheld}<p class="hint">{shown.withheld}</p>{/if}
-          {#if shown.text}<pre>{shown.text}</pre>{/if}
-          {#if shown.truncated}<p class="hint">The file goes on.</p>{/if}
-        </figure>
-      {/if}
-    </section>
-  {/if}
-
-  <section class="sec" aria-labelledby="h-steps">
-    <div class="sec-head"><h2 id="h-steps">Steps</h2></div>
-    <ol class="list steps">
-      {#each d.history as h, i (i)}
-        <li class="row step">
-          <span>{stageLabel(h.stage)}</span>
-          <small>{h.note ?? ""}</small>
-          <time datetime={h.at}>{ago(h.at)}</time>
-        </li>
-      {/each}
-    </ol>
+    {#if d.stage === "WaitingForYou" && d.start}
+      <details class="manual">
+        <summary>Write its manifest yourself</summary>
+        <form class="card" onsubmit={give}>
+          <p class="hint">The platform checks it and installs it as this deploy, in place of the packer's.</p>
+          <label class="field">App manifest
+            <textarea bind:value={yaml} rows="9" spellcheck="false" placeholder={"apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata:\n  name: " + title + "\nspec: ..."}></textarea></label>
+          <div><Button type="submit" disabled={busy || !yaml.trim()}>Install this manifest</Button></div>
+        </form>
+      </details>
+    {/if}
   </section>
 {:else if !failed}
   <p class="empty plain">Reading the deploy</p>
@@ -363,94 +557,170 @@
   .crumb span:last-child {
     color: var(--color-ink);
   }
-  .head {
-    margin-top: 24px;
+  .hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    margin: 26px 0 8px;
   }
-  .page-head p.id {
+  .who {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 38px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .src {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text);
+  }
+  .src .mono {
+    font-size: 12.5px;
+  }
+  .sep {
+    width: 3px;
+    height: 3px;
+    margin: 0 4px;
+    border-radius: 50%;
+    background: var(--color-muted);
+  }
+  .status {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin: 0 0 18px;
-    font-size: 13px;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: var(--radius-chip);
-    background: var(--color-tile);
-    color: var(--color-text);
-    font-size: 11.5px;
-  }
-  a.chip:hover {
+    margin: 2px 0 0;
+    font-size: 14px;
     color: var(--color-ink);
   }
   .end {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 10px;
   }
-  .open {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 16px 0 18px;
-    border-radius: var(--radius-tile);
-    background: var(--color-ink);
-    color: var(--color-on-ink);
-    font-weight: 500;
+  .now {
+    margin-top: 24px;
   }
   .note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 16px 0 0;
-    padding: 10px 14px;
+    padding: 12px 16px;
     border-radius: var(--radius-control);
     background: var(--color-surface-2);
     border: 1px solid var(--color-line);
+    font-size: 14px;
   }
   .card {
     display: grid;
     gap: 14px;
-    max-width: 640px;
-    padding: 20px;
+    padding: 22px 24px;
     border-radius: var(--radius-panel);
     border: 1px solid var(--color-line);
+    background: var(--color-surface);
   }
   /* The one look before an install (E-355): what the app gets, then Install. */
   .ready {
-    max-width: 720px;
+    display: grid;
     gap: 18px;
-    padding: 28px;
-    background: var(--color-surface-2);
+    padding: 24px 26px;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
   }
-  .ready h2 {
+  .rh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .rh > div:first-child {
+    flex: 1;
+    min-width: 260px;
+  }
+  .ready h2,
+  .ch h2 {
     margin: 0;
-    font-size: 24px;
-    letter-spacing: -0.01em;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--color-ink);
   }
+  .rh p,
+  .ch p {
+    margin: 6px 0 0;
+    max-width: 620px;
+    font-size: 14px;
+    color: var(--color-text);
+  }
   .gets {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .gets li {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 12px 4px 10px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-line);
-    background: var(--color-surface);
+    background: var(--color-surface-2);
     color: var(--color-ink);
-    font-size: 14px;
+    font-size: 13.5px;
+  }
+  .gets .logos {
+    display: inline-flex;
+  }
+  .gets .logos :global(.logo + .logo) {
+    margin-left: -5px;
+  }
+  .ch {
+    display: flex;
+    gap: 14px;
+  }
+  .badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--color-tile);
+    color: var(--color-ink);
+  }
+  .badge.agent {
+    background: var(--color-agent-tile);
+    color: var(--color-agent-ink);
+  }
+  .ch p.q {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+  .creds form {
+    display: grid;
+    gap: 14px;
+    max-width: 640px;
   }
   .field small {
     font-size: 12.5px;
@@ -467,90 +737,193 @@
     gap: 8px;
     color: var(--color-ink);
   }
-  .hint {
+  .buttons {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* The phases and what happens in the one picked. */
+  .phases {
+    margin-top: 40px;
+  }
+  .panel {
+    display: grid;
+    gap: 18px;
+    margin-top: 8px;
+    padding: 22px 24px 24px;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface-2);
+  }
+  .ph {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+  }
+  .ph h2 {
     margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .dim {
     font-size: 13px;
+    color: var(--color-muted);
+  }
+  .does {
+    margin: -8px 0 0;
+    max-width: 720px;
+    font-size: 14px;
     color: var(--color-text);
+  }
+  .io {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .io > div {
+    padding: 14px 16px;
+    border-radius: var(--radius-box);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+  h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+  h3 span {
+    font-weight: 400;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 7px 18px;
+    margin: 0;
+    font-size: 13.5px;
+  }
+  dl div {
+    display: contents;
+  }
+  dt {
+    color: var(--color-muted);
+  }
+  dd {
+    margin: 0;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  dd a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 3px;
+  }
+  .talk h3 {
+    margin-bottom: 12px;
+  }
+  .record {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1.5px solid var(--color-line);
+  }
+  .record li {
+    display: grid;
+    grid-template-columns: 56px 130px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0 6px 14px;
+    font-size: 13px;
+    color: var(--color-ink);
+  }
+  .record time {
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .record small {
+    font-size: 12.5px;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  /* This deploy: who, what it is, and its actions. */
+  .about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .again {
+    max-width: 640px;
+    margin-top: 16px;
   }
   .problem {
     margin: 0;
     font-size: 13px;
     color: var(--color-warn-ink);
   }
-  .buttons {
-    display: flex;
-    gap: 8px;
-  }
-  .found {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 8px 24px;
+  .hint {
     margin: 0;
-    font-size: 13.5px;
-  }
-  .found div {
-    display: contents;
-  }
-  .found dt {
-    color: var(--color-muted);
-  }
-  .found dd {
-    margin: 0;
-    color: var(--color-ink);
-    overflow-wrap: anywhere;
-  }
-  .file {
-    margin: 18px 0 0;
-    border-radius: var(--radius-panel);
-    border: 1px solid var(--color-line);
-    background: var(--color-surface);
-    overflow: hidden;
-  }
-  .file figcaption {
-    padding: 8px 14px;
-    border-bottom: 1px solid var(--color-hairline);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--color-text);
   }
-  .file .hint {
-    padding: 8px 14px 0;
+  .manual {
+    margin-top: 16px;
+    max-width: 640px;
   }
-  .file pre {
-    margin: 0;
-    padding: 12px 14px;
-    max-height: 360px;
-    overflow: auto;
-    font: 12.5px/1.6 var(--font-mono);
-    color: var(--color-ink);
-  }
-  .step {
-    display: grid;
-    grid-template-columns: 180px minmax(0, 1fr) auto;
-    gap: 16px;
-    padding: 12px 18px;
+  .manual summary {
+    cursor: pointer;
     font-size: 13.5px;
-  }
-  .step small {
     color: var(--color-text);
   }
-  .step time {
-    font-size: 12.5px;
-    color: var(--color-muted);
+  .manual .card {
+    margin-top: 12px;
   }
   .empty.plain {
     padding: 0;
     margin-top: 24px;
   }
   @media (max-width: 860px) {
-    .step {
-      grid-template-columns: minmax(0, 1fr) auto;
+    .hero {
+      grid-template-columns: auto minmax(0, 1fr);
     }
-    .step small {
+    .end {
       grid-column: 1 / -1;
-      grid-row: 2;
+    }
+    h1 {
+      font-size: 30px;
+    }
+    .io {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .record li {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+    .record small {
+      grid-column: 2;
+    }
+  }
+  @media (max-width: 640px) {
+    .panel,
+    .ready,
+    .card {
+      padding: 18px;
     }
   }
 </style>

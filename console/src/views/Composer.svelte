@@ -29,7 +29,7 @@
     title?: string;
     suggestions?: { text: string; icon: IconName; app?: string; title?: string }[];
     big?: boolean;
-    reply?: { task: string; asked: boolean; working?: boolean };
+    reply?: { task: string; asked: boolean; working?: boolean; agent?: string };
     onsent?: () => void;
   } = $props();
   let input = $state("");
@@ -90,18 +90,20 @@
 
   // Characters as the API counts them (code points, not UTF-16 units).
   const long = $derived([...input].length > MAX_ASK);
+  // The agent a reply goes to, by its name: Ops, or the packer of a deploy.
+  const who = $derived(reply?.agent ? reply.agent.charAt(0).toUpperCase() + reply.agent.slice(1) : "Ops");
   const placeholder = $derived(
     reply
       ? reply.working
-        ? "Add to the task while Ops works: it reads this before its next step."
+        ? `Add to the task while ${who} works: it reads this before its next step.`
         : reply.asked
-          ? "Answer Ops."
-          : "Follow up: ask Ops more, or tell it what to do next."
+          ? `Answer ${who}.`
+          : `Follow up: ask ${who} more, or tell it what to do next.`
       : app
         ? `Ask Ops about ${title ?? app}, or hand off a task.`
         : "Ask anything about the cell or hand off a task.",
   );
-  const label = $derived(reply ? "Reply to Ops" : app ? `Ask Ops about ${title ?? app}` : "Ask Ops about the cell");
+  const label = $derived(reply ? `Reply to ${who}` : app ? `Ask Ops about ${title ?? app}` : "Ask Ops about the cell");
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -114,7 +116,7 @@
     try {
       if (reply) {
         must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: reply.task } }, body: { text: input.trim(), ...sent } }));
-        note = { text: "Sent. Ops goes on from the conversation." };
+        note = { text: `Sent. ${who} goes on from the conversation.` };
         input = "";
         drop();
         onsent?.();
@@ -377,7 +379,7 @@
   {:else}
     <Icon name="shield" size={13} stroke={2} />
     {reply
-      ? "Ops goes on from this conversation. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here."
+      ? `${who} goes on from this conversation. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here.`
       : app
       ? `Ops reads ${title ?? app}: its state, pods, logs and changes. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here.`
       : "Ops reads the cell through the platform: apps, machines and changes. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here."}

@@ -159,6 +159,11 @@ type DeployStart struct {
 	// Setup is what the person chose for the app (E-255).
 	// +optional
 	Setup *DeploySetup `json:"setup,omitempty"`
+	// Note is what the person who ran it again tells the packer: what to
+	// do differently this time.
+	// +kubebuilder:validation:MaxLength=2000
+	// +optional
+	Note string `json:"note,omitempty"`
 }
 
 // Deciders by rule (E-190, E-192, E-205): a change recorded already
@@ -297,6 +302,10 @@ type ScanFile struct {
 	// procfile, chart, config, infra, kubernetes, build, proxy, script,
 	// docs or language.
 	Kind string `json:"kind"`
+	// Images a Dockerfile builds from: its FROM lines without earlier
+	// stages, at most eight.
+	// +optional
+	Images []string `json:"images,omitempty"`
 }
 
 // ScanService is a service of a Compose file.
