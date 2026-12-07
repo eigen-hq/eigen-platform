@@ -17,6 +17,7 @@
   import Prose from "../lib/ui/Prose.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
   type App = components["schemas"]["App"];
@@ -45,7 +46,8 @@
       const text = q.trim();
       const answer = await guard(api.GET("/v0/context", { params: { query: { q: text || undefined, limit: 20 } } }));
       if (answer === STALE) return;
-      entries = must(answer);
+      // The API reference is for the agents (E-409): people read the guide.
+      entries = must(answer).filter((e) => e.kind !== "reference");
       failed = "";
     } catch (e) {
       failed = msg(e);
@@ -62,7 +64,12 @@
   const title = (app: string) => byApp.get(app)?.title ?? app;
   const mine = (e: Entry) => e.mine;
   // The platform's guide (E-406) comes with the release; nobody changes it.
+  // Its sections open on the guide's own page (E-409).
   const guide = (e: Entry) => e.kind === "guide";
+  function open(href: string) {
+    history.pushState(null, "", href);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }
   // An app's entries (E-239) change only in the app; its author or the app.
   const who = (e: Entry) => (mine(e) ? "You" : guide(e) ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
   const from = (e: Entry) => `${(e.kind ?? "document").replace(/^./, (c) => c.toUpperCase())} from ${title(e.app ?? "")}`;
@@ -188,8 +195,9 @@
 <header class="page-head">
   <div>
     <h1>Knowledge</h1>
-    <p>What people share with each other and the agents: how-tos, policies, decisions, links to documents. You read what is shared with everyone or your groups; agents read what admins shared with everyone or the admins, and while they work for you, what you or an admin shared with you. The platform's guide is here too, with this cell's addresses: search guide, for example guide assistant or guide restore.</p>
+    <p>What people share with each other and the agents: how-tos, policies, decisions, links to documents. You read what is shared with everyone or your groups; agents read what admins shared with everyone or the admins, and while they work for you, what you or an admin shared with you. The platform's guide is here too, with this cell's addresses; it has a page of its own, <a href="/guide">Guide</a>.</p>
   </div>
+  <GuideHelp slug="knowledge" here="/knowledge" />
 </header>
 
 <section class="sec" aria-labelledby="h-knowledge">
@@ -210,7 +218,7 @@
     <ul class="list">
       {#each entries as e (e.id)}
         <li class="row">
-          <button class="entry" onclick={() => show(e.id)}>
+          <button class="entry" onclick={() => (guide(e) && e.externalId ? open(`/guide/${e.externalId}`) : show(e.id))}>
             {@render about(e.app, 30)}
             <span class="txt">
               <strong>{e.title}</strong>

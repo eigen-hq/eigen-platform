@@ -35,6 +35,8 @@ var catalog = map[string]struct {
 	"Events":     {[]string{"appEvents"}, "find"},
 	"Change":     {[]string{"getChange"}, ""},
 	"MailServer": {[]string{"getMail", "getMailDomain"}, ""},
+	// A section of the platform's guide as a how-to (E-409).
+	"Guide": {[]string{"getContextEntry"}, ""},
 }
 
 // The A2UI id rule (UAX #31), short.
@@ -190,6 +192,10 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 		// readings say must not end up in another's answer.
 		switch read.Operation {
 		case "nodeUsage", "getMail", "getMailDomain":
+		case "getContextEntry":
+			if !s.isGuide(ctx, read.Params["id"]) {
+				return bad("block %s: step %d reads entry %s, which is no section of the platform's guide: show only a guide section as Guide", b.ID, b.Step, read.Params["id"])
+			}
 		case "getChange":
 			var cr cellv1.ChangeRequest
 			err := s.Kube.Get(ctx, client.ObjectKey{Name: read.Params["name"]}, &cr)

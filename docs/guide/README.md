@@ -1,41 +1,41 @@
-# Guide: Start here, your cell's addresses
+# The guide
 
-This guide is for the people who run the cell, and for the assistants and agents who help them. It describes this release of the platform and only what runs. Each task has its own section; this one lists the cell's addresses. In the cell, every section is in Knowledge, and the cell's agents and your own assistant answer from it: ask them "how do I invite someone?" in the ask box.
+The guide for the people who run a cell, by task (E-406, E-409). Each `.md` file here except this one is a section. The release embeds them; the API fills in the cell's domain, serves them at `GET /v0/guide` for the console's Guide page and its help on every page, and writes them into the context index, where the cell's agents and people's own assistants find them (`searchContext`). Agents answer how-to questions from it and show a section as a Guide block. A change to what people do updates its section in the same commit (`CLAUDE.md`).
 
-The cell's addresses:
+## Who reads it
 
-- The console, where you run the cell: `https://console.{{domain}}`
-- The sign-in page of the cell's accounts: `https://auth.{{domain}}`
-- The platform API, for scripts: `https://api.{{domain}}`, its description at `https://api.{{domain}}/openapi.yaml`
-- Your own assistant (Claude, Claude Code and other MCP clients) connects to `https://mcp.{{domain}}/mcp`
-- The cell's model gateway, for clients outside the cell with a key: `https://models.{{domain}}`
-- The cell's own mail server, for mail apps: `mail.{{domain}}`
-- An uptime check from outside: `https://api.{{domain}}/v0/health/public` answers `ok` or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public.
+An IT admin of a small company who is often not technical (E-404), and the agents and assistants answering them. Write for the admin: plain words, their goal first, then the steps. Explain a term the first time it appears. Describe only what runs today, from the code, `docs/status.md` and `docs/decisions.md`; never what is planned.
 
-The console's pages:
+## A section
 
-- Overview, `https://console.{{domain}}/`: the cell at a glance and the ask box for the cell's agents.
-- Apps, `https://console.{{domain}}/apps`: what runs, what arrives, installing an app; each app has its own page.
-- Catalog, `https://console.{{domain}}/catalog`: apps picked and tested, installed with one click (admins).
-- Machines, `https://console.{{domain}}/machines`: the machines of the cell and their load, adding and removing one.
-- Backups, `https://console.{{domain}}/backups`: where the copies go, how long they stay, bringing one back.
-- Changes, `https://console.{{domain}}/changes`: every change, the ones waiting for a decision first.
-- Knowledge, `https://console.{{domain}}/knowledge`: what people share with each other and the agents, this guide included.
-- Agents, `https://console.{{domain}}/agents`: the agents' tasks, their memory and web access (admins).
-- Organization, `https://console.{{domain}}/organization`: people, groups, sign-in rules, mail, mailboxes, models and budgets (admins; auditors read it).
-- Audit log, `https://console.{{domain}}/audit`: who did what (admins and auditors).
+```
+---
+title: "Bring data back"
+summary: "Restore an app to an earlier backup, or look into one without touching the app."
+area: Data and backups
+icon: restore
+page: /backups
+---
+The body in Markdown.
+```
 
-The account menu (your initials at the top right) also holds **Your assistant**, **Outside agents** and **Outside tools**.
+- `title`: the task in the admin's words, short (it shows on a card and on a phone).
+- `summary`: one sentence, what the task gets them.
+- `area`: one of the areas in `guide.go` (`Areas`).
+- `icon`: an icon of `console/src/lib/ui/icons.ts`.
+- `page`: the console page where the task is done, if one (`/backups`, `/organization`, ...). The console offers it as the button that does the step.
+- The file name is the section's slug, its address in the console (`/guide/<slug>`) and its id in the index: short, lowercase, hyphens.
 
-The sections:
+## The body
 
-- Guide: Connect your own assistant
-- Guide: Invite people, roles and groups
-- Guide: Install apps and decide who opens them
-- Guide: Backups and restore
-- Guide: Add or remove a machine
-- Guide: Mail and mailboxes
-- Guide: Models and keys
-- Guide: Work with the cell's agents
+The console renders it with the agents' prose marks, so use only these:
 
-Who may do what: an admin runs the cell. A manager sees the state of the cell and decides on updates, restarts and restores of the apps open only to their departments. An auditor reads the cell and its audit log and changes nothing. A viewer reads apps, changes, backups and machines. A person without a role sees only Knowledge. The details are in Guide: Invite people, roles and groups.
+- paragraphs; `## ` subheadings to split a long section into steps or topics;
+- lists with `- ` and numbered steps with `1. `;
+- `**bold**` only for a label exactly as the console shows it (a button, a section, a field);
+- `` `code` `` for values the admin copies (addresses, commands, names) and for API operations by their `operationId` (camelCase);
+- console pages as `https://console.{{domain}}/<page>`: the console turns them into buttons that open the page.
+
+No tables, no links, no images, no HTML. `{{domain}}` stands for the cell's domain. A section stays under 19,000 bytes; split a longer one.
+
+`go test ./docs/guide` fails when a section names an operation the API does not have, a console page the console does not have, a bold label the console does not show, or an icon it does not know.

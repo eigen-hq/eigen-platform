@@ -25,14 +25,11 @@ func TestSections(t *testing.T) {
 		t.Fatalf("%d sections", len(sections))
 	}
 	for _, s := range sections {
-		if !strings.HasPrefix(s.Title, "Guide: ") || s.Body == "" {
-			t.Errorf("%s: title %q, body %d bytes", s.Slug, s.Title, len(s.Body))
-		}
-		if strings.Contains(s.Title+s.Body, "{{") {
+		if strings.Contains(s.Title+s.Summary+s.Body, "{{") {
 			t.Errorf("%s: a placeholder is left", s.Slug)
 		}
-		if len(s.Body) >= 20000 {
-			t.Errorf("%s: %d bytes, more than an entry holds", s.Slug, len(s.Body))
+		if n := len(s.Summary) + len(s.Body); n >= 19000 {
+			t.Errorf("%s: %d bytes, more than an entry holds", s.Slug, n)
 		}
 	}
 	assistant := sections[slices.IndexFunc(sections, func(s Section) bool { return s.Slug == "assistant" })]
@@ -76,16 +73,22 @@ func TestReferences(t *testing.T) {
 	page := regexp.MustCompile(`https://console\.` + regexp.QuoteMeta(Placeholder) + `(/[a-z]*)`)
 	label := regexp.MustCompile(`\*\*([^*]+)\*\*`)
 	var nOps, nPages, nLabels int
-	names, err := fs.Glob(files, "*.md")
+	icons, err := os.ReadFile("../../console/src/lib/ui/icons.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range names {
-		data, err := fs.ReadFile(files, f)
-		if err != nil {
-			t.Fatal(err)
+	sections, err := Sections(Placeholder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range sections {
+		f, text := s.Slug+".md", s.Summary+"\n"+s.Body
+		if s.Page != "" {
+			text += "\nhttps://console." + Placeholder + s.Page
 		}
-		text := string(data)
+		if !strings.Contains(string(icons), "\n  "+s.Icon+": ") {
+			t.Errorf("%s: the console has no icon %q", f, s.Icon)
+		}
 		for _, m := range operation.FindAllStringSubmatch(text, -1) {
 			nOps++
 			if !ops[m[1]] {

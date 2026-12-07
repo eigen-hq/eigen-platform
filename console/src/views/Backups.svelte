@@ -20,6 +20,7 @@
   import Logo from "../lib/ui/Logo.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -329,6 +330,7 @@
     <h1>Backups</h1>
     {#if lede}<p>{lede}</p>{/if}
   </div>
+  <GuideHelp slug="backups" here="/backups" {admin} />
   {#if admin && target}
     <Button kind="outline" size="lg" onclick={() => (editing = true)}>{target.configured ? "Move the backups" : "Set a target"}</Button>
   {/if}

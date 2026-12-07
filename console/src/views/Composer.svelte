@@ -24,9 +24,13 @@
     big = true,
     reply,
     onsent,
+    context,
   }: {
     app?: string;
     title?: string;
+    // Where the person asks from, such as a page of the console and its
+    // guide section (E-409): named in the box and sent with the ask.
+    context?: { label: string; note: string };
     suggestions?: { text: string; icon: IconName; app?: string; title?: string }[];
     big?: boolean;
     reply?: { task: string; asked: boolean; working?: boolean };
@@ -97,11 +101,13 @@
         : reply.asked
           ? "Answer Ops."
           : "Follow up: ask Ops more, or tell it what to do next."
-      : app
+      : context
+        ? `Ask Ops about ${context.label}: how it works here, or what to do.`
+        : app
         ? `Ask Ops about ${title ?? app}, or hand off a task.`
         : "Ask anything about the cell or hand off a task.",
   );
-  const label = $derived(reply ? "Reply to Ops" : app ? `Ask Ops about ${title ?? app}` : "Ask Ops about the cell");
+  const label = $derived(reply ? "Reply to Ops" : context ? `Ask Ops about ${context.label}` : app ? `Ask Ops about ${title ?? app}` : "Ask Ops about the cell");
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -122,7 +128,7 @@
       }
       // A picked suggestion's app holds until the person clears it.
       const about = app ?? chosen?.app;
-      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", ...(about ? { app: about } : {}), input: input.trim(), effort, ...(model && { model }), ...sent } }));
+      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", ...(about ? { app: about } : {}), input: context ? `${input.trim()}\n\n(${context.note})` : input.trim(), effort, ...(model && { model }), ...sent } }));
       note = { text: "Ops is on it. Restarts and updates of only version, tag, digest, title or resources can apply themselves when an admin asked; the rest waits for approval.", task: t.name };
       input = "";
       chosen = null;

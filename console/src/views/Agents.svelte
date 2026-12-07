@@ -58,6 +58,7 @@ import WebAccess from "./WebAccess.svelte";
   import Memory from "./Memory.svelte";
   import Slip from "./Slip.svelte";
   import Work from "./Work.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
   type Entry = components["schemas"]["TranscriptEntry"];
@@ -868,6 +869,7 @@ import WebAccess from "./WebAccess.svelte";
         <h1>Agents</h1>
         <p>{lede}</p>
       </div>
+      <GuideHelp slug="agents" here="/agents" {admin} />
     </header>
 
     <div class="composer"><Composer {suggestions} /></div>

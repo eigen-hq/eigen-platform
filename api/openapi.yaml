@@ -3344,6 +3344,20 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/guide:
+    get:
+      operationId: getGuide
+      description: >-
+        The platform's guide for the people who run the cell (E-406, E-409),
+        by task, with this cell's addresses filled in: its areas in order and
+        its sections, each with a title, a one-sentence summary, its area, a
+        console icon, the console page where the task is done and its body
+        in light Markdown (paragraphs, ## subheadings, lists, bold console
+        labels, code values, console addresses). The same sections are in the
+        context index as entries of kind guide.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The guide., content: {application/json: {schema: {$ref: "#/components/schemas/Guide"}}}}
   /v0/context:
     get:
       operationId: searchContext
@@ -3369,7 +3383,10 @@ paths:
         and keys, install apps, work with the agents; with this cell's own
         addresses. For how to use the platform, search one or two key
         words with guide, for example "guide assistant" or "guide
-        restore".
+        restore". When the guide does not go deep enough, entries of kind
+        reference hold the API's own description of each part of it, one
+        entry per part, titled "API reference: <part>" (search reference
+        with a key word, for example "reference backup").
       parameters:
         - {name: q, in: query, description: "A few key words.", schema: {type: string, maxLength: 500}}
         - {name: app, in: query, description: "Only entries about this app.", schema: {type: string, maxLength: 40}}
@@ -4967,8 +4984,8 @@ components:
               id: {type: string, pattern: "^[A-Za-z_][A-Za-z0-9_]{0,31}$", description: "Your name for the block, unique in the answer: a letter or _, then letters, digits or _."}
               component:
                 type: string
-                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer]
-                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing."
+                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide]
+                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-409)."
               step: {type: integer, minimum: 1, description: "The step whose reading the block shows: every tool result starts with its step number, [step N]. It reads the app the task is about."}
               title: {type: string, maxLength: 120, description: "A heading when the component's name says too little, such as Memory before the crash."}
               figure: {type: string, enum: [memory, cpu], description: "UsageChart only: draw this figure alone; without it both."}
@@ -5666,6 +5683,26 @@ components:
             ok: {type: boolean}
             at: {type: string, format: date-time}
             error: {type: string}
+    Guide:
+      type: object
+      additionalProperties: false
+      required: [areas, sections]
+      properties:
+        areas: {type: array, items: {type: string}, description: "The groups of tasks, in order."}
+        sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, title, summary, area, icon, body]
+            properties:
+              slug: {type: string, description: "Its name: its address in the console (/guide/<slug>) and its entry's externalId in the context index."}
+              title: {type: string}
+              summary: {type: string, description: "One sentence on what the task gets the person."}
+              area: {type: string}
+              icon: {type: string, description: A console icon's name.}
+              page: {type: string, description: "The console page where the task is done, such as /backups."}
+              body: {type: string, description: "Light Markdown: paragraphs, ## subheadings, - lists, 1. steps, **console labels**, `values and operationIds`, https://console.<domain>/<page> addresses."}
     ContextEntry:
       type: object
       additionalProperties: false
@@ -5686,7 +5723,7 @@ components:
         reviewBy: {type: string, format: date, description: "The day its owner looks at it again; past it, it may be stale (E-225)."}
         snippet: {type: string, description: "Where the body matched the search, as plain text."}
         externalId: {type: string, description: "For an entry an app wrote (E-239): the app's id of it. Only the app changes it; owner is its author, or app:<name>."}
-        kind: {type: string, enum: [document, ticket, person, guide], description: "What an app's entry is; guide for a section of the platform's guide (E-406), owner platform, which nobody changes."}
+        kind: {type: string, enum: [document, ticket, person, guide, reference], description: "What an app's entry is; guide for a section of the platform's guide (E-406), reference for the API's own description of a part of it (E-409), both owner platform, which nobody changes."}
         refs: {type: array, items: {type: string}, description: "The ids of the app's other entries an app's entry names."}
     AppDocuments:
       type: object

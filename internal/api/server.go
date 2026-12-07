@@ -188,6 +188,8 @@ type Server struct {
 	Fetch     *http.Client
 	// webSeen keeps the addresses each agent task may read (E-359).
 	webSeen sync.Map
+	// Domain is the cell's domain, filled into the guide (E-409).
+	Domain string
 	// ModelsHost is where clients outside the cell reach its model gateway
 	// (E-231); empty leaves the addresses out of a new key's answer.
 	ModelsHost string
@@ -458,6 +460,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/mcp-servers/{name}/tools", RoleAgent, s.listMCPTools},
 		{"POST", "/v0/mcp-servers/{name}/tools/{tool}", RoleAgent, s.callMCPTool},
 		{"GET", "/v0/context", RoleNone, s.searchContext},
+		{"GET", "/v0/guide", RoleNone, s.getGuide},
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
