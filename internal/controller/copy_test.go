@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -54,6 +55,11 @@ func TestCopyOfApp(t *testing.T) {
 		}
 		return nil
 	})
+	// Its namespace names its original: its removal takes it along.
+	var ns corev1.Namespace
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "app-abacus-copy"}, &ns); err != nil || ns.Annotations[cellv1.AnnotationCopyOf] != "abacus" {
+		t.Errorf("copy's namespace: %v %v", err, ns.Annotations)
+	}
 	eventually(t, func() error {
 		var list cellv1.RestoreList
 		if err := k8s.List(ctx, &list); err != nil {
@@ -75,5 +81,22 @@ func TestCopyOfApp(t *testing.T) {
 	app.Spec.CopyOf.App = "other"
 	if err := k8s.Update(ctx, app); err == nil {
 		t.Error("copyOf changed")
+	}
+}
+
+// A copy, also one of a database of the cell, never starts in a namespace
+// another app left behind: its removal would delete it (E-318).
+func TestCopyForeignNamespace(t *testing.T) {
+	ctx := context.Background()
+	left := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-ledger-copy", Labels: map[string]string{cellv1.LabelRetained: "true"}}}
+	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger-copy"}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "ledger", Backup: "ledger-1"},
+		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), left, config)}
+	if _, wait, err := r.install(ctx, app, nil); err != nil || !strings.Contains(wait, "left behind") {
+		t.Errorf("wait %q, err %v", wait, err)
+	}
+	if err := r.Get(ctx, client.ObjectKeyFromObject(left), left); err != nil || left.Annotations[cellv1.AnnotationCopyOf] != "" {
+		t.Errorf("the namespace was taken over: %v %v", err, left.Annotations)
 	}
 }

@@ -1637,6 +1637,21 @@ func removeApp(t *testing.T, app *cellv1.App) {
 	if err := k8s.Delete(ctx, app); client.IgnoreNotFound(err) != nil {
 		t.Fatal(err)
 	}
+	if app.Spec.CopyOf != nil {
+		// A copy's namespace goes with it (E-318); envtest has no namespace
+		// controller to finish the deletion.
+		eventually(t, func() error {
+			var ns corev1.Namespace
+			if err := k8s.Get(ctx, client.ObjectKey{Name: Namespace(app.Name)}, &ns); err != nil {
+				return client.IgnoreNotFound(err)
+			}
+			if ns.DeletionTimestamp.IsZero() {
+				return fmt.Errorf("namespace %s stays", ns.Name)
+			}
+			ns.Spec.Finalizers = nil
+			return k8s.SubResource("finalize").Update(ctx, &ns)
+		})
+	}
 	gone(t, app)
 }
 

@@ -46,6 +46,9 @@ var (
 	// AnnotationOwner names the owner of a personal app's namespace (E-189);
 	// an annotation, since a username need not be a valid label value.
 	AnnotationOwner = GroupVersion.Group + "/owner"
+	// AnnotationCopyOf names the original of a copy's namespace (E-318):
+	// the namespace goes with the copy, and only one made for it does.
+	AnnotationCopyOf = GroupVersion.Group + "/copy-of"
 	// AnnotationAppGeneration on a change is the app's generation its patch
 	// was made against; the change fails when the app moved on (E-195).
 	AnnotationAppGeneration = GroupVersion.Group + "/app-generation"

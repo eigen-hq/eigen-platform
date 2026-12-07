@@ -104,8 +104,11 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 		l[cellv1.LabelRestoreTest] = t
 	}
 	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: Namespace(app.Name), Labels: l}}
-	if app.Spec.Owner != "" {
+	switch {
+	case app.Spec.Owner != "":
 		ns.Annotations = map[string]string{cellv1.AnnotationOwner: app.Spec.Owner}
+	case app.Spec.CopyOf != nil:
+		ns.Annotations = map[string]string{cellv1.AnnotationCopyOf: app.Spec.CopyOf.App}
 	}
 	return ns
 }
