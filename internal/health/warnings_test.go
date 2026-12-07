@@ -133,7 +133,7 @@ func TestMemoryWarning(t *testing.T) {
 	// instance before it, whose limit may have been another. It keeps an
 	// open warning (a kill for lack of memory restarted it) and opens none.
 	fresh := []corev1.Pod{limited("app-n", "n-1", "app", "1Gi", up(4*time.Minute))}
-	if r := checkMemory(context.Background(), fresh, query, now); len(r) != 1 || !r[0].Hold || !strings.Contains(r[0].Detail, "n-1/app restarted") {
+	if r := checkMemory(context.Background(), fresh, query, now); len(r) != 1 || !r[0].Hold || !strings.Contains(r[0].Detail, "n-1/app not running for 5 minutes yet") {
 		t.Errorf("a fresh container: %+v", r)
 	}
 	st := Track(Status{}, checkMemory(context.Background(), pods, query, now), now)

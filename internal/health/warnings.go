@@ -196,7 +196,7 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 	near := newPerNamespace("memory")
 	for _, k := range restarted {
 		ns, rest, _ := strings.Cut(k, "/")
-		near.add(ns, rest+" restarted", false)
+		near.add(ns, rest+" not running for 5 minutes yet", false)
 	}
 	if len(limits) == 0 {
 		return near.results()
