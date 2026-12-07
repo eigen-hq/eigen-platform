@@ -1159,6 +1159,8 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 
 type deployUpdatesRequest struct {
 	Follow string `json:"follow"`
+	// Apply: apply or wait; empty, as the cell's update settings say (E-385).
+	Apply string `json:"apply"`
 }
 
 // setDeployUpdates says what a started Git deploy follows (E-363): hold
@@ -1218,6 +1220,12 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 		}
 	default:
 		return errorf(http.StatusBadRequest, "follow: hold, commits or releases")
+	}
+	switch {
+	case req.Apply != "" && req.Apply != cell.SourceApply && req.Apply != cell.SourceWait:
+		return errorf(http.StatusBadRequest, "apply: apply or wait")
+	case updates != nil:
+		updates.Apply = req.Apply
 	}
 	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if d, err = s.deploy(r.Context(), d.Name); err != nil {

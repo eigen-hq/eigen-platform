@@ -730,9 +730,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
-      const { start, hours } = body as S["UpdateSettings"];
+      const { start = c.updateSettings.start, hours = c.updateSettings.hours, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
       if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
-      c.updateSettings = { start, hours };
+      if (sourceUpdates !== "apply" && sourceUpdates !== "wait") throw new Refused(400, "sourceUpdates is apply or wait");
+      c.updateSettings = { start, hours, sourceUpdates };
       return c.updateSettings;
     }
     case "GET backup-settings":
@@ -853,7 +854,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (deploy.input.kind !== "git" || !deploy.start) throw new Refused(400, `${b} is no started Git deploy.`);
       if (body.follow === "commits" && /^v?\d/.test(deploy.input.ref ?? "")) throw new Refused(400, `${deploy.input.ref} is no branch, so it gets no new commits.`);
       if (body.follow === "hold") delete deploy.updates;
-      else deploy.updates = { follow: body.follow as "commits" | "releases", ...(body.follow === "releases" ? { since: "v1.3.0" } : {}) };
+      else deploy.updates = { follow: body.follow as "commits" | "releases", ...(body.follow === "releases" ? { since: "v1.3.0" } : {}), ...(body.apply ? { apply: body.apply as "apply" | "wait" } : {}) };
       return deploy;
     }
     case "PUT deploys/:name/credentials": {

@@ -33,7 +33,8 @@ var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 // WatchCommits runs a Git deploy again when what it follows (E-363) is
 // new, every interval until ctx ends: a new commit of its branch, or a new
 // release, which it then builds by its tag. A personal app updates
-// itself, a company app's update waits for an admin (E-195). A deploy
+// itself; a company app's waits for an admin unless the app or the cell
+// lets a new build apply itself (E-195, E-385). A deploy
 // that follows nothing holds its version, and an app that is gone stays
 // gone.
 // The starter's account and right are checked again: a locked account or

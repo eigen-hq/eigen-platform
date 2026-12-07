@@ -1181,6 +1181,16 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal,
 			At: ptr(metav1.NewTime(r.now())), AppUID: cr.Spec.Approval.AppUID}
 	}
+	// A company app's new build from what it follows applies itself when
+	// the app or the cell says so (E-385); anything more waits for an admin.
+	if st.Mode == "company" && cr.Spec.Action == actionUpdate && cr.Spec.BuildOnly(&app) == "" {
+		if ok, err := sourceApplies(ctx, r, d); err != nil {
+			return ctrl.Result{}, err
+		} else if ok {
+			cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicySource,
+				At: ptr(metav1.NewTime(r.now())), AppUID: cr.Spec.Approval.AppUID}
+		}
+	}
 	// A subdomain another app serves fails here rather than after the
 	// approval, on the access the change writes, as the API refuses it for
 	// an app's own change (E-228).

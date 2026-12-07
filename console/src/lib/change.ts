@@ -215,6 +215,8 @@ export function people(c: Change): string {
   const asked = c.requester.kind === "Agent" ? `proposed by ${c.requester.name}` : `asked for by ${c.requester.name}`;
   const d = c.approval.decision;
   if (d === "Approved" && c.approval.by === "policy:autonomy") return `${asked}, approved automatically (undoable)`;
+  // A new build from the repository the app follows (E-385).
+  if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
   // Another option of the same answer was approved (E-247).
   if (d === "Rejected" && c.approval.by === "policy:exclusive") return `${asked}, set aside: another option was chosen`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}` : asked;

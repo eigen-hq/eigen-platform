@@ -512,6 +512,15 @@ spec:
                   (E-363); none: the app holds its version until a person runs it
                   again. A person changes it on the deploy its chain ends with.
                 properties:
+                  apply:
+                    description: |-
+                      Apply says whether an update of a company app from what it follows
+                      applies itself (apply) or waits for an admin (wait); empty: as the
+                      cell's update settings say (E-385). A personal app's always applies.
+                    enum:
+                    - apply
+                    - wait
+                    type: string
                   follow:
                     description: |-
                       Follow: commits runs it again on each new commit of its branch,
