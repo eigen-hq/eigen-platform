@@ -503,7 +503,12 @@ func TestOwnerGrows(t *testing.T) {
 	app := testApp("owngrow")
 	admin.removed(t, app)
 	t.Cleanup(func() { admin.removed(t, app) })
+	// A personal app offers no MCP tools: the reference's go.
 	manifest := strings.Replace(string(refManifest(t, "memos")), "\n  needs:\n", "\n  needs:\n    database: {engine: postgres}\n", 1)
+	manifest = strings.Replace(manifest, "\n  mcp:\n    path: /mcp\n", "\n", 1)
+	if strings.Contains(manifest, "mcp:") || !strings.Contains(manifest, "engine: postgres") {
+		t.Fatal("the reference manifest of memos moved on")
+	}
 	d := field(owner.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
 	owner.waitDeploy(t, d, "Understood", 5*time.Minute)
 	owner.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
