@@ -16,8 +16,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -341,26 +339,14 @@ func (s *Server) nodeUsage(r *http.Request, nodes map[string]*nodeView) {
 			v.DiskGrowth = &day
 		}
 	}
-	disks := &unstructured.UnstructuredList{}
-	disks.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
-	if err := s.Kube.List(ctx, disks, client.InNamespace("longhorn-system")); err != nil {
+	disks, ok := s.disks(ctx)
+	if !ok {
 		return // no Longhorn: the disk stays the machine's capacity, without use
 	}
-	for _, d := range disks.Items {
-		v := nodes[d.GetName()]
-		status, _, _ := unstructured.NestedMap(d.Object, "status", "diskStatus")
-		if v == nil || len(status) == 0 {
-			continue
-		}
-		var size, free int64
-		for _, disk := range status {
-			m, _ := disk.(map[string]any)
-			size += number(m["storageMaximum"])
-			free += number(m["storageAvailable"])
-		}
-		if size > 0 {
-			used := size - free
-			v.Disk, v.DiskUsed = size, &used
+	for name, d := range disks {
+		if v := nodes[name]; v != nil && d.Size > 0 {
+			used := d.Size - d.Free
+			v.Disk, v.DiskUsed = d.Size, &used
 		}
 	}
 }
