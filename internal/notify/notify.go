@@ -24,6 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 // Secret is the Secret in cell.SystemNamespace with the cell's channels:
@@ -66,16 +67,15 @@ var HTTPClient types.HTTPClient = func() *http.Client {
 	return &http.Client{Transport: t}
 }()
 
-var cgnat = netip.MustParsePrefix("100.64.0.0/10")
-
-// public refuses a connection to an address that is not on the internet:
-// loopback, private, link-local, CGNAT and the like.
+// public refuses a connection to an address that is not on the internet,
+// by the same rule as registries (oci.Public): loopback, private,
+// link-local, CGNAT and the ranges that embed one of them (NAT64, 6to4).
 func public(_, address string, _ syscall.RawConn) error {
 	ap, err := netip.ParseAddrPort(address)
 	if err != nil {
 		return err
 	}
-	if ip := ap.Addr().Unmap(); !ip.IsGlobalUnicast() || ip.IsPrivate() || cgnat.Contains(ip) {
+	if ip := ap.Addr().Unmap(); !oci.Public(ip) {
 		return fmt.Errorf("%s is no public address", ip)
 	}
 	return nil

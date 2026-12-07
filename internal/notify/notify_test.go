@@ -109,7 +109,8 @@ func TestSendPublic(t *testing.T) {
 		t.Error("a request reached the server")
 	}
 	for addr, ok := range map[string]bool{"1.1.1.1:443": true, "[2606:4700::1111]:443": true, "10.43.0.1:443": false,
-		"169.254.169.254:80": false, "100.64.0.1:443": false, "[fd00::1]:443": false, "[::ffff:127.0.0.1]:443": false, "0.0.0.0:443": false} {
+		"169.254.169.254:80": false, "100.64.0.1:443": false, "[fd00::1]:443": false, "[::ffff:127.0.0.1]:443": false, "0.0.0.0:443": false,
+		"[64:ff9b::a00:1]:443": false, "[2002:a00:1::1]:443": false, "198.18.0.1:443": false, "192.0.0.8:443": false} {
 		if err := public("tcp", addr, nil); (err == nil) != ok {
 			t.Errorf("%s: %v", addr, err)
 		}
