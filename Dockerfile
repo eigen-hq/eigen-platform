@@ -10,6 +10,8 @@ WORKDIR /src/console
 COPY console/package.json console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY api/openapi.yaml /src/api/openapi.yaml
+# The mock, which the unit tests run, reads the guide (E-412).
+COPY docs/guide /src/docs/guide
 COPY console ./
 RUN npm run build
 

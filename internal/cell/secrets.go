@@ -72,6 +72,7 @@ func WithholdSecrets(text string) (string, bool) {
 	// user and password are one credential). Keywords come from text, as a
 	// withheld value may have been one (secretName: sourcegraph).
 	out = urlSecret.ReplaceAllString(scanTokens(withholdNamed(out), text, false), "${1}<withheld>@")
+	out = withholdBare(out)
 	return out, out != text
 }
 

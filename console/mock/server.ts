@@ -393,6 +393,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.events[b!] ?? [];
     case "GET apps/:name/pods":
       return c.pods[b!] ?? [];
+    case "GET apps/:name/printed-values":
+      // An own build that prints a setup token, as eigen Office does (E-413).
+      return {
+        values:
+          b === "reports"
+            ? [{ label: "Setup token", value: "q7Rk2mZx9LwT3vPb8NcY4hJd", pod: "reports-6bd79dbcb7-sfxwl", container: "reports", context: [" reports has no instance admin yet. Sign in at", "", "   https://reports.example.com", "", " reports asks every account for the setup token below until someone", " enters it. Whoever does becomes the admin of this instance.", "", "   Setup token: q7Rk2mZx9LwT3vPb8NcY4hJd", "", " (Shown until an instance admin exists. Keep it private.)"].join("\n") }]
+            : [],
+      };
     case "GET apps/:name/logs":
       return Array.from({ length: 40 }, (_, i) => logLine(b!, Date.now() - (40 - i) * 7000, i, query.get("previous") === "true")).join("\n");
     case "GET apps/:name/usage":
