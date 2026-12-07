@@ -1487,6 +1487,36 @@ func TestExpiryRecheckedBeforeRemoval(t *testing.T) {
 // A change recorded before the deploy's status write failed is found
 // again by its name, before the app it may have created; one another
 // deploy recorded under that name is not taken.
+// A server for calls among the source's services gets the cell's TURN by
+// rule, whatever the manifest says, on a cell that runs one (E-409).
+func TestDeployTurnByRule(t *testing.T) {
+	ctx := context.Background()
+	for _, runs := range []bool{true, false} {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-talk"}, Spec: cellv1.DeploySpec{
+			Input: cellv1.DeployInput{Kind: "git", URL: "https://example.org/talk"},
+			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "talk", Mode: "company"}},
+			Status: cellv1.DeployStatus{Detected: &cellv1.DeployDetected{Kind: "compose", Scan: &cellv1.DeployScan{Needs: []string{"turn"}}}}}
+		objs := []client.Object{&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
+			Data: map[string]string{"domain": "cell.test", "address": "203.0.113.5"}}}
+		if runs {
+			objs = append(objs, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}})
+		}
+		cl := fakeClient(k8s.Scheme(), objs...)
+		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
+		if _, err := r.record(ctx, d, 0, rawJSON(t, plainSpec("talk")).Raw); err != nil {
+			t.Fatal(err)
+		}
+		var cr cellv1.ChangeRequest
+		if err := cl.Get(ctx, client.ObjectKey{Name: d.Status.Change}, &cr); err != nil {
+			t.Fatalf("%v: %s %s", err, d.Status.Stage, d.Status.Summary)
+		}
+		var got cellv1.AppSpec
+		if err := json.Unmarshal(cr.Spec.Patch.Raw, &got); err != nil || got.Needs.Turn != runs {
+			t.Errorf("cell runs TURN %v: needs.turn %v (%v)", runs, got.Needs.Turn, err)
+		}
+	}
+}
+
 func TestDeployRecordFindsItsChange(t *testing.T) {
 	ctx := context.Background()
 	spec := plainSpec("memo")

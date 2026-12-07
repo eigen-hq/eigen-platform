@@ -254,6 +254,12 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err != nil {
 		msg = err.Error()
 	}
+	// An install that ran out of time, a step of the platform it waited on
+	// fixed since, is done once the app is healthy with its spec: no
+	// attention, no question to an agent.
+	if healthy && act.failedInstall == app.Generation {
+		act.failedChange = ""
+	}
 	if cerr := r.keepCopies(ctx, &app); err == nil {
 		err = cerr
 	}
