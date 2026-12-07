@@ -217,7 +217,7 @@ func TestSupportSweepLocksUngranted(t *testing.T) {
 // agents, tokens, settings or support access. Writes are an allowlist.
 func TestSupportRoutes(t *testing.T) {
 	h := newHarness(t)
-	forbidden := []string{"/v0/users", "/v0/groups", "/v0/sso-clients", "/v0/login-policy", "/v0/support", "/v0/agents", "/v0/actions"}
+	forbidden := []string{"/v0/users", "/v0/groups", "/v0/sso-clients", "/v0/login-policy", "/v0/support", "/v0/agents", "/v0/actions", "/v0/context", "/v0/me"}
 	var writes []string
 	for _, rt := range h.server.routes() {
 		for _, role := range []string{RoleSupportLook, RoleSupportFix} {
@@ -238,5 +238,30 @@ func TestSupportRoutes(t *testing.T) {
 	want := []string{"support-fix POST /v0/apps/{name}/backups", "support-fix POST /v0/apps/{name}/restart", "support-fix POST /v0/apps/{name}/restore"}
 	if !slices.Equal(writes, want) {
 		t.Errorf("support writes %v, want %v", writes, want)
+	}
+}
+
+// A support account reads no context index, not even what the company
+// shares with everyone, and once its grant ends it calls nothing but
+// whoami, writes open to everyone signed in included (E-405).
+func TestSupportNoContext(t *testing.T) {
+	h, _ := supportHarness(t)
+	const sam = "support:sam"
+	h.do("POST", "/v0/support", "admin", map[string]any{"reason": "the wiki is slow", "level": "fix", "minutes": 30})
+	if code, _ := h.do("GET", "/v0/context", sam, nil); code != 403 {
+		t.Errorf("support searches the context: %d", code)
+	}
+	if code, _ := h.do("GET", "/v0/whoami", sam, nil); code != 200 {
+		t.Errorf("support asks who it is: %d", code)
+	}
+	h.server.Now = func() time.Time { return time.Date(2026, 11, 19, 12, 31, 0, 0, time.UTC) }
+	if code, _ := h.do("POST", "/v0/context", sam, map[string]any{"title": "x", "body": "y"}); code != 403 {
+		t.Errorf("support past its grant writes context: %d", code)
+	}
+	if code, _ := h.do("DELETE", "/v0/me/assistants", sam, nil); code != 403 {
+		t.Errorf("support past its grant signs out assistants: %d", code)
+	}
+	if code, _ := h.do("GET", "/v0/whoami", sam, nil); code != 200 {
+		t.Errorf("support past its grant asks who it is: %d", code)
 	}
 }

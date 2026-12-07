@@ -3492,7 +3492,7 @@ components:
       required: [username, role, groups]
       properties:
         username: {type: string}
-        role: {type: string, enum: [admin, manager, auditor, agent, viewer, none]}
+        role: {type: string, enum: [admin, manager, auditor, agent, viewer, support-look, support-fix, none]}
         groups: {type: array, items: {type: string}}
         via:
           type: string

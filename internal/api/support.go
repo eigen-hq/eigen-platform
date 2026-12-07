@@ -52,14 +52,17 @@ var supportReads = map[string]bool{"GET /v0/apps/{name}/pods": true, "GET /v0/ap
 	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true}
 
 // supportMay tells whether a support role may call rt: every read a viewer
-// may, the reads above and its level's writes.
+// may, the reads above, who it is and its level's writes. Not the reads
+// open to everyone signed in (E-405): they read by the caller's own
+// groups, and the context index would give support what the company
+// shares with all.
 func supportMay(role string, rt route) bool {
 	writes, ok := supportWrites[role]
 	if !ok {
 		return false
 	}
 	call := rt.method + " " + rt.path
-	if rt.method == http.MethodGet && (rank[rt.role] <= rank[RoleViewer] || supportReads[call]) {
+	if rt.method == http.MethodGet && (rt.role != RoleNone && rank[rt.role] <= rank[RoleViewer] || supportReads[call] || call == "GET /v0/whoami") {
 		return true
 	}
 	return writes[call]
