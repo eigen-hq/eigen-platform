@@ -166,10 +166,22 @@
       note = { text: why(e), bad: true };
     }
   }
-  // A form that stays open on a refusal needs the failure, which act() keeps in note.
+  // A form that stays open on a refusal needs the failure, and shows it
+  // itself; a reload that fails after the change went through is no refusal.
   async function actOrThrow(what: () => Promise<{ text: string; task?: string }>) {
-    await act(what);
-    if (note?.bad) throw new Error(note.text);
+    let refused: unknown = null;
+    await act(async () => {
+      try {
+        return await what();
+      } catch (e) {
+        refused = e;
+        throw e;
+      }
+    });
+    if (refused) {
+      note = null;
+      throw refused;
+    }
   }
   // What the API says about the change: it waits for a yes, or it runs.
   // It counts at once: a failed reload must not bring back the button that asked for it.
