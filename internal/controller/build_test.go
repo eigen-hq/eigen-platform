@@ -303,7 +303,7 @@ func TestDeployBuildThenPacker(t *testing.T) {
 	}
 	spec := cellv1.AppSpec{Version: "2.1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "apps.cell.internal/apps/office", Tag: "latest",
 		Env: []corev1.EnvVar{{Name: "PORT", Value: "3000"}}}}, Access: cellv1.Access{Port: 3000},
-		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Secrets: []string{"office-secret"}}}
+		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Secrets: []string{"office"}}}
 	raw, _ := json.Marshal(spec)
 	d.Spec.Manifest, d.Spec.Revision = &apiextensionsv1.JSON{Raw: raw}, 1
 	d.Spec.ManifestBy = &cellv1.Requester{Kind: "Agent", Name: "packer"}

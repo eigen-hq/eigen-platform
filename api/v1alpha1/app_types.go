@@ -398,7 +398,10 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=16
 	Volumes []Volume `json:"volumes,omitempty"`
 	// Secrets are generated once (key "password") and kept across reinstalls;
-	// templates see their names as {{ .secrets.<name> }}.
+	// templates see their names as {{ .secrets.<name> }}. A name is
+	// lowercase letters and digits: it names a Secret and a template key.
+	// +kubebuilder:validation:MaxItems=16
+	// +kubebuilder:validation:items:Pattern=`^[a-z][a-z0-9]{0,39}$`
 	Secrets []string `json:"secrets,omitempty"`
 	// Credentials are values only a person knows, such as another service's
 	// key: entered write-only at the deploy that installs the app (E-199),
