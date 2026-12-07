@@ -185,12 +185,13 @@ func (s *Server) listPods(w http.ResponseWriter, r *http.Request, c *Caller) err
 	return nil
 }
 
-// printsCredentials tells whether an agent reads an app that may print a
-// credential people entered bare, with no name to withhold it by; the API
-// never reads the values (E-199), so an admin reads those apps' logs. A
-// pod an older spec started with credentials counts too.
+// printsCredentials tells whether anyone but an admin (an agent, support)
+// reads an app that may print a credential people entered bare, with no
+// name to withhold it by; the API never reads the values (E-199), so an
+// admin reads those apps' logs (E-392). A pod an older spec started with
+// credentials counts too.
 func (s *Server) printsCredentials(ctx context.Context, c *Caller, name string, pods []corev1.Pod) (bool, error) {
-	if c.Role != RoleAgent {
+	if c.Role == RoleAdmin {
 		return false, nil
 	}
 	for _, p := range pods {
@@ -465,7 +466,7 @@ func (s *Server) appEvents(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	// A pod gone may have read a credential its app no longer declares:
-	// its events' messages stay back from agents.
+	// its events' messages stay back from all but admins.
 	live := map[string]bool{}
 	for _, p := range pods {
 		live[string(p.UID)] = true
@@ -486,7 +487,7 @@ func (s *Server) appEvents(w http.ResponseWriter, r *http.Request, c *Caller) er
 			count = e.Series.Count
 		}
 		msg := e.Message
-		if bare || c.Role == RoleAgent && e.InvolvedObject.Kind == "Pod" && !live[string(e.InvolvedObject.UID)] {
+		if bare || c.Role != RoleAdmin && e.InvolvedObject.Kind == "Pod" && !live[string(e.InvolvedObject.UID)] {
 			msg = ""
 		}
 		out = append(out, eventView{Type: e.Type, Reason: e.Reason, Object: e.InvolvedObject.Kind + "/" + e.InvolvedObject.Name,
