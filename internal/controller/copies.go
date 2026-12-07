@@ -128,12 +128,19 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		}
 		// A copy on a machine it may not be on goes once one on an allowed
 		// machine is healthy: Longhorn builds its replacement on another
-		// allowed machine.
+		// allowed machine. The surplus copy waits for the next pass, which
+		// sees the copies left: this pass's list still holds the ones just
+		// deleted.
 		if len(sel) > 0 && slices.ContainsFunc(slices.Collect(maps.Keys(copies)), allowed) {
+			dropped := false
 			for node, name := range copies {
 				if !allowed(node) {
 					errs = append(errs, r.deleteReplica(ctx, name))
+					dropped = true
 				}
+			}
+			if dropped {
+				continue
 			}
 		}
 		// The surplus copy goes only while the volume is in use, so the one
