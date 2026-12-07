@@ -375,6 +375,7 @@ type Mount struct {
 }
 
 type File struct {
+	// +kubebuilder:validation:Pattern=`^/`
 	Path       string `json:"path"`
 	Content    string `json:"content"`
 	Executable bool   `json:"executable,omitempty"`
@@ -527,6 +528,7 @@ type Volume struct {
 	Name string            `json:"name"`
 	Size resource.Quantity `json:"size"`
 	// MountPath in the container (image apps).
+	// +kubebuilder:validation:Pattern=`^/`
 	MountPath string `json:"mountPath,omitempty"`
 }
 
