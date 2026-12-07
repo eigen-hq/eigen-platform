@@ -7,6 +7,25 @@ import type { IconName } from "./ui/icons";
 
 export type Deploy = components["schemas"]["Deploy"];
 
+type Service = NonNullable<components["schemas"]["DeployScan"]["services"]>[number];
+const join = (a?: string[], b?: string[]) => (a || b ? [...new Set([...(a ?? []), ...(b ?? [])])] : undefined);
+
+/** The scan's services, each once: a repository with several Compose files
+ * (a base and its variants) names a service in each of them. */
+export function uniqueServices(list: Service[] = []): Service[] {
+  const by = new Map<string, Service>();
+  for (const s of list) {
+    const had = by.get(s.name);
+    by.set(
+      s.name,
+      had
+        ? { ...had, image: had.image || s.image, build: had.build || s.build, ports: join(had.ports, s.ports), volumes: join(had.volumes, s.volumes), dependsOn: join(had.dependsOn, s.dependsOn) }
+        : s,
+    );
+  }
+  return [...by.values()];
+}
+
 const stages: Record<Deploy["stage"], [string, Tone]> = {
   Queued: ["Queued", "wait"],
   Reading: ["Reading", "wait"],

@@ -979,11 +979,15 @@ export function cell(now: number, domain: string): Cell {
             { path: "README.md", kind: "docs" },
             { path: "apps/api/package.json", kind: "language" },
             { path: "deploy/docker-compose.yml", kind: "compose" },
+            { path: "deploy/docker-compose.proxy.yml", kind: "compose" },
           ],
           services: [
             { file: "deploy/docker-compose.yml", name: "crm", build: ".", ports: ["3000"], volumes: ["crm-data:/data"], dependsOn: ["postgres"] },
             { file: "deploy/docker-compose.yml", name: "livekit", image: "livekit/livekit-server:v1.13.11", ports: ["7881", "7882/udp"] },
             { file: "deploy/docker-compose.yml", name: "postgres", image: "postgres:17-bookworm", volumes: ["postgres-data:/var/lib/postgresql/data"] },
+            // A variant behind a proxy names crm again (E-410: one service each).
+            { file: "deploy/docker-compose.proxy.yml", name: "caddy", image: "caddy:2", ports: ["80", "443"], dependsOn: ["crm"] },
+            { file: "deploy/docker-compose.proxy.yml", name: "crm", build: ".", dependsOn: ["postgres", "livekit"] },
           ],
           variables: [
             { name: "CRM_SECRET", class: "secret", from: [".env.example"] },

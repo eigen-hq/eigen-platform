@@ -145,13 +145,13 @@
     {/if}
   </header>
 
-  {#snippet deployRow(d: Deploy)}
-    {@const s = deployState(d)}
+  {#snippet deployRow(d: Deploy, gone = false)}
+    {@const s = gone && d.stage === "Ready" ? { label: "Removed since", tone: "none" as const } : deployState(d)}
     {@const m = sourceMark(d.input.kind, d.input.url)}
     <a class="arrive row" href={itemPath("/deploys", d.name)}>
       <span class="who">
         <strong>{d.start?.name ?? d.proposedName ?? d.name}</strong>
-        <small class="mono src">{#if m}<Mark mark={m} size={12} />{/if}{given(d)}</small>
+        <small class="mono src">{#if m}<Mark mark={m} size={12} />{/if}<span>{given(d)}</span></small>
       </span>
       <span class="state {tagTone(s.tone)}"><span class="dot" aria-hidden="true"></span>{s.label}</span>
       <span class="meta">{d.question || d.summary}</span>
@@ -242,7 +242,7 @@
           <p class="hint">Cancelled, failed or removed since: open one to run it again.</p>
           <ul class="list">
             {#each earlier as d (d.name)}
-              <li>{@render deployRow(d)}</li>
+              <li>{@render deployRow(d, true)}</li>
             {/each}
           </ul>
         </section>
@@ -252,10 +252,14 @@
 {/if}
 
 <style>
-  .src {
+  .who .src {
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  .src span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .crumb {
     display: flex;
