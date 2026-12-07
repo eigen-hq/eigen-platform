@@ -209,7 +209,7 @@ case $CELL_TLS in
     data_manifest cert-manager cell-names url="$CELL_NAMES_URL" label="$CELL_NAMES_LABEL" token="$CELL_NAMES_TOKEN" | apply_secret >/dev/null
     # ponytail: the operator adds app hosts to the same secret; a write of
     # it racing this one can drop an app's host until its next reconcile.
-    accounts=$(names_accounts_manifest auth api console mcp mesh mail)
+    accounts=$(names_accounts_manifest auth api console mcp mesh mail models turn)
     apply_secret <<<"$accounts" >/dev/null
     retry apply issuer-names.yaml
     ;;
