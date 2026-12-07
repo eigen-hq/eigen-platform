@@ -1331,7 +1331,6 @@ func obj(gvk schema.GroupVersionKind, ns, name string) client.Object {
 	return u
 }
 
-// hostNames maps each extra host's name to its host, for templates.
 // hostStates are the addresses the app's extra hosts serve.
 func hostStates(extra []extraHost) []cellv1.HostStatus {
 	var states []cellv1.HostStatus
@@ -1345,6 +1344,7 @@ func hostStates(extra []extraHost) []cellv1.HostStatus {
 	return states
 }
 
+// hostNames maps each extra host's name to its host, for templates.
 func hostNames(extra []extraHost) map[string]any {
 	m := map[string]any{}
 	for _, h := range extra {

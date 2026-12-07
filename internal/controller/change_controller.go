@@ -1005,12 +1005,6 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 	return end(cellv1.RunFailed, fmt.Sprintf("unhealthy %s after the restart (%s); spec and data are unchanged, nothing to roll back", timeout, reason))
 }
 
-// byPolicy says why a change decided by rule must not run, or "" (E-190,
-// E-192, E-205). Admission lets only the API and the operator record one;
-// this checks the app it is about. A personal decision runs only on a
-// personal app, and a person's only on their own; an expiry only removes
-// one; an agent's change only if it applies itself, and on a personal app,
-// which has no backups, only a restart.
 // installed is app, or nil while it is not installed.
 func installed(app *cellv1.App, gone bool) *cellv1.App {
 	if gone {
@@ -1019,6 +1013,12 @@ func installed(app *cellv1.App, gone bool) *cellv1.App {
 	return app
 }
 
+// byPolicy says why a change decided by rule must not run, or "" (E-190,
+// E-192, E-205). Admission lets only the API and the operator record one;
+// this checks the app it is about. A personal decision runs only on a
+// personal app, and a person's only on their own; an expiry only removes
+// one; an agent's change only if it applies itself, and on a personal app,
+// which has no backups, only a restart.
 func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
 	by := cr.Spec.Approval.By
 	if by == cellv1.PolicyAutonomy {
