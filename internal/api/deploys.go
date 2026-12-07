@@ -60,7 +60,10 @@ type deployView struct {
 	Manifest  json.RawMessage        `json:"manifest"`
 	// Found is the manifest in the setup's words, where a person starts
 	// from (E-255).
-	Found     *cellv1.DeploySetup  `json:"found,omitempty"`
+	Found *cellv1.DeploySetup `json:"found,omitempty"`
+	// Services are the services of its Compose file and what the app runs
+	// of them (E-414), once it has a manifest.
+	Services  []deployService      `json:"services,omitempty"`
 	Task      string               `json:"task,omitempty"`
 	Change    string               `json:"change,omitempty"`
 	App       string               `json:"app,omitempty"`
@@ -118,6 +121,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		v.Manifest = d.Status.Manifest.Raw
 	}
 	v.Found = foundSetup(v.Manifest)
+	v.Services = appServices(d, v.Manifest)
 	// A build has no manifest before its start: what its scan says for
 	// sure is what the rules will give it (E-355).
 	if det := d.Status.Detected; v.Found == nil && det != nil && (det.Kind == "dockerfile" || det.Kind == "language") {
@@ -983,6 +987,8 @@ type startRequest struct {
 	Mode  string              `json:"mode"`
 	Port  int32               `json:"port"`
 	Setup *cellv1.DeploySetup `json:"setup"`
+	// Note is what the person tells the packer (E-414), as on run again.
+	Note string `json:"note"`
 }
 
 // startDeploy is the person's go: the name, and "Just me" (personal, E-189)
@@ -1045,6 +1051,9 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "port: 1 to 65535")
 	}
+	if req.Note = strings.TrimSpace(req.Note); len(req.Note) > 2000 {
+		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
+	}
 	return secretSettings(req.Setup)
 }
 
@@ -1099,7 +1108,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1138,7 +1147,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		return errorf(http.StatusConflict, "deploy %s is past its install: %s", old.Name, old.Status.Summary)
 	}
 	// Nothing changed: what it prepared stays, ready to install.
-	if st := old.Spec.Start; req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
+	if st := old.Spec.Start; req.Note == "" && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}

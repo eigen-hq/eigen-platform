@@ -449,6 +449,7 @@ func (s *scanner) compose(rel, text string) {
 			Environment json.RawMessage `json:"environment"`
 			Volumes     []any           `json:"volumes"`
 			DependsOn   json.RawMessage `json:"depends_on"`
+			Profiles    []string        `json:"profiles"`
 		} `json:"services"`
 	}
 	// A file that does not read is listed; the packer reads it itself.
@@ -463,7 +464,7 @@ func (s *scanner) compose(rel, text string) {
 	for _, n := range names {
 		svc := doc.Services[n]
 		s.own[strings.ToUpper(strings.ReplaceAll(n, "-", "_"))] = true
-		out := cellv1.ScanService{File: rel, Name: n, Image: svc.Image, Build: buildDir(rel, svc.Build), DependsOn: keysOrItems(svc.DependsOn)}
+		out := cellv1.ScanService{File: rel, Name: n, Image: svc.Image, Build: buildDir(rel, svc.Build), DependsOn: keysOrItems(svc.DependsOn), Profiles: svc.Profiles}
 		for _, p := range svc.Ports {
 			out.Ports = append(out.Ports, short(p))
 		}

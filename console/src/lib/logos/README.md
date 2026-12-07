@@ -13,6 +13,7 @@ software, and stay under their projects' terms:
 | forgejo.svg | Forgejo | codeberg.org/forgejo/governance (CC BY-SA 4.0) |
 | nextcloud.svg | Nextcloud | nextcloud.com/brand (trademark of Nextcloud GmbH) |
 | bookstack.svg, etherpad.svg, hedgedoc.svg, memos.svg, uptimekuma.svg, vikunja.svg | the project of the name | github.com/homarr-labs/dashboard-icons, `svg/<name>.svg` (the drawings Apache-2.0, the marks their projects'), fetched 2026-12-05 |
+| rspamd.svg | Rspamd | github.com/rspamd/rspamd, `interface/safari-pinned-tab.svg` (Apache-2.0, the mark Rspamd's), fetched 2026-12-07; its two parts filled with the orange and blue of Rspamd's logo |
 
 Changed here: inline `style` attributes and `<style>` class rules became
 presentation attributes (`fill`, `stroke`), and CSS variables without an

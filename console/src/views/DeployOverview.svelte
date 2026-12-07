@@ -3,17 +3,22 @@
   // services, settings, what it is built with, its files, and what the cell
   // gives it (ways in, sign-in, storage, building blocks). Each tile says
   // it in a few words and a picture; a click opens all of it one level
-  // deeper, down to every variable and every file.
+  // deeper, down to every variable and every file. Once it has a manifest,
+  // the services say what runs in the app, what the cell gives it instead
+  // and what it runs without (E-414), each left-out one with what people
+  // go without and a way to add it or ask about it.
   import type { Snippet } from "svelte";
-  import { BLOCKS, ENGINES, uniqueServices, type Deploy, type Setup } from "../lib/deploy";
+  import { andList, BLOCKS, CELL_GIVES, ENGINES, serviceGroups, uniqueServices, type AppService, type Deploy, type Setup } from "../lib/deploy";
   import type { Entry } from "../lib/files";
-  import { imageKeys, mark, stackOf, type Mark as M } from "../lib/logos";
+  import { imageKeys, mark, serviceKeys, stackOf, type Mark as M } from "../lib/logos";
+  import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
+  import Composer from "./Composer.svelte";
   import DeployFiles from "./DeployFiles.svelte";
 
   type Scan = NonNullable<NonNullable<Deploy["detected"]>["scan"]>;
@@ -22,7 +27,16 @@
 
   // entries: the source's tree, once the API gave it; used: the files the
   // platform read, from the top of the source.
-  let { d, entries, truncated = false, used, domain }: { d: Deploy; entries: Entry[] | null; truncated?: boolean; used: Map<string, string>; domain: string } = $props();
+  // onadd: has the packer prepare the app again with a left-out service,
+  // when the deploy can be prepared again; absent, only asking is offered.
+  let {
+    d,
+    entries,
+    truncated = false,
+    used,
+    domain,
+    onadd,
+  }: { d: Deploy; entries: Entry[] | null; truncated?: boolean; used: Map<string, string>; domain: string; onadd?: (s: AppService, helpers: AppService[]) => void } = $props();
 
   const scan = $derived(d.detected?.scan);
   const found = $derived<Setup | undefined>(d.found);
@@ -40,6 +54,10 @@
     section = s;
     open = "setup";
   };
+  /** Opens the services, for the install card's line on what is left out. */
+  export function openServices() {
+    open = "services";
+  }
   $effect(() => {
     if (open === "setup" && section) document.getElementById(`setup-${section}`)?.scrollIntoView({ block: "start" });
   });
@@ -51,6 +69,35 @@
   const services = $derived(uniqueServices(scan?.services));
   const composeFiles = $derived(new Set(scan?.services?.map((s) => s.file)).size);
   const built = $derived(services.filter((s) => !s.image && s.build));
+  // What the app runs of them (E-414), once it has a manifest.
+  const g = $derived(serviceGroups(d.services));
+  const grouped = $derived(!!d.services?.length);
+  const outOf = $derived(new Set(d.services?.filter((s) => s.runs === "out").map((s) => s.name)));
+  const GROUP = [
+    { key: "app", title: "In the app", text: "Runs as part of the app." },
+    { key: "cell", title: "From the cell", text: "The cell does this for the app instead, kept and backed up with it." },
+    { key: "out", title: "Left out", text: "The app runs without it." },
+  ] as const;
+  const engine = $derived(ENGINES.find(([k]) => k === (found?.database?.engine || "postgres"))?.[1] ?? "PostgreSQL");
+  const gives = (s: AppService) => {
+    const x = CELL_GIVES[s.by ?? "entrance"];
+    return s.by === "database" ? { ...x, title: `The cell's ${engine}` } : x;
+  };
+  const givesMark = (s: AppService): M | undefined => (s.by === "database" || s.by === "cache" || s.by === "turn" ? blockMark(s.by) : undefined);
+  const builtFrom = (s: { build?: string }) => `${top(s.build ?? "")}/Dockerfile`.replace(/^\//, "");
+  // Asking about a service: the ask box below takes it as context, about
+  // the installed app once there is one.
+  let composer = $state<Composer>();
+  let about = $state<AppService | null>(null);
+  const askContext = $derived(
+    about
+      ? { label: about.name, note: `Asked from the console about the Compose service ${about.name}${about.image ? ` (${about.image})` : ""} of ${name}, deploy ${d.name}: ${about.runs === "out" ? `the app runs without it${about.blocked ? `; ${about.blocked}` : ""}` : about.runs === "cell" ? "the cell does its work instead" : "it runs in the app"}.` }
+      : { label: `the services of ${name}`, note: `Asked from the console about the Compose services of ${name}, deploy ${d.name}.` },
+  );
+  function ask(s: AppService) {
+    about = s;
+    composer?.pick(s.blocked ? `What does ${name} lose without ${s.name}, and what can I do about it?` : `What does ${name} lose without ${s.name}, and should I add it?`);
+  }
   // The services in columns by how they call each other: what nobody
   // depends on first (people reach it), then what those depend on.
   const layers = $derived.by(() => {
@@ -135,12 +182,31 @@
 {/snippet}
 
 <div class="tiles">
-  {#if services.length}
+  {#if grouped}
+    {#snippet svc()}
+      <strong class="big">{g.out.length ? `${g.out.length} left out` : "Runs complete"}</strong>
+      <span class="rows3">
+        {#each GROUP as k (k.key)}
+          {#if g[k.key].length}
+            <span class="r3" class:out={k.key === "out"}>
+              <span class="r3t">{k.title}</span>
+              <span class="logos">
+                {#each g[k.key].slice(0, 4) as s (s.name)}<span class="lg" title={s.name}><Logo keys={serviceKeys(s)} title={s.name} size={22} /></span>{/each}
+                {#if g[k.key].length > 4}<span class="plus">+{g[k.key].length - 4}</span>{/if}
+              </span>
+            </span>
+          {/if}
+        {/each}
+      </span>
+      <small>{g.out.length ? `Runs without ${andList(g.out.map((s) => s.name))}` : `All ${plural(g.app.length + g.cell.length, "service")} run, in the app or from the cell`}</small>
+    {/snippet}
+    {@render tile("layers", "Services", () => (open = "services"), svc, g.out.length ? `Services: ${g.out.length} left out, open all` : "Services: all run, open all")}
+  {:else if services.length}
     {#snippet svc()}
       <strong class="big">{plural(services.length, "service")}</strong>
       <span class="logos">
         {#each services.slice(0, 7) as s (s.name)}
-          <span class="lg" title="{s.name}: {s.image ?? `built from ${s.build}`}"><Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={28} /></span>
+          <span class="lg" title="{s.name}: {s.image ?? `built from ${s.build}`}"><Logo keys={serviceKeys(s)} title={s.name} size={28} /></span>
         {/each}
         {#if services.length > 7}<span class="plus">+{services.length - 7}</span>{/if}
       </span>
@@ -227,41 +293,127 @@
   {/if}
 </div>
 
-{#if open === "services"}
-  <Drawer wide title="Services" subtitle="What runs for {name}: {plural(services.length, 'service')} from {composeFiles > 1 ? `${composeFiles} Compose files` : (scan?.services?.[0]?.file ?? 'the Compose file')}, in the order people reach them." onclose={() => (open = "")}>
-    <div class="map" aria-label="How the services call each other">
-      {#each layers as col, i (i)}
-        {#if i}<span class="arrow" aria-hidden="true"><Icon name="right" size={16} stroke={1.6} /></span>{/if}
-        <ul>
-          {#each col as s (s.name)}
-            <li><Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={26} /><span>{s.name}</span></li>
-          {/each}
-        </ul>
+{#snippet raw()}
+  <div class="map" aria-label="How the services call each other">
+    {#each layers as col, i (i)}
+      {#if i}<span class="arrow" aria-hidden="true"><Icon name="right" size={16} stroke={1.6} /></span>{/if}
+      <ul>
+        {#each col as s (s.name)}
+          <li class:out={outOf.has(s.name)} title={outOf.has(s.name) ? `${s.name}: left out` : s.name}><Logo keys={serviceKeys(s)} title={s.name} size={26} /><span>{s.name}</span></li>
+        {/each}
+      </ul>
+    {/each}
+  </div>
+  <ul class="svc">
+    {#each services as s (s.name)}
+      {@const m = serviceMark(s)}
+      <li>
+        <Logo keys={serviceKeys(s)} title={s.name} size={36} />
+        <div class="sd">
+          <strong>{s.name}</strong>
+          {#if s.image}
+            <span class="mono img">{s.image}</span>
+          {:else if s.build}
+            <span class="img">Built here, from <button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>{#if m}<Mark mark={m} size={12} />{/if}{s.build}/Dockerfile</button></span>
+          {/if}
+          {#if s.ports?.length || s.volumes?.length || s.dependsOn?.length || s.profiles?.length}
+            <dl>
+              {#if s.ports?.length}<div><dt>Ports</dt><dd>{#each s.ports as p (p)}<span class="chip mono">{p}</span>{/each}</dd></div>{/if}
+              {#if s.volumes?.length}<div><dt>Keeps</dt><dd>{#each s.volumes as v (v)}<span class="chip mono">{v.split(":")[1] ?? v}</span>{/each}</dd></div>{/if}
+              {#if s.dependsOn?.length}<div><dt>Needs</dt><dd>{#each s.dependsOn as x (x)}<span class="chip">{x}</span>{/each}</dd></div>{/if}
+              {#if s.profiles?.length}<div><dt>Profile</dt><dd>{#each s.profiles as x (x)}<span class="chip mono">{x}</span>{/each}</dd></div>{/if}
+            </dl>
+          {/if}
+        </div>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#if open === "services" && grouped}
+  <Drawer wide title="Services" subtitle={g.out.length ? `${name} runs without ${plural(g.out.length, "of its services", "of its services")}: what people go without, and how to add one.` : `${name} runs all of its services, in the app or from the cell.`} onclose={() => (open = "")}>
+    <div class="groups three">
+      {#each GROUP as k (k.key)}
+        <div class="gs" class:warn={k.key === "out" && g.out.length}><strong>{g[k.key].length}</strong><span>{k.title}</span></div>
       {/each}
     </div>
-    <ul class="svc">
-      {#each services as s (s.name)}
-        {@const m = serviceMark(s)}
-        <li>
-          <Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={36} />
-          <div class="sd">
-            <strong>{s.name}</strong>
-            {#if s.image}
-              <span class="mono img">{s.image}</span>
-            {:else if s.build}
-              <span class="img">Built here, from <button type="button" class="link mono" onclick={() => openFile(`${top(s.build ?? "")}/Dockerfile`.replace(/^\//, ""))}>{#if m}<Mark mark={m} size={12} />{/if}{s.build}/Dockerfile</button></span>
-            {/if}
-            {#if s.ports?.length || s.volumes?.length || s.dependsOn?.length}
-              <dl>
-                {#if s.ports?.length}<div><dt>Ports</dt><dd>{#each s.ports as p (p)}<span class="chip mono">{p}</span>{/each}</dd></div>{/if}
-                {#if s.volumes?.length}<div><dt>Keeps</dt><dd>{#each s.volumes as v (v)}<span class="chip mono">{v.split(":")[1] ?? v}</span>{/each}</dd></div>{/if}
-                {#if s.dependsOn?.length}<div><dt>Needs</dt><dd>{#each s.dependsOn as x (x)}<span class="chip">{x}</span>{/each}</dd></div>{/if}
-              </dl>
-            {/if}
-          </div>
-        </li>
-      {/each}
-    </ul>
+
+    {#if g.out.length}
+      <section class="sg" aria-labelledby="sg-out">
+        <h3 id="sg-out"><span class="gd out" aria-hidden="true"></span>Left out<span>{g.out.length}</span></h3>
+        <p>{name} runs without these. <strong>Add it</strong> has the packer prepare {name} again with it; nothing changes until you install it.</p>
+        <ul class="outs">
+          {#each g.out as s (s.name)}
+            {@const w = g.helpers.get(s.name) ?? []}
+            <li>
+              <Logo keys={serviceKeys(s)} title={s.name} size={40} />
+              <div class="od">
+                <strong>{s.name}</strong>
+                <span class="loses">{s.loses ?? "The platform does not know what it does for the app. Ask, and the agent reads its files."}</span>
+                {#if s.blocked}<span class="blocked"><Icon name="alert" size={13} stroke={2} />{s.blocked}</span>{/if}
+                {#if s.profiles?.length || w.length}
+                  <span class="meta">
+                    {#if s.profiles?.length}<span>Optional in its Compose file</span>{/if}
+                    {#if w.length}<span>With {andList(w.map((x) => x.name))}</span>{/if}
+                  </span>
+                {/if}
+              </div>
+              <div class="oa">
+                {#if onadd && !s.blocked}<Button size="sm" onclick={() => onadd(s, w)}><Icon name="plus" size={13} stroke={2} />Add it</Button>{/if}
+                <Button size="sm" kind="outline" onclick={() => ask(s)}>Ask</Button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if g.app.length}
+      <section class="sg" aria-labelledby="sg-app">
+        <h3 id="sg-app"><span class="gd app" aria-hidden="true"></span>In the app<span>{g.app.length}</span></h3>
+        <ul class="ins">
+          {#each g.app as s (s.name)}
+            <li>
+              <Logo keys={serviceKeys(s)} title={s.name} size={28} />
+              <strong>{s.name}</strong>
+              {#if s.image}<span class="mono dim">{s.image}</span>{:else if s.build}<button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>Built from {s.build}/Dockerfile</button>{/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if g.cell.length}
+      <section class="sg" aria-labelledby="sg-cell">
+        <h3 id="sg-cell"><span class="gd cell" aria-hidden="true"></span>From the cell<span>{g.cell.length}</span></h3>
+        <p>The cell does their work for {name} instead: nothing of theirs runs in the app.</p>
+        <ul class="ins">
+          {#each g.cell as s (s.name)}
+            {@const x = gives(s)}
+            {@const m = givesMark(s)}
+            <li>
+              <Logo keys={serviceKeys(s)} title={s.name} size={28} />
+              <strong>{s.name}</strong>
+              <span class="arrow" aria-hidden="true"><Icon name="arrow" size={14} stroke={1.8} /></span>
+              <span class="by"><span class="bym">{#if m}<Mark mark={m} size={14} />{:else}<Icon name={x.icon} size={14} />{/if}</span><span><b>{x.title}</b> {x.text}</span></span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <details class="raw">
+      <summary><Icon name="right" size={13} stroke={2} />How they call each other, and every detail</summary>
+      {@render raw()}
+    </details>
+
+    <div class="ask">
+      <Composer bind:this={composer} big={false} app={d.stage === "Ready" ? d.app : undefined} title={name} context={askContext} />
+    </div>
+  </Drawer>
+{:else if open === "services"}
+  <Drawer wide title="Services" subtitle="What runs for {name}: {plural(services.length, 'service')} from {composeFiles > 1 ? `${composeFiles} Compose files` : (scan?.services?.[0]?.file ?? 'the Compose file')}, in the order people reach them." onclose={() => (open = "")}>
+    {@render raw()}
   </Drawer>
 {:else if open === "settings"}
   <Drawer wide title="Settings and secrets" subtitle="{plural(vars.length, 'variable')} the app reads, found in its files. Who fills each in:" onclose={() => (open = "")}>
@@ -833,6 +985,220 @@
   .note strong {
     color: var(--color-ink);
   }
+  /* What the app runs of its services (E-414): ink for what runs, the
+     surface for what the cell does, warn for what it runs without. */
+  .rows3 {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+  }
+  .r3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .r3t {
+    width: 86px;
+    flex: none;
+    font-size: 12px;
+    color: var(--color-text);
+  }
+  .r3.out .r3t {
+    color: var(--color-warn-text);
+  }
+  .r3.out .lg {
+    box-shadow: 0 0 0 2px var(--color-surface-2), 0 0 0 3px var(--color-warn-edge);
+  }
+  .tile:hover .r3.out .lg {
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px var(--color-warn-edge);
+  }
+  .r3 .lg + .lg {
+    margin-left: -4px;
+  }
+  .groups.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gs.warn {
+    border-color: var(--color-warn-edge);
+    background: var(--color-warn-bg);
+  }
+  .gs.warn strong,
+  .gs.warn span {
+    color: var(--color-warn-text);
+  }
+  .sg {
+    display: grid;
+    gap: 8px;
+  }
+  .sg h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .sg h3 > span:last-child {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .sg > p {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--color-text);
+  }
+  .sg > p strong {
+    color: var(--color-ink);
+  }
+  .gd {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .gd.app {
+    background: var(--color-ink);
+  }
+  .gd.cell {
+    background: var(--color-muted);
+  }
+  .gd.out {
+    background: var(--color-warn);
+  }
+  .outs,
+  .ins {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-box);
+  }
+  .outs {
+    border-color: var(--color-warn-edge);
+  }
+  .outs li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px;
+    padding: 14px;
+  }
+  .outs li + li,
+  .ins li + li {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .od {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .od strong {
+    font-size: 14.5px;
+  }
+  .loses {
+    font-size: 13.5px;
+    color: var(--color-ink);
+  }
+  .blocked {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--color-warn-text);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .oa {
+    display: flex;
+    gap: 6px;
+  }
+  .ins li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .ins strong {
+    font-size: 13.5px;
+  }
+  .ins .dim {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .ins .arrow {
+    display: inline-flex;
+  }
+  .by {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    color: var(--color-text);
+  }
+  .by b {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .bym {
+    display: inline-flex;
+    align-self: center;
+    color: var(--color-ink);
+  }
+  .raw {
+    border-top: 1px solid var(--color-hairline);
+    padding-top: 12px;
+  }
+  .raw summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--color-text);
+    list-style: none;
+  }
+  .raw summary::-webkit-details-marker {
+    display: none;
+  }
+  .raw summary :global(svg) {
+    transition: transform 0.16s ease;
+  }
+  .raw[open] summary :global(svg) {
+    transform: rotate(90deg);
+  }
+  .raw[open] summary {
+    margin-bottom: 12px;
+  }
+  .raw summary:hover {
+    color: var(--color-ink);
+  }
+  .map li.out {
+    border-style: dashed;
+    border-color: var(--color-warn-edge);
+    color: var(--color-warn-text);
+  }
+  .map li.out :global(.logo) {
+    opacity: 0.6;
+  }
+  @media (max-width: 640px) {
+    .outs li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .oa {
+      grid-column: 2;
+    }
+    .r3t {
+      width: 78px;
+    }
+  }
   @media (max-width: 640px) {
     .vars li {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -844,7 +1210,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .tile,
-    .more {
+    .more,
+    .raw summary :global(svg) {
       transition: none;
     }
   }

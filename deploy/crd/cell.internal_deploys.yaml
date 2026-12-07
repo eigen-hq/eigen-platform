@@ -674,6 +674,12 @@ spec:
                               items:
                                 type: string
                               type: array
+                            profiles:
+                              description: 'Profiles the Compose file runs it with
+                                only: an optional part.'
+                              items:
+                                type: string
+                              type: array
                             volumes:
                               items:
                                 type: string

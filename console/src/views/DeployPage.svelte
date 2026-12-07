@@ -9,9 +9,9 @@
   // (E-103).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { again, deployState, draftOf, ended, focus, given, missing, phases, receipt, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { addNote, again, andList, deployState, draftOf, ended, focus, given, missing, phases, receipt, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
-  import { imageKey, imageKeys, sourceMark as sourceMark_ } from "../lib/logos";
+  import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
@@ -236,6 +236,29 @@
     folder = d.input.path ?? "";
     rerun = true;
   }
+  // A left-out service, added (E-414): before the install the packer
+  // prepares it again with a note (adjust), after it the deploy runs again
+  // with one; nothing changes until someone installs it. Elsewhere (it
+  // installs now, an upload, an update waiting) only asking is offered.
+  const adds = $derived.by(() => {
+    if (!d?.start || d.cancelled) return "";
+    if (d.stage === "WaitingForApproval" && !d.start.follows && !d.start.appUID) return "adjust";
+    const kind = again(d);
+    return kind === "read" || kind === "text" ? "again" : "";
+  });
+  function addService(s: AppService, helpers: AppService[]) {
+    if (!d?.start) return;
+    const st = d.start;
+    const note = addNote(s, helpers);
+    if (adds === "again") return runAgain(note);
+    act(async () => {
+      const next = must(await api.POST("/v0/deploys/{name}/adjust", { ...path(), body: { name: st.name, mode: st.mode, ...(st.port ? { port: st.port } : {}), note } }));
+      onnavigate(itemPath("/deploys", next.name));
+    });
+  }
+  let overview = $state<DeployOverview>();
+  const sg = $derived(serviceGroups(d?.services));
+
   // Ops looks into a failure as an ask task of its own.
   function ask() {
     if (!d) return;
@@ -351,7 +374,15 @@
         </div>
       </div>
       <ul class="gets">
-        {#if d.detected?.scan?.services?.length}
+        {#if d.services?.length}
+          <li class="svcs">
+            <span class="logos">{#each [...sg.app, ...sg.cell].slice(0, 6) as s (s.name)}<Logo keys={serviceKeys(s)} title={s.name} size={22} />{/each}</span>
+            {sg.app.length + sg.cell.length} services run
+          </li>
+          {#if sg.out.length}
+            <li class="left"><button type="button" onclick={() => overview?.openServices()}><Icon name="alert" size={15} stroke={2} />Without {andList(sg.out.map((s) => s.name))}<Icon name="right" size={13} stroke={2} /></button></li>
+          {/if}
+        {:else if d.detected?.scan?.services?.length}
           {@const svcs = uniqueServices(d.detected.scan.services)}
           <li class="svcs">
             <span class="logos">{#each svcs.slice(0, 6) as s (s.name)}<Logo keys={s.image ? imageKeys(s.image) : ["docker"]} title={s.name} size={22} />{/each}</span>
@@ -488,7 +519,7 @@
     <section class="sec" aria-labelledby="h-inside">
       <div class="sec-head"><h2 id="h-inside">What is inside</h2><span>{d.detected?.scan?.partial ? "The rules stopped at a limit; the packer reads on." : "One click deeper shows all of it."}</span></div>
       {#if treeFailed}<p class="fail" role="alert">The file tree is not readable now: {treeFailed}</p>{/if}
-      <DeployOverview {d} entries={tree?.files ?? null} truncated={tree?.truncated} {used} {domain} />
+      <DeployOverview bind:this={overview} {d} entries={tree?.files ?? null} truncated={tree?.truncated} {used} {domain} onadd={adds && !busy ? addService : undefined} />
     </section>
   {/if}
 
@@ -691,6 +722,30 @@
   }
   .gets .logos {
     display: inline-flex;
+  }
+  .gets li.left {
+    padding: 0;
+    border-color: var(--color-warn-edge);
+    background: var(--color-warn-bg);
+  }
+  .left button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 10px 4px 10px;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--color-warn-text);
+    font-size: 13.5px;
+  }
+  .left button:hover {
+    color: var(--color-ink);
+  }
+  .left button:focus-visible {
+    outline: 2px solid var(--color-agent);
+    outline-offset: 2px;
   }
   .gets .logos :global(.logo + .logo) {
     margin-left: -5px;

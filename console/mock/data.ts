@@ -2,7 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
-import { OFFICE_REPO, officeFound, officeScan } from "./office.ts";
+import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
 
 type S = components["schemas"];
 
@@ -757,7 +757,7 @@ export function cell(now: number, domain: string): Cell {
         { type: "function_call_output", callId: "f3", output: "[step 3] PUBLIC_URL=\n..." },
         { type: "function_call", callId: "f4", name: "setDeployManifest", arguments: '{"name":"office-f4k2","manifest":{"...":"..."}}' },
         { type: "function_call_output", callId: "f4", output: "[step 4] Recorded manifest 1 as change office-f4k2-r0." },
-        { type: "message", role: "assistant", parts: text("I wrote the manifest: web, api and collab from the Dockerfiles, Stalwart and LiveKit as they are, the cell's Postgres, cache and bucket. It waits for its install.") },
+        { type: "message", role: "assistant", parts: text("I wrote the manifest: web, api and collab from the Dockerfiles and Stalwart as it is, with the cell's Postgres, cache, bucket and TURN server. I left out LiveKit, since the cell cannot run a call server of an app's own yet (calls run between the browsers), and the optional rembg and rspamd. It waits for its install.") },
         { type: "message", role: "user", name: "cell-operator", parts: text("Change office-f4k2-r0 rolled back: container api of app office exited with code 1, 4 s after its start, three times.") },
         { type: "reasoning", text: "The api exits at once. Its log says why." },
         { type: "function_call", callId: "f5", name: "appLogs", arguments: '{"name":"office","container":"api","previous":true}' },
@@ -960,6 +960,7 @@ export function cell(now: number, domain: string): Cell {
       task: "package-office-r5t8",
       change: "office-r5t8-r0",
       revision: 1,
+      services: officeServices,
       summary: "App office is ready to install: look at what it gets, then install it.",
     }),
     deploy("office-f4k2", office, "Failed", 58 * MIN, [
@@ -977,6 +978,7 @@ export function cell(now: number, domain: string): Cell {
       task: "package-office-f4k2",
       change: "office-f4k2-r0",
       revision: 1,
+      services: officeServices,
       image: "registry.cell-system/apps/office-api@sha256:7c2e91f0",
       summary: "The packer ended without a manifest that runs: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone.",
     }),
