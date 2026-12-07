@@ -216,3 +216,37 @@ func TestLabelMachines(t *testing.T) {
 		t.Errorf("entries: %v", cm.Data)
 	}
 }
+
+// One change that turns the second copy off and moves the app off the
+// machine its volume is still attached to keeps the copy on the allowed
+// machine: the surplus copy goes only on a later pass.
+func TestKeepCopiesMovedAndOff(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Placement: cellv1.Placement{Sensitive: true}}}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig},
+		Data: map[string]string{"m2": `{"trusted":true}`}}
+	v := volume("pv-a", 1, "m1")
+	if err := unstructured.SetNestedStringSlice(v.Object, []string{trustedTag}, "spec", "nodeSelector"); err != nil {
+		t.Fatal(err)
+	}
+	c := fakeClient(healthScheme(), longhornCell(), cm, machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
+		sized(claim("app-notes", "files", "pv-a", nil), "1Gi"), v, replica("pv-a", "m1", ""), replica("pv-a", "m2", ""))
+	r := &AppReconciler{Client: c}
+	for range 2 {
+		if err := r.keepCopies(ctx, app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(gvkReplicaList)
+	if err := c.List(ctx, list); err != nil {
+		t.Fatal(err)
+	}
+	var left []string
+	for _, rep := range list.Items {
+		left = append(left, rep.GetName())
+	}
+	if !slices.Equal(left, []string{"pv-a-m2"}) {
+		t.Errorf("copies left: %v", left)
+	}
+}
