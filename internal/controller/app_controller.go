@@ -24,6 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -741,7 +742,8 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 // ensureDatabase creates the app's database cluster once. Afterwards only
 // what the platform adds later is patched in: WAL archiving once the cell
 // has a backup target, the managed owner role, and waking it up after the
-// app was removed. A restored cluster keeps its recovery bootstrap.
+// app was removed; and what the app changes (databaseChanges). A restored
+// cluster keeps its recovery bootstrap.
 func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, target *backupTarget) (bool, string, error) {
 	ns := Namespace(app.Name)
 	if _, err := r.ensureSecret(ctx, ns, dbCredentials, corev1.SecretTypeBasicAuth,
@@ -781,6 +783,7 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
 		spec["imageName"] = PostgresImage
 	}
+	databaseChanges(cluster, app, spec)
 	if len(spec) > 0 {
 		patch["spec"] = spec
 	}
@@ -794,6 +797,42 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 		}
 	}
 	return readyCondition(cluster)
+}
+
+// databaseChanges adds to the merge patch spec what the app asks of its
+// database cluster and the cluster lacks: more room (it only grows,
+// E-383), other memory, and the app's placement (E-350). The rest of the
+// cluster stays as created.
+func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec map[string]any) {
+	want := database(app, "").Object["spec"].(map[string]any)
+	room := app.Spec.Needs.Database.Room()
+	cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "storage", "size")
+	if q, err := resource.ParseQuantity(cur); err != nil || room.Cmp(q) > 0 {
+		spec["storage"] = map[string]any{"size": room.String()}
+	}
+	// An empty resources is what the cluster holds when none were set.
+	res, _, _ := unstructured.NestedMap(cluster.Object, "spec", "resources")
+	if len(res) == 0 {
+		res = nil
+	}
+	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
+		spec["resources"] = wantRes // nil removes them
+	}
+	na, _, _ := unstructured.NestedMap(cluster.Object, "spec", "affinity", "nodeAffinity")
+	if wantNA := nodeAffinity(app); !sameValues(na, wantNA) {
+		// Replaced as a whole: a merge patch would keep a required term the
+		// app no longer has.
+		patch := map[string]any{"requiredDuringSchedulingIgnoredDuringExecution": nil, "preferredDuringSchedulingIgnoredDuringExecution": nil}
+		maps.Copy(patch, wantNA)
+		spec["affinity"] = map[string]any{"nodeAffinity": patch}
+	}
+}
+
+// sameValues reports whether a and b encode to the same JSON value.
+func sameValues(a, b map[string]any) bool {
+	x, errX := json.Marshal(a)
+	y, errY := json.Marshal(b)
+	return errX == nil && errY == nil && sameJSON(x, y)
 }
 
 // ensureCache runs the app's cache until it answers, or removes one the app
