@@ -326,6 +326,15 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 		return cr
 	}
+	// A new build from what a deploy follows, decided policy:source (E-385).
+	fromSource := func(action string, labelled bool) *cellv1.ChangeRequest {
+		cr := change(action, cellv1.PolicySource)
+		cr.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(`{"version":"2"}`)}
+		if labelled {
+			cr.Labels = map[string]string{cellv1.LabelDeploy: "deploy-x"}
+		}
+		return cr
+	}
 	create := func(k client.Client, o client.Object) error { return k.Create(ctx, o, client.DryRunAll) }
 	// The policy takes a moment to apply.
 	deadline := time.Now().Add(30 * time.Second)
@@ -357,6 +366,10 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"autonomy for a person", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Requester.Kind = "Human" }), true},
 		{"autonomy replaces", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Replace = s.Patch }), true},
 		{"autonomy by the operator", operator, auto("update", nil), true},
+		{"source by the operator", operator, fromSource("update", true), false},
+		{"source without its deploy", operator, fromSource("update", false), true},
+		{"source installs", operator, fromSource("install", true), true},
+		{"source by the API", api, fromSource("update", true), true},
 	} {
 		err := create(c.k, c.cr)
 		if c.deny != (err != nil) || err != nil && !strings.Contains(err.Error(), "cell-change-approval") {

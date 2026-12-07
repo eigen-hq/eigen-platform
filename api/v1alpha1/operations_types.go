@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"reflect"
@@ -361,6 +362,33 @@ func (s ChangeRequestSpec) Next(app *App) (next AppSpec, ok bool, err error) {
 		}
 	}
 	return next, true, err
+}
+
+// BuildOnly says why change s does more to app than take a new build of
+// it, "" when it only does that: another version, its digests,
+// architectures and image tag, as a deploy run again writes them (E-385).
+func (s ChangeRequestSpec) BuildOnly(app *App) string {
+	if s.Action != "update" || app == nil {
+		return "it is no update of an installed app"
+	}
+	next, ok, err := s.Next(app)
+	if !ok || err != nil {
+		return "the spec it writes cannot be read"
+	}
+	var cur AppSpec
+	if b, err := json.Marshal(app.Spec); err != nil || json.Unmarshal(b, &cur) != nil {
+		return "the app's spec cannot be read"
+	}
+	next.Version, next.Digests, next.Architectures = cur.Version, cur.Digests, cur.Architectures
+	if next.Source.Image != nil && cur.Source.Image != nil {
+		next.Source.Image.Tag = cur.Source.Image.Tag
+	}
+	a, err1 := json.Marshal(cur)
+	b, err2 := json.Marshal(next)
+	if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
+		return "it changes more than the app's build"
+	}
+	return ""
 }
 
 // ForAdmin says why the owner of personal app (nil for an install) may not

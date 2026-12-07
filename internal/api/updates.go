@@ -23,17 +23,22 @@ func (s *Server) getUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	return nil
 }
 
-// setUpdateSettings moves the window; the next pass of the operator,
+// setUpdateSettings moves the window and says whether updates from a
+// followed source apply themselves (E-385); the next pass of the operator,
 // within 5 minutes, goes by it.
 func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	var win cell.UpdateWindow
+	// What the call leaves out stays as it is.
+	win, err := cell.ReadUpdateWindow(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
 	if err := readJSON(r, &win); err != nil {
 		return err
 	}
 	if why := win.Valid(); why != "" {
 		return errorf(http.StatusBadRequest, "%s", why)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours)}})
+	patch, err := json.Marshal(map[string]any{"data": map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "sourceUpdates": win.SourceUpdates}})
 	if err != nil {
 		return err
 	}

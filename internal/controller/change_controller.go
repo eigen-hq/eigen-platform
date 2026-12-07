@@ -229,6 +229,20 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if why := byPolicy(&cr, gone, &app, r.now()); why != "" {
 			return end(cellv1.RunFailed, why)
 		}
+		if cr.Spec.Approval.By == cellv1.PolicySource {
+			// The app's or the cell's choice may have changed since.
+			var d cellv1.Deploy
+			ok, err := false, r.Get(ctx, client.ObjectKey{Name: cr.Labels[cellv1.LabelDeploy]}, &d)
+			if err == nil {
+				ok, err = sourceApplies(ctx, r, &d)
+			}
+			if client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			}
+			if !ok {
+				return end(cellv1.RunFailed, "decided by "+cellv1.PolicySource+", but app "+app.Name+"'s updates from its repository no longer apply themselves: run it again, an admin decides")
+			}
+		}
 		if cr.Spec.Approval.By == cellv1.PolicyAutonomy && !gone {
 			// The pods, and the templates a restart starts new ones from.
 			var pods corev1.PodList
@@ -1020,6 +1034,9 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	}
 	if by == cellv1.PolicyUpdates {
 		return updatePolicy(cr, gone, app, now)
+	}
+	if by == cellv1.PolicySource {
+		return sourcePolicy(cr, gone, app, now)
 	}
 	if by != cellv1.PolicyPersonal && by != cellv1.PolicyExpiry {
 		return ""

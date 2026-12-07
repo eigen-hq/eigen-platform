@@ -109,3 +109,29 @@ func TestGrownFromNoSize(t *testing.T) {
 		t.Errorf("kept %s", got)
 	}
 }
+
+// Only a new build applies itself from a followed source (E-385): another
+// version, digest, architectures and tag; any other field is an admin's.
+func TestBuildOnly(t *testing.T) {
+	app := &App{Spec: AppSpec{Version: "a1", Digests: map[string]Digest{"a1": "sha256:1"},
+		Source: Source{Image: &ImageSource{Repository: "registry.cell-system/apps/wiki", Tag: "a1",
+			Env: []corev1.EnvVar{{Name: "MODE", Value: "prod"}}}},
+		Access: Access{Auth: Auth{Mode: "proxy"}, Port: 8080}}}
+	for patch, want := range map[string]bool{
+		`{"version":"b2","digests":{"b2":"sha256:2"},"architectures":["arm64"],"source":{"image":{"tag":"b2"}}}`: true,
+		`{"version":"b2","digests":{"a1":null,"b2":"sha256:2"}}`:                                                 true,
+		`{"version":"b2","source":{"image":{"repository":"evil/wiki"}}}`:                                         false,
+		`{"version":"b2","source":{"image":{"env":[{"name":"MODE","value":"debug"}]}}}`:                          false,
+		`{"version":"b2","access":{"groups":["everyone"]}}`:                                                      false,
+		`{"needs":{"outbound":[{"port":25}]}}`:                                                                   false,
+		`not json`:                                                                                               false,
+	} {
+		cr := ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
+		if got := cr.BuildOnly(app) == ""; got != want {
+			t.Errorf("%s: build only %v, want %v (%s)", patch, got, want, cr.BuildOnly(app))
+		}
+	}
+	if (ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{}`)}}).BuildOnly(nil) == "" {
+		t.Error("an install applies itself")
+	}
+}

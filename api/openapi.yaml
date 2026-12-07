@@ -2710,10 +2710,10 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setUpdateSettings
-      description: "Moves the update window (admins); the operator goes by it within 5 minutes. Each app turns its own updates on or off with autoUpdate in its manifest."
+      description: "Moves the update window and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}
+        content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettingsRequest"}}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
@@ -3952,6 +3952,7 @@ components:
       required: [follow]
       properties:
         follow: {type: string, enum: [hold, commits, releases]}
+        apply: {type: string, enum: [apply, wait], description: "A company app's update applies itself when it takes only a new build (apply), or waits for an admin (wait); left out: as the cell's update settings say (E-385)."}
     DeployUpdates:
       type: object
       additionalProperties: false
@@ -3960,6 +3961,7 @@ components:
       properties:
         follow: {type: string, enum: [commits, releases]}
         since: {type: string, description: "releases: the newest release tag when they were switched on or last taken; absent: the repository had none."}
+        apply: {type: string, enum: [apply, wait], description: "Absent: as the cell's update settings say (E-385)."}
     DeployCredentialsRequest:
       type: object
       additionalProperties: false
@@ -4231,10 +4233,21 @@ components:
     UpdateSettings:
       type: object
       additionalProperties: false
-      required: [start, hours]
+      required: [start, hours, sourceUpdates]
       properties:
         start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
         hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        sourceUpdates:
+          type: string
+          enum: [apply, wait]
+          description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait, the default; E-385). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
+    UpdateSettingsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
+        hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        sourceUpdates: {type: string, enum: [apply, wait]}
     User:
       type: object
       additionalProperties: false

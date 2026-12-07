@@ -62,6 +62,12 @@ type DeployUpdates struct {
 	// releases on each new release: a version tag above Since.
 	// +kubebuilder:validation:Enum=commits;releases
 	Follow string `json:"follow"`
+	// Apply says whether an update of a company app from what it follows
+	// applies itself (apply) or waits for an admin (wait); empty: as the
+	// cell's update settings say (E-385). A personal app's always applies.
+	// +kubebuilder:validation:Enum=apply;wait
+	// +optional
+	Apply string `json:"apply,omitempty"`
 	// Since is the newest release when releases were switched on or last
 	// taken; empty: the repository had none.
 	// +kubebuilder:validation:MaxLength=200
@@ -170,6 +176,10 @@ const (
 	// PolicyUpdates decides the operator's update of an app to the
 	// catalog's version in the cell's update window (E-380).
 	PolicyUpdates = "policy:updates"
+	// PolicySource decides a company app's update from the commits or
+	// releases it follows when it takes only a new build and the app or the
+	// cell lets those apply themselves (E-385).
+	PolicySource = "policy:source"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"

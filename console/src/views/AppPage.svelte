@@ -291,9 +291,24 @@
   // runs it again, each new release, or each new commit of its branch.
   const gitSource = $derived(source?.input.kind === "git" && source.start ? source : undefined);
   const following = $derived(gitSource?.updates?.follow ?? "hold");
+  // Whether a company app's new build applies itself (E-385): its own
+  // choice, else the cell's.
+  let cellSource = $state<"apply" | "wait">("wait");
+  $effect(() => {
+    if (!gitSource || app.owner) return;
+    api.GET("/v0/update-settings").then(
+      (r) => (cellSource = must(r).sourceUpdates),
+      () => {},
+    );
+  });
+  const applies = $derived(gitSource?.updates?.apply ?? cellSource);
   const followText = $derived.by(() => {
     if (!gitSource) return "";
-    const waits = app.owner ? "" : " Each update waits for an admin's approval.";
+    const waits = app.owner
+      ? ""
+      : applies === "apply"
+        ? " A new build applies by itself, backed up first and rolled back if the app is not healthy; anything more waits for an admin."
+        : " Each update waits for an admin's approval.";
     if (following === "releases") {
       const since = gitSource.updates?.since;
       return `Takes each new release of its repository${since ? ` after ${since}` : ""} by itself.${waits}`;
@@ -305,7 +320,17 @@
     if (!gitSource) return;
     note = null;
     try {
-      must(await api.PUT("/v0/deploys/{name}/updates", { params: { path: { name: gitSource.name } }, body: { follow: f } }));
+      must(await api.PUT("/v0/deploys/{name}/updates", { params: { path: { name: gitSource.name } }, body: { follow: f, apply: gitSource.updates?.apply } }));
+      onchange();
+    } catch (e) {
+      note = { text: why(e), bad: true };
+    }
+  }
+  async function setApply(a: "apply" | "wait") {
+    if (!gitSource || following === "hold") return;
+    note = null;
+    try {
+      must(await api.PUT("/v0/deploys/{name}/updates", { params: { path: { name: gitSource.name } }, body: { follow: following, apply: a } }));
       onchange();
     } catch (e) {
       note = { text: why(e), bad: true };
@@ -632,6 +657,19 @@
             ]}
           />
         </span>
+        {#if !app.owner && following !== "hold"}
+          <span class="more-links">
+            <Segmented
+              label="New builds"
+              value={applies}
+              onpick={setApply}
+              options={[
+                ["wait", "Wait for an admin"],
+                ["apply", "Apply by themselves"],
+              ]}
+            />
+          </span>
+        {/if}
       {/if}
     {/if}
     {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}

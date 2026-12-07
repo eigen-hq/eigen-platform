@@ -1,13 +1,17 @@
 <script lang="ts">
   // The cell's update window (E-380), in the reader's own time: apps that
-  // update by themselves take the catalog's new versions in it.
+  // update by themselves take the catalog's new versions in it. Below it,
+  // whether a company app's new builds from the repository it follows
+  // apply themselves (E-385).
   import { api, must } from "../lib/api/client";
+  import type { components } from "../lib/api/schema";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
+  import Segmented from "../lib/ui/Segmented.svelte";
 
   let { admin }: { admin: boolean } = $props();
-  let win = $state<{ start: number; hours: number } | null>(null);
+  let win = $state<components["schemas"]["UpdateSettings"] | null>(null);
   let failed = $state("");
   let editing = $state(false);
   let saving = $state(false);
@@ -48,6 +52,14 @@
       saving = false;
     }
   }
+  async function setSource(v: "apply" | "wait") {
+    failed = "";
+    try {
+      win = must(await api.PUT("/v0/update-settings", { body: { sourceUpdates: v } }));
+    } catch (err) {
+      failed = err instanceof Error ? err.message : String(err);
+    }
+  }
 </script>
 
 {#if win}
@@ -64,6 +76,25 @@
       </span>
       {#if admin}<Button kind="outline" size="sm" onclick={edit}>Change</Button>{/if}
     </div>
+    <div class="keep">
+      <Icon name="code" size={16} />
+      <span>
+        {win.sourceUpdates === "apply" ? "A company app's new build from the repository it follows applies by itself, any time of day:" : "A company app's new build from the repository it follows waits for an admin:"}
+        a backup first, and the backup back if the app is not healthy. A new app, more access, outbound ports and more storage always wait for an admin. An app's own choice on its page wins.
+      </span>
+      {#if admin}
+        <Segmented
+          label="New builds of company apps"
+          value={win.sourceUpdates}
+          onpick={setSource}
+          options={[
+            ["wait", "Wait for an admin"],
+            ["apply", "Apply by themselves"],
+          ]}
+        />
+      {/if}
+    </div>
+    {#if failed && !editing}<p class="fail" role="alert">{failed}</p>{/if}
   </section>
 {:else if failed && !editing}
   <p class="fail" role="alert">{failed}</p>
@@ -94,8 +125,16 @@
     border: 1px solid var(--color-line);
     background: var(--color-surface);
   }
+  .keep + .keep {
+    margin-top: 8px;
+  }
   .keep span {
     flex: 1;
+  }
+  @media (max-width: 640px) {
+    .keep {
+      flex-wrap: wrap;
+    }
   }
   .keep strong {
     font-weight: 500;

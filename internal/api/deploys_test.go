@@ -550,6 +550,13 @@ func TestSetDeployUpdates(t *testing.T) {
 	if code, body := put("u-main", "commits"); code != 200 || field(body, "updates", "follow") != "commits" || field(body, "updates", "since") != nil {
 		t.Errorf("commits: %d %v", code, body)
 	}
+	// Its own choice whether a new build applies itself (E-385).
+	if code, body := h.do("PUT", "/v0/deploys/u-main/updates", "admin", map[string]any{"follow": "commits", "apply": "apply"}); code != 200 || field(body, "updates", "apply") != "apply" {
+		t.Errorf("apply: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/deploys/u-main/updates", "admin", map[string]any{"follow": "commits", "apply": "maybe"}); code != 400 {
+		t.Errorf("apply maybe: %d %v", code, body)
+	}
 	if code, body := put("u-main", "hold"); code != 200 || field(body, "updates") != nil {
 		t.Errorf("hold: %d %v", code, body)
 	}

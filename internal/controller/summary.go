@@ -60,7 +60,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	}
 	var due []cellv1.ChangeRequest
 	for _, cr := range changes.Items {
-		if (cr.Spec.Approval.By == cellv1.PolicyAutonomy || cr.Spec.Approval.By == cellv1.PolicyUpdates) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" {
+		if slices.Contains([]string{cellv1.PolicyAutonomy, cellv1.PolicyUpdates, cellv1.PolicySource}, cr.Spec.Approval.By) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" {
 			due = append(due, cr)
 		}
 	}
@@ -90,14 +90,17 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 			reason = string(r[:200]) + "..."
 		}
 		by := fmt.Sprintf("agent %s (task %s)", cr.Spec.Requester.Name, cr.Spec.Task)
-		if cr.Spec.Approval.By == cellv1.PolicyUpdates {
+		switch cr.Spec.Approval.By {
+		case cellv1.PolicyUpdates:
 			by = "the operator, in the update window"
+		case cellv1.PolicySource:
+			by = "the operator, from the repository it follows"
 		}
 		fmt.Fprintf(&b, "- %s: %s of %s by %s, %s. %s\n  https://%s/apps/%s\n",
 			cr.Status.FinishedAt.UTC().Format("2006-01-02 15:04 UTC"), cmp.Or(cr.Spec.Action, actionUpdate), cr.Spec.App,
 			by, strings.ToLower(string(cr.Status.Phase)), reason, cfg.Host("console"), cr.Spec.App)
 	}
-	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog on its page.\n")
+	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog or its repository on its page.\n")
 	subject := fmt.Sprintf("What changed on its own (%s)", cfg.Domain)
 	// Sent before it is marked: a mark that fails lists the change again.
 	if err := sender(s.Send)(ctx, *m, to, subject, b.String()); err != nil {
