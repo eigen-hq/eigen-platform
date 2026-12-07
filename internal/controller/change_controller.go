@@ -525,7 +525,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if r.now().Sub(from.Time) < timeout {
 			return set(cellv1.RunRunning, "waiting for the health check", wait)
 		}
-		return rollback(unhealthyWhy(&app, cr.Status.AppliedGeneration, timeout))
+		return rollback(unhealthyWhy(&app, cr.Status.AppliedGeneration, timeout, "the change never reached the app"))
 	}
 
 	// 4. Rollback: previous spec, then the data of the backup. What the
@@ -746,19 +746,20 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 	if r.now().Sub(from.Time) < timeout {
 		return set(cellv1.RunRunning, "waiting for the health check", 5*time.Second)
 	}
-	return end(cellv1.RunFailed, unhealthyWhy(app, cr.Status.AppliedGeneration, timeout)+"; the app stays installed for diagnosis")
+	return end(cellv1.RunFailed, unhealthyWhy(app, cr.Status.AppliedGeneration, timeout, "the app never started")+"; the app stays installed for diagnosis")
 }
 
 // unhealthyWhy says why the app missed its health check: a step of the
-// platform before the app's workload, which then never started, or the
-// app itself.
-func unhealthyWhy(app *cellv1.App, gen int64, timeout time.Duration) string {
+// platform before the workload of an image app (what then: notStarted), or
+// the app itself. A chart's workload generation waits for its readiness,
+// so a chart is always the app.
+func unhealthyWhy(app *cellv1.App, gen int64, timeout time.Duration, notStarted string) string {
 	reason := "no condition"
 	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 		reason = c.Message
 	}
-	if app.Status.WorkloadGeneration < gen {
-		return fmt.Sprintf("the app never started: the platform could not prepare it within %s (%s)", timeout, reason)
+	if app.Spec.Source.Image != nil && app.Status.WorkloadGeneration < gen {
+		return fmt.Sprintf("%s: the platform could not prepare it within %s (%s)", notStarted, timeout, reason)
 	}
 	return fmt.Sprintf("unhealthy after %s (%s)", timeout, reason)
 }

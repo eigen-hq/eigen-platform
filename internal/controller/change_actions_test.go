@@ -1503,13 +1503,18 @@ func TestInstallStartsBeforeItsApp(t *testing.T) {
 // A change whose app never got its workload says the app never started,
 // with the step's reason; an app that ran is unhealthy.
 func TestUnhealthyWhy(t *testing.T) {
-	app := &cellv1.App{}
+	app := &cellv1.App{Spec: cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{}}}}
 	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Message: "mail login failed"}}
-	if got := unhealthyWhy(app, 1, time.Minute); !strings.HasPrefix(got, "the app never started") || !strings.Contains(got, "mail login failed") {
+	if got := unhealthyWhy(app, 1, time.Minute, "the app never started"); !strings.HasPrefix(got, "the app never started") || !strings.Contains(got, "mail login failed") {
 		t.Errorf("no workload: %q", got)
 	}
 	app.Status.WorkloadGeneration = 1
-	if got := unhealthyWhy(app, 1, time.Minute); got != "unhealthy after 1m0s (mail login failed)" {
+	if got := unhealthyWhy(app, 1, time.Minute, "x"); got != "unhealthy after 1m0s (mail login failed)" {
 		t.Errorf("workload: %q", got)
+	}
+	// A chart counts its workload only once ready: it is the app.
+	app.Spec.Source.Image, app.Status.WorkloadGeneration = nil, 0
+	if got := unhealthyWhy(app, 1, time.Minute, "x"); !strings.HasPrefix(got, "unhealthy after") {
+		t.Errorf("chart: %q", got)
 	}
 }
