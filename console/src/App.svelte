@@ -126,6 +126,8 @@
       const a = e.target instanceof Element ? e.target.closest("a") : null;
       if (!a || e.defaultPrevented || a.target || a.hasAttribute("download") || a.origin !== location.origin) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      // A link to a section of this page: the browser scrolls to it.
+      if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
       e.preventDefault();
       navigate(a.pathname);
     });
