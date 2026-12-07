@@ -209,6 +209,9 @@ func TestSupportAccess(t *testing.T) {
 	if field(g, "open") != true || field(g, "level") != "look" {
 		t.Fatalf("let in: %v", g)
 	}
+	if inv, _ := field(g, "invite").(string); !strings.HasPrefix(inv, "an invite went to e2e-support@example.org") {
+		t.Errorf("the grant's invite: %q", inv)
+	}
 	support.do(t, http.MethodGet, "/v0/apps", nil, http.StatusOK)
 	support.do(t, http.MethodGet, "/v0/users", nil, http.StatusForbidden)
 	support.do(t, http.MethodGet, "/v0/actions", nil, http.StatusForbidden)

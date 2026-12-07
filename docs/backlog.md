@@ -133,6 +133,7 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 
 | Feature | Status | Depends on |
 |---|---|---|
+| Managed hosting setup: what a cell we host for a customer gets after its install (our support account in `cell-support`, and whatever else we decide), as an installer profile or setup scripts on top of the platform, never a default in it | to decide what it sets, then build | E-393 |
 | Pin third-party images by digest | running (`deploy/images.lock`, E-76) | |
 | Short-lived tokens for the tool gateway | running, not yet verified (E-74) | |
 | Do not count the wait for the login proxy against the deadline of the app | running, not yet verified (E-75) | |

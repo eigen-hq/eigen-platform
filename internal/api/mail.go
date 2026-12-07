@@ -701,52 +701,9 @@ type inviteView struct {
 // inviteUser mails an invite link or returns a one-time password. Both are
 // credentials, so they are never logged.
 func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	name := r.PathValue("name")
-	// The own mail server puts an invite to an address on its domain into
-	// that mailbox: another person's would let them set this one's password.
-	// The lock keeps the address as checked until the invite is out.
-	o, err := s.ownMail(r.Context())
+	inv, err := s.invite(r.Context(), r.PathValue("name"), inviteValid)
 	if err != nil {
 		return err
-	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
-	if o != nil {
-		users, err := s.Identity.ListUsers(r.Context())
-		if err != nil {
-			return identityError(err)
-		}
-		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
-		if i < 0 {
-			return errorf(http.StatusNotFound, "no person %q", name)
-		}
-		// Mail servers take local parts in any case; usernames are exact.
-		e := users[i].Email
-		if l, d, _ := strings.Cut(e, "@"); strings.EqualFold(d, o.domain) {
-			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
-				return errorf(http.StatusConflict, "%s is another mailbox on this cell; give %s their own address or one elsewhere", e, name)
-			}
-			if s.Mailboxes == nil {
-				return errorf(http.StatusConflict, "the API cannot check whose mailbox %s is; give %s an address elsewhere", e, name)
-			}
-			list, err := s.Mailboxes.List(r.Context())
-			if err != nil {
-				return mailboxError(err)
-			}
-			if j := slices.IndexFunc(list, func(m stalwart.Mailbox) bool { return m.Name == name }); j >= 0 {
-				owners, err := s.mailboxOwners(r.Context())
-				if err != nil {
-					return err
-				}
-				if _, ok := owner(users[i:i+1], owners, list[j]); !ok {
-					return errorf(http.StatusConflict, "%s holds the mail of an earlier person of that name; remove the mailbox first", e)
-				}
-			}
-		}
-	}
-	inv, err := s.Identity.InviteUser(r.Context(), name, inviteValid)
-	if err != nil {
-		return identityError(err)
 	}
 	v := inviteView{Mailed: inv.Mailed, Link: inv.Link, Password: inv.Password}
 	if !inv.Expires.IsZero() {
@@ -755,4 +712,57 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	writeJSON(w, http.StatusCreated, v)
 	return nil
+}
+
+// invite mails the person an invite link valid for the given time, or
+// gives a one-time password where the cell sends no mail or they have no
+// address.
+func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
+	// The own mail server puts an invite to an address on its domain into
+	// that mailbox: another person's would let them set this one's password.
+	// The lock keeps the address as checked until the invite is out.
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return keycloak.Invite{}, err
+	}
+	s.mailMu.Lock()
+	defer s.mailMu.Unlock()
+	if o != nil {
+		users, err := s.Identity.ListUsers(ctx)
+		if err != nil {
+			return keycloak.Invite{}, identityError(err)
+		}
+		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
+		if i < 0 {
+			return keycloak.Invite{}, errorf(http.StatusNotFound, "no person %q", name)
+		}
+		// Mail servers take local parts in any case; usernames are exact.
+		e := users[i].Email
+		if l, d, _ := strings.Cut(e, "@"); strings.EqualFold(d, o.domain) {
+			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
+				return keycloak.Invite{}, errorf(http.StatusConflict, "%s is another mailbox on this cell; give %s their own address or one elsewhere", e, name)
+			}
+			if s.Mailboxes == nil {
+				return keycloak.Invite{}, errorf(http.StatusConflict, "the API cannot check whose mailbox %s is; give %s an address elsewhere", e, name)
+			}
+			list, err := s.Mailboxes.List(ctx)
+			if err != nil {
+				return keycloak.Invite{}, mailboxError(err)
+			}
+			if j := slices.IndexFunc(list, func(m stalwart.Mailbox) bool { return m.Name == name }); j >= 0 {
+				owners, err := s.mailboxOwners(ctx)
+				if err != nil {
+					return keycloak.Invite{}, err
+				}
+				if _, ok := owner(users[i:i+1], owners, list[j]); !ok {
+					return keycloak.Invite{}, errorf(http.StatusConflict, "%s holds the mail of an earlier person of that name; remove the mailbox first", e)
+				}
+			}
+		}
+	}
+	inv, err := s.Identity.InviteUser(ctx, name, valid)
+	if err != nil {
+		return keycloak.Invite{}, identityError(err)
+	}
+	return inv, nil
 }

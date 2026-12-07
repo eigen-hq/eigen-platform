@@ -96,6 +96,9 @@ func TestSupportAccess(t *testing.T) {
 	if until := field(body, "until"); until != "2026-11-19T13:00:00Z" {
 		t.Errorf("until %v", until)
 	}
+	if inv, _ := field(body, "invite").(string); !strings.HasPrefix(inv, "no invite went out: the cell sends no mail") {
+		t.Errorf("invite without mail: %q", inv)
+	}
 
 	if code, _ := h.do("GET", "/v0/apps", sam, nil); code != 200 {
 		t.Errorf("support looks at apps: %d", code)
@@ -162,7 +165,14 @@ func TestSupportAccess(t *testing.T) {
 	}
 	u.Removed = nil
 	id.users["sam"] = u
-	h.do("POST", "/v0/support", "admin", map[string]any{"reason": "again"})
+	// With mail, the grant mails the invite.
+	id.setMail(keycloak.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"})
+	u = id.users["sam"]
+	u.Email = "sam@example.org"
+	id.users["sam"] = u
+	if _, body := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "again"}); field(body, "invite") != "an invite went to sam@example.org, valid until the access ends" {
+		t.Errorf("invite with mail: %v", body)
+	}
 	if code, body := h.do("POST", "/v0/support/sam/end", "admin", nil); code != 200 || field(body, "open") != false {
 		t.Errorf("end: %d %v", code, body)
 	}

@@ -625,7 +625,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (!r.reason?.trim()) throw new Refused(400, "reason: say what support should look at");
       const minutes = r.minutes ?? 240;
       Object.assign(a, { open: true, level: r.level ?? "look", since: new Date().toISOString(), until: new Date(Date.now() + minutes * 60e3).toISOString(), reason: r.reason.trim(), by: "you" });
-      return a;
+      return { ...a, invite: a.email ? `an invite went to ${a.email}, valid until the access ends` : `no invite went out: ${a.username} has no address; invite them from People for a one-time password` };
     }
     case "POST support/:name/end": {
       const a = c.support.find((x) => x.username === b);

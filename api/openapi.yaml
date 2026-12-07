@@ -4385,6 +4385,7 @@ components:
         until: {type: string, format: date-time, description: "When the account locks again by itself."}
         reason: {type: string}
         by: {type: string, description: "The admin who let them in."}
+        invite: {type: string, description: "In a grant's answer: whether the invite mail went out, valid until the access ends."}
     SupportRequest:
       type: object
       additionalProperties: false
