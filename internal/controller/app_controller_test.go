@@ -855,6 +855,30 @@ func TestNeedsAttention(t *testing.T) {
 	phase(t, "broken", cellv1.PhaseNeedsAttention)
 }
 
+// An install that ran out of time, its app never healthy, needs attention;
+// once the app is healthy with that spec, it no longer does.
+func TestFailedInstallHealed(t *testing.T) {
+	ctx := context.Background()
+	defer skew.Store(0)
+	approvedChange(t, "install-late", cellv1.ChangeRequestSpec{App: "late", Action: actionInstall, Patch: rawJSON(t, plainSpec("late"))})
+	kubelet(t, "app-late", "late")
+	issued(t, "late", "late.cell.localhost")
+	skew.Store(int64(2 * time.Minute))
+	changePhase(t, "install-late", cellv1.RunFailed)
+	app := phase(t, "late", cellv1.PhaseNeedsAttention)
+	healthy.Store("late", true)
+	eventually(t, func() error {
+		var a cellv1.App
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "late"}, &a); err != nil {
+			return err
+		}
+		metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", time.Now().String())
+		return k8s.Update(ctx, &a)
+	})
+	phase(t, "late", cellv1.PhaseReady)
+	removeApp(t, app)
+}
+
 // The wait for the login proxy does not count against the app's deadline
 // (E-75): an app that passes its own health check gets more time for the
 // login proxy, as an install change and as a running app, but not forever.

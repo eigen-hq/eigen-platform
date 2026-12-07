@@ -289,7 +289,7 @@ type DeployScan struct {
 	Services  []ScanService  `json:"services,omitempty"`
 	Variables []ScanVariable `json:"variables,omitempty"`
 	// Needs the source points at: postgres, mysql, mariadb, mongodb,
-	// redis, s3, mail, oidc.
+	// redis, s3, mail, oidc, turn.
 	Needs []string `json:"needs,omitempty"`
 	// Partial: the scan stopped at a limit; listDeployFiles reads on.
 	Partial bool `json:"partial,omitempty"`
