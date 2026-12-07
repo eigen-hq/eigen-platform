@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -316,6 +318,61 @@ func TestOutboundPorts(t *testing.T) {
 	admin.do(t, http.MethodPost, "/v0/changes/"+field(smtp, "name").(string)+"/reject", nil, http.StatusOK)
 }
 
+// An app's own container is fenced from its first instant: the network
+// gate holds it back until the pod's egress policy holds (O-82, E-387). The
+// app connects to an undeclared port the moment it starts, once at its
+// install and once after a restart.
+func TestStartGate(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("gate")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: gate
+spec:
+  title: First connect
+  version: "1.37"
+  source:
+    image:
+      repository: busybox
+      tag: "{{ .app.version }}"
+      command: [sh, -c, "if nc -z -w 3 pop.gmail.com 995; then echo REACHED; else echo FENCED; fi; mkdir -p /tmp/w && echo ok > /tmp/w/index.html && exec httpd -f -p 8080 -h /tmp/w"]
+  access:
+    subdomain: gate
+    port: 8080
+    auth:
+      mode: proxy
+  health:
+    path: /
+`
+	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	waitFor(t, 5*time.Minute, func() error {
+		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
+		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
+	})
+	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	first := func(what string) {
+		t.Helper()
+		var got string
+		waitFor(t, 10*time.Minute, func() error {
+			// The deployment comes with the install: until then logs fail.
+			out, _ := exec.Command(filepath.Join(repoRoot(), "bin", "kubectl"), "-n", "app-"+app, "logs", "deploy/"+app, "--all-containers=true").Output()
+			got = strings.TrimSpace(string(out))
+			return check(strings.Contains(got, "REACHED") || strings.Contains(got, "FENCED"), "no first connect of %s yet: %q", app, got)
+		})
+		if !strings.Contains(got, "FENCED") {
+			t.Errorf("%s: the app's first connect went out: %q", what, got)
+		}
+	}
+	first("install")
+	restart := admin.do(t, http.MethodPost, "/v0/apps/"+app+"/restart", map[string]any{"reason": "e2e"}, http.StatusAccepted)
+	admin.waitChange(t, field(restart, "name").(string), 10*time.Minute, "Succeeded")
+	first("restart")
+}
+
 // A company app reaches 80, 443 and what it declares, not the rest of the
 // internet or the cell; the port an admin approves opens (E-386).
 func TestCompanyEgress(t *testing.T) {
@@ -334,7 +391,7 @@ func TestCompanyEgress(t *testing.T) {
 		return kubectl(t, "-n", "app-"+app, "logs", pod)
 	}
 	for _, c := range []struct{ host, port, want string }{
-		{"imap.gmail.com", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
+		{"one.one.one.one", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
 		{"cell-api.cell-system", "80", "closed"}, {"mail.cell-system", "587", "closed"},
 	} {
 		if got := reach(c.host, c.port); got != c.want {
@@ -435,4 +492,40 @@ func TestGrowVolume(t *testing.T) {
 	if got := kubectl(t, "-n", ns, "get", "deployment", app, "-o", "jsonpath={.spec.template.spec.containers[0].livenessProbe}"); got != "" {
 		t.Errorf("live probe after the rollback: %s", got)
 	}
+}
+
+// The owner of a personal app gives it more room on their own, with no
+// admin before it, also a database that had no size (E-383, E-384).
+func TestOwnerGrows(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	owner := person(t, admin, "owner", "cell-admins")
+	app := testApp("owngrow")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	// A personal app offers no MCP tools: the reference's go.
+	manifest := strings.Replace(string(refManifest(t, "memos")), "\n  needs:\n", "\n  needs:\n    database: {engine: postgres}\n", 1)
+	manifest = strings.Replace(manifest, "\n  mcp:\n    path: /mcp\n", "\n", 1)
+	if strings.Contains(manifest, "mcp:") || !strings.Contains(manifest, "engine: postgres") {
+		t.Fatal("the reference manifest of memos moved on")
+	}
+	d := field(owner.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	owner.waitDeploy(t, d, "Understood", 5*time.Minute)
+	owner.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	owner.waitDeploy(t, d, "Ready", 15*time.Minute)
+	ns := "app-" + app
+	if got := kubectl(t, "-n", ns, "get", "clusters.postgresql.cnpg.io", "-o", "jsonpath={.items[0].spec.storage.size}"); got != "1Gi" {
+		t.Fatalf("database without a size: %s", got)
+	}
+	cr := owner.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e: more room",
+		"patch": map[string]any{"needs": map[string]any{"volumes": []any{map[string]any{"name": "data", "size": "2Gi", "mountPath": "/var/opt/memos"}}, "database": map[string]any{"size": "2Gi"}}}}, http.StatusAccepted)
+	if field(cr, "approval", "decision") != "Approved" {
+		t.Fatalf("the owner's own room waits: %v", field(cr, "approval"))
+	}
+	admin.waitChange(t, field(cr, "name").(string), 15*time.Minute, "Succeeded")
+	waitFor(t, 5*time.Minute, func() error {
+		pvc := kubectl(t, "-n", ns, "get", "pvc", "data", "-o", "jsonpath={.status.capacity.storage}")
+		db := kubectl(t, "-n", ns, "get", "clusters.postgresql.cnpg.io", "-o", "jsonpath={.items[0].spec.storage.size}")
+		return check(pvc == "2Gi" && db == "2Gi", "volume %s, database %s", pvc, db)
+	})
 }

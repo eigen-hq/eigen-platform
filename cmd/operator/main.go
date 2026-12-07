@@ -59,6 +59,9 @@ func run() error {
 	if controller.LoginProxyImage = os.Getenv("OAUTH2_PROXY_IMAGE"); controller.LoginProxyImage == "" {
 		return fmt.Errorf("OAUTH2_PROXY_IMAGE is not set")
 	}
+	if controller.GateImage = os.Getenv("GATE_IMAGE"); controller.GateImage == "" {
+		return fmt.Errorf("GATE_IMAGE is not set")
+	}
 	identity := &keycloak.Client{
 		BaseURL:      env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080"),
 		ClientSecret: secret,

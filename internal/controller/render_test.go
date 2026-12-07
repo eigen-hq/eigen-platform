@@ -558,3 +558,26 @@ func TestCopyResources(t *testing.T) {
 		}
 	}
 }
+
+// The app's own containers start only once the network gate saw its egress
+// policy hold (E-387); the gate itself runs as nobody.
+func TestNetworkGate(t *testing.T) {
+	was := GateImage
+	GateImage = "busybox:gate"
+	t.Cleanup(func() { GateImage = was })
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}}}
+	app.Name = "x"
+	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil) {
+		d, ok := o.(*appsv1.Deployment)
+		if !ok {
+			continue
+		}
+		init := d.Spec.Template.Spec.InitContainers
+		if len(init) != 1 || init[0].Image != "busybox:gate" || !strings.Contains(init[0].Command[2], "keycloak.cell-system.svc.cluster.local 8080") ||
+			*init[0].SecurityContext.RunAsUser != 65534 {
+			t.Errorf("gate: %+v", init)
+		}
+		return
+	}
+	t.Fatal("no deployment")
+}
