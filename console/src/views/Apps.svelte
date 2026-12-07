@@ -10,6 +10,7 @@
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
+  import { sourceMark } from "../lib/logos";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { ago } from "../lib/time";
@@ -17,6 +18,7 @@
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
+  import Mark from "../lib/ui/Mark.svelte";
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
@@ -145,10 +147,11 @@
 
   {#snippet deployRow(d: Deploy)}
     {@const s = deployState(d)}
+    {@const m = sourceMark(d.input.kind, d.input.url)}
     <a class="arrive row" href={itemPath("/deploys", d.name)}>
       <span class="who">
         <strong>{d.start?.name ?? d.proposedName ?? d.name}</strong>
-        <small class="mono">{given(d)}</small>
+        <small class="mono src">{#if m}<Mark mark={m} size={12} />{/if}{given(d)}</small>
       </span>
       <span class="state {tagTone(s.tone)}"><span class="dot" aria-hidden="true"></span>{s.label}</span>
       <span class="meta">{d.question || d.summary}</span>
@@ -249,6 +252,11 @@
 {/if}
 
 <style>
+  .src {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .crumb {
     display: flex;
     gap: 8px;

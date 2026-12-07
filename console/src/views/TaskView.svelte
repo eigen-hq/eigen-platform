@@ -2,7 +2,7 @@
   // One task as a conversation (E-99, E-107): what it was asked, the turns
   // so far, the agent's answer with its options, findings and evidence,
   // the reply box, and every API call it made. A page of its own under
-  // /agents/<task>, or embedded in another page (a deploy's packer, E-xx)
+  // /agents/<task>, or embedded in another page (a deploy's packer, E-409)
   // without the page's head and facts.
   import { tick, untrack } from "svelte";
   import { api, must } from "../lib/api/client";
@@ -57,7 +57,9 @@
   type App = components["schemas"]["App"];
   type Entry = components["schemas"]["TranscriptEntry"];
 
-  let { name, admin = false, embedded = false }: { name: string; admin?: boolean; embedded?: boolean } = $props();
+  // ended: why nobody replies here any more, though the task would take a
+  // reply (a deploy that ended: its packer can no longer install).
+  let { name, admin = false, embedded = false, ended: over = "" }: { name: string; admin?: boolean; embedded?: boolean; ended?: string } = $props();
   let apps = $state<App[]>([]);
   let changes = $state<Change[]>([]);
   let titles = $state<Map<string, string>>(new Map());
@@ -396,7 +398,9 @@
   let current = $derived(fresh ? null : latest);
   let earlier = $derived(fresh ? thread : thread.slice(0, -1));
   // The answers the agent offered to its question: one click each.
-  let choices = $derived(t && asking(t) && !t.replyClosed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
+  // Nobody replies here: the task read what only its asker reads, or what it was for ended.
+  let closed = $derived(!!t?.replyClosed || !!over);
+  let choices = $derived(t && asking(t) && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   let choosing = $state("");
   let chooseFailed = $state("");
   async function choose(task: string, text: string) {
@@ -525,7 +529,7 @@
             </div>
             {#if chooseFailed}<p class="fail" role="alert">{chooseFailed}</p>{/if}
           {/if}
-          {#if ans?.understood}<p class="understood"><span>Understood as</span> <Prose steps={t.steps?.length ?? 0} onstep={(n) => t && toStep(t.name, n)} text={ans.understood} {known} apps={byName} inline />{#if !running(t) && !t.replyClosed} <button type="button" class="ref" onclick={() => about(`You understood: "${plain(ans?.understood ?? "")}". I mean: `)}>Correct me</button>{/if}</p>{/if}
+          {#if ans?.understood}<p class="understood"><span>Understood as</span> <Prose steps={t.steps?.length ?? 0} onstep={(n) => t && toStep(t.name, n)} text={ans.understood} {known} apps={byName} inline />{#if !running(t) && !closed} <button type="button" class="ref" onclick={() => about(`You understood: "${plain(ans?.understood ?? "")}". I mean: `)}>Correct me</button>{/if}</p>{/if}
           {#if ans?.receipt}
             <p class="understood receipt">
               <span>How change {ans.receipt.change} went</span>
@@ -552,7 +556,7 @@
                     </dl>
                   {/if}
                   {#if o.change}<div class="oc">{@render changeRow(o.change)}</div>
-                  {:else if !running(t) && !t.replyClosed}
+                  {:else if !running(t) && !closed}
                     {@const go = `Go with option ${i + 1}: ${o.title}`}
                     <div class="go-on">
                       <Button kind={o.recommended ? "primary" : "outline"} disabled={!!choosing} onclick={() => t && choose(t.name, go)}>{choosing === go ? "Sending" : "Go with this"}</Button>
@@ -647,7 +651,7 @@
                 <li class={f.status}>
                   <Tag tone={f.status === "confirmed" ? "agent" : "neutral"}>{findingState[f.status]}</Tag>
                   <span class="claim"><Prose steps={t.steps?.length ?? 0} text={f.claim} {known} apps={byName} onstep={(n) => t && toStep(t.name, n)} inline />{#if f.quote}<q class="quote mono">{f.quote}</q>{/if}</span>
-                  {#if !running(t) && !t.replyClosed}<button type="button" class="ref" onclick={() => about(`About "${plain(f.claim)}": `)}>Ask about this</button>{/if}
+                  {#if !running(t) && !closed}<button type="button" class="ref" onclick={() => about(`About "${plain(f.claim)}": `)}>Ask about this</button>{/if}
                   <span class="refs">
                     {#each f.steps ?? [] as n, j (j)}
                       <button type="button" class="ref mono" title={t.steps?.[n - 1]?.call} onclick={() => t && toStep(t.name, n)}>step {n}</button>
@@ -692,7 +696,7 @@
             {#if t.steps?.length}
               <ol>
                 {#each t.steps as st, i (i)}
-                  <li id="step-{i + 1}" class:hit={jump?.task === t.name && jump.step === i + 1}><span class="sn mono">{i + 1}</span><time class="mono" datetime={st.at}>{stamp(st.at)}</time><code class="mono">{st.call}</code>{#if !running(t) && !t.replyClosed}<button type="button" class="ref" onclick={() => about(`About step ${i + 1}, ${st.call}: `)}>Ask</button>{/if}</li>
+                  <li id="step-{i + 1}" class:hit={jump?.task === t.name && jump.step === i + 1}><span class="sn mono">{i + 1}</span><time class="mono" datetime={st.at}>{stamp(st.at)}</time><code class="mono">{st.call}</code>{#if !running(t) && !closed}<button type="button" class="ref" onclick={() => about(`About step ${i + 1}, ${st.call}: `)}>Ask</button>{/if}</li>
                 {/each}
               </ol>
             {:else}
@@ -746,11 +750,13 @@
           <!-- The reply box stays in view at the foot of the card. -->
           <div class="dock">
           <!-- keyed by the task: a draft for one task must not reach another. While the agent works, a message waits for its next step (E-218). -->
-          {#if t.replyClosed}
+          {#if over}
+            <p class="reply">{over}</p>
+          {:else if t.replyClosed}
             <p class="reply">Only {t.requester.name} replies to this task: it read what only they read.</p>
           {:else}
             {#key t.name}
-              <div class="reply"><Composer bind:this={composer} reply={{ task: t.name, asked: t.phase === "WaitingForInput", working: running(t) }} big={false} onsent={reloadTask} /></div>
+              <div class="reply"><Composer bind:this={composer} reply={{ task: t.name, asked: t.phase === "WaitingForInput", working: running(t), agent: a.name }} big={false} onsent={reloadTask} /></div>
             {/key}
           {/if}
 
@@ -908,6 +914,13 @@
   /* A phone keeps the docked box small: the standing hint goes, a status stays. */
   @media (max-width: 640px) {
     .dock :global(.hint:not([role]):not(.warn)) {
+      display: none;
+    }
+    /* Inside another page a phone keeps the box in the flow, not over the page. */
+    .embedded .dock {
+      position: static;
+    }
+    .embedded .dock::before {
       display: none;
     }
   }

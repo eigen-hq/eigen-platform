@@ -368,3 +368,85 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   if (sec.length) out.push({ icon: "key", text: sec.length === 1 ? "1 secret you enter after the start" : `${sec.length} secrets you enter after the start`, detail: sec.join(", "), mark: sent?.secrets ? "+" : "" });
   return out;
 }
+
+// The deploy as connected phases (E-409): what happens one after the
+// other, from the source to the running app. The history's stages map onto
+// them; a loop (a manifest that did not run, so the packer writes the
+// next) goes back to an earlier phase, which then runs again.
+export type PhaseKey = "read" | "understand" | "prepare" | "install" | "check" | "run";
+export type PhaseState = "done" | "live" | "you" | "failed" | "stopped" | "todo" | "skipped";
+export type Phase = {
+  key: PhaseKey;
+  title: string;
+  /** What happens in it, in a person's words. */
+  does: string;
+  state: PhaseState;
+  /** The history's entries that belong to it, oldest first. */
+  entries: Deploy["history"];
+  /** How often it ran: a loop runs a phase again. */
+  runs: number;
+};
+
+export const PHASES: { key: PhaseKey; title: string; does: string }[] = [
+  { key: "read", title: "Fetch", does: "The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell." },
+  { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. No AI is involved; the setup it proposes waits for a start." },
+  { key: "prepare", title: "Prepare", does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },
+  { key: "install", title: "Install", does: "A person looks at what the app gets and installs it, entering credentials only they know. The platform takes a snapshot first and can roll it back." },
+  { key: "check", title: "Check", does: "The platform checks that the app starts, answers at its address and stays healthy." },
+  { key: "run", title: "Running", does: "The app runs in the cell. The platform backs it up, updates it and repairs it from here on." },
+];
+
+/** The phase a stage of the history belongs to; a wait for credentials is the install's, the packer's question its preparation's. */
+export function phaseOf(stage: string, note = ""): PhaseKey | null {
+  switch (stage) {
+    case "Queued":
+    case "Reading":
+      return "read";
+    case "Understood":
+      return "understand";
+    case "Build":
+      return "prepare";
+    case "WaitingForYou":
+      return /credential/i.test(note) ? "install" : "prepare";
+    case "WaitingForApproval":
+    case "Start":
+      return "install";
+    case "Check":
+      return "check";
+    case "Ready":
+      return "run";
+  }
+  return null;
+}
+
+/** The deploy's phases and where each stands: the latest entry's phase is the one now; Failed and Cancelled end the one before them. */
+export function phases(d: Deploy): Phase[] {
+  const out: Phase[] = PHASES.map((p) => ({ ...p, state: "todo", entries: [], runs: 0 }));
+  const at = (k: PhaseKey) => out.find((p) => p.key === k)!;
+  let now: PhaseKey = "read";
+  let last: PhaseKey | null = null;
+  for (const h of d.history) {
+    const k: PhaseKey = phaseOf(h.stage, h.note) ?? now;
+    const p = at(k);
+    p.entries.push(h);
+    if (k !== last) p.runs++;
+    last = now = k;
+  }
+  // A stage the history has not caught up with yet (a fresh deploy).
+  const live = phaseOf(d.stage, d.stage === "WaitingForYou" && missing(d).length ? "credentials" : "");
+  if (live) now = live;
+  const i = PHASES.findIndex((p) => p.key === now);
+  out.forEach((p, j) => {
+    if (j < i) p.state = p.runs || (d.stage === "Ready" && p.key !== "prepare") ? "done" : "skipped";
+  });
+  const cur = out[i]!;
+  if (d.stage === "Ready") cur.state = "done";
+  else if (d.stage === "Failed") cur.state = "failed";
+  else if (d.stage === "Cancelled") cur.state = "stopped";
+  else if (d.stage === "WaitingForYou" || d.stage === "WaitingForApproval" || startable(d)) cur.state = "you";
+  else cur.state = "live";
+  return out;
+}
+
+/** The phase that needs looking at: where it failed, waits or works; else the last that ran. */
+export const focus = (ps: Phase[]) => ps.find((p) => p.state === "failed" || p.state === "you" || p.state === "live" || p.state === "stopped") ?? ps.at(-1)!;
