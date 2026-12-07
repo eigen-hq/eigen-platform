@@ -39,6 +39,7 @@
   import Slip from "./Slip.svelte";
   import Placement from "./Placement.svelte";
   import DeployStart from "./DeployStart.svelte";
+  import PrintedValues from "./PrintedValues.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -638,6 +639,10 @@
     </div>
     {#if admin}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>
+{/if}
+
+{#if admin}
+  <PrintedValues app={app.name} {title} url={app.url ?? undefined} />
 {/if}
 
 {#if admin}
