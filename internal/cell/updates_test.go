@@ -18,6 +18,55 @@ func TestUpdateWindow(t *testing.T) {
 	}
 }
 
+// The window is local where the company is, through daylight saving, and
+// one night keeps its name across midnight UTC (E-416).
+func TestUpdateWindowZone(t *testing.T) {
+	utc := func(s string) time.Time {
+		v, err := time.Parse("2006-01-02 15:04", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	for _, c := range []struct {
+		zone  string
+		start int
+		at    string // UTC
+		open  bool
+		night string
+	}{
+		{"America/New_York", 1, "2026-12-08 05:30", false, ""}, // 00:30 EST
+		{"America/New_York", 1, "2026-12-08 06:30", true, "20261208"},
+		{"America/New_York", 1, "2026-12-08 09:59", true, "20261208"},
+		{"America/New_York", 1, "2026-12-08 10:00", false, ""},
+		{"Australia/Sydney", 1, "2026-12-07 14:30", true, "20261208"}, // 01:30 AEDT the next day
+		{"Australia/Sydney", 1, "2026-12-07 01:30", false, ""},        // noon there
+		{"Europe/Berlin", 1, "2026-03-29 02:30", true, "20260329"},    // 04:30 CEST, the clocks went forward at 02:00
+		{"Europe/Berlin", 1, "2026-03-29 03:00", false, ""},           // 05:00 CEST
+		{"Europe/Berlin", 1, "2026-07-01 23:30", true, "20260702"},    // 01:30 CEST, still 1 July in UTC
+		{"Europe/Berlin", 1, "2026-07-02 02:30", true, "20260702"},
+		{"Europe/Berlin", 22, "2026-12-06 23:30", true, "20261206"}, // 00:30 CET: the window opened the day before
+		{"", 1, "2026-12-08 01:30", true, "20261208"},               // nobody set it: UTC
+	} {
+		w := UpdateWindow{Start: c.start, Hours: 4, TimeZone: c.zone, SourceUpdates: SourceWait}
+		if w.Valid() != "" {
+			t.Fatalf("%+v: %s", w, w.Valid())
+		}
+		at := utc(c.at)
+		if w.Open(at) != c.open {
+			t.Errorf("%s at %s UTC: open %v, want %v", c.zone, c.at, !c.open, c.open)
+		}
+		if c.open && w.Night(at) != c.night {
+			t.Errorf("%s at %s UTC: night %s, want %s", c.zone, c.at, w.Night(at), c.night)
+		}
+	}
+	for _, zone := range []string{"Mars/Olympus_Mons", "Local", "+02:00"} {
+		if (UpdateWindow{Start: 1, Hours: 4, TimeZone: zone, SourceUpdates: SourceWait}).Valid() == "" {
+			t.Errorf("%q passed as a time zone", zone)
+		}
+	}
+}
+
 func TestNewerVersion(t *testing.T) {
 	for _, c := range []struct {
 		a, b string

@@ -13,7 +13,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// getUpdateSettings answers the cell's update window (E-380).
+// getUpdateSettings answers the cell's update window (E-380) and its time
+// zone (E-416).
 func (s *Server) getUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	win, err := cell.ReadUpdateWindow(r.Context(), s.Kube)
 	if err != nil {
@@ -23,9 +24,9 @@ func (s *Server) getUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	return nil
 }
 
-// setUpdateSettings moves the window and says whether updates from a
-// followed source apply themselves (E-385); the next pass of the operator,
-// within 5 minutes, goes by it.
+// setUpdateSettings moves the window, sets the cell's time zone (E-416) and
+// says whether updates from a followed source apply themselves (E-385); the
+// next pass of the operator, within 5 minutes, goes by it.
 func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	// What the call leaves out stays as it is.
 	win, err := cell.ReadUpdateWindow(r.Context(), s.Kube)
@@ -38,7 +39,7 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	if why := win.Valid(); why != "" {
 		return errorf(http.StatusBadRequest, "%s", why)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "sourceUpdates": win.SourceUpdates}})
+	patch, err := json.Marshal(map[string]any{"data": map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}})
 	if err != nil {
 		return err
 	}
