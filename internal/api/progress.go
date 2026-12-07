@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/watch"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -296,7 +297,7 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	ctx, cancel := context.WithDeadline(r.Context(), followEnd(c))
 	defer cancel()
 	// Watched before it is read, so no change in between is lost.
-	wi, err := s.Kube.Watch(ctx, &cellv1.TaskList{})
+	wi, err := s.Kube.Watch(ctx, &cellv1.TaskList{}, client.MatchingFields{"metadata.name": r.PathValue("name")})
 	if err != nil {
 		return err
 	}
