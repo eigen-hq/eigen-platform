@@ -51,6 +51,10 @@ In the ask box on Overview (`https://console.{{domain}}/`) write what you need, 
 - Anything else, the agent proposes in its answer: the app's official image or repository. You approve the proposal in the task. After that it is your deploy, and it goes on like Guide: Bring your own app: the cell reads it, shows what the app would get, and waits for your install.
 - Your own assistant (Claude, Claude Code and other MCP clients, see Guide: Connect your own assistant) can start a deploy for you the same way. A company app still waits for an admin to approve it in the console. A password or key the app needs is only ever entered by a person in the console, never through an assistant or an agent.
 
+## Sign in to a new app as its admin
+
+Many apps print a setup token or a first password when they start, and give admin rights to whoever enters it first. You do not need to read any log: the app's page shows what the app printed for you, hidden, with the app's own words about it one press deeper. Press **Show** to read it or **Copy** to copy it, then open the app and enter it where it asks. Only admins see it; the cell's agents and assistants never get it.
+
 ## Remove an app
 
 Open the app's page and press **More actions**. Then choose:

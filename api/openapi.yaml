@@ -1767,6 +1767,25 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/printed-values:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: printedValues
+      description: "Values the app's containers printed for people when they started (E-413), such as a setup token or the first admin's password, found by rule in the start of each log (256 KiB) of the app's own pods, the run before a restart too. For an admin or the owner of a personal app; agents, assistants and support read these lines withheld. Empty when the app printed none, or its pods no longer hold the log."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Each value once, with the lines around it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [values]
+                properties:
+                  values: {type: array, items: {$ref: "#/components/schemas/PrintedValue"}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/events:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -4563,6 +4582,16 @@ components:
               cpuLimit: {type: number, description: "Cores the container may use at most; more is throttled."}
               memoryRequest: {type: integer, format: int64, description: "Bytes the spec reserves on the machine."}
               memoryLimit: {type: integer, format: int64, description: "Bytes the container may use at most; more ends it (OOMKilled)."}
+    PrintedValue:
+      type: object
+      description: A value an app printed for people when it started (E-413).
+      required: [label, value, context, pod, container]
+      properties:
+        label: {type: string, description: "What the app calls the value, such as Setup token."}
+        value: {type: string}
+        context: {type: string, description: "The lines around it: the app's own words on what the value is for."}
+        pod: {type: string}
+        container: {type: string}
     AppEvent:
       type: object
       additionalProperties: false
