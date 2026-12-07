@@ -120,7 +120,12 @@ func (a *apiClient) removed(t *testing.T, name string) {
 	if code, _ := a.call(t, http.MethodGet, "/v0/apps/"+name, nil); code == http.StatusNotFound {
 		return
 	}
-	change := a.propose(t, a, http.MethodDelete, "/v0/apps/"+name+"?deleteData=true&reason=e2e", nil)
+	cr := a.do(t, http.MethodDelete, "/v0/apps/"+name+"?deleteData=true&reason=e2e", nil, http.StatusAccepted)
+	change := field(cr, "name").(string)
+	// The caller's own personal app goes on their word (E-384).
+	if field(cr, "approval", "decision") == nil {
+		a.approve(t, change)
+	}
 	a.waitChange(t, change, 10*time.Minute, "Succeeded")
 }
 
