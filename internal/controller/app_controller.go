@@ -1168,9 +1168,24 @@ func readyCondition(u *unstructured.Unstructured) (bool, string, error) {
 		if observed, found, _ := unstructured.NestedInt64(c, "observedGeneration"); found && observed < u.GetGeneration() {
 			return false, fmt.Sprintf("%s generation %d not observed yet", u.GetKind(), u.GetGeneration()), nil
 		}
-		return c["status"] == "True", fmt.Sprint(c["message"]), nil
+		if c["status"] == "True" {
+			return true, fmt.Sprint(c["message"]), nil
+		}
+		return false, cmp.Or(failedIssuing(conds), fmt.Sprint(c["message"])), nil
 	}
 	return false, u.GetKind() + " not ready yet", nil
+}
+
+// failedIssuing is why cert-manager's last try to issue a certificate
+// failed, such as the authority's rate limit, "" while none failed: its
+// Ready condition then only says the Secret does not exist yet.
+func failedIssuing(conds []any) string {
+	for _, raw := range conds {
+		if c, _ := raw.(map[string]any); c["type"] == "Issuing" && c["reason"] == "Failed" {
+			return fmt.Sprint(c["message"]) + "; cert-manager tries again on its own"
+		}
+	}
+	return ""
 }
 
 func (r *AppReconciler) probe(ctx context.Context, url, host string) error {

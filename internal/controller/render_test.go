@@ -115,6 +115,14 @@ func TestReadyConditionPerConditionGeneration(t *testing.T) {
 	if ok, _, _ := readyCondition(u); !ok {
 		t.Error("current condition not ready")
 	}
+	// A failed issuance says why, not only that the Secret is missing.
+	u.Object["status"] = map[string]any{"conditions": []any{
+		map[string]any{"type": "Ready", "status": "False", "message": "Issuing certificate as Secret does not exist"},
+		map[string]any{"type": "Issuing", "status": "False", "reason": "Failed", "message": "429 rateLimited: too many certificates"},
+	}}
+	if ok, msg, _ := readyCondition(u); ok || !strings.Contains(msg, "rateLimited") || !strings.Contains(msg, "tries again") {
+		t.Errorf("failed issuance: %v %q", ok, msg)
+	}
 }
 
 func TestDatabaseUsesThePinnedImage(t *testing.T) {
