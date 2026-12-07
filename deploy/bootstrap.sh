@@ -12,7 +12,7 @@
 #                      default 127.0.0.1: the local cell, where k3d forwards)
 #   CELL_PUBLIC_IP     where devices reach CELL_INGRESS_IP, when a router in
 #                      front of it forwards (1:1 NAT); apps announce it for
-#                      their own ports (E-214; default CELL_INGRESS_IP)
+#                      their own ports (E-214) and the mesh relay; default CELL_INGRESS_IP
 #   CELL_STORAGE       local-path (default) | longhorn
 #   CELL_JOIN_SERVER   address more machines join the cell on (optional; without
 #                      it, the cell takes no more machines, as the local one)
@@ -480,6 +480,7 @@ fi
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
   export HEADSCALE_VERSION TAILSCALE_VERSION
+  export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}
   out=$(render mesh.yaml | kubectl apply -f -)
   # Headscale reads its configuration (relay address, policy) only at start.
   if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi

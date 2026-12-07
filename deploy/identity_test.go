@@ -157,3 +157,17 @@ func TestMeshIssuer(t *testing.T) {
 	}
 	t.Fatal("no ConfigMap cell-mesh")
 }
+
+// Devices outside dial the relay at the address it advertises: behind a
+// router with 1:1 NAT that is CELL_PUBLIC_IP, never the ingress address.
+func TestMeshRelayAddress(t *testing.T) {
+	for line := range strings.SplitSeq(read(t, "base/mesh.yaml"), "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "ipv4:"); ok {
+			if strings.TrimSpace(v) != "${CELL_RELAY_IP}" {
+				t.Errorf("the relay advertises %q, want ${CELL_RELAY_IP}", strings.TrimSpace(v))
+			}
+			return
+		}
+	}
+	t.Fatal("mesh.yaml has no relay ipv4")
+}
