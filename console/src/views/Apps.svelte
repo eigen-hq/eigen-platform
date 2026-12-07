@@ -8,9 +8,9 @@
   import { deployState, ended, given, madeBy, type Deploy } from "../lib/deploy";
   import { appState, isUp } from "../lib/home";
   import { follow } from "../lib/live";
+  import { sourceMark } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
-  import { sourceMark } from "../lib/logos";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { ago } from "../lib/time";

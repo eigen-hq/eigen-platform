@@ -5,10 +5,11 @@
   // deploy's page (E-186).
   import { api, must } from "../lib/api/client";
   import { fileKind, linkKind, made, uploadProblem, type Deploy } from "../lib/deploy";
-  import { MAX_CHARS } from "../lib/package";
-  import { itemPath } from "../lib/route";
   import { size } from "../lib/files";
   import { sourceMark } from "../lib/logos";
+  import { MAX_CHARS } from "../lib/package";
+  import { itemPath } from "../lib/route";
+  import { utf8 } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Mark from "../lib/ui/Mark.svelte";
@@ -52,9 +53,12 @@
     over = false;
     const f = e.dataTransfer?.files[0];
     if (!f) return;
-    if (/\.(zip|tar\.gz|tgz)$/i.test(f.name)) {
+    // Any archive goes to the upload, which says which kinds it takes;
+    // anything else must be a Compose file or manifest, read as UTF-8.
+    if (/\.(zip|tar|tar\.\w+|tgz|gz|bz2|xz|7z|rar)$/i.test(f.name)) {
       what = "archive";
       archive = f;
+      failed = "";
     } else {
       what = "file";
       await load(f);
@@ -72,7 +76,7 @@
   }
   async function load(f: File) {
     try {
-      text = await f.text();
+      text = await utf8(f);
       picked = f.name;
       failed = "";
     } catch (err) {
