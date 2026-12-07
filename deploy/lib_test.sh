@@ -386,7 +386,21 @@ check "the package's profile is set aside" "$aa/runc" "$(readlink "$aa/disable/r
 printf 'profile runc /opt/runc {\n}\n' >"$aa/runc"
 (name_k3s_runc "$aa") 2>/dev/null && rc=0 || rc=$?
 check "an unknown runc profile stops the run" "1" "$rc"
-unset -f apparmor_parser name_k3s_runc
+# The same step runs at every boot before k3s, so a machine moved to 26.04
+# between two platform updates has it before its first container.
+source <(sed -n '/^k3s_apparmor()/,/^}/p; /^apparmor_script()/,/^}/p; /^apparmor_unit()/p' "$here/node.sh")
+printf 'abi <abi/5.0>,\nprofile runc /usr/{bin,sbin}/runc flags=(unconfined) {\n}\n' >"$aa/runc"
+rm -f "$tmp/aa-loaded" "$aa/cell-runc"
+sysctl() { echo "${RESTRICT:-0}"; }
+(k3s_apparmor "$aa") && rc=0 || rc=$?
+check "on 24.04 the boot step does nothing" "0:no" "$rc:$([ -e "$aa/cell-runc" ] && echo yes || echo no)"
+(RESTRICT=1 k3s_apparmor "$aa") && rc=0 || rc=$?
+check "on 26.04 it names k3s' runc" "0:-r $aa/cell-runc" "$rc:$(cat "$tmp/aa-loaded")"
+check "the boot step is valid bash" 0 "$(bash -n <(apparmor_script) && echo 0)"
+check "the boot step carries its own die" 1 "$(apparmor_script | grep -c '^die()')"
+check "the boot step runs before k3s" "Before=k3s.service k3s-agent.service" "$(apparmor_unit | grep '^Before=')"
+check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl enable -q cell-apparmor.service$' "$here/node.sh")"
+unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
 source <(sed -n '/^watchdog_next()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_script()/,/^}/p' "$here/node.sh")

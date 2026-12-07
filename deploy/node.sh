@@ -200,9 +200,25 @@ name_k3s_runc() {
   ln -sfn "$1/runc" "$1/disable/runc"
   apparmor_parser -r "$1/cell-runc"
 }
-if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_unconfined 2>/dev/null)" = 1 ] && [ -f /etc/apparmor.d/runc ]; then
-  name_k3s_runc /etc/apparmor.d
-fi
+# k3s_apparmor <dir> names k3s' runc where the restriction is on. It also
+# runs at every boot before k3s (cell-apparmor.service below), so a machine
+# moved to 26.04, or an apparmor package that changed its runc profile, has
+# it before its first container starts.
+k3s_apparmor() {
+  [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_unconfined 2>/dev/null)" = 1 ] && [ -f "$1/runc" ] || return 0
+  name_k3s_runc "$1"
+}
+# apparmor_script prints the boot step's program.
+apparmor_script() {
+  printf '#!/usr/bin/env bash\n# Names k3s'"'"' runc for AppArmor at boot (E-83), written by node.sh.\nset -euo pipefail\n'
+  printf 'die() { echo "cell-apparmor: $*" >&2; exit 1; }\n'
+  declare -f name_k3s_runc k3s_apparmor
+  printf 'k3s_apparmor /etc/apparmor.d\n'
+}
+# apparmor_unit prints its unit: after AppArmor loaded the profiles, before
+# k3s starts. One that fails leaves k3s to start all the same.
+apparmor_unit() { printf '[Unit]\nDescription=Names k3s'"'"' runc for AppArmor before k3s starts\nAfter=apparmor.service\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/cell-apparmor\n\n[Install]\nWantedBy=multi-user.target\n'; }
+k3s_apparmor /etc/apparmor.d
 # The machines share the images of these registries (Spegel, E-42); ghcr.io
 # holds the platform image (E-216). Apps the cell builds come from its own
 # registry at a fixed address (deploy/base/build.yaml, A-28), in plain HTTP
@@ -398,6 +414,9 @@ put /usr/local/sbin/cell-watchdog "$(watchdog_script)"
 chmod 755 /usr/local/sbin/cell-watchdog
 put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
 put /etc/systemd/system/cell-watchdog.timer "$(printf '[Unit]\nDescription=Machine watchdog of the cell, every minute\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1min\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n')"
+put /usr/local/sbin/cell-apparmor "$(apparmor_script)"
+chmod 755 /usr/local/sbin/cell-apparmor
+put /etc/systemd/system/cell-apparmor.service "$(apparmor_unit)"
 # The TURN relay (E-252) sends from its ports on the cell's address. To any
 # address of the machine it reaches only another relay port, never a service
 # of the machine that the provider's firewall keeps from the internet (E-257). Apps'
@@ -412,6 +431,7 @@ if [ "$role" = server ]; then
 fi
 [ "$reload" = 0 ] || systemctl daemon-reload
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
+systemctl enable -q cell-apparmor.service
 # On the server install.sh turns it on once the release passed its checks:
 # the release an update goes back to would keep it.
 [ "$role" = server ] || systemctl enable --now -q cell-watchdog.timer
