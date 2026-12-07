@@ -134,9 +134,16 @@
   let modelsFailed = $state("");
   // A provider's own name of a model the gateway names <provider>/<model>: prices go by it.
   const bare = (m: string) => (m.includes("/") ? m.slice(m.indexOf("/") + 1) : m);
+  // A poll that started before a provider or routing save may answer after
+  // it and bring back the old settings, which a later move() would send
+  // back: saves go through the same guard, and no poll starts during one.
+  const modelsGuard = newest();
   async function loadModels() {
+    if (savingModels) return;
     try {
-      models = must(await api.GET("/v0/models"));
+      const answer = await modelsGuard(api.GET("/v0/models"));
+      if (answer === STALE) return;
+      models = must(answer);
       modelsFailed = "";
     } catch (e) {
       modelsFailed = e instanceof Error ? e.message : String(e);
@@ -741,7 +748,9 @@
       // The open model in the cell (E-211) takes no address, model or key.
       const own = f.provider !== "cell";
       const body = { name: f.name.trim() || undefined, provider: f.provider, baseUrl: (own && f.baseUrl.trim()) || undefined, model: (own && f.model.trim()) || undefined, apiKey: (own && f.apiKey) || undefined };
-      models = applied(await api.PUT("/v0/models", { body }));
+      const answer = await modelsGuard(api.PUT("/v0/models", { body }));
+      if (answer === STALE) return;
+      models = applied(answer);
       providerForm = null;
       modelsNote = { text: own ? `The provider took the key. The switch runs in the background and takes about a minute: agents wait for it, app calls may still go to the providers before, or fail, until the models show as running.` : `The cell starts its open model. Its first start downloads it (2.5 GB); agents use it once it runs.` };
     } catch (err) {
@@ -755,7 +764,9 @@
     savingModels = true;
     modelsNote = null;
     try {
-      models = must(await api.DELETE("/v0/models/providers/{name}", { params: { path: { name } } }));
+      const answer = await modelsGuard(api.DELETE("/v0/models/providers/{name}", { params: { path: { name } } }));
+      if (answer === STALE) return;
+      models = must(answer);
       modelsNote = { text: `${name} is out. ${models.model ? `${models.model} serves the cell's model.` : "Agent tasks wait until a provider is set."}` };
     } catch (err) {
       modelsNote = { text: msg(err), bad: true };
@@ -777,7 +788,9 @@
       const m = models;
       const long = f ? (f.longModel.trim() ? { model: f.longModel.trim(), tokens: f.longTokens ?? 0 } : undefined) : m?.longContext;
       const body = { order, tokensPerHour: (f ? f.tokensPerHour : m?.tokensPerHour) || undefined, longContext: long };
-      models = must(await api.PUT("/v0/models/routing", { body }));
+      const answer = await modelsGuard(api.PUT("/v0/models/routing", { body }));
+      if (answer === STALE) return;
+      models = must(answer);
       routingForm = null;
       modelsNote = { text: order ? `${models.model} serves the cell's model now; the gateway takes the order up within a minute.` : "Saved; the gateway takes it up within a minute." };
     } catch (err) {
