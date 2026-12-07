@@ -224,6 +224,12 @@ spec:
                     description: Name is the app's name, which is also its subdomain.
                     pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
                     type: string
+                  note:
+                    description: |-
+                      Note is what the person who ran it again tells the packer: what to
+                      do differently this time.
+                    maxLength: 2000
+                    type: string
                   owner:
                     description: Owner of a personal app; the person who started it.
                     type: string
@@ -614,6 +620,13 @@ spec:
                       files:
                         items:
                           properties:
+                            images:
+                              description: |-
+                                Images a Dockerfile builds from: its FROM lines without earlier
+                                stages, at most eight.
+                              items:
+                                type: string
+                              type: array
                             kind:
                               description: |-
                                 Kind: manifest, compose, dockerfile, env, appjson, blueprint,

@@ -902,6 +902,9 @@ func packerBrief(d *cellv1.Deploy, found string) (string, error) {
 		}
 		brief += "The person chose this setup when they started it (E-255). The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: " + cell.WithholdText(string(chosen)) + "\n\n"
 	}
+	if note := d.Spec.Start.Note; note != "" {
+		brief += "The person ran deploy " + d.Spec.Start.Follows + " again and tells you what to do differently this time; it comes first: " + cell.WithholdText(note) + "\n\n"
+	}
 	return brief, nil
 }
 

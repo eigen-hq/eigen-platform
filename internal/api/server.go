@@ -312,6 +312,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/deploys/upload", RoleAdmin, s.uploadDeploy},
 		{"GET", "/v0/deploys/{name}", RoleAgent, s.getDeploy},
 		{"GET", "/v0/deploys/{name}/files", RoleAgent, s.listDeployFiles},
+		{"GET", "/v0/deploys/{name}/tree", RoleAdmin, s.getDeployTree},
 		{"POST", "/v0/deploys/{name}/start", RoleAdmin, s.startDeploy},
 		{"POST", "/v0/deploys/{name}/adjust", RoleAdmin, s.adjustDeploy},
 		{"POST", "/v0/deploys/{name}/cancel", RoleAdmin, s.cancelDeploy},

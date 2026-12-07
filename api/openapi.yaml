@@ -522,6 +522,19 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/tree:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getDeployTree
+      description: "Every file and folder of the source a deploy fetched, as paths from its top, sorted, at most 20000: the console's file tree. A file's text comes from listDeployFiles."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The tree., content: {application/json: {schema: {$ref: "#/components/schemas/DeployTree"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/deploys/{name}/start:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -595,7 +608,9 @@ paths:
         Runs an ended deploy again (E-195) as a new deploy that starts by
         itself: the same repository, image or app read anew, or for a
         Compose file or manifest a new version of it (text; none: the same
-        file; for a Git repository optionally another ref). It updates the
+        file; for a Git repository optionally another ref), with a note for
+        the packer on what to do differently (400 for a deploy never
+        started). It updates the
         app the deploy made, keeping settings changed
         since, or installs it again when it is gone; the same commit or
         nothing changed ends it ready without a change. A personal app's
@@ -3841,6 +3856,7 @@ components:
         follows: {type: string, description: "The deploy this one runs again (E-195)."}
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
       type: object
       additionalProperties: false
@@ -3947,12 +3963,29 @@ components:
         binary: {type: boolean, description: The file is no text.}
         truncated: {type: boolean, description: "The text or the folder goes on past what is shown."}
         withheld: {type: string, description: "Why the text is missing or shortened: a file that may hold credentials is not sent, an env file only with its names."}
+    DeployTree:
+      type: object
+      additionalProperties: false
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, kind]
+            properties:
+              path: {type: string, description: "From the top of the source, without a leading slash."}
+              kind: {type: string, enum: [file, folder, link]}
+              size: {type: integer, format: int64}
+        truncated: {type: boolean, description: The source has more entries than listed.}
     DeployAgainRequest:
       type: object
       additionalProperties: false
       properties:
         text: {type: string, description: "compose or manifest: the new version of the file."}
         ref: {type: string, maxLength: 200, description: "git: another branch, tag or commit to take (E-363); empty: the same ref."}
+        note: {type: string, maxLength: 2000, description: "What the person tells the packer for this run, such as what to change after a failure; it opens the packer's brief."}
     DeployUpdatesRequest:
       type: object
       additionalProperties: false
@@ -3992,6 +4025,7 @@ components:
             properties:
               path: {type: string}
               kind: {type: string, description: "manifest, compose, dockerfile, env, appjson, blueprint, procfile, chart, config, infra, kubernetes, build, proxy, script, docs or language."}
+              images: {type: array, items: {type: string}, description: "dockerfile: the images it builds from (FROM), without its own stages, at most eight."}
         services:
           type: array
           items:
