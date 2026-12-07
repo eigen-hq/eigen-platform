@@ -14,6 +14,7 @@
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
+  import Prose from "../lib/ui/Prose.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
 
@@ -60,8 +61,10 @@
   const byApp = $derived(new Map((apps ?? []).map((a) => [a.name, a])));
   const title = (app: string) => byApp.get(app)?.title ?? app;
   const mine = (e: Entry) => e.mine;
+  // The platform's guide (E-406) comes with the release; nobody changes it.
+  const guide = (e: Entry) => e.kind === "guide";
   // An app's entries (E-239) change only in the app; its author or the app.
-  const who = (e: Entry) => (mine(e) ? "You" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
+  const who = (e: Entry) => (mine(e) ? "You" : guide(e) ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
   const from = (e: Entry) => `${(e.kind ?? "document").replace(/^./, (c) => c.toUpperCase())} from ${title(e.app ?? "")}`;
   const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : r === "check" ? "As the app allows" : (names?.[r] ?? r.replace(/^(group|user):/, "")));
 
@@ -177,7 +180,7 @@
 {/snippet}
 
 {#snippet readers(e: Entry)}
-  {#if e.externalId}<Tag>{from(e)}</Tag>{/if}
+  {#if guide(e)}<Tag>Platform guide</Tag>{:else if e.externalId}<Tag>{from(e)}</Tag>{/if}
   {#if !e.readers.length}<Tag>Only you</Tag>{/if}
   {#each e.readers as r (r)}<Tag>{reader(r, e.names)}</Tag>{/each}
 {/snippet}
@@ -185,7 +188,7 @@
 <header class="page-head">
   <div>
     <h1>Knowledge</h1>
-    <p>What people share with each other and the agents: how-tos, policies, decisions, links to documents. You read what is shared with everyone or your groups; agents read what admins shared with everyone or the admins, and while they work for you, what you or an admin shared with you.</p>
+    <p>What people share with each other and the agents: how-tos, policies, decisions, links to documents. You read what is shared with everyone or your groups; agents read what admins shared with everyone or the admins, and while they work for you, what you or an admin shared with you. The platform's guide is here too, with this cell's addresses: search guide, for example guide assistant or guide restore.</p>
   </div>
 </header>
 
@@ -228,7 +231,7 @@
 
 {#if shown}
   {@const e = shown.entry}
-  <Drawer title={e?.title ?? "Reading the entry"} subtitle={e ? `${who(e)} shared it ${ago(e.createdAt)}${e.updatedAt !== e.createdAt ? `, changed ${ago(e.updatedAt)}` : ""}${e.reviewBy ? `; review ${due(e) ? "due since" : "by"} ${e.reviewBy}` : ""}` : ""} onclose={() => !busy && (shown = null)}>
+  <Drawer title={e?.title ?? "Reading the entry"} subtitle={e && guide(e) ? "The platform's guide for this release, with this cell's addresses. Nobody changes it." : e ? `${who(e)} shared it ${ago(e.createdAt)}${e.updatedAt !== e.createdAt ? `, changed ${ago(e.updatedAt)}` : ""}${e.reviewBy ? `; review ${due(e) ? "due since" : "by"} ${e.reviewBy}` : ""}` : ""} onclose={() => !busy && (shown = null)}>
     {#if shown.failed}<p class="fail" role="alert">{shown.failed}</p>{/if}
     {#if e}
       <div class="read">
@@ -238,7 +241,7 @@
         </div>
         {#if opens(e.ref)}<a class="go" href={opens(e.ref)} target="_blank" rel="noreferrer">{e.ref}<Icon name="external" size={13} /></a>
         {:else if e.ref}<code class="go">{e.ref}</code>{/if}
-        {#if e.body}<div class="body">{e.body}</div>{/if}
+        {#if e.body && guide(e)}<Prose text={e.body} />{:else if e.body}<div class="body">{e.body}</div>{/if}
         {#if actFailed}<p class="fail" role="alert">{actFailed}</p>{/if}
         {#if mine(e)}
           <div class="buttons">

@@ -75,6 +75,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | `docs/app-manifest.md` | The app manifest format |
 | `docs/backlog.md` | Features to build, platform vs. office UI |
 | `docs/decisions.md` | Decisions (E-xx), assumptions (A-xx), open points (O-xx). Large: grep for the entry you need |
+| `docs/guide/` | The guide for the people who run a cell, by task; embedded in the release and answered from by the agents and people's assistants (E-406) |
 | `docs/agents.md`, `docs/installation.md` | Agents; installing a cell |
 | `docs/legal/` | Drafts of the managed hosting terms and the data processing agreement |
 
@@ -82,6 +83,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 
 - Features are in `docs/backlog.md`, with the line between the platform (technical operation) and the office UI (the work). A platform feature includes its logic and its screen in the console; both are built together. The console shows only what the API delivers.
 - When something new runs: one line in `docs/status.md` (what runs, which test or demo step shows it).
+- A change to what people do (a page, label or flow of the console, an API operation, a setting) updates the guide in `docs/guide/` in the same commit: the agents and people's assistants answer from it (E-406). Write only what runs; its test fails when the guide names an API operation, a console page or a console label that no longer exists.
 - A new architecture decision or a new dependency: an entry in `docs/decisions.md`.
 - Clean up when work is done: delete its merged branches locally and on the remote, remove its worktree, delete temporary files, and delete fully built rows from `docs/backlog.md` (`docs/status.md` holds what runs). Leave other sessions' branches and worktrees alone.
 - Assumptions (A-xx) may be used. If one turns out wrong or expensive: stop, state the finding and the alternative, do not rebuild silently.

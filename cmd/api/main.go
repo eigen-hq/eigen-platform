@@ -252,6 +252,11 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
 	go platform.SweepAppEntries(ctx, 10*time.Minute)
+	// The guide of this release with this cell's addresses (E-406); the
+	// domain changes only with a new install, which starts the API again.
+	go func() {
+		_ = retry(ctx, log, "the guide in the context index", func() error { return platform.WriteGuide(ctx, domain) })
+	}()
 	// Removed people go 20 days after their removal (E-271).
 	go platform.DeleteRemoved(ctx, time.Hour)
 	// Support from outside signs in only to the console and the API

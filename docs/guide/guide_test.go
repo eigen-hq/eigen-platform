@@ -1,0 +1,111 @@
+package guide
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/eigen-hq/eigen-platform/api"
+)
+
+// Each section fills in the domain everywhere, starts its title with
+// "Guide:" so a search for guide lists them all, and fits an entry of the
+// context index (20,000 bytes) with a long domain.
+func TestSections(t *testing.T) {
+	domain := strings.Repeat("long-name.", 20) + "example.com"
+	sections, err := Sections(domain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sections) < 8 {
+		t.Fatalf("%d sections", len(sections))
+	}
+	for _, s := range sections {
+		if !strings.HasPrefix(s.Title, "Guide: ") || s.Body == "" {
+			t.Errorf("%s: title %q, body %d bytes", s.Slug, s.Title, len(s.Body))
+		}
+		if strings.Contains(s.Title+s.Body, "{{") {
+			t.Errorf("%s: a placeholder is left", s.Slug)
+		}
+		if len(s.Body) >= 20000 {
+			t.Errorf("%s: %d bytes, more than an entry holds", s.Slug, len(s.Body))
+		}
+	}
+	assistant := sections[slices.IndexFunc(sections, func(s Section) bool { return s.Slug == "assistant" })]
+	for _, want := range []string{"https://mcp." + domain + "/mcp", "claude mcp add --transport http cell https://mcp." + domain + "/mcp"} {
+		if !strings.Contains(assistant.Body, want) {
+			t.Errorf("the assistant's section misses %q", want)
+		}
+	}
+}
+
+// The guide names only what exists: the API's operations (in backticks,
+// camelCase), the console's pages (by their address) and its labels (in
+// bold). A change that renames or removes one fails here until the guide
+// follows (see CLAUDE.md).
+func TestReferences(t *testing.T) {
+	ops := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^\s*operationId:\s*(\w+)`).FindAllSubmatch(api.OpenAPI, -1) {
+		ops[string(m[1])] = true
+	}
+	app, err := os.ReadFile("../../console/src/App.svelte")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]bool{"/": true}
+	for _, m := range regexp.MustCompile(`section === "(/[a-z]+)"|href: "(/[a-z]*)"`).FindAllStringSubmatch(string(app), -1) {
+		pages[m[1]+m[2]] = true
+	}
+	var console strings.Builder
+	if err := filepath.WalkDir("../../console/src", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".svelte") && !strings.HasSuffix(path, ".ts") {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		console.Write(data)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	operation := regexp.MustCompile("`([a-z]+[A-Z][A-Za-z]*)`")
+	page := regexp.MustCompile(`https://console\.` + regexp.QuoteMeta(Placeholder) + `(/[a-z]*)`)
+	label := regexp.MustCompile(`\*\*([^*]+)\*\*`)
+	var nOps, nPages, nLabels int
+	names, err := fs.Glob(files, "*.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range names {
+		data, err := fs.ReadFile(files, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, m := range operation.FindAllStringSubmatch(text, -1) {
+			nOps++
+			if !ops[m[1]] {
+				t.Errorf("%s names the operation %s, which the API does not have", f, m[1])
+			}
+		}
+		for _, m := range page.FindAllStringSubmatch(text, -1) {
+			nPages++
+			if !pages[m[1]] {
+				t.Errorf("%s names the console page %s, which the console does not have", f, m[1])
+			}
+		}
+		for _, m := range label.FindAllStringSubmatch(text, -1) {
+			nLabels++
+			if !strings.Contains(console.String(), m[1]) {
+				t.Errorf("%s names the console label %q, which the console does not show", f, m[1])
+			}
+		}
+	}
+	if nOps == 0 || nPages == 0 || nLabels == 0 {
+		t.Errorf("found %d operations, %d pages and %d labels: the patterns no longer match the guide", nOps, nPages, nLabels)
+	}
+}

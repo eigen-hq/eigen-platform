@@ -12,7 +12,7 @@ Duration: about 30 minutes, of which about 20 minutes are spent waiting for the 
 4. [Sign in](#3-sign-in)
 5. [Set up backups](#4-set-up-backups)
 
-Afterwards, as needed: [system mail](#set-up-system-mail), [mailboxes](#mailboxes), [more machines](#add-more-machines), [devices in the mesh](#connect-devices).
+Afterwards, the [guide](guide/README.md) takes over: it is for the people who run the cell, by task (your own assistant, people, apps, backups, machines, mail, models, agents), and the cell's agents and assistants answer from it with the cell's own addresses. Devices in the mesh: [below](#connect-devices).
 
 ## Requirements
 
@@ -53,7 +53,7 @@ The examples show the Hetzner Cloud Console; with other providers the settings h
 
    Do not add outbound rules: then outbound traffic is allowed, which the cell needs.
 
-   Do you want [mailboxes](#mailboxes) on your domain? Then also open inbound TCP 25, 465 and 993 from anywhere. You can add them later.
+   Do you want [mailboxes](guide/mail.md) on your domain? Then also open inbound TCP 25, 465 and 993 from anywhere. You can add them later.
 
 3. **Set a DNS record** at your domain provider:
 
@@ -101,86 +101,7 @@ Write down both values, for example in a password manager. They appear only this
 
 ## 4. Set up backups
 
-Without a backup target, the cell backs up nothing. Set it up before you put data into apps.
-
-1. Create an S3 bucket, for example in Hetzner Object Storage, and generate access keys for it.
-2. In the console, open *Backups* and enter provider, bucket and keys.
-3. As a test, the cell creates a file in the bucket and deletes it again. If that works, the target applies to all apps from now on. If it does not, everything stays as it was, and the console shows the reason.
-
-You can also set the target without the console, for example from a script or by an AI agent with an admin token: see [Backup target through the API](#backup-target-through-the-api).
-
-## Set up system mail
-
-The cell mails invites to new people and warns admins when an app needs attention. Without mail, nothing breaks: invites come back as links you hand over yourself, and warnings stay in the console.
-
-You set mail up in the console under *Organization*, *System mail*, in one of two ways.
-
-### The cell's own mail server
-
-The cell has its own mail server. It needs no outside service, but receivers take its mail only when the server is set up like a proper mail server. This takes a few days the first time, because the hosting provider has to act.
-
-1. **Open port 25 outbound.** Many providers, Hetzner among them, block outgoing mail on new servers. Ask their support to allow outgoing port 25 for your server.
-2. **Set the reverse DNS (PTR).** At the hosting provider, set the server's reverse DNS to `mail.cell.example.com`. In the Hetzner Cloud Console it is under the server, *Networking*, the edit button next to the IP address.
-3. **Add the DNS records.** The console shows each record under *System mail* with its exact value: SPF and DMARC as TXT records, the DKIM key as a TXT record at `mail._domainkey.cell.example.com`, the MX record for `cell.example.com` and an A record for `mail.cell.example.com` (the wildcard record from the installation usually covers it). Add them at your domain provider. Each record shows *Set* once DNS answers with it.
-4. **Switch on.** Give at least one person a mail address, then press *Use the cell's own server*. The cell first checks that it reaches the mail servers of your people's addresses on port 25. If it does not, it changes nothing and tells you why.
-
-A cell behind NAT, without a public address of its own, has no own mail server: use another server. The same holds when the server sends from another public address than the cell's (a second address, a different default route); the installer says so.
-
-### Another mail server
-
-Any mail service with SMTP works, for example your company's mail server or a mail delivery service. Press *Set up* (or *Use another server*) and enter server, port, sender address, login and password. The cell signs in once as a test and saves the settings only if that works. The connection must use TLS: STARTTLS on port 587, or TLS from the start on port 465.
-
-## Mailboxes
-
-With its own mail server, the cell keeps mailboxes for your people: `jane@cell.example.com` for the person with the username `jane`. People read and send their mail in any mail app (Apple Mail, Outlook, Thunderbird, a phone's mail app).
-
-### What you do, what the cell does
-
-The cell sets up the mail server, its certificate, the spam filter and the DKIM signature by itself. It cannot reach into your hosting provider's firewall or your domain provider, so these stay with you, on top of the DNS records and outbound port 25 from [the cell's own mail server](#the-cells-own-mail-server):
-
-| You | Where | Why |
-|---|---|---|
-| Open inbound TCP 25, 465 and 993 | The provider's firewall and the server's own (ufw, nftables) | 25 receives mail from other servers, 465 sends from mail apps, 993 reads mail in mail apps |
-| Only if a database takes clients from the internet: open inbound TCP on its port (5432 and up, as the console shows it) | The provider's firewall and the server's own (ufw, nftables) | A BI tool or server outside the cell connects to an app's database (E-370); devices in the mesh need nothing opened |
-| Set the MX record `cell.example.com MX 10 mail.cell.example.com` | Your domain provider | Other servers find your mail server through it |
-
-The console shows each DNS record under *Organization*, *System mail* and whether DNS answers with it. It cannot see your firewall from inside the cell. Check the ports from another computer, not from the server:
-
-```bash
-nc -vz mail.cell.example.com 25
-```
-
-```bash
-openssl s_client -connect mail.cell.example.com:993 -quiet
-```
-
-The first one says `succeeded` or `open`; the second one shows the server's greeting (`* OK`). Repeat the first one for port 465.
-
-### Make a mailbox
-
-1. In the console, open *Organization*, *Mailboxes* (it appears on a cell with its own mail server) and press *Add a mailbox*. Choose the person.
-2. Open the mailbox and make a mail password for each device, for example *Phone*. The console shows it only this once.
-3. In the mail app, add an account by hand (IMAP):
-
-   | | |
-   |---|---|
-   | Email and login | `jane@cell.example.com` |
-   | Password | the mail password from step 2 |
-   | Incoming server (IMAP) | `mail.cell.example.com`, port 993, SSL/TLS |
-   | Outgoing server (SMTP) | `mail.cell.example.com`, port 465, SSL/TLS |
-
-Mail apps never get the person's cell password; each device has its own mail password, which you remove when the device is gone. Locking a person or removing them ends all their mail passwords at once; their mail stays until you remove the mailbox.
-
-> **Note:** Mail is not in the backups yet. A cell with self-signed certificates (installed without an email for Let's Encrypt) works, but mail apps warn about its certificate.
-
-## Add more machines
-
-Prerequisite: the new machine meets the [requirements](#requirements) (x86_64 or arm64). In the same private network as the first one, it needs no open ports. Without a private network, the machines talk over their public addresses; then open TCP 6443, 5001 and UDP 51820 on every machine, **only for the addresses of the other machines**. Open them in the machine's own firewall and in the provider's network firewall, if it has one (cloud firewall, security group): the join itself works without them, but the machines then cannot share images. The machine's load needs no open port: its collector sends it to the cell.
-
-1. In the console: *Machines*, *Add machine*.
-2. Run the command shown on the new machine.
-
-The machine appears in the console after a few minutes.
+Without a backup target, the cell backs up nothing. Set it up before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
 
 ## Connect devices
 
@@ -195,7 +116,7 @@ Through the mesh, staff members reach the cell from their devices over an encryp
 
 3. Sign in in the browser with the cell account.
 
-Administrators and members of the group `cell-mesh` are allowed. You manage groups at `https://auth.cell.example.com/if/admin/`.
+Administrators and members of the group `cell-mesh` are allowed. You manage groups in the console under *Organization*.
 
 ## Updates
 
@@ -213,13 +134,7 @@ curl -fsSL https://get.eigen-platform.com | CELL_VERSION=v1.2.3 bash
 
 ## Watch the cell from outside
 
-The cell checks itself every minute: its machines, Kubernetes and its own services (console: *Overview* and *Machines*). Point any uptime check at this address to hear when the cell cannot tell you itself:
-
-```
-https://api.cell.example.com/v0/health/public
-```
-
-It answers `ok` or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public.
+The uptime address for a check from outside is in [Guide: Start here](guide/README.md).
 
 ## If something goes wrong
 
@@ -232,13 +147,7 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | `Let's Encrypt could not check auth...` (step *Login page*) | Port 80 does not reach the server from the internet, so Let's Encrypt cannot verify the domain. Check the provider's firewall and the server's own (ufw, nftables rules that drop forwarded traffic), then run the installation again: it requests the certificate at once. |
 | SSH connection dropped during the run | The run goes on. Follow it with `sudo tail -f /var/log/cell-install.log`. A second run started meanwhile stops with "another installation is running". |
 | New machine does not appear | It is not in the private network of the first machine, or, over public addresses, the firewall blocks the ports between the machines. |
-| System mail: "port 25 ... is not reachable from the cell" | The hosting provider blocks outgoing mail. Ask their support to open port 25, or use another mail server. |
-| Mail from the cell lands in spam | A record under *System mail* shows *Missing*, or the PTR does not name `mail.cell.example.com`. |
-| Mail sent to a mailbox does not arrive | The MX record shows *Missing* under *System mail*, or inbound port 25 is closed. Check it from another computer with `nc -vz mail.cell.example.com 25`. |
-| Mail app cannot connect | Inbound port 465 or 993 is closed in the provider's firewall or the server's own. The login is the full address and a mail password from the console, not the cell password. |
-| Mail app receives but cannot send | The app saved its outgoing server without a login, which cells before 2026-12-01 caused on port 25 (E-150). Set the outgoing server to `mail.cell.example.com`, port 465, SSL/TLS, password authentication, with the full address and the mail password. |
-| Mail app warns about the certificate | The cell has self-signed certificates, or `mail.cell.example.com` has no A record to this server yet: the cell requests the certificate once DNS answers. |
-| Backup target: test fails | The console gives the reason, usually a wrong key, a wrong bucket name or a read-only key. |
+| Mail or the backup target do not work | See [Guide: Mail and mailboxes](guide/mail.md) and [Guide: Backups and restore](guide/backups.md). |
 | Initial password not written down | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
 | Backup key not written down | On the server: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' \| base64 -d` |
 

@@ -172,7 +172,8 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 			return store.ContextQuery{}, "", identityError(err)
 		}
 		task := taskOf(ctx)
-		q := store.ContextQuery{Principals: []string{store.ReadersAll}, Apps: []string{}, Owners: []string{}}
+		// The platform's guide is for every task (E-406).
+		q := store.ContextQuery{Principals: []string{store.ReadersAll}, Apps: []string{}, Owners: []string{guideOwner}}
 		read, _ := noteScopes(task.App)
 		for _, sc := range read {
 			q.Apps = append(q.Apps, sc.Name)

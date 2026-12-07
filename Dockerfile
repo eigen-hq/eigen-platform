@@ -21,6 +21,7 @@ COPY api api
 COPY catalog catalog
 COPY cmd cmd
 COPY deploy/deploy.go deploy/node.sh deploy/ui.sh deploy/versions.env deploy/
+COPY docs/guide docs/guide
 COPY internal internal
 ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
