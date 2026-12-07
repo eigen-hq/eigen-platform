@@ -23,7 +23,10 @@
   let editing = $state<string | null>(null);
   let read: Server | undefined;
   let form = $state({ name: "", url: "", description: "", agents: "", token: "", dropToken: false });
-  const credential = $derived(servers?.find((r) => r.name === editing)?.credential ?? false);
+  const saved = $derived(servers?.find((r) => r.name === editing));
+  const credential = $derived(saved?.credential ?? false);
+  // The saved token stays only while the address does (the API drops it with a new one).
+  const tokenHint = $derived(!credential ? "Optional" : form.url.trim() === saved?.url ? "Leave empty to keep the saved one" : "A new address needs the token again");
   // The server whose tools are open, the version its marks were read from,
   // its tools and the marks being set.
   let open = $state("");
@@ -228,7 +231,7 @@
           <small>Names, separated by commas; * for all, empty for none. They call only the tools you mark read-only.</small>
         </label>
         <label class="field">Token
-          <input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={credential ? "Leave empty to keep the saved one" : "Optional"} />
+          <input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={tokenHint} />
           <small>Goes as a bearer token with each call, only to this address.</small>
         </label>
         {#if credential}<label class="check"><input type="checkbox" bind:checked={form.dropToken} />Drop the saved token</label>{/if}

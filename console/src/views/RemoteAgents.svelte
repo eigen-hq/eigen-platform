@@ -20,7 +20,10 @@
   // The form: a new remote (editing "") or a change of one.
   let editing = $state<string | null>(null);
   let form = $state({ name: "", url: "", description: "", agents: "", token: "", dropToken: false });
-  const credential = $derived(remotes?.find((r) => r.name === editing)?.credential ?? false);
+  const saved = $derived(remotes?.find((r) => r.name === editing));
+  const credential = $derived(saved?.credential ?? false);
+  // The saved token stays only while the address does (the API drops it with a new one).
+  const tokenHint = $derived(!credential ? "Optional" : form.url.trim() === saved?.url ? "Leave empty to keep the saved one" : "A new address needs the token again");
 
   const fail = (e: unknown) => (note = e instanceof Error ? e.message : String(e));
   async function load() {
@@ -133,7 +136,7 @@
           <small>Names, separated by commas; * for all, empty for none. Adding it approves these asks.</small>
         </label>
         <label class="field">Token
-          <input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={credential ? "Leave empty to keep the saved one" : "Optional"} />
+          <input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={tokenHint} />
           <small>Goes as a bearer token with each call, only to this address.</small>
         </label>
         {#if credential}<label class="check"><input type="checkbox" bind:checked={form.dropToken} />Drop the saved token</label>{/if}
