@@ -641,6 +641,15 @@ func TestCopyResources(t *testing.T) {
 	if err != nil || objs[3].(*unstructured.Unstructured).Object["spec"].(map[string]any)["releaseName"] != "notes" {
 		t.Errorf("release: %v %v", err, objs[3])
 	}
+	// Its chart's CronJobs (a CI runner of its own) never run.
+	suspended := false
+	for _, p := range objs[3].(*unstructured.Unstructured).Object["spec"].(map[string]any)["postRenderers"].([]any)[0].(map[string]any)["kustomize"].(map[string]any)["patches"].([]any) {
+		pm := p.(map[string]any)
+		suspended = suspended || pm["target"].(map[string]any)["kind"] == "CronJob" && strings.Contains(pm["patch"].(string), "suspend: true")
+	}
+	if !suspended {
+		t.Error("a copy's CronJobs run")
+	}
 
 	objs = network(app)
 	if len(objs) != 3 {

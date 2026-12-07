@@ -786,6 +786,17 @@ func (r *ChangeReconciler) removeApp(ctx context.Context, cr *cellv1.ChangeReque
 // deleteData ends a removal: with DeleteData, the namespace the removed app
 // left behind goes too (volumes, database, secrets).
 func (r *ChangeReconciler) deleteData(ctx context.Context, cr *cellv1.ChangeRequest, set setFunc, end endFunc) (ctrl.Result, error) {
+	var prev cellv1.AppSpec
+	if cr.Status.PreviousSpec != nil {
+		if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &prev); err != nil {
+			return end(cellv1.RunFailed, "app removed, but its spec does not read: "+err.Error())
+		}
+	}
+	// A personal app or a copy took its own namespace and bucket along
+	// (E-189, E-318): a namespace here holds what another app left.
+	if prev.Owner != "" || prev.CopyOf != nil {
+		return end(cellv1.RunSucceeded, "app and its data removed")
+	}
 	if !cr.Spec.DeleteData {
 		return end(cellv1.RunSucceeded, "app removed; its data stays in the cell")
 	}
@@ -806,17 +817,6 @@ func (r *ChangeReconciler) deleteData(ctx context.Context, cr *cellv1.ChangeRequ
 	}
 	if !ns.DeletionTimestamp.IsZero() {
 		return set(cellv1.RunRunning, "deleting the app's data", 5*time.Second)
-	}
-	// A personal app leaves only once its own namespace is gone (E-189):
-	// one here holds what another app left.
-	var prev cellv1.AppSpec
-	if cr.Status.PreviousSpec != nil {
-		if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &prev); err != nil {
-			return end(cellv1.RunFailed, "app removed, but its spec does not read: "+err.Error())
-		}
-	}
-	if prev.Owner != "" {
-		return end(cellv1.RunSucceeded, "personal app and its data removed; namespace "+ns.Name+" holds another app's data and stays")
 	}
 	if ns.Labels[cellv1.LabelRetained] != "true" {
 		return end(cellv1.RunFailed, "app removed, but namespace "+ns.Name+" is not marked as retained data; it was kept")

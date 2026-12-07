@@ -408,10 +408,23 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err != nil {
 		return false, "", err
 	}
+	ns := Namespace(app.Name)
+	if app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+		// A personal app or a copy starts in a namespace of its own, never
+		// in one an app of the company or another person left behind
+		// (E-189, E-318): its removal deletes the namespace.
+		var cur corev1.Namespace
+		err := r.Get(ctx, client.ObjectKey{Name: ns}, &cur)
+		if err == nil && !madeNamespace(&cur, app) {
+			return false, "namespace " + ns + " holds what another app left behind; a personal app or a copy starts in a fresh one", nil
+		}
+		if client.IgnoreNotFound(err) != nil {
+			return false, "", err
+		}
+	}
 	if app.Block() {
 		return r.installBlock(ctx, app, cfg, target)
 	}
-	ns := Namespace(app.Name)
 	host := cfg.Host(app.Spec.Access.Subdomain)
 	// A changed port closes before any step of the change can hold it up.
 	if err := r.closeChanged(ctx, app, cfg); err != nil {
@@ -432,18 +445,6 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	cellCA, err := cell.LoadCA(ctx, r, cfg)
 	if err != nil {
 		return false, "", err
-	}
-	if app.Spec.Owner != "" {
-		// A personal app starts in a namespace of its own, never in one an
-		// app of the company or another person left behind (E-189).
-		var cur corev1.Namespace
-		err := r.Get(ctx, client.ObjectKey{Name: ns}, &cur)
-		if err == nil && cur.Annotations[cellv1.AnnotationOwner] != app.Spec.Owner {
-			return false, "namespace " + ns + " holds what another app left behind; a personal app starts in a fresh one", nil
-		}
-		if client.IgnoreNotFound(err) != nil {
-			return false, "", err
-		}
 	}
 	if _, err := r.apply(ctx, append([]client.Object{namespaceObj(app, false)}, grants(app)...)...); err != nil {
 		return false, "", err
@@ -1356,7 +1357,8 @@ func hostNames(extra []extraHost) map[string]any {
 // remove deletes the running parts of an app and its login client but keeps
 // its data: volumes stay, the database is hibernated, and the namespace is
 // marked as retained. Installing the app again picks the data up. An app
-// that never got its namespace has nothing in one to remove or keep.
+// that never got its namespace has nothing in one to remove or keep. A
+// personal app or a copy takes its namespace and bucket along.
 func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespace bool) (ctrl.Result, error) {
 	if !controllerutil.ContainsFinalizer(app, finalizer) {
 		return ctrl.Result{}, nil
@@ -1421,33 +1423,35 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	}
 	r.loginSynced.Delete(app.Name)
 	ns := Namespace(app.Name)
-	// A personal app reads its namespace's real state: on the pass after
-	// it went, hasNamespace is false already.
+	// A personal app or a copy reads its namespace's real state: on the
+	// pass after it went, hasNamespace is false already.
 	nsGone := false
-	if app.Spec.Owner != "" {
+	var own *corev1.Namespace
+	if app.Spec.Owner != "" || app.Spec.CopyOf != nil {
 		var cur corev1.Namespace
 		err := r.Get(ctx, client.ObjectKey{Name: ns}, &cur)
 		if client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
 		}
 		nsGone = err != nil
-		if err == nil && cur.Annotations[cellv1.AnnotationOwner] == app.Spec.Owner {
-			// A personal app's data is a trial's (E-189): its namespace goes
-			// with it. Once it is gone, the next pass finishes the removal.
-			if cur.DeletionTimestamp.IsZero() {
-				if err := r.Delete(ctx, &cur, client.Preconditions{UID: &cur.UID}); client.IgnoreNotFound(err) != nil {
-					return ctrl.Result{}, err
-				}
-			}
-			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+		if err == nil && madeNamespace(&cur, app) {
+			own = &cur
+		} else {
+			// What another app left behind (the install refused it) is not
+			// this app's to delete.
+			hasNamespace = false
 		}
-		// What another app left behind (the install refused it) is not
-		// this app's to delete.
-		hasNamespace = false
+	}
+	// A personal app's data is a trial's (E-189): its namespace goes with
+	// it at once. A copy holds no one's work (E-318): its namespace goes
+	// once the steps below took its chart out. Once it is gone, the next
+	// pass finishes the removal.
+	if own != nil && (app.Spec.Owner != "" || !own.DeletionTimestamp.IsZero()) {
+		return r.dropNamespace(ctx, own)
 	}
 	if !hasNamespace {
-		// A personal app's bucket goes with its namespace, once that is
-		// gone; one that holds another app's data keeps its buckets.
+		// A personal app's or a copy's bucket goes with its namespace, once
+		// that is gone; one that holds another app's data keeps its buckets.
 		if nsGone {
 			done, err := dropBuckets(ctx, apiReader(r.Reader, r), r.buckets(), ns)
 			if err != nil {
@@ -1549,6 +1553,9 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			return ctrl.Result{}, err
 		}
 	}
+	if own != nil {
+		return r.dropNamespace(ctx, own)
+	}
 	if _, err := r.apply(ctx, namespaceObj(app, true)); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -1562,6 +1569,26 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	}
 	controllerutil.RemoveFinalizer(app, finalizer)
 	return ctrl.Result{}, r.Update(ctx, app)
+}
+
+// madeNamespace tells whether the operator made ns for app, a personal
+// app (ns names its owner) or a copy (ns names its original).
+func madeNamespace(ns *corev1.Namespace, app *cellv1.App) bool {
+	if app.Spec.CopyOf != nil {
+		return ns.Annotations[cellv1.AnnotationCopyOf] == app.Spec.CopyOf.App
+	}
+	return ns.Annotations[cellv1.AnnotationOwner] == app.Spec.Owner
+}
+
+// dropNamespace deletes the namespace made for a personal app or a copy
+// and looks again until it is gone.
+func (r *AppReconciler) dropNamespace(ctx context.Context, ns *corev1.Namespace) (ctrl.Result, error) {
+	if ns.DeletionTimestamp.IsZero() {
+		if err := r.Delete(ctx, ns, client.Preconditions{UID: &ns.UID}); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 }
 
 // apply server-side applies objects with the operator as field owner and

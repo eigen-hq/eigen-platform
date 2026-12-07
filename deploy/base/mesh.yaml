@@ -34,7 +34,9 @@ data:
         stun_listen_addr: 0.0.0.0:41478
         private_key_path: /var/lib/headscale/derp_server_private.key
         automatically_add_embedded_derp_region: true
-        ipv4: ${CELL_INGRESS_IP}
+        # Where devices outside reach the relay: behind a router with 1:1 NAT
+        # that is the public address, not the one the cell binds.
+        ipv4: ${CELL_RELAY_IP}
       # Only the cell's own relay: no traffic through outside servers.
       urls: []
       paths: []

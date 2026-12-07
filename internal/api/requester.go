@@ -136,11 +136,13 @@ func ranUnder(t *cellv1.Task) string {
 var forAnnotation = cellv1.GroupVersion.Group + "/for"
 
 // carriesOut are the agent calls that take what a task read past the person
-// it works for: a note other tasks read, an outside tool, a remote agent
-// (E-236). An app's tools run with that person's own login and stay open.
+// it works for: a note other tasks read, an outside tool, a remote agent,
+// the web's search words and addresses (E-236). An app's tools run with
+// that person's own login and stay open.
 var carriesOut = map[string]bool{
 	"POST /v0/notes": true, "PUT /v0/notes/{id}": true, "DELETE /v0/notes/{id}": true,
 	"POST /v0/mcp-servers/{name}/tools/{tool}": true, "POST /v0/remote-agents/{name}/messages": true,
+	"GET /v0/web/search": true, "GET /v0/web/page": true,
 }
 
 // privateEntry is an entry neither everyone nor the admins read, or one
@@ -228,7 +230,7 @@ func (s *Server) stillOpen(ctx context.Context) error {
 		return err
 	}
 	if t.IsPrivate() {
-		return errorf(http.StatusForbidden, "task %s read what only %s reads: it calls no outside tool and messages no remote agent", t.Name, t.Spec.Requester.Name)
+		return errorf(http.StatusForbidden, "task %s read what only %s reads: it calls no outside tool, messages no remote agent and reads no web", t.Name, t.Spec.Requester.Name)
 	}
 	return nil
 }

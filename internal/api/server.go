@@ -586,7 +586,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					}
 				}
 				if err == nil && task.Private && carriesOut[rt.method+" "+rt.path] {
-					err = errorf(http.StatusForbidden, "task %s read what only %s reads: it writes no note, calls no outside tool and messages no remote agent", task.Name, task.Requester.Name)
+					err = errorf(http.StatusForbidden, "task %s read what only %s reads: it writes no note, calls no outside tool, messages no remote agent and reads no web", task.Name, task.Requester.Name)
 				}
 				if err != nil {
 					s.refuse(rt, w, r, c, err)

@@ -9,6 +9,11 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -56,8 +61,8 @@ func actionsOf(t *testing.T, mem *store.Memory) []store.Action {
 }
 
 // supportHarness has one locked support account, sam.
-func supportHarness(t *testing.T) (*harness, *store.Memory) {
-	h := newHarness(t, installed("notes", "oidc"))
+func supportHarness(t *testing.T, objs ...client.Object) (*harness, *store.Memory) {
+	h := newHarness(t, append([]client.Object{installed("notes", "oidc")}, objs...)...)
 	id := h.server.Identity.(*fakeIdentity)
 	id.users["sam"] = keycloak.User{Username: "sam", UID: "uid-sam", Name: "Sam Support", Groups: []string{GroupSupport}}
 	id.groups[GroupSupport] = []string{"sam"}
@@ -181,6 +186,29 @@ func TestSupportAccess(t *testing.T) {
 	}
 	if code, _ := h.do("GET", "/v0/support", "viewer", nil); code != 403 {
 		t.Errorf("viewer lists support: %d", code)
+	}
+}
+
+// The log of an app that reads credentials people entered may print them:
+// support reads it no more than an agent does, an admin does (E-392).
+func TestSupportCredentialLogs(t *testing.T) {
+	keys := installed("keys", "oidc")
+	keys.Spec.Needs.Credentials = []cellv1.Credential{{Name: "API_KEY"}}
+	pod := func(app string) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: app + "-0", Namespace: "app-" + app},
+			Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: app}}}}
+	}
+	h, _ := supportHarness(t, keys, pod("notes"), pod("keys"))
+	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "the wiki is slow"}); code != 200 {
+		t.Fatalf("grant: %d %v", code, body)
+	}
+	for _, read := range []struct {
+		token, app string
+		want       int
+	}{{"support:sam", "notes", 200}, {"support:sam", "keys", 403}, {"admin", "keys", 200}} {
+		if code, body := h.do("GET", "/v0/apps/"+read.app+"/logs", read.token, nil); code != read.want {
+			t.Errorf("%s reads the log of %s: %d %v", read.token, read.app, code, body)
+		}
 	}
 }
 

@@ -130,10 +130,27 @@ func TestMemoryWarning(t *testing.T) {
 		t.Errorf("an unmeasured container keeps the warning and opens none: %+v", r)
 	}
 	// A container that started within the window: the window holds the
-	// instance before it, whose limit may have been another.
+	// instance before it, whose limit may have been another. It keeps an
+	// open warning (a kill for lack of memory restarted it) and opens none.
 	fresh := []corev1.Pod{limited("app-n", "n-1", "app", "1Gi", up(4*time.Minute))}
-	if r := checkMemory(context.Background(), fresh, query, now); len(r) != 0 {
+	if r := checkMemory(context.Background(), fresh, query, now); len(r) != 1 || !r[0].Hold || !strings.Contains(r[0].Detail, "n-1/app restarted") {
 		t.Errorf("a fresh container: %+v", r)
+	}
+	st := Track(Status{}, checkMemory(context.Background(), pods, query, now), now)
+	for i := range st.Findings {
+		st.Findings[i].Warned = "mailed"
+	}
+	later := now.Add(30 * time.Second)
+	st = Track(st, checkMemory(context.Background(), fresh, query, later), later)
+	if f := st.Findings; len(f) != 1 || f[0].ID != "memory/app-n" || f[0].Warned != "mailed" {
+		t.Errorf("a restart ended the incident: %+v", f)
+	}
+	// A finished pod (a job's) never runs again: it holds nothing.
+	done := limited("app-n", "job-1", "app", "1Gi", corev1.ContainerStatus{Name: "app",
+		State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed"}}})
+	done.Status.Phase = corev1.PodSucceeded
+	if r := checkMemory(context.Background(), []corev1.Pod{done}, query, now); len(r) != 0 {
+		t.Errorf("a finished pod: %+v", r)
 	}
 }
 

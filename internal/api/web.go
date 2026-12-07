@@ -271,7 +271,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	c := s.Fetch
 	if c == nil {
-		c = publicClient()
+		c = pageClient
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
@@ -338,6 +338,10 @@ func readable(body []byte, at *url.URL) (string, string, error) {
 	return article.Title(), string(md), err
 }
 
+// pageClient is the one every page read shares, so its connections are
+// reused and close once idle.
+var pageClient = publicClient()
+
 // publicClient reaches public addresses only, on ports 80 and 443: the
 // check runs on the address each connection dials, after DNS and on every
 // redirect, so no name leads an agent into the cell, the mesh, a machine's
@@ -358,7 +362,7 @@ func publicClient() *http.Client {
 	}}
 	return &http.Client{
 		Transport: &http.Transport{Proxy: nil, DialContext: d.DialContext, TLSHandshakeTimeout: 10 * time.Second,
-			ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10},
+			ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10, IdleConnTimeout: 90 * time.Second},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("more than 5 redirects")

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -19,7 +20,12 @@ func TestAppDomain(t *testing.T) {
 	notes := installed("notes", "oidc")
 	notes.Status.Domain = &cellv1.DomainStatus{Name: "old.example.com", State: cellv1.DomainWaiting,
 		Record: &cellv1.DNSRecord{Type: "A", Name: "old.example.com", Value: "192.0.2.10"}}
-	h := newHarness(t, notes, taken, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
+	building := func(name, owner string) *cellv1.Deploy {
+		d := ranDeploy(name, "image", strings.TrimPrefix(name, "dep-"), owner)
+		d.Status.Stage, d.Spec.Start.At = cellv1.DeployBuild, metav1.Now()
+		return d
+	}
+	h := newHarness(t, notes, taken, building("dep-wiki", ""), building("dep-mine", "ada"), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": "cell.localhost", "tls": "acme", "publicAddress": "192.0.2.10"}})
 
 	code, body := h.do("GET", "/v0/apps/notes", "viewer", nil)
@@ -53,5 +59,29 @@ func TestAppDomain(t *testing.T) {
 	}
 	if code := move("older.example.com"); code != 409 {
 		t.Errorf("another app's former name: %d", code)
+	}
+
+	// An app whose manifest brings a domain is refused the same way, on
+	// install and on a deploy; a personal app's manifest keeps none.
+	access := func(domain string, former ...string) map[string]any {
+		return map[string]any{"title": "Wiki", "version": "1", "source": map[string]any{"image": map[string]any{"repository": "example/wiki"}},
+			"access": map[string]any{"port": 80, "auth": map[string]any{"mode": "none"}, "domain": domain, "formerDomains": former}}
+	}
+	for _, c := range []struct {
+		path    string
+		body    map[string]any
+		want    int
+		because string
+	}{
+		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("plain.example.com")}, 409, "install on another app's domain"},
+		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("wiki.example.com", "older.example.com")}, 409, "install with another app's former name"},
+		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("wiki.example.com")}, 202, "install on a free domain"},
+		{"PUT /v0/deploys/dep-wiki/manifest", map[string]any{"manifest": access("plain.example.com")}, 409, "deploy on another app's domain"},
+		{"PUT /v0/deploys/dep-mine/manifest", map[string]any{"manifest": access("plain.example.com")}, 202, "personal deploy"},
+	} {
+		method, path, _ := strings.Cut(c.path, " ")
+		if code, body := h.do(method, path, "admin", c.body); code != c.want {
+			t.Errorf("%s: %d %v", c.because, code, body)
+		}
 	}
 }

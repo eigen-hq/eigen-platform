@@ -110,8 +110,8 @@ type TaskStatus struct {
 	// later claim or model call under a lower one stops it.
 	For string `json:"for,omitempty"`
 	// Private says the task read what only the person it works for reads
-	// (E-236): it writes no note, calls no outside tool and messages no
-	// remote agent, and only that person replies to it.
+	// (E-236): it writes no note, calls no outside tool, messages no
+	// remote agent and reads no web, and only that person replies to it.
 	Private bool `json:"private,omitempty"`
 	// Result is the agent's answer: the cause it found and what it
 	// proposed, or why it could not. With an Answer it is the answer as

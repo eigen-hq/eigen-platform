@@ -4,7 +4,7 @@
   // line), their response times, the requests the ingress counted with the
   // server errors among them, and how long the app took to answer them.
   import UsageChart from "./UsageChart.svelte";
-  import { perMinute, percent, roof, seconds, series, type Usage } from "../usage";
+  import { perMinute, percent, rate, roof, seconds, series, type Usage } from "../usage";
 
   let { usage, end, span, marks = [] }: { usage: Usage; end: number; span: number; marks?: { at: number; label: string; tone?: "agent" | "warn" | "plain" }[] } = $props();
 
@@ -20,6 +20,6 @@
   also={{ label: "inside", points: series(usage, "availableInside") }} />
 <UsageChart label="Response time" points={time} {step} {end} {span} max={roof([...time, ...timeInside])} format={seconds} {marks}
   also={{ label: "inside", points: timeInside }} />
-<UsageChart label="Requests per minute" points={requests} {step} {end} {span} max={roof(requests)} {marks} format={(v) => (v > 0 && v < 0.05 ? "<0.1" : v.toFixed(v < 10 ? 1 : 0))}
+<UsageChart label="Requests per minute" points={requests} {step} {end} {span} max={roof(requests)} {marks} format={rate}
   also={{ label: "errors", points: errors, warn: true }} />
 <UsageChart label="Answer time at the ingress" points={answer} {step} {end} {span} max={roof(answer)} format={seconds} {marks} />

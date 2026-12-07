@@ -79,8 +79,9 @@ func orGarage(b Buckets) Buckets {
 
 // dropBuckets deletes, with their objects, the buckets of namespace ns
 // that its Secret cell-bucket does not name: all of them once ns is gone.
-// It is how an app's bucket goes with its data (a personal app's removal,
-// a removal with deleteData). done is false while one is being emptied.
+// It is how an app's bucket goes with its data (a personal app's or a
+// copy's removal, a removal with deleteData). done is false while one is
+// being emptied.
 func dropBuckets(ctx context.Context, c client.Reader, b Buckets, ns string) (bool, error) {
 	var block corev1.Secret
 	err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: bucketBlock}, &block)

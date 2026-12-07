@@ -432,6 +432,51 @@ func TestPersonalRemovalDropsBucket(t *testing.T) {
 	}
 }
 
+// A copy holds no one's work (E-318): its removal takes the namespace made
+// for it and then its bucket along, never a namespace it did not make.
+func TestCopyRemovalDropsData(t *testing.T) {
+	ctx := context.Background()
+	now := metav1.Now()
+	copied := func(name string) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name + "-copy", Finalizers: []string{finalizer}, DeletionTimestamp: &now},
+			Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: name, Backup: name + "-1"}}}
+	}
+	mine, foreign := copied("notes"), copied("wiki")
+	marked := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes-copy", Annotations: map[string]string{cellv1.AnnotationCopyOf: "notes"}}}
+	left := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-wiki-copy", Labels: map[string]string{cellv1.LabelRetained: "true"}}}
+	block := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}}
+	b := &fakeBuckets{buckets: map[string]string{"app-notes-copy-cccccc": "GKnotes", "app-wiki-copy-dddddd": "GKwiki"}}
+	c := fakeClient(k8s.Scheme(), mine, foreign, marked, left, block)
+	r := &AppReconciler{Client: c, Identity: ident, Buckets: b}
+	// The first pass deletes the namespace, the next finds it gone.
+	for range 2 {
+		if err := c.Get(ctx, client.ObjectKeyFromObject(mine), mine); apierrors.IsNotFound(err) {
+			break
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		has := c.Get(ctx, client.ObjectKeyFromObject(marked), &corev1.Namespace{}) == nil
+		if _, err := r.remove(ctx, mine, has); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(marked), marked); !apierrors.IsNotFound(err) {
+		t.Errorf("the copy's namespace stayed: %v", err)
+	}
+	if _, ok := b.buckets["app-notes-copy-cccccc"]; ok {
+		t.Errorf("the copy's bucket stayed: %v", b.buckets)
+	}
+	if _, err := r.remove(ctx, foreign, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(left), left); err != nil {
+		t.Errorf("a namespace another app left went: %v", err)
+	}
+	if _, ok := b.buckets["app-wiki-copy-dddddd"]; !ok {
+		t.Errorf("a bucket another app left went: %v", b.buckets)
+	}
+}
+
 // A public bucket needs a bucket and an admin's approval (no personal
 // app), and s3 is the cell's subdomain.
 func TestPublicBucketRules(t *testing.T) {

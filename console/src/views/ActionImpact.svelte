@@ -9,7 +9,7 @@
   import { said, who } from "../lib/audit";
   import { cores, mb } from "../lib/container";
   import { clock24, day } from "../lib/time";
-  import { percent, seconds } from "../lib/usage";
+  import { percent, rate, seconds } from "../lib/usage";
   import Icon from "../lib/ui/Icon.svelte";
   import Tag from "../lib/ui/Tag.svelte";
 
@@ -47,7 +47,7 @@
     { key: "memory", label: "Memory", format: mb },
     { key: "available", label: "Reached", format: percent },
     { key: "responseTime", label: "Response time", format: seconds },
-    { key: "errors", label: "Errors", format: (v) => `${v > 0 && v * 60 < 0.05 ? "<0.1" : (v * 60).toFixed(v * 60 < 10 ? 1 : 0)}/min` },
+    { key: "errors", label: "Errors", format: (v) => `${rate(v * 60)}/min` },
   ];
   const spanName = { "1h": "1 hour", "1d": "1 day", "1w": "1 week" } as const;
   const action = $derived(got?.impact?.action);

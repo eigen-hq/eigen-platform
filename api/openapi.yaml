@@ -5233,6 +5233,7 @@ components:
               name: {type: string, description: "The name, for PTR the address (set at the hosting provider)."}
               value: {type: string}
               set: {type: boolean, description: "DNS answers with it now."}
+              unknown: {type: boolean, description: "The lookup failed (a timeout, a failing resolver), so it is neither set nor known to be missing."}
     MailBackup:
       type: object
       additionalProperties: false

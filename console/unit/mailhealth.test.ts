@@ -45,3 +45,18 @@ test("a listing links to the list, a policy left elsewhere warns once MX names t
   assert.equal(quiet.find((x) => x.key === "sts")!.tone, "neutral");
   assert.match(quiet.find((x) => x.key === "lists")!.text, /Not on SpamCop\. Spamhaus ZEN did not answer/);
 });
+
+test("a record whose lookup failed is not called missing", () => {
+  const base = server({});
+  const s = mailStates({ ...base, records: base.records.map((r) => (r.name === "_dmarc.example.com" || r.type === "MX" ? { ...r, set: false, unknown: true } : r)) }, now);
+  assert.match(s.find((x) => x.key === "unknown")!.text, /Could not check TXT _dmarc.example.com and MX example.com/);
+  assert.equal(s.find((x) => x.key === "trust")!.tone, "ok");
+  assert.ok(!s.some((x) => x.key === "mx"));
+});
+
+test("an expired certificate says so", () => {
+  const health = { checked: "2026-12-05T03:00:00Z", blocklists: [], policy: { state: "none" }, certificate: "2026-12-02T00:00:00Z" };
+  const c = mailStates(server({}, health), now).find((x) => x.key === "cert")!;
+  assert.equal(c.tone, "warn");
+  assert.match(c.text, /expired 3 days ago, on .*refuse to connect/);
+});

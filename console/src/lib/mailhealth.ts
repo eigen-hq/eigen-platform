@@ -20,24 +20,28 @@ export const delist = (l: Listing) =>
 export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   const out: MailState[] = [];
   const kind = (name: string) => (name.startsWith("_dmarc.") ? "DMARC" : name.includes("._domainkey.") ? "DKIM" : "SPF");
-  const untrusted = s.records.filter((r) => r.type === "TXT" && !r.set).map((r) => kind(r.name));
+  const lost = s.records.filter((r) => r.unknown);
+  if (lost.length) out.push({ key: "unknown", tone: "neutral", icon: "alert", text: `Could not check ${and(lost.map((r) => `${r.type} ${r.name}`))}: DNS did not answer. It is not known to be missing; the next check looks again.` });
+  const untrusted = s.records.filter((r) => r.type === "TXT" && !r.set && !r.unknown).map((r) => kind(r.name));
   out.push(
     untrusted.length
       ? { key: "trust", tone: "warn", icon: "shield", text: `Receivers may file mail from ${s.domain} as spam: ${and(untrusted)} ${untrusted.length > 1 ? "do" : "does"} not answer yet.` }
       : { key: "trust", tone: "ok", icon: "shield", text: `Receivers trust mail from ${s.domain}: SPF, DKIM and DMARC answer.` },
   );
   const mx = s.records.find((r) => r.type === "MX");
-  out.push(
-    mx?.set
-      ? { key: "mx", tone: "ok", icon: "mail", text: `Mail to ${s.domain} comes to the cell.` }
-      : { key: "mx", tone: "neutral", icon: "mail", text: `Mail to ${s.domain} goes elsewhere until its MX record names ${s.host}.` },
-  );
-  const name = s.records.filter((r) => r.type === "A" || r.type === "AAAA" || r.type === "PTR");
-  out.push(
-    name.every((r) => r.set)
-      ? { key: "name", tone: "ok", icon: "server", text: `The server's name ${s.host} and its address lead to each other, as receivers check.` }
-      : { key: "name", tone: "warn", icon: "server", text: `Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.` },
-  );
+  if (!mx?.unknown)
+    out.push(
+      mx?.set
+        ? { key: "mx", tone: "ok", icon: "mail", text: `Mail to ${s.domain} comes to the cell.` }
+        : { key: "mx", tone: "neutral", icon: "mail", text: `Mail to ${s.domain} goes elsewhere until its MX record names ${s.host}.` },
+    );
+  const name = s.records.filter((r) => (r.type === "A" || r.type === "AAAA" || r.type === "PTR") && !r.unknown);
+  if (name.length || !lost.length)
+    out.push(
+      name.every((r) => r.set)
+        ? { key: "name", tone: "ok", icon: "server", text: `The server's name ${s.host} and its address lead to each other, as receivers check.` }
+        : { key: "name", tone: "warn", icon: "server", text: `Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.` },
+    );
   const h = s.health;
   if (!h) {
     out.push({ key: "check", tone: "neutral", icon: "clock", text: `The daily check of blocklists and MTA-STS has not looked at ${s.domain} yet; it does within the hour.` });
@@ -74,7 +78,13 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   out.push(sts[p.state]);
   if (h.certificate) {
     const days = Math.floor((Date.parse(h.certificate) - now) / 86_400_000);
-    out.push({ key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${new Date(h.certificate).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}${days < 15 ? `, in ${days} days, and it is not renewed yet` : ""}.` });
+    const gone = Math.floor((now - Date.parse(h.certificate)) / 86_400_000);
+    const date = new Date(h.certificate).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    out.push(
+      now > Date.parse(h.certificate)
+        ? { key: "cert", tone: "warn", icon: "key", text: `The certificate mail apps see expired ${gone < 1 ? "today" : gone === 1 ? "1 day ago" : `${gone} days ago`}, on ${date}. Mail apps refuse to connect until it is renewed.` }
+        : { key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${date}${days < 15 ? `, in ${days} days, and it is not renewed yet` : ""}.` },
+    );
   }
   out.push({ key: "check", tone: "neutral", icon: "clock", text: `Checked ${ago(h.checked, now)}, again each day. The admins get a mail when something here changes.` });
   return out;

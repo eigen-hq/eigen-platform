@@ -167,15 +167,14 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 }
 
-// dropData deletes what a removed copy of an app left: an app's removal
-// keeps its namespace with its volumes and database as retained data,
-// which for a copy nobody else deletes. A copy installed again under the
-// name adopts the namespace first, so the delete conflicts and the data
-// stays. Read past the cache: the operator only gets namespaces. The
-// apps tested are those installed and those removed since, whose backup
-// records stay: an app removed while its copy ran left the copy's data.
-// ponytail: a copy's bucket stays; drop it as a removal with deleteData
-// does once an app with a bucket is restore-tested.
+// dropData deletes what a removed copy of an app left as retained data. A
+// copy's removal takes the namespace made for it along (E-318); only a
+// namespace without the copy's mark stays behind for this. A copy
+// installed again under the name adopts the namespace first, so the
+// delete conflicts and the data stays. Read past the cache: the operator
+// only gets namespaces. The apps tested are those installed and those
+// removed since, whose backup records stay: an app removed while its copy
+// ran left the copy's data.
 func (t *RestoreTester) dropData(ctx context.Context, apps []cellv1.App) error {
 	var backups cellv1.BackupList
 	if err := t.Client.List(ctx, &backups); err != nil {
