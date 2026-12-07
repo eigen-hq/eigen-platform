@@ -1256,6 +1256,8 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
 	case app.Spec.CopyOf != nil:
 		return errorf(http.StatusConflict, "app %s is a copy: copy its original %s", app.Name, app.Spec.CopyOf.App)
+	case app.Spec.Needs.SharedDatabase != "":
+		return errorf(http.StatusConflict, "app %s works on the shared database %s: an app on a shared database has no copy, it would change the live data (E-372)", app.Name, app.Spec.Needs.SharedDatabase)
 	case !app.HasData():
 		return errorf(http.StatusConflict, "app %s keeps no data: install it again instead", app.Name)
 	}

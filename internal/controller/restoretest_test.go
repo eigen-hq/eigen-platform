@@ -59,7 +59,11 @@ func TestRestoreTester(t *testing.T) {
 	chart := sized("chart", 0, "1Gi")
 	chart.Spec.Needs.Volumes, chart.Spec.Source.Helm = nil, &cellv1.HelmSource{Chart: "chart"}
 	chart.Status.Data = &cellv1.DataStatus{Size: resource.MustParse("3Gi")}
-	c := fakeClient(k8s.Scheme(), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
+	// An app on a shared database has no copy (E-372): the tester skips it
+	// and tests the next.
+	shared := app("ashop", 0)
+	shared.Spec.Needs.SharedDatabase = "shop"
+	c := fakeClient(k8s.Scheme(), shared, done("ashop-1", "ashop"), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
 		done("big-1", "big"), done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm, node)
 	tester := &RestoreTester{Client: c, Reader: c, Now: func() time.Time { return now }}
 	copies := func() []cellv1.App {

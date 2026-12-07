@@ -104,7 +104,9 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 	for i := range apps.Items {
 		a := &apps.Items[i]
 		last := cellv1.NewestCompleted(backups.Items, a.Name)
-		if !a.Backed() || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
+		// An app on a shared database has no copy (E-372): the schema
+		// refuses one, which would change the live data.
+		if !a.Backed() || a.Spec.Needs.SharedDatabase != "" || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
 			!copyName.MatchString(a.Name+restoreTestSuffix) ||
 			a.Status.RestoreTest != nil && now.Sub(a.Status.RestoreTest.At.Time) < restoreTestEvery ||
 			longhorn && copySize(a) > room {

@@ -8,6 +8,20 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
+// A copy has no domain of its own, also none it moved from: the schema
+// refuses both on a copy (E-318).
+func TestCopySpecDropsDomains(t *testing.T) {
+	a := &App{Spec: AppSpec{Access: Access{Subdomain: "wiki", Domain: "wiki.example.com", FormerDomains: []string{"old.example.com"}}}}
+	a.Name = "wiki"
+	spec := a.CopySpec("wiki-1", "-copy", "copy")
+	if spec.Access.Domain != "" || len(spec.Access.FormerDomains) != 0 || spec.Access.Subdomain != "wiki-copy" {
+		t.Errorf("copy access %+v", spec.Access)
+	}
+	if len(a.Spec.Access.FormerDomains) != 1 {
+		t.Errorf("original changed: %+v", a.Spec.Access)
+	}
+}
+
 // A port reaches past the departments when it opens or moves, also onto the
 // pods of another service it inherits; closing or redescribing one does not.
 func TestOpensPorts(t *testing.T) {
