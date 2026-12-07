@@ -528,7 +528,11 @@ func viewDeployFor(c *Caller, d *cellv1.Deploy) deployView {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)
 		v.Found = foundSetup(v.Manifest)
-		// The settings a person typed at the start may hold a secret.
+		// The settings a person typed at the start, and their note for the
+		// packer, may hold a secret.
+		if v.Start != nil {
+			v.Start.Note = cell.WithholdText(v.Start.Note)
+		}
 		if v.Start != nil && v.Start.Setup != nil {
 			raw, err := json.Marshal(v.Start.Setup)
 			var setup cellv1.DeploySetup
