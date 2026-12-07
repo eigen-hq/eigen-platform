@@ -1143,7 +1143,9 @@
       const a = must(await api.POST("/v0/support", { body: { account: f.account, reason: f.reason.trim(), level: f.level, minutes: f.minutes } }));
       // Only an agent's call is a proposal (202).
       if (!("username" in a)) throw new Error("the grant answered with a proposal");
-      supportNote = { text: `${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.` };
+      // The invite's outcome, first letter up: "an invite went to ..." or why none did.
+      const invite = a.invite ? ` ${a.invite.charAt(0).toUpperCase()}${a.invite.slice(1)}.` : "";
+      supportNote = { text: `${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.${invite}`, bad: !!a.invite && !a.invite.startsWith("an invite went") };
       supportForm = null;
       await loadSupport();
     } catch (err) {

@@ -99,6 +99,8 @@ type supportView struct {
 	Until  *time.Time `json:"until,omitempty"`
 	Reason string     `json:"reason,omitempty"`
 	By     string     `json:"by,omitempty"`
+	// Invite says, in a grant's answer, whether the invite went out.
+	Invite string `json:"invite,omitempty"`
 }
 
 func (s *Server) viewSupport(u keycloak.User) supportView {
@@ -222,9 +224,36 @@ func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return identityError(err)
 	}
-	actionDetail(r.Context(), fmt.Sprintf("%s until %s: %s", g.Level, g.Until.Format("2006-01-02 15:04 UTC"), g.Reason))
-	writeJSON(w, http.StatusOK, s.viewSupport(u))
+	v := s.viewSupport(u)
+	v.Invite = s.supportInvite(r.Context(), u, g.Until)
+	actionDetail(r.Context(), fmt.Sprintf("%s until %s: %s; %s", g.Level, g.Until.Format("2006-01-02 15:04 UTC"), g.Reason, v.Invite))
+	writeJSON(w, http.StatusOK, v)
 	return nil
+}
+
+// supportInvite mails the account let in the people's invite, with a link
+// that works until the grant ends. Without mail it sends nothing: a
+// one-time password in the grant's answer would reach no one when an
+// admin approves an agent's proposal.
+func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.Time) string {
+	m, err := s.Identity.GetMail(ctx)
+	switch {
+	case err != nil:
+		return "the invite failed: " + err.Error() + "; invite them from People"
+	case m == nil:
+		return "no invite went out: the cell sends no mail; invite them from People for a one-time password"
+	case u.Email == "":
+		return "no invite went out: " + u.Username + " has no address; invite them from People for a one-time password"
+	}
+	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()))
+	switch {
+	case err != nil:
+		return "the invite failed: " + err.Error() + "; invite them from People"
+	case !inv.Mailed:
+		// Mail went away since the check: the one-time password is lost.
+		return "no invite went out: the cell stopped sending mail; invite them from People for a one-time password"
+	}
+	return "an invite went to " + u.Email + ", valid until the access ends"
 }
 
 func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -310,5 +339,5 @@ func supportDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 	if !v.Open || v.Until == nil {
 		return "", errors.New("the grant answered without an open account")
 	}
-	return fmt.Sprintf("%s from support is let in to %s until %s", v.Username, v.Level, v.Until.UTC().Format("2006-01-02 15:04 UTC")), nil
+	return fmt.Sprintf("%s from support is let in to %s until %s; %s", v.Username, v.Level, v.Until.UTC().Format("2006-01-02 15:04 UTC"), v.Invite), nil
 }
