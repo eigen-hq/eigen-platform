@@ -251,7 +251,11 @@ func copiedOff(ctx context.Context, rd client.Reader, pod *corev1.Pod, good map[
 		if err := rd.Get(ctx, client.ObjectKey{Namespace: pod.Namespace, Name: vol.PersistentVolumeClaim.ClaimName}, &p); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}
-		if !slices.ContainsFunc(slices.Collect(maps.Keys(good[p.Spec.VolumeName])), func(n string) bool { return n != pod.Spec.NodeName }) {
+		elsewhere := false
+		for n := range good[p.Spec.VolumeName] {
+			elsewhere = elsewhere || n != pod.Spec.NodeName
+		}
+		if !elsewhere {
 			return false, nil
 		}
 	}
