@@ -1986,12 +1986,7 @@ func (s *Server) appOrNil(ctx context.Context, c *Caller, name string) (*cellv1.
 	if c.Role != RoleManager {
 		return nil, nil
 	}
-	a, err := s.app(ctx, name)
-	var apiErr *Error
-	if errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound {
-		return nil, nil
-	}
-	return a, err
+	return s.appNow(ctx, name)
 }
 
 // decider tells which changes a caller decides on, given the app as it is
