@@ -765,6 +765,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := s.subdomainFree(r.Context(), name, spec.Access.Subdomains()...); err != nil {
 		return err
 	}
+	if err := s.domainsFree(r.Context(), name, nil, &spec); err != nil {
+		return err
+	}
 	// The cluster checks the app against its schema and rules without
 	// creating it (the API's account may only do dry runs on apps), so a
 	// wrong manifest is refused now, not after its approval.
@@ -833,6 +836,23 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 	for _, a := range apps.Items {
 		if a.Name != app && (a.Spec.Access.Domain == domain || slices.Contains(a.Spec.Access.FormerDomains, domain)) {
 			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
+		}
+	}
+	return nil
+}
+
+// domainsFree checks with domainFree the domain and former domains of spec
+// that app did not hold in was (nil for a new app).
+func (s *Server) domainsFree(ctx context.Context, app string, was, spec *cellv1.AppSpec) error {
+	var had []string
+	if was != nil {
+		had = append([]string{was.Access.Domain}, was.Access.FormerDomains...)
+	}
+	for _, d := range append([]string{spec.Access.Domain}, spec.Access.FormerDomains...) {
+		if d != "" && !slices.Contains(had, d) {
+			if err := s.domainFree(ctx, app, d); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -966,13 +986,8 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	} else if err != nil {
 		return err
 	}
-	had := append([]string{app.Spec.Access.Domain}, app.Spec.Access.FormerDomains...)
-	for _, d := range append([]string{spec.Access.Domain}, spec.Access.FormerDomains...) {
-		if d != "" && !slices.Contains(had, d) {
-			if err := s.domainFree(r.Context(), app.Name, d); err != nil {
-				return err
-			}
-		}
+	if err := s.domainsFree(r.Context(), app.Name, &app.Spec, spec); err != nil {
+		return err
 	}
 	if subs := spec.Access.Subdomains(); !slices.Equal(subs, app.Spec.Access.Subdomains()) {
 		if err := s.subdomainFree(r.Context(), app.Name, subs...); err != nil {
