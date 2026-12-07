@@ -141,6 +141,46 @@ func TestPublicAddresses(t *testing.T) {
 	}
 }
 
+// A task that read what only its person reads sends nothing out: neither
+// search words nor a page address (E-236).
+func TestWebPrivateTask(t *testing.T) {
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer page.Close()
+	search := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"results":[]}`))
+	}))
+	defer search.Close()
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, Data: map[string]string{"enabled": "true"}})
+	h.server.SearchURL, h.server.Fetch = search.URL, page.Client()
+	ctx := context.Background()
+	var task cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Spec.Input = "Please read " + page.URL + "/install"
+	if err := h.kube.Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	calls := []string{"/v0/web/search?q=diary", "/v0/web/page?url=" + url.QueryEscape(page.URL+"/install")}
+	for _, call := range calls {
+		if code, _ := h.do("GET", call, "agent", nil); code != 200 {
+			t.Fatalf("%s before the task read a private entry: %d", call, code)
+		}
+	}
+	task.Status.Private = true
+	if err := h.kube.Status().Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range calls {
+		if code, _ := h.do("GET", call, "agent", nil); code != 403 {
+			t.Errorf("%s of a private task: %d", call, code)
+		}
+	}
+}
+
 // An address in the person's request is read as written, not a shorter
 // one: a prefix could name another page or another site.
 func TestWebRequestAddresses(t *testing.T) {
