@@ -209,6 +209,41 @@ func network(app *cellv1.App) []client.Object {
 	})
 }
 
+// GateImage runs the network gate (busybox, with nc).
+var GateImage string
+
+// gateScript waits until the pod's egress policy holds: the identity's
+// plain port, which no app pod's policy lets through, stops answering. A
+// new pod is outside its namespace's policies until the cluster's policy
+// controller saw it start, a second or a few (O-82). ponytail: while the
+// identity is down it passes at once; the window is seconds then.
+const gateScript = `i=0
+while nc -z -w 1 keycloak.` + cell.SystemNamespace + `.svc.cluster.local 8080 2>/dev/null; do
+  i=$((i+1))
+  if [ "$i" -ge 120 ]; then echo "the app's network policy does not hold after 2 minutes" >&2; exit 1; fi
+  sleep 1
+done`
+
+// networkGate holds an app's own containers back until its network policy
+// holds (E-387). A failed gate restarts, as any init container.
+func networkGate() []corev1.Container {
+	if GateImage == "" {
+		return nil
+	}
+	return []corev1.Container{{
+		Name: "network-gate", Image: GateImage, Command: []string{"sh", "-c", gateScript},
+		Resources: corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("5m"), corev1.ResourceMemory: resource.MustParse("8Mi")},
+			Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("32Mi")},
+		},
+		SecurityContext: &corev1.SecurityContext{
+			RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(65534)), AllowPrivilegeEscalation: ptr(false), ReadOnlyRootFilesystem: ptr(true),
+			Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}, SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
+		},
+		TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+	}}
+}
+
 // withProbes gives container c the probes of the manifest (E-382); a port
 // left out is the app's.
 func withProbes(c *corev1.Container, p *cellv1.Probes, port int32) {
@@ -530,7 +565,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 	// No service links: Kubernetes would set <SERVICE>_PORT=tcp://... for
 	// the app's own Service, which apps read as their own settings (Memos
 	// takes MEMOS_PORT as its port).
-	pod := corev1.PodSpec{Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app)}
+	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app)}
 	// The services of a Compose file call each other by name; in one pod
 	// they are all at localhost, the app itself also as "app".
 	if len(src.Containers) > 0 {

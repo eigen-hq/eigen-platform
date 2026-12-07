@@ -316,6 +316,59 @@ func TestOutboundPorts(t *testing.T) {
 	admin.do(t, http.MethodPost, "/v0/changes/"+field(smtp, "name").(string)+"/reject", nil, http.StatusOK)
 }
 
+// An app's own container is fenced from its first instant: the network
+// gate holds it back until the pod's egress policy holds (O-82, E-387). The
+// app connects to an undeclared port the moment it starts, once at its
+// install and once after a restart.
+func TestStartGate(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("gate")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	manifest := `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: gate
+spec:
+  title: First connect
+  version: "1.37"
+  source:
+    image:
+      repository: busybox
+      tag: "{{ .app.version }}"
+      command: [sh, -c, "if nc -z -w 3 pop.gmail.com 995; then echo REACHED; else echo FENCED; fi; mkdir -p /tmp/w && echo ok > /tmp/w/index.html && exec httpd -f -p 8080 -h /tmp/w"]
+  access:
+    subdomain: gate
+    port: 8080
+    auth:
+      mode: proxy
+  health:
+    path: /
+`
+	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	waitFor(t, 5*time.Minute, func() error {
+		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
+		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
+	})
+	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	first := func(what string) {
+		t.Helper()
+		var got string
+		waitFor(t, 10*time.Minute, func() error {
+			got = strings.TrimSpace(kubectl(t, "-n", "app-"+app, "logs", "deploy/"+app, "--all-containers=true"))
+			return check(strings.Contains(got, "REACHED") || strings.Contains(got, "FENCED"), "no first connect of %s yet: %q", app, got)
+		})
+		if !strings.Contains(got, "FENCED") {
+			t.Errorf("%s: the app's first connect went out: %q", what, got)
+		}
+	}
+	first("install")
+	restart := admin.do(t, http.MethodPost, "/v0/apps/"+app+"/restart", map[string]any{"reason": "e2e"}, http.StatusAccepted)
+	admin.waitChange(t, field(restart, "name").(string), 10*time.Minute, "Succeeded")
+	first("restart")
+}
+
 // A company app reaches 80, 443 and what it declares, not the rest of the
 // internet or the cell; the port an admin approves opens (E-386).
 func TestCompanyEgress(t *testing.T) {
