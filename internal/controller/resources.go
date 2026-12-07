@@ -850,6 +850,14 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, credentials string) ([
 		}
 		patches = append(patches, map[string]any{"target": map[string]any{"kind": kind}, "patch": string(patch)})
 	}
+	// A copy runs none of its chart's CronJobs (E-318): one restored from
+	// the backup (a CI runner) would run its original's work again.
+	if app.Spec.CopyOf != nil {
+		patches = append(patches, map[string]any{
+			"target": map[string]any{"kind": "CronJob"},
+			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
+		})
+	}
 	// Its pods restart when people enter a credential anew, as an image
 	// app's do.
 	if credentials != "" {
