@@ -180,7 +180,8 @@ export const safety = (c: Change): string =>
     update: "Backup first, rolls back by itself if the health check fails",
     restore: "The current state is backed up first",
     restart: "Settings and data stay as they are; nothing to roll back",
-    remove: c.deleteData ? "Backup first; the backups stay in the bucket" : "Backup first; the data stays in the cell for a reinstall",
+    // A copy or a personal app keeps no backups (E-189, E-318).
+    remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 
 /** Whether a change still waits for someone's decision or is under way. */

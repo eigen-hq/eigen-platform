@@ -210,6 +210,16 @@ func TestSupportCredentialLogs(t *testing.T) {
 			t.Errorf("%s reads the log of %s: %d %v", read.token, read.app, code, body)
 		}
 	}
+	// Support reads the other logs as an agent does: their end, without
+	// secrets; a follow it asks for is the end too.
+	if code, body := h.do("GET", "/v0/apps/notes/logs?follow=true", "support:sam", nil); code != 200 {
+		t.Errorf("support follows a log: %d %v", code, body)
+	}
+	for role, want := range map[string]bool{RoleSupportLook: true, RoleSupportFix: true, RoleAgent: true, RoleAdmin: false} {
+		if withholds(&Caller{Role: role}) != want {
+			t.Errorf("%s withholds secrets: %v", role, !want)
+		}
+	}
 }
 
 // The sweep also locks a support account open without a grant.

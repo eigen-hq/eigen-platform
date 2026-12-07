@@ -862,15 +862,22 @@ func TestLoginProxyWait(t *testing.T) {
 	ctx := context.Background()
 	defer skew.Store(0)
 	readyFor := func(prefix string) func() error {
+		var touched time.Time
 		return func() error {
-			// Touch the app to reconcile now instead of after the requeue delay.
 			var a cellv1.App
 			if err := k8s.Get(ctx, client.ObjectKey{Name: "slow"}, &a); err != nil {
 				return err
 			}
-			metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", time.Now().String())
-			if err := k8s.Update(ctx, &a); err != nil {
-				return err
+			// Touch the app to reconcile now instead of after the requeue
+			// delay, but not on every look: an app changed while its pass
+			// runs fails that pass's status write, and on a slow machine a
+			// touch every 100 ms would fail every pass.
+			if time.Since(touched) > 2*time.Second {
+				metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", time.Now().String())
+				if err := k8s.Update(ctx, &a); err != nil {
+					return err
+				}
+				touched = time.Now()
 			}
 			if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c == nil || !strings.HasPrefix(c.Message, prefix) {
 				return fmt.Errorf("ready condition %+v", c)
