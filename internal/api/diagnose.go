@@ -251,6 +251,10 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if follow && agentOf(r.Context()) != nil {
 		return errorf(http.StatusBadRequest, "an agent reads the end of a log; following it is for people")
 	}
+	// Support from outside reads a log as an agent does (E-392): its end,
+	// without secrets, which a followed stream cannot withhold.
+	withhold := withholds(c)
+	follow = follow && !withhold
 	if follow && r.Method == http.MethodHead { // the stream would stay open behind the headers
 		return errorf(http.StatusBadRequest, "a followed log has no end: ask for it with GET")
 	}
@@ -301,12 +305,12 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	defer func() { _ = stream.Close() }()
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("X-Cell-Pod", pod.Name)
-	if contains != "" || (c != nil && c.Role == RoleAgent) {
+	if contains != "" || withhold {
 		raw, err := io.ReadAll(stream)
 		if err != nil {
 			return err
 		}
-		out := readLog(string(raw), contains, tail, c != nil && c.Role == RoleAgent)
+		out := readLog(string(raw), contains, tail, withhold)
 		if len(out) > 512<<10 { // the answer is as small as an unfiltered one
 			out = out[len(out)-512<<10:]
 		}
@@ -327,8 +331,15 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	return s.live(ctx, w, r, stream)
 }
 
+// withholds tells whether c reads logs without their secrets: an agent,
+// whose reads reach the model provider (E-103), and support from outside
+// (E-392).
+func withholds(c *Caller) bool {
+	return c != nil && (c.Role == RoleAgent || c.Role == RoleSupportLook || c.Role == RoleSupportFix)
+}
+
 // readLog is a log as its reader gets it: the lines that contain contains,
-// if set, and for an agent without its secrets. What an agent reads reaches
+// if set, and for an agent or support without its secrets. What an agent reads reaches
 // the model provider (E-103): a value under a name of a secret, a token, a
 // URL's password, a key stays back, withheld before the filter, as a rule may
 // need the lines around a token (curl's command above its header). So the
@@ -338,8 +349,8 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 // finds nothing.
 // Concern (open): a generated secret (a database password) a log prints bare
 // still passes.
-func readLog(out, contains string, tail int64, agent bool) string {
-	if agent {
+func readLog(out, contains string, tail int64, withhold bool) string {
+	if withhold {
 		out, _ = cell.WithholdSecrets(out)
 	}
 	if contains != "" {
