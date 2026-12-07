@@ -331,19 +331,7 @@ func TestDeployGit(t *testing.T) {
 	if u := r.owner.do(t, http.MethodPut, "/v0/deploys/"+again+"/updates", map[string]any{"follow": "commits"}, http.StatusOK); field(u, "updates", "follow") != "commits" {
 		t.Fatalf("deploy %s follows %v", again, field(u, "updates"))
 	}
-	var next map[string]any
-	waitFor(t, 20*time.Minute, func() error {
-		for _, e := range r.owner.do(t, http.MethodGet, "/v0/deploys", nil, http.StatusOK).([]any) {
-			if field(e, "start", "follows") == again {
-				next = e.(map[string]any)
-				return nil
-			}
-		}
-		return fmt.Errorf("no deploy follows %s yet", again)
-	})
-	if field(next, "requester", "kind") != "Operator" {
-		t.Fatalf("deploy %v was started by %v, not the commit watch", next["name"], next["requester"])
-	}
+	next := r.followedBy(t, again)
 	d = r.owner.waitDeploy(t, next["name"].(string), "Ready", 20*time.Minute)
 	if d["commit"] == field(r.owner.do(t, http.MethodGet, "/v0/deploys/"+again, nil, http.StatusOK), "commit") {
 		t.Fatalf("deploy %s read the commit it follows", d["name"])
@@ -351,6 +339,56 @@ func TestDeployGit(t *testing.T) {
 	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, "hello from a deploy") {
 		t.Fatalf("after the new commit, the app serves %.300s", body)
 	}
+}
+
+// TestDeployGitReleases (E2E_FOLLOW=1): a pasted release page deploys its
+// tag; switched to each new release, the cell moves the app to the newest
+// one by itself within 5 minutes (E-363).
+func TestDeployGitReleases(t *testing.T) {
+	if os.Getenv("E2E_FOLLOW") == "" {
+		t.Skip("E2E_FOLLOW is not set")
+	}
+	r := newDeployRun(t)
+	app := deployPrefix() + "release"
+	name := r.owner.deploy(t, map[string]any{"kind": "git", "url": "https://github.com/traefik/whoami/releases/tag/v1.11.0"})
+	d := r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
+	if field(d, "input", "url") != "https://github.com/traefik/whoami" || field(d, "input", "ref") != "v1.11.0" {
+		t.Fatalf("the release page reads as %v", d["input"])
+	}
+	r.start(t, r.owner, name, app, "personal")
+	url := r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)["url"].(string)
+
+	if u := r.owner.do(t, http.MethodPut, "/v0/deploys/"+name+"/updates", map[string]any{"follow": "releases"}, http.StatusOK); field(u, "updates", "since") != "v1.11.0" {
+		t.Fatalf("deploy %s follows %v", name, field(u, "updates"))
+	}
+	next := r.followedBy(t, name)
+	if ref := field(next, "input", "ref"); ref == "v1.11.0" || field(next, "updates", "since") != ref {
+		t.Fatalf("deploy %v runs %v and follows %v", next["name"], ref, next["updates"])
+	}
+	r.owner.waitDeploy(t, next["name"].(string), "Ready", 20*time.Minute)
+	if body := r.opens(t, url, r.owner.username); !strings.Contains(body, r.owner.username) {
+		t.Fatalf("after the new release whoami does not name %s: %.500s", r.owner.username, body)
+	}
+}
+
+// followedBy waits until the commit watch runs deploy name again (E-363)
+// and returns the deploy it started.
+func (r *deployRun) followedBy(t *testing.T, name string) map[string]any {
+	t.Helper()
+	var next map[string]any
+	waitFor(t, 20*time.Minute, func() error {
+		for _, e := range r.owner.do(t, http.MethodGet, "/v0/deploys", nil, http.StatusOK).([]any) {
+			if field(e, "start", "follows") == name {
+				next = e.(map[string]any)
+				return nil
+			}
+		}
+		return fmt.Errorf("no deploy follows %s yet", name)
+	})
+	if field(next, "requester", "kind") != "Operator" {
+		t.Fatalf("deploy %v was started by %v, not the commit watch", next["name"], next["requester"])
+	}
+	return next
 }
 
 // gitFolder is a deploy of a folder of this repository: E2E_GIT_REF names
