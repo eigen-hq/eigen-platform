@@ -291,7 +291,9 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if !ok {
 		return fmt.Errorf("streaming not supported")
 	}
-	ctx, cancel := context.WithCancel(r.Context())
+	// It ends as a followed log does, so the next call checks the login
+	// again: a lock or removal stops it within that time.
+	ctx, cancel := context.WithDeadline(r.Context(), followEnd(c))
 	defer cancel()
 	// Watched before it is read, so no change in between is lost.
 	wi, err := s.Kube.Watch(ctx, &cellv1.TaskList{})

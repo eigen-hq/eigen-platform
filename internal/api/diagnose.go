@@ -290,12 +290,7 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	ctx := r.Context()
 	if follow {
 		var cancel context.CancelFunc
-		// The time counts from the identity's last check of the login.
-		start := time.Now()
-		if c != nil && !c.Checked.IsZero() {
-			start = c.Checked
-		}
-		ctx, cancel = context.WithDeadline(ctx, start.Add(followFor-closeTime))
+		ctx, cancel = context.WithDeadline(ctx, followEnd(c).Add(-closeTime))
 		defer cancel()
 	}
 	stream, err := s.Pods.Pods(ns).GetLogs(pod.Name, opts).Stream(ctx)
@@ -377,6 +372,18 @@ const filterBytes = 16 << 20
 // checked the login. Then it ends and the client asks again, so the login
 // is checked again: a revoked one stops reading within this time.
 var followFor = 15 * time.Minute
+
+// followEnd is when an answer that streams to c ends: followFor after the
+// identity last checked its login, or after now when that is not known.
+// Event streams end there too, so a lock, a removal or a support grant's
+// end stops them within that time.
+func followEnd(c *Caller) time.Time {
+	start := time.Now()
+	if c != nil && !c.Checked.IsZero() {
+		start = c.Checked
+	}
+	return start.Add(followFor)
+}
 
 // closeTime is the end of followFor kept for a clean close: the log stops
 // before it, the last writes end with it.

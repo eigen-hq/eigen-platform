@@ -106,6 +106,14 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
+	agent := agentOf(ctx) != nil
+	if !agent {
+		// A person's login is checked again when the client reconnects;
+		// an agent's is at each event (sees).
+		var end context.CancelFunc
+		ctx, end = context.WithDeadline(ctx, followEnd(c))
+		defer end()
+	}
 	out := make(chan event)
 	deliver := func(ev event) bool {
 		select {
@@ -115,7 +123,6 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 			return false
 		}
 	}
-	agent := agentOf(ctx) != nil
 	// sees tells whether the caller may see the event; an agent that is
 	// gone or replaced ends the stream.
 	sees := func(o any) bool {
