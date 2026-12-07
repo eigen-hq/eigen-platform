@@ -17,10 +17,14 @@ import (
 	"time"
 )
 
-// TestLiveAdminMail runs against a Stalwart started by hand, e.g.
-// docker run -p 18081:8080 -e STALWART_RECOVERY_ADMIN=admin:testpw
-// stalwartlabs/stalwart:v1.2.2, with STALWART_TEST_URL=http://localhost:18081
-// and STALWART_TEST_PASSWORD=testpw.
+// TestLiveAdminMail runs against a Stalwart started by hand from the image
+// cells run (deploy/images.lock), never upstream's: ours lacks the
+// enterprise code and refuses its fields (E-208). E.g. with config.json
+// as in deploy/base/mail.yaml:
+// docker run -p 18081:8080 -v $PWD/config.json:/etc/stalwart/config.json:ro
+// -e STALWART_RECOVERY_ADMIN=admin:testpw ghcr.io/eigen-hq/cell-mail:v1.2.2,
+// with STALWART_TEST_URL=http://localhost:18081 and
+// STALWART_TEST_PASSWORD=testpw.
 func TestLiveAdminMail(t *testing.T) {
 	url := os.Getenv("STALWART_TEST_URL")
 	if url == "" {

@@ -117,13 +117,19 @@ func fakeServer(objects map[string][]map[string]any, reload func() bool) *httpte
 				answer["notCreated"] = map[string]any{"a": map[string]any{"type": "serverFail"}}
 			}
 		case args.Create != nil:
-			created := map[string]any{}
+			created, refused := map[string]any{}, map[string]any{}
 			for k, o := range args.Create {
+				// Our build lacks the enterprise field externalId (E-208)
+				// and answers just so.
+				if _, ok := o["externalId"]; ok && typ == "Account" {
+					refused[k] = map[string]any{"type": "invalidPatch", "description": "Invalid key for object", "properties": []string{""}}
+					continue
+				}
 				o["id"] = fmt.Sprintf("%s%d", typ, len(objects[typ]))
 				objects[typ] = append(objects[typ], o)
-				created[k] = map[string]any{"id": o["id"]}
+				created[k] = map[string]any{"id": o["id"], "secret": "s" + o["id"].(string)}
 			}
-			answer["created"] = created
+			answer["created"], answer["notCreated"] = created, refused
 		case args.Destroy != nil:
 			objects[typ] = slices.DeleteFunc(objects[typ], func(o map[string]any) bool { id, _ := o["id"].(string); return slices.Contains(args.Destroy, id) })
 		case args.Update != nil:
@@ -223,7 +229,7 @@ func TestSetupRelay(t *testing.T) {
 // the apps' accounts, not the people's.
 func TestSetupNoReply(t *testing.T) {
 	objects := settled(t)
-	objects["Account"] = []map[string]any{{"id": "w", "name": "wiki", "emailAddress": "Wiki@example.org", "externalId": appMarker + "wiki"},
+	objects["Account"] = []map[string]any{{"id": "w", "name": "wiki", "emailAddress": "Wiki@example.org", "description": appMarker + "wiki"},
 		{"id": "j", "name": "jane", "emailAddress": "jane@example.org"}}
 	reloads := 0
 	srv := fakeServer(objects, func() bool { reloads++; return true })
@@ -235,6 +241,31 @@ func TestSetupNoReply(t *testing.T) {
 	want := noReplySieve([]string{"wiki@example.org"})
 	if got := objects["SieveSystemScript"][1]["contents"]; got != want || reloads != 1 || !strings.Contains(want, `"wiki@example.org"`) {
 		t.Errorf("script %q after %d reloads, want %q", got, reloads, want)
+	}
+}
+
+// An app gets an account of its own, marked in a field our build of the
+// server takes, with a password; a person's mailbox of that name stays
+// theirs, and the app's account is no person's mailbox (E-341).
+func TestAppLogin(t *testing.T) {
+	objects := settled(t)
+	objects["Account"] = []map[string]any{{"id": "j", "@type": "User", "name": "jane", "domainId": "b", "description": "Jane"}}
+	srv := fakeServer(objects, func() bool { return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client()}
+	ctx := context.Background()
+	login, err := c.AppLogin(ctx, "wiki", "")
+	if err != nil || login.PasswordID == "" || login.Secret == "" {
+		t.Fatalf("login %+v: %v", login, err)
+	}
+	if _, err := c.AppLogin(ctx, "jane", ""); !errors.Is(err, ErrTaken) {
+		t.Errorf("a person's mailbox as an app's: %v", err)
+	}
+	if boxes, err := c.List(ctx); err != nil || len(boxes) != 1 || boxes[0].Name != "jane" {
+		t.Errorf("mailboxes %+v (%v), want jane's alone", boxes, err)
+	}
+	if _, err := c.Create(ctx, "mallory", appMarker+"mallory"); err == nil {
+		t.Error("a person named like an app's marker: no error")
 	}
 }
 

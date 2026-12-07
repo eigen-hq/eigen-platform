@@ -18,8 +18,9 @@ const (
 	AppsPort = 2525
 )
 
-// appMarker is the externalId of an app's account; people's accounts have
-// none.
+// appMarker starts the description of an app's account: our build of the
+// server refuses externalId, an enterprise field (E-208). People's
+// accounts carry their name there, which Create keeps from starting so.
 const appMarker = "cell-app:"
 
 // Login is an app's own login on the mail server. Secret is set only when
@@ -59,7 +60,7 @@ func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) 
 			return Login{}, err
 		}
 		if _, err := c.create(ctx, "Account", map[string]any{"@type": "User", "name": app, "domainId": domain,
-			"description": "App " + app, "externalId": appMarker + app}); err != nil {
+			"description": appMarker + app}); err != nil {
 			if errors.Is(err, ErrExists) {
 				return Login{}, ErrTaken
 			}
@@ -140,7 +141,7 @@ func (c *Client) appAccount(ctx context.Context, app string) (*account, error) {
 		if a.Name != app || a.DomainID != domain {
 			continue
 		}
-		if a.ExternalID == nil || *a.ExternalID != appMarker+app {
+		if a.Description != appMarker+app {
 			return nil, ErrTaken
 		}
 		return &a, nil
@@ -150,7 +151,7 @@ func (c *Client) appAccount(ctx context.Context, app string) (*account, error) {
 
 // isApp: an app's account, not a person's mailbox.
 func (a account) isApp() bool {
-	return a.ExternalID != nil && strings.HasPrefix(*a.ExternalID, appMarker)
+	return strings.HasPrefix(a.Description, appMarker)
 }
 
 // fromScript is the system Sieve script every session with a login runs

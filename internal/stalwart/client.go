@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -130,8 +131,8 @@ func (e setError) String() string {
 	if e.Description != "" {
 		s += ": " + e.Description
 	}
-	if len(e.Properties) > 0 {
-		s += " (" + strings.Join(e.Properties, ", ") + ")"
+	if props := slices.DeleteFunc(slices.Clone(e.Properties), func(p string) bool { return p == "" }); len(props) > 0 {
+		s += " (" + strings.Join(props, ", ") + ")"
 	}
 	return s
 }
