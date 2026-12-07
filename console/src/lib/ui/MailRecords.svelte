@@ -9,7 +9,7 @@
 <ul class="records" class:narrow>
   {#each records as r (r.type + r.name)}
     <li>
-      <Tag tone={r.set ? "ok" : "warn"}>{r.set ? "Set" : "Missing"}</Tag>
+      <Tag tone={r.unknown ? "neutral" : r.set ? "ok" : "warn"}>{r.unknown ? "Not checked" : r.set ? "Set" : "Missing"}</Tag>
       <code class="mono">{r.type}</code>
       <code class="mono name">{r.name}</code>
       <code class="mono value">{r.value}</code>

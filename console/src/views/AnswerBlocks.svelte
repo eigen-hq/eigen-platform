@@ -314,7 +314,7 @@
         {/if}
       {:else if g.kind === "mail"}
         {#if g.server}
-          {@const open = g.preview || g.server.records.some((r) => !r.set)}
+          {@const open = g.preview || g.server.records.some((r) => !r.set && !r.unknown)}
           <div class="mail">
             <MailStates server={g.server} preview={g.preview} />
           </div>

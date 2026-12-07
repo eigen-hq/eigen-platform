@@ -20,24 +20,28 @@ export const delist = (l: Listing) =>
 export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   const out: MailState[] = [];
   const kind = (name: string) => (name.startsWith("_dmarc.") ? "DMARC" : name.includes("._domainkey.") ? "DKIM" : "SPF");
-  const untrusted = s.records.filter((r) => r.type === "TXT" && !r.set).map((r) => kind(r.name));
+  const lost = s.records.filter((r) => r.unknown);
+  if (lost.length) out.push({ key: "unknown", tone: "neutral", icon: "alert", text: `Could not check ${and(lost.map((r) => `${r.type} ${r.name}`))}: DNS did not answer. It is not known to be missing; the next check looks again.` });
+  const untrusted = s.records.filter((r) => r.type === "TXT" && !r.set && !r.unknown).map((r) => kind(r.name));
   out.push(
     untrusted.length
       ? { key: "trust", tone: "warn", icon: "shield", text: `Receivers may file mail from ${s.domain} as spam: ${and(untrusted)} ${untrusted.length > 1 ? "do" : "does"} not answer yet.` }
       : { key: "trust", tone: "ok", icon: "shield", text: `Receivers trust mail from ${s.domain}: SPF, DKIM and DMARC answer.` },
   );
   const mx = s.records.find((r) => r.type === "MX");
-  out.push(
-    mx?.set
-      ? { key: "mx", tone: "ok", icon: "mail", text: `Mail to ${s.domain} comes to the cell.` }
-      : { key: "mx", tone: "neutral", icon: "mail", text: `Mail to ${s.domain} goes elsewhere until its MX record names ${s.host}.` },
-  );
-  const name = s.records.filter((r) => r.type === "A" || r.type === "AAAA" || r.type === "PTR");
-  out.push(
-    name.every((r) => r.set)
-      ? { key: "name", tone: "ok", icon: "server", text: `The server's name ${s.host} and its address lead to each other, as receivers check.` }
-      : { key: "name", tone: "warn", icon: "server", text: `Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.` },
-  );
+  if (!mx?.unknown)
+    out.push(
+      mx?.set
+        ? { key: "mx", tone: "ok", icon: "mail", text: `Mail to ${s.domain} comes to the cell.` }
+        : { key: "mx", tone: "neutral", icon: "mail", text: `Mail to ${s.domain} goes elsewhere until its MX record names ${s.host}.` },
+    );
+  const name = s.records.filter((r) => (r.type === "A" || r.type === "AAAA" || r.type === "PTR") && !r.unknown);
+  if (name.length || !lost.length)
+    out.push(
+      name.every((r) => r.set)
+        ? { key: "name", tone: "ok", icon: "server", text: `The server's name ${s.host} and its address lead to each other, as receivers check.` }
+        : { key: "name", tone: "warn", icon: "server", text: `Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.` },
+    );
   const h = s.health;
   if (!h) {
     out.push({ key: "check", tone: "neutral", icon: "clock", text: `The daily check of blocklists and MTA-STS has not looked at ${s.domain} yet; it does within the hour.` });

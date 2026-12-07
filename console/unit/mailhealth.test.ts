@@ -45,3 +45,11 @@ test("a listing links to the list, a policy left elsewhere warns once MX names t
   assert.equal(quiet.find((x) => x.key === "sts")!.tone, "neutral");
   assert.match(quiet.find((x) => x.key === "lists")!.text, /Not on SpamCop\. Spamhaus ZEN did not answer/);
 });
+
+test("a record whose lookup failed is not called missing", () => {
+  const base = server({});
+  const s = mailStates({ ...base, records: base.records.map((r) => (r.name === "_dmarc.example.com" || r.type === "MX" ? { ...r, set: false, unknown: true } : r)) }, now);
+  assert.match(s.find((x) => x.key === "unknown")!.text, /Could not check TXT _dmarc.example.com and MX example.com/);
+  assert.equal(s.find((x) => x.key === "trust")!.tone, "ok");
+  assert.ok(!s.some((x) => x.key === "mx"));
+});

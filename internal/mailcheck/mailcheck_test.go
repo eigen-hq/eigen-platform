@@ -11,7 +11,12 @@ import (
 
 type fakeDNS map[string][]string
 
-func (f fakeDNS) LookupTXT(_ context.Context, name string) ([]string, error) { return f[name], nil }
+func (f fakeDNS) LookupTXT(_ context.Context, name string) ([]string, error) {
+	if _, ok := f["txterr:"+name]; ok {
+		return nil, &net.DNSError{Err: "timeout", Name: name, IsTimeout: true}
+	}
+	return f[name], nil
+}
 func (f fakeDNS) LookupAddr(_ context.Context, addr string) ([]string, error) {
 	return f["ptr:"+addr], nil
 }
@@ -31,6 +36,21 @@ func (f fakeDNS) LookupMX(_ context.Context, name string) ([]*net.MX, error) {
 		mxs = append(mxs, &net.MX{Host: h})
 	}
 	return mxs, nil
+}
+
+// A lookup that fails is unknown, not missing; one that answers "no such
+// record" is missing. A failed record is not reported as gone either.
+func TestRecordsUnknown(t *testing.T) {
+	dns := fakeDNS{"txterr:_dmarc.example.com": {}}
+	for _, r := range Records(context.Background(), dns, srv) {
+		if want := r.Name == "_dmarc.example.com"; r.Unknown != want {
+			t.Errorf("%s %s: unknown %v, want %v", r.Type, r.Name, r.Unknown, want)
+		}
+	}
+	rep := Report{Seen: []string{"TXT _dmarc.example.com"}, Records: Records(context.Background(), dns, srv)}
+	if g := rep.Gone(); len(g) != 0 {
+		t.Errorf("gone: %v", g)
+	}
 }
 
 var srv = Server{Domain: "example.com", Host: "mail.cell.example.org", Address: "192.0.2.1", Selector: "mail", DKIM: "KEY"}

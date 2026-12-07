@@ -6,7 +6,7 @@
   import { mailStates } from "../mailhealth";
   import Tile from "./Tile.svelte";
   let { server, preview = false }: { server: components["schemas"]["MailServer"]; preview?: boolean } = $props();
-  const missing = $derived(server.records.filter((r) => !r.set).length);
+  const missing = $derived(server.records.filter((r) => !r.set && !r.unknown).length);
 </script>
 
 {#if preview}

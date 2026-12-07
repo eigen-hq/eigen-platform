@@ -42,6 +42,9 @@ type Record struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 	Set   bool   `json:"set"`
+	// Unknown is set when the lookup failed (a timeout, a failing
+	// resolver) instead of answering that the record is not there.
+	Unknown bool `json:"unknown,omitempty"`
 }
 
 // Key names the record, whatever its value.
@@ -52,38 +55,41 @@ func (r Record) Key() string { return r.Type + " " + r.Name }
 // name as A or AAAA and PTR back, matching its greeting) and MX, which
 // brings mail for the domain to it (E-120).
 func Records(ctx context.Context, dns Resolver, s Server) []Record {
-	txt := func(name string, ok func(string) bool) bool {
-		vals, _ := dns.LookupTXT(ctx, name)
-		return slices.ContainsFunc(vals, ok)
+	txt := func(name, value string, ok func(string) bool) Record {
+		vals, err := dns.LookupTXT(ctx, name)
+		return record("TXT", name, value, slices.ContainsFunc(vals, ok), err)
 	}
 	spf, a := "v=spf1 ip4:"+s.Address+" -all", "A"
 	if strings.Contains(s.Address, ":") {
 		spf, a = "v=spf1 ip6:"+s.Address+" -all", "AAAA"
 	}
 	key := "v=DKIM1; k=rsa; p=" + s.DKIM
-	names, _ := dns.LookupAddr(ctx, s.Address)
-	addrs, _ := dns.LookupHost(ctx, s.Host)
+	names, ptrErr := dns.LookupAddr(ctx, s.Address)
+	addrs, hostErr := dns.LookupHost(ctx, s.Host)
+	mxs, mxErr := dns.LookupMX(ctx, s.Domain)
 	return []Record{
-		{"TXT", s.Domain, spf, txt(s.Domain, func(v string) bool {
+		txt(s.Domain, spf, func(v string) bool {
 			return strings.HasPrefix(v, "v=spf1 ") && slices.Contains(strings.Fields(v), strings.Fields(spf)[1])
-		})},
-		{"TXT", s.Selector + "._domainkey." + s.Domain, key, txt(s.Selector+"._domainkey."+s.Domain, func(v string) bool {
+		}),
+		txt(s.Selector+"._domainkey."+s.Domain, key, func(v string) bool {
 			return strings.Contains(strings.ReplaceAll(v, " ", ""), "p="+s.DKIM)
-		})},
-		{"TXT", "_dmarc." + s.Domain, "v=DMARC1; p=quarantine", txt("_dmarc."+s.Domain, func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") })},
-		{a, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
+		}),
+		txt("_dmarc."+s.Domain, "v=DMARC1; p=quarantine", func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") }),
+		record(a, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
 			p, err := netip.ParseAddr(v)
 			return err == nil && p.String() == netip.MustParseAddr(s.Address).String()
-		})},
-		{"PTR", s.Address, s.Host, slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(strings.TrimSuffix(n, "."), s.Host) })},
-		{"MX", s.Domain, "10 " + s.Host, receives(ctx, dns, s)},
+		}), hostErr),
+		record("PTR", s.Address, s.Host, slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(strings.TrimSuffix(n, "."), s.Host) }), ptrErr),
+		record("MX", s.Domain, "10 "+s.Host, slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) }), mxErr),
 	}
 }
 
-// receives is whether the mail domain's MX names the server.
-func receives(ctx context.Context, dns Resolver, s Server) bool {
-	mxs, _ := dns.LookupMX(ctx, s.Domain)
-	return slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) })
+// record is a Record whose lookup ended in err: a failure other than "no
+// such record" leaves it unknown, not missing.
+func record(typ, name, value string, set bool, err error) Record {
+	var dnsErr *net.DNSError
+	notFound := errors.As(err, &dnsErr) && dnsErr.IsNotFound
+	return Record{Type: typ, Name: name, Value: value, Set: set, Unknown: err != nil && !set && !notFound}
 }
 
 // Listing is what one blocklist says of the server's address or domain.
@@ -311,7 +317,7 @@ func Check(ctx context.Context, dns Resolver, fetch Fetch, s Server, prev Report
 func (r Report) Gone() []Record {
 	var out []Record
 	for _, rec := range r.Records {
-		if !rec.Set && slices.Contains(r.Seen, rec.Key()) {
+		if !rec.Set && !rec.Unknown && slices.Contains(r.Seen, rec.Key()) {
 			out = append(out, rec)
 		}
 	}
