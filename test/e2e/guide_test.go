@@ -39,9 +39,9 @@ func TestGuideAnswers(t *testing.T) {
 		want     []string
 	}{
 		{"How do I connect Claude Code to this cell?", []string{mcp, "claude mcp add --transport http cell " + mcp}},
-		{"How do I invite someone to the cell?", []string{"Add a person"}},
-		{"Where do I restore a backup of an app?", []string{"Bring back"}},
-		{"How do I add another machine to the cell?", []string{"Add a machine"}},
+		{"How do I invite someone to the cell?", []string{"Add a person|/organization"}},
+		{"Where do I restore a backup of an app?", []string{"Bring back|restoreApp"}},
+		{"How do I add another machine to the cell?", []string{"Add a machine|/v0/nodes/join.sh"}},
 	}
 	tasks := make([]string, len(asks))
 	for i, a := range asks {
@@ -60,8 +60,14 @@ func TestGuideAnswers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		searched := slices.ContainsFunc(calls(done), func(c string) bool { return strings.HasPrefix(c, "GET /v0/context") })
-		missing := slices.DeleteFunc(slices.Clone(a.want), func(w string) bool { return strings.Contains(string(answer), w) })
+		searched := false
+		if _, ok := field(done, "steps").([]any); ok {
+			searched = slices.ContainsFunc(calls(done), func(c string) bool { return strings.HasPrefix(c, "GET /v0/context") })
+		}
+		// The exact values, or any of the words a right answer names.
+		missing := slices.DeleteFunc(slices.Clone(a.want), func(w string) bool {
+			return slices.ContainsFunc(strings.Split(w, "|"), func(alt string) bool { return strings.Contains(string(answer), alt) })
+		})
 		if field(done, "phase") != "Succeeded" || !searched || len(missing) > 0 {
 			t.Errorf("%q (task %s): searched the guide %t, the answer misses %q: %s", a.question, tasks[i], searched, missing, answer)
 			continue

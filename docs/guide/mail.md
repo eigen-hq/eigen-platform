@@ -15,7 +15,7 @@ A cell behind NAT, without a public address of its own, has no own mail server: 
 
 System mail, the second way: another mail server. Any mail service with SMTP works, for example your company's mail server or a mail delivery service. Under **System mail**, press **Set up** (or **Use another server**), enter **Server**, **Port**, **Sender**, **Login** and **Password**, and press **Check and save**. The cell signs in once as a test and keeps the settings only if that works. The connection must use TLS: STARTTLS on port 587, or **TLS from the start (port 465)**.
 
-Mailboxes (only with the cell's own mail server). Each person gets the address of their username, for example `jane@{{domain}}` for the person `jane`; people read and send mail in any mail app (Apple Mail, Outlook, Thunderbird, a phone's mail app). What you do once, on top of the records above:
+Mailboxes (only with the cell's own mail server). Each person gets the address of their username at the cell's mail domain: `jane@{{domain}}` for the person `jane`, or `jane@example.com` once you switched to your company's own domain (below); **Mailboxes** shows the domain in use. people read and send mail in any mail app (Apple Mail, Outlook, Thunderbird, a phone's mail app). What you do once, on top of the records above:
 
 - Open inbound TCP 25, 465 and 993 in your provider's firewall and the server's own: 25 receives mail from other servers, 465 sends from mail apps, 993 reads mail in mail apps.
 - Set the MX record `{{domain}} MX 10 mail.{{domain}}` at your domain provider: other servers find your mail server through it.
