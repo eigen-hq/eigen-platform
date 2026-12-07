@@ -1491,15 +1491,7 @@ func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Calle
 	if err != nil {
 		return err
 	}
-	if forViewer(c) {
-		for i := range out {
-			out[i].Message, out[i].KeepMessage = "", ""
-			for j := range out[i].Hooks {
-				out[i].Hooks[j].Message = ""
-			}
-		}
-	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, backupsFor(c, out))
 	return nil
 }
 
@@ -1512,6 +1504,13 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
+	writeJSON(w, http.StatusOK, backupsFor(c, out))
+	return nil
+}
+
+// backupsFor is out as c may read it: a viewer gets no messages
+// (forViewer), of the backup, its keeping or its hooks.
+func backupsFor(c *Caller, out []backupView) []backupView {
 	if forViewer(c) {
 		for i := range out {
 			out[i].Message, out[i].KeepMessage = "", ""
@@ -1520,8 +1519,7 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request, c *Caller) 
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
+	return out
 }
 
 // backupGap is an app without a working backup (E-263).
