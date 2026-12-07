@@ -953,6 +953,16 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		if rev == 0 && builds(d) && st.AppUID == "" {
 			d.Status.Detected.Scan.Setup().Apply(&spec)
 		}
+		// A server for calls among the source's services: the cell's TURN
+		// serves the calls, by rule, so no manifest of the packer drops it
+		// (E-409); the packer wires the app's variables.
+		if d.Status.Detected != nil && d.Status.Detected.Scan != nil && slices.Contains(d.Status.Detected.Scan.Needs, "turn") {
+			on, err := cellTurn(ctx, r.Reader)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			spec.Needs.Turn = spec.Needs.Turn || on
+		}
 		st.Setup.Apply(&spec)
 	}
 	st.Settle(&spec)
@@ -2288,4 +2298,18 @@ func firstLine(s string) string {
 		s = strings.ToValidUTF8(s[:300], "") + "..."
 	}
 	return s
+}
+
+// cellTurn says whether the cell runs the TURN server apps share (E-252):
+// only a cell with an address of its own does.
+func cellTurn(ctx context.Context, c client.Reader) (bool, error) {
+	cfg, err := cell.LoadConfig(ctx, c)
+	if err != nil || cfg.PublicAddress == "" {
+		return false, err
+	}
+	err = c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}, &corev1.Secret{})
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
 }

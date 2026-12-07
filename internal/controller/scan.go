@@ -167,9 +167,14 @@ var (
 		{"mail", regexp.MustCompile(`spring\.mail\.|resource\s+"aws_ses`)},
 		{"oidc", regexp.MustCompile(`spring\.security\.oauth2|issuer-uri|\boidc\b`)},
 	}
-	imageNeed = compileNeeds()
-	depNeed   = compileDeps()
-	prismaPG  = regexp.MustCompile(`provider\s*=\s*"(postgresql|postgres|mysql|mongodb)"`)
+	// callServer is the image of a server for calls: an SFU (LiveKit,
+	// Jitsi's videobridge, Janus) or a TURN server (coturn, eturnal,
+	// STUNner). The browsers of an app with calls need TURN to reach each
+	// other across networks: the cell's (E-252) serves them.
+	callServer = regexp.MustCompile(`(?i)(^|/)(livekit-server|coturn|eturnal|stunner|jvb|janus[\w-]*)(:|@|$)`)
+	imageNeed  = compileNeeds()
+	depNeed    = compileDeps()
+	prismaPG   = regexp.MustCompile(`provider\s*=\s*"(postgresql|postgres|mysql|mongodb)"`)
 )
 
 func compileNeeds() []*regexp.Regexp {
@@ -406,6 +411,9 @@ func (s *scanner) imageNeeds(image string) {
 		if re.MatchString(image) {
 			s.needs[imageNeeds[i].need] = true
 		}
+	}
+	if callServer.MatchString(image) {
+		s.needs["turn"] = true
 	}
 }
 

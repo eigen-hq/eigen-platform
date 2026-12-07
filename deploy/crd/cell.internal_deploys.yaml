@@ -631,7 +631,7 @@ spec:
                       needs:
                         description: |-
                           Needs the source points at: postgres, mysql, mariadb, mongodb,
-                          redis, s3, mail, oidc.
+                          redis, s3, mail, oidc, turn.
                         items:
                           type: string
                         type: array
