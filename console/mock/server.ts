@@ -12,6 +12,7 @@ import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
+import { guide } from "./guide.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -34,7 +35,16 @@ export class Refused extends Error {
 }
 
 let state: Cell | undefined;
-let assistants = 2; // signed in with the person's account (E-140)
+// Assistants signed in with the person's account (E-140): none at first;
+// one signs in a little after the console first asks, as when the person
+// follows the steps on the Assistant page.
+let assistants = 0;
+let connecting: ReturnType<typeof setTimeout> | undefined;
+// An assistant signs in while someone follows its steps, on a page that
+// reads again within seconds: Overview alone still shows none.
+let lastRead = 0;
+// The cell's domain, for the guide's addresses.
+let domain = "localhost";
 const streams = new Set<ServerResponse>();
 const tell = (e: object) => streams.forEach((s) => s.write(`data: ${JSON.stringify(e)}\n\n`));
 
@@ -63,7 +73,8 @@ function asRead(e: Cell["context"][number], c: Cell) {
 }
 // Ids only grow, as the database's: past the highest ever given.
 let lastEntry = 0;
-const seen = (c: Cell) => (lastEntry = Math.max(lastEntry, ...c.context.map((x) => +x.id)));
+// The guide's entries have ids of their own, outside the count.
+const seen = (c: Cell) => (lastEntry = Math.max(lastEntry, ...c.context.map((x) => +x.id || 0)));
 const fields = ["title", "body", "ref", "app", "readers", "reviewBy"];
 const APP = /^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/;
 // Go's url.Parse (1.27), as far as the API's check of a ref needs it:
@@ -151,7 +162,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
   ...a,
 });
-const openToAll = ["GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -282,7 +293,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET whoami":
       return me;
     case "GET me/:name":
+      if (!assistants && !connecting && Date.now() - lastRead < 6_000) connecting = setTimeout(() => ((assistants = 1), (connecting = undefined)), 12_000);
+      lastRead = Date.now();
       return { signedIn: assistants };
+    case "GET guide":
+      return guide(domain);
     case "DELETE me/:name": {
       const signedOut = assistants;
       assistants = 0;
@@ -1208,7 +1223,13 @@ export function mock(): Plugin {
         const path = rawPath(req.url);
         if (!path.startsWith("/v0/")) return next();
         // The cell's domain is the one the console was opened on, as on a real cell.
-        state ??= cell(Date.now(), (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, ""));
+        if (!state) {
+          domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
+          state = cell(Date.now(), domain);
+          // The guide's sections, as the API writes them into the index at start.
+          const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
+          state.context.push(...guide(domain).sections.map((g) => ({ id: `guide-${g.slug}`, title: `Guide: ${g.title}`, owner: "platform", readers: ["*"], externalId: g.slug, kind: "guide" as const, body: `${g.summary}\n\n${g.body}`, createdAt: at, updatedAt: at })));
+        }
         const send = (status: number, body: unknown) => {
           const text = typeof body === "string";
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });

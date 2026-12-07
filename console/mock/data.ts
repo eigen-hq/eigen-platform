@@ -630,6 +630,25 @@ export function cell(now: number, domain: string): Cell {
         { at: at(3 * HOUR - 20_000), call: "GET /v0/mail/domain?name=newco.example" },
       ],
     }),
+    // A how-to answered from the guide (E-412): the section as the answer's block.
+    task("ask-claude-code-w4nt", "ask", "", "Succeeded", 50 * MIN, {
+      input: "How do I connect Claude Code to the cell?",
+      result: "Claude Code connects with one command and signs in with your cell account.",
+      answer: {
+        summary: "Claude Code connects with **one command** in a terminal, then signs in with your cell account in the browser: no key or password to copy. The steps with this cell's address are below. No assistant is signed in with your account yet; this shows it as soon as one is.",
+        understood: "Explain how to connect Claude Code to this cell.",
+        findings: [
+          { claim: "The guide's section Connect your own assistant covers Claude Code, with this cell's address.", status: "confirmed", steps: [1, 2] },
+          { claim: "No assistant is signed in with your account yet.", status: "confirmed", steps: [3], quote: '"signedIn": 0' },
+        ],
+        blocks: [{ id: "guide", component: "Guide", step: 2, read: { operation: "getContextEntry", params: { id: "guide-assistant" }, at: at(50 * MIN - 20_000) } }],
+      },
+      steps: [
+        { at: at(50 * MIN - 10_000), call: "GET /v0/context?q=guide+claude+code" },
+        { at: at(50 * MIN - 20_000), call: "GET /v0/context/guide-assistant" },
+        { at: at(50 * MIN - 30_000), call: "GET /v0/me/assistants" },
+      ],
+    }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
       input: "paperless does not take new files",
@@ -818,8 +837,6 @@ export function cell(now: number, domain: string): Cell {
     { id: "4", title: "Restoring a Paperless document", app: "paperless", owner: "anna", readers: ["group:cell-admins", "user:id-jonas"], body: "Restore the nightly backup next to the app, copy the one document over, then delete the copy.", createdAt: at(6 * DAY), updatedAt: at(6 * DAY) },
     { id: "3", title: "Brand guidelines", owner: "lea", readers: ["*"], ref: `https://outline.${domain}/doc/brand`, createdAt: at(12 * DAY), updatedAt: at(12 * DAY) },
     { id: "2", title: "My notes on the office VPN", owner: "anna", readers: [], body: "The VPN profile lives in Vaultwarden under Office VPN.", createdAt: at(20 * DAY), updatedAt: at(20 * DAY) },
-    // The platform's guide (E-406), as the API writes it at start.
-    { id: "0", title: "Guide: Connect your own assistant", owner: "platform", readers: ["*"], externalId: "assistant", kind: "guide", body: `Your own assistant, for example Claude or Claude Code, can work with the cell in your name and with your rights. It connects to the cell's MCP endpoint and signs in with your cell account.\n\nThe cell's MCP address: \`https://mcp.${domain}/mcp\`\n\nConnect Claude Code (in a terminal on your computer):\n\n1. Run \`claude mcp add --transport http cell https://mcp.${domain}/mcp\`\n2. Start Claude Code and run \`/mcp\`, choose the server \`cell\` and sign in.\n3. Ask Claude Code something about the cell.\n\nWhat stays with you in the console: every change it starts waits for a person under **Changes**.`, createdAt: at(2 * DAY), updatedAt: at(2 * DAY) },
     { id: "1", title: "Travel expenses", app: "outline", owner: "anna", readers: ["*"], externalId: "doc-91", kind: "document", body: "Book trains over flights below 600 km. Hand in receipts within 30 days.", ref: `https://outline.${domain}/doc/travel`, createdAt: at(25 * DAY), updatedAt: at(25 * DAY) },
   ];
 

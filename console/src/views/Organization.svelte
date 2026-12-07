@@ -29,6 +29,7 @@
   import ModelRoom from "../lib/ui/ModelRoom.svelte";
   import GroupDrawer, { KINDS, kindHint } from "./GroupDrawer.svelte";
   import OutsideServices from "./OutsideServices.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type User = components["schemas"]["User"];
   type Group = components["schemas"]["Group"];
@@ -1353,7 +1354,7 @@
     <div class="sec-head">
       <h2 id="h-security">Security</h2>
       <span>who can sign in, and how</span>
-      {#if policy && admin}<span class="end"><Button kind="outline" size="sm" onclick={editPolicy}>Sign-in rules</Button></span>{/if}
+      <span class="end"><GuideHelp slug="sign-in" here="/organization" {admin} />{#if policy && admin}<Button kind="outline" size="sm" onclick={editPolicy}>Sign-in rules</Button>{/if}</span>
     </div>
     {#if securityFailed}<p class="fail" role="alert">{securityFailed}</p>{/if}
     {#if policyNote && !editingPolicy}<p class="note" class:fail={policyNote.bad} role="status">{policyNote.text}</p>{/if}
@@ -1386,7 +1387,7 @@
     <div class="sec-head">
       <h2 id="h-people">People</h2>
       <span>{people.length}</span>
-      {#if admin}<span class="end"><Button kind="outline" size="sm" onclick={() => { adding = true; personNote = null; }}>Add a person</Button></span>{/if}
+      <span class="end"><GuideHelp slug="people" here="/organization" {admin} />{#if admin}<Button kind="outline" size="sm" onclick={() => { adding = true; personNote = null; }}>Add a person</Button>{/if}</span>
     </div>
     {#if row === null && !adding}{@render results()}{/if}
     {#snippet results()}
@@ -1447,7 +1448,7 @@
     <div class="sec-head">
       <h2 id="h-groups">Groups</h2>
       <span>{teams.length}</span>
-      {#if admin}<span class="end"><Button kind="outline" size="sm" onclick={() => { creatingGroup = true; groupNote = null; }}>New group</Button></span>{/if}
+      <span class="end"><GuideHelp slug="groups" here="/organization" {admin} />{#if admin}<Button kind="outline" size="sm" onclick={() => { creatingGroup = true; groupNote = null; }}>New group</Button>{/if}</span>
     </div>
     {#if groupNote && !creatingGroup}<p class="note" class:fail={groupNote.bad} role="status">{groupNote.text}</p>{/if}
     <ul class="list" aria-label="Who gets which apps">
@@ -1536,6 +1537,7 @@
     <div class="sec-head">
       <h2 id="h-support">Support from outside</h2>
       <span>people who help you from outside get in only when you let them, and only for a while</span>
+      <span class="end"><GuideHelp slug="support" here="/organization" {admin} /></span>
     </div>
     {#if supportNote && !supportForm}<p class="note" class:fail={supportNote.bad} role="status">{supportNote.text}</p>{/if}
     {#if supportFailed}<p class="fail" role="alert">{supportFailed}</p>{/if}
@@ -1569,6 +1571,7 @@
       <div class="sec-head">
         <h2 id="h-agents">Agent accounts</h2>
         <span>{agentAccounts.length === 1 ? "one account that works here too" : `${agentAccounts.length} accounts that work here too`}</span>
+        <span class="end"><GuideHelp slug="crew" here="/organization" {admin} /></span>
       </div>
       <ul class="list">
         {#each agentAccounts as a (a.username)}
@@ -1587,7 +1590,7 @@
     <div class="sec-head">
       <h2 id="h-mail">System mail</h2>
       <span>invites and warnings to the admins</span>
-      <span class="end">
+      <span class="end"><GuideHelp slug="mail" here="/organization" {admin} />
         {#if mail?.ownServer && !mail.own}<Button kind="outline" size="sm" disabled={usingOwn} onclick={useOwnMail}>{usingOwn ? "Checking delivery" : "Use the cell's own server"}</Button>{/if}
         <Button kind="outline" size="sm" onclick={editMail}>{mail?.configured && !mail.own ? "Change" : mail?.ownServer ? "Use another server" : "Set up"}</Button>
       </span>
@@ -1628,7 +1631,7 @@
     <div class="sec-head">
       <h2 id="h-channels">Warning channels</h2>
       <span>apps or the cell that need attention, watchdogs and security events, also in chat, push and incident tools</span>
-      <span class="end"><Button kind="outline" size="sm" onclick={() => { channelForm = { name: "", url: "" }; channelNote = null; }}>Add a channel</Button></span>
+      <span class="end"><GuideHelp slug="health" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => { channelForm = { name: "", url: "" }; channelNote = null; }}>Add a channel</Button></span>
     </div>
     {#if channelNote && !channelForm}<p class="note" class:fail={channelNote.bad} role="status">{channelNote.text}</p>{/if}
     {#if channelsFailed}<p class="fail" role="alert">{channelsFailed}</p>{/if}
@@ -1661,7 +1664,7 @@
     <div class="sec-head">
       <h2 id="h-mailboxes">Mailboxes</h2>
       <span>{boxes ? `${boxes.mailboxes.length} on ${boxes.domain}` : "on the cell's domain"}</span>
-      <span class="end">
+      <span class="end"><GuideHelp slug="mailboxes" here="/organization" {admin} />
         <Button kind="outline" size="sm" disabled={!boxes} onclick={openDomain}>Mail domain</Button>
         <Button kind="outline" size="sm" disabled={!boxes || !withoutBox.length} onclick={() => { addingBox = true; boxPerson = withoutBox[0]?.username ?? ""; boxError = ""; boxNote = null; }}>Add a mailbox</Button>
       </span>
@@ -1709,7 +1712,7 @@
     <div class="sec-head">
       <h2 id="h-models">Models</h2>
       <span>the providers every agent and app of the cell uses, in order</span>
-      <span class="end">
+      <span class="end"><GuideHelp slug="models" here="/organization" {admin} />
         {#if models?.providers.length}<Button kind="plain" size="sm" onclick={editRouting}>Routing</Button>{/if}
         <Button kind="outline" size="sm" onclick={() => editProvider()}>{models?.providers.length ? "Add provider" : "Set up"}</Button>
       </span>
@@ -1763,7 +1766,7 @@
     <div class="sec-head">
       <h2 id="h-cell-models">Models in the cell</h2>
       <span>open models the cell runs itself, for apps and agents that name them</span>
-      <span class="end"><Button kind="outline" size="sm" onclick={() => editCellModel()}>Add a model</Button></span>
+      <span class="end"><GuideHelp slug="cell-models" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => editCellModel()}>Add a model</Button></span>
     </div>
     {#if cellNote && !cellForm}<p class="note" class:fail={cellNote.bad} role="status">{cellNote.text}</p>{/if}
     {#if cellModelsFailed}<p class="fail" role="alert">{cellModelsFailed}</p>{/if}
@@ -1798,7 +1801,7 @@
     <div class="sec-head">
       <h2 id="h-model-keys">Keys from outside</h2>
       <span>for clients beyond the cell, such as an editor on a laptop</span>
-      <span class="end"><Button kind="outline" size="sm" onclick={() => { keyName = ""; keyNote = null; }}>Make a key</Button></span>
+      <span class="end"><GuideHelp slug="model-keys" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => { keyName = ""; keyNote = null; }}>Make a key</Button></span>
     </div>
     {#if keyNote && keyName === null}<p class="note" class:fail={keyNote.bad} role="status">{keyNote.text}</p>{/if}
     {#if keyMade}
@@ -1841,7 +1844,7 @@
       <h2 id="h-budget">Budget</h2>
       <span>what agents, departments, apps and keys from outside may spend on models each month</span>
       <!-- Only from a loaded budget: an empty form would replace it. -->
-      {#if budget}<span class="end"><Button kind="outline" size="sm" onclick={editBudget} disabled={savingBudget}>{bounded ? "Change" : "Set up"}</Button></span>{/if}
+      <span class="end"><GuideHelp slug="budget" here="/organization" {admin} />{#if budget}<Button kind="outline" size="sm" onclick={editBudget} disabled={savingBudget}>{bounded ? "Change" : "Set up"}</Button>{/if}</span>
     </div>
     {#if budgetNote && !editingBudget}<p class="note" class:fail={budgetNote.bad} role="status">{budgetNote.text}</p>{/if}
     {#if budgetFailed}<p class="fail" role="alert">{budgetFailed}</p>{/if}

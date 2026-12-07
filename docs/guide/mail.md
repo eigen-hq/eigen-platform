@@ -1,41 +1,73 @@
-# Guide: Mail and mailboxes
+---
+title: "System mail and mail health"
+summary: "Set how the cell sends its own mail (invites, warnings), through its own server or another one, and keep it out of spam."
+area: Mail
+icon: mail
+page: /organization
+---
 
-The cell mails invites to new people and warns admins when something needs attention. With its own mail server it also keeps mailboxes for your people, on the cell's domain or on your company's own domain. Everything about mail is in Organization, `https://console.{{domain}}/organization`, sections **System mail** and **Mailboxes**. Without mail nothing breaks: invites come back as links to hand over, and warnings stay in the console.
+The cell sends mail on its own: invitations to new people, and warnings to the admins when something needs attention (Guide: Watch the health of the cell). This is system mail. It is set under Organization, `https://console.{{domain}}/organization`, in the section **System mail** (admins). Mailboxes for your people are a separate thing (Guide: Mailboxes for your people), and so is moving mail to your company's own domain (Guide: Your own mail domain).
 
-Ask the agents: "set up mail", "why does our mail land in spam?" or "move our mail to example.com" in the ask box. The agent reads how the cell sends (`getMail`), which DNS records are set, and the daily mail health (blocklists, MTA-STS, certificate); it tells you which records to add and proposes the switch, and you approve it and enter any password yourself.
+Without system mail nothing breaks: invites come back as links you hand over yourself, and warnings stay in the console and in the warning channels (Guide: Watch the health of the cell). The section says "No mail server yet" until you set one.
 
-System mail, the first way: the cell's own mail server. It needs no outside service, but receivers take its mail only when it is set up like a proper mail server. The first time this takes a few days, because the hosting provider has to act.
+The cell can send in two ways. Choose one.
 
-1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many providers, Hetzner among them, block it on new servers.
-2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`. In the Hetzner Cloud Console it is under the server, Networking, the edit button next to the IP address.
-3. Add the DNS records at your domain provider. **System mail** lists each record with its exact value (SPF and DMARC as TXT records, the DKIM key as a TXT record at `mail._domainkey.{{domain}}`, the MX record for `{{domain}}` and an A record for `mail.{{domain}}`, which the wildcard record from the installation usually covers). Each shows **Set** once DNS answers with it.
-4. Press **Use the cell's own server**. The cell first checks that it reaches the mail servers of your people's addresses on port 25; this needs at least one person with an address outside the cell's domain. If it does not reach them, nothing changes, and the console says why.
+## The cell's own mail server
 
-A cell behind NAT, without a public address of its own, has no own mail server: use another server.
+The cell runs a mail server of its own (on a cell that has one: a cell behind NAT, without a public address of its own, does not). It needs no outside service and its mail goes straight from your server to each receiver. It is also the server your people's mailboxes use. The price: receivers accept its mail only when it looks like a proper mail server. The first setup takes a few days, because the hosting provider has to act.
 
-System mail, the second way: another mail server. Any mail service with SMTP works, for example your company's mail server or a mail delivery service. Under **System mail**, press **Set up** (or **Use another server**), enter **Server**, **Port**, **Sender**, **Login** and **Password**, and press **Check and save**. The cell signs in once as a test and keeps the settings only if that works. The connection must use TLS: STARTTLS on port 587, or **TLS from the start (port 465)**.
+1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many providers, Hetzner among them, block it on new servers until you ask.
+2. At the hosting provider, set the server's reverse DNS (PTR) so that its public address answers `mail.{{domain}}`. In the Hetzner Cloud Console it is under the server, Networking, the edit button next to the IP address. Receivers check that the server's name and its address lead to each other, and mail from a server where they do not is often refused.
+3. Add the DNS records at your domain provider. **System mail** lists each record with its exact value, the type and the name, and a tag that shows **Set** once DNS answers with it, **Missing** if it does not, and **Not checked** if DNS did not answer (the next check looks again). The records:
+   - SPF, a TXT record at `{{domain}}`: `v=spf1 ip4:<the server's address> -all`. It says which server may send for the domain. If the domain already has an SPF record, add `ip4:<address>` to it instead of making a second one (a second SPF record breaks both).
+   - DKIM, a TXT record at the name the list shows (the selector, then `._domainkey.{{domain}}`): `v=DKIM1; k=rsa; p=<the key>`. The cell signs its mail with the matching key.
+   - DMARC, a TXT record at `_dmarc.{{domain}}`: `v=DMARC1; p=quarantine`. It tells receivers what to do with mail that fails the other checks.
+   - A (or AAAA for an IPv6 address), at `mail.{{domain}}`, pointing at the server's address. The wildcard record from the installation usually covers it.
+   - PTR, set at the hosting provider, as in step 2. DNS tools at your domain provider cannot set it.
+   - MX, at `{{domain}}`: `10 mail.{{domain}}`. It sends mail for your domain to the server. Without it, mail to the domain goes elsewhere. Only needed for mailboxes, not for sending.
+4. Press **Use the cell's own server**. The cell first checks that it reaches port 25 of the mail servers of your people's addresses, because sending needs it. This needs at least one person whose address is outside the cell's domain (an address on the cell's own domain does not count, nor does one whose domain takes no mail). If it does not reach them, nothing changes and the console says why: usually the provider blocks port 25, or there is no person with an outside address yet. Add one in Organization first.
 
-Mailboxes (only with the cell's own mail server). Each person gets the address of their username at the cell's mail domain: `jane@{{domain}}` for the person `jane`, or `jane@example.com` once you switched to your company's own domain (below); **Mailboxes** shows the domain in use. people read and send mail in any mail app (Apple Mail, Outlook, Thunderbird, a phone's mail app). What you do once, on top of the records above:
+The check writes no mail and changes nothing when it fails. When it passes, the line says the cell sends its own mail, the sender is `cell@{{domain}}` (or `cell@` of your own mail domain), and admins with a mail address hear when an app needs attention. **DNS records** under the line opens the list again at any time.
 
-- Open inbound TCP 25, 465 and 993 in your provider's firewall and the server's own: 25 receives mail from other servers, 465 sends from mail apps, 993 reads mail in mail apps.
-- Set the MX record `{{domain}} MX 10 mail.{{domain}}` at your domain provider: other servers find your mail server through it.
+The section shows, as short sentences with a colored icon, how the server stands:
 
-The console cannot see your firewall from inside the cell. Check the ports from another computer, not from the server: `nc -vz mail.{{domain}} 25` says succeeded or open (repeat it for 465), and `openssl s_client -connect mail.{{domain}}:993 -quiet` shows the server's greeting.
+- "Receivers trust mail from the domain: SPF, DKIM and DMARC answer", or "Receivers may file mail ... as spam: DKIM does not answer yet" and the same for SPF and DMARC.
+- "Mail to the domain comes to the cell", or "Mail goes elsewhere until its MX record names mail.{{domain}}".
+- "The server's name and its address lead to each other, as receivers check", or what to set: the PTR at the hosting provider, or the A record.
+- The daily health check, below.
 
-Make a mailbox:
+## Another mail server
 
-1. Under **Mailboxes**, press **Add a mailbox** and choose the person.
-2. Open the mailbox and make a mail password for each device: enter where it is used, for example Phone, and press **Make a password**. The console shows it only this once.
-3. In the mail app, add an account by hand (IMAP): the person's full address as email and login, the mail password from step 2, incoming server (IMAP) `mail.{{domain}}` port 993 with SSL/TLS, outgoing server (SMTP) `mail.{{domain}}` port 465 with SSL/TLS and password authentication.
+Any mail service with SMTP works: your company's mail server, Microsoft 365, Google Workspace, or a mail delivery service. Under **System mail** press **Set up** (the first time), **Change** (to edit the one you set) or **Use another server** (to leave the cell's own server). Enter:
 
-Mail apps never get the person's cell password: each device has its own mail password, which you remove in the mailbox when the device is gone. Locking a person, removing them or resetting their second factor ends all their mail passwords at once; their mail stays until you remove the mailbox. Removing a mailbox deletes all its mail and cannot be undone. Mailboxes are backed up every night with their own schedule (see Guide: Backups and restore).
+- **Server**: its host name, such as `smtp.example.com`.
+- **Port**: 587 with STARTTLS (the default) or 465 with TLS from the start.
+- **Sender**: the address invites and warnings come from, such as `cell@example.com`. The service must accept it as a sender.
+- **Login** and **Password**: the account the cell signs in with. When you change a setting and leave the password empty, the cell keeps the old one if the server and login are the same.
+- **TLS from the start (port 465)**: tick it for port 465. The connection must use TLS in either form; a server that offers none is refused.
 
-Your company's own mail domain (for example `@example.com` instead of `@{{domain}}`): under **Mailboxes**, press **Mail domain**, enter **The company's domain** and press **Check DNS**. The console lists the records to add at your domain provider, each marked **Set** once DNS answers with it. If the domain already has an SPF record, add the cell's address to it instead of a second one, and set the MX record last: until then, mail to the domain still goes to its current provider. Once DNS proves the domain yours (its DKIM record answers) and nobody's address is taken, press the switch. Every mailbox and the cell's sender then move to the new domain, and mail apps sign in with the new address; the mail server keeps the name `mail.{{domain}}`. **Back to** the cell's domain goes back any time. A cell has one mail domain at a time and no aliases. The agents read the current state with `getMailDomain`.
+Press **Check and save**. The cell connects with TLS, signs in and checks that the sender is accepted, without sending any mail. Only if that works do the settings change. A refusal says why (wrong password, port closed, certificate error, sender not accepted).
 
-When mail goes wrong:
+An agent can propose the settings in its task (`setMail`); you approve it there and type the password yourself, because agents never see or send a password. The same call with its own server on is what **Use the cell's own server** does (the agent's version waits for your approval too). Agents read how the cell sends with `getMail`.
 
-- Mail from the cell lands in spam: a record under **System mail** is not set, or the PTR does not name `mail.{{domain}}`.
-- Mail sent to a mailbox does not arrive: the MX record is not set, or inbound port 25 is closed.
-- A mail app cannot connect: inbound port 465 or 993 is closed. The login is the full address and a mail password from the console, not the cell password.
-- A mail app warns about the certificate: the cell has self-signed certificates, or `mail.{{domain}}` does not point to the server yet; the cell gets its certificate once DNS answers.
+Mailboxes and mail for apps need the cell's own server. When you choose another server for system mail, the own server stays what it is for mailboxes, and apps that send mail with their own login keep working, relayed through the other server (Guide: Your own mail domain).
+
+## Mail health
+
+The cell checks its own mail server daily, and within the hour after a new mail domain or address, from inside the cell. The results show on **System mail** in plain sentences, and the admins get a mail (and the warning channels a message) once when something turns bad:
+
+- Blocklists: Spamhaus ZEN and SpamCop for the server's address, Spamhaus DBL for the domain. "Not on Spamhaus ZEN and SpamCop" is good. A listing means many receivers refuse or bin the cell's mail: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it; the line links the list's lookup page. A list that did not answer the cell's resolver (Spamhaus refuses public resolvers and heavy use) is never shown as clear: look the address up there yourself.
+- DNS records that were set and no longer answer: someone edited the zone. A record never set is the setup the list already shows.
+- MTA-STS: a policy of the mail domain that names other mail servers while MX names the cell, which makes senders that follow it refuse mail. Change its `mx` lines or remove it. No policy is fine: it is optional.
+- The certificate mail apps see, with its end date. The cell renews it itself; a warning means it did not.
+
+The last line, "Checked <time>, again each day", tells when the check last ran.
+
+## When something goes wrong
+
+- Invites and warnings land in spam, or receivers refuse them: a record is not set (DKIM, SPF or DMARC; read **System mail**), or the PTR does not name `mail.{{domain}}`, or the address is on a blocklist.
 - "port 25 is not reachable from the cell": the hosting provider blocks outgoing mail. Ask them to open port 25, or use another mail server.
+- "a person needs a real mail address outside the cell's domain": give one person such an address first.
+- **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.
+- Mail worked and stopped: a mail server password changed, a record was removed, or the address is listed. Open **System mail** and read the sentences.
+- Ask an agent: "why does our mail land in spam?" The agent reads `getMail`, which records are set and the daily health, and tells you what to change at your DNS provider or hoster.

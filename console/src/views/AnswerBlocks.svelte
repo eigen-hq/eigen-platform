@@ -16,6 +16,7 @@
   import { ago, clock24, day } from "../lib/time";
   import { roof, series, spanMs, spans, type Span, type Usage } from "../lib/usage";
   import { marksOf } from "../lib/audit";
+  import { readGuide, type Section } from "../lib/guide";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import EventList from "../lib/ui/EventList.svelte";
   import Icon from "../lib/ui/Icon.svelte";
@@ -25,6 +26,7 @@
   import MailStates from "../lib/ui/MailStates.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import UsageChart from "../lib/ui/UsageChart.svelte";
+  import GuideSection from "./GuideSection.svelte";
 
   type App = components["schemas"]["App"];
   type Block = NonNullable<components["schemas"]["TaskAnswer"]["blocks"]>[number];
@@ -35,7 +37,8 @@
     | { kind: "log"; lines: string[] }
     | { kind: "events"; events: components["schemas"]["AppEvent"][] }
     | { kind: "change"; change: Change }
-    | { kind: "mail"; server: components["schemas"]["MailServer"] | null; preview: boolean };
+    | { kind: "mail"; server: components["schemas"]["MailServer"] | null; preview: boolean }
+    | { kind: "guide"; section: Section };
   type Shown = { got?: Got; failed?: string; now: boolean; busy: boolean };
 
   let {
@@ -94,6 +97,13 @@
         return { kind: "mail", server: must(await api.GET("/v0/mail")).ownServer ?? null, preview: false };
       case "getMailDomain":
         return { kind: "mail", server: must(await api.GET("/v0/mail/domain", { params: { query: { name } } })), preview: true };
+      case "getContextEntry": {
+        // The section as this release's guide has it, with this cell's values.
+        const [entry, guide] = await Promise.all([api.GET("/v0/context/{id}", { params: { path: { id: p.id ?? "" } } }).then(must), readGuide()]);
+        const section = guide.sections.find((s) => s.slug === entry.externalId);
+        if (!section) throw new Error("This section is no longer in the guide.");
+        return { kind: "guide", section };
+      }
     }
     throw new Error(`This console cannot show ${r.operation} yet.`);
   }
@@ -132,6 +142,7 @@
     Events: "server",
     Change: "changes",
     MailServer: "mail",
+    Guide: "book",
   };
   function nameOf(b: Block): string {
     if (b.title) return b.title;
@@ -153,6 +164,8 @@
         return "The change";
       case "MailServer":
         return b.read?.operation === "getMailDomain" ? `Mail on ${p.name ?? ""}` : "The cell's mail server";
+      case "Guide":
+        return "From the guide";
     }
   }
 
@@ -190,7 +203,7 @@
     return d === "Today" ? clock24(iso) : `${d}, ${clock24(iso)}`;
   }
   // A chart and a log need the width; the rest pair up.
-  const wide = (b: Block) => b.component === "UsageChart" || b.component === "LogExcerpt" || b.component === "MailServer" || (b.component === "Containers" && !b.container);
+  const wide = (b: Block) => b.component === "UsageChart" || b.component === "LogExcerpt" || b.component === "MailServer" || b.component === "Guide" || (b.component === "Containers" && !b.container);
   // A block with no partner beside it takes the whole row: no hole.
   const full = $derived.by(() => {
     const out = blocks.map(wide);
@@ -326,6 +339,8 @@
         {:else}
           <p class="none">The cell has no mail server of its own: it sends through the admin's.</p>
         {/if}
+      {:else if g.kind === "guide"}
+        <div class="guide"><GuideSection section={g.section} compact /></div>
       {:else if g.kind === "change"}
         {@const c = g.change}
         {@const e = ended(c)}
@@ -675,6 +690,9 @@
     .wait span {
       animation: none;
     }
+  }
+  .guide {
+    padding: 14px 16px 4px;
   }
   .mail {
     display: grid;

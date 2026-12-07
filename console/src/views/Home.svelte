@@ -37,6 +37,12 @@
   let backups = $state<Backup[]>([]);
   let titles = $state<Map<string, string>>(new Map());
   let target = $state<components["schemas"]["BackupTarget"] | null>(null);
+  // The person's own assistants: none yet makes a how-to question.
+  let assistants = $state<number | undefined>();
+  $effect(() => {
+    if (!admin) return;
+    api.GET("/v0/me/assistants").then(must).then((a) => (assistants = a.signedIn), () => (assistants = undefined));
+  });
   let health = $state<Health | null>(null);
   let healthFailed = $state(false);
   let failed = $state("");
@@ -144,7 +150,7 @@
   });
 
   // Suggestions for the ask box, from what the cell shows now.
-  let suggestions = $derived(suggest({ apps: apps ?? [], changes, tasks, nodes, backups, target: target ? target.configured : undefined, problems: problems.length, title }));
+  let suggestions = $derived(suggest({ apps: apps ?? [], changes, tasks, nodes, backups, target: target ? target.configured : undefined, assistants, problems: problems.length, title }));
 
   // Done lately: finished changes and backups, newest first.
   let done = $derived(doneLately(changes, backups, title, who));

@@ -18,6 +18,7 @@
   import Logo from "../lib/ui/Logo.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Slip from "./Slip.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
 
@@ -180,6 +181,7 @@
           <div class="undo"><Button kind="outline" size="sm" disabled={undoing} onclick={() => undo(c.name)}><Icon name="restore" size={14} stroke={2} />Undo this change</Button><small>Puts back what it replaced, with a backup first.</small></div>
         {/if}
       </div>
+      <GuideHelp slug="changes" here="/changes" {admin} />
       <Logo app={byName.get(c.app) ?? { name: c.app }} title={title(c.app)} size={48} />
     </header>
 

@@ -229,6 +229,7 @@ spec:
                           - Events
                           - Change
                           - MailServer
+                          - Guide
                           type: string
                         container:
                           description: Container narrows Containers to one container.

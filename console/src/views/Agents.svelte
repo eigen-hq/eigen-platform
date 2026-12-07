@@ -23,6 +23,7 @@
   import Composer from "./Composer.svelte";
   import Memory from "./Memory.svelte";
   import TaskView from "./TaskView.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
   type Agent = components["schemas"]["Agent"];
@@ -185,6 +186,7 @@
         <h1>Agents</h1>
         <p>{lede}</p>
       </div>
+      <GuideHelp slug="agents" here="/agents" {admin} />
     </header>
 
     <div class="composer"><Composer {suggestions} /></div>

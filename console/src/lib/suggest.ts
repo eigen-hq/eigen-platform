@@ -23,6 +23,8 @@ export type CellNow = {
   backups?: Backup[];
   /** false when no backup target is set; undefined when unknown. */
   target?: boolean;
+  /** Assistants signed in with the person's account; undefined when unknown. */
+  assistants?: number;
   /** Confirmed findings of the cell's health check. */
   problems?: number;
   title: (app: string) => string;
@@ -91,5 +93,8 @@ export function suggest(c: CellNow, most = 3): Suggestion[] {
   if (c.nodes?.length) add("Which machine works hardest?", "cpu");
   add("What should I look at today?", "cell");
 
-  return out.slice(0, most);
+  // How to: what the person has not set up yet, answered from the guide. It
+  // keeps the last place, so a busy cell still shows it.
+  const howto = c.assistants === 0 && !asked.has("how do i connect claude code?") ? [{ text: "How do I connect Claude Code?", icon: "spark" as IconName }] : [];
+  return [...out.slice(0, most - howto.length), ...howto];
 }

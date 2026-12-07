@@ -22,6 +22,7 @@
   import ChartActions from "./ChartActions.svelte";
   import { marksOf } from "../lib/audit";
   import { series, spanMs, type Span, type Usage } from "../lib/usage";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
   type Node = components["schemas"]["Node"];
@@ -295,6 +296,7 @@
     <h1>Machines</h1>
     {#if lede}<p>{lede}</p>{/if}
   </div>
+  <GuideHelp slug="machines" here="/machines" {admin} />
   <!-- A join key is for admins only (E-63). -->
   {#if admin && nodes}
     <Button kind="outline" size="lg" onclick={addMachine} disabled={joining}><Icon name="plus" size={14} stroke={2} />Add a machine</Button>

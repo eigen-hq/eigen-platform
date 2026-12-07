@@ -17,7 +17,8 @@
   import Apps from "./views/Apps.svelte";
   import Catalog from "./views/Catalog.svelte";
   import DeployPage from "./views/DeployPage.svelte";
-  import Assistants from "./views/Assistants.svelte";
+  import Assistant from "./views/Assistant.svelte";
+  import Guide from "./views/Guide.svelte";
   import RemoteAgents from "./views/RemoteAgents.svelte";
   import MCPServers from "./views/MCPServers.svelte";
   import Backups from "./views/Backups.svelte";
@@ -114,7 +115,6 @@
   }
 
   let menu = $state(false);
-  let assistant = $state(false);
   let remote = $state(false);
   let outsideTools = $state(false);
   onMount(() => {
@@ -145,8 +145,11 @@
     })();
   });
 
+  // Pages for everyone, a person without a role too: the guide and their
+  // own assistant.
+  const own = $derived(section === "/guide" || section === "/assistant");
   // A deploy and the catalog belong to the apps.
-  const current = (href: string) => !runs || (href === "/" ? section === "/" : section === href || (href === "/apps" && (section === "/deploys" || section === "/catalog")));
+  const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (section === "/deploys" || section === "/catalog")));
 
   // On a phone the tabs scroll: the one you are on stays in sight.
   let track = $state<HTMLElement>();
@@ -179,6 +182,7 @@
           {/each}
         </div>
       </nav>
+      <a class="guide" class:on={section === "/guide"} href="/guide" aria-label="Guide" title="Guide: how to run the cell"><Icon name="book" /><span class="label">Guide</span></a>
       <div class="me">
         <button class="avatar" aria-label="Account of {me.username}" aria-expanded={menu} onclick={(e) => { e.stopPropagation(); menu = !menu; }}>
           <Avatar name={me.username} />
@@ -189,7 +193,7 @@
             <p class="who"><strong>{me.username}</strong><span>{roles[role]?.is ?? "Shares knowledge with the cell"}</span></p>
             {#if admin || role === "auditor"}<a href="/organization"><Icon name="users" />Organization</a>{/if}
             {#if admin || role === "auditor"}<a href="/audit"><Icon name="logs" />Audit log</a>{/if}
-            <button onclick={() => { assistant = true; menu = false; }}><Icon name="spark" />Your assistant</button>
+            <a href="/assistant"><Icon name="spark" />Your assistant</a>
             {#if admin}<button onclick={() => { remote = true; menu = false; }}><Icon name="globe" />Outside agents</button>{/if}
             {#if admin}<button onclick={() => { outsideTools = true; menu = false; }}><Icon name="wrench" />Outside tools</button>{/if}
             <button onclick={() => tone.toggle()}><Icon name={tone.current === "night" ? "sun" : "moon"} />{tone.current === "night" ? "Paper tone" : "Night tone"}</button>
@@ -200,10 +204,14 @@
     </div>
   </header>
   <main class="page" class:wide={!rest}>
-    {#if runs && !admin && section !== "/knowledge"}
+    {#if runs && !admin && section !== "/knowledge" && !own}
       <p class="readonly" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>
     {/if}
-    {#if !runs || section === "/knowledge"}
+    {#if section === "/guide"}
+      {#key rest}<Guide open={rest} {admin} onnavigate={navigate} />{/key}
+    {:else if section === "/assistant"}
+      <Assistant {cell} {admin} />
+    {:else if !runs || section === "/knowledge"}
       <Knowledge {me} seesApps={runs} />
     {:else if section === "/apps"}
       <Apps open={rest} {admin} me={me.username} onnavigate={navigate} />
@@ -227,7 +235,6 @@
       <Home {admin} {cell} />
     {/if}
   </main>
-  {#if assistant}<Assistants {cell} onclose={() => (assistant = false)} />{/if}
   {#if remote}<RemoteAgents onclose={() => (remote = false)} />{/if}
   {#if outsideTools}<MCPServers onclose={() => (outsideTools = false)} />{/if}
 {/if}
@@ -333,6 +340,22 @@
     border-radius: 50%;
     background: var(--color-agent);
   }
+  .guide {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    font-weight: 500;
+  }
+  .guide:hover,
+  .guide.on {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
   .me {
     position: relative;
     flex: none;
@@ -415,6 +438,7 @@
       position: relative;
       padding: 0 9px;
     }
+    .guide .label,
     .track a:not(.on) .label {
       position: absolute;
       width: 1px;

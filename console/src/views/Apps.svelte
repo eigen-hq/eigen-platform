@@ -22,6 +22,7 @@
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type App = components["schemas"]["App"];
   type Entry = components["schemas"]["CatalogEntry"];
@@ -137,6 +138,7 @@
         {/if}
       </p>
     </div>
+    <GuideHelp slug="apps" here="/apps" {admin} />
     {#if admin}
       <div class="acts">
         <Button kind="outline" size="lg" href="/catalog">Catalog</Button>

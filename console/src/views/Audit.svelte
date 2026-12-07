@@ -13,6 +13,7 @@
   import Icon from "../lib/ui/Icon.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
   import Tag from "../lib/ui/Tag.svelte";
+  import GuideHelp from "./GuideHelp.svelte";
 
   type Action = components["schemas"]["Action"];
   type Days = "7" | "30" | "90";
@@ -118,6 +119,7 @@
     <h1>Audit log</h1>
     <p>Who changed what in the cell: people, agents, the operator and machines joining or leaving, newest first. Refused changes are in it as not done; reads are not.</p>
   </div>
+  <GuideHelp slug="audit" here="/audit" />
 </header>
 
 {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
