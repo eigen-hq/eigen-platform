@@ -1339,6 +1339,26 @@ func TestEventStream(t *testing.T) {
 	t.Fatal("no event received")
 }
 
+// An event stream ends as a followed log does, so the client reconnects
+// and its login is checked again: a lock or a grant's end stops it.
+func TestEventStreamEnds(t *testing.T) {
+	h := newHarness(t)
+	defer func(d time.Duration) { followFor = d }(followFor)
+	followFor = 200 * time.Millisecond
+	events := h.stream("viewer")
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case _, ok := <-events:
+			if !ok {
+				return
+			}
+		case <-deadline:
+			t.Fatal("the event stream outlives its login check")
+		}
+	}
+}
+
 // stream follows the event stream as token; the channel closes when the
 // stream ends. Every event must match openapi.yaml.
 func (h *harness) stream(token string) <-chan map[string]any {
