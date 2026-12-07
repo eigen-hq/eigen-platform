@@ -166,6 +166,11 @@
       note = { text: why(e), bad: true };
     }
   }
+  // A form that stays open on a refusal needs the failure, which act() keeps in note.
+  async function actOrThrow(what: () => Promise<{ text: string; task?: string }>) {
+    await act(what);
+    if (note?.bad) throw new Error(note.text);
+  }
   // What the API says about the change: it waits for a yes, or it runs.
   // It counts at once: a failed reload must not bring back the button that asked for it.
   function outcome(c: Change) {
@@ -398,7 +403,7 @@
 
   async function setPlacement(p: { site?: string; sensitive?: boolean }, reason: string) {
     const patch = { placement: { site: p.site ?? null, sensitive: p.sensitive ?? null } };
-    await act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))));
+    await actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))));
   }
 
   // Ports besides the web address (E-214). The drawer edits a draft of the
@@ -707,7 +712,7 @@
 {#if block}
   <p class="block-note">A database of the cell on its own: apps use it with <code class="mono">needs.sharedDatabase: {app.name}</code>, clients from outside under Organization, Databases from outside.</p>
 {:else}
-  <AppDomain {app} {admin} {changes} ask={(patch, reason) => act(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+  <AppDomain {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
 {/if}
 <AppClients {app} />
 

@@ -34,6 +34,7 @@
   let draft = $state<string | null>(null);
   let sure = $state(false);
   let busy = $state(false);
+  let error = $state("");
   const name = $derived((draft ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, ""));
   const wrong = $derived(
     !name
@@ -50,10 +51,13 @@
   async function send(patch: Record<string, unknown>, reason: string) {
     if (busy) return;
     busy = true;
+    error = "";
     try {
       await ask({ access: patch }, reason);
       draft = null;
       sure = false;
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
     } finally {
       busy = false;
     }
@@ -143,7 +147,7 @@
           </p>
           <span class="act">
             <Button size="sm" type="submit" disabled={!name || !!wrong || busy}>{asked ? "Move to this domain" : "Use this domain"}</Button>
-            <Button kind="plain" size="sm" onclick={() => (draft = null)}>Cancel</Button>
+            <Button kind="plain" size="sm" onclick={() => ((draft = null), (error = ""))}>Cancel</Button>
           </span>
         </form>
       {:else if admin && asked && !pending}
@@ -151,12 +155,13 @@
           {#if sure}
             <span class="muted">{title} goes back to {cellHost}; {asked} sends people there until you stop it.</span>
             <Button kind="warn" size="sm" onclick={() => send({ domain: null, formerDomains: leaving(null) }, `stop using ${asked} for ${title}, from the console`)}>Yes, stop using {asked}</Button>
-            <Button kind="plain" size="sm" onclick={() => (sure = false)}>Cancel</Button>
+            <Button kind="plain" size="sm" onclick={() => ((sure = false), (error = ""))}>Cancel</Button>
           {:else}
             <button class="go" onclick={() => (sure = true)}>Stop using {asked}<Icon name="arrow" size={13} stroke={2.2} /></button>
           {/if}
         </div>
       {/if}
+      {#if error}<p class="hint"><span class="bad" role="alert">{error}</span></p>{/if}
     </div>
   </section>
 {/if}
