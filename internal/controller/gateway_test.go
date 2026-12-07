@@ -75,6 +75,7 @@ func TestGatewayConfig(t *testing.T) {
 					Provider               struct{ Keycloak *struct{} }
 					ResourceMetadata       struct {
 						Resource               string
+						AuthorizationServers   []string
 						ScopesSupported        []string
 						BearerMethodsSupported []string
 					}
@@ -146,6 +147,7 @@ func TestGatewayConfig(t *testing.T) {
 	login := route.Policies.MCPAuthentication
 	if login.Mode != "strict" || login.Issuer != issuer || !slices.Equal(login.Audiences, []string{"cell-mcp"}) || login.JWKS.URL != jwks ||
 		login.Provider.Keycloak == nil || login.ClientID != "cell-mcp" || login.ResourceMetadata.Resource != "https://mcp.cell.test/mcp" ||
+		!slices.Equal(login.ResourceMetadata.AuthorizationServers, []string{issuer}) ||
 		!slices.Contains(login.ResourceMetadata.ScopesSupported, "profile") {
 		t.Errorf("mcpAuthentication: %+v", login)
 	}

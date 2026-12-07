@@ -276,6 +276,7 @@ Status 2026-11-20: agentgateway as MCP gateway (E-36), field `mcp`, Memos first.
 | Short-lived tokens (E-74) | `go test ./internal/keycloak` `TestLive` (against a Keycloak); `TestMCPGateway` | unit test passed; not yet: token lifetime and the installer rerun on an existing provider (daily run) |
 | Tools per agent: app tools through the API (E-143, E-144) | `go test ./internal/api -run AppTools`; `make e2e`, `TestMCPGateway` | passed locally and on the test cell (2026-12-02) |
 | Your own assistant over MCP (E-140 to E-142) | `go test ./internal/controller -run 'GatewayConfig|AssistantContract'`; `go test ./internal/api -run Assistant`; `make e2e`, `TestMCPGateway`; on the test cell (2026-12-02) a call without a token or with a bad one gets 401 naming the resource metadata, which answers 200 | passed locally and on the test cell (2026-12-02) |
+| An MCP client that checks the issuer of the login's answer (RFC 9207, Claude Code 2.1.337) signs in: the metadata names the identity as the authorization server, served with the one-client registration on its host (E-415) | `go test ./internal/controller -run GatewayConfig`; `make e2e`, `TestMCPGateway` | unit test passed (2026-12-08) |
 
 ### Console
 
