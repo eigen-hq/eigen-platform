@@ -34,7 +34,7 @@
   const WHAT: Record<string, string> = {
     read: "The platform could not fetch what was given.",
     understand: "The rules could not read the files.",
-    prepare: "The packer could not write a manifest that runs.",
+    prepare: "The app could not be prepared to run.",
     install: "The install did not go through.",
     check: "The app did not answer as it should.",
     run: "The app stopped running.",
@@ -47,7 +47,7 @@
     <span class="badge" aria-hidden="true"><Icon name="alert" size={18} stroke={2} /></span>
     <div>
       <h2 id="fail-h">{phase.title} failed</h2>
-      <p>{WHAT[phase.key]} <time datetime={when}>{ago(when)}</time></p>
+      <p>{phase.key === "prepare" && ans ? "The packer could not write a manifest that runs." : WHAT[phase.key]} <time datetime={when}>{ago(when)}</time></p>
     </div>
   </div>
 
@@ -86,7 +86,7 @@
         {#if notes}
           <li class="own">
             <label class="wt" for="fail-note"><strong>Tell the packer what to change</strong></label>
-            <textarea id="fail-note" bind:value={note} rows="2" placeholder="For example: use the cell's mail server, not Stalwart." maxlength="2000"></textarea>
+            <textarea id="fail-note" bind:value={note} rows="2" placeholder="For example: build it with Node 22, or leave its own mail server out." maxlength="2000"></textarea>
             <div class="go">
               <Button size="sm" disabled={busy || !note.trim()} onclick={() => onagain(note.trim())}>Try again with this</Button>
               <span class="hint">It runs again from the start; the packer reads your words first.</span>
