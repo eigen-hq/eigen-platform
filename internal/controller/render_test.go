@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -434,6 +435,58 @@ func TestResticJobPlacement(t *testing.T) {
 	withDump(job, app, true)
 	if a := job.Spec.Template.Spec.Affinity; !trusted(job) || a.PodAffinity == nil {
 		t.Errorf("dump job: %+v", a)
+	}
+}
+
+// A database cluster follows what the app asks after it was created: more
+// room (never less, E-383), its memory and its placement (E-350).
+func TestDatabaseChanges(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+	app.Name = "notes"
+	// The cluster as the API server holds it: JSON numbers, and the
+	// operator's empty resources.
+	stored := func(a *cellv1.App) *unstructured.Unstructured {
+		raw, err := json.Marshal(database(a, "").Object)
+		if err != nil {
+			t.Fatal(err)
+		}
+		u := &unstructured.Unstructured{}
+		if err := u.UnmarshalJSON(raw); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := u.Object["spec"].(map[string]any)["resources"]; !ok {
+			u.Object["spec"].(map[string]any)["resources"] = map[string]any{}
+		}
+		return u
+	}
+	cluster := stored(app)
+	spec := map[string]any{}
+	if databaseChanges(cluster, app, spec); len(spec) != 0 {
+		t.Fatalf("an unchanged cluster is patched: %v", spec)
+	}
+	mem := resource.MustParse("1Gi")
+	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
+	app.Spec.Needs.Database.Memory = &mem
+	app.Spec.Placement.Sensitive = true
+	databaseChanges(cluster, app, spec)
+	if fmt.Sprint(spec["storage"]) != "map[size:5Gi]" ||
+		fmt.Sprint(spec["resources"]) != "map[limits:map[memory:1Gi] requests:map[memory:1Gi]]" ||
+		!strings.Contains(fmt.Sprint(spec["affinity"]), cell.LabelTrusted) {
+		t.Errorf("grown, more memory, sensitive: %v", spec)
+	}
+	// Less room asked: the cluster keeps what it has.
+	cluster = stored(app)
+	app.Spec.Needs.Database.Size = resource.MustParse("2Gi")
+	spec = map[string]any{}
+	if databaseChanges(cluster, app, spec); len(spec) != 0 {
+		t.Errorf("shrunk: %v", spec)
+	}
+	// No memory and no placement any more: both go.
+	app.Spec.Needs.Database.Memory, app.Spec.Placement.Sensitive = nil, false
+	databaseChanges(cluster, app, spec)
+	raw, _ := json.Marshal(spec)
+	if !strings.Contains(string(raw), `"resources":null`) || !strings.Contains(string(raw), `"requiredDuringSchedulingIgnoredDuringExecution":null`) {
+		t.Errorf("memory and placement removed: %s", raw)
 	}
 }
 
