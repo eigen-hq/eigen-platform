@@ -36,6 +36,11 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 	if _, err := r.apply(ctx, append(objs, network(app)...)...); err != nil {
 		return false, "", err
 	}
+	// Who may reach the database follows who shares it, also while the
+	// cluster rolls out a change (a placement that shuts an app out).
+	if err := r.admitSharers(ctx, app); err != nil {
+		return false, "", err
+	}
 	if target != nil {
 		if _, err := r.apply(ctx, backupResources(app, target)...); err != nil {
 			return false, "", err
@@ -51,9 +56,6 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 	// workload runs.
 	r.condition(app, condWorkload, true, "Ready", "a database on its own runs no workload")
 	app.Status.WorkloadGeneration = app.Generation
-	if err := r.admitSharers(ctx, app); err != nil {
-		return false, "", err
-	}
 	if err := r.ensureOutside(ctx, app, cfg); err != nil {
 		return false, "", err
 	}
