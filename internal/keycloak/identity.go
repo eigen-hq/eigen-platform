@@ -213,12 +213,14 @@ func (c *Client) superuser(ctx context.Context, u *kuser) (bool, error) {
 }
 
 // lastLogins is when each account last signed in, by id, from the LOGIN
-// events. It reads them newest first until every account has one or the
-// log ends.
+// events. It reads a few pages newest first, then asks per account for
+// those still missing: an account that never signed in (a fresh invite, a
+// machine account) would otherwise walk the whole log, which the agents'
+// sign-ins fill with tens of thousands of events.
 func (c *Client) lastLogins(ctx context.Context, ids map[string]bool) (map[string]time.Time, error) {
 	out := map[string]time.Time{}
-	const page = 1000
-	for first := 0; len(out) < len(ids); first += page {
+	const page, pages = 1000, 3
+	for first := 0; len(out) < len(ids) && first < page*pages; first += page {
 		var events []struct {
 			Time   int64  `json:"time"`
 			UserID string `json:"userId"`
@@ -232,7 +234,19 @@ func (c *Client) lastLogins(ctx context.Context, ids map[string]bool) (map[strin
 			}
 		}
 		if len(events) < page {
-			break
+			return out, nil
+		}
+	}
+	for id := range ids {
+		if _, seen := out[id]; seen {
+			continue
+		}
+		t, err := c.lastLogin(ctx, id, "")
+		if err != nil {
+			return nil, err
+		}
+		if t != nil {
+			out[id] = *t
 		}
 	}
 	return out, nil
