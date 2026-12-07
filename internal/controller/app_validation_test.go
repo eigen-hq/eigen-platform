@@ -1,0 +1,45 @@
+package controller
+
+import (
+	"context"
+	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// The API refuses manifest fields the operator turns into addresses or
+// names when they would point elsewhere or break a reconcile: a health path
+// or redirect path with a host part, a secret name that is no Secret name.
+func TestAppFieldValidation(t *testing.T) {
+	ctx := context.Background()
+	base := func(name string) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Version: "1",
+			Access: cellv1.Access{Subdomain: name, Port: 80, Auth: cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/oidc/callback"}}},
+			Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/x"}},
+			Health: cellv1.Health{Path: "/status.php"}}}
+	}
+	cases := []struct {
+		name   string
+		change func(*cellv1.App)
+		ok     bool
+	}{
+		{"valid", func(*cellv1.App) {}, true},
+		{"health-host", func(a *cellv1.App) { a.Spec.Health.Path = "@x/" }, false},
+		{"health-no-slash", func(a *cellv1.App) { a.Spec.Health.Path = "x/health" }, false},
+		{"redirect-host", func(a *cellv1.App) { a.Spec.Access.Auth.RedirectPaths = []string{"@x/cb"} }, false},
+		{"redirect-wildcard", func(a *cellv1.App) { a.Spec.Access.Auth.RedirectPaths = []string{"/*"} }, false},
+	}
+	for _, c := range cases {
+		app := base("valid-" + c.name)
+		c.change(app)
+		err := k8s.Create(ctx, app)
+		if err == nil {
+			t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
+		}
+		if (err == nil) != c.ok {
+			t.Errorf("%s: ok %v, got %v", c.name, c.ok, err)
+		}
+	}
+}

@@ -61,10 +61,15 @@ spec:
                         - none
                         type: string
                       redirectPaths:
-                        description: RedirectPaths are the OIDC callback paths of
-                          the app (mode oidc).
+                        description: |-
+                          RedirectPaths are the OIDC callback paths of the app (mode oidc),
+                          each a path on the app's addresses: no host part (@), fragment or
+                          wildcard, which would send sign-in codes to another site.
                         items:
+                          maxLength: 200
+                          pattern: ^/[^\s#@*]*$
                           type: string
+                        maxItems: 8
                         type: array
                       secretKeys:
                         description: |-
@@ -535,6 +540,11 @@ spec:
                 properties:
                   path:
                     default: /
+                    description: |-
+                      Path the operator asks on the app's service: a path only, no host
+                      part (@) that would point it at another host of the cell.
+                    maxLength: 512
+                    pattern: ^/[^\s#@]*$
                     type: string
                   timeoutSeconds:
                     default: 300
