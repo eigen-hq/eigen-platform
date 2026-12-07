@@ -30,6 +30,9 @@ func TestAppFieldValidation(t *testing.T) {
 		{"health-no-slash", func(a *cellv1.App) { a.Spec.Health.Path = "x/health" }, false},
 		{"redirect-host", func(a *cellv1.App) { a.Spec.Access.Auth.RedirectPaths = []string{"@x/cb"} }, false},
 		{"redirect-wildcard", func(a *cellv1.App) { a.Spec.Access.Auth.RedirectPaths = []string{"/*"} }, false},
+		{"secret-ok", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"appkey", "jwt2"} }, true},
+		{"secret-name", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"My_Key"} }, false},
+		{"secret-hyphen", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"app-key"} }, false},
 	}
 	for _, c := range cases {
 		app := base("valid-" + c.name)
