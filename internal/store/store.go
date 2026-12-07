@@ -287,7 +287,7 @@ func (d *DB) AddStep(ctx context.Context, task string, st Step, max int, repeat 
 			return err
 		}
 		var inRun int
-		if err := tx.QueryRow(ctx, "select count(*), coalesce(max(n), 0) from task_steps where task = $1 and run = $2", task, st.Run).Scan(&inRun, new(int)); err != nil {
+		if err := tx.QueryRow(ctx, "select count(*) from task_steps where task = $1 and run = $2", task, st.Run).Scan(&inRun); err != nil {
 			return err
 		}
 		if inRun >= max {
