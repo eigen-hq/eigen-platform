@@ -14,9 +14,8 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// A personal app reaches the ports it declared on public addresses,
-// besides 80 and 443, once an admin approved them; a company app's egress
-// stays open, a copy reaches none (E-381).
+// An app reaches the ports it declared on public addresses, besides 80
+// and 443; port 0 opens all of them; a copy reaches none (E-381, E-386).
 func TestOutboundPorts(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mail", UID: "u1"}, Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
 		{Port: 993}, {Port: 3478, Protocol: corev1.ProtocolUDP},
@@ -53,8 +52,21 @@ func TestOutboundPorts(t *testing.T) {
 	}
 	company := app.DeepCopy()
 	company.Spec.Owner = ""
-	if got := internet(company); got != nil {
-		t.Errorf("a company app got an egress policy: %v", got)
+	if got := internet(company); len(got) != 4 || !got["TCP/993"] {
+		t.Errorf("a company app reaches: %v", got)
+	}
+	monitor := company.DeepCopy()
+	monitor.Spec.Needs.Outbound = []cellv1.Outbound{{Port: 0}}
+	open := false
+	for _, o := range network(monitor) {
+		if o.GetName() == appEgress {
+			for _, rule := range o.(*networkingv1.NetworkPolicy).Spec.Egress {
+				open = open || len(rule.Ports) == 0 && len(rule.To) == 1 && rule.To[0].IPBlock != nil
+			}
+		}
+	}
+	if !open || internet(monitor)["TCP/0"] {
+		t.Errorf("port 0 does not open every port: %v", internet(monitor))
 	}
 	copied := company.DeepCopy()
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "x", Backup: "b"}
@@ -69,8 +81,10 @@ func TestOutboundPorts(t *testing.T) {
 			Requester: cellv1.Requester{Kind: "Human", Name: "ada"},
 			Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal, At: ptr(metav1.NewTime(now))}}}
 	}
-	if why := byPolicy(change(`{"needs":{"outbound":[{"port":25}]}}`), false, app, now); why == "" {
-		t.Error("the owner opened port 25")
+	for _, patch := range []string{`{"needs":{"outbound":[{"port":25}]}}`, `{"needs":{"outbound":[{"port":0}]}}`} {
+		if why := byPolicy(change(patch), false, app, now); why == "" {
+			t.Errorf("the owner opened %s", patch)
+		}
 	}
 	for _, patch := range []string{`{"title":"Mail"}`, `{"needs":{"outbound":[{"port":587},{"port":3478,"protocol":"UDP"}]}}`, `{"needs":{"outbound":null}}`, `{"needs":{"volumes":[{"name":"data","size":"5Gi"}]}}`} {
 		if why := byPolicy(change(patch), false, app, now); why != "" {

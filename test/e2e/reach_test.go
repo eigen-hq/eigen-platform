@@ -316,6 +316,39 @@ func TestOutboundPorts(t *testing.T) {
 	admin.do(t, http.MethodPost, "/v0/changes/"+field(smtp, "name").(string)+"/reject", nil, http.StatusOK)
 }
 
+// A company app reaches 80, 443 and what it declares, not the rest of the
+// internet or the cell; the port an admin approves opens (E-386).
+func TestCompanyEgress(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	app := testApp("egress")
+	admin.removed(t, app)
+	t.Cleanup(func() { admin.removed(t, app) })
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "whoami", map[string]any{"name": app, "subdomain": app})), 10*time.Minute, "Succeeded")
+	reach := func(host, port string) string {
+		pod := fmt.Sprintf("reach-%d", time.Now().UnixNano())
+		kubectl(t, "-n", "app-"+app, "run", pod, "--restart=Never", "--image=busybox:1.37", "--",
+			"sh", "-c", "sleep 5; nc -z -w 5 "+host+" "+port+" && echo open || echo closed")
+		defer kubectl(t, "-n", "app-"+app, "delete", "pod", pod, "--wait=false")
+		kubectl(t, "-n", "app-"+app, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=2m")
+		return kubectl(t, "-n", "app-"+app, "logs", pod)
+	}
+	for _, c := range []struct{ host, port, want string }{
+		{"imap.gmail.com", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
+		{"cell-api.cell-system", "80", "closed"}, {"mail.cell-system", "587", "closed"},
+	} {
+		if got := reach(c.host, c.port); got != c.want {
+			t.Errorf("%s:%s: %s, want %s", c.host, c.port, got, c.want)
+		}
+	}
+	imap := admin.propose(t, admin, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e",
+		"patch": map[string]any{"needs": map[string]any{"outbound": []any{map[string]any{"port": 993, "purpose": "IMAP of the mail provider"}}}}})
+	admin.waitChange(t, imap, 10*time.Minute, "Succeeded")
+	if got := reach("imap.gmail.com", "993"); got != "open" {
+		t.Errorf("declared IMAP 993: %s", got)
+	}
+}
+
 // The app's container runs with the probes its manifest declares; a live
 // probe that fails restarts it, and the change's check rolls the update
 // back (E-382).

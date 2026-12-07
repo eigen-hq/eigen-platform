@@ -51,6 +51,10 @@ spec:
       - name: data
         size: 1Gi
         mountPath: /app/data
+    # It checks whatever people add to it: any port, and pings (E-386).
+    outbound:
+      - port: 0
+        purpose: checks the websites and services you add, on any port, and pings them
   access:
     subdomain: status
     port: 3001

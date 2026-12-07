@@ -297,11 +297,15 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
   if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
   const outbound = Array.isArray(needs.outbound) ? needs.outbound.map(obj) : [];
-  const reaches = outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ");
-  // A personal app reaches only these besides 80 and 443; a company app's egress is open (E-191, E-381).
-  // Port 25 sends mail in the cell's name (E-384).
-  const smtp = outbound.some((o) => o.port === 25 && o.protocol !== "UDP");
-  if (outbound.length) out.push({ icon: "globe", text: `Reaches servers on the internet on ${reaches}${m.owner ? ", besides 80 and 443" : ""}`, warn: smtp });
-  if (whole) out.push(m.owner ? { icon: "globe", text: "Reaches the internet on ports 80 and 443 only" } : { icon: "globe", text: "Reaches the internet and the rest of the cell's network" });
+  // An app reaches only these besides 80 and 443 (E-381, E-386). Port 25,
+  // and port 0 with it, sends mail in the cell's name (E-384).
+  const smtp = outbound.some((o) => o.port === 0 || (o.port === 25 && o.protocol !== "UDP"));
+  if (outbound.length) out.push({ icon: "globe", text: `Reaches servers on the internet on ${reaches(outbound)}, besides 80 and 443`, warn: smtp });
+  else if (whole) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
   return out;
+}
+
+/** The ports an app reaches on the internet, in words (E-381, E-386). */
+export function reaches(outbound: Record<string, unknown>[]): string {
+  return outbound.map((o) => `${o.port === 0 ? "every port, ping included" : `${o.port}/${o.protocol || "TCP"}`}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ");
 }

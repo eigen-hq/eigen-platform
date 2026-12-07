@@ -5,7 +5,7 @@
   // live logs, events). Every action that changes the app is a change request.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { deciders, ended, headline, obj, open, withChange, type Change } from "../lib/change";
+  import { deciders, ended, headline, obj, open, reaches, withChange, type Change } from "../lib/change";
   import { again, given, made, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp } from "../lib/home";
   import { follow } from "../lib/live";
@@ -822,7 +822,7 @@
       <p class="empty plain">{title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.</p>
     {/if}
     {#if outbound.length}
-      <p class="quiet-note">Reaches servers on the internet on {outbound.map((o) => `${o.port}/${o.protocol || "TCP"}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ")}{app.owner ? ", besides 80 and 443" : ""}.</p>
+      <p class="quiet-note">Reaches servers on the internet on {reaches(outbound)}, besides 80 and 443.</p>
     {/if}
   </section>
 {/if}
