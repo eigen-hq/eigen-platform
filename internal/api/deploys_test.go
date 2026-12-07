@@ -923,7 +923,7 @@ func mustJSON(v any) []byte {
 func TestAdjustDeploy(t *testing.T) {
 	up := understoodDeploy("dep-up")
 	up.Spec.Input = cellv1.DeployInput{Kind: "upload", Source: "sources/dep-up@sha256:" + strings.Repeat("a", 64), File: "app.zip"}
-	up.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", Name: "board", Mode: "company",
+	up.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", At: metav1.Now(), Name: "board", Mode: "company",
 		Setup: &cellv1.DeploySetup{Cache: &cellv1.SetupBlock{Use: true}}}
 	up.Status.Stage = cellv1.DeployWaitingForApproval
 	theirs := understoodDeploy("dep-theirs")
@@ -941,6 +941,10 @@ func TestAdjustDeploy(t *testing.T) {
 	}
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "dep-theirs"}, theirs); err != nil || theirs.Spec.Cancelled {
 		t.Errorf("another person's personal deploy ended: %v %v", err, theirs.Spec.Cancelled)
+	}
+	// Adjust and change nothing: what it prepared stays.
+	if code, body := h.do("POST", "/v0/deploys/dep-up/adjust", "admin", map[string]any{"name": "board", "mode": "company"}); code != 200 || field(body, "name") != "dep-up" {
+		t.Errorf("adjusting with nothing changed: %d %v", code, body)
 	}
 	code, body := h.do("POST", "/v0/deploys/dep-up/adjust", "admin", map[string]any{"name": "board", "mode": "company",
 		"setup": map[string]any{"database": map[string]any{"use": true, "engine": "mariadb"}}})
