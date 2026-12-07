@@ -361,7 +361,7 @@ func TestHelmArchitecture(t *testing.T) {
 			patches = pr[0].(map[string]any)["kustomize"].(map[string]any)["patches"].([]any)
 		}
 	}
-	if len(patches) != 7 {
+	if len(patches) != 8 {
 		t.Fatalf("patches: %v", patches)
 	}
 	// Its pods run where the app may run, joined machines first (E-240, E-350).
@@ -370,11 +370,45 @@ func TestHelmArchitecture(t *testing.T) {
 		t.Errorf("deployment patch: %s", p)
 	}
 	// A credential entered anew restarts the chart's pods.
-	if p := patches[4].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: Deployment") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
+	if p := patches[5].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: Deployment") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
 		t.Errorf("credentials patch: %s", p)
 	}
-	if p := patches[6].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: DaemonSet") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
+	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: DaemonSet") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
 		t.Errorf("credentials patch of a DaemonSet: %s", p)
+	}
+}
+
+// A chart's CronJob (a CI runner with credentials) runs where a sensitive
+// app may run, as its other workloads do (E-350).
+func TestHelmCronJobPlacement(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Placement: cellv1.Placement{Sensitive: true}}}
+	app.Name = "x"
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, o := range objs {
+		u, ok := o.(*unstructured.Unstructured)
+		if !ok || u.GetKind() != "HelmRelease" {
+			continue
+		}
+		pr := u.Object["spec"].(map[string]any)["postRenderers"].([]any)
+		for _, p := range pr[0].(map[string]any)["kustomize"].(map[string]any)["patches"].([]any) {
+			pm := p.(map[string]any)
+			if pm["target"].(map[string]any)["kind"] != "CronJob" {
+				continue
+			}
+			found = true
+			s := pm["patch"].(string)
+			if !strings.Contains(s, `"apiVersion":"batch/v1"`) || !strings.Contains(s, `"jobTemplate":{"spec":{"template":{"spec":{"affinity":{"nodeAffinity":`) ||
+				!strings.Contains(s, `"key":"`+cell.LabelTrusted+`","operator":"In","values":["true"]`) {
+				t.Errorf("cronjob patch: %s", s)
+			}
+		}
+	}
+	if !found {
+		t.Error("no CronJob patch: a chart's CronJob ignores placement")
 	}
 }
 

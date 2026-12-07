@@ -796,13 +796,17 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, credentials string) ([
 	}}
 	// The chart's pods run where the app may run, joined machines first
 	// (E-240, E-350).
-	for _, kind := range []string{"Deployment", "StatefulSet", "Job"} {
+	// A CronJob's pods (a CI runner with credentials) follow the same rule.
+	for _, kind := range []string{"Deployment", "StatefulSet", "Job", "CronJob"} {
 		api := "apps/v1"
-		if kind == "Job" {
+		if kind == "Job" || kind == "CronJob" {
 			api = "batch/v1"
 		}
-		patch, err := json.Marshal(map[string]any{"apiVersion": api, "kind": kind, "metadata": map[string]any{"name": "any"},
-			"spec": map[string]any{"template": map[string]any{"spec": map[string]any{"affinity": map[string]any{"nodeAffinity": nodeAffinity(app)}}}}})
+		spec := map[string]any{"template": map[string]any{"spec": map[string]any{"affinity": map[string]any{"nodeAffinity": nodeAffinity(app)}}}}
+		if kind == "CronJob" {
+			spec = map[string]any{"jobTemplate": map[string]any{"spec": spec}}
+		}
+		patch, err := json.Marshal(map[string]any{"apiVersion": api, "kind": kind, "metadata": map[string]any{"name": "any"}, "spec": spec})
 		if err != nil {
 			return nil, err
 		}
