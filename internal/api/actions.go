@@ -177,25 +177,36 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	note := &actionNote{id: id}
 	r = r.WithContext(context.WithValue(r.Context(), actionKey{}, note))
+	// end closes the record. The call is over even if its caller left:
+	// close it anyway.
+	end := func(outcome, detail string) {
+		if len(a.Targets) == 0 && len(note.targets) == 0 {
+			note.targets = []string{"cell"}
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+		defer cancel()
+		if err := s.Actions.EndAction(ctx, id, s.now(), outcome, via(c, detail), note.targets); err != nil {
+			s.log().Error("action record not ended", "id", id, "action", a.Action, "actor", c.Username, "outcome", outcome, "error", err)
+		}
+	}
+	// A handler that aborts, such as a followed log that broke, leaves no
+	// record open.
+	defer func() {
+		if p := recover(); p != nil {
+			end(store.Failed, "the call broke off")
+			panic(p)
+		}
+	}()
 	sw := &statusWriter{ResponseWriter: w}
 	err = rt.handle(sw, r, c)
 	if err != nil {
 		s.fail(sw, r, err)
 	}
 	outcome, detail := outcomeOf(err, sw.status, note.detail)
-	detail = via(c, detail)
 	if note.failed && outcome == store.Succeeded {
 		outcome = store.Failed
 	}
-	if len(a.Targets) == 0 && len(note.targets) == 0 {
-		note.targets = []string{"cell"}
-	}
-	// The call is over even if its caller left: close the record anyway.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
-	defer cancel()
-	if err := s.Actions.EndAction(ctx, id, s.now(), outcome, detail, note.targets); err != nil {
-		s.log().Error("action record not ended", "id", id, "action", a.Action, "actor", c.Username, "outcome", outcome, "error", err)
-	}
+	end(outcome, detail)
 }
 
 // actionOf is the record of a call c makes, before it runs.

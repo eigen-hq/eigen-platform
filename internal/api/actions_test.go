@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +21,30 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
+
+// A call whose handler aborts, such as a followed log that broke, still
+// closes its record, as failed, and the abort goes on to the server.
+func TestActionRecordEndsOnAbort(t *testing.T) {
+	h := newHarness(t)
+	mem := &store.Memory{}
+	h.server.Actions = mem
+	rt := route{method: "GET", path: "/v0/apps/{name}/logs", role: RoleViewer, handle: func(w http.ResponseWriter, r *http.Request, c *Caller) error {
+		panic(http.ErrAbortHandler)
+	}}
+	r := httptest.NewRequest("GET", "/v0/apps/notes/logs", nil)
+	func() {
+		defer func() {
+			if p := recover(); p != http.ErrAbortHandler {
+				t.Errorf("the abort did not go on: %v", p)
+			}
+		}()
+		h.server.act(rt, httptest.NewRecorder(), r, &Caller{Username: "sam", Role: RoleSupportLook})
+	}()
+	as := actionsOf(t, mem)
+	if len(as) != 1 || as[0].Outcome != store.Failed || as[0].EndedAt == nil {
+		t.Errorf("record after an abort: %+v", as)
+	}
+}
 
 // An internal error is recorded by its status only: its text may name
 // anything inside the cell, and auditors read the record.
