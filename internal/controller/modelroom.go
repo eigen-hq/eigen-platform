@@ -65,10 +65,7 @@ func machineRoom(nodes []corev1.Node, pods []corev1.Pod) []cell.MachineRoom {
 	out := make([]cell.MachineRoom, len(nodes))
 	by := map[string]*cell.MachineRoom{}
 	for i, n := range nodes {
-		ready := slices.ContainsFunc(n.Status.Conditions, func(c corev1.NodeCondition) bool {
-			return c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue
-		})
-		out[i] = cell.MachineRoom{Name: n.Name, Memory: n.Status.Allocatable.Memory().Value(), Open: ready && !n.Spec.Unschedulable}
+		out[i] = cell.MachineRoom{Name: n.Name, Memory: n.Status.Allocatable.Memory().Value(), Open: cell.NodeReady(&nodes[i]) && !n.Spec.Unschedulable}
 		by[n.Name] = &out[i]
 	}
 	for i := range pods {
