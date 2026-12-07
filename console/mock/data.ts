@@ -192,6 +192,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A personal app: its owner's alone, removed when nobody opens it (E-189, E-192).
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
+    app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["cell-admins"]),
   ];
 
   const entry = (name: string, title: string, category: string, description: string, version: string, subdomain: string, more: Partial<S["CatalogEntry"]> = {}): S["CatalogEntry"] => ({
@@ -864,6 +865,18 @@ export function cell(now: number, domain: string): Cell {
       app: "standup",
       appUID: "uid-standup",
       url: `https://standup.${domain}`,
+      revision: 1,
+    }),
+    deploy("handbook-k3m9", { kind: "git", url: "https://codeberg.org/team/handbook", ref: "main" }, "Ready", 3 * HOUR, [["Reading", 3 * HOUR], ["Understood", 3 * HOUR - MIN], ["Build", 3 * HOUR - 2 * MIN], ["Start", 3 * HOUR - 4 * MIN], ["Check", 3 * HOUR - 5 * MIN], ["Ready", 3 * HOUR - 6 * MIN]], {
+      summary: "A Dockerfile that listens on port 3000.",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 3000 },
+      commit: "3f7d2e1a90",
+      image: "registry.cell-system/apps/handbook@sha256:3f7d2e1",
+      updates: { follow: "commits", apply: "apply" },
+      start: started("handbook", 3 * HOUR - MIN),
+      app: "handbook",
+      appUID: "uid-handbook",
+      url: `https://handbook.${domain}`,
       revision: 1,
     }),
     deploy("outline-r5t1", { kind: "image", url: "docker.io/outlinewiki/outline:1.4.0" }, "Ready", 9 * DAY, [["Reading", 9 * DAY], ["Understood", 9 * DAY - MIN], ["WaitingForApproval", 9 * DAY - 2 * MIN], ["Start", 8 * DAY], ["Check", 8 * DAY - MIN], ["Ready", 8 * DAY - 2 * MIN]], {

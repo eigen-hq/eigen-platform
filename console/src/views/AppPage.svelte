@@ -1364,6 +1364,7 @@
   }
   .fact {
     flex: 1 1 260px;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     padding: 22px 24px 18px;
