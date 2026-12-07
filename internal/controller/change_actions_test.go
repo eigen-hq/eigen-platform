@@ -1499,3 +1499,17 @@ func TestInstallStartsBeforeItsApp(t *testing.T) {
 		t.Fatalf("app after the second pass: %v %v", err, app.Annotations)
 	}
 }
+
+// A change whose app never got its workload says the app never started,
+// with the step's reason; an app that ran is unhealthy.
+func TestUnhealthyWhy(t *testing.T) {
+	app := &cellv1.App{}
+	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Message: "mail login failed"}}
+	if got := unhealthyWhy(app, 1, time.Minute); !strings.HasPrefix(got, "the app never started") || !strings.Contains(got, "mail login failed") {
+		t.Errorf("no workload: %q", got)
+	}
+	app.Status.WorkloadGeneration = 1
+	if got := unhealthyWhy(app, 1, time.Minute); got != "unhealthy after 1m0s (mail login failed)" {
+		t.Errorf("workload: %q", got)
+	}
+}

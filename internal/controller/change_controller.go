@@ -525,11 +525,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if r.now().Sub(from.Time) < timeout {
 			return set(cellv1.RunRunning, "waiting for the health check", wait)
 		}
-		reason := "no condition"
-		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
-			reason = c.Message
-		}
-		return rollback(fmt.Sprintf("unhealthy after %s (%s)", timeout, reason))
+		return rollback(unhealthyWhy(&app, cr.Status.AppliedGeneration, timeout))
 	}
 
 	// 4. Rollback: previous spec, then the data of the backup. What the
@@ -750,11 +746,21 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 	if r.now().Sub(from.Time) < timeout {
 		return set(cellv1.RunRunning, "waiting for the health check", 5*time.Second)
 	}
+	return end(cellv1.RunFailed, unhealthyWhy(app, cr.Status.AppliedGeneration, timeout)+"; the app stays installed for diagnosis")
+}
+
+// unhealthyWhy says why the app missed its health check: a step of the
+// platform before the app's workload, which then never started, or the
+// app itself.
+func unhealthyWhy(app *cellv1.App, gen int64, timeout time.Duration) string {
 	reason := "no condition"
 	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 		reason = c.Message
 	}
-	return end(cellv1.RunFailed, fmt.Sprintf("unhealthy after %s (%s); the app stays installed for diagnosis", timeout, reason))
+	if app.Status.WorkloadGeneration < gen {
+		return fmt.Sprintf("the app never started: the platform could not prepare it within %s (%s)", timeout, reason)
+	}
+	return fmt.Sprintf("unhealthy after %s (%s)", timeout, reason)
 }
 
 // removeApp deletes the app once its backup is done. The change then lets

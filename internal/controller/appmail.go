@@ -81,7 +81,8 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		case errors.Is(err, stalwart.ErrNotReady):
 			return nil, err.Error(), nil
 		case err != nil:
-			return nil, "", err
+			return nil, "", fmt.Errorf("the cell's mail server did not make the app's mail login %s@%s (%w); "+
+				"the app starts once it has one, the platform tries again on its own, and the app's manifest is not at fault", app.Name, domain, err)
 		}
 		want["username"], want["passwordId"] = login.Address, login.PasswordID
 		if login.Secret != "" {
