@@ -231,9 +231,27 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 		}
 		return doc
 	}
-	resource := get("https://" + tc.cfg.Host("mcp") + "/.well-known/oauth-protected-resource/mcp")
-	if servers, _ := resource["authorization_servers"].([]any); resource["resource"] != "https://"+tc.cfg.Host("mcp")+"/mcp" || len(servers) == 0 {
-		t.Errorf("protected resource metadata: %v", resource)
+	// The identity is the authorization server, whatever form of the
+	// metadata a client reads, so the issuer in the login's answer is the
+	// one it expects (RFC 9207, E-415).
+	issuer := keycloak.Issuer("https://" + tc.cfg.Host("auth"))
+	for _, path := range []string{"/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"} {
+		resource := get("https://" + tc.cfg.Host("mcp") + path)
+		if servers, _ := resource["authorization_servers"].([]any); len(servers) != 1 || servers[0] != issuer || resource["resource"] != "https://"+tc.cfg.Host("mcp")+"/mcp" {
+			t.Errorf("protected resource metadata at %s: %v", path, resource)
+		}
+	}
+	// Every client registers as the one public client.
+	metadata := "https://" + tc.cfg.Host("auth") + "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm
+	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["http://localhost:4711/callback"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reg struct {
+		ClientID string `json:"client_id"`
+	}
+	if body := readBody(t, resp); resp.StatusCode != http.StatusCreated || json.Unmarshal([]byte(body), &reg) != nil || reg.ClientID != "cell-mcp" {
+		t.Errorf("client registration: HTTP %d %.300s", resp.StatusCode, body)
 	}
 	// The gateway reads the identity's metadata at its public address, which
 	// a pod cannot reach on a cell under .localhost.
@@ -241,8 +259,11 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 		t.Logf("authorization server metadata not checked on %s", tc.cfg.Domain)
 		return
 	}
-	server := get("https://" + tc.cfg.Host("mcp") + "/.well-known/oauth-authorization-server/mcp")
-	if auth, _ := server["authorization_endpoint"].(string); !strings.HasPrefix(auth, "https://"+tc.cfg.Host("auth")+"/") || server["issuer"] == nil {
+	// The first address a client reads the metadata at (RFC 8414): its issuer
+	// is the server's address (RFC 8414 3.3) and the identity's own.
+	server := get(metadata)
+	if auth, _ := server["authorization_endpoint"].(string); !strings.HasPrefix(auth, issuer+"/") || server["issuer"] != issuer ||
+		server["registration_endpoint"] != metadata+"/client-registration" {
 		t.Errorf("authorization server metadata: %v", server)
 	}
 }

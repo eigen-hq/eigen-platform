@@ -190,6 +190,11 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 				// gateway turns it into the route's jwtAuth, so its claims
 				// fill the username header; a jwtAuth of the route's own
 				// would replace it and let requests without a token through.
+				// The identity is the authorization server the metadata
+				// names, so the issuer a client checks in the login's answer
+				// (RFC 9207) is the identity's own; the gateway serves that
+				// server's metadata and registration on the identity's host
+				// (E-415, agentgateway issues 3635 and 3668).
 				"mcpAuthentication": map[string]any{
 					"mode":      "strict",
 					"issuer":    issuer,
@@ -199,6 +204,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 					"clientId":  GatewayClient,
 					"resourceMetadata": map[string]any{
 						"resource":               "https://" + cfg.Host("mcp") + "/mcp",
+						"authorizationServers":   []string{issuer},
 						"scopesSupported":        []string{"openid", "profile", "email", "offline_access"},
 						"bearerMethodsSupported": []string{"header"},
 					},

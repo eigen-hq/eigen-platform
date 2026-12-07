@@ -641,8 +641,8 @@ spec:
     # auth.<domain> resolves here for copies of apps (bootstrap.sh).
     - {name: https, port: 443, targetPort: https}
 ---
-# Only the cell's realm and the theme's files are public; the admin API and
-# the master realm stay inside the cell.
+# Only the cell's realm, its OAuth metadata and the theme's files are public;
+# the admin API and the master realm stay inside the cell.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -666,3 +666,8 @@ spec:
           - path: /resources
             pathType: Prefix
             backend: {service: {name: keycloak, port: {name: http}}}
+          # The realm's OAuth metadata (RFC 8414) and the one-client
+          # registration for MCP clients, served by the MCP gateway (E-415).
+          - path: /.well-known/oauth-authorization-server/realms/cell
+            pathType: Prefix
+            backend: {service: {name: cell-mcp, port: {name: http}}}
