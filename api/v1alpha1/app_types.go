@@ -690,7 +690,12 @@ func (p Port) Target() int32 {
 type Auth struct {
 	// +kubebuilder:validation:Enum=oidc;proxy;none
 	Mode string `json:"mode"`
-	// RedirectPaths are the OIDC callback paths of the app (mode oidc).
+	// RedirectPaths are the OIDC callback paths of the app (mode oidc),
+	// each a path on the app's addresses: no host part (@), fragment or
+	// wildcard, which would send sign-in codes to another site.
+	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:items:MaxLength=200
+	// +kubebuilder:validation:items:Pattern=`^/[^\s#@*]*$`
 	RedirectPaths []string `json:"redirectPaths,omitempty"`
 	// SecretKeys names the keys of the client secret ({{ .auth.secretName }})
 	// the way the app or chart expects them.
@@ -706,7 +711,11 @@ type SecretKeys struct {
 }
 
 type Health struct {
+	// Path the operator asks on the app's service: a path only, no host
+	// part (@) that would point it at another host of the cell.
 	// +kubebuilder:default="/"
+	// +kubebuilder:validation:Pattern=`^/[^\s#@]*$`
+	// +kubebuilder:validation:MaxLength=512
 	Path string `json:"path,omitempty"`
 	// TimeoutSeconds after which an unhealthy app needs attention.
 	// +kubebuilder:default=300
