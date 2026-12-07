@@ -53,3 +53,10 @@ test("a record whose lookup failed is not called missing", () => {
   assert.equal(s.find((x) => x.key === "trust")!.tone, "ok");
   assert.ok(!s.some((x) => x.key === "mx"));
 });
+
+test("an expired certificate says so", () => {
+  const health = { checked: "2026-12-05T03:00:00Z", blocklists: [], policy: { state: "none" }, certificate: "2026-12-02T00:00:00Z" };
+  const c = mailStates(server({}, health), now).find((x) => x.key === "cert")!;
+  assert.equal(c.tone, "warn");
+  assert.match(c.text, /expired 3 days ago, on .*refuse to connect/);
+});

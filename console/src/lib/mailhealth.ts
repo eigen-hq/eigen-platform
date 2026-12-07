@@ -78,7 +78,13 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   out.push(sts[p.state]);
   if (h.certificate) {
     const days = Math.floor((Date.parse(h.certificate) - now) / 86_400_000);
-    out.push({ key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${new Date(h.certificate).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}${days < 15 ? `, in ${days} days, and it is not renewed yet` : ""}.` });
+    const gone = Math.floor((now - Date.parse(h.certificate)) / 86_400_000);
+    const date = new Date(h.certificate).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    out.push(
+      now > Date.parse(h.certificate)
+        ? { key: "cert", tone: "warn", icon: "key", text: `The certificate mail apps see expired ${gone < 1 ? "today" : gone === 1 ? "1 day ago" : `${gone} days ago`}, on ${date}. Mail apps refuse to connect until it is renewed.` }
+        : { key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${date}${days < 15 ? `, in ${days} days, and it is not renewed yet` : ""}.` },
+    );
   }
   out.push({ key: "check", tone: "neutral", icon: "clock", text: `Checked ${ago(h.checked, now)}, again each day. The admins get a mail when something here changes.` });
   return out;
