@@ -451,8 +451,8 @@ spec:
               private:
                 description: |-
                   Private says the task read what only the person it works for reads
-                  (E-236): it writes no note, calls no outside tool and messages no
-                  remote agent, and only that person replies to it.
+                  (E-236): it writes no note, calls no outside tool, messages no
+                  remote agent and reads no web, and only that person replies to it.
                 type: boolean
               proposal:
                 description: |-
