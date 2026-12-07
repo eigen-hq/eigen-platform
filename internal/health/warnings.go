@@ -165,24 +165,41 @@ const memoryWhole = `count_over_time(count_over_time(` + workingSet + `[30s])[5m
 const workingSet = `container_memory_working_set_bytes{container!=""}`
 
 // checkMemory finds containers that use most of their memory limit, leaving
-// out one that started within the 5 minutes: its window would hold an
-// earlier instance. While the store does not answer it keeps the memory
-// warnings as they are: a restart of the store is no end of an incident.
+// out one that started within the 5 minutes or does not run: its window
+// would hold an earlier instance. Such a container keeps an open warning
+// and opens none: a kill for lack of memory is no end of the incident
+// (E-260). While the store does not answer it keeps the memory warnings
+// as they are: a restart of the store is no end of an incident.
 func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.Time) []Result {
 	limits := map[string]int64{}
+	var restarted []string
 	for _, p := range pods {
+		// A finished pod (a job's) never runs again.
+		if p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed {
+			continue
+		}
 		running := map[string]bool{}
 		for _, cs := range p.Status.ContainerStatuses {
 			running[cs.Name] = cs.State.Running != nil && now.Sub(cs.State.Running.StartedAt.Time) >= 5*time.Minute
 		}
 		for _, c := range p.Spec.Containers {
-			if l, ok := c.Resources.Limits[corev1.ResourceMemory]; ok && l.Value() > 0 && running[c.Name] {
-				limits[p.Namespace+"/"+p.Name+"/"+c.Name] = l.Value()
+			l, ok := c.Resources.Limits[corev1.ResourceMemory]
+			switch k := p.Namespace + "/" + p.Name + "/" + c.Name; {
+			case !ok || l.Value() <= 0:
+			case running[c.Name]:
+				limits[k] = l.Value()
+			default:
+				restarted = append(restarted, k)
 			}
 		}
 	}
+	near := newPerNamespace("memory")
+	for _, k := range restarted {
+		ns, rest, _ := strings.Cut(k, "/")
+		near.add(ns, rest+" restarted", false)
+	}
 	if len(limits) == 0 {
-		return nil
+		return near.results()
 	}
 	key := func(s cell.Series) string {
 		return s.Metric["namespace"] + "/" + s.Metric["pod"] + "/" + s.Metric["container"]
@@ -200,7 +217,6 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 	for _, s := range whole {
 		complete[key(s)] = true
 	}
-	near := newPerNamespace("memory")
 	measured := map[string]bool{}
 	for _, s := range low {
 		measured[key(s)] = true
