@@ -1087,7 +1087,25 @@ export function cell(now: number, domain: string): Cell {
     }),
     deploy("handbook-k3m9", { kind: "git", url: "https://codeberg.org/team/handbook", ref: "main" }, "Ready", 3 * HOUR, [["Reading", 3 * HOUR], ["Understood", 3 * HOUR - MIN], ["Build", 3 * HOUR - 2 * MIN], ["Start", 3 * HOUR - 4 * MIN], ["Check", 3 * HOUR - 5 * MIN], ["Ready", 3 * HOUR - 6 * MIN]], {
       summary: "A Dockerfile that listens on port 3000.",
-      detected: { kind: "dockerfile", path: "Dockerfile", port: 3000 },
+      detected: {
+        kind: "dockerfile",
+        path: "Dockerfile",
+        port: 3000,
+        scan: {
+          files: [{ path: "Dockerfile", kind: "dockerfile", images: ["node:24-alpine"] }, { path: "compose.yaml", kind: "compose" }],
+          services: [
+            { file: "compose.yaml", name: "caddy", image: "caddy:2", ports: ["80:80", "443:443"], dependsOn: ["handbook"] },
+            { file: "compose.yaml", name: "handbook", build: ".", dependsOn: ["postgres"] },
+            { file: "compose.yaml", name: "postgres", image: "postgres:17", volumes: ["db:/var/lib/postgresql/data"] },
+          ],
+        },
+      },
+      // All of it runs (E-414): the build in the app, the rest from the cell.
+      services: [
+        { name: "caddy", image: "caddy:2", runs: "cell", by: "entrance" },
+        { name: "handbook", build: ".", runs: "app" },
+        { name: "postgres", image: "postgres:17", runs: "cell", by: "database" },
+      ],
       commit: "3f7d2e1a90",
       image: "registry.cell-system/apps/handbook@sha256:3f7d2e1",
       updates: { follow: "commits", apply: "apply" },

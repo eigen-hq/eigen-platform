@@ -81,4 +81,45 @@ func TestAppServices(t *testing.T) {
 	if appServices(officeDeploy("dockerfile", "Dockerfile"), nil) != nil {
 		t.Error("services without a manifest")
 	}
+	// An image for the app no service names: the app's own service is not
+	// known, so nothing is called left out.
+	if got := appServices(officeDeploy("compose", "deploy/docker-compose.yml"), json.RawMessage(`{"source":{"image":{"repository":"ghcr.io/someone/else"}}}`)); got != nil {
+		t.Errorf("services without the app's own: %+v", got)
+	}
+	// The console mock's eigen Office (console/mock/office.ts): a Compose
+	// file whose built services also name their published images.
+	m := &cellv1.Deploy{}
+	svc := func(name, image, build string, deps ...string) cellv1.ScanService {
+		return cellv1.ScanService{File: "compose.yaml", Name: name, Image: image, Build: build, DependsOn: deps}
+	}
+	m.Status.Detected = &cellv1.DeployDetected{Kind: "compose", Path: "compose.yaml", Scan: &cellv1.DeployScan{Services: []cellv1.ScanService{
+		svc("web", "ghcr.io/eigen-hq/office-web:2.4.0", "apps/web", "api", "collab"),
+		svc("api", "ghcr.io/eigen-hq/office-api:2.4.0", "apps/api", "postgres", "valkey", "minio", "mail", "livekit"),
+		svc("collab", "ghcr.io/eigen-hq/office-collab:2.4.0", "apps/collab", "valkey"),
+		svc("postgres", "postgres:17-alpine", ""), svc("valkey", "valkey/valkey:8-alpine", ""), svc("minio", "minio/minio:RELEASE.2025-09-07T16-13-09Z", ""),
+		svc("mail", "stalwartlabs/stalwart:v0.13", ""), svc("livekit", "livekit/livekit-server:v1.9.1", ""),
+		svc("rembg", "", "rembg"), svc("rspamd", "rspamd/rspamd:4.2.3", "", "rspamd-redis"), svc("rspamd-redis", "redis:8.8.4-alpine", ""),
+		svc("caddy", "caddy:2.10-alpine", "", "web", "api"),
+	}}}
+	want := "web:app api:app collab:app postgres:cell/database valkey:cell/cache minio:cell/bucket mail:app livekit:out rembg:out rspamd:out rspamd-redis:out/rspamd caddy:cell/entrance "
+	got := ""
+	for _, s := range appServices(m, json.RawMessage(`{"source":{"image":{"repository":"ghcr.io/eigen-hq/office-web","tag":"2.4.0","containers":[{"name":"api","repository":"ghcr.io/eigen-hq/office-api","tag":"2.4.0"},{"name":"collab","repository":"ghcr.io/eigen-hq/office-collab","tag":"2.4.0"},{"name":"mail","repository":"stalwartlabs/stalwart","tag":"v0.13"}]}},"needs":{"database":{"engine":"postgres"},"cache":{},"bucket":true,"turn":true}}`)) {
+		got += s.Name + ":" + s.Runs
+		if s.By+s.Of != "" {
+			got += "/" + s.By + s.Of
+		}
+		got += " "
+	}
+	if got != want {
+		t.Errorf("the mock's office:\n got %s\nwant %s", got, want)
+	}
+
+	// A namespace says nothing of what the cell replaces.
+	d := officeDeploy("compose", "deploy/docker-compose.yml")
+	d.Status.Detected.Scan.Services = append(d.Status.Detected.Scan.Services, cellv1.ScanService{File: "deploy/docker-compose.yml", Name: "insight", Image: "redis/redisinsight:2"})
+	for _, s := range appServices(d, json.RawMessage(`{"source":{"image":{"repository":"ghcr.io/eigen-hq/eigen-office"}},"needs":{"cache":{}}}`)) {
+		if s.Name == "insight" && s.Runs != "out" {
+			t.Errorf("insight: got %s/%s, want out", s.Runs, s.By)
+		}
+	}
 }

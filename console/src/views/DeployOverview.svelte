@@ -84,7 +84,7 @@
     return s.by === "database" ? { ...x, title: `The cell's ${engine}` } : x;
   };
   const givesMark = (s: AppService): M | undefined => (s.by === "database" || s.by === "cache" || s.by === "turn" ? blockMark(s.by) : undefined);
-  const builtFrom = (s: { build?: string }) => `${top(s.build ?? "")}/Dockerfile`.replace(/^\//, "");
+  const builtFrom = (s: { build?: string }) => top(s.build && s.build !== "." ? `${s.build}/Dockerfile` : "Dockerfile");
   // Asking about a service: the ask box below takes it as context, about
   // the installed app once there is one.
   let composer = $state<Composer>();
@@ -314,7 +314,7 @@
           {#if s.image}
             <span class="mono img">{s.image}</span>
           {:else if s.build}
-            <span class="img">Built here, from <button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>{#if m}<Mark mark={m} size={12} />{/if}{s.build}/Dockerfile</button></span>
+            <span class="img">Built here, from <button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>{#if m}<Mark mark={m} size={12} />{/if}{builtFrom(s)}</button></span>
           {/if}
           {#if s.ports?.length || s.volumes?.length || s.dependsOn?.length || s.profiles?.length}
             <dl>
@@ -376,7 +376,7 @@
             <li>
               <Logo keys={serviceKeys(s)} title={s.name} size={28} />
               <strong>{s.name}</strong>
-              {#if s.image}<span class="mono dim">{s.image}</span>{:else if s.build}<button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>Built from {s.build}/Dockerfile</button>{/if}
+              {#if s.image}<span class="mono dim">{s.image}</span>{:else if s.build}<button type="button" class="link mono" onclick={() => openFile(builtFrom(s))}>Built from {builtFrom(s)}</button>{/if}
             </li>
           {/each}
         </ul>

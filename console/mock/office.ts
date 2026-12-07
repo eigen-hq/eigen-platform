@@ -12,6 +12,7 @@ const compose = `name: eigen-office
 
 services:
   web:
+    image: ghcr.io/eigen-hq/office-web:2.4.0
     build: ./apps/web
     environment:
       PUBLIC_URL: \${PUBLIC_URL}
@@ -20,6 +21,7 @@ services:
     depends_on: [api, collab]
 
   api:
+    image: ghcr.io/eigen-hq/office-api:2.4.0
     build: ./apps/api
     environment:
       DATABASE_URL: postgres://office:\${POSTGRES_PASSWORD}@postgres:5432/office
@@ -42,6 +44,7 @@ services:
     depends_on: [postgres, valkey, minio, mail, livekit]
 
   collab:
+    image: ghcr.io/eigen-hq/office-collab:2.4.0
     build: ./apps/collab
     environment:
       COLLAB_SECRET: \${COLLAB_SECRET}
@@ -632,9 +635,9 @@ export const officeScan: S["DeployScan"] = {
     { path: "scripts/wait-for.sh", kind: "script" },
   ],
   services: [
-    { file: "compose.yaml", name: "web", build: "apps/web", dependsOn: ["api", "collab"] },
-    { file: "compose.yaml", name: "api", build: "apps/api", dependsOn: ["postgres", "valkey", "minio", "mail", "livekit"] },
-    { file: "compose.yaml", name: "collab", build: "apps/collab", dependsOn: ["valkey"] },
+    { file: "compose.yaml", name: "web", image: "ghcr.io/eigen-hq/office-web:2.4.0", build: "apps/web", dependsOn: ["api", "collab"] },
+    { file: "compose.yaml", name: "api", image: "ghcr.io/eigen-hq/office-api:2.4.0", build: "apps/api", dependsOn: ["postgres", "valkey", "minio", "mail", "livekit"] },
+    { file: "compose.yaml", name: "collab", image: "ghcr.io/eigen-hq/office-collab:2.4.0", build: "apps/collab", dependsOn: ["valkey"] },
     { file: "compose.yaml", name: "postgres", image: "postgres:17-alpine", volumes: ["postgres-data:/var/lib/postgresql/data", "./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"] },
     { file: "compose.yaml", name: "valkey", image: "valkey/valkey:8-alpine", volumes: ["valkey-data:/data"] },
     { file: "compose.yaml", name: "minio", image: "minio/minio:RELEASE.2025-09-07T16-13-09Z", volumes: ["minio-data:/data"] },
@@ -721,13 +724,14 @@ export const officeFound: S["DeploySetup"] = {
 
 /**
  * What the app the packer made runs of the services (E-414), as the API's
- * rule finds it for this scan and a manifest with web, api, collab and the
- * mail server as containers, the cell's database, cache, bucket and TURN.
+ * rule finds it for this scan and a manifest of web's published image with
+ * api, collab and the mail server as containers, and the cell's database,
+ * cache, bucket and TURN (internal/api TestAppServices checks the same).
  */
 export const officeServices: NonNullable<S["Deploy"]["services"]> = [
-  { name: "web", build: "apps/web", runs: "app" },
-  { name: "api", build: "apps/api", runs: "app" },
-  { name: "collab", build: "apps/collab", runs: "app" },
+  { name: "web", image: "ghcr.io/eigen-hq/office-web:2.4.0", build: "apps/web", runs: "app" },
+  { name: "api", image: "ghcr.io/eigen-hq/office-api:2.4.0", build: "apps/api", runs: "app" },
+  { name: "collab", image: "ghcr.io/eigen-hq/office-collab:2.4.0", build: "apps/collab", runs: "app" },
   { name: "postgres", image: "postgres:17-alpine", runs: "cell", by: "database" },
   { name: "valkey", image: "valkey/valkey:8-alpine", runs: "cell", by: "cache" },
   { name: "minio", image: "minio/minio:RELEASE.2025-09-07T16-13-09Z", runs: "cell", by: "bucket" },

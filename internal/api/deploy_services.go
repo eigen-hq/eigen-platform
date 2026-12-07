@@ -98,7 +98,8 @@ func repo(ref string) string {
 
 // appServices is what the app of manifest raw does with each service of
 // the Compose file deploy d comes from; nil without a manifest, a scan of
-// services, or a Compose file the app comes from.
+// services, a Compose file the app comes from, or a service that is the
+// app's own container: the app is never told it runs without itself.
 func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 	det := d.Status.Detected
 	var spec cellv1.AppSpec
@@ -121,24 +122,30 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 		}
 	}
 
-	// Every key a service is known by: its name, its build folder, and each
-	// part of every image the scan names for it, in any Compose file.
-	keys, images := map[string][]string{}, map[string][]string{}
+	// The keys a service is known by: its name, its build folder and the
+	// last part of every image the scan names for it, in any Compose file;
+	// a product's also the image's other parts (collabora/code), which say
+	// nothing of what the cell replaces (redis/redisinsight).
+	own, keys, images := map[string][]string{}, map[string][]string{}, map[string][]string{}
 	for _, s := range det.Scan.Services {
-		keys[s.Name] = append(keys[s.Name], s.Name, path.Base(s.Build))
+		own[s.Name] = append(own[s.Name], s.Name, path.Base(s.Build))
 		if r := repo(s.Image); r != "" {
 			images[s.Name] = append(images[s.Name], r)
+			own[s.Name] = append(own[s.Name], path.Base(r))
 			keys[s.Name] = append(keys[s.Name], strings.Split(r, "/")...)
 		}
 	}
-	is := func(name string, re *regexp.Regexp) bool {
-		return slices.ContainsFunc(keys[name], func(k string) bool { return k != "." && re.MatchString(strings.ToLower(k)) })
+	match := func(list []string, re *regexp.Regexp) bool {
+		return slices.ContainsFunc(list, func(k string) bool { return k != "." && re.MatchString(strings.ToLower(k)) })
 	}
+	is := func(name string, re *regexp.Regexp) bool { return match(own[name], re) }
+	product := func(name string, re *regexp.Regexp) bool { return is(name, re) || match(keys[name], re) }
 
 	// What the manifest runs: its containers by name, their images.
-	names, repos := map[string]bool{}, map[string]bool{}
+	names, repos, main := map[string]bool{}, map[string]bool{}, ""
 	if img := spec.Source.Image; img != nil {
-		repos[repo(img.Repository)] = true
+		main = repo(img.Repository)
+		repos[main] = true
 		for _, c := range img.Containers {
 			names[c.Name] = true
 			if c.Repository != "" {
@@ -148,16 +155,17 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 	}
 
 	var out []deployService
-	at, deps := map[string]int{}, map[string][]string{}
+	at, deps, mainFound := map[string]int{}, map[string][]string{}, false
 	for _, s := range det.Scan.Services {
 		if _, seen := at[s.Name]; seen || !files[full(s.File)] {
 			continue
 		}
 		at[s.Name], deps[s.Name] = len(out), s.DependsOn
 		v := deployService{Name: s.Name, Image: s.Image, Build: s.Build, Profiles: s.Profiles, Runs: "out"}
+		isMain := slices.Contains(images[s.Name], main) || built != "" && main != "" && s.Build != "" && full(s.Build) == built
+		mainFound = mainFound || isMain
 		switch {
-		case names[s.Name] || slices.ContainsFunc(images[s.Name], func(r string) bool { return repos[r] }) ||
-			built != "" && spec.Source.Image != nil && s.Build != "" && full(s.Build) == built:
+		case isMain || names[s.Name] || slices.ContainsFunc(images[s.Name], func(r string) bool { return repos[r] }):
 			v.Runs = "app"
 		default:
 			for _, k := range cellKinds {
@@ -169,7 +177,9 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 		}
 		out = append(out, v)
 	}
-	if len(out) == 0 {
+	// The app's own container runs an image no service names (one the
+	// packer found elsewhere): which service it is, no rule can tell.
+	if len(out) == 0 || main != "" && !mainFound {
 		return nil
 	}
 
@@ -208,7 +218,7 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 			continue
 		}
 		for _, p := range products {
-			if is(s.Name, p.re) {
+			if product(s.Name, p.re) {
 				s.Loses, s.Blocked = p.loses, p.blocked
 				break
 			}
