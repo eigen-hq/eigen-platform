@@ -46,7 +46,7 @@
       const text = q.trim();
       const answer = await guard(api.GET("/v0/context", { params: { query: { q: text || undefined, limit: 20 } } }));
       if (answer === STALE) return;
-      // The API reference is for the agents (E-409): people read the guide.
+      // The API reference is for the agents (E-412): people read the guide.
       entries = must(answer).filter((e) => e.kind !== "reference");
       failed = "";
     } catch (e) {
@@ -64,7 +64,7 @@
   const title = (app: string) => byApp.get(app)?.title ?? app;
   const mine = (e: Entry) => e.mine;
   // The platform's guide (E-406) comes with the release; nobody changes it.
-  // Its sections open on the guide's own page (E-409).
+  // Its sections open on the guide's own page (E-412).
   const guide = (e: Entry) => e.kind === "guide";
   function open(href: string) {
     history.pushState(null, "", href);

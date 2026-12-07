@@ -167,9 +167,14 @@ var (
 		{"mail", regexp.MustCompile(`spring\.mail\.|resource\s+"aws_ses`)},
 		{"oidc", regexp.MustCompile(`spring\.security\.oauth2|issuer-uri|\boidc\b`)},
 	}
-	imageNeed = compileNeeds()
-	depNeed   = compileDeps()
-	prismaPG  = regexp.MustCompile(`provider\s*=\s*"(postgresql|postgres|mysql|mongodb)"`)
+	// callServer is the image of a server for calls: an SFU (LiveKit,
+	// Jitsi's videobridge, Janus) or a TURN server (coturn, eturnal,
+	// STUNner). The browsers of an app with calls need TURN to reach each
+	// other across networks: the cell's (E-252) serves them.
+	callServer = regexp.MustCompile(`(?i)(^|/)(livekit-server|coturn|eturnal|stunner|jvb|janus-gateway)(:|@|$)`)
+	imageNeed  = compileNeeds()
+	depNeed    = compileDeps()
+	prismaPG   = regexp.MustCompile(`provider\s*=\s*"(postgresql|postgres|mysql|mongodb)"`)
 )
 
 func compileNeeds() []*regexp.Regexp {
@@ -248,7 +253,11 @@ func scanSource(walk func(func(string, *tar.Header, io.Reader) error) error, dir
 			return nil
 		}
 		if kind = s.describe(rel, base, kind, text); kind != "" {
-			s.out.Files = append(s.out.Files, cellv1.ScanFile{Path: rel, Kind: kind})
+			f := cellv1.ScanFile{Path: rel, Kind: kind}
+			if kind == "dockerfile" {
+				f.Images = baseImages(text)
+			}
+			s.out.Files = append(s.out.Files, f)
 		}
 		return nil
 	})
@@ -256,6 +265,25 @@ func scanSource(walk func(func(string, *tar.Header, io.Reader) error) error, dir
 		return nil, err
 	}
 	return s.index(), nil
+}
+
+// fromLine is a Dockerfile's FROM: its image, and the stage it names.
+var fromLine = regexp.MustCompile(`(?im)^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?`)
+
+// baseImages are the images a Dockerfile builds from, without its own
+// earlier stages and scratch, at most eight.
+func baseImages(text string) []string {
+	var out []string
+	stages := map[string]bool{"scratch": true}
+	for _, m := range fromLine.FindAllStringSubmatch(text, -1) {
+		if img := m[1]; !stages[strings.ToLower(img)] && !slices.Contains(out, img) && len(out) < 8 {
+			out = append(out, img)
+		}
+		if m[2] != "" {
+			stages[strings.ToLower(m[2])] = true
+		}
+	}
+	return out
 }
 
 // skipped is a file in a folder of built or fetched code, or a hidden one.
@@ -318,7 +346,7 @@ func fileKind(rel, base string) string {
 // one it lists unread or skips.
 func (s *scanner) text(h *tar.Header, r io.Reader, kind string) (string, bool, error) {
 	switch kind {
-	case "manifest", "dockerfile", "procfile", "chart", "docs", "build", "proxy":
+	case "manifest", "procfile", "chart", "docs", "build", "proxy":
 		return "", true, nil
 	}
 	if h.Size > maxScanFile || s.read+int(h.Size) > maxScanRead {
@@ -406,6 +434,9 @@ func (s *scanner) imageNeeds(image string) {
 		if re.MatchString(image) {
 			s.needs[imageNeeds[i].need] = true
 		}
+	}
+	if callServer.MatchString(image) {
+		s.needs["turn"] = true
 	}
 }
 

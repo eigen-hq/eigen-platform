@@ -338,6 +338,8 @@ type againRequest struct {
 	Text string `json:"text"`
 	// Ref is another branch, tag or commit for a Git deploy (E-363).
 	Ref string `json:"ref"`
+	// Note is what the person tells the packer for this run.
+	Note string `json:"note"`
 }
 
 // againDeploy runs a deploy again (E-195): the same repository, image or
@@ -382,10 +384,18 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
+	note := strings.TrimSpace(req.Note)
+	switch {
+	case len(note) > 2000:
+		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
+	case note != "" && start == nil:
+		return errorf(http.StatusBadRequest, "note: deploy %s was never started, so no packer reads it", old.Name)
+	}
 	if start != nil {
 		if err := s.mayStartPersonal(c, start.Mode); err != nil {
 			return err
 		}
+		start.Note = note
 	}
 	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, in, start, old.Spec.Updates)
 }
@@ -518,7 +528,11 @@ func viewDeployFor(c *Caller, d *cellv1.Deploy) deployView {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)
 		v.Found = foundSetup(v.Manifest)
-		// The settings a person typed at the start may hold a secret.
+		// The settings a person typed at the start, and their note for the
+		// packer, may hold a secret.
+		if v.Start != nil {
+			v.Start.Note = cell.WithholdText(v.Start.Note)
+		}
 		if v.Start != nil && v.Start.Setup != nil {
 			raw, err := json.Marshal(v.Start.Setup)
 			var setup cellv1.DeploySetup
@@ -755,6 +769,71 @@ func composeNames(text []byte, dir string, secrets, envs map[string]bool) error 
 			}
 		}
 	}
+	return nil
+}
+
+// maxTree is the most entries of a source's tree the console gets.
+const maxTree = 20000
+
+type treeEntry struct {
+	Path string `json:"path"`
+	Kind string `json:"kind"`
+	Size int64  `json:"size,omitempty"`
+}
+
+// getDeployTree lists every file and folder of the source a deploy
+// fetched, as paths from its top: the console's file tree. A file's text
+// comes one at a time from listDeployFiles.
+func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	d, err := s.deploy(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	if d.Status.Source == nil || d.Status.Source.Artifact == "" {
+		return errorf(http.StatusConflict, "deploy %s fetched no source", d.Name)
+	}
+	if s.Registry == nil {
+		return errorf(http.StatusServiceUnavailable, "the cell has no builder")
+	}
+	out := struct {
+		Files     []treeEntry `json:"files"`
+		Truncated bool        `json:"truncated,omitempty"`
+	}{Files: []treeEntry{}}
+	seen := map[string]bool{}
+	add := func(p, kind string, size int64) {
+		switch {
+		case p == "" || p == "." || seen[p]:
+		case len(out.Files) == maxTree:
+			out.Truncated = true
+		default:
+			seen[p] = true
+			out.Files = append(out.Files, treeEntry{Path: p, Kind: kind, Size: size})
+		}
+	}
+	err = s.Registry.Walk(r.Context(), d.Status.Source.Artifact, func(name string, h *tar.Header, _ io.Reader) error {
+		p := strings.Trim(path.Clean("/"+name), "/")
+		// Folders an archive names only through their files.
+		for dir := path.Dir(p); dir != "." && !seen[dir]; dir = path.Dir(dir) {
+			add(dir, "folder", 0)
+		}
+		switch h.Typeflag {
+		case tar.TypeDir:
+			add(p, "folder", 0)
+		case tar.TypeReg:
+			add(p, "file", h.Size)
+		case tar.TypeSymlink:
+			add(p, "link", 0)
+		}
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, oci.ErrPermanent) {
+			return errorf(http.StatusConflict, "deploy %s: %v", d.Name, err)
+		}
+		return err
+	}
+	sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Path < out.Files[j].Path })
+	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 

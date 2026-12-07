@@ -1,4 +1,4 @@
-// The platform's guide for the mock (E-409), read from docs/guide as the
+// The platform's guide for the mock (E-412), read from docs/guide as the
 // API reads its embedded copy: the fields between the --- lines, the body
 // after them, the domain filled in. Areas as in docs/guide/guide.go.
 import { readdirSync, readFileSync } from "node:fs";

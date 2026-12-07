@@ -9,10 +9,11 @@
     title,
     subtitle = "",
     wide = false,
+    fill = false,
     onclose,
     lead,
     children,
-  }: { title: string; subtitle?: string; wide?: boolean; onclose: () => void; lead?: Snippet; children: Snippet } = $props();
+  }: { title: string; subtitle?: string; wide?: boolean; fill?: boolean; onclose: () => void; lead?: Snippet; children: Snippet } = $props();
   let dialog: HTMLDialogElement;
   // Only a press that starts on the backdrop closes: a text selection
   // dragged out of the panel ends in a click on the dialog too.
@@ -27,6 +28,7 @@
 <dialog
   bind:this={dialog}
   class:wide
+  class:fill
   aria-label={title}
   oncancel={(e) => { e.preventDefault(); onclose(); }}
   onpointerdown={(e) => (pressed = e.target === dialog)}
@@ -71,6 +73,21 @@
   }
   dialog::backdrop {
     background: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  }
+  /* Room for a workspace, such as a file tree beside a file: the content
+     fills the panel below the head, edge to edge. */
+  dialog.fill {
+    width: min(1200px, 100vw);
+    overflow: hidden;
+  }
+  dialog.fill .inner {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    gap: 18px;
+    padding: 22px 0 0;
+  }
+  dialog.fill header {
+    padding: 0 24px 0 28px;
   }
   /* One column no content can widen past the panel. It fills the panel, so
      a click below a short form lands here and not on the dialog. */

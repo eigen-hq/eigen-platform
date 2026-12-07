@@ -32,6 +32,10 @@ Nothing is installed by this step. The cell only reads what you gave it.
 
 The deploy keeps a history, so a restart of the cell or a closed browser loses nothing. You can cancel a deploy until it is ready; the cell takes back what had not started.
 
+## Follow it on the deploy page
+
+On the deploy page, the steps from fetching the app to running it stand in a row; press one to see what it does, what went in and what came out. While the cell's packer agent prepares the app, you follow its work in the Prepare step and can tell it something or answer its question there. **What is inside** shows what the app brings, each part one press deeper: its services, its settings and secrets, what it is built with and its files. When a step fails, the page says which one, why in plain words, and what you can do: try again one of the ways the agent proposes, tell it what to change, try again as it is, or ask Ops. The evidence is one press deeper.
+
 ## Secrets and credentials
 
 A value that only a person knows (an API key, an SMTP password) is a secret. You enter it once in the console after the deploy is started. It goes straight into the cell and nobody reads it back, no page, no agent, no assistant. To change it, enter it again. A setting whose name looks like a secret is refused as a plain setting; the console offers to move it to secrets. Secrets are not part of backups, so a cell restored from nothing asks for them again.

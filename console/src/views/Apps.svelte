@@ -8,6 +8,7 @@
   import { deployState, ended, given, madeBy, type Deploy } from "../lib/deploy";
   import { appState, isUp } from "../lib/home";
   import { follow } from "../lib/live";
+  import { sourceMark } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
@@ -17,6 +18,7 @@
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
+  import Mark from "../lib/ui/Mark.svelte";
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
@@ -145,12 +147,13 @@
     {/if}
   </header>
 
-  {#snippet deployRow(d: Deploy)}
-    {@const s = deployState(d)}
+  {#snippet deployRow(d: Deploy, gone = false)}
+    {@const s = gone && d.stage === "Ready" ? { label: "Removed since", tone: "none" as const } : deployState(d)}
+    {@const m = sourceMark(d.input.kind, d.input.url)}
     <a class="arrive row" href={itemPath("/deploys", d.name)}>
       <span class="who">
         <strong>{d.start?.name ?? d.proposedName ?? d.name}</strong>
-        <small class="mono">{given(d)}</small>
+        <small class="mono src">{#if m}<Mark mark={m} size={12} />{/if}<span>{given(d)}</span></small>
       </span>
       <span class="state {tagTone(s.tone)}"><span class="dot" aria-hidden="true"></span>{s.label}</span>
       <span class="meta">{d.question || d.summary}</span>
@@ -241,7 +244,7 @@
           <p class="hint">Cancelled, failed or removed since: open one to run it again.</p>
           <ul class="list">
             {#each earlier as d (d.name)}
-              <li>{@render deployRow(d)}</li>
+              <li>{@render deployRow(d, true)}</li>
             {/each}
           </ul>
         </section>
@@ -251,6 +254,15 @@
 {/if}
 
 <style>
+  .who .src {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .src span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .crumb {
     display: flex;
     gap: 8px;

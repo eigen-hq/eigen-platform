@@ -100,6 +100,27 @@
     },
     "stack": {
       "$value": "#5f5b6b"
+    },
+    "code-keyword": {
+      "$value": "#e8919f"
+    },
+    "code-attr": {
+      "$value": "#8fb8ee"
+    },
+    "code-string": {
+      "$value": "#a9cf8c"
+    },
+    "code-number": {
+      "$value": "#e3b07a"
+    },
+    "code-comment": {
+      "$value": "#6e6c7d"
+    },
+    "code-title": {
+      "$value": "#e6c07b"
+    },
+    "code-variable": {
+      "$value": "#7fd1c7"
     }
   },
   "shadow": {

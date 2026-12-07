@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The guide's home (E-409): every task of running the cell, by area, with
+  // The guide's home (E-412): every task of running the cell, by area, with
   // a search that answers as you type; a task opens with its steps, this
   // cell's values to copy and the page that does it. For everyone: a person
   // without a role finds how to connect their assistant here too.

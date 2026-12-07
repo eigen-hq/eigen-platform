@@ -1,6 +1,6 @@
 <script lang="ts">
   // How a task of the guide stands in this cell, where the platform can
-  // tell (E-409): an assistant signed in, a backup target set, how mail is
+  // tell (E-412): an assistant signed in, a backup target set, how mail is
   // sent, the model providers, the machines, the people. Read with the
   // viewer's rights; what they may not read shows nothing.
   import { api, must } from "../lib/api/client";

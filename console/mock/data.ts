@@ -2,6 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
+import { OFFICE_REPO, officeFound, officeScan } from "./office.ts";
 
 type S = components["schemas"];
 
@@ -234,6 +235,9 @@ export function cell(now: number, domain: string): Cell {
   };
 
   const changes = [
+    // eigen Office: one install waits for its look, one rolled back (its deploy failed).
+    change("office-r5t8-r0", "office", "install", "WaitingForApproval", 19 * MIN, { reason: "Deploy office-r5t8", approval: { required: true, at: null }, mayDecide: true, risk: "medium" }),
+    change("office-f4k2-r0", "office", "install", "RolledBack", 41 * MIN, { reason: "Deploy office-f4k2", approval: { required: true, decision: "Approved", by: "anna", at: at(39 * MIN) } }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       reason: "Nextcloud was ended four times in 24 hours for using more than its 512 MiB (OOMKilled, step 4). The preview generator peaks near 700 MiB. This raises the limit to 1 GiB; m2 has 9 GiB free.",
@@ -479,6 +483,69 @@ export function cell(now: number, domain: string): Cell {
         { at: at(38 * MIN), call: "GET /v0/catalog/outline" },
       ],
     }),
+    // The packer at work on eigen Office in each state a person meets.
+    task("package-office-b7m1", "package", "office", "Running", 4 * MIN, {
+      input: "compose.yaml of https://github.com/eigen-hq/office",
+      finishedAt: null,
+      steps: [
+        { at: at(3 * MIN + 40_000), call: "GET /v0/deploys/office-b7m1" },
+        { at: at(3 * MIN + 10_000), call: "GET /v0/deploys/office-b7m1/files?path=compose.yaml" },
+        { at: at(2 * MIN + 30_000), call: "GET /v0/deploys/office-b7m1/files?path=.env.example" },
+        { at: at(MIN + 20_000), call: "GET /v0/deploys/office-b7m1/files?path=deploy/livekit.yaml" },
+      ],
+    }),
+    task("package-office-q2w9", "package", "office", "WaitingForInput", 9 * MIN, {
+      input: "compose.yaml of https://github.com/eigen-hq/office",
+      result: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+      steps: [
+        { at: at(8 * MIN + 30_000), call: "GET /v0/deploys/office-q2w9" },
+        { at: at(8 * MIN), call: "GET /v0/deploys/office-q2w9/files?path=compose.yaml" },
+        { at: at(7 * MIN + 20_000), call: "GET /v0/deploys/office-q2w9/files?path=apps/api/cmd/server/main.go" },
+        { at: at(7 * MIN), call: "GET /v0/mail" },
+      ],
+    }),
+    task("package-office-r5t8", "package", "office", "Succeeded", 22 * MIN, {
+      input: "compose.yaml of https://github.com/eigen-hq/office",
+      result: "The manifest runs web, api and collab from the repository's Dockerfiles, Stalwart and LiveKit as they are, and the cell's Postgres, cache and bucket.",
+      answer: {
+        summary: "eigen Office is ready to install. It runs **web**, **api** and **collab** from the repository's Dockerfiles, Stalwart and LiveKit as they come, and the cell's Postgres, cache and bucket in place of its own. Caddy goes: the cell's proxy serves it.",
+        understood: "Package eigen Office from its repository as a company app.",
+      },
+      steps: [
+        { at: at(21 * MIN + 30_000), call: "GET /v0/deploys/office-r5t8" },
+        { at: at(21 * MIN), call: "GET /v0/deploys/office-r5t8/files?path=compose.yaml" },
+        { at: at(20 * MIN + 10_000), call: "PUT /v0/deploys/office-r5t8/manifest" },
+      ],
+    }),
+    task("package-office-f4k2", "package", "office", "Succeeded", 56 * MIN, {
+      input: "compose.yaml of https://github.com/eigen-hq/office",
+      finishedAt: at(12 * MIN),
+      result: "eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone.",
+      answer: {
+        summary: "eigen Office's **api stops right after it starts**: it creates the company's mail account through Stalwart's management API, and Stalwart 0.13 refuses the request (`invalid patch: invalid key for object {}`). No manifest changes that: the account has to come another way.",
+        understood: "Package eigen Office from its repository as a company app, and install it.",
+        findings: [
+          { claim: "The api exits a few seconds after each start, every time with the same answer of the mail server.", status: "confirmed", steps: [5], quote: "mail server: account office: invalid patch: invalid key for object {}" },
+          { claim: "The api sends the account's addresses in a form Stalwart 0.13 no longer takes when it creates an account.", status: "confirmed", steps: [6] },
+          { claim: "The database, the cache and the bucket are not the cause: the api reached all three before it stopped.", status: "ruledOut", steps: [5] },
+          { claim: "Stalwart 0.12 may still take the request as the api sends it.", status: "suspected" },
+        ],
+        options: [
+          { title: "Use the cell's mail server for the office's mail", why: "The cell runs a mail server already. The office reads and sends through it, and the api does not make an account in Stalwart at its start.", recommended: true, risk: "low", effort: "Runs again in about 5 minutes", done: "The api starts and the office sends a test mail" },
+          { title: "Pin Stalwart to 0.12", why: "The api's request fits the older version's management API. An older mail server gets fewer fixes.", risk: "medium", effort: "Runs again in about 5 minutes", done: "The api starts and creates the account" },
+          { title: "Fix the api's request in the repository", why: "The lasting fix: send the addresses as Stalwart 0.13 expects. Needs a commit to eigen-hq/office, then run it again.", risk: "low", effort: "A change in the office's code" },
+        ],
+      },
+      steps: [
+        { at: at(55 * MIN), call: "GET /v0/deploys/office-f4k2" },
+        { at: at(54 * MIN + 30_000), call: "GET /v0/deploys/office-f4k2/files?path=compose.yaml" },
+        { at: at(54 * MIN), call: "GET /v0/deploys/office-f4k2/files?path=.env.example" },
+        { at: at(42 * MIN), call: "PUT /v0/deploys/office-f4k2/manifest" },
+        { at: at(32 * MIN), call: "GET /v0/apps/office/logs?container=api&previous=true" },
+        { at: at(31 * MIN), call: "GET /v0/deploys/office-f4k2/files?path=apps/api/internal/mail/stalwart.go" },
+        { at: at(30 * MIN), call: "GET /v0/deploys/office-f4k2/files?path=deploy/stalwart/config.toml" },
+      ],
+    }),
     task("diagnose-nextcloud-x4mq", "diagnose", "nextcloud", "Succeeded", 22 * MIN, {
       requester: { kind: "Operator", name: "operator" },
       input: "nextcloud restarted 4 times in 24 hours",
@@ -563,7 +630,7 @@ export function cell(now: number, domain: string): Cell {
         { at: at(3 * HOUR - 20_000), call: "GET /v0/mail/domain?name=newco.example" },
       ],
     }),
-    // A how-to answered from the guide (E-409): the section as the answer's block.
+    // A how-to answered from the guide (E-412): the section as the answer's block.
     task("ask-claude-code-w4nt", "ask", "", "Succeeded", 50 * MIN, {
       input: "How do I connect Claude Code to the cell?",
       result: "Claude Code connects with one command and signs in with your cell account.",
@@ -625,6 +692,84 @@ export function cell(now: number, domain: string): Cell {
       ] satisfies S["TranscriptItem"][]
     ).map((item, seq) => ({ seq, at: at(9 * MIN - seq * 20_000), item })),
     // Two turns: a question answered with one click, then the next question.
+    // The packer on eigen Office: at work, asking, and after a rollback.
+    "package-office-b7m1": (
+      [
+        { type: "message", role: "user", parts: text("Deploy office-b7m1: package app office (a company app) from the Compose file compose.yaml of https://github.com/eigen-hq/office. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
+        { type: "reasoning", text: "Nine services. Postgres, Valkey and MinIO can become the cell's building blocks; Stalwart, LiveKit and Caddy need a closer look." },
+        { type: "function_call", callId: "b1", name: "getDeploy", arguments: '{"name":"office-b7m1"}' },
+        { type: "function_call_output", callId: "b1", output: '[step 1] {"name":"office-b7m1","stage":"Build","detected":{"kind":"compose","path":"compose.yaml"}}' },
+        { type: "function_call", callId: "b2", name: "listDeployFiles", arguments: '{"name":"office-b7m1","path":"compose.yaml"}' },
+        { type: "function_call_output", callId: "b2", output: "[step 2] name: eigen-office\nservices:\n  web:\n    build: ./apps/web\n  ..." },
+        { type: "function_call", callId: "b3", name: "listDeployFiles", arguments: '{"name":"office-b7m1","path":".env.example"}' },
+        { type: "function_call_output", callId: "b3", output: "[step 3] PUBLIC_URL=\nTZ=\nPOSTGRES_PASSWORD=\n..." },
+        { type: "message", role: "assistant", parts: text("The Compose file runs nine services. Postgres, Valkey and MinIO become the cell's database, cache and bucket; Caddy goes, because the cell's proxy serves the app.") },
+        { type: "function_call", callId: "b4", name: "listDeployFiles", arguments: '{"name":"office-b7m1","path":"deploy/livekit.yaml"}' },
+        { type: "function_call_output", callId: "b4", output: "[step 4] port: 7880\nrtc:\n  tcp_port: 7881\n  udp_port: 7882\n..." },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(3 * MIN + 50_000 - seq * 15_000), item })),
+    "package-office-q2w9": (
+      [
+        { type: "message", role: "user", parts: text("Deploy office-q2w9: package app office (a company app) from the Compose file compose.yaml of https://github.com/eigen-hq/office. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
+        { type: "reasoning", text: "The api makes the company's mailboxes in Stalwart at its start. The cell has a mail server of its own; two would compete for the domain." },
+        { type: "function_call", callId: "q1", name: "getDeploy", arguments: '{"name":"office-q2w9"}' },
+        { type: "function_call_output", callId: "q1", output: '[step 1] {"name":"office-q2w9","stage":"Build"}' },
+        { type: "function_call", callId: "q2", name: "listDeployFiles", arguments: '{"name":"office-q2w9","path":"compose.yaml"}' },
+        { type: "function_call_output", callId: "q2", output: "[step 2] name: eigen-office\nservices: ..." },
+        { type: "function_call", callId: "q3", name: "listDeployFiles", arguments: '{"name":"office-q2w9","path":"apps/api/cmd/server/main.go"}' },
+        { type: "function_call_output", callId: "q3", output: "[step 3] // The company's mailboxes come from Stalwart's management API. ..." },
+        { type: "function_call", callId: "q4", name: "getMail", arguments: "{}" },
+        { type: "function_call_output", callId: "q4", output: '[step 4] {"configured":true,"own":true,"domain":"localhost"}' },
+        {
+          type: "function_call",
+          callId: "q5",
+          name: "ask",
+          arguments: JSON.stringify({
+            question: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+            options: ["Use the cell's mail server", "Keep its own Stalwart"],
+          }),
+        },
+        { type: "function_call_output", callId: "q5", output: "Asked. The task waits for the reply." },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(8 * MIN + 50_000 - seq * 12_000), item })),
+    "package-office-r5t8": (
+      [
+        { type: "message", role: "user", parts: text("Deploy office-r5t8: package app office (a company app) from the Compose file compose.yaml of https://github.com/eigen-hq/office. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
+        { type: "function_call", callId: "r1", name: "getDeploy", arguments: '{"name":"office-r5t8"}' },
+        { type: "function_call_output", callId: "r1", output: '[step 1] {"name":"office-r5t8","stage":"Build"}' },
+        { type: "function_call", callId: "r2", name: "listDeployFiles", arguments: '{"name":"office-r5t8","path":"compose.yaml"}' },
+        { type: "function_call_output", callId: "r2", output: "[step 2] name: eigen-office\nservices: ..." },
+        { type: "function_call", callId: "r3", name: "setDeployManifest", arguments: '{"name":"office-r5t8","manifest":{"...":"..."}}' },
+        { type: "function_call_output", callId: "r3", output: "[step 3] Recorded manifest 1 as change office-r5t8-r0." },
+        { type: "function_call", callId: "r4", name: "answer", arguments: JSON.stringify({ summary: "eigen Office is ready to install." }) },
+        { type: "function_call_output", callId: "r4", output: "Answered." },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(21 * MIN + 40_000 - seq * 10_000), item })),
+    "package-office-f4k2": (
+      [
+        { type: "message", role: "user", parts: text("Deploy office-f4k2: package app office (a company app) from the Compose file compose.yaml of https://github.com/eigen-hq/office. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
+        { type: "reasoning", text: "Nine services. The cell's Postgres, cache and bucket replace three of them; Caddy goes." },
+        { type: "function_call", callId: "f1", name: "getDeploy", arguments: '{"name":"office-f4k2"}' },
+        { type: "function_call_output", callId: "f1", output: '[step 1] {"name":"office-f4k2","stage":"Build"}' },
+        { type: "function_call", callId: "f2", name: "listDeployFiles", arguments: '{"name":"office-f4k2","path":"compose.yaml"}' },
+        { type: "function_call_output", callId: "f2", output: "[step 2] name: eigen-office\nservices: ..." },
+        { type: "function_call", callId: "f3", name: "listDeployFiles", arguments: '{"name":"office-f4k2","path":".env.example"}' },
+        { type: "function_call_output", callId: "f3", output: "[step 3] PUBLIC_URL=\n..." },
+        { type: "function_call", callId: "f4", name: "setDeployManifest", arguments: '{"name":"office-f4k2","manifest":{"...":"..."}}' },
+        { type: "function_call_output", callId: "f4", output: "[step 4] Recorded manifest 1 as change office-f4k2-r0." },
+        { type: "message", role: "assistant", parts: text("I wrote the manifest: web, api and collab from the Dockerfiles, Stalwart and LiveKit as they are, the cell's Postgres, cache and bucket. It waits for its install.") },
+        { type: "message", role: "user", name: "cell-operator", parts: text("Change office-f4k2-r0 rolled back: container api of app office exited with code 1, 4 s after its start, three times.") },
+        { type: "reasoning", text: "The api exits at once. Its log says why." },
+        { type: "function_call", callId: "f5", name: "appLogs", arguments: '{"name":"office","container":"api","previous":true}' },
+        { type: "function_call_output", callId: "f5", output: "[step 5] connected to postgres\nconnected to valkey\nbucket office ready\nmail server: account office: invalid patch: invalid key for object {}\nexit status 1" },
+        { type: "function_call", callId: "f6", name: "listDeployFiles", arguments: '{"name":"office-f4k2","path":"apps/api/internal/mail/stalwart.go"}' },
+        { type: "function_call_output", callId: "f6", output: '[step 6] body, _ := json.Marshal(map[string]any{"type": "individual", "name": "office", "emails": []string{db.Sender()}}) ...' },
+        { type: "function_call", callId: "f7", name: "listDeployFiles", arguments: '{"name":"office-f4k2","path":"deploy/stalwart/config.toml"}' },
+        { type: "function_call_output", callId: "f7", output: "[step 7] [authentication.fallback-admin]\nuser = \"admin\" ..." },
+        { type: "function_call", callId: "f8", name: "answer", arguments: JSON.stringify({ summary: "eigen Office's api stops right after it starts." }) },
+        { type: "function_call_output", callId: "f8", output: "Answered." },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(56 * MIN - seq * 130_000), item })),
     "package-plane-h3tz": (
       [
         { type: "message", role: "user", parts: text("Package this Compose file as an app named plane.") },
@@ -785,8 +930,56 @@ export function cell(now: number, domain: string): Cell {
     credentials: [],
     ...more,
   });
+  const office = { kind: "git" as const, url: OFFICE_REPO, ref: "main" };
+  const officeRead = (name: string): Partial<S["Deploy"]> => ({
+    proposedName: "office",
+    detected: { kind: "compose", path: "compose.yaml", services: (officeScan.services ?? []).map((x) => x.name), platforms: ["linux/amd64", "linux/arm64"], scan: officeScan },
+    commit: "e41c09b7a2",
+    source: `sources/${name}@sha256:9e1c44d0`,
+    found: officeFound,
+  });
   const started = (name: string, ago: number, mode: "company" | "personal" = "company") => ({ by: "anna", at: at(ago), name, mode, ...(mode === "personal" ? { owner: "lea" } : {}) });
   const deploys = [
+    // eigen Office, the company's own office suite, at each point a person meets.
+    deploy("office-b7m1", office, "Build", 5 * MIN, [["Reading", 5 * MIN], ["Understood", 5 * MIN - 20_000], ["Build", 4 * MIN, "The packer reads the Compose file."]], {
+      ...officeRead("office-b7m1"),
+      start: started("office", 4 * MIN + 10_000),
+      task: "package-office-b7m1",
+      summary: "The packer works on it.",
+    }),
+    deploy("office-q2w9", office, "WaitingForYou", 10 * MIN, [["Reading", 10 * MIN], ["Understood", 10 * MIN - 20_000], ["Build", 9 * MIN, "The packer reads the Compose file."], ["WaitingForYou", 6 * MIN, "The packer asks you something."]], {
+      ...officeRead("office-q2w9"),
+      start: started("office", 9 * MIN + 10_000),
+      task: "package-office-q2w9",
+      summary: "The packer asks you something.",
+      question: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+    }),
+    deploy("office-r5t8", office, "WaitingForApproval", 24 * MIN, [["Reading", 24 * MIN], ["Understood", 24 * MIN - 20_000], ["Build", 23 * MIN, "The packer reads the Compose file."], ["WaitingForApproval", 19 * MIN, "App office is ready to install."]], {
+      ...officeRead("office-r5t8"),
+      start: started("office", 23 * MIN + 10_000),
+      task: "package-office-r5t8",
+      change: "office-r5t8-r0",
+      revision: 1,
+      summary: "App office is ready to install: look at what it gets, then install it.",
+    }),
+    deploy("office-f4k2", office, "Failed", 58 * MIN, [
+      ["Reading", 58 * MIN],
+      ["Understood", 57 * MIN],
+      ["Build", 56 * MIN, "The packer reads the Compose file."],
+      ["WaitingForApproval", 42 * MIN, "App office is ready to install."],
+      ["Start", 39 * MIN, "Change office-f4k2-r0 installs it."],
+      ["Check", 37 * MIN, "The platform waits for the app to answer."],
+      ["Build", 33 * MIN, "Change office-f4k2-r0 ended RolledBack: the packer works on the next manifest."],
+      ["Failed", 12 * MIN, "The packer ended without a manifest that runs: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone."],
+    ], {
+      ...officeRead("office-f4k2"),
+      start: started("office", 57 * MIN),
+      task: "package-office-f4k2",
+      change: "office-f4k2-r0",
+      revision: 1,
+      image: "registry.cell-system/apps/office-api@sha256:7c2e91f0",
+      summary: "The packer ended without a manifest that runs: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone.",
+    }),
     deploy("crm-p4d9", { kind: "upload", file: "crm.zip" }, "Understood", 3 * MIN, [["Reading", 3 * MIN], ["Understood", 2 * MIN]], {
       summary: "A Node.js app with a Dockerfile that listens on port 3000.",
       proposedName: "crm",
@@ -803,11 +996,15 @@ export function cell(now: number, domain: string): Cell {
             { path: "README.md", kind: "docs" },
             { path: "apps/api/package.json", kind: "language" },
             { path: "deploy/docker-compose.yml", kind: "compose" },
+            { path: "deploy/docker-compose.proxy.yml", kind: "compose" },
           ],
           services: [
             { file: "deploy/docker-compose.yml", name: "crm", build: ".", ports: ["3000"], volumes: ["crm-data:/data"], dependsOn: ["postgres"] },
             { file: "deploy/docker-compose.yml", name: "livekit", image: "livekit/livekit-server:v1.13.11", ports: ["7881", "7882/udp"] },
             { file: "deploy/docker-compose.yml", name: "postgres", image: "postgres:17-bookworm", volumes: ["postgres-data:/var/lib/postgresql/data"] },
+            // A variant behind a proxy names crm again (E-410: one service each).
+            { file: "deploy/docker-compose.proxy.yml", name: "caddy", image: "caddy:2", ports: ["80", "443"], dependsOn: ["crm"] },
+            { file: "deploy/docker-compose.proxy.yml", name: "crm", build: ".", dependsOn: ["postgres", "livekit"] },
           ],
           variables: [
             { name: "CRM_SECRET", class: "secret", from: [".env.example"] },

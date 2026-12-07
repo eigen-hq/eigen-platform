@@ -18,7 +18,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// The platform's guide in the context index (E-406, E-409): entries of app
+// The platform's guide in the context index (E-406, E-412): entries of app
 // "" (the whole cell) with the section as their external id, owned by
 // guideOwner, which is no account's id, so no person changes or deletes
 // them, and read by everyone, agents included. Next to the guide, the API

@@ -917,6 +917,11 @@ func mode(d *cellv1.Deploy) string {
 // manifest) is ever too long, and getDeploy returns it; detection fails a
 // longer fetched Compose file.
 func (r *DeployReconciler) openPacker(ctx context.Context, d *cellv1.Deploy, brief, input string) error {
+	// The person's words on a run again come first, whatever the packer is
+	// called for: a first manifest or the repair of a failed install (E-411).
+	if note := d.Spec.Start.Note; note != "" {
+		brief = "The person ran deploy " + d.Spec.Start.Follows + " again and tells you what to do differently this time; it comes first: " + cell.WithholdText(note) + "\n\n" + brief
+	}
 	if len(brief)+len(input) > maxPackerInput {
 		input = "(Too long to quote here: read it with listDeployFiles, or with getDeploy for a pasted file.)"
 	}
@@ -952,6 +957,16 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		// build's install first, so the person sees and changes it (E-355).
 		if rev == 0 && builds(d) && st.AppUID == "" {
 			d.Status.Detected.Scan.Setup().Apply(&spec)
+		}
+		// A server for calls among the source's services: the cell's TURN
+		// serves the calls, by rule, so no manifest of the packer drops it
+		// (E-409); the packer wires the app's variables.
+		if d.Status.Detected != nil && d.Status.Detected.Scan != nil && slices.Contains(d.Status.Detected.Scan.Needs, "turn") {
+			on, err := cellTurn(ctx, r.Reader)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			spec.Needs.Turn = spec.Needs.Turn || on
 		}
 		st.Setup.Apply(&spec)
 	}
@@ -2288,4 +2303,18 @@ func firstLine(s string) string {
 		s = strings.ToValidUTF8(s[:300], "") + "..."
 	}
 	return s
+}
+
+// cellTurn says whether the cell runs the TURN server apps share (E-252):
+// only a cell with an address of its own does.
+func cellTurn(ctx context.Context, c client.Reader) (bool, error) {
+	cfg, err := cell.LoadConfig(ctx, c)
+	if err != nil || cfg.PublicAddress == "" {
+		return false, err
+	}
+	err = c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}, &corev1.Secret{})
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
 }

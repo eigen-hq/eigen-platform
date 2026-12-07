@@ -188,7 +188,7 @@ type Server struct {
 	Fetch     *http.Client
 	// webSeen keeps the addresses each agent task may read (E-359).
 	webSeen sync.Map
-	// Domain is the cell's domain, filled into the guide (E-409).
+	// Domain is the cell's domain, filled into the guide (E-412).
 	Domain string
 	// ModelsHost is where clients outside the cell reach its model gateway
 	// (E-231); empty leaves the addresses out of a new key's answer.
@@ -314,6 +314,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/deploys/upload", RoleAdmin, s.uploadDeploy},
 		{"GET", "/v0/deploys/{name}", RoleAgent, s.getDeploy},
 		{"GET", "/v0/deploys/{name}/files", RoleAgent, s.listDeployFiles},
+		{"GET", "/v0/deploys/{name}/tree", RoleAdmin, s.getDeployTree},
 		{"POST", "/v0/deploys/{name}/start", RoleAdmin, s.startDeploy},
 		{"POST", "/v0/deploys/{name}/adjust", RoleAdmin, s.adjustDeploy},
 		{"POST", "/v0/deploys/{name}/cancel", RoleAdmin, s.cancelDeploy},

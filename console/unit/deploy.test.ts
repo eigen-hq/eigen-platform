@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { again, draftOf, draftProblems, fileKind, given, linkKind, madeBy, missing, parseEnv, receipt, secretName, setupFrom, startable, takesCredentials, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
+import { again, draftOf, draftProblems, fileKind, given, linkKind, madeBy, missing, parseEnv, receipt, secretName, setupFrom, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
 
 const deploy = (more: Partial<Deploy>): Deploy => ({
   name: "d",
@@ -132,4 +132,18 @@ test("a setting named like a secret goes as a secret, by the API's rule (E-257)"
   const d = draftOf();
   d.settings = [{ name: "SMTP_PASSWORD", value: "x" }];
   assert.match(draftProblems(d, false).join(" "), /SMTP_PASSWORD looks like a secret/);
+});
+
+test("a service several Compose files name is one service with what each adds", () => {
+  const got = uniqueServices([
+    { file: "deploy/docker-compose.image.yml", name: "slider", image: "ghcr.io/x/slider:1" },
+    { file: "deploy/docker-compose.yml", name: "postgres", image: "postgres:17" },
+    { file: "deploy/docker-compose.yml", name: "slider", build: ".", ports: ["3000"], dependsOn: ["postgres"] },
+    { file: "deploy/proxy/docker-compose.yml", name: "slider", dependsOn: ["postgres", "caddy"] },
+  ]);
+  assert.deepEqual(got.map((s) => s.name), ["slider", "postgres"]);
+  assert.equal(got[0].image, "ghcr.io/x/slider:1");
+  assert.deepEqual(got[0].ports, ["3000"]);
+  assert.deepEqual(got[0].dependsOn, ["postgres", "caddy"]);
+  assert.deepEqual(uniqueServices(undefined), []);
 });

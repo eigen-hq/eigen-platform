@@ -1,4 +1,4 @@
-// The platform's guide (E-409): read once from the API, which fills in the
+// The platform's guide (E-412): read once from the API, which fills in the
 // cell's addresses, and shown on its own page, as help on every page and as
 // an agent's how-to answer. A body is light Markdown: paragraphs, "## "
 // subheadings, lists, **console labels**, `values` and console addresses.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Your own assistant (E-140 to E-142, E-409): connect Claude Code, Claude
+  // Your own assistant (E-140 to E-142, E-412): connect Claude Code, Claude
   // or another MCP client in a few steps with this cell's values to copy,
   // watch it sign in, see in plain words what it may and may not do, and
   // sign them all out. For everyone, a person without a role too.

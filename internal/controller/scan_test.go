@@ -117,7 +117,8 @@ func TestScanSource(t *testing.T) {
 	if strings.Contains(string(raw), "hunter2") || strings.Contains(string(raw), "change-me") {
 		t.Errorf("a secret's value in the scan: %s", raw)
 	}
-	if want := []string{"mail", "oidc", "postgres", "redis"}; !reflect.DeepEqual(scan.Needs, want) {
+	// The LiveKit service is a server for calls: the app needs TURN.
+	if want := []string{"mail", "oidc", "postgres", "redis", "turn"}; !reflect.DeepEqual(scan.Needs, want) {
 		t.Errorf("needs %v, want %v", scan.Needs, want)
 	}
 	if scan.Partial {

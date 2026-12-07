@@ -11,6 +11,7 @@ import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, reach, usage, type Cell } from "./data.ts";
+import { officeFile, officeTree } from "./office.ts";
 import { guide } from "./guide.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -783,8 +784,27 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET deploys/:name/files": {
       const deploy = find(c.deploys, b!, "deploy");
       const path = query.get("path") ?? "";
-      if (path.endsWith(".env")) return { path, text: "MAIL_PASSWORD=\nTRACKER_TOKEN=\n", withheld: "An env file is sent with its names only." };
+      if (deploy.source?.startsWith("sources/office-")) {
+        const f = officeFile(path);
+        if (!f) throw new Refused(404, `deploy ${deploy.name}'s source has no ${path}`);
+        return f;
+      }
+      if (/(^|\/)\.env(\.\w+)?$/.test(path)) return { path, text: "MAIL_PASSWORD=\nTRACKER_TOKEN=\n", withheld: "An env file is sent with its names only." };
       return { path, text: deploy.input.text ?? `# ${path} of ${deploy.name}\nFROM node:24-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci\nEXPOSE 3000\nCMD ["node", "server.js"]\n` };
+    }
+    // The source's tree: eigen Office's repository, else the files the scan names.
+    case "GET deploys/:name/tree": {
+      const deploy = find(c.deploys, b!, "deploy");
+      if (!deploy.source) throw new Refused(409, `deploy ${deploy.name} fetched no source`);
+      if (deploy.source.startsWith("sources/office-")) return officeTree();
+      const paths = [...(deploy.detected?.scan?.files ?? []).map((f) => f.path), ...(deploy.detected?.path ? [deploy.detected.path] : [])];
+      const files = new Map<string, S["DeployTree"]["files"][number]>();
+      for (const p of paths) {
+        const parts = p.split("/");
+        for (let i = 1; i < parts.length; i++) files.set(parts.slice(0, i).join("/"), { path: parts.slice(0, i).join("/"), kind: "folder" });
+        files.set(p, { path: p, kind: "file", size: 900 + p.length * 41 });
+      }
+      return { files: [...files.values()].sort((x, y) => x.path.localeCompare(y.path)) };
     }
 
     // A deploy's steps, played at once: read, started, credentials entered.
@@ -858,7 +878,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "POST deploys/:name/again": {
       const old = find(c.deploys, b!, "deploy");
       if (c.deploys.some((x) => x.start?.follows === old.name)) throw new Refused(409, `${b} ran again already.`);
-      const deploy = { ...old, name: `${old.start?.name ?? old.name}-${Math.random().toString(36).slice(2, 6)}`, stage: "Reading" as const, summary: "", question: undefined, detected: undefined, app: undefined, appUID: undefined, cancelled: false, createdAt: now, history: [{ stage: "Reading", at: now }], ...(old.start ? { start: { ...old.start, at: now, follows: old.name, ...(old.appUID ? { appUID: old.appUID } : {}) } } : {}) };
+      const note = typeof body.note === "string" ? body.note.trim() : "";
+      if (note && !old.start) throw new Refused(400, `note: deploy ${old.name} was never started, so no packer reads it`);
+      const deploy = { ...old, name: `${old.start?.name ?? old.name}-${Math.random().toString(36).slice(2, 6)}`, stage: "Reading" as const, summary: "", question: undefined, detected: undefined, app: undefined, appUID: undefined, task: undefined, change: undefined, cancelled: false, createdAt: now, history: [{ stage: "Reading", at: now }], ...(old.start ? { start: { ...old.start, at: now, follows: old.name, ...(note ? { note } : { note: undefined }), ...(old.appUID ? { appUID: old.appUID } : {}) } } : {}) };
       if (typeof body.text === "string" && body.text) deploy.input = { ...old.input, text: body.text };
       if (typeof body.ref === "string" && body.ref) deploy.input = { ...old.input, ref: body.ref };
       c.deploys.unshift(deploy);
@@ -1232,13 +1254,20 @@ export function mock(): Plugin {
           const say = (e: S["RunEvent"]) => res.write(`data: ${JSON.stringify(e)}\n\n`);
           say({ type: "RUN_STARTED", threadId: name, runId: `${name}-0` });
           const words = (s: string) => s.match(/(\S+\s*){1,3}/g) ?? [];
+          const packs = name.startsWith("package-");
+          const thinks = packs
+            ? "LiveKit needs UDP 7882 open for calls; the cell's TURN server covers people behind strict firewalls. Stalwart keeps its mail in /opt/stalwart, so that folder needs storage."
+            : "The disk of m3 fills by about 2 GB a day. The logs of nextcloud grow fastest; I check whether their rotation runs before I name a cause.";
+          const writes = packs
+            ? "Calls get UDP 7882 and TCP 7881 on the cell's address; mail gets 25, 587 and 993. Next I read the api's start to see what it needs from the mail server."
+            : "The disk of m3 fills with the logs of nextcloud: their rotation stopped on Tuesday, so they grew to 41 GB.";
           const turn = (id: string): S["RunEvent"][] => [
             { type: "REASONING_MESSAGE_START", messageId: `${id}-reasoning`, role: "reasoning" },
-            ...words("The disk of m3 fills by about 2 GB a day. The logs of nextcloud grow fastest; I check whether their rotation runs before I name a cause.").map(
+            ...words(thinks).map(
               (delta) => ({ type: "REASONING_MESSAGE_CONTENT", messageId: `${id}-reasoning`, delta }) as const,
             ),
             { type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" },
-            ...words("The disk of m3 fills with the logs of nextcloud: their rotation stopped on Tuesday, so they grew to 41 GB.").map(
+            ...words(writes).map(
               (delta) => ({ type: "TEXT_MESSAGE_CONTENT", messageId: id, delta }) as const,
             ),
             { type: "REASONING_MESSAGE_END", messageId: `${id}-reasoning` },

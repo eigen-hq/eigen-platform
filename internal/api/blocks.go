@@ -35,7 +35,7 @@ var catalog = map[string]struct {
 	"Events":     {[]string{"appEvents"}, "find"},
 	"Change":     {[]string{"getChange"}, ""},
 	"MailServer": {[]string{"getMail", "getMailDomain"}, ""},
-	// A section of the platform's guide as a how-to (E-409).
+	// A section of the platform's guide as a how-to (E-412).
 	"Guide": {[]string{"getContextEntry"}, ""},
 }
 

@@ -1,6 +1,6 @@
 # The guide
 
-The guide for the people who run a cell, by task (E-406, E-409). Each `.md` file here except this one is a section. The release embeds them; the API fills in the cell's domain, serves them at `GET /v0/guide` for the console's Guide page and its help on every page, and writes them into the context index, where the cell's agents and people's own assistants find them (`searchContext`). Agents answer how-to questions from it and show a section as a Guide block. A change to what people do updates its section in the same commit (`CLAUDE.md`).
+The guide for the people who run a cell, by task (E-406, E-412). Each `.md` file here except this one is a section. The release embeds them; the API fills in the cell's domain, serves them at `GET /v0/guide` for the console's Guide page and its help on every page, and writes them into the context index, where the cell's agents and people's own assistants find them (`searchContext`). Agents answer how-to questions from it and show a section as a Guide block. A change to what people do updates its section in the same commit (`CLAUDE.md`).
 
 ## Who reads it
 

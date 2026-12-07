@@ -522,6 +522,19 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/tree:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getDeployTree
+      description: "Every file and folder of the source a deploy fetched, as paths from its top, sorted, at most 20000: the console's file tree. A file's text comes from listDeployFiles."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The tree., content: {application/json: {schema: {$ref: "#/components/schemas/DeployTree"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/deploys/{name}/start:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -595,7 +608,9 @@ paths:
         Runs an ended deploy again (E-195) as a new deploy that starts by
         itself: the same repository, image or app read anew, or for a
         Compose file or manifest a new version of it (text; none: the same
-        file; for a Git repository optionally another ref). It updates the
+        file; for a Git repository optionally another ref), with a note for
+        the packer on what to do differently (400 for a deploy never
+        started). It updates the
         app the deploy made, keeping settings changed
         since, or installs it again when it is gone; the same commit or
         nothing changed ends it ready without a change. A personal app's
@@ -3348,7 +3363,7 @@ paths:
     get:
       operationId: getGuide
       description: >-
-        The platform's guide for the people who run the cell (E-406, E-409),
+        The platform's guide for the people who run the cell (E-406, E-412),
         by task, with this cell's addresses filled in: its areas in order and
         its sections, each with a title, a one-sentence summary, its area, a
         console icon, the console page where the task is done and its body
@@ -3858,6 +3873,7 @@ components:
         follows: {type: string, description: "The deploy this one runs again (E-195)."}
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
       type: object
       additionalProperties: false
@@ -3964,12 +3980,29 @@ components:
         binary: {type: boolean, description: The file is no text.}
         truncated: {type: boolean, description: "The text or the folder goes on past what is shown."}
         withheld: {type: string, description: "Why the text is missing or shortened: a file that may hold credentials is not sent, an env file only with its names."}
+    DeployTree:
+      type: object
+      additionalProperties: false
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, kind]
+            properties:
+              path: {type: string, description: "From the top of the source, without a leading slash."}
+              kind: {type: string, enum: [file, folder, link]}
+              size: {type: integer, format: int64}
+        truncated: {type: boolean, description: The source has more entries than listed.}
     DeployAgainRequest:
       type: object
       additionalProperties: false
       properties:
         text: {type: string, description: "compose or manifest: the new version of the file."}
         ref: {type: string, maxLength: 200, description: "git: another branch, tag or commit to take (E-363); empty: the same ref."}
+        note: {type: string, maxLength: 2000, description: "What the person tells the packer for this run, such as what to change after a failure; it opens the packer's brief."}
     DeployUpdatesRequest:
       type: object
       additionalProperties: false
@@ -4009,6 +4042,7 @@ components:
             properties:
               path: {type: string}
               kind: {type: string, description: "manifest, compose, dockerfile, env, appjson, blueprint, procfile, chart, config, infra, kubernetes, build, proxy, script, docs or language."}
+              images: {type: array, items: {type: string}, description: "dockerfile: the images it builds from (FROM), without its own stages, at most eight."}
         services:
           type: array
           items:
@@ -4985,7 +5019,7 @@ components:
               component:
                 type: string
                 enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide]
-                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-409)."
+                description: "What draws the step's reading, and what the step must have read. UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-412)."
               step: {type: integer, minimum: 1, description: "The step whose reading the block shows: every tool result starts with its step number, [step N]. It reads the app the task is about."}
               title: {type: string, maxLength: 120, description: "A heading when the component's name says too little, such as Memory before the crash."}
               figure: {type: string, enum: [memory, cpu], description: "UsageChart only: draw this figure alone; without it both."}
@@ -5723,7 +5757,7 @@ components:
         reviewBy: {type: string, format: date, description: "The day its owner looks at it again; past it, it may be stale (E-225)."}
         snippet: {type: string, description: "Where the body matched the search, as plain text."}
         externalId: {type: string, description: "For an entry an app wrote (E-239): the app's id of it. Only the app changes it; owner is its author, or app:<name>."}
-        kind: {type: string, enum: [document, ticket, person, guide, reference], description: "What an app's entry is; guide for a section of the platform's guide (E-406), reference for the API's own description of a part of it (E-409), both owner platform, which nobody changes."}
+        kind: {type: string, enum: [document, ticket, person, guide, reference], description: "What an app's entry is; guide for a section of the platform's guide (E-406), reference for the API's own description of a part of it (E-412), both owner platform, which nobody changes."}
         refs: {type: array, items: {type: string}, description: "The ids of the app's other entries an app's entry names."}
     AppDocuments:
       type: object

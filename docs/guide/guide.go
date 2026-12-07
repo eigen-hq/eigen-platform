@@ -1,5 +1,5 @@
 // Package guide is the platform's guide for the people who run a cell
-// (E-406, E-409): one Markdown file per task, embedded in the release so
+// (E-406, E-412): one Markdown file per task, embedded in the release so
 // it matches the cell's version. The API serves it with the cell's own
 // addresses filled in and writes it into the context index, where agents
 // and assistants find it.

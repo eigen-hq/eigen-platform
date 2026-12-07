@@ -144,7 +144,10 @@ type activity struct {
 	failedChange   string // set if the newest finished change failed
 	followed       bool   // the task that proposed that change follows it (E-109)
 	failedWarned   string // the change warns IT of that failure itself
-	restarted      string // UID of the running restart whose new pods rolled out
+	// The generation a failed install left while it never saw the app
+	// healthy: once the app is healthy there, nothing is left to fix.
+	failedInstall int64
+	restarted     string // UID of the running restart whose new pods rolled out
 	// The newest change that ran, if it failed and warns IT itself (E-109),
 	// also a restart: health that failed already when it ended is its.
 	failedTask *cellv1.ChangeRequest
@@ -261,6 +264,9 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 		a.failedChange = fmt.Sprintf("change %s: %s (%s)", latest.Name, latest.Status.Phase, latest.Status.Message)
 		a.followed = followed(latest)
 		a.failedWarned = warnedFor(latest)
+		if latest.Spec.Action == actionInstall && latest.Status.CheckedFrom == nil {
+			a.failedInstall = latest.Status.AppliedGeneration
+		}
 	}
 	if newest != nil && newest.Status.Phase != cellv1.RunSucceeded && (warnsItself(newest) || followed(newest)) {
 		a.failedTask = newest

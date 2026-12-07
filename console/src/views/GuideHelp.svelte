@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Help right where the question comes up (E-409): a quiet button on a
+  // Help right where the question comes up (E-412): a quiet button on a
   // page or section that opens the matching task of the guide in place,
   // with its state, its steps and the ask box with that task as context.
   import { readGuide, type Section } from "../lib/guide";

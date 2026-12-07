@@ -11,6 +11,8 @@
   import { NAME } from "../lib/package";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
+  import { mark } from "../lib/logos";
+  import Mark from "../lib/ui/Mark.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
 
   type Start = components["schemas"]["DeployStartRequest"];
@@ -101,130 +103,153 @@
     if (s && !draft.secrets.some((x) => x.name === s.name)) draft.secrets.push({ name: s.name, description: "" });
   }
   const count = (n: number) => (n ? String(n) : "");
+  // A section's content in a few words: what the row shows closed.
+  const list = (xs: string[], none: string) => (xs.length ? (xs.length > 3 ? `${xs.slice(0, 3).join(", ")} and ${xs.length - 3} more` : xs.join(", ")) : none);
+  const waysSummary = $derived(
+    [port ? `port ${port}` : d.detected?.port ? `port ${d.detected.port}` : "", draft.ports.length ? `${draft.ports.length} more ${draft.ports.length === 1 ? "port" : "ports"}` : "", draft.hosts.length ? `${draft.hosts.length} more ${draft.hosts.length === 1 ? "name" : "names"}` : ""].filter(Boolean).join(", ") || "a web address",
+  );
+  const storageSummary = $derived(list(draft.storage.map((x) => `${x.path || "a folder"} ${x.size || "?"} GiB`), "nothing kept: it starts fresh after a restart"));
+  const settingsSummary = $derived(list(draft.settings.map((x) => x.name).filter(Boolean), "none"));
+  const secretsSummary = $derived(list(draft.secrets.map((x) => x.name).filter(Boolean), "none"));
+  const blockMark = (k: string) => (k === "database" ? mark([draft.engine === "postgres" ? "postgresql" : draft.engine]) : k === "cache" ? mark(["redis"]) : k === "turn" ? mark(["webrtc"]) : undefined);
+  // The variable editor of a block, open for one at a time.
+  let wiring = $state("");
 </script>
 
 <section class="sec" aria-labelledby="h-start">
-  <div class="sec-head"><h2 id="h-start">{app ? "Its setup" : "Set it up and start it"}</h2></div>
+  <div class="sec-head"><h2 id="h-start">{app ? "Its setup" : "Set it up and start it"}</h2><span>{app ? "What it has now; each row opens its details." : "What the platform found is set. Each row opens its details."}</span></div>
   <form class="start" onsubmit={submit}>
     <div class="groups">
-      {#if !app}<fieldset class="group">
-        <legend>Name and who it is for</legend>
-        <label class="field">Name of the app, also its address
-          <input class="mono" bind:value={appName} oninput={() => (touched = true)} autocomplete="off" spellcheck="false" aria-invalid={!!nameProblem} /></label>
-        {#if nameProblem}<p class="problem">{nameProblem}</p>{/if}
-        <div class="who">
-          <Segmented bind:value={mode} label="Who it is for" options={[["company", "For the company"], ["personal", "Just for me"]]} />
-          <small>{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it." : "Everyone you let in can open it. You see what it gets before it installs."}</small>
-        </div>
-      </fieldset>{/if}
-
-      <fieldset class="group">
-        <legend>What the cell runs for it</legend>
-        <p class="lead">{app ? "What it has now. Switch on what it needs, off what it no longer uses; switching one off drops its data." : brings}</p>
-        <div class="blocks">
-          {#each BLOCKS as b (b.key)}
-            {@const x = draft.blocks[b.key]}
-            {@const off = personal && b.key === "models"}
-            <div class="block" class:on={x.use && !off}>
-              <button type="button" class="flip" role="switch" aria-checked={x.use && !off} disabled={off} onclick={() => (x.use = !x.use)}>
-                <span class="glyph"><Icon name={b.icon} size={17} /></span>
-                <span class="what"><strong>{b.title}</strong><small>{off ? "Personal apps use no models of their own." : b.text}</small></span>
-                <span class="knob" aria-hidden="true"></span>
-              </button>
-              {#if x.use && !off}
-                <div class="wire">
-                  {#if b.key === "database"}
-                    <label><span>Engine</span><select class="input" bind:value={draft.engine} aria-label="Database engine">{#each ENGINES as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
-                  {/if}
-                  <label><span>The app reads it from</span><input class="input mono" bind:value={x.env} spellcheck="false" autocomplete="off" aria-label="{b.title}: variable" /></label>
-                  {#if b.keyEnv}<label><span>and its key from</span><input class="input mono" bind:value={x.keyEnv} spellcheck="false" autocomplete="off" aria-label="{b.title}: key variable" /></label>{/if}
-                </div>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      </fieldset>
-
-      <fieldset class="group">
-        <legend>How people get in</legend>
-        {#if personal}
-          <p class="lead">Only you, through the cell's login. A personal app opens no ports and no other names.</p>
-        {:else}
-          <Segmented bind:value={draft.login} label="How people sign in" options={LOGINS} />
-        {/if}
-        {#if !app}<label class="field port">Port it listens on
-          <input class="mono" type="number" min="1" max="65535" bind:value={port} placeholder={d.detected?.port ? String(d.detected.port) : "found by the platform"} /></label>{/if}
-        {#if !personal}
-          <details class="more" open={draft.ports.length + draft.hosts.length > 0}>
-            <summary>More ways in <span class="count">{count(draft.ports.length + draft.hosts.length)}</span></summary>
-            <p class="lead">Ports on the cell's address for clients other than a browser (calls, games, mail), and further names. An admin opens each.</p>
-            {#each draft.ports as p, i (i)}
-              <div class="row-edit ports">
-                <input class="input mono" type="number" min="1" max="65535" bind:value={p.port} placeholder="7882" aria-label="Port" />
-                <Segmented bind:value={p.protocol} label="Protocol" options={[["TCP", "TCP"], ["UDP", "UDP"]]} />
-                <input class="input" bind:value={p.description} placeholder="What it is for" aria-label="What the port is for" />
-                <button type="button" class="drop" aria-label="Remove port {p.port}" onclick={() => draft.ports.splice(i, 1)}><Icon name="x" size={14} /></button>
-              </div>
-            {/each}
-            {#each draft.hosts as h, i (i)}
-              <div class="row-edit hosts">
-                <span class="host"><input class="input mono" bind:value={h.subdomain} placeholder="turn" spellcheck="false" autocomplete="off" aria-label="Name" />{#if domain}<span class="mono">.{domain}</span>{/if}</span>
-                <Segmented bind:value={h.kind} label="Kind" options={[["http", "Web"], ["tcp", "TLS stream"]]} />
-                <input class="input mono" type="number" min="1" max="65535" bind:value={h.port} placeholder="port" aria-label="Port of the name" />
-                <button type="button" class="drop" aria-label="Remove name {h.subdomain}" onclick={() => draft.hosts.splice(i, 1)}><Icon name="x" size={14} /></button>
-              </div>
-            {/each}
-            <div class="adds">
-              <Button kind="plain" size="sm" disabled={draft.ports.length >= 16} onclick={() => draft.ports.push({ port: "", protocol: "UDP", description: "" })}><Icon name="plus" size={13} stroke={2} />Port</Button>
-              <Button kind="plain" size="sm" disabled={draft.hosts.length >= 4} onclick={() => draft.hosts.push({ subdomain: "", kind: "http", port: "" })}><Icon name="plus" size={13} stroke={2} />Name</Button>
-            </div>
-          </details>
-        {/if}
-      </fieldset>
-
-      <details class="group more" open={draft.storage.length > 0}>
-        <summary>Storage <span class="count">{count(draft.storage.length)}</span></summary>
-        <p class="lead">Folders the app keeps across restarts and updates. Everything else starts fresh.</p>
-        {#each draft.storage as s, i (i)}
-          <div class="row-edit storage">
-            <input class="input mono" bind:value={s.path} placeholder="/data" spellcheck="false" autocomplete="off" aria-label="Folder" />
-            <span class="size"><input class="input mono" type="number" min="0.1" step="any" bind:value={s.size} aria-label="Size in GiB" /><span>GiB</span></span>
-            <button type="button" class="drop" aria-label="Remove folder {s.path}" onclick={() => draft.storage.splice(i, 1)}><Icon name="x" size={14} /></button>
+      {#if !app}
+        <div class="top">
+          <label class="field nm">Name, also its address
+            <span class="addr"><input class="mono" bind:value={appName} oninput={() => (touched = true)} autocomplete="off" spellcheck="false" aria-invalid={!!nameProblem} />{#if domain}<span class="mono dim">.{domain}</span>{/if}</span></label>
+          <div class="who">
+            <span class="lbl">Who it is for</span>
+            <Segmented bind:value={mode} label="Who it is for" options={[["company", "The company"], ["personal", "Just me"]]} />
           </div>
-        {/each}
-        <div class="adds"><Button kind="plain" size="sm" disabled={draft.storage.length >= 16} onclick={() => draft.storage.push({ path: "", size: "1" })}><Icon name="plus" size={13} stroke={2} />Folder</Button></div>
-      </details>
+          {#if nameProblem}<p class="problem">{nameProblem}</p>{/if}
+          <p class="lead">{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it." : "Everyone you let in can open it. You see what it gets before it installs."}</p>
+        </div>
+      {/if}
 
-      <details class="group more" open={draft.settings.length > 0}>
-        <summary>Settings <span class="count">{count(draft.settings.length)}</span></summary>
-        <p class="lead">Values the app reads from its environment. Paste an .env file into a name to add all of it.</p>
-        {#each draft.settings as s, i (i)}
-          <div class="row-edit settings">
-            <input class="input mono" bind:value={s.name} onpaste={(e) => paste(e, i)} placeholder="TZ" spellcheck="false" autocomplete="off" aria-label="Setting name" />
-            {#if secretName(s.name)}
-              <Button kind="outline" size="sm" onclick={() => makeSecret(i)}><Icon name="lock" size={13} stroke={2} />Make it a secret</Button>
-            {:else}
-              <input class="input mono" bind:value={s.value} placeholder="Europe/Berlin" spellcheck="false" autocomplete="off" aria-label="Value of {s.name || 'the setting'}" />
+      <div class="rows" role="group" aria-label="What the cell runs for it">
+        <p class="rh">What the cell runs for it</p>
+        {#if !app}<p class="lead small">{brings}</p>{/if}
+        {#each BLOCKS as b (b.key)}
+          {@const x = draft.blocks[b.key]}
+          {@const off = personal && b.key === "models"}
+          {@const m = blockMark(b.key)}
+          <div class="row-b" class:on={x.use && !off}>
+            <span class="glyph">{#if m}<Mark mark={m} size={16} />{:else}<Icon name={b.icon} size={16} />{/if}</span>
+            <span class="what">
+              <strong>{b.title}{#if b.key === "database" && x.use && !off}{" "}<span class="dim">{ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}</strong>
+              <small>{off ? "Personal apps use no models of their own." : x.use ? `The app reads it from ${[x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(" and ")}.` : b.text}</small>
+            </span>
+            {#if x.use && !off}<button type="button" class="edit" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
+            <button type="button" class="flip" role="switch" aria-checked={x.use && !off} aria-label={b.title} disabled={off} onclick={() => (x.use = !x.use)}><span class="knob" aria-hidden="true"></span></button>
+            {#if wiring === b.key && x.use && !off}
+              <div class="wire">
+                {#if b.key === "database"}
+                  <label><span>Engine</span><select class="input" bind:value={draft.engine} aria-label="Database engine">{#each ENGINES as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
+                {/if}
+                <label><span>The app reads it from</span><input class="input mono" bind:value={x.env} spellcheck="false" autocomplete="off" aria-label="{b.title}: variable" /></label>
+                {#if b.keyEnv}<label><span>and its key from</span><input class="input mono" bind:value={x.keyEnv} spellcheck="false" autocomplete="off" aria-label="{b.title}: key variable" /></label>{/if}
+              </div>
             {/if}
-            <button type="button" class="drop" aria-label="Remove setting {s.name}" onclick={() => draft.settings.splice(i, 1)}><Icon name="x" size={14} /></button>
           </div>
         {/each}
-        {#if moved.length}<p class="lead"><Icon name="lock" size={13} stroke={2} />{moved.join(", ")} went to Secrets: you enter {moved.length === 1 ? "its value" : "their values"} after the start.</p>{/if}
-        <div class="adds"><Button kind="plain" size="sm" disabled={draft.settings.length >= 64} onclick={() => draft.settings.push({ name: "", value: "" })}><Icon name="plus" size={13} stroke={2} />Setting</Button></div>
-      </details>
+      </div>
 
-      <details class="group more" open={draft.secrets.length > 0}>
-        <summary>Secrets <span class="count">{count(draft.secrets.length)}</span></summary>
-        <p class="lead"><Icon name="lock" size={13} stroke={2} />Passwords and keys only a person knows. Name them here; you enter their values after the start, and nobody reads them back.</p>
-        {#each draft.secrets as s, i (i)}
-          <div class="row-edit settings">
-            <input class="input mono" bind:value={s.name} placeholder="SMTP_PASSWORD" spellcheck="false" autocomplete="off" aria-label="Secret name" />
-            <input class="input" bind:value={s.description} placeholder="What it is, so the person who enters it knows" aria-label="What {s.name || 'the secret'} is" />
-            <button type="button" class="drop" aria-label="Remove secret {s.name}" onclick={() => draft.secrets.splice(i, 1)}><Icon name="x" size={14} /></button>
+      <div class="rows" role="group" aria-label="How people get in">
+        <p class="rh">How people get in</p>
+        <div class="row-b static">
+          <span class="glyph"><Icon name="lock" size={16} /></span>
+          <span class="what"><strong>Sign-in</strong><small>{personal ? "Only you, through the cell's login." : LOGINS.find(([k]) => k === draft.login)?.[1]}</small></span>
+          {#if !personal}<Segmented bind:value={draft.login} label="How people sign in" options={[["proxy", "Cell's login"], ["oidc", "Cell accounts"], ["none", "Open"]]} />{/if}
+        </div>
+        <details class="row-d" open={false}>
+          <summary><span class="glyph"><Icon name="globe" size={16} /></span><span class="what"><strong>Ways in</strong><small>{personal ? "A personal app opens no ports and no other names." : waysSummary}</small></span><span class="chev" aria-hidden="true"></span></summary>
+          <div class="body">
+            {#if !app}<label class="field port">Port it listens on
+              <input class="mono" type="number" min="1" max="65535" bind:value={port} placeholder={d.detected?.port ? String(d.detected.port) : "found by the platform"} /></label>{/if}
+            {#if !personal}
+              <p class="lead">Ports on the cell's address for clients other than a browser (calls, games, mail), and further names. An admin opens each.</p>
+              {#each draft.ports as p, i (i)}
+                <div class="row-edit ports">
+                  <input class="input mono" type="number" min="1" max="65535" bind:value={p.port} placeholder="7882" aria-label="Port" />
+                  <Segmented bind:value={p.protocol} label="Protocol" options={[["TCP", "TCP"], ["UDP", "UDP"]]} />
+                  <input class="input" bind:value={p.description} placeholder="What it is for" aria-label="What the port is for" />
+                  <button type="button" class="drop" aria-label="Remove port {p.port}" onclick={() => draft.ports.splice(i, 1)}><Icon name="x" size={14} /></button>
+                </div>
+              {/each}
+              {#each draft.hosts as h, i (i)}
+                <div class="row-edit hosts">
+                  <span class="host"><input class="input mono" bind:value={h.subdomain} placeholder="turn" spellcheck="false" autocomplete="off" aria-label="Name" />{#if domain}<span class="mono">.{domain}</span>{/if}</span>
+                  <Segmented bind:value={h.kind} label="Kind" options={[["http", "Web"], ["tcp", "TLS stream"]]} />
+                  <input class="input mono" type="number" min="1" max="65535" bind:value={h.port} placeholder="port" aria-label="Port of the name" />
+                  <button type="button" class="drop" aria-label="Remove name {h.subdomain}" onclick={() => draft.hosts.splice(i, 1)}><Icon name="x" size={14} /></button>
+                </div>
+              {/each}
+              <div class="adds">
+                <Button kind="plain" size="sm" disabled={draft.ports.length >= 16} onclick={() => draft.ports.push({ port: "", protocol: "UDP", description: "" })}><Icon name="plus" size={13} stroke={2} />Port</Button>
+                <Button kind="plain" size="sm" disabled={draft.hosts.length >= 4} onclick={() => draft.hosts.push({ subdomain: "", kind: "http", port: "" })}><Icon name="plus" size={13} stroke={2} />Name</Button>
+              </div>
+            {/if}
           </div>
-        {/each}
-        {#if !app}<div class="adds"><Button kind="plain" size="sm" disabled={draft.secrets.length >= 16} onclick={() => draft.secrets.push({ name: "", description: "" })}><Icon name="plus" size={13} stroke={2} />Secret</Button></div>{/if}
-      </details>
+        </details>
+      </div>
+
+      <div class="rows" role="group" aria-label="What it keeps and reads">
+        <p class="rh">What it keeps and reads</p>
+        <details class="row-d">
+          <summary><span class="glyph"><Icon name="disk" size={16} /></span><span class="what"><strong>Storage</strong><small>{storageSummary}</small></span><span class="chev" aria-hidden="true"></span></summary>
+          <div class="body">
+            <p class="lead">Folders the app keeps across restarts and updates. Everything else starts fresh.</p>
+            {#each draft.storage as x, i (i)}
+              <div class="row-edit storage">
+                <input class="input mono" bind:value={x.path} placeholder="/data" spellcheck="false" autocomplete="off" aria-label="Folder" />
+                <span class="size"><input class="input mono" type="number" min="0.1" step="any" bind:value={x.size} aria-label="Size in GiB" /><span>GiB</span></span>
+                <button type="button" class="drop" aria-label="Remove folder {x.path}" onclick={() => draft.storage.splice(i, 1)}><Icon name="x" size={14} /></button>
+              </div>
+            {/each}
+            <div class="adds"><Button kind="plain" size="sm" disabled={draft.storage.length >= 16} onclick={() => draft.storage.push({ path: "", size: "1" })}><Icon name="plus" size={13} stroke={2} />Folder</Button></div>
+          </div>
+        </details>
+        <details class="row-d">
+          <summary><span class="glyph"><Icon name="wrench" size={16} /></span><span class="what"><strong>Settings <span class="dim">{count(draft.settings.length)}</span></strong><small>{settingsSummary}</small></span><span class="chev" aria-hidden="true"></span></summary>
+          <div class="body">
+            <p class="lead">Values the app reads from its environment. Paste an .env file into a name to add all of it.</p>
+            {#each draft.settings as x, i (i)}
+              <div class="row-edit settings">
+                <input class="input mono" bind:value={x.name} onpaste={(e) => paste(e, i)} placeholder="TZ" spellcheck="false" autocomplete="off" aria-label="Setting name" />
+                {#if secretName(x.name)}
+                  <Button kind="outline" size="sm" onclick={() => makeSecret(i)}><Icon name="lock" size={13} stroke={2} />Make it a secret</Button>
+                {:else}
+                  <input class="input mono" bind:value={x.value} placeholder="Europe/Berlin" spellcheck="false" autocomplete="off" aria-label="Value of {x.name || 'the setting'}" />
+                {/if}
+                <button type="button" class="drop" aria-label="Remove setting {x.name}" onclick={() => draft.settings.splice(i, 1)}><Icon name="x" size={14} /></button>
+              </div>
+            {/each}
+            {#if moved.length}<p class="lead"><Icon name="lock" size={13} stroke={2} />{moved.join(", ")} went to Secrets: you enter {moved.length === 1 ? "its value" : "their values"} after the start.</p>{/if}
+            <div class="adds"><Button kind="plain" size="sm" disabled={draft.settings.length >= 64} onclick={() => draft.settings.push({ name: "", value: "" })}><Icon name="plus" size={13} stroke={2} />Setting</Button></div>
+          </div>
+        </details>
+        <details class="row-d">
+          <summary><span class="glyph"><Icon name="key" size={16} /></span><span class="what"><strong>Secrets you enter <span class="dim">{count(draft.secrets.length)}</span></strong><small>{secretsSummary}</small></span><span class="chev" aria-hidden="true"></span></summary>
+          <div class="body">
+            <p class="lead"><Icon name="lock" size={13} stroke={2} />Passwords and keys only a person knows. Name them here; you enter their values after the start, and nobody reads them back.</p>
+            {#each draft.secrets as x, i (i)}
+              <div class="row-edit settings">
+                <input class="input mono" bind:value={x.name} placeholder="SMTP_PASSWORD" spellcheck="false" autocomplete="off" aria-label="Secret name" />
+                <input class="input" bind:value={x.description} placeholder="What it is, so the person who enters it knows" aria-label="What {x.name || 'the secret'} is" />
+                <button type="button" class="drop" aria-label="Remove secret {x.name}" onclick={() => draft.secrets.splice(i, 1)}><Icon name="x" size={14} /></button>
+              </div>
+            {/each}
+            {#if !app}<div class="adds"><Button kind="plain" size="sm" disabled={draft.secrets.length >= 16} onclick={() => draft.secrets.push({ name: "", description: "" })}><Icon name="plus" size={13} stroke={2} />Secret</Button></div>{/if}
+          </div>
+        </details>
+      </div>
     </div>
 
     <aside class="receipt" aria-labelledby="h-receipt">
@@ -264,29 +289,35 @@
   }
   .groups {
     display: grid;
-    gap: 14px;
+    gap: 22px;
     min-width: 0;
   }
-  .group {
+  .top {
     display: grid;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px 16px;
+  }
+  .top .lead,
+  .top .problem {
+    grid-column: 1 / -1;
+  }
+  .addr {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .addr input {
+    flex: 1;
     min-width: 0;
-    margin: 0;
-    padding: 18px 20px 20px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-panel);
   }
-  legend,
-  summary {
-    padding: 0;
+  .who {
+    display: grid;
+    gap: 6px;
+  }
+  .lbl {
     font-size: 13px;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  /* A fieldset's legend sits on its border; float it inside like a heading. */
-  legend {
-    float: left;
-    width: 100%;
+    color: var(--color-text);
   }
   .lead {
     display: flex;
@@ -296,13 +327,11 @@
     font-size: 13px;
     color: var(--color-text);
   }
-  .who {
-    display: grid;
-    gap: 6px;
-    justify-items: start;
+  .lead.small {
+    padding: 0 16px 8px;
   }
-  .who small {
-    font-size: 12.5px;
+  .dim {
+    font-weight: 400;
     color: var(--color-muted);
   }
   .port {
@@ -317,58 +346,59 @@
     border-color: var(--color-warn);
   }
 
-  /* The building blocks: a switch each; on, it shows the variable it fills. */
-  .blocks {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .block {
+  /* Rows, as in settings: what it is and what it is set to, closed; its editor one click deeper. */
+  .rows {
     display: grid;
     border: 1px solid var(--color-line);
-    border-radius: var(--radius-box);
-    background: var(--color-surface-2);
-    transition: border-color 0.16s ease;
-  }
-  .block.on {
-    border-color: var(--color-line-strong);
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
+    overflow: hidden;
   }
-  .flip {
+  .rh {
+    margin: 0;
+    padding: 14px 16px 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+  .row-b,
+  .row-d summary {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    align-items: center;
     gap: 12px;
-    padding: 14px;
-    border: 0;
-    background: none;
-    text-align: left;
-    color: inherit;
-    border-radius: var(--radius-box);
+    min-height: 58px;
+    padding: 10px 16px;
   }
-  .flip:disabled {
-    opacity: 0.55;
+  .row-b + .row-b,
+  .row-b + .row-d,
+  .row-d + .row-d,
+  .rh + .row-b,
+  .rh + .row-d,
+  .lead.small + .row-b {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .row-b.static {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
   }
   .glyph {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     width: 32px;
     height: 32px;
     border-radius: 10px;
     background: var(--color-tile);
     color: var(--color-text);
-    transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
   }
-  .on .glyph {
-    background: var(--color-ink);
-    color: var(--color-on-ink);
+  .row-b.on .glyph {
+    background: var(--color-logo);
+    box-shadow: 0 0 0 1px var(--color-line);
+    color: #3d3a33;
   }
   .what {
     display: grid;
-    gap: 3px;
+    gap: 2px;
+    min-width: 0;
   }
   .what strong {
     font-size: 14px;
@@ -379,13 +409,39 @@
     font-size: 12.5px;
     line-height: 1.45;
     color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+  .row-b:not(.on):not(.static) .what strong {
+    color: var(--color-text);
+  }
+  .edit {
+    border: 0;
+    padding: 4px 8px;
+    border-radius: var(--radius-chip);
+    background: none;
+    font-size: 12.5px;
+    color: var(--color-text);
+  }
+  .edit:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+  .flip {
+    grid-column: 4;
+    border: 0;
+    padding: 4px;
+    background: none;
+    border-radius: 12px;
+  }
+  .flip:disabled {
+    opacity: 0.5;
   }
   .knob {
     position: relative;
-    width: 30px;
-    height: 18px;
-    margin-top: 2px;
-    border-radius: 9px;
+    display: block;
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
     background: var(--color-track);
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
     transition: background-color 0.16s ease;
@@ -395,8 +451,8 @@
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--color-muted);
     transition: transform 0.16s ease;
@@ -406,13 +462,15 @@
     box-shadow: none;
   }
   .on .knob::after {
-    transform: translateX(12px);
+    transform: translateX(14px);
     background: var(--color-on-ink);
   }
   .wire {
+    grid-column: 2 / -1;
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 8px;
-    padding: 0 14px 14px 58px;
+    padding: 4px 0 6px;
   }
   .wire label {
     display: grid;
@@ -424,44 +482,33 @@
     height: 32px;
     font-size: 12.5px;
   }
-
-  /* More: closed sections that say how much they hold. */
-  .more summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .row-d summary {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     cursor: pointer;
     list-style: none;
   }
-  .more summary::-webkit-details-marker {
+  .row-d summary::-webkit-details-marker {
     display: none;
   }
-  .more summary::before {
-    content: "";
-    width: 6px;
-    height: 6px;
+  .row-d summary:hover {
+    background: var(--color-hover);
+  }
+  .chev {
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
     border-right: 1.5px solid var(--color-muted);
     border-bottom: 1.5px solid var(--color-muted);
     transform: rotate(-45deg);
     transition: transform 0.16s ease;
   }
-  .more[open] summary::before {
+  .row-d[open] .chev {
     transform: rotate(45deg);
   }
-  .more[open] {
-    gap: 12px;
-  }
-  details.group:not([open]) {
-    padding-bottom: 18px;
-  }
-  .count {
-    font-family: var(--font-mono);
-    font-weight: 400;
-    color: var(--color-muted);
-  }
-  details.more:not(.group) {
+  .body {
     display: grid;
     gap: 10px;
+    padding: 4px 16px 16px 60px;
   }
   .row-edit {
     display: grid;
@@ -612,11 +659,17 @@
     }
   }
   @media (max-width: 640px) {
-    .blocks {
+    .top {
       grid-template-columns: minmax(0, 1fr);
     }
-    .group {
-      padding: 16px;
+    .row-b.static {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+    .row-b.static > :global(.seg) {
+      grid-column: 1 / -1;
+    }
+    .body {
+      padding-left: 16px;
     }
     .ports,
     .hosts {
@@ -626,16 +679,11 @@
     .hosts .input[type="number"] {
       grid-column: 1;
     }
-    .wire {
-      padding-left: 14px;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .knob,
     .knob::after,
-    .glyph,
-    .block,
-    .more summary::before {
+    .chev {
       transition: none;
     }
   }

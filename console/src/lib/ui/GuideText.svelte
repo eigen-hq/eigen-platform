@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A body of the guide (E-409): subheadings, paragraphs, lists and steps
+  // A body of the guide (E-412): subheadings, paragraphs, lists and steps
   // drawn as one connected path. A console label shows as the control it
   // names, a value with a copy button, a console address as the page it
   // opens. Parsed to tokens and drawn as nodes, never as HTML.

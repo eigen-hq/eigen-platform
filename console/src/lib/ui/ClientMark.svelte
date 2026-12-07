@@ -1,5 +1,5 @@
 <script lang="ts">
-  // An assistant's mark (E-409): its own drawing on a tile, else the spark.
+  // An assistant's mark (E-412): its own drawing on a tile, else the spark.
   import type { Client } from "../clients";
   import Tile from "./Tile.svelte";
 
