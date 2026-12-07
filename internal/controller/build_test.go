@@ -250,6 +250,25 @@ func TestBuildJobLanguage(t *testing.T) {
 // from the build and the scan (E-316): the image is built once, the
 // packer's manifest is recorded with the built image pinned, whatever
 // the packer wrote of its tag and digest.
+// TestPackerReadsTheNoteFirst: a person's note on a run again reaches the
+// packer whatever calls it, its repair of a failed install too (E-411).
+func TestPackerReadsTheNoteFirst(t *testing.T) {
+	ctx := context.Background()
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n"}, Spec: cellv1.DeploySpec{
+		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"},
+		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "x", Mode: "personal", Owner: "ada", Follows: "deploy-m", Note: "Use the cell's mail server."}}}
+	c := fakeClient(k8s.Scheme(), d)
+	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now}
+	if err := r.openPacker(ctx, d, "Deploy deploy-n: the platform installed app x, and it does not run.", ""); err != nil {
+		t.Fatal(err)
+	}
+	var task cellv1.Task
+	if err := c.Get(ctx, client.ObjectKey{Name: d.Status.Task}, &task); err != nil ||
+		!strings.HasPrefix(task.Spec.Input, "The person ran deploy deploy-m again") || !strings.Contains(task.Spec.Input, "Use the cell's mail server.") {
+		t.Fatalf("packer task: %v %q", err, task.Spec.Input)
+	}
+}
+
 func TestDeployBuildThenPacker(t *testing.T) {
 	ctx := context.Background()
 	reg, artifact := sourceRegistry(t, "sources/deploy-p", map[string]string{
