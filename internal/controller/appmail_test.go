@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -136,6 +137,13 @@ func TestAppMail(t *testing.T) {
 	mail.err = stalwart.ErrTaken
 	if _, wait, err := r.ensureMail(ctx, taken); err != nil || !strings.Contains(wait, "anna@example.com") {
 		t.Fatalf("taken: %q %v", wait, err)
+	}
+	// A refusal of the server names the step, keeps the server's answer
+	// and says what happens next.
+	mail.err = errors.New("mail server: Account: invalidPatch")
+	if _, _, err := r.ensureMail(ctx, taken); err == nil || !errors.Is(err, mail.err) || !strings.Contains(err.Error(), "mail login anna@example.com") ||
+		!strings.Contains(err.Error(), "tries again") {
+		t.Fatalf("refused: %v", err)
 	}
 	mail.err = nil
 

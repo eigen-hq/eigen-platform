@@ -568,7 +568,13 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 	// No service links: Kubernetes would set <SERVICE>_PORT=tcp://... for
 	// the app's own Service, which apps read as their own settings (Memos
 	// takes MEMOS_PORT as its port).
-	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app)}
+	// A new volume is root's, mode 0755: an image that runs as another user
+	// (USER in its Dockerfile) could not write it. Docker fills a new volume
+	// from the image, its owner included; here the pod's group owns the
+	// volume and may write it, and every process of the pod is in that
+	// group. Set once, at the first mount: later files keep their modes.
+	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app),
+		SecurityContext: &corev1.PodSecurityContext{FSGroup: ptr(int64(1000)), FSGroupChangePolicy: ptr(corev1.FSGroupChangeOnRootMismatch)}}
 	// The services of a Compose file call each other by name; in one pod
 	// they are all at localhost, the app itself also as "app".
 	if len(src.Containers) > 0 {
@@ -580,7 +586,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 			Image: bridgeImage,
 		})
 		// The bridge listens on 443; allow it without root.
-		pod.SecurityContext = &corev1.PodSecurityContext{Sysctls: []corev1.Sysctl{{Name: "net.ipv4.ip_unprivileged_port_start", Value: "0"}}}
+		pod.SecurityContext.Sysctls = []corev1.Sysctl{{Name: "net.ipv4.ip_unprivileged_port_start", Value: "0"}}
 	}
 	selector := map[string]string{cellv1.LabelApp: app.Name}
 	annotations := map[string]string{cellv1.GroupVersion.Group + "/files-hash": hex.EncodeToString(hash.Sum(nil))[:16]}

@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -40,7 +41,6 @@ type account struct {
 	Created     time.Time `json:"createdAt"`
 	Used        int64     `json:"usedDiskQuota"`
 	Address     string    `json:"emailAddress"`
-	ExternalID  *string   `json:"externalId"`
 	Credentials map[string]struct {
 		ID          string    `json:"credentialId"`
 		Type        string    `json:"@type"`
@@ -116,6 +116,9 @@ func (c *Client) Create(ctx context.Context, name, description string) (Mailbox,
 	}
 	if domain == "" {
 		return Mailbox{}, ErrNotReady
+	}
+	if strings.HasPrefix(description, appMarker) {
+		return Mailbox{}, fmt.Errorf("a person's name may not start with %q: it marks an app's mail account", appMarker)
 	}
 	id, err := c.create(ctx, "Account", map[string]any{"@type": "User", "name": name, "domainId": domain, "description": description})
 	if err != nil {
