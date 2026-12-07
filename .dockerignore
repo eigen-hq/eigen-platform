@@ -7,6 +7,7 @@
 !internal
 !console
 !deploy/deploy.go
+!docs/guide
 !deploy/node.sh
 !deploy/ui.sh
 !deploy/versions.env

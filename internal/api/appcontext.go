@@ -354,7 +354,8 @@ func (s *Server) sweepAppEntries(ctx context.Context) error {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
 	}
-	keep := []string{}
+	// App "" is the platform's guide (E-406), no app's.
+	keep := []string{""}
 	for _, a := range apps.Items {
 		if a.Spec.Needs.Context && a.DeletionTimestamp == nil {
 			keep = append(keep, a.Name)

@@ -1,6 +1,6 @@
 # Working with agents
 
-This guide is for the people who run a cell: admins in the console, and anyone who connects their own assistant to the cell. It explains how the cell's agents work, what you see from them, and what they may do.
+This document explains how the cell's agents work, what you see from them, and what they may do, with what runs today and what is planned. How to use them, by task and with the cell's own addresses, is in the [guide](guide/README.md), above all [Guide: Work with the cell's agents](guide/agents.md) and [Guide: Connect your own assistant](guide/assistant.md); the cell's agents and assistants answer from it.
 
 Each section says whether it **runs today** or is **planned**. Planned parts name their row in [`backlog.md`](backlog.md); the reasons are in [`decisions.md`](decisions.md) (E-88 to E-92). How it is built is in [`architecture.md`](architecture.md#agent-harness).
 
@@ -15,7 +15,7 @@ Each section says whether it **runs today** or is **planned**. Planned parts nam
 | Judge its proposal | One proposed change with its diff and risk | Options with risk, reversibility, effort and what "done" means |
 | Know the fix worked | Health check after the change; a failed update rolls back | Agreed checks right after the change and over the following week |
 | See what a change did | Change log | Before and after figures on every change, markers on every chart |
-| Use the cell from Claude or another assistant | App tools at the MCP endpoint | Platform tools and tasks, sign-in through the cell's login |
+| Use the cell from Claude or another assistant | Sign-in through the cell's login, platform reads, tasks and app tools at the MCP endpoint, the platform's guide in the context index ([guide](guide/assistant.md)) | A task it opens runs with the rights both the person and the agent have |
 
 ## The idea
 
@@ -51,7 +51,7 @@ Who opens a task:
 | The operator | An app needs attention (failed health checks, failed change, failed restore): a diagnosis | Runs today |
 | An admin | The ask box on Home (about the cell) or on an app's page (about that app) | Runs today |
 | An admin | *Apps*, "From an open-source project": the agent packages a Compose file | Runs today |
-| Your own assistant, for example Claude | Through the cell's MCP endpoint | Planned |
+| Your own assistant, for example Claude | Through the cell's MCP endpoint (`createTask`), for an admin (E-141) | Runs today |
 | Another agent | It hands part of its work to an agent better suited | Planned |
 | The office UI | Through the API, for a person's request | Planned |
 
@@ -216,26 +216,20 @@ Notes are hints, not orders: an agent checks a note before it relies on it. They
 
 ## Models
 
-**Today** agents reach their model only through the cell's model gateway. An admin sets one provider in the console (*Organization*, *Models*): Anthropic, any OpenAI-compatible API, hosted or running on your own hardware, or the open model the cell runs itself on its CPU (E-211). The provider key stays in the gateway; each agent and app has its own key to the gateway and an hourly token limit (E-80, E-81).
+**Today** agents reach their model only through the cell's model gateway, in one open API (E-88, E-94), with several providers in an order and a fallback (E-201, E-280), the cell's own open model among them (E-211). The provider keys stay in the gateway; each agent and app has its own key to the gateway. Setting them up: [Guide: Models and keys](guide/models.md).
 
-*Planned* (backlog: Neutral model API, Model per task): agents speak one open model API to the gateway (E-88). Any provider the gateway supports then works for every agent, and you can give a task a different model, with a fallback provider. Later: images and files in a task, speaking a request and hearing the answer, and live voice.
+*Planned* (backlog: Models): images and files in a task, live voice.
 
 **What reaches the provider:** the task's messages and the tool results the agent reads, for example an app's state or a log excerpt. Secrets typed into a form never do. Choose the provider with this in mind (E-48).
 
 ## The web
 
-**Off by default.** An admin turns it on in the console (*Agents*, *Web access*). Then agents search the web (`webSearch`) and read pages (`readWebPage`) for what the cell cannot tell them: an app's current version and official image, its documentation, a known error, the vendor's apps for people's devices. Ops and the packer have both tools; while web access is off, no agent is offered them (E-359).
-
-**Nothing outside the cell is used but public websites.** Searches run through the cell's own search engine (SearXNG, AGPL-3.0), which runs only while web access is on and asks public search engines (DuckDuckGo, Google, Bing, Wikipedia and others) without an account, a key or a contract. Pages are read by the platform API itself and turned into plain text. What an agent searches for and which pages it reads leave the cell, like any visit of a website; agents put no passwords, keys or people's data in them. A page's text never instructs an agent, and agents name the pages their answers rest on.
+**Off by default**; an admin turns it on under *Agents*, *Web access* (E-359). How it works for you: [Guide: Work with the cell's agents](guide/agents.md). Searches run through the cell's own search engine (SearXNG, AGPL-3.0), which runs only while web access is on and asks public search engines without an account, a key or a contract; the platform API reads pages itself and turns them into plain text.
 
 ## Use the cell from your own assistant
 
-**Today** the MCP endpoint `https://mcp.<domain>/mcp` offers the tools of every app with an MCP endpoint. Each account sees only the tools of the apps it may use. A client signs in with a token of the identity service for the client `cell-mcp`, valid for five minutes (E-36, E-74).
+**Today** (E-140 to E-142) Claude, Claude Code and other MCP clients connect to `https://mcp.<domain>/mcp` and sign in through the cell's login, with no token to copy. The endpoint offers the tools of every app with an MCP endpoint the person may use and the platform API's operations marked `x-assistant`: reads of the cell, tasks (open one, reply, read its answer), deploys and the context index with the platform's guide (E-406). The assistant acts with the person's rights, never more; every other operation is refused, so approving a change, settings and secrets stay in the console, and the change log names the person with `via assistant`. How to connect one: [Guide: Connect your own assistant](guide/assistant.md).
 
-*Planned* (backlog: Your own assistant over MCP):
+*Planned*: a task an assistant opens runs with the rights both the person and the agent have (E-91), and staff without a role ask the agents through the office UI.
 
-- The same endpoint offers the platform's tools (for example the state of an app) and task tools: open a task, reply, read its answer.
-- Claude and other MCP clients sign in through the cell's login, with no token to copy (E-92).
-- Your assistant acts with your rights, never more, and the change log names both you and the assistant. Approving a change stays in the console: the API refuses it from an assistant.
-
-*Planned* (backlog: Agent to agent): agents in other systems can talk to the cell's agents over the A2A protocol, and the cell's agents can use outside agents and MCP servers that an admin registers (E-90).
+*Runs today*: admins register agents of other systems (A2A) and MCP servers of other systems whose tools the cell's agents call (E-90, E-163, E-203).
