@@ -26,7 +26,7 @@
   type Change = components["schemas"]["ChangeRequest"];
   type Node = components["schemas"]["Node"];
 
-  let { open, admin, onnavigate }: { open?: string; admin: boolean; onnavigate: (href: string) => void } = $props();
+  let { open, admin, me = "", onnavigate }: { open?: string; admin: boolean; me?: string; onnavigate: (href: string) => void } = $props();
   let apps = $state<App[] | null>(null);
   let nodes = $state<Node[]>([]);
   let catalog = $state<Entry[]>([]);
@@ -114,7 +114,7 @@
 {#if open}
   {#if current}
     {#key current.name}
-      <AppPage app={current} {admin} machines={where(current.name)} {nodes} offered={catalog.find((e) => e.name === current?.name)?.version ?? ""} source={madeBy(deploys, current.uid)} {onnavigate} onchange={load} />
+      <AppPage app={current} {admin} {me} machines={where(current.name)} {nodes} offered={catalog.find((e) => e.name === current?.name)?.version ?? ""} source={madeBy(deploys, current.uid)} {onnavigate} onchange={load} />
     {/key}
   {:else if apps}
     <nav class="crumb" aria-label="Breadcrumb"><a href="/apps">Apps</a><span aria-hidden="true">/</span><span>{open}</span></nav>

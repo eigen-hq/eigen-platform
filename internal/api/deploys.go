@@ -24,6 +24,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -1056,6 +1057,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	case old.Spec.Cancelled || old.Status.AppUID != "" || old.Status.Stage == cellv1.DeployFailed || old.Status.Stage == cellv1.DeployCancelled || old.Status.Stage == cellv1.DeployReady ||
 		old.Status.Stage == cellv1.DeployStartStage || old.Status.Stage == cellv1.DeployCheck:
 		return errorf(http.StatusConflict, "deploy %s is past its install: %s", old.Name, old.Status.Summary)
+	}
+	// Nothing changed: what it prepared stays, ready to install.
+	if st := old.Spec.Start; req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
+		writeJSON(w, http.StatusOK, viewDeploy(old))
+		return nil
 	}
 	if err := s.startFits(r.Context(), old, &req, old.Name); err != nil {
 		return err

@@ -15,7 +15,8 @@
 
   type Start = components["schemas"]["DeployStartRequest"];
   // verb names the button: a start prepares the app, an adjusted one
-  // prepares it again (E-355).
+  // prepares it again (E-355). current is the start being adjusted: the
+  // form begins with it, and with nothing changed its button keeps it.
   type App = { personal: boolean; onsave: (setup: Setup) => void };
   let {
     d,
@@ -23,7 +24,17 @@
     onstart,
     verb,
     app,
-  }: { d: Pick<Deploy, "found" | "proposedName" | "detected">; busy: boolean; onstart?: (body: Start) => void; verb?: string; app?: App } = $props();
+    current,
+    oncancel,
+  }: {
+    d: Pick<Deploy, "found" | "proposedName" | "detected">;
+    busy: boolean;
+    onstart?: (body: Start) => void;
+    verb?: string;
+    app?: App;
+    current?: Pick<Start, "name" | "mode" | "port">;
+    oncancel?: () => void;
+  } = $props();
 
   let appName = $state("");
   let touched = false;
@@ -34,9 +45,13 @@
   // The proposed name and the found setup arrive with the deploy; a person's
   // edits stay while it is read again.
   $effect(() => {
-    if (!touched && d.proposedName) appName = d.proposedName;
+    if (!touched && (current?.name || d.proposedName)) appName = current?.name || d.proposedName || "";
     if (!seeded) {
       draft = draftOf(d.found);
+      if (current) {
+        mode = current.mode;
+        port = current.port ? String(current.port) : "";
+      }
       seeded = true;
     }
   });
@@ -46,6 +61,7 @@
   const problems = $derived(draftProblems(draft, personal));
   const lines = $derived(receipt(d.found, draft, personal));
   const changed = $derived(setupFrom(d.found, draft, personal));
+  const same = $derived(!!current && appName === current.name && mode === current.mode && Number(port || 0) === (current.port ?? 0) && !changed);
   const domain = location.hostname.startsWith("console.") ? location.hostname.slice("console.".length) : "";
   const brings = $derived(
     d.detected?.kind === "compose" && d.detected.services?.length
@@ -57,6 +73,7 @@
 
   function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (same && oncancel) return oncancel();
     if (!appName || nameProblem || problems.length) return;
     const setup = setupFrom(d.found, draft, personal);
     if (app) {
@@ -229,7 +246,10 @@
         <Button type="submit" size="lg" disabled={busy || !changed || problems.length > 0}>{changed ? "Save the change" : "Nothing changed yet"}</Button>
       {:else}
         <p class="decides">{personal ? "Installs at once, only for you." : "The platform prepares it; you see what it gets, then install it."}</p>
-        <Button type="submit" size="lg" disabled={busy || !appName || !!nameProblem || problems.length > 0}>{verb ?? (personal ? "Install it for me" : "Prepare it")}</Button>
+        <div class="go">
+          <Button type="submit" size="lg" disabled={busy || (!same && (!appName || !!nameProblem || problems.length > 0))}>{same && oncancel ? "Keep it as it is" : (verb ?? (personal ? "Install it for me" : "Prepare it"))}</Button>
+          {#if oncancel && !same}<Button kind="plain" onclick={oncancel}>Cancel</Button>{/if}
+        </div>
       {/if}
     </aside>
   </form>
@@ -568,6 +588,12 @@
     display: block;
     font-size: 12.5px;
     color: var(--color-warn-text);
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
   .decides {
     margin: 0;

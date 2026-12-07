@@ -561,12 +561,14 @@ paths:
         install: a new deploy of the same input runs with the new start,
         and this one ends with its waiting change. 409 for an update, a
         deploy not started, or one past its install; the name checks are
-        those of startDeploy.
+        those of startDeploy. A start equal to this deploy's changes
+        nothing: 200 with this deploy, still ready to install.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}
       responses:
         default: {$ref: "#/components/responses/Error"}
+        "200": {description: This deploy; nothing changed., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "201": {description: The new deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}

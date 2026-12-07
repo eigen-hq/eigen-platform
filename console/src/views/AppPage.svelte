@@ -48,13 +48,14 @@
   let {
     app,
     admin,
+    me = "",
     machines,
     nodes,
     offered,
     source,
     onnavigate,
     onchange,
-  }: { app: App; admin: boolean; machines: string[]; nodes: components["schemas"]["Node"][]; offered: string; source?: Deploy; onnavigate: (href: string) => void; onchange: () => void } = $props();
+  }: { app: App; admin: boolean; me?: string; machines: string[]; nodes: components["schemas"]["Node"][]; offered: string; source?: Deploy; onnavigate: (href: string) => void; onchange: () => void } = $props();
   // null until the list loads; the app's own last backup stands in until then.
   let backups = $state<Backup[] | null>(null);
   let changes = $state<Change[]>([]);
@@ -169,7 +170,7 @@
   // It counts at once: a failed reload must not bring back the button that asked for it.
   function outcome(c: Change) {
     changes = withChange(changes, c);
-    return { text: c.approval.required ? "Sent for approval. It runs once someone approves it." : "Running now." };
+    return { text: c.approval.required && !c.approval.decision ? "Sent for approval. It runs once someone approves it." : "Running now." };
   }
   const path = $derived({ params: { path: { name: app.name } } });
 
@@ -329,6 +330,8 @@
   });
   const growable = $derived(vols.some((v) => gib(v.size)) || (db.engine === "postgres" && gib(db.size) > 0));
   const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
+  // A person's own personal app is theirs to grow (E-384): no approval.
+  const mine = $derived(!!app.owner && app.owner === me);
   let room = $state<Record<string, number> | null>(null);
   function editRoom() {
     note = null;
@@ -1079,7 +1082,7 @@
 {/if}
 
 {#if admin && room}
-  <Drawer title="More room for {title}" subtitle="A volume or the database only grows: no rollback makes it smaller again. The new sizes are a change: they apply once someone approves it." onclose={() => (room = null)}>
+  <Drawer title="More room for {title}" subtitle={`A volume or the database only grows: no rollback makes it smaller again. ${mine ? "It is your app: the new sizes apply at once." : "The new sizes are a change: they apply once someone approves it."}`} onclose={() => (room = null)}>
     <div class="form">
       {#each Object.keys(room) as k (k)}
         <label class="field">{k === "db" ? "Database" : `Volume ${k.slice(2)}`}, in GB
@@ -1090,7 +1093,7 @@
       {#if grows.length}<p class="hint">Takes {grows.reduce((n, [k, v]) => n + v - roomWas(k), 0)} GB more of the cell's disk{copyOn ? ", twice with the second copy" : ""}.</p>{/if}
       {#if note?.bad}<p class="fail" role="alert">{note.text}</p>{/if}
       <div class="actions">
-        <Button onclick={saveRoom} disabled={!grows.length || asking}>Propose</Button>
+        <Button onclick={saveRoom} disabled={!grows.length || asking}>{mine ? "Grow it now" : "Propose"}</Button>
         <Button kind="plain" onclick={() => (room = null)}>Cancel</Button>
       </div>
     </div>

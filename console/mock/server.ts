@@ -807,6 +807,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (d === "adjust" && old.stage !== "WaitingForApproval") throw new Refused(409, `${b} is past its install.`);
       const mode = body.mode === "personal" ? "personal" : "company";
       const appName = String(body.name);
+      if (d === "adjust" && appName === old.start?.name && mode === old.start.mode && !body.setup) return old;
       if (c.apps.some((a) => a.name === appName)) throw new Refused(409, `app "${appName}" is already installed`);
       const setup = body.setup as S["DeploySetup"] | undefined;
       const deploy = d === "start" ? old : { ...old, name: `${appName}-${Math.random().toString(36).slice(2, 6)}`, createdAt: now, history: [{ stage: "Reading", at: now }] };

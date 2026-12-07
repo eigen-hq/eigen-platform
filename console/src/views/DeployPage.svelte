@@ -101,7 +101,9 @@
   function adjust(body: components["schemas"]["DeployStartRequest"]) {
     act(async () => {
       const next = must(await api.POST("/v0/deploys/{name}/adjust", { ...path(), body }));
-      onnavigate(itemPath("/deploys", next.name));
+      // The same deploy: nothing changed, it stays ready to install.
+      if (next.name === d?.name) adjusting = false;
+      else onnavigate(itemPath("/deploys", next.name));
     });
   }
 
@@ -251,8 +253,7 @@
   {/if}
 
   {#if adjusting && d.start && d.stage === "WaitingForApproval"}
-    <DeployStart {d} {busy} verb="Prepare it again" onstart={adjust} />
-    <div><Button kind="plain" onclick={() => (adjusting = false)}>Keep it as it is</Button></div>
+    <DeployStart {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} />
   {/if}
 
   {#if takesCredentials(d)}

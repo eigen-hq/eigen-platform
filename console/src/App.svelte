@@ -204,7 +204,7 @@
     {#if !runs || section === "/knowledge"}
       <Knowledge {me} seesApps={runs} />
     {:else if section === "/apps"}
-      <Apps open={rest} {admin} onnavigate={navigate} />
+      <Apps open={rest} {admin} me={me.username} onnavigate={navigate} />
     {:else if section === "/catalog" && admin}
       <Catalog {cell} />
     {:else if section === "/deploys" && admin && rest}
