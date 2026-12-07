@@ -34,11 +34,17 @@ The platform is deep technical work, and that makes it easy to ship mechanisms i
 
 The bar is the UX of the best products (Linear is the usual example): people enjoy opening the console because it makes their task easy. This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
 
+No feature ships as a mechanism alone. Whatever a person meets (a console screen, an agent's answer, what their own assistant gets) is designed, built and finished together with the logic, in the same piece of work.
+
+- Plan the experience before the code: for each use case, what the person wants to reach, where they start, each step they take, what they see, and what they see when it fails. Write it next to the mechanism in the feature's E-xx entry or backlog row. A brief for another session or a subagent carries it too, never the mechanism alone.
 - Start from the question the person brings to the screen, then the picture that answers it: a map, a chart, a diagram before text. High level first; logs, diffs and raw data one deliberate click deeper.
+- Overviews, not dumps: a long list becomes a summary that opens to every detail (twelve variables, three secrets, two to enter; one click shows them all). Show what people recognize: the product's logo wherever a known product, tool, framework or service appears (grow the set in `console/src/lib/logos`), a file tree with icons per type instead of a list of paths, file contents with syntax highlighting, steps as connected phases one can open.
 - Every item on a screen leads to an action: open it, fix it, or hand it to an agent from the ask box right there, with that item as context.
+- Wherever an agent speaks, the person can answer: its text sits in the task conversation with a reply box and answer blocks, never as read-only output.
 - An agent's answer shows what it understood, the causes it checked (confirmed and ruled out, with evidence), its plan, and a receipt that proves the result. Numbers come from the platform, never from the model.
+- A failure says what failed, why in plain words, and what to do next (try again, adjust, ask the agent), with the evidence one click deeper. Never a raw error alone, never only "I can't".
 - The visual system is in E-93 (a calm UI where only live agent work moves). Both tones, a narrow screen, keyboard and screen reader basics.
-- Look at it before you call it done: `make console-mock` (`http://localhost:5210`), both tones, a narrow width.
+- Done means walked: go through each use case in `make console-mock` (`http://localhost:5210`) as the person would, in both tones and at a narrow width, and fix what is awkward before you hand over. This is design work, not testing, and no speed rule skips it. If the use is still awkward, the report says so instead of calling the feature done.
 
 ## Decide without asking
 
