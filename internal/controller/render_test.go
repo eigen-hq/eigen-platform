@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
+	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -409,6 +410,30 @@ func TestHelmCronJobPlacement(t *testing.T) {
 	}
 	if !found {
 		t.Error("no CronJob patch: a chart's CronJob ignores placement")
+	}
+}
+
+// A backup or restore job of a sensitive app runs only on trusted
+// machines, also when it dumps the app's MariaDB beside its server (E-350).
+func TestResticJobPlacement(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Placement: cellv1.Placement{Sensitive: true},
+		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}}}}
+	app.Name = "notes"
+	trusted := func(job *batchv1.Job) bool {
+		for _, r := range required(job.Spec.Template.Spec) {
+			if r.Key == cell.LabelTrusted && r.Operator == corev1.NodeSelectorOpIn && slices.Equal(r.Values, []string{"true"}) {
+				return true
+			}
+		}
+		return false
+	}
+	job := resticJob(app, "restic", "j", "true", nil, false)
+	if !trusted(job) {
+		t.Fatalf("restic job runs anywhere: %+v", job.Spec.Template.Spec.Affinity)
+	}
+	withDump(job, app, true)
+	if a := job.Spec.Template.Spec.Affinity; !trusted(job) || a.PodAffinity == nil {
+		t.Errorf("dump job: %+v", a)
 	}
 }
 

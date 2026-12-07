@@ -318,7 +318,10 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 			TTLSecondsAfterFinished: ptr(int32(7 * 24 * 3600)),
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: pod},
-				Spec:       corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{container}, Volumes: volumes},
+				// Where the app may run (E-350): it reads and writes the app's
+				// data. onNode replaces it with the node holding the volumes,
+				// where the app's own pod ran.
+				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Affinity: placement(app), Containers: []corev1.Container{container}, Volumes: volumes},
 			},
 		},
 	}
