@@ -409,8 +409,8 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	case err != nil:
 		return "the spec it writes cannot be read"
 	}
-	if smtp := func(o Outbound) bool { return o.Port == 25 && o.Protocol != corev1.ProtocolUDP }; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
-		return "it sends mail straight to the internet on port 25"
+	if smtp := func(o Outbound) bool { return o.Port == 0 || o.Port == 25 && o.Protocol != corev1.ProtocolUDP }; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
+		return "it may send mail straight to the internet on port 25"
 	}
 	return ""
 }

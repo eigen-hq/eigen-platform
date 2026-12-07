@@ -113,30 +113,34 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // network lets into an app's pods only its own namespace, the ingress
 // (kube-system), the platform (cell-system: MCP gateway, operator) and the
 // database operator. Other apps cannot reach it, so the login proxy's
-// headers only ever come through the ingress or the gateway. A personal
-// app's pods (all but its database's) reach out only to its namespace,
-// DNS, the ingress (the cell's hosts resolve to it), public addresses on
-// 80 and 443 and, with a bucket, the object storage's S3 port: nothing
-// else of the cell (E-191, A-24, E-303). A copy's pods reach less (E-318):
-// only its namespace, DNS and its bucket, and if it signs in by OIDC the
-// identity's HTTPS port (its cell DNS sends it there); its backup jobs the
-// gateway.
+// headers only ever come through the ingress or the gateway. An app's pods
+// (all but its database's) reach out only to its namespace, DNS, the
+// ingress (the cell's hosts resolve to it), public addresses on 80, 443
+// and the ports it declares (port 0: all of them) and, with a bucket, the
+// object storage's S3 port (E-191, A-24, E-303, E-381). A company app
+// reaches besides what its needs name in the cell: the identity when it
+// signs in by OIDC, the mail server, the model gateway, the API for its
+// context, the database it shares and the TURN ports; its backup jobs the
+// gateway (E-386). A copy's pods reach less (E-318): only its namespace,
+// DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
+// (its cell DNS sends it there); its backup jobs the gateway.
 func network(app *cellv1.App) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
 	copied := app.Spec.CopyOf != nil
-	if app.Spec.Owner == "" && !copied {
-		return objs
-	}
+	company := app.Spec.Owner == "" && !copied
 	kube := func(key, value string) networkingv1.NetworkPolicyPeer {
 		return networkingv1.NetworkPolicyPeer{
 			NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: "kube-system"}},
 			PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{key: value}},
 		}
 	}
-	identity := networkingv1.NetworkPolicyPeer{
-		NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
-		PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "keycloak"}},
+	platform := func(name string) networkingv1.NetworkPolicyPeer {
+		return networkingv1.NetworkPolicyPeer{
+			NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
+			PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": name}},
+		}
 	}
+	identity := platform("keycloak")
 	public := networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
 		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}
 	if app.Spec.Access.Auth.Mode == "proxy" {
@@ -158,6 +162,13 @@ func network(app *cellv1.App) []client.Object {
 		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
 			outboundPorts(app)...)},
 	}
+	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 }) {
+		// Every port and protocol: a rule without ports.
+		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{public}})
+	}
+	if company {
+		egress = append(egress, companyEgress(app, platform)...)
+	}
 	if copied {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
 		// An app may not even start without its identity (Forgejo checks its
@@ -169,16 +180,15 @@ func network(app *cellv1.App) []client.Object {
 				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(identityHTTPS))}},
 			})
 		}
+	}
+	if copied || company {
 		objs = append(objs, &networkingv1.NetworkPolicy{
 			ObjectMeta: meta(app, backupClient),
 			Spec: networkingv1.NetworkPolicySpec{
 				PodSelector: metav1.LabelSelector{MatchLabels: map[string]string{componentLabel: backupClient}},
 				PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeEgress},
 				Egress: []networkingv1.NetworkPolicyEgressRule{{
-					To: []networkingv1.NetworkPolicyPeer{{
-						NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
-						PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "backup-gateway"}},
-					}},
+					To:    []networkingv1.NetworkPolicyPeer{platform("backup-gateway")},
 					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(8080))}},
 				}},
 			},
@@ -224,11 +234,60 @@ func withProbes(c *corev1.Container, p *cellv1.Probes, port int32) {
 	c.StartupProbe, c.ReadinessProbe, c.LivenessProbe = probe(p.Start), probe(p.Ready), probe(p.Live)
 }
 
+// companyEgress is what a company app's needs reach in the cell (E-386):
+// the identity's HTTPS port when it signs in by OIDC (the cell's DNS sends
+// auth.<domain> there), the mail server, the model gateway, the API for
+// its context, the database it shares, and the TURN server on the cell's
+// public address. Each of them checks who comes in.
+func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPolicyPeer) []networkingv1.NetworkPolicyEgressRule {
+	n := app.Spec.Needs
+	var out []networkingv1.NetworkPolicyEgressRule
+	if app.Spec.Access.Auth.Mode == "oidc" {
+		out = append(out, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("keycloak")},
+			Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(identityHTTPS))}}})
+	}
+	var to []networkingv1.NetworkPolicyPeer
+	if n.Mail {
+		to = append(to, platform("mail"))
+	}
+	if n.Models != "" {
+		to = append(to, platform("cell-models"))
+	}
+	if n.Context {
+		to = append(to, platform("cell-api"))
+	}
+	if len(to) > 0 {
+		out = append(out, networkingv1.NetworkPolicyEgressRule{To: to})
+	}
+	if n.SharedDatabase != "" {
+		out = append(out, networkingv1.NetworkPolicyEgressRule{
+			To: []networkingv1.NetworkPolicyPeer{{
+				NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: Namespace(n.SharedDatabase)}},
+				PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"cnpg.io/cluster": dbCluster}},
+			}},
+			Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))}},
+		})
+	}
+	if n.Turn {
+		out = append(out, networkingv1.NetworkPolicyEgressRule{
+			To: []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0"}}},
+			Ports: []networkingv1.NetworkPolicyPort{
+				{Protocol: ptr(corev1.ProtocolUDP), Port: ptr(intstr.FromInt32(cell.TurnPort))},
+				{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(cell.TurnPort))}},
+		})
+	}
+	return out
+}
+
 // outboundPorts are the ports the app declared it reaches on the internet
-// (E-381); a person approved them with the change that declared them.
+// (E-381); a person approved them with the change that declared them. Port
+// 0, every port, is a rule of its own.
 func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
 	var out []networkingv1.NetworkPolicyPort
 	for _, o := range app.Spec.Needs.Outbound {
+		if o.Port == 0 {
+			continue
+		}
 		out = append(out, networkingv1.NetworkPolicyPort{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))})
 	}
 	return out

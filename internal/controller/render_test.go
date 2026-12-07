@@ -275,7 +275,8 @@ func TestExtraContainers(t *testing.T) {
 }
 
 // A personal app's own pods reach nothing of the cell past their
-// namespace, DNS and the ingress; a company app's egress stays open.
+// namespace, DNS and the ingress; a company app reaches besides what its
+// needs name, and its backup jobs the gateway (E-386).
 func TestPersonalEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada"}}
 	app.Name = "x"
@@ -289,8 +290,32 @@ func TestPersonalEgress(t *testing.T) {
 		t.Errorf("egress %+v", np.Spec)
 	}
 	app.Spec.Owner = ""
-	if len(network(app)) != 1 {
-		t.Error("company app got an egress policy")
+	app.Spec.Access.Auth.Mode = "oidc"
+	app.Spec.Needs = cellv1.Needs{Mail: true, Models: "default", SharedDatabase: "crm", Turn: true}
+	objs = network(app)
+	if len(objs) != 3 || objs[1].GetName() != backupClient || objs[2].GetName() != appEgress {
+		t.Fatalf("company app: %d policies", len(objs))
+	}
+	reaches := map[string]bool{}
+	for _, rule := range objs[2].(*networkingv1.NetworkPolicy).Spec.Egress {
+		for _, to := range rule.To {
+			switch {
+			case to.IPBlock != nil:
+				for _, p := range rule.Ports {
+					reaches[to.IPBlock.CIDR+" "+p.Port.String()] = true
+				}
+			case to.NamespaceSelector != nil && to.PodSelector != nil:
+				reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+"/"+to.PodSelector.MatchLabels["app.kubernetes.io/name"]+to.PodSelector.MatchLabels["cnpg.io/cluster"]] = true
+			}
+		}
+	}
+	for _, want := range []string{"0.0.0.0/0 443", "0.0.0.0/0 80", "0.0.0.0/0 3478", "cell-system/keycloak", "cell-system/mail", "cell-system/cell-models", "app-crm/" + dbCluster, "kube-system/traefik"} {
+		if !reaches[want] {
+			t.Errorf("a company app does not reach %s: %v", want, reaches)
+		}
+	}
+	if reaches["cell-system/cell-api"] || reaches["0.0.0.0/0 25"] {
+		t.Errorf("a company app reaches what it does not need: %v", reaches)
 	}
 }
 
