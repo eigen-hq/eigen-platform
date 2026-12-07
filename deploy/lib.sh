@@ -139,6 +139,19 @@ cert_failed() {
 
 rand() { openssl rand -hex 24; }
 
+# load_settings exports the settings saved in file $1 that this run does not
+# set. An email given to this run without CELL_TLS asks for Let's Encrypt,
+# also over a saved self-signed choice from a first run without email.
+load_settings() {
+  local key value tls=${CELL_TLS:-} email=${CELL_ACME_EMAIL:-}
+  if [ -f "$1" ]; then
+    while IFS='=' read -r key value; do
+      [ -n "${!key:-}" ] || export "$key=$value"
+    done <"$1"
+  fi
+  if [ -n "$email" ] && [ -z "$tls" ]; then export CELL_TLS=acme; fi
+}
+
 # questions prints which settings install.sh asks for in a terminal: the
 # domain and the Let's Encrypt email of a cell with its own domain ($1 is
 # the registration file of a cell with an address from the naming service).
