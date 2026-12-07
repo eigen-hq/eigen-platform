@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -356,7 +358,9 @@ spec:
 		t.Helper()
 		var got string
 		waitFor(t, 10*time.Minute, func() error {
-			got = strings.TrimSpace(kubectl(t, "-n", "app-"+app, "logs", "deploy/"+app, "--all-containers=true"))
+			// The deployment comes with the install: until then logs fail.
+			out, _ := exec.Command(filepath.Join(repoRoot(), "bin", "kubectl"), "-n", "app-"+app, "logs", "deploy/"+app, "--all-containers=true").Output()
+			got = strings.TrimSpace(string(out))
 			return check(strings.Contains(got, "REACHED") || strings.Contains(got, "FENCED"), "no first connect of %s yet: %q", app, got)
 		})
 		if !strings.Contains(got, "FENCED") {
@@ -387,7 +391,7 @@ func TestCompanyEgress(t *testing.T) {
 		return kubectl(t, "-n", "app-"+app, "logs", pod)
 	}
 	for _, c := range []struct{ host, port, want string }{
-		{"imap.gmail.com", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
+		{"one.one.one.one", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
 		{"cell-api.cell-system", "80", "closed"}, {"mail.cell-system", "587", "closed"},
 	} {
 		if got := reach(c.host, c.port); got != c.want {
