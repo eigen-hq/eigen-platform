@@ -250,11 +250,14 @@ mv "$STAGE/dump.sql.part" "$STAGE/dump.sql"`
 func withDump(job *batchv1.Job, app *cellv1.App, restore bool) {
 	// Beside the database server, unless the app's volumes hold the job on
 	// a machine (onNode wins): the dump then needs no traffic between
-	// machines.
+	// machines. The job's node affinity (the app's placement) stays.
 	if spec := &job.Spec.Template.Spec; pinnedNode(spec) == "" {
-		spec.Affinity = &corev1.Affinity{PodAffinity: &corev1.PodAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{
+		if spec.Affinity == nil {
+			spec.Affinity = &corev1.Affinity{}
+		}
+		spec.Affinity.PodAffinity = &corev1.PodAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{
 			LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{labelDatabase: app.Name}}, TopologyKey: corev1.LabelHostname,
-		}}}}
+		}}}
 	}
 	e := engineOf(app)
 	script := dumpScript
