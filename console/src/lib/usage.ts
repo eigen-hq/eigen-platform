@@ -27,3 +27,6 @@ export const seconds = (v: number) => (v < 1 ? `${Math.round(v * 1000)} ms` : `$
 
 /** A rate per second as per minute, the scale of a small cell's traffic. */
 export const perMinute = (pts: { at: string; v: number }[]) => pts.map((p) => ({ at: p.at, v: p.v * 60 }));
+
+/** A per-minute rate: "<0.1" for a trace, one decimal below 10. */
+export const rate = (v: number) => (v > 0 && v < 0.05 ? "<0.1" : v.toFixed(v < 10 ? 1 : 0));
