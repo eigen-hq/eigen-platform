@@ -680,6 +680,23 @@ func TestCopyResources(t *testing.T) {
 	}
 }
 
+// An image that runs as a user of its own writes its volumes: the pod's
+// group owns them, set at the first mount only.
+func TestVolumesWritableByImageUser(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}}}
+	app.Name = "x"
+	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil) {
+		if d, ok := o.(*appsv1.Deployment); ok {
+			sc := d.Spec.Template.Spec.SecurityContext
+			if sc == nil || sc.FSGroup == nil || sc.FSGroupChangePolicy == nil || *sc.FSGroupChangePolicy != corev1.FSGroupChangeOnRootMismatch {
+				t.Errorf("pod security: %+v", sc)
+			}
+			return
+		}
+	}
+	t.Fatal("no deployment")
+}
+
 // The app's own containers start only once the network gate saw its egress
 // policy hold (E-387); the gate itself runs as nobody.
 func TestNetworkGate(t *testing.T) {
