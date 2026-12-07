@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -33,6 +34,10 @@ func TestAppFieldValidation(t *testing.T) {
 		{"secret-ok", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"appkey", "jwt2"} }, true},
 		{"secret-name", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"My_Key"} }, false},
 		{"secret-hyphen", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"app-key"} }, false},
+		{"mount-relative", func(a *cellv1.App) {
+			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "data"}}
+		}, false},
+		{"file-relative", func(a *cellv1.App) { a.Spec.Source.Image.Files = []cellv1.File{{Path: "etc/x.conf", Content: "x"}} }, false},
 	}
 	for _, c := range cases {
 		app := base("valid-" + c.name)

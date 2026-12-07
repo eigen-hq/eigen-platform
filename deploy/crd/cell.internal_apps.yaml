@@ -769,6 +769,7 @@ spec:
                       properties:
                         mountPath:
                           description: MountPath in the container (image apps).
+                          pattern: ^/
                           type: string
                         name:
                           maxLength: 63
@@ -1519,6 +1520,7 @@ spec:
                             executable:
                               type: boolean
                             path:
+                              pattern: ^/
                               type: string
                           required:
                           - content
