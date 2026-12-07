@@ -362,6 +362,12 @@
   const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
   // A person's own personal app is theirs to grow (E-384): no approval.
   const mine = $derived(!!app.owner && app.owner === me);
+  // A personal app or a copy takes its data along when it goes (E-318).
+  const removals = $derived(
+    app.owner || app.copyOf
+      ? ([["purge", "Remove it and its data", true]] as const)
+      : ([["remove", "Remove, keep the data", false], ["purge", "Remove and delete the data", true]] as const),
+  );
   let room = $state<Record<string, number> | null>(null);
   function editRoom() {
     note = null;
@@ -581,7 +587,7 @@
           <button class="item" onclick={picked(editRoom)}><Icon name="plus" size={15} stroke={2} /><span>Give it more room<small>Bigger volumes or database, never smaller again.</small></span></button>
         {/if}
         {#if !trouble.length || (admin && growable && !growAsked && app.data)}<hr />{/if}
-        {#each [["remove", "Remove, keep the data", false], ["purge", "Remove and delete the data", true]] as const as [key, label, danger] (key)}
+        {#each removals as [key, label, danger] (key)}
           {#if confirming === key}
             <div class="ask" class:danger>
               <p>{danger ? `${title} goes, and its data with it.` : `${title} goes; its data stays.`} The removal runs once someone approves it.</p>
