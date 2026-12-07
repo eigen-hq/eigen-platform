@@ -670,6 +670,26 @@ func TestDeploySubdomainTaken(t *testing.T) {
 	}
 }
 
+// A manifest on a domain of its own that another app holds, or held and
+// still answers on, fails before an admin approves it (E-330).
+func TestDeployDomainTaken(t *testing.T) {
+	ctx := context.Background()
+	manifest := `{"version":"2.0","source":{"image":{"repository":"ghcr.io/o/memo"}},"access":{"subdomain":"memo","port":8080,"domain":"wiki.example.com"}}`
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-domain"}, Spec: cellv1.DeploySpec{
+		Revision: 1, Manifest: &apiextensionsv1.JSON{Raw: []byte(manifest)},
+		ManifestBy: &cellv1.Requester{Kind: "Human", Name: "ada"},
+		Start:      &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "memo"}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
+	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{
+		Access: cellv1.Access{Subdomain: "wiki", Domain: "docs.example.com", FormerDomains: []string{"wiki.example.com"}}}}
+	cl := fakeClient(k8s.Scheme(), d, wiki)
+	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
+		Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}
+	if _, err := r.follow(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed || !strings.Contains(d.Status.Summary, "wiki.example.com is taken by app wiki") {
+		t.Fatalf("%v %s %s", err, d.Status.Stage, d.Status.Summary)
+	}
+}
+
 // A manifest that asks for credentials waits for the person and records
 // its change once they are entered (E-199).
 func TestDeployWaitsForCredentials(t *testing.T) {
