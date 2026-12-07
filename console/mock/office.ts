@@ -1,5 +1,5 @@
 // A company's own office suite as the mock's deploy source: a repository
-// with a Compose file of nine services, three Dockerfiles and many
+// with a Compose file of twelve services (three of them optional), three Dockerfiles and many
 // variables, as the platform reads it (scan) and as the console shows its
 // files (tree, contents).
 import type { components } from "../src/lib/api/schema";
@@ -12,6 +12,7 @@ const compose = `name: eigen-office
 
 services:
   web:
+    image: ghcr.io/eigen-hq/office-web:2.4.0
     build: ./apps/web
     environment:
       PUBLIC_URL: \${PUBLIC_URL}
@@ -20,6 +21,7 @@ services:
     depends_on: [api, collab]
 
   api:
+    image: ghcr.io/eigen-hq/office-api:2.4.0
     build: ./apps/api
     environment:
       DATABASE_URL: postgres://office:\${POSTGRES_PASSWORD}@postgres:5432/office
@@ -42,6 +44,7 @@ services:
     depends_on: [postgres, valkey, minio, mail, livekit]
 
   collab:
+    image: ghcr.io/eigen-hq/office-collab:2.4.0
     build: ./apps/collab
     environment:
       COLLAB_SECRET: \${COLLAB_SECRET}
@@ -90,6 +93,20 @@ services:
       - "7882:7882/udp"
     volumes:
       - ./deploy/livekit.yaml:/etc/livekit.yaml:ro
+
+  # Optional parts, switched on with a profile.
+  rembg:
+    profiles: [rembg]
+    build: ./rembg
+
+  rspamd:
+    profiles: [spam]
+    image: rspamd/rspamd:4.2.3
+    depends_on: [rspamd-redis]
+
+  rspamd-redis:
+    profiles: [spam]
+    image: redis:8.8.4-alpine
 
   caddy:
     image: caddy:2.10-alpine
@@ -279,6 +296,7 @@ const files: Record<string, string> = {
   "apps/web/Dockerfile": webDockerfile,
   "apps/api/Dockerfile": apiDockerfile,
   "apps/collab/Dockerfile": collabDockerfile,
+  "rembg/Dockerfile": `FROM python:3.13-slim\nRUN pip install --no-cache-dir "rembg[cpu,cli]==2.0.67"\nEXPOSE 7000\nCMD ["rembg", "s", "--host", "0.0.0.0", "--port", "7000"]\n`,
   Caddyfile: caddyfile,
   "deploy/livekit.yaml": livekit,
   "deploy/stalwart/config.toml": stalwart,
@@ -610,20 +628,24 @@ export const officeScan: S["DeployScan"] = {
     { path: "apps/web/Dockerfile", kind: "dockerfile", images: ["node:24-alpine"] },
     { path: "apps/web/package.json", kind: "language" },
     { path: "compose.yaml", kind: "compose" },
+    { path: "rembg/Dockerfile", kind: "dockerfile", images: ["python:3.13-slim"] },
     { path: "deploy/livekit.yaml", kind: "config" },
     { path: "deploy/stalwart/config.toml", kind: "config" },
     { path: "docs/self-hosting.md", kind: "docs" },
     { path: "scripts/wait-for.sh", kind: "script" },
   ],
   services: [
-    { file: "compose.yaml", name: "web", build: "apps/web", dependsOn: ["api", "collab"] },
-    { file: "compose.yaml", name: "api", build: "apps/api", dependsOn: ["postgres", "valkey", "minio", "mail", "livekit"] },
-    { file: "compose.yaml", name: "collab", build: "apps/collab", dependsOn: ["valkey"] },
+    { file: "compose.yaml", name: "web", image: "ghcr.io/eigen-hq/office-web:2.4.0", build: "apps/web", dependsOn: ["api", "collab"] },
+    { file: "compose.yaml", name: "api", image: "ghcr.io/eigen-hq/office-api:2.4.0", build: "apps/api", dependsOn: ["postgres", "valkey", "minio", "mail", "livekit"] },
+    { file: "compose.yaml", name: "collab", image: "ghcr.io/eigen-hq/office-collab:2.4.0", build: "apps/collab", dependsOn: ["valkey"] },
     { file: "compose.yaml", name: "postgres", image: "postgres:17-alpine", volumes: ["postgres-data:/var/lib/postgresql/data", "./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"] },
     { file: "compose.yaml", name: "valkey", image: "valkey/valkey:8-alpine", volumes: ["valkey-data:/data"] },
     { file: "compose.yaml", name: "minio", image: "minio/minio:RELEASE.2025-09-07T16-13-09Z", volumes: ["minio-data:/data"] },
     { file: "compose.yaml", name: "mail", image: "stalwartlabs/stalwart:v0.13", ports: ["25:25", "587:587", "993:993"], volumes: ["mail-data:/opt/stalwart", "./deploy/stalwart/config.toml:/opt/stalwart/etc/config.toml:ro"] },
     { file: "compose.yaml", name: "livekit", image: "livekit/livekit-server:v1.9.1", ports: ["7881:7881", "7882:7882/udp"], volumes: ["./deploy/livekit.yaml:/etc/livekit.yaml:ro"] },
+    { file: "compose.yaml", name: "rembg", build: "rembg", profiles: ["rembg"] },
+    { file: "compose.yaml", name: "rspamd", image: "rspamd/rspamd:4.2.3", dependsOn: ["rspamd-redis"], profiles: ["spam"] },
+    { file: "compose.yaml", name: "rspamd-redis", image: "redis:8.8.4-alpine", profiles: ["spam"] },
     { file: "compose.yaml", name: "caddy", image: "caddy:2.10-alpine", ports: ["80:80", "443:443"], volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data"], dependsOn: ["web", "api"] },
   ],
   variables: [
@@ -680,8 +702,6 @@ export const officeFound: S["DeploySetup"] = {
     { port: 25, protocol: "TCP", description: "Mail from other servers" },
     { port: 587, protocol: "TCP", description: "Mail from people's mail apps" },
     { port: 993, protocol: "TCP", description: "Mailboxes over IMAP" },
-    { port: 7881, protocol: "TCP", description: "Calls, when UDP is blocked" },
-    { port: 7882, protocol: "UDP", description: "Audio and video of calls" },
   ],
   hosts: [{ subdomain: "mail", kind: "tcp", port: 993 }],
   storage: [
@@ -701,3 +721,30 @@ export const officeFound: S["DeploySetup"] = {
     { name: "DEEPL_API_KEY", description: "Key of DeepL, for translations; leave empty without it." },
   ],
 };
+
+/**
+ * What the app the packer made runs of the services (E-414), as the API's
+ * rule finds it for this scan and a manifest of web's published image with
+ * api, collab and the mail server as containers, and the cell's database,
+ * cache, bucket and TURN (internal/api TestAppServices checks the same).
+ */
+export const officeServices: NonNullable<S["Deploy"]["services"]> = [
+  { name: "web", image: "ghcr.io/eigen-hq/office-web:2.4.0", build: "apps/web", runs: "app" },
+  { name: "api", image: "ghcr.io/eigen-hq/office-api:2.4.0", build: "apps/api", runs: "app" },
+  { name: "collab", image: "ghcr.io/eigen-hq/office-collab:2.4.0", build: "apps/collab", runs: "app" },
+  { name: "postgres", image: "postgres:17-alpine", runs: "cell", by: "database" },
+  { name: "valkey", image: "valkey/valkey:8-alpine", runs: "cell", by: "cache" },
+  { name: "minio", image: "minio/minio:RELEASE.2025-09-07T16-13-09Z", runs: "cell", by: "bucket" },
+  { name: "mail", image: "stalwartlabs/stalwart:v0.13", runs: "app" },
+  {
+    name: "livekit",
+    image: "livekit/livekit-server:v1.9.1",
+    runs: "out",
+    loses: "Calls run straight between the browsers instead, which holds up for a few people at a time.",
+    blocked: "The cell cannot run a call server of an app's own yet.",
+  },
+  { name: "rembg", build: "rembg", runs: "out", loses: "Pictures cannot have their background removed.", profiles: ["rembg"] },
+  { name: "rspamd", image: "rspamd/rspamd:4.2.3", runs: "out", loses: "Incoming mail is not checked for spam.", profiles: ["spam"] },
+  { name: "rspamd-redis", image: "redis:8.8.4-alpine", runs: "out", of: "rspamd", profiles: ["spam"] },
+  { name: "caddy", image: "caddy:2.10-alpine", runs: "cell", by: "entrance" },
+];

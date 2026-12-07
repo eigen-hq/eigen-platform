@@ -318,6 +318,9 @@ type ScanService struct {
 	Ports     []string `json:"ports,omitempty"`
 	Volumes   []string `json:"volumes,omitempty"`
 	DependsOn []string `json:"dependsOn,omitempty"`
+	// Profiles the Compose file runs it with only: an optional part.
+	// +optional
+	Profiles []string `json:"profiles,omitempty"`
 }
 
 // ScanVariable is an environment variable the source names.

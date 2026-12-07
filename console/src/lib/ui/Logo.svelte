@@ -3,7 +3,7 @@
   // or the initials. Takes an app, or the names a logo may be filed under
   // (a container: its image and its name). An agent at work on the app
   // turns its edge into the moving ring.
-  import { logoKeys, mark } from "../logos";
+  import { logoKeys, mark, onTile } from "../logos";
   import Icon from "./Icon.svelte";
   import type { IconName } from "./icons";
   let {
@@ -24,7 +24,7 @@
     {#if m && "url" in m}
       <img src={m.url} alt="" />
     {:else if m}
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.path} fill="#{m.hex}" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.path} fill={onTile(m.hex)} /></svg>
     {:else if icon}
       <span class="icon"><Icon name={icon} size={Math.round(size * 0.5)} stroke={1.7} /></span>
     {:else}

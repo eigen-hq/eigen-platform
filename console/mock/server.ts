@@ -851,7 +851,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (d === "adjust" && old.stage !== "WaitingForApproval") throw new Refused(409, `${b} is past its install.`);
       const mode = body.mode === "personal" ? "personal" : "company";
       const appName = String(body.name);
-      if (d === "adjust" && appName === old.start?.name && mode === old.start.mode && !body.setup) return old;
+      if (d === "adjust" && appName === old.start?.name && mode === old.start.mode && !body.setup && !body.note) return old;
       if (c.apps.some((a) => a.name === appName)) throw new Refused(409, `app "${appName}" is already installed`);
       const setup = body.setup as S["DeploySetup"] | undefined;
       const deploy = d === "start" ? old : { ...old, name: `${appName}-${Math.random().toString(36).slice(2, 6)}`, createdAt: now, history: [{ stage: "Reading", at: now }] };
@@ -861,7 +861,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         old.history.push({ stage: "Cancelled", at: now, note: "adjusted" });
         c.deploys.unshift(deploy);
       }
-      deploy.start = { by: me.username, at: now, name: appName, mode, ...(mode === "personal" ? { owner: me.username } : {}), ...(setup ? { setup } : {}) };
+      const note = typeof body.note === "string" && body.note.trim() ? body.note.trim() : "";
+      deploy.start = { by: me.username, at: now, name: appName, mode, ...(mode === "personal" ? { owner: me.username } : {}), ...(setup ? { setup } : {}), ...(note ? { note } : {}) };
+      // The mock's packer does what the note asks: the service it names runs (E-414).
+      const asked = /service (\S+)/.exec(note)?.[1];
+      if (asked && deploy.services) deploy.services = deploy.services.map((x) => (x.name === asked || x.of === asked ? { name: x.name, image: x.image, build: x.build, profiles: x.profiles, runs: "app" as const } : x));
       // The mock prepares at once: what the platform found, the person's
       // setup on top, and the install waiting for their one look (E-355).
       deploy.found = { login: setup?.login ?? "proxy", database: setup?.database ?? { use: true, engine: "postgres" }, storage: setup?.storage ?? [{ path: "/data", size: "5Gi" }] };
@@ -888,7 +892,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (c.deploys.some((x) => x.start?.follows === old.name)) throw new Refused(409, `${b} ran again already.`);
       const note = typeof body.note === "string" ? body.note.trim() : "";
       if (note && !old.start) throw new Refused(400, `note: deploy ${old.name} was never started, so no packer reads it`);
-      const deploy = { ...old, name: `${old.start?.name ?? old.name}-${Math.random().toString(36).slice(2, 6)}`, stage: "Reading" as const, summary: "", question: undefined, detected: undefined, app: undefined, appUID: undefined, task: undefined, change: undefined, cancelled: false, createdAt: now, history: [{ stage: "Reading", at: now }], ...(old.start ? { start: { ...old.start, at: now, follows: old.name, ...(note ? { note } : { note: undefined }), ...(old.appUID ? { appUID: old.appUID } : {}) } } : {}) };
+      const deploy = { ...old, name: `${old.start?.name ?? old.name}-${Math.random().toString(36).slice(2, 6)}`, stage: "Reading" as const, summary: "", question: undefined, detected: undefined, services: undefined, app: undefined, appUID: undefined, task: undefined, change: undefined, cancelled: false, createdAt: now, history: [{ stage: "Reading", at: now }], ...(old.start ? { start: { ...old.start, at: now, follows: old.name, ...(note ? { note } : { note: undefined }), ...(old.appUID ? { appUID: old.appUID } : {}) } } : {}) };
       if (typeof body.text === "string" && body.text) deploy.input = { ...old.input, text: body.text };
       if (typeof body.ref === "string" && body.ref) deploy.input = { ...old.input, ref: body.ref };
       c.deploys.unshift(deploy);

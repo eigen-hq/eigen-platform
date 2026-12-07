@@ -26,6 +26,36 @@ export function uniqueServices(list: Service[] = []): Service[] {
   return [...by.values()];
 }
 
+// What the app runs of its Compose services (E-414): the API's rule sorts
+// them; the console groups and words them.
+export type AppService = NonNullable<Deploy["services"]>[number];
+
+/** The services in the app, from the cell and left out; a left-out helper goes with the service it served. */
+export function serviceGroups(list: AppService[] = []) {
+  const helpers = new Map<string, AppService[]>();
+  for (const s of list) if (s.of) helpers.set(s.of, [...(helpers.get(s.of) ?? []), s]);
+  return { app: list.filter((s) => s.runs === "app"), cell: list.filter((s) => s.runs === "cell"), out: list.filter((s) => s.runs === "out" && !s.of), helpers };
+}
+
+/** Names in a sentence: a, b and c. */
+export const andList = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** What the packer is told when a person adds a left-out service (E-414). */
+export const addNote = (s: AppService, helpers: AppService[] = []) =>
+  `Run the Compose service ${s.name}${s.image ? ` (${s.image})` : ""}${helpers.length ? ` with ${andList(helpers.map((h) => h.name))}` : ""} in the app as well: it was left out. If the cell cannot run it, say why.`;
+
+/** What of the cell does a service's work, in a person's words. */
+export const CELL_GIVES: Record<NonNullable<AppService["by"]>, { title: string; text: string; icon: IconName }> = {
+  database: { title: "The cell's database", text: "Its data sits in a database the cell runs, backed up with the app.", icon: "database" },
+  cache: { title: "The cell's cache", text: "A Redis-compatible cache of its own.", icon: "bolt" },
+  bucket: { title: "The cell's storage", text: "A bucket of its own, backed up with the app.", icon: "box" },
+  mail: { title: "The cell's mail server", text: "Sends its mail from an address of its own.", icon: "mail" },
+  turn: { title: "The cell's TURN server", text: "Carries its calls through firewalls.", icon: "phone" },
+  models: { title: "The cell's models", text: "AI models through the cell's gateway, with a key of its own.", icon: "spark" },
+  login: { title: "The cell's sign-in", text: "People sign in with their account of the cell.", icon: "lock" },
+  entrance: { title: "The cell's entrance", text: "Its web address and HTTPS.", icon: "globe" },
+};
+
 const stages: Record<Deploy["stage"], [string, Tone]> = {
   Queued: ["Queued", "wait"],
   Reading: ["Reading", "wait"],

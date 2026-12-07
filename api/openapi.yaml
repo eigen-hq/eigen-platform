@@ -3871,6 +3871,7 @@ components:
         mode: {type: string, enum: [personal, company]}
         port: {type: integer, format: int32, minimum: 0, maximum: 65535, description: "The port the app listens on, when the platform found none or the wrong one."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        note: {type: string, maxLength: 2000, description: "What the person tells the packer (E-414), as on run again: on adjust, such as a service to run that it left out."}
     DeployManifestRequest:
       type: object
       additionalProperties: false
@@ -4076,6 +4077,7 @@ components:
               ports: {type: array, items: {type: string}}
               volumes: {type: array, items: {type: string}}
               dependsOn: {type: array, items: {type: string}}
+              profiles: {type: array, items: {type: string}, description: "The profiles its Compose file runs it with only: an optional part."}
         variables:
           type: array
           items:
@@ -4088,7 +4090,7 @@ components:
               example: {type: string, description: "The example value, only when neither name nor value is a secret's."}
               required: {type: boolean}
               from: {type: array, items: {type: string}, description: "The files that name it, at most three."}
-        needs: {type: array, items: {type: string, enum: [postgres, mysql, mariadb, mongodb, redis, s3, mail, oidc]}}
+        needs: {type: array, items: {type: string, enum: [postgres, mysql, mariadb, mongodb, redis, s3, mail, oidc, turn]}}
         partial: {type: boolean, description: The scan stopped at a limit.}
     Deploy:
       type: object
@@ -4143,6 +4145,28 @@ components:
         image: {type: string, description: "The built or resolved image, pinned by digest."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}
+        services:
+          type: array
+          description: |
+            The services of the Compose file the app comes from and what the
+            app its manifest makes does with each (E-414), by rules over the
+            scan and the manifest; absent before a manifest, without a scan of
+            services, when no Compose file is the app's, or when no service is
+            the app's own container.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, runs]
+            properties:
+              name: {type: string}
+              image: {type: string, description: The image as its Compose file names it.}
+              build: {type: string, description: The folder it builds from.}
+              runs: {type: string, enum: [app, cell, out], description: "app: a container of the app; cell: the cell gives the app what it did instead; out: the app runs without it."}
+              by: {type: string, enum: [database, cache, bucket, mail, turn, models, login, entrance], description: "cell: what of the cell does it."}
+              of: {type: string, description: "out: the left-out service it only served, left out with it."}
+              loses: {type: string, description: "out: what people go without, in plain words; absent when no rule knows the product."}
+              blocked: {type: string, description: "out: why the cell cannot run it yet."}
+              profiles: {type: array, items: {type: string}, description: "Its Compose file runs it only with one of these: an optional part."}
         task: {type: string, description: "The packer's task, when the rules could not finish it."}
         change: {type: string, description: The latest change the deploy recorded.}
         app: {type: string}

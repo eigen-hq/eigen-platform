@@ -202,6 +202,9 @@ export function imageKeys(ref: string): string[] {
   return [...new Set(out.filter(Boolean))];
 }
 
+/** The names a Compose service's logo may be filed under: its image's, its own, else Docker's for one built here. */
+export const serviceKeys = (s: { name: string; image?: string }) => (s.image ? [...imageKeys(s.image), s.name] : [s.name, "docker"]);
+
 /** A file's logo by its name, then its kind: Docker for a Dockerfile, Go for go.mod. */
 const fileNames: [RegExp, string][] = [
   [/^(Dockerfile|Containerfile)([.-][\w.-]+)?$|\.dockerfile$|^\.dockerignore$/i, "docker"],
@@ -305,11 +308,17 @@ export function stackOf(paths: string[]): Stack[] {
  * The color a mark is drawn in without a tile: its brand color, unless it
  * is so dark or so light that one of the tones loses it, then the text's.
  */
-export function inkOf(hex: string): string {
+const lightness = (hex: string) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export function inkOf(hex: string): string {
+  const l = lightness(hex);
   return l < 0.12 || l > 0.8 ? "currentColor" : `#${hex}`;
 }
+
+/** A mark's color on the light logo tile: a white brand color (LiveKit's) turns dark there. */
+export const onTile = (hex: string) => (lightness(hex) > 0.8 ? "#22212b" : `#${hex}`);
 
 /** The mark of where an app comes from: the host of its repository, Docker for an image or a Compose file, Git for another host. */
 export function sourceMark(kind: string, url = ""): Mark | undefined {

@@ -917,10 +917,15 @@ func mode(d *cellv1.Deploy) string {
 // manifest) is ever too long, and getDeploy returns it; detection fails a
 // longer fetched Compose file.
 func (r *DeployReconciler) openPacker(ctx context.Context, d *cellv1.Deploy, brief, input string) error {
-	// The person's words on a run again come first, whatever the packer is
-	// called for: a first manifest or the repair of a failed install (E-411).
+	// The person's words on a run again or a start come first, whatever the
+	// packer is called for: a first manifest or the repair of a failed
+	// install (E-411, E-414).
 	if note := d.Spec.Start.Note; note != "" {
-		brief = "The person ran deploy " + d.Spec.Start.Follows + " again and tells you what to do differently this time; it comes first: " + cell.WithholdText(note) + "\n\n" + brief
+		said := "The person tells you what they want; it comes first: "
+		if d.Spec.Start.Follows != "" {
+			said = "The person ran deploy " + d.Spec.Start.Follows + " again and tells you what to do differently this time; it comes first: "
+		}
+		brief = said + cell.WithholdText(note) + "\n\n" + brief
 	}
 	if len(brief)+len(input) > maxPackerInput {
 		input = "(Too long to quote here: read it with listDeployFiles, or with getDeploy for a pasted file.)"
