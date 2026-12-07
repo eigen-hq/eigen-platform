@@ -105,9 +105,6 @@ ui_notes() {
   : >"$CELL_STEP_FILE.notes"
 }
 
-# log stays for the local cell's scripts: a step there.
-log() { step "$@"; }
-
 # fetch <url> <sha256> prints the file at url once it matches its pin in
 # versions.env (E-65). Otherwise it prints nothing and fails: a pipe after
 # it gets no part of a file that was changed or cut short.
