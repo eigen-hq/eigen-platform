@@ -112,7 +112,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 6. Compose building blocks instead of building new ones. Own code only for the operator, API, agents and console.
 7. Name-neutral. No product name in identifiers, API groups, namespaces, image paths or CLI names; the technical prefix is `cell`.
 8. No secrets in the repo. Credentials are created in the cell and live there as Secrets.
-9. Swappable building blocks. Our code reaches each building block through an interface that stays: an open protocol or API (model API, MCP, A2A, OIDC, S3, Kubernetes) or one adapter of ours in one place. Replacing a building block changes that adapter, never its callers. This is why agents are provider-agnostic.
+9. Standards, not providers (E-434). Our code reaches every outside service and building block through an open standard (ACME, OIDC, OAuth, MCP, A2A, S3, SMTP, the model API, Kubernetes) and works with every provider that follows it, so no cell and no customer is tied to a provider. Where it makes sense, the cell also runs the building block itself as an option (mail, databases, S3 storage, the model), so a company needs no outside provider at all. Provider names appear only as display data (logos, names, setup steps). One provider's own API is used only where no standard exists, as one adapter in one place, recorded as an E-xx with its trade-off. Replacing a building block changes its settings or that adapter, never its callers.
 10. Run only what is used. A service the cell does not need is switched off, also one a package pulls in (rpcbind with nfs-common, E-256): every listener costs memory and is one more thing reachable from outside.
 
 ## Conventions
