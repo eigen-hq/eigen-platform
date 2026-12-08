@@ -14,7 +14,7 @@
   import { itemPath } from "../lib/route";
   import { agentFor, asksAgent, task, taskState, type Task } from "../lib/task";
   import { machineName, plural } from "../lib/text";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon, type IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
@@ -253,7 +253,7 @@
           <li>
             <Icon name="alert" size={14} stroke={2} />
             <strong>{what(f)}</strong>
-            {#if f.detail}<span class="pd">{f.detail}</span>{/if}
+            {#if f.detail}<span class="pd">{localTimes(f.detail)}</span>{/if}
             {#if known(f)}<small>found <time datetime={f.since}>{ago(f.since)}</time></small>{/if}
           </li>
         {/each}
@@ -261,7 +261,7 @@
           <li>
             <Icon name="alert" size={14} stroke={2} />
             <strong>{what(f, title)}</strong>
-            {#if f.detail}<span class="pd">{f.detail}</span>{/if}
+            {#if f.detail}<span class="pd">{localTimes(f.detail)}</span>{/if}
             {#if known(f)}<small>found <time datetime={f.since}>{ago(f.since)}</time>{told(f) ? `, ${told(f)}` : ""}</small>{/if}
           </li>
         {/each}

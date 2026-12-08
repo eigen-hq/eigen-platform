@@ -240,6 +240,12 @@ func tell(ctx context.Context, rd client.Reader, send sendFunc, recipients func(
 	if m == nil && len(channels) == 0 {
 		return "", nil
 	}
+	// People read it: times in the cell's zone, UTC beside them (E-424).
+	loc, err := cell.Zone(ctx, rd)
+	if err != nil {
+		return "", err
+	}
+	subject, body = cell.LocalTimes(subject, loc), cell.LocalTimes(body, loc)
 	mailed := false
 	if m != nil {
 		to, err := recipients(ctx)

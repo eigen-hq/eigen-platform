@@ -572,9 +572,9 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 				detail = "the last backup failed, also when tried again: " + cmp.Or(h.Ended.Status.Message, "no reason given")
 			}
 		case cellv1.BackupNone:
-			detail = "no backup yet, installed " + a.CreationTimestamp.UTC().Format(time.RFC3339)
+			detail = "no backup yet, installed " + a.CreationTimestamp.UTC().Format(cell.Stamp)
 		case cellv1.BackupLate:
-			detail = fmt.Sprintf("the last backup is from %s; the schedule is %s", h.Last.Status.CompletedAt.UTC().Format(time.RFC3339), cmp.Or(a.Spec.Backup.Schedule, "daily"))
+			detail = fmt.Sprintf("the last backup is from %s; the schedule is %s", h.Last.Status.CompletedAt.UTC().Format(cell.Stamp), cmp.Or(a.Spec.Backup.Schedule, "daily"))
 		default:
 			continue
 		}
@@ -624,7 +624,7 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if now.Sub(since) < 26*time.Hour {
 		return nil
 	}
-	detail := "the mailboxes went into no backup since " + since.UTC().Format(time.RFC3339)
+	detail := "the mailboxes went into no backup since " + since.UTC().Format(cell.Stamp)
 	if st.Error != "" {
 		detail += ": " + st.Error
 	}

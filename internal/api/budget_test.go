@@ -251,3 +251,15 @@ func TestDepartmentBudget(t *testing.T) {
 		t.Errorf("spent: %v", body)
 	}
 }
+
+// The budget's month is the company's: in Sydney it starts at midnight
+// there, 13:00 UTC the day before, and says so in UTC (E-424).
+func TestBudgetMonth(t *testing.T) {
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}, Data: map[string]string{"timeZone": "Australia/Sydney"}})
+	h.server.Now = func() time.Time { return time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC) } // 07:00 on 1 December there
+	code, body := h.do("GET", "/v0/models/budget", "admin", nil)
+	if code != 200 || field(body, "spent", "since") != "2026-11-30T13:00:00Z" || field(body, "spent", "timeZone") != "Australia/Sydney" {
+		t.Fatalf("%d %v", code, field(body, "spent"))
+	}
+}

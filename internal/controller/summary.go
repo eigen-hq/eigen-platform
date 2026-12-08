@@ -80,11 +80,6 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	// Times as the office reads them (E-416).
-	win, err := cell.ReadUpdateWindow(ctx, s.Reader)
-	if err != nil {
-		return err
-	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "These %d changes ran in the cell %s without a person, as each can be undone (E-95, E-380):\n\n", len(due), cfg.Domain)
 	for _, cr := range due {
@@ -102,13 +97,18 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 			by = "the operator, from the repository it follows"
 		}
 		fmt.Fprintf(&b, "- %s: %s of %s by %s, %s. %s\n  https://%s/apps/%s\n",
-			cr.Status.FinishedAt.In(win.Location()).Format("2006-01-02 15:04 MST"), cmp.Or(cr.Spec.Action, actionUpdate), cr.Spec.App,
+			cr.Status.FinishedAt.UTC().Format(cell.Stamp), cmp.Or(cr.Spec.Action, actionUpdate), cr.Spec.App,
 			by, strings.ToLower(string(cr.Status.Phase)), reason, cfg.Host("console"), cr.Spec.App)
 	}
 	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog or its repository on its page.\n")
 	subject := fmt.Sprintf("What changed on its own (%s)", cfg.Domain)
+	// IT reads the times in the cell's zone, UTC beside them (E-424).
+	loc, err := cell.Zone(ctx, s.Reader)
+	if err != nil {
+		return err
+	}
 	// Sent before it is marked: a mark that fails lists the change again.
-	if err := sender(s.Send)(ctx, *m, to, subject, b.String()); err != nil {
+	if err := sender(s.Send)(ctx, *m, to, subject, cell.LocalTimes(b.String(), loc)); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
 	}
 	at := now.UTC().Format(time.RFC3339)

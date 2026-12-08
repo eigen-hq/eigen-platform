@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Files in the mail server's pod (deploy/base/mail.yaml).
@@ -33,14 +34,16 @@ var ErrNoCertificate = errors.New("no certificate yet")
 // where 25 offers none (E-150). A ban for failed logins ends after an hour
 // instead of never: one phone with an old password would otherwise lock a
 // whole office behind one address out for good (E-250). Whoever logs in
-// sends only from that address, in the From header too (E-341). Each night at
-// 02:30 the server writes a consistent copy of its store to backup/ of its
-// volume, which the operator puts into the backup target (E-276). The rest
-// keeps Stalwart's defaults.
-var rules = []struct {
+// sends only from that address, in the From header too (E-341). Each night
+// the server writes a consistent copy of its store to backup/ of its volume,
+// which the operator puts into the backup target (E-276); copySchedule says
+// when. The rest keeps Stalwart's defaults.
+type rule struct {
 	typ, prop string
 	value     string
-}{
+}
+
+var rules = []rule{
 	{"MtaStageAuth", "saslMechanisms", `{"match":{"0":{"if":"listener == 'apps'","then":"[login]"},"1":{"if":"is_tls","then":"[plain, login, oauthbearer, xoauth2]"}},"else":"false"}`},
 	{"MtaStageAuth", "require", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"local_port != 25"}`},
 	{"MtaStageRcpt", "script", `{"match":{},"else":"'` + noReplyScript + `'"}`},
@@ -50,7 +53,12 @@ var rules = []struct {
 	{"MtaStageData", "enableSpamFilter", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"is_empty(authenticated_as)"}`},
 	{"Security", "authBanPeriod", `3600000`},
 	{"DataRetention", "backupTarget", `{"@type":"FileSystem","path":"/var/lib/stalwart/backup"}`},
-	{"DataRetention", "backupSchedule", `{"@type":"Daily","hour":2,"minute":30}`},
+}
+
+// copySchedule is the rule for when the server writes its nightly copy: at,
+// in UTC, the server's own clock (E-424).
+func copySchedule(at time.Time) rule {
+	return rule{"DataRetention", "backupSchedule", fmt.Sprintf(`{"@type":"Daily","hour":%d,"minute":%d}`, at.Hour(), at.Minute())}
 }
 
 // Setup brings the server to the cell's settings, creating or changing only
@@ -121,7 +129,7 @@ func (c *Client) Setup(ctx context.Context) error {
 		c.settled = false
 	}
 
-	for _, r := range rules {
+	for _, r := range slices.Concat(rules, []rule{copySchedule(c.copyAt(time.Now()))}) {
 		var cur map[string]any
 		if err := c.singleton(ctx, r.typ, []string{r.prop}, &cur); err != nil {
 			return err

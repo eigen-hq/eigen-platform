@@ -139,7 +139,7 @@ func checkContainers(pods []corev1.Pod, now time.Time) []Result {
 			switch {
 			case last != nil && last.Reason == "OOMKilled":
 				if ago := now.Sub(last.FinishedAt.Time); ago <= oomHold {
-					oom.add(p.Namespace, fmt.Sprintf("%s killed at %s%s", who, last.FinishedAt.UTC().Format("15:04 UTC"), limits[cs.Name]), ago <= oomRaise)
+					oom.add(p.Namespace, fmt.Sprintf("%s killed at %s%s", who, last.FinishedAt.UTC().Format(cell.Stamp), limits[cs.Name]), ago <= oomRaise)
 				}
 			case cs.State.Waiting != nil && cs.State.Waiting.Reason == "CrashLoopBackOff" && cs.RestartCount >= loopRestarts:
 				loop.add(p.Namespace, fmt.Sprintf("%s, %d restarts", who, cs.RestartCount), true)
@@ -267,9 +267,9 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 			continue
 		}
 		layer, component := layerOf(c.GetNamespace())
-		detail := fmt.Sprintf("expires %s, in %s; cert-manager has not renewed it", end.UTC().Format("2 Jan 2006 15:04 UTC"), days(left))
+		detail := fmt.Sprintf("expires %s, in %s; cert-manager has not renewed it", end.UTC().Format(cell.Stamp), days(left))
 		if left <= 0 {
-			detail = fmt.Sprintf("expired %s", end.UTC().Format("2 Jan 2006 15:04 UTC"))
+			detail = fmt.Sprintf("expired %s", end.UTC().Format(cell.Stamp))
 		}
 		out = append(out, Result{ID: "cert/" + c.GetNamespace() + "/" + c.GetName(), Layer: layer, Component: component,
 			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true})
