@@ -95,7 +95,9 @@ type Work struct {
 }
 
 // PlannedWork is the planned work on node n, which an admin described as
-// m, at now; nil when there is none.
+// m, at now; nil when there is none. What the machine says of itself holds
+// only its own failures, which its kubelet reports anyway; an admin's
+// window alone holds the cell's while it is away (health.hold).
 func PlannedWork(n *corev1.Node, m Machine, now time.Time) *Work {
 	if w := m.Planned; w != nil && w.Until.After(now) {
 		return &Work{Kind: "window", Until: w.Until, By: w.By}
@@ -110,6 +112,13 @@ func PlannedWork(n *corev1.Node, m Machine, now time.Time) *Work {
 	if err1 != nil || err2 != nil || now.Sub(time.Unix(checked, 0)) > PlannedFresh ||
 		parts[1] == "packages" && now.Sub(time.Unix(began, 0)) > PlannedPackages {
 		return nil
+	}
+	// A machine back from its reboot is done with what it said before:
+	// its watchdog runs only 10 minutes after a boot.
+	for _, c := range n.Status.Conditions {
+		if c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue && c.LastTransitionTime.After(time.Unix(checked, 0)) {
+			return nil
+		}
 	}
 	return &Work{Kind: parts[1], Since: time.Unix(began, 0).UTC()}
 }

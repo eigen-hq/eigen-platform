@@ -415,7 +415,7 @@ func TestTrackPlanned(t *testing.T) {
 // for it; another machine's do not (E-418).
 func TestHold(t *testing.T) {
 	out := []Result{
-		{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1"},
+		{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1", Away: true},
 		{ID: "runtime/server", Layer: Machine, Severity: Fail},
 		{ID: "workloads/longhorn-system/longhorn-manager", Layer: Platform, Severity: Fail},
 		{ID: "scheduling", Layer: Kubernetes, Severity: Warn},
@@ -427,6 +427,12 @@ func TestHold(t *testing.T) {
 	back := []Result{{ID: "machine/slider-1", Layer: Machine, Severity: OK}, {ID: "volumes", Layer: Platform, Severity: Fail}}
 	if hold(back); back[1].Planned != "" {
 		t.Fatalf("a machine back from its work holds nothing: %+v", back)
+	}
+	// What a machine says of itself (a reboot, an update) holds its own
+	// failures only.
+	self := []Result{{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1"}, {ID: "volumes", Layer: Platform, Severity: Fail}}
+	if hold(self); self[1].Planned != "" {
+		t.Fatalf("a machine's own word holds the cell's failures: %+v", self)
 	}
 }
 

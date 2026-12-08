@@ -370,7 +370,9 @@ watchdog_run() {
     rm -f "$run/failures" "$run/restarted" "$run/mark"
     return 0
   fi
-  if [ -e "$run/planned" ] && watchdog_kubectl annotate node "$node" cell.internal/planned- >/dev/null; then
+  # One try: a mark not removed goes stale on its own (10 minutes).
+  if [ -e "$run/planned" ]; then
+    watchdog_kubectl annotate node "$node" cell.internal/planned- >/dev/null 2>&1
     rm "$run/planned"
   fi
   # A joined machine waits for the server's API: k3s-agent needs it ready

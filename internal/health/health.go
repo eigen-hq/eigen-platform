@@ -81,6 +81,9 @@ type Result struct {
 	// (E-418): its own, or the cell's while it is away. A failure it holds
 	// never counts: no incident, no mail.
 	Planned string `json:"planned,omitempty"`
+	// Away: a machine's own failure while an admin's window of planned
+	// work runs on it; the cell's failures wait for it too (hold).
+	Away bool `json:"-"`
 }
 
 const (
@@ -169,13 +172,13 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 }
 
 // hold marks the failures of the cell's own layers as planned work while
-// a machine with planned work is away (its machine/<name> failure is held):
-// its services, volumes and pods wait for it. A machine's own failures
-// checkMachines marked.
+// a machine is away for an admin's window (Away): its services, volumes
+// and pods wait for it. What a machine says of itself holds only its own
+// failures, which checkMachines marked.
 func hold(out []Result) {
 	away := ""
 	for _, r := range out {
-		if strings.HasPrefix(r.ID, "machine/") && r.Planned != "" && away == "" {
+		if r.Away && away == "" {
 			away = r.Planned
 		}
 	}
@@ -271,10 +274,13 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 
 	for _, n := range nodes.Items {
 		planned := ""
-		if cell.PlannedWork(&n, said[n.Name], now) != nil {
+		w := cell.PlannedWork(&n, said[n.Name], now)
+		if w != nil {
 			planned = n.Name
 		}
-		out = append(out, holdFor(checkNode(n, now), planned))
+		m := holdFor(checkNode(n, now), planned)
+		m.Away = m.Planned != "" && w.Kind == "window"
+		out = append(out, m)
 		r := Result{ID: "runtime/" + n.Name, Layer: Machine, Component: n.Name, Severity: OK, Detail: "pods stop, runtime answers"}
 		switch {
 		case podsErr != nil:

@@ -50,6 +50,11 @@ func TestPlannedWork(t *testing.T) {
 			PlannedAnnotation: fmt.Sprintf("%s %s %d", checked, kind, now.Add(-began).Unix())}}}
 	}
 	fresh := fmt.Sprint(now.Add(-time.Minute).Unix())
+	ready := func(n *corev1.Node, since time.Time) *corev1.Node {
+		n.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue, LastTransitionTime: metav1.NewTime(since)}}
+		return n
+	}
+	back := func(n *corev1.Node) *corev1.Node { return ready(n, now.Add(-30*time.Second)) }
 	window := Machine{Planned: &Window{Until: now.Add(time.Hour), By: "anna"}}
 	for _, c := range []struct {
 		name string
@@ -67,6 +72,8 @@ func TestPlannedWork(t *testing.T) {
 		{"a kind it does not know", mark(fresh, "holiday", 0), Machine{}, ""},
 		{"no number", mark("soon", "packages", 0), Machine{}, ""},
 		{"the window wins", mark(fresh, "packages", 0), window, "window"},
+		{"a machine back from its reboot", back(mark(fresh, "shutdown", 0)), Machine{}, ""},
+		{"a machine ready all through its update", ready(mark(fresh, "packages", 0), now.Add(-time.Hour)), Machine{}, "packages"},
 	} {
 		got := ""
 		if w := PlannedWork(c.n, c.m, now); w != nil {

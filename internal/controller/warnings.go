@@ -98,9 +98,16 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if st.State == health.StateDegraded && !st.Stale() {
 			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's incident since "+st.Since.UTC().Format(time.RFC3339))
 		}
-		// Nor do the apps planned work on a machine takes down (E-418).
-		if st.State == health.StatePlanned {
-			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's planned work")
+		// Nor does an app on a machine whose planned work holds a
+		// failure (E-418): the work takes it down.
+		if st.State == health.StatePlanned && !st.Stale() {
+			on, err := onPlanned(ctx, r.Reader, t.Spec.App, st)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if on {
+				return ctrl.Result{}, mark(ctx, r, &t, "with the cell's planned work")
+			}
 		}
 	}
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
@@ -109,6 +116,22 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, mark(ctx, r, &t, warned)
+}
+
+// onPlanned tells whether a pod of app runs, or ran, on a machine whose
+// planned work holds a failure in st.
+func onPlanned(ctx context.Context, rd client.Reader, app string, st health.Status) (bool, error) {
+	machines := map[string]bool{}
+	for _, f := range st.Findings {
+		if f.Planned != "" {
+			machines[f.Planned] = true
+		}
+	}
+	var pods corev1.PodList
+	if err := rd.List(ctx, &pods, client.InNamespace("app-"+app)); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool { return machines[p.Spec.NodeName] }), nil
 }
 
 // changeWarnings warns of what went wrong with a change a task proposed:

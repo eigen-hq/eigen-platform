@@ -243,14 +243,18 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		detail = append(detail, fmt.Sprintf("%s %s (%s, %s since %s): %s", f.Severity, f.ID, f.Layer, f.Component, f.Since.UTC().Format(time.RFC3339), f.Detail))
 	}
 	cause := fmt.Sprintf("the cell is degraded since %s: %s", st.Since.UTC().Format(time.RFC3339), strings.Join(causes, "; "))
-	// Planned work that ended within the hour is likely why (E-418); the
-	// mail repeats the cause.
+	// Planned work that ended within the hour on a machine that failed is
+	// likely why (E-418); the mail repeats the cause.
 	said, err := cell.ReadMachines(ctx, h.Reader)
 	if err != nil {
 		return err
 	}
+	down := map[string]bool{}
+	for _, f := range st.Findings {
+		down[f.Component] = down[f.Component] || f.Confirmed && f.Layer == health.Machine
+	}
 	for _, name := range slices.Sorted(maps.Keys(said)) {
-		if w := said[name].Planned; w != nil && !w.Until.After(st.Checked) && st.Checked.Sub(w.Until) <= time.Hour {
+		if w := said[name].Planned; w != nil && down[name] && !w.Until.After(st.Checked) && st.Checked.Sub(w.Until) <= time.Hour {
 			cause += fmt.Sprintf("; the planned work on %s that %s set ran out at %s", name, w.By, w.Until.UTC().Format(time.RFC3339))
 		}
 	}

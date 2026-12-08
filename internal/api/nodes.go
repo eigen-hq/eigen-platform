@@ -306,7 +306,9 @@ func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if !req.Until.After(now) || req.Until.Sub(now) > cell.MaxPlanned {
 		return errorf(http.StatusBadRequest, "until: a time in the next 24 hours; planned work ends by itself so a forgotten one does not switch the healing off for good")
 	}
-	return s.setPlanned(w, r, &cell.Window{Until: req.Until.UTC().Truncate(time.Second), By: c.Username})
+	until := req.Until.UTC().Truncate(time.Second)
+	actionDetail(r.Context(), "until "+until.Format(time.RFC3339))
+	return s.setPlanned(w, r, &cell.Window{Until: until, By: c.Username})
 }
 
 // endPlanned ends a machine's planned work now; its record stays, so an
