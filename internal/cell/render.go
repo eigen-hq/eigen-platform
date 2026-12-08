@@ -1,4 +1,4 @@
-package controller
+package cell
 
 import (
 	"encoding/json"
@@ -7,10 +7,10 @@ import (
 	"text/template"
 )
 
-// render executes every string inside v as a Go template over data and
+// Render executes every string inside v as a Go template over data and
 // returns the result as a new value of the same type. Placeholders that do
 // not exist (e.g. {{ .database.host }} without a database) are an error.
-func render[T any](v T, data map[string]any) (T, error) {
+func Render[T any](v T, data map[string]any) (T, error) {
 	var out T
 	raw, err := json.Marshal(v)
 	if err != nil {

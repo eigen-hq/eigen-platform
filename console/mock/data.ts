@@ -60,6 +60,16 @@ export type Cell = {
   files: Record<string, S["TaskAttachment"] & { task?: string; data: Uint8Array }>;
 };
 
+/** A digest the mock registry gives an image: the same for the same name (E-417). */
+export const mockDigest = (name: string) => {
+  let h = 2166136261; // FNV-1a over the name, again for each digit
+  const digit = (i: number) => {
+    for (const ch of `${name}${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return ((h >>> 0) % 16).toString(16);
+  };
+  return "sha256:" + Array.from({ length: 64 }, (_, i) => digit(i)).join("");
+};
+
 const GB = 1024 ** 3;
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -196,6 +206,15 @@ export function cell(now: number, domain: string): Cell {
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["cell-admins"]),
   ];
 
+  // Image apps run as the digest their version was fixed to (E-417);
+  // Vaultwarden was installed before and runs by its tag.
+  for (const a of apps) {
+    const spec = a.spec as { version: string; source: { image?: { repository: string } }; digests?: Record<string, string> };
+    if (!spec.source.image || a.name === "vaultwarden") continue;
+    spec.digests = { [spec.version]: mockDigest(`${spec.source.image.repository}:${spec.version}`) };
+    a.digest = spec.digests[spec.version];
+  }
+
   const entry = (name: string, title: string, category: string, description: string, version: string, subdomain: string, more: Partial<S["CatalogEntry"]> = {}): S["CatalogEntry"] => ({
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], ...more,
   });
@@ -261,6 +280,14 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
     }),
+    // A version fixed to its image when it was asked for (E-417).
+    change("paperless-update-8b3e", "paperless", "update", "WaitingForApproval", 10 * MIN, {
+      requester: { kind: "Human", name: "jonas" },
+      risk: "medium",
+      reason: "version 2.21.1 from the console",
+      patch: { version: "2.21.1", digests: { "2.21.1": mockDigest("ghcr.io/paperless-ngx/paperless-ngx:2.21.1") } },
+      approval: { required: true, at: null },
+    }),
     change("meet-ports-4hd2", "meet", "update", "WaitingForApproval", 9 * MIN, {
       reason: "Opens UDP 5060 (sip), from the console",
       rollback: { kind: "spec" },
@@ -273,6 +300,20 @@ export function cell(now: number, domain: string): Cell {
         title: "n8n", version: "1.82.1", source: { image: { repository: "n8nio/n8n" } },
         access: { subdomain: "n8n", port: 5678, auth: { mode: "proxy" }, groups: ["finance"] },
         needs: { database: { engine: "postgres", size: "2Gi" }, volumes: [{ name: "data", size: "5Gi" }], credentials: [{ name: "SMTP_PASSWORD" }], models: "default" },
+      },
+      approval: { required: true, at: null },
+    }),
+    // An own manifest an agent installs straight through the API, placed
+    // by its images: they run on amd64 only (E-417).
+    change("timesheet-install-3k9d", "timesheet", "install", "WaitingForApproval", 3 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "high",
+      reason: "install timesheet from a manifest that is not in the catalog",
+      patch: {
+        title: "Timesheet", version: "4.1.0", digests: { "4.1.0": mockDigest("ghcr.io/acme/timesheet:4.1.0") }, architectures: ["amd64"],
+        source: { image: { repository: "ghcr.io/acme/timesheet" } },
+        access: { subdomain: "timesheet", port: 8080, auth: { mode: "proxy" } },
+        needs: { database: { engine: "postgres", size: "1Gi" } },
       },
       approval: { required: true, at: null },
     }),

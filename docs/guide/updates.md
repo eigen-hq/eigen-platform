@@ -37,6 +37,10 @@ Use it for an app you do not want to touch at a bad time, for example accounting
 
 On the Version tile press **Change version**. The drawer has the field **New version**. If the catalog offers a newer one, a button "Take <version> from the catalog" fills it in. Press **Ask for the update**. The tile says "The catalog has 2.1" when a newer version exists.
 
+When you ask, the cell reads the image of that version at its registry and fixes the change to it: the slip in Changes reads "Update Paperless-ngx to 2.21.1" with "image sha256:1ae5d2259a11 fixed now" beside it. What runs after the yes is exactly that image, even if the publisher moves the tag later, and a rollback brings back exactly the image that ran before. Afterwards the Version tile says "Fixed to image sha256:..." under the version. An app installed before this says "Runs by its tag: a new version fixes its image"; its next version is fixed like any other. A chart app's version is its chart version.
+
+If the registry has no image for the version, the drawer says so at once and nothing changes: "The registry has no image for version 2.21.9 that the cell can read. Check the version's tag at the registry; nothing changed." Look up the exact tag on the app's release page (some write `v2.21.1`, some `2.21.1`) and try again. If the registry does not answer, the drawer says "The registry did not answer for version 2.21.1: nothing changed, try again in a minute." What the registry said stands in brackets after it. If the new version runs on other machines than the old one (for example x86_64 only), the change says so; if none of the cell's machines can run it, the drawer says which machines the image needs.
+
 The update is a change: it runs once someone approves it (an admin, or a manager for an app open only to their departments). It backs up first and rolls back by itself if the health check fails. While one waits or runs, the drawer says so and takes no second one.
 
 ## New builds of your own apps
@@ -58,7 +62,7 @@ An update that applies by itself runs at any time of day, not only in the window
 Agents apply some changes without asking, and only when the platform can undo them:
 
 - A restart of an app.
-- An update that changes only its version, its digests, its title or its resources, with a backup first. An app that has data (a database or volumes) takes only a title or resources this way, since a new version may rewrite the data so that the old one no longer runs on it. A chart app takes nothing by itself. An update waits when the app's settings read the version, or when the app runs an image that is not pinned (a `latest` tag).
+- An update that changes only its version, its digests, its title or its resources, with a backup first. An app that has data (a database or volumes) takes only a title or resources this way, since a new version may rewrite the data so that the old one no longer runs on it. A chart app takes nothing by itself. An update waits when the app's settings read the version, or when the app runs an image that is not pinned (a `latest` tag installed before; a version an agent sets is fixed to its image when it asks, `latest` too).
 - Settings the app's manifest names safe, such as a log level, and installs from the catalog.
 
 Everything else waits for a person: a new image, more access, ports, a new database, configuration the manifest does not call safe, data. Admins can make an agent ask first for updates and restarts on the Agents page. If a change that applied itself fails, the next one for that app waits for a person.

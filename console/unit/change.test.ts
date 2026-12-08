@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backupOf, checkLine, deciders, checkState, ended, groupsOf, headline, onFail, open, people, reading, safety, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
+import { backupOf, checkLine, deciders, checkState, ended, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
 
 const base = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null } as const;
 
@@ -12,6 +12,19 @@ test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { version: "1", replicas: 2 } }, "Code"), "Change the settings of Code");
   assert.equal(headline({ ...base, action: "remove", patch: null, deleteData: true }, "Code"), "Remove Code and delete its data");
   assert.equal(headline({ ...base, action: "install", patch: {} }, "Code"), "Install Code");
+});
+
+test("a version comes with the image it was fixed to (E-417)", () => {
+  const d = `sha256:ab12cd34ef56${"0".repeat(52)}`;
+  const c = { ...base, action: "update", patch: { version: "1.4.2", digests: { "1.4.2": d } } } as const;
+  assert.equal(headline(c, "Code"), "Update Code to 1.4.2");
+  assert.equal(pinOf(c), d);
+  assert.equal(shortDigest(d), "sha256:ab12cd34ef56");
+  assert.equal(pinOf({ ...base, action: "update", patch: { version: "1.4.2" } }), "");
+  assert.equal(headline({ ...base, action: "update", patch: { digests: { "1": d } } }, "Code"), "Change the settings of Code");
+  const install = { ...base, action: "install", patch: { architectures: ["amd64"], access: { auth: { mode: "proxy" } } } } as const;
+  assert.ok(grants(install).some((g) => g.text === "Runs on amd64 machines only"));
+  assert.ok(!grants({ ...install, patch: { architectures: ["amd64", "arm64"] } }).some((g) => g.icon === "cpu"));
 });
 
 test("groupsOf reads the groups a change sets, deduplicated", () => {

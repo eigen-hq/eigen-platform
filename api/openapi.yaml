@@ -161,6 +161,15 @@ paths:
         if the name or the subdomain is taken. Data an earlier installation
         of the name left behind goes to the new app; such a change is high
         risk and says so.
+
+        A manifest's images are read at their registries first, as a deploy
+        reads them (E-417): the change installs each by the digest it has
+        now (`digests`, a container's `tag@digest`), and `architectures`
+        becomes the machines all of them run on, within those the manifest
+        names. 409 with one sentence when an image does not resolve (no such
+        tag, a private registry) or runs on none of the cell's machines; 502
+        when a registry does not answer: nothing is recorded, try again. A
+        catalog entry is pinned and checked already and is not read again.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
@@ -172,6 +181,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -190,8 +200,20 @@ paths:
       description: |
         Proposes a JSON merge patch on the app's manifest, for example a new
         version. The API rates the risk: a change of access groups only is
-        low, of the version only medium, anything else high. 409 if the new
-        subdomain is taken.
+        low, of the version only (with its digest) medium, anything else
+        high. 409 if the new subdomain is taken.
+
+        A patch that moves an image (another version, digest, repository,
+        tag or container image) is read at the registry first (E-417): the
+        recorded patch adds the version's entry in `digests`, so a yes
+        approves that exact image and a rollback brings back the one that
+        ran before. A digest the patch brings is checked, not replaced. It
+        adds `architectures` only when the new images run on other machines,
+        and a container's `tag@digest`; a patch that rewrites the containers
+        runs only on the app as it was read. 409 with one sentence when the
+        tag does not resolve or the images run on none of the cell's
+        machines, 502 when the registry does not answer: nothing is
+        recorded.
 
         `{"secondCopy": true}` keeps a second copy of the app's volumes on
         another machine, so the app moves off a dead machine on its own and
@@ -219,6 +241,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeApp
       x-agent: true
@@ -3629,6 +3652,7 @@ components:
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
         title: {type: string}
         version: {type: string, description: Version the manifest asks for.}
+        digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}
         phase:
           type: string

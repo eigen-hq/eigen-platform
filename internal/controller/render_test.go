@@ -39,7 +39,7 @@ func TestRender(t *testing.T) {
 		},
 		Files: []cellv1.File{{Path: "/hook.sh", Content: "#!/bin/sh\necho ${HOME} {{ .access.host }}\n"}},
 	}
-	out, err := render(in, data)
+	out, err := cell.Render(in, data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestRender(t *testing.T) {
 		t.Error("input was modified")
 	}
 
-	_, err = render(cellv1.ImageSource{Tag: "{{ .auth.clientId }}"}, data)
+	_, err = cell.Render(cellv1.ImageSource{Tag: "{{ .auth.clientId }}"}, data)
 	if err == nil || !strings.Contains(err.Error(), "auth") {
 		t.Errorf("missing placeholder not reported: %v", err)
 	}

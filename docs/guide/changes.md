@@ -17,7 +17,8 @@ Press **See the plan** on a slip to read:
 - The steps that run after a yes, for example Backup, Apply the change, Health check, Done.
 - The risk (low or high) and what protects it: a backup first, a rollback if the health check fails, nothing to back up.
 - For a restore, which backup it brings back.
-- For an install or an update that touches access, what the app gets: who signs in, who may open it, ports opened on the cell's address past the sign-in, data it keeps, keys, models, the internet. Items that reach past the cell's sign-in are marked as warnings.
+- For an install or an update that touches access, what the app gets: who signs in, who may open it, ports opened on the cell's address past the sign-in, data it keeps, keys, models, the internet, and "Runs on amd64 machines only" (or arm64) when its images run on one kind of machine. Items that reach past the cell's sign-in are marked as warnings.
+- For a new version, the image it was fixed to when it was asked for ("image sha256:1ae5d2259a11 fixed now" beside the version): a yes runs exactly that image, and a rollback brings back the one running now. The change's page lists the whole digest under **Image**.
 - What a rollback does: "puts the previous settings back on the data as it is" (nothing written is lost), or "brings back the backup taken right before the change" (what the app writes from then until the rollback is lost). A grown volume or database never shrinks again, and the slip says so.
 - When an agent tried the change on a copy of the app first, how that went, for example "it ran healthy, 2 of 2 checks passed".
 - The checks it carries (see below), and the exact change as text, under **The exact change** (the manifest for an install).

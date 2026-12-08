@@ -623,7 +623,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	r.condition(app, condWorkload, true, "Ready", "")
 	svc := app.Name
 	if app.Spec.Access.Service != "" {
-		if svc, err = render(app.Spec.Access.Service, data); err != nil {
+		if svc, err = cell.Render(app.Spec.Access.Service, data); err != nil {
 			return false, err.Error(), nil
 		}
 	}
@@ -1046,7 +1046,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		credentials, _ = c["version"].(string)
 	}
 	if src.Image != nil {
-		img, err := render(*src.Image, data)
+		img, err := cell.Render(*src.Image, data)
 		if err != nil {
 			return false, err.Error(), nil
 		}
@@ -1072,7 +1072,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		}
 		return true, "", nil
 	}
-	helm, err := render(*src.Helm, data)
+	helm, err := cell.Render(*src.Helm, data)
 	if err != nil {
 		return false, err.Error(), nil
 	}

@@ -294,7 +294,7 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		if err != nil {
 			return r.registryTrouble(d, err)
 		}
-		archs, why, err := r.architectures(ctx, img.Platforms)
+		archs, why, err := cell.Architectures(ctx, r.Reader, img.Platforms)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -404,92 +404,10 @@ func (r *DeployReconciler) registryTrouble(d *cellv1.Deploy, err error) (ctrl.Re
 	return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 }
 
-// digest pins every image of an image manifest as the registry gives it
-// now, so the app runs what was read (E-194): the app's by the digest of
-// its version, a further container's by a digest after its tag. A tag may
-// hold the app's placeholders ({{ .app.version }}); one the deploy cannot
-// fill is an error asking again does not change. The images' platforms
-// decide where the app runs (E-360): its architectures are those all of
-// them run on, within what the manifest names; a placeError when none of
-// the cell's machines is one of them.
+// digest pins the images of s by digest and places the app by them
+// (E-194, E-360).
 func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.AppSpec) error {
-	img := s.Source.Image
-	if img == nil || img.Repository == "" {
-		return nil
-	}
-	var platforms [][]string
-	look := func(ref string) (string, error) {
-		got, err := r.resolve(ctx, ref)
-		if err != nil {
-			return "", err
-		}
-		platforms = append(platforms, got.Platforms)
-		return got.Digest, nil
-	}
-	data := appData(name, s)
-	fill := func(v string) (string, error) {
-		out, err := render(v, data)
-		if err != nil {
-			return "", fmt.Errorf("%w %s: %v", oci.ErrPermanent, v, err)
-		}
-		return out, nil
-	}
-	tag, err := fill(cmp.Or(img.Tag, s.Version))
-	if err != nil {
-		return err
-	}
-	if s.Digests == nil {
-		s.Digests = map[string]cellv1.Digest{}
-	}
-	// A tag that pins the app's image hands its digest to Digests, where
-	// the workload reads it, so the image is named by one digest only.
-	if m := pinnedTag.FindString(tag); m != "" {
-		dg := cellv1.Digest(m[1:])
-		if have := s.Digests[s.Version]; have != "" && have != dg {
-			return fmt.Errorf("%w tag %s names another image than digest %s", oci.ErrPermanent, tag, have)
-		}
-		tag = strings.TrimSuffix(tag, m)
-		s.Digests[s.Version], img.Tag = dg, tag
-	}
-	repo, err := fill(img.Repository)
-	if err != nil {
-		return err
-	}
-	// An image the cell built is placed by its build (builtImage).
-	if dg := s.Digests[s.Version]; dg == "" || !strings.HasPrefix(repo, appRegistry+"/") {
-		ref := repo + ":" + tag
-		if dg != "" {
-			ref += "@" + string(dg)
-		}
-		got, err := look(ref)
-		if err != nil {
-			return err
-		}
-		s.Digests[s.Version] = cellv1.Digest(got)
-	}
-	for i := range img.Containers {
-		c := &img.Containers[i]
-		if c.Tag == "" {
-			continue // the app's image
-		}
-		tag, err := fill(c.Tag)
-		if err != nil {
-			return err
-		}
-		repo, err := fill(cmp.Or(c.Repository, img.Repository))
-		if err != nil {
-			return err
-		}
-		dg, err := look(repo + ":" + tag)
-		if err != nil {
-			return err
-		}
-		if !pinnedTag.MatchString(tag) {
-			tag += "@" + dg
-		}
-		c.Tag = tag
-	}
-	return r.place(ctx, s, platforms)
+	return cell.PinImages(ctx, r.Reader, r.resolve, name, s)
 }
 
 // room says why the cell has no room for a new app of spec, or "" (E-360):
@@ -587,55 +505,6 @@ func podsMemory(s *cellv1.AppSpec) []int64 {
 // gib says an amount of memory in GiB, as people buy it.
 func gib(b int64) string { return fmt.Sprintf("%.1f GiB", float64(b)/(1<<30)) }
 
-// placeError says why an app's images run on none of the cell's machines.
-type placeError struct{ why string }
-
-func (e placeError) Error() string { return e.why }
-
-// place sets the architectures of s to those every image runs on, within
-// those s names (E-360).
-func (r *DeployReconciler) place(ctx context.Context, s *cellv1.AppSpec, platforms [][]string) error {
-	// An image whose registry names no platform says nothing about where.
-	platforms = slices.DeleteFunc(platforms, func(p []string) bool { return len(p) == 0 })
-	if len(platforms) == 0 {
-		return nil
-	}
-	var all []string
-	for i, p := range platforms {
-		if i == 0 {
-			all = slices.Clone(p)
-			continue
-		}
-		all = slices.DeleteFunc(all, func(x string) bool { return !slices.Contains(p, x) })
-	}
-	if len(s.Architectures) > 0 {
-		all = slices.DeleteFunc(all, func(x string) bool {
-			return !slices.ContainsFunc(s.Architectures, func(a cellv1.Architecture) bool { return x == "linux/"+string(a) })
-		})
-	}
-	if len(all) == 0 && len(platforms) > 1 {
-		var each []string
-		for _, p := range platforms {
-			each = append(each, strings.Join(p, ", "))
-		}
-		return placeError{"The app's images run on different platforms (" + strings.Join(each, "; ") + "): no machine runs them all."}
-	}
-	archs, why, err := r.architectures(ctx, all)
-	if err != nil {
-		return err
-	}
-	if why != "" {
-		return placeError{why}
-	}
-	s.Architectures = archs
-	return nil
-}
-
-// appData is what an image name's placeholders may hold of app name.
-func appData(name string, s *cellv1.AppSpec) map[string]any {
-	return map[string]any{"app": map[string]any{"name": name, "version": s.Version, "namespace": Namespace(name)}}
-}
-
 // imageNames renders the image names of s as app name runs them: the
 // app's repository and tag, every further container's repository and tag.
 func imageNames(name string, s *cellv1.AppSpec) ([]string, error) {
@@ -647,9 +516,9 @@ func imageNames(name string, s *cellv1.AppSpec) ([]string, error) {
 	for _, c := range img.Containers {
 		names = append(names, c.Repository, c.Tag)
 	}
-	data := appData(name, s)
+	data := cell.AppData(name, s)
 	for i, v := range names {
-		out, err := render(v, data)
+		out, err := cell.Render(v, data)
 		if err != nil {
 			return nil, err
 		}
@@ -700,9 +569,9 @@ func (r *DeployReconciler) named(ctx context.Context, d *cellv1.Deploy) (raw []b
 		return nil, "App " + in.App + " names its images by its own name, so as " + name + " it would run other images than were tested.", nil
 	}
 	if err := r.digest(ctx, name, s); err != nil {
-		var p placeError
+		var p cell.PlaceError
 		if errors.As(err, &p) {
-			return nil, p.why, nil
+			return nil, p.Why, nil
 		}
 		return nil, "", err
 	}
@@ -712,9 +581,6 @@ func (r *DeployReconciler) named(ctx context.Context, d *cellv1.Deploy) (raw []b
 	d.Status.Manifest, d.Status.Image = &apiextensionsv1.JSON{Raw: raw}, imageOf(s)
 	return raw, "", nil
 }
-
-// pinnedTag is a container tag that names its image by digest.
-var pinnedTag = regexp.MustCompile(`@sha256:[0-9a-f]{64}$`)
 
 // unpinned names an image of s that runs by tag, not by digest, or "".
 func unpinned(s *cellv1.AppSpec) string {
@@ -726,7 +592,7 @@ func unpinned(s *cellv1.AppSpec) string {
 		return img.Repository + " " + s.Version
 	}
 	for _, c := range img.Containers {
-		if c.Tag != "" && !pinnedTag.MatchString(c.Tag) {
+		if c.Tag != "" && !cell.PinnedTag.MatchString(c.Tag) {
 			return cmp.Or(c.Repository, img.Repository) + ":" + c.Tag
 		}
 	}
@@ -737,48 +603,15 @@ func unpinned(s *cellv1.AppSpec) string {
 // deploy failed, or a result to wait with.
 func (r *DeployReconciler) pin(ctx context.Context, d *cellv1.Deploy, name string, s *cellv1.AppSpec) (string, ctrl.Result, error) {
 	if err := r.digest(ctx, name, s); err != nil {
-		var p placeError
+		var p cell.PlaceError
 		if errors.As(err, &p) {
-			res, _ := r.fail(d, p.why)
-			return p.why, res, nil
+			res, _ := r.fail(d, p.Why)
+			return p.Why, res, nil
 		}
 		res, _ := r.registryTrouble(d, err)
 		return d.Status.Summary, res, nil
 	}
 	return "", ctrl.Result{}, nil
-}
-
-// architectures is what an image's platforms leave of the cell's
-// machines: nil when it runs on every architecture the platform knows, or
-// why it runs on none of the cell's machines.
-func (r *DeployReconciler) architectures(ctx context.Context, platforms []string) ([]cellv1.Architecture, string, error) {
-	var runs []cellv1.Architecture
-	for _, a := range []cellv1.Architecture{"amd64", "arm64"} {
-		if slices.Contains(platforms, "linux/"+string(a)) {
-			runs = append(runs, a)
-		}
-	}
-	var nodes corev1.NodeList
-	if err := r.Reader.List(ctx, &nodes); err != nil {
-		return nil, "", err
-	}
-	var machines []string
-	for _, n := range nodes.Items {
-		a := n.Status.NodeInfo.Architecture
-		if slices.Contains(runs, cellv1.Architecture(a)) {
-			if len(runs) == 2 {
-				return nil, "", nil
-			}
-			return runs, "", nil
-		}
-		if a != "" && !slices.Contains(machines, a) {
-			machines = append(machines, a)
-		}
-	}
-	if len(nodes.Items) == 0 {
-		return runs, "", nil
-	}
-	return nil, fmt.Sprintf("The image runs on %s; the cell's machines are %s.", cmp.Or(strings.Join(platforms, ", "), "no known platform"), strings.Join(machines, ", ")), nil
 }
 
 // start runs what the person started: the packer for a Compose file, the
@@ -1863,9 +1696,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 			return r.fail(d, why)
 		}
 		if err := r.digest(ctx, d.Spec.Start.Name, &spec); err != nil {
-			var p placeError
+			var p cell.PlaceError
 			if errors.As(err, &p) {
-				return r.fail(d, fmt.Sprintf("Manifest %d: %s", d.Spec.Revision, p.why))
+				return r.fail(d, fmt.Sprintf("Manifest %d: %s", d.Spec.Revision, p.Why))
 			}
 			if errors.Is(err, oci.ErrPermanent) {
 				return r.fail(d, fmt.Sprintf("An image of manifest %d does not resolve: %v", d.Spec.Revision, err))
@@ -1980,7 +1813,7 @@ func (r *DeployReconciler) probe(ctx context.Context, app *cellv1.App) (string, 
 			"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": Namespace(app.Name)},
 			"access": map[string]any{"host": host, "url": app.Status.URL},
 		}
-		svc, err = render(app.Spec.Access.Service, data)
+		svc, err = cell.Render(app.Spec.Access.Service, data)
 	}
 	if err == nil && host == "" {
 		err = errors.New("the app has no address yet")
