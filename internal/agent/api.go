@@ -198,6 +198,20 @@ func (c *API) do(ctx context.Context, method, path, task string, in any) (int, [
 		if err != nil {
 			return 0, nil, nil, err
 		}
+		// The API's rate limit (E-437): wait as it asks, when that is short,
+		// rather than spend a step of the task on the refusal.
+		if resp.StatusCode == http.StatusTooManyRequests && attempt < 3 {
+			if wait, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && wait <= 60 {
+				t := time.NewTimer(time.Duration(wait) * time.Second)
+				select {
+				case <-ctx.Done():
+					t.Stop()
+					return 0, nil, nil, ctx.Err()
+				case <-t.C:
+				}
+				continue
+			}
+		}
 		// A token the identity revoked early: log in again, once.
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
 			c.mu.Lock()
