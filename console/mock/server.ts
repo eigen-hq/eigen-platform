@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
-import { cell, disk, reach, usage, type Cell } from "./data.ts";
+import { cell, disk, mockDigest, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { guide } from "./guide.ts";
 import type { components } from "../src/lib/api/schema";
@@ -435,6 +435,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const a = find(c.apps, b!, "app");
       const closed = officeClosed(body.patch, c.nodes.map((n) => n.address));
       if (closed) throw new Refused(400, `needs.outbound: ${closed}`);
+      // Another version is read at the registry first (E-417). The mock
+      // registry has no tag ending in .9 and does not answer for one in .8.
+      const asked = key === "PATCH apps/:name" ? (body.patch as Record<string, unknown> | undefined) : undefined;
+      const repo = (a.spec as { source?: { image?: { repository?: string } } }).source?.image?.repository;
+      if (asked && typeof asked.version === "string" && repo) {
+        const v = asked.version;
+        if (v.endsWith(".9")) throw new Refused(409, `The registry has no image for version ${v} that the cell can read. Check the version's tag at the registry; nothing changed. (image: ${repo} has no manifests/${v})`);
+        if (v.endsWith(".8")) throw new Refused(502, `The registry did not answer for version ${v}: nothing changed, try again in a minute. (registry ${repo.split("/")[0]}: 503 Service Unavailable)`);
+        body.patch = { ...asked, digests: { [v]: mockDigest(`${repo}:${v}`) } };
+      }
       const ch = {
         ...c.changes[0],
         name: `${a.name}-update-mock-${c.changes.length}`,

@@ -16,6 +16,16 @@ export function groupsOf(c: Change): string[] | undefined {
   return Array.isArray(g) ? [...new Set(g.filter((x): x is string => typeof x === "string"))] : undefined;
 }
 
+/** A digest as people compare it: sha256 and its first twelve digits. */
+export const shortDigest = (d: string) => d.replace(/^(sha256:[0-9a-f]{12})[0-9a-f]*$/, "$1");
+
+/** The image an install or update fixes its version to (E-417), "" when it names none. */
+export function pinOf(c: Change): string {
+  const p = obj(c.patch);
+  const d = typeof p.version === "string" ? obj(p.digests)[p.version] : undefined;
+  return (c.action === "update" || c.action === "install") && typeof d === "string" ? d : "";
+}
+
 /** The backup a restore brings back; without one, the API takes the newest. */
 export const backupOf = (c: Change) => c.restores || "the newest backup";
 
@@ -32,7 +42,11 @@ export function headline(c: Change, title: string): string {
     case "restart":
       return `Restart ${title}`;
     case "update": {
-      const keys = Object.keys(p);
+      // A version comes with the digest it was fixed to and the machines
+      // its image runs on (E-417).
+      const digests = Object.keys(obj(p.digests));
+      const own = typeof p.version === "string" && digests.length === 1 && digests[0] === p.version;
+      const keys = Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
       if (keys.length === 1 && typeof p.version === "string") return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
@@ -267,7 +281,7 @@ export const withChange = (changes: Change[], c: Change): Change[] => [c, ...cha
  * An install says it all; an update only what it touches. warn marks what
  * reaches past the cell's sign-in.
  */
-export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "building"; text: string; warn?: boolean; detail?: [string, string][] }[] {
+export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building"; text: string; warn?: boolean; detail?: [string, string][] }[] {
   const m = obj(c.replace ?? c.patch);
   const install = c.action === "install";
   if (!install && c.action !== "update") return [];
@@ -299,6 +313,9 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.bucket) out.push({ icon: "disk", text: "Keeps files in a bucket of its own (S3), backed up with the app" });
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
   if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
+  // Where its images run, read at the registry (E-360, E-417).
+  const archs = Array.isArray(m.architectures) ? m.architectures : [];
+  if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });
   // An app reaches only these besides 80 and 443 (E-381, E-386), and the
   // devices in the company's network it names (E-418). Port 25, and port 0
   // with it, sends mail in the cell's name (E-384).

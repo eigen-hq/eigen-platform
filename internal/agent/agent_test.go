@@ -37,6 +37,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -96,6 +97,10 @@ func newCell(t *testing.T, script agenttest.Script, objs ...client.Object) *cell
 	api := httptest.NewServer((&cellapi.Server{
 		Kube: kube, Pods: k8sfake.NewSimpleClientset(pods...).CoreV1(), Catalog: os.DirFS("../../test/apps"), OpenAPI: apidoc.OpenAPI, Transcripts: items, Notes: items, Usage: items, Attachments: items,
 		Identity: noAdmins{},
+		// Every image resolves, to one digest and no platforms (E-417).
+		Resolve: func(context.Context, string) (*oci.Image, error) {
+			return &oci.Image{Digest: "sha256:" + strings.Repeat("a", 64)}, nil
+		},
 		Authenticate: func(_ context.Context, token string) (*cellapi.Caller, error) {
 			if token == "admin-token" {
 				return &cellapi.Caller{Username: "alice", Role: cellapi.RoleAdmin}, nil

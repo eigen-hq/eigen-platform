@@ -9,6 +9,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Every catalog entry's source renders with the values the operator hands
@@ -41,7 +42,7 @@ func TestCatalogRenders(t *testing.T) {
 			"auth":     map[string]any{"issuer": "i", "discoveryUrl": "d", "authorizeUrl": "a", "tokenUrl": "t", "userinfoUrl": "u", "clientId": "c", "secretName": oidcSecret},
 			"cache":    map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
 		}
-		out, err := render(app.Spec.Source, data)
+		out, err := cell.Render(app.Spec.Source, data)
 		if err != nil {
 			t.Errorf("%s: %v", f, err)
 			continue
