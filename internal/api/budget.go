@@ -26,10 +26,11 @@ import (
 
 // The money budget of the cell's agents (E-169). An admin sets what all
 // agents together and each named one may spend on models per calendar
-// month (UTC), and the prices per million tokens. An agent sends the tokens
-// of each model call with its transcript; spend is those tokens at the
-// prices set now. Before each model call the agent asks GET /v0/models,
-// which tells it when it reached its budget: it stops then.
+// month in the cell's time zone (E-426), and the prices per million
+// tokens. An agent sends the tokens of each model call with its
+// transcript; spend is those tokens at the prices set now. Before each
+// model call the agent asks GET /v0/models, which tells it when it
+// reached its budget: it stops then.
 //
 // ponytail: the agent enforces it, not the gateway, whose limits count
 // tokens; a hard stop needs a gateway that prices calls. The call that

@@ -2167,7 +2167,7 @@
   {/if}
 
   {#if editingBudget}
-    <Drawer title="Budget" subtitle="Per calendar month (UTC). An agent that reaches its budget, or the one of all, ends its task; new tasks wait. An app or a key from outside at its budget is refused within a minute." onclose={() => { editingBudget = false; budgetNote = null; }}>
+    <Drawer title="Budget" subtitle="Per calendar month, in the cell's time zone. An agent that reaches its budget, or the one of all, ends its task; new tasks wait. An app or a key from outside at its budget is refused within a minute." onclose={() => { editingBudget = false; budgetNote = null; }}>
       <form class="form" onsubmit={saveBudget}>
         {#if budgetNote?.bad}<p class="fail" role="alert">{budgetNote.text}</p>{/if}
         <label class="field">Currency<input bind:value={budgetForm.currency} required minlength="3" maxlength="3" autocomplete="off" /></label>

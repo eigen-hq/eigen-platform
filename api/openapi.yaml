@@ -1679,7 +1679,7 @@ paths:
     get:
       operationId: getModelsBudget
       description: |
-        What the agents may spend on models per calendar month (UTC), and
+        What the agents may spend on models per calendar month in the cell's time zone (E-426), and
         what they spent this month at the prices set now (E-169).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
