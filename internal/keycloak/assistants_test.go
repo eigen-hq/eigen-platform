@@ -7,9 +7,9 @@ import (
 )
 
 // An assistant's registration keeps loopback as any port and path, any
-// other address exactly; the consent page names a web callback by its host,
-// never by the name an assistant claims, and an assistant on the person's
-// computer by the name it gave.
+// other address exactly; the consent page names a callback by its host,
+// never by the name an assistant claims, and an assistant that comes back
+// only to loopback by the name it gave.
 func TestAssistantClient(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -25,7 +25,9 @@ func TestAssistantClient(t *testing.T) {
 		{"Langdock", []string{"https://app.langdock.com/api/mcp/7f3a/callback"}, "app.langdock.com", []string{"https://app.langdock.com/api/mcp/7f3a/callback"}},
 		{"Claude", []string{"https://claude.com/cb", "https://claude.ai/cb"}, "claude.ai and claude.com", []string{"https://claude.ai/cb", "https://claude.com/cb"}},
 		{"Visual Studio Code", []string{"http://127.0.0.1:33418", "https://vscode.dev/redirect"}, "vscode.dev and this computer", []string{"http://127.0.0.1/*", "https://vscode.dev/redirect"}},
-		{"Cursor", []string{"cursor://anysphere.cursor-mcp/oauth/callback"}, "Cursor on this computer", []string{"cursor://anysphere.cursor-mcp/oauth/callback"}},
+		// An app's scheme names its host too: a browser may claim one.
+		{"Cursor", []string{"cursor://anysphere.cursor-mcp/oauth/callback"}, "cursor://anysphere.cursor-mcp", []string{"cursor://anysphere.cursor-mcp/oauth/callback"}},
+		{"Claude Code", []string{"googlechromes://evil.example/cb"}, "googlechromes://evil.example", []string{"googlechromes://evil.example/cb"}},
 		{"", []string{"http://127.0.0.1:6274/oauth/callback"}, "An assistant on this computer", []string{"http://127.0.0.1/*"}},
 		{"${oauthGrantTitle}\n", []string{"http://127.0.0.1:1/cb"}, "oauthGrantTitle on this computer", []string{"http://127.0.0.1/*"}},
 	} {
@@ -42,8 +44,12 @@ func TestAssistantClient(t *testing.T) {
 		{"https://example.com/cb#x"},
 		{"http://user@localhost/cb"},
 		{"javascript:alert(1)"},
+		{"JavaScript://x/%0aalert(1)"},
+		{"data://x/text"},
 		{"file:///etc/passwd"},
 		{"/relative/cb"},
+		{"https://cl\u0430ude.ai/cb"},
+		{"https://a123456789a123456789a123456789a123456789.example/cb", "https://b123456789a123456789a123456789a123456789.example/cb", "https://c123456789a123456789a123456789a123456789.example/cb"},
 	} {
 		if _, _, err := assistantClient("x", redirects); !errors.Is(err, ErrRedirect) {
 			t.Errorf("%v: %v", redirects, err)

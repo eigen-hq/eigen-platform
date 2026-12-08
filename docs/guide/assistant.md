@@ -144,7 +144,7 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback, kept exactly, and your own computer: loopback on any port, or an app's own scheme. A client nobody signed in with goes a day after it registered.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). A client nobody signed in with goes a day after it registered.
 
 ## The other direction
 
