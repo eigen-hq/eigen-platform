@@ -1352,7 +1352,8 @@ export function cell(now: number, domain: string): Cell {
       },
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
-    updateSettings: { start: 1, hours: 4, sourceUpdates: "wait" },
+    // No zone yet: the first admin's console sets it from the browser (E-416).
+    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "wait" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);
       const copies = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ name: `backup-${night(d).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, taken: night(d).toISOString() }));

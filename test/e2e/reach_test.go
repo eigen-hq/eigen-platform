@@ -213,7 +213,7 @@ func TestNightlyUpdate(t *testing.T) {
 	// The window opens now, for this test.
 	was := admin.do(t, http.MethodGet, "/v0/update-settings", nil, http.StatusOK)
 	t.Cleanup(func() { admin.do(t, http.MethodPut, "/v0/update-settings", was, http.StatusOK) })
-	admin.do(t, http.MethodPut, "/v0/update-settings", map[string]any{"start": time.Now().UTC().Hour(), "hours": 2}, http.StatusOK)
+	admin.do(t, http.MethodPut, "/v0/update-settings", map[string]any{"start": time.Now().UTC().Hour(), "hours": 2, "timeZone": "UTC"}, http.StatusOK)
 
 	var update string
 	waitFor(t, 8*time.Minute, func() error {
