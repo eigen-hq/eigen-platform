@@ -179,9 +179,9 @@ rules:
   - apiGroups: [postgresql.cnpg.io]
     resources: [backups]
     verbs: [get, list, create, delete]
-  # The logins of clients outside the cell (E-370).
+  # The logins of clients outside the cell (E-370) and their entry (E-429).
   - apiGroups: [postgresql.cnpg.io]
-    resources: [databaseroles]
+    resources: [databaseroles, poolers]
     verbs: [get, create, update, patch, delete]
   - apiGroups: [barmancloud.cnpg.io]
     resources: [objectstores]
@@ -566,6 +566,9 @@ spec:
               value: mariadb:${MARIADB_VERSION}
             - name: MYSQL_IMAGE
               value: mysql:${MYSQL_VERSION}
+            # The entry of a Postgres opened to clients outside the cell (E-429).
+            - name: PGBOUNCER_IMAGE
+              value: ghcr.io/cloudnative-pg/pgbouncer:${PGBOUNCER_VERSION}
             # The open model in the cell (E-211), while it is the provider.
             - name: LLM_IMAGE
               value: ghcr.io/ggml-org/llama.cpp:server-${LLAMA_CPP_VERSION}

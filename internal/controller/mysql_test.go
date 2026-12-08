@@ -190,6 +190,9 @@ func TestMySQLKeepsAnotherEnginesVolume(t *testing.T) {
 // MySQL takes its own image, variables and tools, and the engine of an
 // app's database cannot change.
 func TestMySQLEngine(t *testing.T) {
+	was := GateImage
+	GateImage = "busybox:gate"
+	t.Cleanup(func() { GateImage = was })
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: strings.Repeat("a", 40)},
 		Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mysql"}}}}
 	var d *appsv1.Deployment
@@ -199,7 +202,10 @@ func TestMySQLEngine(t *testing.T) {
 		}
 	}
 	c := d.Spec.Template.Spec.Containers[0]
-	if c.Image != "mysql:test" || c.Env[0].Name != "MYSQL_ROOT_PASSWORD" || !slices.Contains(c.Args, "--skip-log-bin") {
+	if relay := d.Spec.Template.Spec.Containers[1]; relay.Name != "outside" || strings.Join(relay.Command, " ") != "nc -lk -p 3307 -e nc 127.0.0.1 3306" {
+		t.Errorf("relay of the outside port %+v", relay)
+	}
+	if c.Image != "mysql:test" || c.Env[0].Name != "MYSQL_ROOT_PASSWORD" || !slices.Contains(c.Args, "--skip-log-bin") || !slices.Contains(c.Args, "--skip-name-resolve") {
 		t.Errorf("container %s %v", c.Image, c.Env)
 	}
 	if r := c.Resources; r.Requests.Memory().String() != "256Mi" || r.Limits.Memory().String() != "1Gi" {
