@@ -754,6 +754,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropSetupGuard(ctx, app); err != nil {
 		return false, "", err
 	}
+	if cfg.Wildcard {
+		objs = onWildcard(app, objs)
+		// Its own certificate from before goes; the wildcard serves it.
+		if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, app.Name+"-tls")); err != nil {
+			return false, "", err
+		}
+	}
 	published, err := r.apply(ctx, objs...)
 	if err != nil {
 		return false, "", err
@@ -769,8 +776,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "", err
 	}
 	app.Status.URL = "https://" + addr
-	if ok, msg, err := readyCondition(findKind(published, "Certificate")); err != nil || !ok {
-		return false, "certificate: " + msg, err
+	if c := findKind(published, "Certificate"); c != nil {
+		if ok, msg, err := readyCondition(c); err != nil || !ok {
+			return false, "certificate: " + msg, err
+		}
 	}
 	app.Status.Hosts = hostStates(extra)
 

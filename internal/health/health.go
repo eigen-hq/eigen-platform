@@ -162,6 +162,9 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		checkReady(ctx, rd, "login-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, "auth-tls"),
 		CheckStorage(ctx, rd, cfg),
 	)
+	if cfg.Wildcard {
+		out = append(out, checkReady(ctx, rd, "apps-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, cell.WildcardCert))
+	}
 	if cfg.Storage == "longhorn" {
 		out = append(out, checkVolumes(ctx, rd))
 	}

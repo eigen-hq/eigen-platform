@@ -979,6 +979,32 @@ func certificate(app *cellv1.App, name string, hosts []string) *unstructured.Uns
 	}}
 }
 
+// onWildcard serves the app's hosts with the cell's wildcard certificate
+// (E-422): no certificate of its own, and its routes name no Secret, so the
+// ingress answers with its default one, the wildcard. An own domain keeps
+// its certificate.
+func onWildcard(app *cellv1.App, objs []client.Object) []client.Object {
+	own := app.Name + "-tls"
+	return slices.DeleteFunc(objs, func(o client.Object) bool {
+		switch o := o.(type) {
+		case *networkingv1.Ingress:
+			for i := range o.Spec.TLS {
+				if o.Spec.TLS[i].SecretName == own {
+					o.Spec.TLS[i].SecretName = ""
+				}
+			}
+		case *unstructured.Unstructured:
+			switch o.GetKind() {
+			case "Certificate":
+				return o.GetName() == own
+			case "IngressRouteTCP":
+				o.Object["spec"].(map[string]any)["tls"] = map[string]any{}
+			}
+		}
+		return false
+	})
+}
+
 // extraHost is a host of access.hosts as the routes serve it.
 type extraHost struct {
 	cellv1.Host
