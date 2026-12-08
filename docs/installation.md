@@ -153,6 +153,7 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | New machine does not appear | It is not in the private network of the first machine, or, over public addresses, the firewall blocks the ports between the machines. |
 | Mail or the backup target do not work | See [Guide: Mail and mailboxes](guide/mail.md) and [Guide: Backups and restore](guide/backups.md). |
 | Initial password not written down | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
+| The first start fails on a server with IPv6 (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
 | Backup key not written down | On the server: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' \| base64 -d` |
 
 You can run the installation again at any time; it changes only what is missing.

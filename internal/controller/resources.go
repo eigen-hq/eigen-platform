@@ -372,7 +372,9 @@ func officeEgress(app *cellv1.App, cellNet cellv1.Network) []networkingv1.Networ
 				if m.Is6() {
 					out = cellv1.MachineNet(m) // Office refused a range inside it
 				}
-				block.Except = append(block.Except, out.String())
+				if !slices.Contains(block.Except, out.String()) { // machines that share a /64
+					block.Except = append(block.Except, out.String())
+				}
 			}
 		}
 		out = append(out, withPort(networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{{IPBlock: block}}}, o))

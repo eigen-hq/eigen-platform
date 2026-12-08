@@ -220,7 +220,7 @@ func TestOfficePolicyValid(t *testing.T) {
 		{Address: "2001:db8:1::/48", Port: 445, Purpose: "Office site over IPv6"}, {Address: "fd00::20", Port: 445, Purpose: "NAS over IPv6"},
 	}}}}
 	// A machine in an IPv6 range is carved out of it with its /64 (E-432).
-	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10")}, IPv6: true}
+	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10"), netip.MustParseAddr("2001:db8:1::11")}, IPv6: true}
 	for _, o := range network(app, cellNet) {
 		if o.GetName() != appEgress {
 			continue
