@@ -56,6 +56,7 @@ func TestOfficeNames(t *testing.T) {
 	for address, want := range map[string]string{
 		"meta.office.lan": "resolves to 169.254.169.254, and 169.254.169.254 is link-local", "cell.office.lan": "one of the cell's own machines",
 		"gone.office.lan": "does not resolve in the cell's DNS", "nas.local": "mDNS", "fd00::20": "IPv6", "nas": "full name",
+		"db.app-docs.svc.cluster.local": "inside the cell",
 	} {
 		if code, body := reach(address); code != 400 || !strings.Contains(body, want) {
 			t.Errorf("%s: %d %s", address, code, body)

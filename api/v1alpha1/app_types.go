@@ -600,6 +600,11 @@ func (o Outbound) IsName() bool { return len(o.Address) <= 253 && deviceName.Mat
 // Checked says (E-424).
 func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
 	if o.IsName() {
+		// The cell's own names are refused before any lookup: no app
+		// reaches the cell's services as a device.
+		if strings.HasSuffix(o.Address, ".cluster.local") || strings.HasSuffix(o.Address, ".svc") {
+			return netip.Prefix{}, o.Address + " is a name inside the cell: an app reaches the cell's own services only through what its manifest needs, never as a device"
+		}
 		return netip.Prefix{}, ""
 	}
 	p, err := netip.ParsePrefix(o.Address)

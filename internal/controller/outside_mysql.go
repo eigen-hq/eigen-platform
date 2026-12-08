@@ -26,7 +26,7 @@ import (
 // Clients outside the cell on an app's MariaDB or MySQL (E-418): no
 // operator runs these servers (E-301), so the cell's operator keeps their
 // outside_ logins equal to the client list, as root over TLS that checks
-// the server's own certificate (E-423).
+// the server's own certificate (E-425).
 
 // MySQLLogin is a login a client outside the cell gets on a MariaDB or
 // MySQL: its password, and whether it changes data or only reads.
@@ -203,7 +203,7 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert 
 }
 
 // serverTLS trusts only serverCert, the certificate the platform made for
-// the server at addr (E-423): the root password goes to no other server.
+// the server at addr (E-425): the root password goes to no other server.
 // MySQL 9's root needs TLS to log in by password at all.
 func serverTLS(addr string, serverCert []byte) (*tls.Config, error) {
 	host, _, err := net.SplitHostPort(addr)

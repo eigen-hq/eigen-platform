@@ -37,7 +37,7 @@ const (
 	// mysqlRoot holds the root password, which only the platform's dump
 	// and load use.
 	mysqlRoot = "cell-mysql-root"
-	// mysqlTLS holds the server's own certificate and key (E-423): the
+	// mysqlTLS holds the server's own certificate and key (E-425): the
 	// server serves it, and the platform's root logins trust it alone.
 	mysqlTLS = "cell-mysql-tls"
 	// mysqlTLSPath is where the server and the dump jobs find it.
@@ -259,7 +259,7 @@ var (
 )
 
 // serverCert makes a key and a certificate of its own for a database
-// server known by hosts, valid for ten years (E-423). ponytail: never
+// server known by hosts, valid for ten years (E-425). ponytail: never
 // renewed; a cell that runs that long gets a new one with a restart.
 func serverCert(hosts ...string) (crt, key string, err error) {
 	k, err := rsa.GenerateKey(rand.Reader, 2048) // RSA: every client's TLS speaks it

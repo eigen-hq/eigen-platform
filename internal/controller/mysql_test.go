@@ -273,7 +273,7 @@ func TestMySQLEngine(t *testing.T) {
 }
 
 // The platform's root login reaches only the server that shows the
-// certificate the platform made for it, by the server's name (E-423).
+// certificate the platform made for it, by the server's name (E-425).
 func TestMySQLServerCert(t *testing.T) {
 	host := "cell-mysql.app-shop.svc.cluster.local"
 	crt, key, err := serverCert("cell-mysql", host)
