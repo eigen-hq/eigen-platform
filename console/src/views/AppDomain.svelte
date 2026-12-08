@@ -105,14 +105,15 @@
   const remove = (n: Name) =>
     send(n.main ? { domain: null } : { aliases: aliases.filter((a) => a !== n.name) }, `remove ${n.name} from ${title}, from the console`);
 
-  // A name that is stuck goes to the agent with what the platform knows.
+  // A name that is stuck goes to the agent with the platform's own words;
+  // the agent reads Let's Encrypt's from the app, as data, not in its task.
   let asked = $state<Record<string, { text: string; task?: string; bad?: boolean }>>({});
   async function askAgent(n: Name) {
     asked[n.name] = { text: "Asking" };
     try {
       const t = must(
         await api.POST("/v0/tasks", {
-          body: { kind: "ask", app: app.name, input: `${n.name}, a domain of ${title}, is stuck at "${word[kind(n.st)]}". The platform says: ${n.st?.message ?? "nothing"}.${n.st?.detail ? ` Let's Encrypt says: ${n.st.detail}.` : ""} What should I do?` },
+          body: { kind: "ask", app: app.name, input: `${n.name}, a domain of ${title}, is stuck at "${word[kind(n.st)]}". The platform says: ${n.st?.message ?? "nothing"}. What should I do?` },
         }),
       );
       asked[n.name] = { text: "Ops is looking into it.", task: t.name };
