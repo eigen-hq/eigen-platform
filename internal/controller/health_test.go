@@ -176,7 +176,7 @@ func TestHealthCheckerPlannedWork(t *testing.T) {
 		t.Fatalf("its grace after the window: %+v %+v %v", st, tasks, n.Annotations)
 	}
 	st, tasks, _ = check(34 * time.Minute)
-	want := "; the planned work on slider-1 that anna set ran out at " + until.UTC().Format(time.RFC3339)
+	want := "; the planned work on slider-1 that anna set ran out at " + until.UTC().Format(cell.Stamp)
 	if st.State != health.StateDegraded || len(tasks) != 1 || !strings.Contains(strings.SplitN(tasks[0].Spec.Input, "\n", 2)[0], want) {
 		t.Fatalf("after the window: %+v %+v", st, tasks)
 	}

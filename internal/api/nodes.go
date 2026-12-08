@@ -307,7 +307,7 @@ func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusBadRequest, "until: a time in the next 24 hours; planned work ends by itself so a forgotten one does not switch the healing off for good")
 	}
 	until := req.Until.UTC().Truncate(time.Second)
-	actionDetail(r.Context(), "until "+until.Format(time.RFC3339))
+	actionDetail(r.Context(), "until "+until.Format(cell.Stamp))
 	return s.setPlanned(w, r, &cell.Window{Until: until, By: c.Username})
 }
 

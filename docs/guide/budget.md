@@ -18,7 +18,7 @@ Without a budget there is no bound: agents spend freely. The only other guard is
 - An app that calls models (an app whose manifest has `needs.models`): its own calls, apart from the agents' budget.
 - A key from outside (see Guide: Let outside tools use the cell's models): its calls, apart from the agents' budget.
 
-A month runs from the first to the last day in UTC. The section shows what each spent so far this month, with a bar.
+A month is the company's: it runs from midnight on the first to the end of the last day in the cell's time zone (Guide: Updates explains where the cell's time zone comes from and how to change it), and the section says which zone ("Since December 1, Berlin time"). The section shows what each spent so far this month, with a bar.
 
 ## Set one
 
@@ -42,7 +42,7 @@ If a model has no price and spend cannot be counted, the section says "No price 
 
 ## What happens at the budget
 
-- An agent that reaches its budget, or the budget of all agents, or the budget of a department whose person asked: a running task ends with the reason at its next model call, and new tasks wait in the queue. A task may overshoot by one model call. The agent works again next month (UTC) or when you raise the budget.
+- An agent that reaches its budget, or the budget of all agents, or the budget of a department whose person asked: a running task ends with the reason at its next model call, and new tasks wait in the queue. A task may overshoot by one model call. The agent works again next month or when you raise the budget.
 - A department at its budget: only tasks of its people end or wait. Other people's tasks go on.
 - An app or a key at its budget: it is refused within about a minute (its calls get `401`) until next month or a higher budget. Its row says "stopped".
 - A model that is free (run in the cell) passes even at the budget.

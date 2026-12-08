@@ -1302,6 +1302,7 @@ export function cell(now: number, domain: string): Cell {
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
       { id: "1", actorKind: "person", actor: "paul", action: "restartApp", targets: ["app/outline"], detail: "viewers read only", outcome: "failed", startedAt: at(DAY), endedAt: at(DAY) },
+      { id: "0", actorKind: "operator", actor: "cell-operator", action: "endSupport", targets: ["user/lee"], detail: "support access ended at 2026-12-06 18:00 UTC", outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
     ],
     mail: {
       configured: true,
@@ -1421,7 +1422,9 @@ export function cell(now: number, domain: string): Cell {
       departments: { finance: 60 },
       prices: { "claude-opus-5-5": { input: 5, output: 25 } },
       spent: {
-        since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1)).toISOString(),
+        // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
+        since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1) - 3600e3).toISOString(),
+        timeZone: "Europe/Berlin",
         all: 131.42,
         agents: { ops: 92.18, packer: 39.24 },
         keys: { ci: 20.04, laptop: 12.6 },
@@ -1468,7 +1471,7 @@ export function cell(now: number, domain: string): Cell {
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, warned: "with the diagnose task nextcloud-diagnose-5e1f0c2a: " + at(20 * MIN) },
         { id: "restarts/app-vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "vaultwarden-5c8b9d7f4-q7wzn/vaultwarden, 31 restarts", since: at(9 * MIN), confirmed: false, warned: "with the diagnose task vaultwarden-diagnose-9b33d1e0" },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, warned: at(5 * HOUR) },
-        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 19 Dec 2026 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, warned: at(3 * DAY) },
+        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, warned: at(3 * DAY) },
       ],
     },
     backupGaps: [

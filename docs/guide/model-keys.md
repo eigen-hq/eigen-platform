@@ -38,7 +38,7 @@ All of them run on the cell's own provider keys. The client therefore spends the
 ## Limits of a key
 
 - Tokens per hour: the same limit as for agents and apps, set under **Routing** in **Models**, for each key on its own. Without a limit there is none. A request that empties the allowance finishes; the next ones get "too many requests" until the hour refills it.
-- A budget of its own: under **Budget**, give the key a monthly amount (see Guide: Set budgets for AI). A key at its budget is stopped: its calls get `401` until next month (UTC) or until you raise the budget. The key's row then shows "stopped at its budget: refused until next month or a higher budget". A key can overshoot by what it uses in about one minute, because the cell reads the gateway's counts once a minute.
+- A budget of its own: under **Budget**, give the key a monthly amount (see Guide: Set budgets for AI). A key at its budget is stopped: its calls get `401` until next month (in the cell's time zone) or until you raise the budget. The key's row then shows "stopped at its budget: refused until next month or a higher budget". A key can overshoot by what it uses in about one minute, because the cell reads the gateway's counts once a minute.
 - A key's budget is separate from the budget of all agents, and its spend does not count toward it.
 - A key with a budget needs a price for every model it uses; a model without one stops the key, since its spend cannot be counted.
 

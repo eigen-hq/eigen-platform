@@ -81,7 +81,8 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
-	for _, r := range rules {
+	// A cell with no zone: the copy at 02:30 UTC.
+	for _, r := range slices.Concat(rules, []rule{copySchedule(time.Date(2026, 12, 8, 2, 30, 0, 0, time.UTC))}) {
 		var v any
 		if err := json.Unmarshal([]byte(r.value), &v); err != nil {
 			t.Fatal(err)
@@ -425,4 +426,33 @@ func TestRevokeMany(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	t.Errorf("behind %d mailboxes that do not answer, revoked only %v", revokeAtOnce, revoked)
+}
+
+// The nightly copy is at 02:30 where the company is, given to the server
+// in UTC, through daylight saving (E-426).
+func TestCopyAt(t *testing.T) {
+	c := &Client{}
+	at := func(zone, now string) string {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetZone(loc)
+		n, err := time.Parse(time.RFC3339, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.copyAt(n).Format("15:04")
+	}
+	for _, x := range [][3]string{
+		{"UTC", "2026-12-08T12:00:00Z", "02:30"},
+		{"America/New_York", "2026-12-08T12:00:00Z", "07:30"},
+		{"America/New_York", "2026-07-08T12:00:00Z", "06:30"},
+		{"Asia/Kolkata", "2026-12-08T12:00:00Z", "21:00"},
+		{"Australia/Sydney", "2026-12-08T12:00:00Z", "15:30"},
+	} {
+		if got := at(x[0], x[1]); got != x[2] {
+			t.Errorf("%s on %s: %s UTC, want %s", x[0], x[1], got, x[2])
+		}
+	}
 }

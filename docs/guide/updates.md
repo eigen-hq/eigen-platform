@@ -16,7 +16,7 @@ The cell takes its time zone from the browser of the first admin who opens the c
 
 To change it, press **Change** (**When apps update**). Under **Where your company is**, type a city or the zone's name ("New York", "Sydney", "Central European") and pick the row; each row shows the time there now, and the one your browser is in says **Your browser**. Enter picks the first row found. A city that is no zone name (Munich, Seattle) finds nothing: type the nearest large city in the same time zone. Then pick **Starts at** (a whole hour, in the company's time) and **For how many hours** (1 to 24); the line below says what the window will be. Press **Save**. Pick hours when nobody needs the apps: an app is away for a minute or two while it updates. The cell looks every 5 minutes whether an app is due.
 
-The daily summary to IT lists when each change ran in the cell's time zone, and the warning before a personal app is removed names the day there. Times on the console's pages are in your own browser's time.
+Times follow one rule: the cell keeps every time in UTC, and turns it into a person's own time only where they read it. On the console's pages, times are in your browser's time; a time inside a warning or a log entry shows UTC beside it ("2026-12-19 09:12 (08:12 UTC)"). Mails and warning channels give times in the cell's time zone with UTC beside them ("2026-12-19 03:12 EST (08:12 UTC)"); the warning before a personal app is removed names the day there. The mail server's nightly copy and the model budget's month follow the cell's time zone too (Guide: Mailboxes for your people, Guide: Set budgets for AI).
 
 ## Which apps update by themselves
 

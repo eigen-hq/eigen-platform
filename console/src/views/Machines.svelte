@@ -9,7 +9,7 @@
   import { newest, STALE } from "../lib/newest";
   import { itemPath } from "../lib/route";
   import { machineName, plural } from "../lib/text";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
@@ -570,7 +570,7 @@
 
             {#each onMachine(health, m.name) as f (f.id)}
               <p class="hint" class:held={!!f.planned}>
-                <strong>{what(f)}</strong>{f.detail ? `: ${f.detail}` : ""}.
+                <strong>{what(f)}</strong>{f.detail ? `: ${localTimes(f.detail)}` : ""}.
                 {#if known(f)}Found <time datetime={f.since}>{ago(f.since)}</time>{f.confirmed ? "" : f.planned ? ", held by the planned work: no alarm, no mail" : f.severity === "warn" ? (told(f) ? `, ${told(f)}` : "") : ", the platform waits whether it passes"}.{/if}
               </p>
             {/each}

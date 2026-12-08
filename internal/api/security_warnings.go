@@ -214,12 +214,17 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			return m.Send(ctx, to, subject, body)
 		}
 	}
+	// Admins read the times in the cell's zone, UTC beside them (E-426).
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
 	var errs []error
 	for _, a := range due {
 		what := securityEvent(a)
 		subject := fmt.Sprintf("Security: %s (%s)", what, cfg.Domain)
 		body := fmt.Sprintf("%s in the cell %s.\n\nWho: %s (%s)\nWhen: %s\nWhat: %s on %s",
-			what, cfg.Domain, a.Actor, a.ActorKind, a.StartedAt.UTC().Format(time.RFC3339), a.Action, strings.Join(a.Targets, ", "))
+			what, cfg.Domain, a.Actor, a.ActorKind, a.StartedAt.UTC().Format(cell.Stamp), a.Action, strings.Join(a.Targets, ", "))
 		if a.Detail != "" {
 			body += "\nDetail: " + a.Detail
 		}
@@ -227,6 +232,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			body += "\nTask: " + a.Task
 		}
 		body += fmt.Sprintf("\n\nIf you did not expect this, check the audit log: https://%s/audit\n", cfg.Host("console"))
+		body = cell.LocalTimes(body, loc)
 		// Told before it is recorded (E-82): a record that fails tells
 		// again, a mail that fails is tried again.
 		var went []string

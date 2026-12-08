@@ -255,7 +255,7 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 	}
 	for _, name := range slices.Sorted(maps.Keys(said)) {
 		if w := said[name].Planned; w != nil && down[name] && !w.Until.After(st.Checked) && st.Checked.Sub(w.Until) <= time.Hour {
-			cause += fmt.Sprintf("; the planned work on %s that %s set ran out at %s", name, w.By, w.Until.UTC().Format(time.RFC3339))
+			cause += fmt.Sprintf("; the planned work on %s that %s set ran out at %s", name, w.By, w.Until.UTC().Format(cell.Stamp))
 		}
 	}
 	return createDiagnose(ctx, h.Client, fmt.Sprintf("diagnose-cell-%d", st.Since.Unix()), "", cause,

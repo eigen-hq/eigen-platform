@@ -54,7 +54,7 @@ func TestContainerWarnings(t *testing.T) {
 			LastTerminationState: corev1.ContainerState{Terminated: ended("Error", time.Minute)}}),
 	}, now)
 	a := byID(rs, "oom/app-a")
-	if a.Hold || !a.Notify || a.Layer != App || a.Component != "a" || !strings.Contains(a.Detail, "a-1/app killed at 11:58 UTC (limit 512 MiB)") {
+	if a.Hold || !a.Notify || a.Layer != App || a.Component != "a" || !strings.Contains(a.Detail, "a-1/app killed at 2026-12-05 11:58 UTC (limit 512 MiB)") {
 		t.Errorf("a recent kill: %+v", a)
 	}
 	if r := byID(rs, "restarts/app-a"); r.Severity != "missing" {
@@ -175,7 +175,7 @@ func TestCertificateWarning(t *testing.T) {
 	if r := byID(rs, "cert/app-o/fresh"); r.Severity != "missing" {
 		t.Errorf("a certificate in its renewal: %+v", r)
 	}
-	if r := byID(rs, "cert/app-o/late"); r.Hold || r.Component != "o" || !strings.Contains(r.Detail, "late expires 15 Dec 2026 12:00 UTC, in 10 days") {
+	if r := byID(rs, "cert/app-o/late"); r.Hold || r.Component != "o" || !strings.Contains(r.Detail, "late expires 2026-12-15 12:00 UTC, in 10 days") {
 		t.Errorf("a late one: %+v", r)
 	}
 	if r := byID(rs, "cert/cell-system/held"); !r.Hold || r.Layer != Platform {

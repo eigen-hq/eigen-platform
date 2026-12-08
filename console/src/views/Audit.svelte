@@ -9,6 +9,7 @@
   import { download } from "../lib/csv";
   import { newest, STALE } from "../lib/newest";
   import { itemPath } from "../lib/route";
+  import { localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
@@ -145,7 +146,7 @@
         <li>
           <time class="mono" datetime={a.startedAt} title={full(a.startedAt)}>{clock(a.startedAt)}</time>
           <span class="by {a.actorKind}" title={a.actor}><span aria-hidden="true"></span>{who(a)}</span>
-          <span class="what" title={a.security ?? a.detail}><strong>{said(a.action)}</strong>{#if a.detail}<span>{a.detail}</span>{/if}</span>
+          <span class="what" title={a.security ?? (a.detail && localTimes(a.detail))}><strong>{said(a.action)}</strong>{#if a.detail}<span>{localTimes(a.detail)}</span>{/if}</span>
           {#if a.security}<Tag tone="warn">Security</Tag>{/if}
           <span class="on mono" title={a.targets.join(", ")}>{a.targets.join(", ")}</span>
           <Tag {tone}>{end}</Tag>

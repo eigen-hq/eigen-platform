@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 var (
@@ -39,8 +40,9 @@ type Client struct {
 	Host string
 	HTTP *http.Client
 
-	mu    sync.Mutex // guards Domain and relay
+	mu    sync.Mutex // guards Domain, relay and zone
 	relay *Relay
+	zone  *time.Location
 	// setup runs one Setup at a time and guards settled: the server
 	// reloaded its settings after this client's last change to them. Until
 	// then every Setup reloads, also after a reload that failed or a
@@ -54,6 +56,28 @@ func (c *Client) SetDomain(d string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.Domain = d
+}
+
+// SetZone is the cell's time zone (E-416); the next Setup moves the
+// server's nightly copy to 02:30 there (E-426).
+func (c *Client) SetZone(loc *time.Location) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.zone = loc
+}
+
+// copyAt is when the server writes its nightly copy, in UTC, its own clock:
+// 02:30 in the cell's zone (UTC while none is set) on the day of now, so
+// the hour follows daylight saving from the next Setup on (E-426).
+func (c *Client) copyAt(now time.Time) time.Time {
+	c.mu.Lock()
+	loc := c.zone
+	c.mu.Unlock()
+	if loc == nil {
+		loc = time.UTC
+	}
+	l := now.In(loc)
+	return time.Date(l.Year(), l.Month(), l.Day(), 2, 30, 0, 0, loc).UTC()
 }
 
 func (c *Client) domain() string {

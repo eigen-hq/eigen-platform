@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -86,7 +87,7 @@ func (s *Server) asSupport(ctx context.Context, c *Caller) (*Caller, error) {
 		if sc.Role == "" {
 			sc.Role = RoleNone
 		}
-		sc.Support = fmt.Sprintf("support (%s until %s, let in by %s)", g.Level, g.Until.UTC().Format("2006-01-02 15:04 UTC"), g.By)
+		sc.Support = fmt.Sprintf("support (%s until %s, let in by %s)", g.Level, g.Until.UTC().Format(cell.Stamp), g.By)
 	}
 	return &sc, nil
 }
@@ -229,7 +230,7 @@ func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	v := s.viewSupport(u)
 	v.Invite = s.supportInvite(r.Context(), u, g.Until)
-	actionDetail(r.Context(), fmt.Sprintf("%s until %s: %s; %s", g.Level, g.Until.Format("2006-01-02 15:04 UTC"), g.Reason, v.Invite))
+	actionDetail(r.Context(), fmt.Sprintf("%s until %s: %s; %s", g.Level, g.Until.UTC().Format(cell.Stamp), g.Reason, v.Invite))
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }
@@ -302,7 +303,7 @@ func (s *Server) expireSupport(ctx context.Context) error {
 		}
 		detail := "open without support access"
 		if u.Support != nil {
-			detail = "support access ended at " + u.Support.Until.UTC().Format("2006-01-02 15:04 UTC")
+			detail = "support access ended at " + u.Support.Until.UTC().Format(cell.Stamp)
 		}
 		errs = append(errs, s.endSupportNow(ctx, u.Username, detail))
 	}
@@ -342,5 +343,5 @@ func supportDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 	if !v.Open || v.Until == nil {
 		return "", errors.New("the grant answered without an open account")
 	}
-	return fmt.Sprintf("%s from support is let in to %s until %s; %s", v.Username, v.Level, v.Until.UTC().Format("2006-01-02 15:04 UTC"), v.Invite), nil
+	return fmt.Sprintf("%s from support is let in to %s until %s; %s", v.Username, v.Level, v.Until.UTC().Format(cell.Stamp), v.Invite), nil
 }
