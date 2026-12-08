@@ -696,15 +696,24 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	case req.Catalog != "" && len(req.Manifest) > 0, req.Database != nil && (req.Catalog != "" || len(req.Manifest) > 0):
 		return errorf(http.StatusBadRequest, "give one of catalog, manifest or database")
 	case req.Database != nil:
-		if req.Database.Engine != "postgres" {
-			return errorf(http.StatusBadRequest, "database: only PostgreSQL stands on its own for now (engine postgres)")
-		}
 		if name == "" {
 			return errorf(http.StatusBadRequest, "name is required with a database")
 		}
+		port := int32(5432)
+		switch req.Database.Engine {
+		case "postgres":
+		case "mariadb", "mysql":
+			// The database's name is the app's, dashes as underscores (E-301).
+			if db := strings.ReplaceAll(name, "-", "_"); slices.Contains([]string{"mysql", "sys", "information_schema", "performance_schema"}, db) {
+				return errorf(http.StatusBadRequest, "%s is the name of a schema the %s server keeps for itself: pick another name, such as %s-data", name, engineName(req.Database.Engine), name)
+			}
+			port = 3306
+		default:
+			return errorf(http.StatusBadRequest, "database: engine postgres, mariadb or mysql")
+		}
 		// No route serves it: its access only keeps the schema's shape.
-		spec = cellv1.AppSpec{Title: name, Version: "postgres", Needs: cellv1.Needs{Database: req.Database},
-			Access: cellv1.Access{Subdomain: "db-" + name, Port: 5432, Auth: cellv1.Auth{Mode: "none"}}}
+		spec = cellv1.AppSpec{Title: name, Version: req.Database.Engine, Needs: cellv1.Needs{Database: req.Database},
+			Access: cellv1.Access{Subdomain: "db-" + name, Port: port, Auth: cellv1.Auth{Mode: "none"}}}
 		if req.Reason == "" {
 			req.Reason = "add database " + name + ", for apps and clients to share"
 		}

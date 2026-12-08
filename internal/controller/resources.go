@@ -301,13 +301,18 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 		out = append(out, networkingv1.NetworkPolicyEgressRule{To: to})
 	}
 	if n.SharedDatabase != "" {
-		out = append(out, networkingv1.NetworkPolicyEgressRule{
-			To: []networkingv1.NetworkPolicyPeer{{
-				NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: Namespace(n.SharedDatabase)}},
-				PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"cnpg.io/cluster": dbCluster}},
-			}},
-			Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))}},
-		})
+		// The shared database's server, PostgreSQL or MariaDB and MySQL
+		// (E-418): the app's spec does not say which.
+		in := &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: Namespace(n.SharedDatabase)}}
+		for _, to := range []struct {
+			key, value string
+			port       int32
+		}{{"cnpg.io/cluster", dbCluster, postgresPort}, {labelDatabase, n.SharedDatabase, mysqlPort}} {
+			out = append(out, networkingv1.NetworkPolicyEgressRule{
+				To:    []networkingv1.NetworkPolicyPeer{{NamespaceSelector: in, PodSelector: &metav1.LabelSelector{MatchLabels: map[string]string{to.key: to.value}}}},
+				Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(to.port))}},
+			})
+		}
 	}
 	if n.Turn {
 		out = append(out, networkingv1.NetworkPolicyEgressRule{

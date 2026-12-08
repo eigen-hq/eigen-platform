@@ -96,7 +96,13 @@ type AppReconciler struct {
 	// (bucket -> bucketSync), so Garage's admin API is not asked on every
 	// reconcile but still heals drift and operator restarts.
 	bucketSynced sync.Map
-	Identity     Identity
+	// mysqlSynced remembers what each MariaDB or MySQL's outside logins
+	// were last made with (app name -> mysqlSync).
+	mysqlSynced sync.Map
+	// MySQLLogins makes the logins of clients outside the cell on an app's
+	// MariaDB or MySQL (E-418); nil means the server itself, as root.
+	MySQLLogins MySQLLogins
+	Identity    Identity
 	// Buckets gives apps their buckets; nil means the cell's Garage.
 	Buckets Buckets
 	// Mail gives apps their own mail logins (E-341); nil on a cell without

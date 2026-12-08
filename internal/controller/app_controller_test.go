@@ -47,6 +47,9 @@ var (
 	ident      = &fakeIdentity{oidc: map[string]keycloak.OIDC{}, access: map[string][]string{}}
 	healthy    sync.Map // app name -> bool
 	dns        sync.Map // own domain -> []string, what DNS answers
+	// madeLogins: the outside logins each MariaDB or MySQL server was last
+	// given (its address -> map[string]MySQLLogin).
+	madeLogins sync.Map
 	skew       atomic.Int64
 )
 
@@ -130,6 +133,10 @@ func TestMain(m *testing.M) {
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
 		BridgeImage: "bridge:test",
+		MySQLLogins: func(_ context.Context, addr, _, _ string, want map[string]MySQLLogin) error {
+			madeLogins.Store(addr, want)
+			return nil
+		},
 		Probe: func(_ context.Context, url, host string) error {
 			for name := range healthy.Range {
 				if ok, _ := healthy.Load(name); ok == true && host == name.(string)+".cell.localhost" {

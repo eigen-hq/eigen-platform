@@ -1499,7 +1499,7 @@ paths:
   /v0/databases/clients:
     get:
       operationId: listDatabaseClients
-      description: The clients outside the cell with a login to an app's database (E-370), without their passwords, and where they connect.
+      description: The clients outside the cell with a login to an app's database (E-370, E-418), without their passwords, with the database's engine and where they connect.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
@@ -1513,11 +1513,14 @@ paths:
       operationId: addDatabaseClient
       description: |
         Gives a client outside the cell, such as a BI tool, a laptop or
-        another server, a login of its own to the app's PostgreSQL database
-        (E-370). It reads only unless write is set. Devices in the cell's
-        mesh reach the database at cell.mesh.internal; with public, the
-        database also answers on the cell's address while the client is
-        listed. Logins need TLS. The answer holds the password once.
+        another server, a login of its own to the app's PostgreSQL, MariaDB
+        or MySQL database (E-370, E-418). It reads only unless write is set.
+        Devices in the cell's mesh reach the database at
+        cell.mesh.internal; with public, the database also answers on the
+        cell's address while the client is listed. Logins need TLS. The
+        answer holds the password once. A personal app's or a copy's
+        database stays inside the cell; MySQL takes client names of at
+        most 24 characters (its logins of 32).
       requestBody:
         required: true
         content:
@@ -3799,11 +3802,11 @@ components:
           type: object
           additionalProperties: false
           required: [engine]
-          description: "A database of the cell on its own under name (E-372): no workload; apps use it with needs.sharedDatabase set to its name, clients outside the cell with logins of their own (E-370). PostgreSQL only."
+          description: "A database of the cell on its own under name (E-372, E-418): no workload; apps use it with needs.sharedDatabase set to its name, clients outside the cell with logins of their own (E-370). MariaDB and MySQL refuse the names of their own schemas (mysql, sys, information-schema, performance-schema) and keep their size."
           properties:
-            engine: {type: string, enum: [postgres]}
+            engine: {type: string, enum: [postgres, mariadb, mysql]}
             size: {type: string, description: "Its volume, such as 5Gi (default 1Gi)."}
-            memory: {type: string, description: "Memory of its server, such as 512Mi (default: no limit)."}
+            memory: {type: string, description: "Memory of its server, such as 512Mi (default: no limit for PostgreSQL, 256Mi up to 1Gi for MariaDB and MySQL)."}
         manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
         manifestYaml: {type: string, description: "A manifest file as in the catalog: YAML of an App with apiVersion cell.internal/v1alpha1, kind, metadata.name and spec."}
         name: {type: string, description: "Name of the app (default: the catalog name, or metadata.name of manifestYaml; required with a manifest)."}
@@ -5519,9 +5522,10 @@ components:
     DatabaseClient:
       type: object
       additionalProperties: false
-      required: [app, name, user, database, write, public, created, by]
+      required: [app, engine, name, user, database, write, public, created, by]
       properties:
         app: {type: string}
+        engine: {type: string, enum: [postgres, mariadb, mysql], description: The database's engine.}
         name: {type: string}
         user: {type: string, description: The login.}
         database: {type: string}
@@ -5533,9 +5537,10 @@ components:
     DatabaseClientMade:
       type: object
       additionalProperties: false
-      required: [app, name, user, database, write, public, created, by, password]
+      required: [app, engine, name, user, database, write, public, created, by, password]
       properties:
         app: {type: string}
+        engine: {type: string, enum: [postgres, mariadb, mysql], description: The database's engine.}
         name: {type: string}
         user: {type: string, description: The login.}
         database: {type: string}

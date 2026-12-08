@@ -145,3 +145,56 @@ func waitPhaseMessage(t *testing.T, name, want string) {
 		return holds(c != nil && strings.Contains(c.Message, want), "database condition %+v", c)
 	})
 }
+
+// A MariaDB or MySQL of the cell on its own is shared like a PostgreSQL
+// (E-418): its server is an app's, the apps that share it get its owner's
+// login in db-credentials and reach it on 3306.
+func TestSharedMySQL(t *testing.T) {
+	ctx := context.Background()
+	block := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger"}, Spec: cellv1.AppSpec{
+		Title: "ledger", Version: "mariadb", Backup: cellv1.BackupPolicy{Schedule: "none"},
+		Needs:  cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}},
+		Access: cellv1.Access{Subdomain: "db-ledger", Port: 3306, Auth: cellv1.Auth{Mode: "none"}},
+	}}
+	if err := k8s.Create(ctx, block); err != nil {
+		t.Fatal(err)
+	}
+	defer removeApp(t, block)
+	spec := plainSpec("till-shop")
+	spec.Needs.SharedDatabase = "ledger"
+	spec.Source.Image.Env = []corev1.EnvVar{{Name: "DB", Value: "{{ .database.scheme }}://{{ .database.user }}@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}"}}
+	shop := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "till-shop"}, Spec: spec}
+	if err := k8s.Create(ctx, shop); err != nil {
+		t.Fatal(err)
+	}
+	defer removeApp(t, shop)
+	waitPhaseMessage(t, "till-shop", "database ledger is starting")
+
+	kubelet(t, "app-ledger", mysqlName)
+	phase(t, "ledger", cellv1.PhaseReady)
+	if _, err := get(ctx, gvkCluster, "app-ledger", dbCluster); err == nil {
+		t.Errorf("a MariaDB on its own got a PostgreSQL")
+	}
+	d := kubelet(t, "app-till-shop", "till-shop")
+	if env := d.Spec.Template.Spec.Containers[0].Env; len(env) == 0 || env[0].Value != "mysql://ledger@cell-mysql.app-ledger.svc.cluster.local:3306/ledger" {
+		t.Errorf("shop's database %v", env)
+	}
+	var owner, copied corev1.Secret
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-ledger", Name: mysqlName}, &owner); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-till-shop", Name: dbCredentials}, &copied); err != nil {
+			return err
+		}
+		return holds(string(copied.Data["password"]) == string(owner.Data["password"]) && string(copied.Data["username"]) == "ledger", "login %v", copied.Data)
+	})
+	eventually(t, func() error {
+		var np networkingv1.NetworkPolicy
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-ledger", Name: sharedName}, &np); err != nil {
+			return err
+		}
+		return holds(np.Spec.PodSelector.MatchLabels[labelDatabase] == "ledger" && np.Spec.Ingress[0].Ports[0].Port.IntValue() == mysqlPort &&
+			fmt.Sprint(np.Spec.Ingress[0].From[0].NamespaceSelector.MatchExpressions[0].Values) == "[app-till-shop]", "rule %+v", np.Spec)
+	})
+}

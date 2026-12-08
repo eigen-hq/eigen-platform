@@ -1851,9 +1851,10 @@ spec:
                 && (!has(self.access.formerDomains) || size(self.access.formerDomains)
                 == 0))'
             - message: 'an app without helm or image is a database of the cell on
-                its own (E-372): it needs a PostgreSQL database'
+                its own (E-372, E-418): it needs a database, PostgreSQL, MariaDB or
+                MySQL'
               rule: has(self.source.helm) || has(self.source.image) || (has(self.needs)
-                && has(self.needs.database) && self.needs.database.engine == 'postgres')
+                && has(self.needs.database))
             - message: 'a personal app or a copy shares no database: it would change
                 the live data (E-372)'
               rule: '!(has(self.owner) || has(self.copyOf)) || !has(self.needs) ||
