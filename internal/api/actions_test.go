@@ -405,6 +405,8 @@ func TestOwnAssistants(t *testing.T) {
 // (RFC 7591); an address the cell refuses answers invalid_redirect_uri.
 func TestRegisterAssistant(t *testing.T) {
 	h := newHarness(t)
+	// With the action log on, as in the cell: no one signed in registers.
+	h.server.Actions = &store.Memory{}
 	code, body := h.do("POST", RegistrationPath, "", map[string]any{"client_name": "Codex", "redirect_uris": []string{"http://127.0.0.1:1455/auth/callback"}})
 	if code != 201 || field(body, "client_id") != keycloak.AssistantPrefix+"x1" || field(body, "client_name") != "Codex on this computer" || field(body, "token_endpoint_auth_method") != "none" {
 		t.Errorf("register: %d %v", code, body)
