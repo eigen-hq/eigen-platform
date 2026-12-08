@@ -32,10 +32,6 @@
 #   CELL_NAMES_URL, CELL_NAMES_LABEL, CELL_NAMES_TOKEN  from the cell's
 #                      registration (install.sh does it, CELL_NAME)
 #   CELL_DNS01_RESOLVERS  resolvers for the DNS-01 check (default 1.1.1.1:53,9.9.9.9:53)
-#   CELL_DNS_PROVIDER, CELL_DNS_TOKEN
-#                      with CELL_TLS=acme: one wildcard certificate for all
-#                      apps by DNS-01 at this provider (cloudflare; E-422;
-#                      install.sh reads them from /etc/cell/dns.env)
 #   CELL_NAMES_ZONE, CELL_NAMES_DNS_TOKEN
 #                      run the naming service in this cell for a zone in the
 #                      Hetzner Cloud DNS (only the cell that serves others)
@@ -64,16 +60,9 @@ CELL_STORAGE=${CELL_STORAGE:-local-path}
 BASE_DIR="$here/base"
 # shellcheck source=lib.sh
 source "$here/lib.sh"
-# One wildcard certificate for the apps (E-422) needs DNS-01: through the
-# naming service, or with a DNS provider's token for a domain of its own.
-export CELL_DNS_PROVIDER=${CELL_DNS_PROVIDER:-}
+# One wildcard certificate for the apps (E-422) needs DNS-01, which the
+# naming service writes for its cells; no provider's API (E-434).
 wildcard=
-if [ -n "$CELL_DNS_PROVIDER" ]; then
-  [ "$CELL_TLS" = acme ] || die "CELL_DNS_PROVIDER needs CELL_TLS=acme: Let's Encrypt for a domain of the cell's own"
-  [ -f "$BASE_DIR/issuer-dns-$CELL_DNS_PROVIDER.yaml" ] || die "CELL_DNS_PROVIDER=$CELL_DNS_PROVIDER is not known: cloudflare is"
-  [ -n "${CELL_DNS_TOKEN:-}" ] || die "CELL_DNS_PROVIDER=$CELL_DNS_PROVIDER needs CELL_DNS_TOKEN"
-  wildcard=true
-fi
 [ "$CELL_TLS" != names ] || wildcard=true
 # A target named here is checked before anything changes; a stored one stays
 # as it is (E-68).
@@ -89,7 +78,7 @@ done | kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/nul
 step "Certificates and databases"
 progress "downloading components"
 cm=$(fetch "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml" "$CERT_MANAGER_SHA256" | pin_images strict)
-if [ "$CELL_TLS" = names ] || [ -n "$CELL_DNS_PROVIDER" ]; then
+if [ "$CELL_TLS" = names ]; then
   # DNS-01 checks ask public resolvers: the cluster DNS answers every cell
   # host with the ingress (below), also the challenge records.
   export CELL_DNS01_RESOLVERS=${CELL_DNS01_RESOLVERS:-1.1.1.1:53,9.9.9.9:53}
@@ -207,7 +196,7 @@ else
 fi
 
 case $CELL_TLS in
-  acme) step "Certificates from Let's Encrypt${CELL_DNS_PROVIDER:+ (DNS at $CELL_DNS_PROVIDER)}" ;;
+  acme) step "Certificates from Let's Encrypt" ;;
   names) step "Certificates through the naming service" ;;
   *) step "Certificates (self-signed)" ;;
 esac
@@ -215,12 +204,7 @@ case $CELL_TLS in
   selfsigned) retry apply issuer-selfsigned.yaml ;;
   acme)
     [ -n "$CELL_ACME_EMAIL" ] || die "CELL_TLS=acme needs CELL_ACME_EMAIL"
-    if [ -n "$CELL_DNS_PROVIDER" ]; then
-      data_manifest cert-manager cell-dns token="$CELL_DNS_TOKEN" | apply_secret >/dev/null
-      retry apply "issuer-dns-$CELL_DNS_PROVIDER.yaml"
-    else
-      retry apply issuer-acme.yaml
-    fi
+    retry apply issuer-acme.yaml
     ;;
   names)
     : "${CELL_NAMES_URL:?CELL_TLS=names needs CELL_NAMES_URL}" "${CELL_NAMES_LABEL:?CELL_TLS=names needs CELL_NAMES_LABEL}"
@@ -307,14 +291,11 @@ if [ -n "$wildcard" ]; then
     wildcard_ready 2>/dev/null && break
     why=$(acme_reason "$CELL_DOMAIN") || why=""
     case $why in invalid:*) die "Let's Encrypt refused the certificate for *.$CELL_DOMAIN: ${why#invalid: }" ;; esac
-    [ "$i" -lt 60 ] || die "the certificate for *.$CELL_DOMAIN did not come within 10 minutes${why:+: ${why#*: }}. Check the DNS token, then run again: kubectl -n cell-system describe certificate cell-wildcard"
+    [ "$i" -lt 60 ] || die "the certificate for *.$CELL_DOMAIN did not come within 10 minutes${why:+: ${why#*: }}. Run again later: kubectl -n cell-system describe certificate cell-wildcard"
   done
 fi
-# Apps give up their own certificates only once the wildcard serves; without
-# it (the token taken away) they ask for their own again, and the wildcard
-# goes, so it never waits for a renewal that cannot come.
+# Apps give up their own certificates only once the wildcard serves.
 kubectl -n cell-system patch configmap cell-config --type merge -p "{\"data\":{\"wildcard\":\"$wildcard\"}}" >/dev/null
-[ -n "$wildcard" ] || kubectl -n cell-system delete certificate.cert-manager.io/cell-wildcard tlsstore.traefik.io/default --ignore-not-found >/dev/null
 # The platform's client signs in with its secret; the secret goes in on
 # stdin, not the command line.
 ptoken=$(secret_value cell-system identity-platform token)

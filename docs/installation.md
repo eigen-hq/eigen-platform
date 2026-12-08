@@ -67,8 +67,6 @@ The examples show the Hetzner Cloud Console; with other providers the settings h
 
    A whole domain works too: with `example.com` and the record `*.example.com`, the console is `console.example.com` and mail addresses end in `@example.com`. The cell never serves `example.com` itself, so it and `www.example.com` stay free for a website elsewhere; a record for a single name wins over the wildcard.
 
-   Is your domain's DNS at Cloudflare? Give the cell a token as well ([One certificate for all apps](#one-certificate-for-all-apps)): every app is then on HTTPS at once, however many you install.
-
 ## 2. Install the cell
 
 Log in to the server over SSH and run:
@@ -199,35 +197,6 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
 | `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin sets a provider in the console (Organization, Models); until then agent tasks wait |
-
-### One certificate for all apps
-
-Without a DNS token the cell gets a certificate from Let's Encrypt for each app, and Let's Encrypt gives at most 50 new ones per domain and week. With a token the cell gets one certificate for `*.<your domain>` that serves every app, so installing an app asks for none.
-
-1. In Cloudflare, open *My Profile*, *API Tokens*, *Create Token*, *Create Custom Token*:
-   - Permissions: *Zone*, *DNS*, *Edit*, and *Zone*, *Zone*, *Read*
-   - Zone Resources: *Include*, *Specific zone*, your domain (only that one)
-
-   Create it and copy the token.
-2. On the server, put it in a file only root can read:
-
-   ```bash
-   sudo install -m 600 /dev/null /etc/cell/dns.env
-   ```
-
-   ```bash
-   sudo nano /etc/cell/dns.env
-   ```
-
-   with these two lines:
-
-   ```
-   CELL_DNS_PROVIDER=cloudflare
-   CELL_DNS_TOKEN=<the token>
-   ```
-3. Run the installation again. The step *Certificates* now says *DNS at cloudflare*, and the run waits until the certificate for all apps is there. If it does not come, it says why; usually the token lacks a permission or names another zone.
-
-To go back to a certificate per app, delete `/etc/cell/dns.env` and run the installation again. A cell with an address from the naming service always has one certificate for all apps and needs no token.
 
 ### Backup target through the API
 
