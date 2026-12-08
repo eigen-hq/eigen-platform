@@ -99,7 +99,7 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's incident since "+st.Since.UTC().Format(time.RFC3339))
 		}
 		// Nor does an app on a machine whose planned work holds a
-		// failure (E-418): the work takes it down.
+		// failure (E-420): the work takes it down.
 		if st.State == health.StatePlanned && !st.Stale() {
 			on, err := onPlanned(ctx, r.Reader, t.Spec.App, st)
 			if err != nil {

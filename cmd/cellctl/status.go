@@ -61,7 +61,7 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 // operator confirmed it: one look cannot tell a failure that lasts from a
 // rollout or a reboot that ends in a minute, the operator's minute by
 // minute look can. A stopped operator fails the status on its own. A
-// failure planned work holds is a warning too (E-418).
+// failure planned work holds is a warning too (E-420).
 func byOperator(results []health.Result, st health.Status) []health.Result {
 	confirmed, open := map[string]bool{}, map[string]bool{}
 	for _, f := range st.Findings {

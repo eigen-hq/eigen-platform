@@ -3,7 +3,7 @@
   // app, why; the plan (steps, risk, what protects it) opens below. Who
   // decides is the API's to say (mayDecide): anyone else sees the plan alone.
   import { api, must } from "../lib/api/client";
-  import { backupOf, checkLine, grants, groupsOf, headline, onFail, rollbackLine, safety, steps, triedLine, type Change } from "../lib/change";
+  import { backupOf, checkLine, grants, groupsOf, headline, onFail, pinOf, rollbackLine, safety, shortDigest, steps, triedLine, type Change } from "../lib/change";
   import { itemPath } from "../lib/route";
   import { ago } from "../lib/time";
   import type { components } from "../lib/api/schema";
@@ -59,6 +59,8 @@
   const who = $derived(agent ? `${c.requester.name[0]!.toUpperCase()}${c.requester.name.slice(1)}` : c.requester.name);
   const groups = $derived(groupsOf(c));
   const version = $derived(c.action === "update" && c.patch && typeof (c.patch as Record<string, unknown>).version === "string" ? String((c.patch as Record<string, unknown>).version) : "");
+  // The image the version was fixed to when it was asked for (E-417).
+  const pin = $derived(pinOf(c));
   const shown = $derived(c.replace ?? c.patch);
   const patch = $derived(shown && Object.keys(shown).length ? JSON.stringify(shown, null, 2) : "");
   const loss = $derived(rollbackLine(draft ? { ...c, checks: draft as Change["checks"] } : c));
@@ -77,7 +79,7 @@
   <div class="what">
     <Logo app={app ?? { name: c.app }} {title} />
     <span class="txt">
-      <span class="head">{headline(c, title).replace(/ to \S+$/, version ? "" : "$&")}{#if version}<span class="mono ver">to {version}</span>{/if}</span>
+      <span class="head">{headline(c, title).replace(/ to \S+$/, version ? "" : "$&")}{#if version}<span class="mono ver">to {version}</span>{/if}{#if pin}<span class="pin" title={pin}><Icon name="lock" size={11} stroke={2.2} /><span>image <span class="mono">{shortDigest(pin)}</span> fixed now</span></span>{/if}</span>
       <span class="why">{c.reason || `${agent ? "Proposed" : "Asked for"} ${ago(c.createdAt)}.`}</span>
     </span>
   </div>
@@ -107,12 +109,24 @@
         <span><Icon name="shield" size={13} stroke={2} />{safety(c)}</span>
         {#if c.action === "restore"}<span><Icon name="restore" size={13} stroke={2} />Back to {backupOf(c)}</span>{/if}
         {#if groups}<span><Icon name="users" size={13} stroke={2} />Open to {groups.length ? groups.join(", ") : "everyone"}</span>{/if}
+        {#if pin}<span><Icon name="lock" size={13} stroke={2} />Runs exactly this image, even if its tag moves later{c.action === "update" ? "; a rollback brings back the one running now" : ""}</span>{/if}
       </p>
       {#if tried}<p class="loss" class:warn={c.tried?.phase === "Failed" || c.tried?.phase === "RolledBack"}><Icon name="copy" size={13} stroke={2} />{tried}.</p>{/if}
       {#if loss}<p class="loss" class:warn={c.rollback?.kind === "restore" || !!c.rollback?.keeps?.length}><Icon name="restore" size={13} stroke={2} />{loss}.</p>{/if}
       {#if grants(c).length}
         <ul class="gets" aria-label="What the app gets">
-          {#each grants(c) as g (g.text)}<li class:warn={g.warn}><Icon name={g.icon} size={13} stroke={2} />{g.text}</li>{/each}
+          {#each grants(c) as g (g.text)}
+            <li class:warn={g.warn}>
+              {#if g.detail}
+                <details class="more">
+                  <summary><Icon name={g.icon} size={13} stroke={2} /><span>{g.text}</span><span class="chev"><Icon name="down" size={12} stroke={2} /></span></summary>
+                  <dl>{#each g.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
+                </details>
+              {:else}
+                <Icon name={g.icon} size={13} stroke={2} />{g.text}
+              {/if}
+            </li>
+          {/each}
         </ul>
       {/if}
       {#if draft}
@@ -191,6 +205,14 @@
     font-weight: 500;
   }
   .ver {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--color-text);
+  }
+  .pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 12.5px;
     font-weight: 400;
     color: var(--color-text);
@@ -345,6 +367,40 @@
   .gets li.warn {
     color: var(--color-warn-text);
     font-weight: 500;
+  }
+  /* A grant with its address and ports one click deeper (E-419). */
+  .more summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more .chev {
+    display: inline-flex;
+    flex: none;
+    transition: transform 0.15s;
+  }
+  .more[open] .chev {
+    transform: rotate(180deg);
+  }
+  .more dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 12px;
+    margin: 6px 0 2px 20px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .more dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
   }
   .raw summary {
     cursor: pointer;

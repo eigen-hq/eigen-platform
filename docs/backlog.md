@@ -63,7 +63,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Update and remove | running (by hand; from the catalog in the update window, E-380) | |
 | Enforce data access per app: which people, which data | open | |
 | Reachability per app (public, behind login, company network only) | open | O-05 |
-| Apps reach the office network: an admin lets an app reach a device in the company's own network ("the file server in the office", a NAS, a printer, a directory over LDAPS) for a cell on the company's own servers; today every private address stays closed for every app (E-386). Use cases: the document app files scans on the office NAS; the wiki signs people in against the office directory. Ops proposes it when an app's log shows a private address timing out; underneath, `needs.outbound` takes a private address or range; on a personal app it waits for an admin like port 25 (E-384) | open | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
 | Services of the cell (login, ingress, databases, storage, tool gateway, system mail) | open | |
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
@@ -77,8 +76,7 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); PostgreSQL of an app or of the cell (E-370, E-372): on the test cell; open: MariaDB and MySQL | |
-| MariaDB or MySQL of the cell on their own, shared by apps like a PostgreSQL (E-372) | open | |
+| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); PostgreSQL of an app or of the cell (E-370, E-372): on the test cell; MariaDB and MySQL (E-418): built, not yet on the test cell; open: a queue, once a queue block exists | |
 | A personal app's database for its owner's own devices: the owner opens it to a client in the mesh, no admin (E-95, E-370) | open | |
 | An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | |
 | Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
@@ -92,7 +90,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
-| Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
 
 ### Monitoring and observability
 
@@ -211,7 +208,6 @@ A core part of the platform, not an add-on (E-78): agents and apps reach models 
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell and domain | open | |
-| Time zone of the cell: the cell knows where it runs (taken from the first admin's browser, changeable in the console), and the update window opens at night there, 01:00 to 05:00 local by default, through daylight saving. Use case: a cell in New York or Sydney updates while its people sleep; today the window is kept in UTC, which is night only in Europe (E-380) | open | |
 | DNS records written through the customer's DNS provider (an API token), so the cell sets its own records instead of showing them. Learned from: Cloudron | open | Cell and domain |
 | System mail of the cell (send only: invitations, password links, warnings) | built (invitations, warnings), through a mail server of the admin's or the cell's own (E-84) | |
 | Mailboxes for people on the cell domain: `<username>@<domain>` on the cell's own mail server, app passwords for mail clients, revoked when a person is locked or removed (E-120) | running (test cell, 2026-12-01: mail from outside, IMAP and SMTP over the internet) | System mail |
@@ -244,7 +240,6 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112), found out from the images for every deploy (E-360); open: a manifest installed straight through `POST /v0/apps` | |
 | Update of the platform to a release tag | running (E-59) | |
 | Short install address `get.eigen-platform.com` | running (E-59) | |
 

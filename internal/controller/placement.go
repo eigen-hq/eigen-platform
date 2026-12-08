@@ -41,7 +41,7 @@ const trustedTag = "cell-trusted"
 // keep their copies (keepCopies). The entry of a machine whose Node is
 // gone goes too: a machine that joins under its name later is not trusted
 // for it. The end of an admin's window of planned work goes on the Node as
-// an annotation, for the machine's watchdog (E-418).
+// an annotation, for the machine's watchdog (E-420).
 func (h *HealthChecker) labelMachines(ctx context.Context, cfg cell.Config, now time.Time) error {
 	said, err := cell.ReadMachines(ctx, h.Reader)
 	if err != nil {

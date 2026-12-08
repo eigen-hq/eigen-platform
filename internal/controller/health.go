@@ -244,7 +244,7 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 	}
 	cause := fmt.Sprintf("the cell is degraded since %s: %s", st.Since.UTC().Format(time.RFC3339), strings.Join(causes, "; "))
 	// Planned work that ended within the hour on a machine that failed is
-	// likely why (E-418); the mail repeats the cause.
+	// likely why (E-420); the mail repeats the cause.
 	said, err := cell.ReadMachines(ctx, h.Reader)
 	if err != nil {
 		return err

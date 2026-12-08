@@ -1,0 +1,34 @@
+// Unit checks of plain helpers, run by node (npm run check).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { holds, range, reachChange, reachRows } from "../src/lib/reach.ts";
+
+const nas = { address: "192.168.1.20", port: 445, purpose: "Office file server" };
+
+test("a range says how many addresses it holds and which", () => {
+  assert.deepEqual(range("192.168.1.0/24"), { first: "192.168.1.0", last: "192.168.1.255", count: 256 });
+  assert.equal(range("192.168.1.20"), null);
+  assert.ok(holds("192.168.1.0/24", "192.168.1.10"));
+  assert.ok(!holds("192.168.1.0/24", "192.168.2.10"));
+  assert.ok(holds("192.168.1.20", "192.168.1.20"));
+});
+
+test("rows name devices first, group a device's ports, and keep the internet apart", () => {
+  const rows = reachRows([{ port: 993, purpose: "IMAP" }, nas, { ...nas, port: 139 }, { address: "10.0.0.0/24", port: 0, purpose: "Office network" }], ["10.0.0.11"]);
+  assert.deepEqual(rows.map((r) => [r.office, r.name, r.line]), [
+    [true, "Office file server", "192.168.1.20, ports 445 and 139"],
+    [true, "Office network", "10.0.0.0/24, every port, ping included"],
+    [false, "Servers on the internet", "port 993 (IMAP)"],
+  ]);
+  assert.match(rows[1]!.detail.map(([, v]) => v).join(" "), /256 addresses.*machine 10\.0\.0\.11/);
+});
+
+test("the internet's ports keep their purposes", () => {
+  assert.equal(reachRows([{ port: 993, purpose: "IMAP" }, { port: 3478, protocol: "UDP", purpose: "STUN" }])[0]!.line, "ports 993 (IMAP) and UDP 3478 (STUN)");
+});
+
+test("a new list says what it adds and drops", () => {
+  assert.equal(reachChange([], [nas]), "lets it reach Office file server");
+  assert.equal(reachChange([nas], []), "stops it reaching Office file server");
+  assert.equal(reachChange([nas], [{ ...nas }]), "");
+});

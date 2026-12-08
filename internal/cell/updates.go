@@ -15,18 +15,20 @@ import (
 )
 
 // Updates is the ConfigMap in SystemNamespace with the cell's update window
-// (E-380): keys "start", the hour it opens (UTC, 0 to 23), and "hours", how
-// long it stays open (1 to 24); "sourceUpdates", whether a company app's
-// update from the commits or releases it follows applies itself (apply) or
-// waits for an admin (wait, the default; E-385). It ships without data, so
-// an update keeps what an admin set; the API writes it, the operator reads
-// it.
+// (E-380): keys "start", the hour it opens (0 to 23), and "hours", how long
+// it stays open (1 to 24), both in the cell's time zone; "timeZone", where
+// the company is (an IANA name, E-416; empty until an admin's console sets
+// it, and UTC until then); "sourceUpdates", whether a company app's update
+// from the commits or releases it follows applies itself (apply) or waits
+// for an admin (wait, the default; E-385). It ships without data, so an
+// update keeps what an admin set; the API writes it, the operator reads it.
 const Updates = "cell-updates"
 
 // UpdateWindow is when the operator updates apps from the catalog.
 type UpdateWindow struct {
 	Start         int    `json:"start"`
 	Hours         int    `json:"hours"`
+	TimeZone      string `json:"timeZone"`
 	SourceUpdates string `json:"sourceUpdates"`
 }
 
@@ -36,7 +38,7 @@ const (
 	SourceWait  = "wait"
 )
 
-// DefaultUpdateWindow is 01:00 to 05:00 UTC: night in Europe.
+// DefaultUpdateWindow is 01:00 to 05:00 in the cell's time zone.
 var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: SourceWait}
 
 // Valid says what is wrong with w, "" for nothing.
@@ -44,38 +46,58 @@ func (w UpdateWindow) Valid() string {
 	if w.Start < 0 || w.Start > 23 || w.Hours < 1 || w.Hours > 24 {
 		return "start is an hour from 0 to 23, hours from 1 to 24"
 	}
+	if _, err := time.LoadLocation(w.TimeZone); err != nil || w.TimeZone == "Local" {
+		return fmt.Sprintf("timeZone %q is no time zone; name one like Europe/Berlin or America/New_York", w.TimeZone)
+	}
 	if w.SourceUpdates != SourceApply && w.SourceUpdates != SourceWait {
 		return "sourceUpdates is apply or wait"
 	}
 	return ""
 }
 
-// Open says whether the window is open at t.
-func (w UpdateWindow) Open(t time.Time) bool {
-	return (t.UTC().Hour()-w.Start+24)%24 < w.Hours
+// Location is the cell's time zone, UTC while nobody set it.
+func (w UpdateWindow) Location() *time.Location {
+	l, err := time.LoadLocation(w.TimeZone)
+	if err != nil {
+		return time.UTC // ReadUpdateWindow refuses a name it does not know
+	}
+	return l
 }
 
-// ReadUpdateWindow is the cell's update window, the default when none is set.
+// Open says whether the window is open at t.
+func (w UpdateWindow) Open(t time.Time) bool {
+	return (t.In(w.Location()).Hour()-w.Start+24)%24 < w.Hours
+}
+
+// Night is the day the window open at t opened on, in the cell's time zone
+// (20061231): one try per app a night, also when the window spans midnight.
+func (w UpdateWindow) Night(t time.Time) string {
+	l := t.In(w.Location())
+	if l.Hour() < w.Start {
+		l = l.AddDate(0, 0, -1)
+	}
+	return l.Format("20060102")
+}
+
+// ReadUpdateWindow is the cell's update window, the default for what is not
+// set.
 func ReadUpdateWindow(ctx context.Context, c client.Reader) (UpdateWindow, error) {
 	var cm corev1.ConfigMap
-	err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: Updates}, &cm)
-	if apierrors.IsNotFound(err) || err == nil && cm.Data["start"] == "" {
-		w := DefaultUpdateWindow
-		if err == nil {
-			w.SourceUpdates = cmp.Or(cm.Data["sourceUpdates"], SourceWait)
-		}
-		return w, nil
-	}
-	if err != nil {
+	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: Updates}, &cm); err != nil && !apierrors.IsNotFound(err) {
 		return UpdateWindow{}, err
 	}
-	w := UpdateWindow{SourceUpdates: cmp.Or(cm.Data["sourceUpdates"], SourceWait)}
-	w.Start, err = strconv.Atoi(cm.Data["start"])
-	if err == nil {
-		w.Hours, err = strconv.Atoi(cm.Data["hours"])
+	d := cm.Data
+	w := DefaultUpdateWindow
+	w.TimeZone, w.SourceUpdates = d["timeZone"], cmp.Or(d["sourceUpdates"], SourceWait)
+	var err error
+	if d["start"] != "" {
+		w.Start, err = strconv.Atoi(d["start"])
+		if err == nil {
+			w.Hours, err = strconv.Atoi(d["hours"])
+		}
 	}
 	if err != nil || w.Valid() != "" {
-		return UpdateWindow{}, fmt.Errorf("ConfigMap %s: start %q, hours %q, sourceUpdates %q: %s", Updates, cm.Data["start"], cm.Data["hours"], cm.Data["sourceUpdates"], w.Valid())
+		return UpdateWindow{}, fmt.Errorf("ConfigMap %s: start %q, hours %q, timeZone %q, sourceUpdates %q: %s", Updates, d["start"], d["hours"], d["timeZone"], d["sourceUpdates"], w.Valid())
 	}
 	return w, nil
 }

@@ -8,7 +8,7 @@ const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc"
 const change = (app: string, phase = "WaitingForApproval") => ({ app, phase }) as never;
 const title = (n: string) => n[0]!.toUpperCase() + n.slice(1);
 
-test("planned work explains what waits on its machine, nothing else (E-418)", () => {
+test("planned work explains what waits on its machine, nothing else (E-420)", () => {
   const planned = { machine: "m3", apps: ["notes"], line: "Until 14:00, set by anna." };
   assert.deepEqual(hero([app("notes", "NeedsAttention"), app("wiki")], [], title, 0, planned), { lines: ["Notes waits for planned work on m3.", "Until 14:00, set by anna."], mood: "busy" });
   assert.deepEqual(hero([app("wiki")], [], title, 0, planned).lines[0], "Planned work on m3.");

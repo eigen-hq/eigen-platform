@@ -106,7 +106,7 @@ func TestWarnings(t *testing.T) {
 	}
 
 	// Nor does an app on a machine whose planned work holds a failure; an
-	// app elsewhere still does (E-418).
+	// app elsewhere still does (E-420).
 	st, err = json.Marshal(health.Status{State: health.StatePlanned, Checked: now, Findings: []health.Finding{{Result: health.Result{
 		ID: "machine/slider-1", Layer: health.Machine, Component: "slider-1", Severity: health.Fail, Planned: "slider-1"}, Since: now}}})
 	if err != nil {

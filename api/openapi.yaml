@@ -161,6 +161,15 @@ paths:
         if the name or the subdomain is taken. Data an earlier installation
         of the name left behind goes to the new app; such a change is high
         risk and says so.
+
+        A manifest's images are read at their registries first, as a deploy
+        reads them (E-417): the change installs each by the digest it has
+        now (`digests`, a container's `tag@digest`), and `architectures`
+        becomes the machines all of them run on, within those the manifest
+        names. 409 with one sentence when an image does not resolve (no such
+        tag, a private registry) or runs on none of the cell's machines; 502
+        when a registry does not answer: nothing is recorded, try again. A
+        catalog entry is pinned and checked already and is not read again.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
@@ -172,6 +181,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -190,8 +200,20 @@ paths:
       description: |
         Proposes a JSON merge patch on the app's manifest, for example a new
         version. The API rates the risk: a change of access groups only is
-        low, of the version only medium, anything else high. 409 if the new
-        subdomain is taken.
+        low, of the version only (with its digest) medium, anything else
+        high. 409 if the new subdomain is taken.
+
+        A patch that moves an image (another version, digest, repository,
+        tag or container image) is read at the registry first (E-417): the
+        recorded patch adds the version's entry in `digests`, so a yes
+        approves that exact image and a rollback brings back the one that
+        ran before. A digest the patch brings is checked, not replaced. It
+        adds `architectures` only when the new images run on other machines,
+        and a container's `tag@digest`; a patch that rewrites the containers
+        runs only on the app as it was read. 409 with one sentence when the
+        tag does not resolve or the images run on none of the cell's
+        machines, 502 when the registry does not answer: nothing is
+        recorded.
 
         `{"secondCopy": true}` keeps a second copy of the app's volumes on
         another machine, so the app moves off a dead machine on its own and
@@ -208,6 +230,15 @@ paths:
         the Frankfurt machine" is its site. 409 when no ready machine (two
         with a second copy) may run it so; the change's reason says where it
         moves.
+
+        `{"needs": {"outbound": [{"address": "192.168.1.20", "port": 445,
+        "purpose": "Office file server"}]}}` lets the app reach a device in
+        the company's own network (E-419); the list replaces the app's whole
+        `needs.outbound`. 400, with the reason, for an address that stays
+        closed whatever a manifest says: outside 10/8, 172.16/12 and
+        192.168/16, loopback, link-local (169.254.169.254), the cell's own
+        network (10.42.0.0/16, 10.43.0.0/16) or one of its machines. An
+        install and a deploy's manifest are refused the same way.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateRequest"}}}
@@ -219,6 +250,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeApp
       x-agent: true
@@ -1467,7 +1499,7 @@ paths:
   /v0/databases/clients:
     get:
       operationId: listDatabaseClients
-      description: The clients outside the cell with a login to an app's database (E-370), without their passwords, and where they connect.
+      description: The clients outside the cell with a login to an app's database (E-370, E-418), without their passwords, with the database's engine and where they connect.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
@@ -1481,11 +1513,14 @@ paths:
       operationId: addDatabaseClient
       description: |
         Gives a client outside the cell, such as a BI tool, a laptop or
-        another server, a login of its own to the app's PostgreSQL database
-        (E-370). It reads only unless write is set. Devices in the cell's
-        mesh reach the database at cell.mesh.internal; with public, the
-        database also answers on the cell's address while the client is
-        listed. Logins need TLS. The answer holds the password once.
+        another server, a login of its own to the app's PostgreSQL, MariaDB
+        or MySQL database (E-370, E-418). It reads only unless write is set.
+        Devices in the cell's mesh reach the database at
+        cell.mesh.internal; with public, the database also answers on the
+        cell's address while the client is listed. Logins need TLS. The
+        answer holds the password once. A personal app's or a copy's
+        database stays inside the cell; MySQL takes client names of at
+        most 24 characters (its logins of 32).
       requestBody:
         required: true
         content:
@@ -2360,7 +2395,7 @@ paths:
         once a minute; a failure counts (confirmed) once it outlasted its
         grace, so a rollout or a reboot does not degrade the cell. A status
         older than 3 minutes is a finding of its own (health-checks): the
-        operator stopped checking. Planned work on a machine (E-418) holds
+        operator stopped checking. Planned work on a machine (E-420) holds
         its failures, and the cell's while it is away: they never count,
         and the state reads planned.
       responses:
@@ -2377,7 +2412,7 @@ paths:
       description: |
         The cell's state in one word for an outside uptime check, without
         any detail: ok, planned (planned work on a machine holds a failure,
-        E-418) or degraded, or down (503) when the operator stopped
+        E-420) or degraded, or down (503) when the operator stopped
         checking. No answer at all is down as well.
       responses:
         "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
@@ -2432,7 +2467,7 @@ paths:
       operationId: planMachine
       description: |
         Planned work on a machine until a time at most 24 hours ahead
-        (E-418): an OS upgrade, a hoster's maintenance, a disk swap. Until
+        (E-420): an OS upgrade, a hoster's maintenance, a disk swap. Until
         then the machine's watchdog neither restarts nor reboots it, and
         its failures (and the cell's while it is away) show as planned work:
         no incident, no task, no mail. It ends by itself; a failure that
@@ -2779,7 +2814,7 @@ paths:
     get:
       operationId: getUpdateSettings
       x-assistant: true
-      description: "When apps update from the catalog (E-380): the hour the window opens (UTC) and how long it stays open. An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
+      description: "When apps update from the catalog (E-380): the hour the window opens and how long it stays open, in the cell's time zone (timeZone, where the company is, E-416). An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
@@ -2787,7 +2822,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setUpdateSettings
-      description: "Moves the update window and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
+      description: "Moves the update window, sets the cell's time zone (E-416) and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The console sets the time zone to the first admin's browser zone when it is empty. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettingsRequest"}}}
@@ -3672,6 +3707,7 @@ components:
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
         title: {type: string}
         version: {type: string, description: Version the manifest asks for.}
+        digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}
         phase:
           type: string
@@ -3809,11 +3845,11 @@ components:
           type: object
           additionalProperties: false
           required: [engine]
-          description: "A database of the cell on its own under name (E-372): no workload; apps use it with needs.sharedDatabase set to its name, clients outside the cell with logins of their own (E-370). PostgreSQL only."
+          description: "A database of the cell on its own under name (E-372, E-418): no workload; apps use it with needs.sharedDatabase set to its name, clients outside the cell with logins of their own (E-370). MariaDB and MySQL refuse the names of their own schemas (mysql, sys, information-schema, performance-schema) and keep their size."
           properties:
-            engine: {type: string, enum: [postgres]}
+            engine: {type: string, enum: [postgres, mariadb, mysql]}
             size: {type: string, description: "Its volume, such as 5Gi (default 1Gi)."}
-            memory: {type: string, description: "Memory of its server, such as 512Mi (default: no limit)."}
+            memory: {type: string, description: "Memory of its server, such as 512Mi (default: no limit for PostgreSQL, 256Mi up to 1Gi for MariaDB and MySQL)."}
         manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
         manifestYaml: {type: string, description: "A manifest file as in the catalog: YAML of an App with apiVersion cell.internal/v1alpha1, kind, metadata.name and spec."}
         name: {type: string, description: "Name of the app (default: the catalog name, or metadata.name of manifestYaml; required with a manifest)."}
@@ -4377,10 +4413,11 @@ components:
     UpdateSettings:
       type: object
       additionalProperties: false
-      required: [start, hours, sourceUpdates]
+      required: [start, hours, timeZone, sourceUpdates]
       properties:
-        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
-        hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
+        hours: {type: integer, minimum: 1, maximum: 24, description: "How many hours it stays open; the night the clocks go forward it is an hour shorter, back an hour longer."}
+        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The daily summary's times and a personal app's expiry day are in it too."}
         sourceUpdates:
           type: string
           enum: [apply, wait]
@@ -4389,8 +4426,9 @@ components:
       type: object
       additionalProperties: false
       properties:
-        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
         hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        timeZone: {type: string, description: "An IANA time zone name (Europe/Berlin, America/New_York, UTC); not an offset or a city that is no zone name."}
         sourceUpdates: {type: string, enum: [apply, wait]}
     User:
       type: object
@@ -5136,7 +5174,7 @@ components:
       additionalProperties: false
       required: [state, checked, findings]
       properties:
-        state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-418)."}
+        state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-420)."}
         checked: {type: string, format: date-time, description: When the operator last checked; the zero time if it never did.}
         since: {type: string, format: date-time, description: "While degraded: since when, the start of the incident."}
         findings:
@@ -5155,7 +5193,7 @@ components:
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               warned: {type: string, description: "A warning IT is mailed of (E-260): when the mail went out, or why none did; absent until then."}
-              planned: {type: string, description: "The machine whose planned work holds the failure (E-418): its own, or the cell's while it is away. Never confirmed."}
+              planned: {type: string, description: "The machine whose planned work holds the failure (E-420): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object
       additionalProperties: false
@@ -5197,7 +5235,7 @@ components:
     PlannedWork:
       type: object
       additionalProperties: false
-      description: "Planned work on the machine now (E-418): its watchdog leaves it alone, and its failures count only once it ended."
+      description: "Planned work on the machine now (E-420): its watchdog leaves it alone, and its failures count only once it ended."
       required: [kind]
       properties:
         kind: {type: string, enum: [window, packages, shutdown], description: "window: an admin set it (planMachine); packages: a package manager holds its lock (an update, an OS upgrade; for at most 2 hours); shutdown: it shuts down or reboots (for at most 10 minutes)."}
@@ -5539,9 +5577,10 @@ components:
     DatabaseClient:
       type: object
       additionalProperties: false
-      required: [app, name, user, database, write, public, created, by]
+      required: [app, engine, name, user, database, write, public, created, by]
       properties:
         app: {type: string}
+        engine: {type: string, enum: [postgres, mariadb, mysql], description: The database's engine.}
         name: {type: string}
         user: {type: string, description: The login.}
         database: {type: string}
@@ -5553,9 +5592,10 @@ components:
     DatabaseClientMade:
       type: object
       additionalProperties: false
-      required: [app, name, user, database, write, public, created, by, password]
+      required: [app, engine, name, user, database, write, public, created, by, password]
       properties:
         app: {type: string}
+        engine: {type: string, enum: [postgres, mariadb, mysql], description: The database's engine.}
         name: {type: string}
         user: {type: string, description: The login.}
         database: {type: string}

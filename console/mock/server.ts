@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
-import { cell, disk, reach, usage, type Cell } from "./data.ts";
+import { cell, disk, mockDigest, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { guide } from "./guide.ts";
 import type { components } from "../src/lib/api/schema";
@@ -25,6 +25,21 @@ const me = { ...people[role], role };
 // The token the console's login would have stored. It expires never and was
 // "obtained" long ago, so the client neither logs in nor treats it as new.
 const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "", expires: 8.64e15, obtained: 0 }));`;
+
+// What the API refuses of a device in the company's network (E-419), in
+// its words, for the addresses people try most.
+function officeClosed(patch: unknown, machines: string[]): string {
+  const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
+  for (const { address: a } of needs?.outbound ?? []) {
+    if (!a) continue;
+    if (a.startsWith("169.254.")) return `${a} is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed`;
+    if (a.startsWith("127.")) return `${a} is the app's own container (loopback), never another device`;
+    if (/^10\.4[23]\./.test(a)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
+    if (machines.includes(a)) return `${a} is one of the cell's own machines: an app never reaches them`;
+    if (!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)) return `${a} is not in a company's own network (10.x, 172.16 to 172.31, 192.168.x): for a server on the internet, leave the address out and name only the port`;
+  }
+  return "";
+}
 
 export class Refused extends Error {
   readonly status: number;
@@ -430,6 +445,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
+      const closed = officeClosed(body.patch, c.nodes.map((n) => n.address));
+      if (closed) throw new Refused(400, `needs.outbound: ${closed}`);
+      // Another version is read at the registry first (E-417). The mock
+      // registry has no tag ending in .9 and does not answer for one in .8.
+      const asked = key === "PATCH apps/:name" ? (body.patch as Record<string, unknown> | undefined) : undefined;
+      const repo = (a.spec as { source?: { image?: { repository?: string } } }).source?.image?.repository;
+      if (asked && typeof asked.version === "string" && repo) {
+        const v = asked.version;
+        if (v.endsWith(".9")) throw new Refused(409, `The registry has no image for version ${v} that the cell can read. Check the version's tag at the registry; nothing changed. (image: ${repo} has no manifests/${v})`);
+        if (v.endsWith(".8")) throw new Refused(502, `The registry did not answer for version ${v}: nothing changed, try again in a minute. (registry ${repo.split("/")[0]}: 503 Service Unavailable)`);
+        body.patch = { ...asked, digests: { [v]: mockDigest(`${repo}:${v}`) } };
+      }
       const ch = {
         ...c.changes[0],
         name: `${a.name}-update-mock-${c.changes.length}`,
@@ -717,13 +744,21 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const app = find(c.apps, b!, "app");
       const { name, write = false, public: pub = false } = body as { name: string; write?: boolean; public?: boolean };
       if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 30`);
-      if ((app.spec as { needs?: { database?: { engine?: string } } }).needs?.database?.engine !== "postgres") throw new Refused(400, `${app.name} has no PostgreSQL database`);
+      const spec = app.spec as { owner?: string; needs?: { database?: { engine?: "postgres" | "mariadb" | "mysql" } } };
+      const engine = spec.needs?.database?.engine;
+      if (!engine) throw new Refused(400, `${app.name} has no database`);
+      if (spec.owner) throw new Refused(400, `${app.name} is a personal app or a copy: its database stays inside the cell`);
+      if (engine === "mysql" && name.length > 24) throw new Refused(400, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters");
       if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `${app.name} has a client "${name}": remove it first to make a new one`);
-      const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? 5432 + new Set(c.databaseClients.map((x) => x.app)).size;
+      // As the API: the address is the app's once the operator opened it,
+      // which takes a moment for its first client.
+      const first = !c.databaseClients.some((x) => x.app === app.name);
+      const base = engine === "postgres" ? 5432 : 3306;
+      const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? base + new Set(c.databaseClients.filter((x) => (x.engine === "postgres") === (engine === "postgres")).map((x) => x.app)).size;
       const pubAt = pub || c.databaseClients.some((x) => x.app === app.name && x.public) ? "203.0.113.7" : undefined;
-      const k: S["DatabaseClient"] = { app: app.name, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
+      const k: S["DatabaseClient"] = { app: app.name, engine, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
       c.databaseClients = [...c.databaseClients.map((x) => (x.app === app.name ? { ...x, outside: k.outside } : x)), k].sort((x, y) => `${x.app}.${x.name}`.localeCompare(`${y.app}.${y.name}`));
-      return { ...k, password: crypto.randomUUID().replaceAll("-", "") };
+      return { ...k, outside: first ? undefined : k.outside, password: crypto.randomUUID().replaceAll("-", "") };
     }
     case "DELETE apps/:name/database/clients/:id": {
       if (!c.databaseClients.some((x) => x.app === b && x.name === f)) throw new Refused(404, `no client "${f}" of ${b}`);
@@ -766,10 +801,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
-      const { start = c.updateSettings.start, hours = c.updateSettings.hours, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
+      const { start = c.updateSettings.start, hours = c.updateSettings.hours, timeZone = c.updateSettings.timeZone, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
       if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
       if (sourceUpdates !== "apply" && sourceUpdates !== "wait") throw new Refused(400, "sourceUpdates is apply or wait");
-      c.updateSettings = { start, hours, sourceUpdates };
+      try {
+        if (timeZone) new Intl.DateTimeFormat("en", { timeZone });
+      } catch {
+        throw new Refused(400, `timeZone "${timeZone}" is no time zone; name one like Europe/Berlin or America/New_York`);
+      }
+      c.updateSettings = { start, hours, timeZone, sourceUpdates };
       return c.updateSettings;
     }
     case "GET backup-settings":
@@ -1036,7 +1076,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       // A database of the cell on its own (E-372): asked like an install.
       if (body.database) {
         const name = String(body.name ?? "");
+        const engine = String(body.database.engine ?? "");
         if (c.apps.some((a) => a.name === name)) throw new Refused(409, `app "${name}" is already installed`);
+        if (engine !== "postgres" && ["mysql", "sys", "information_schema", "performance_schema"].includes(name.replaceAll("-", "_")))
+          throw new Refused(400, `${name} is the name of a schema the ${engine === "mariadb" ? "MariaDB" : "MySQL"} server keeps for itself: pick another name, such as ${name}-data`);
         const change: S["ChangeRequest"] = {
           name: `${name}-install-${c.changes.length}`, app: name, action: "install", requester: { kind: "Human", name: me.username },
           reason: `add database ${name}, for apps and clients to share`, risk: "low", patch: null, approval: { required: true, at: null },
@@ -1407,7 +1450,7 @@ export function mock(): Plugin {
 }
 
 // held is the cell's health as the operator keeps it with planned work
-// (E-418): a machine's own failures, and the cell's while it is away, wait
+// (E-420): a machine's own failures, and the cell's while it is away, wait
 // for the work and never count.
 function held(c: Cell): Cell["health"] {
   const work = new Set(c.nodes.filter((n) => n.planned).map((n) => n.name));

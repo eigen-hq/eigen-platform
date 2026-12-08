@@ -39,7 +39,7 @@ func TestRender(t *testing.T) {
 		},
 		Files: []cellv1.File{{Path: "/hook.sh", Content: "#!/bin/sh\necho ${HOME} {{ .access.host }}\n"}},
 	}
-	out, err := render(in, data)
+	out, err := cell.Render(in, data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestRender(t *testing.T) {
 		t.Error("input was modified")
 	}
 
-	_, err = render(cellv1.ImageSource{Tag: "{{ .auth.clientId }}"}, data)
+	_, err = cell.Render(cellv1.ImageSource{Tag: "{{ .auth.clientId }}"}, data)
 	if err == nil || !strings.Contains(err.Error(), "auth") {
 		t.Errorf("missing placeholder not reported: %v", err)
 	}
@@ -315,11 +315,14 @@ func TestPersonalEgress(t *testing.T) {
 					reaches[to.IPBlock.CIDR+" "+p.Port.String()] = true
 				}
 			case to.NamespaceSelector != nil && to.PodSelector != nil:
-				reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+"/"+to.PodSelector.MatchLabels["app.kubernetes.io/name"]+to.PodSelector.MatchLabels["cnpg.io/cluster"]] = true
+				reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+"/"+to.PodSelector.MatchLabels["app.kubernetes.io/name"]+to.PodSelector.MatchLabels["cnpg.io/cluster"]+to.PodSelector.MatchLabels[labelDatabase]] = true
+				if p := rule.Ports; len(p) == 1 && p[0].Port.IntValue() == mysqlPort {
+					reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+" mysql"] = true
+				}
 			}
 		}
 	}
-	for _, want := range []string{"0.0.0.0/0 443", "0.0.0.0/0 80", "0.0.0.0/0 3478", "cell-system/keycloak", "cell-system/mail", "cell-system/cell-models", "app-crm/" + dbCluster, "kube-system/traefik"} {
+	for _, want := range []string{"0.0.0.0/0 443", "0.0.0.0/0 80", "0.0.0.0/0 3478", "cell-system/keycloak", "cell-system/mail", "cell-system/cell-models", "app-crm/" + dbCluster, "app-crm/crm", "app-crm mysql", "kube-system/traefik"} {
 		if !reaches[want] {
 			t.Errorf("a company app does not reach %s: %v", want, reaches)
 		}

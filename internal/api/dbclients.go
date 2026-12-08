@@ -29,7 +29,9 @@ import (
 var dbClientName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,29}$`)
 
 type dbClientView struct {
-	App      string    `json:"app"`
+	App string `json:"app"`
+	// Engine of the database: postgres, mariadb or mysql.
+	Engine   string    `json:"engine"`
 	Name     string    `json:"name"`
 	User     string    `json:"user"`
 	Database string    `json:"database"`
@@ -53,7 +55,11 @@ func (s *Server) dbClients(ctx context.Context) (map[string]string, error) {
 }
 
 func dbClientOf(app *cellv1.App, name string, c cell.DatabaseClient) dbClientView {
-	return dbClientView{App: app.Name, Name: name, User: cell.DatabaseClientUser(name), Database: strings.ReplaceAll(app.Name, "-", "_"),
+	engine := ""
+	if db := app.Spec.Needs.Database; db != nil {
+		engine = db.Engine
+	}
+	return dbClientView{App: app.Name, Engine: engine, Name: name, User: cell.DatabaseClientUser(name), Database: strings.ReplaceAll(app.Name, "-", "_"),
 		Write: c.Write, Public: c.Public, Created: c.Created, By: c.By, Outside: app.Status.Outside}
 }
 
@@ -99,8 +105,9 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusBadRequest, "%s is a personal app or a copy: its database stays inside the cell", app.Name)
 	case db == nil:
 		return errorf(http.StatusBadRequest, "%s has no database", app.Name)
-	case db.Engine != "" && db.Engine != "postgres":
-		return errorf(http.StatusBadRequest, "%s runs %s: clients outside the cell reach PostgreSQL databases only for now", app.Name, db.Engine)
+	case db.Engine == "mysql" && len(cell.DatabaseClientUser(req.Name)) > 32:
+		// Its login outside_<name> must fit; MariaDB and Postgres take more.
+		return errorf(http.StatusBadRequest, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters")
 	}
 	data, err := s.dbClients(r.Context())
 	if err != nil {
@@ -184,4 +191,9 @@ func (s *Server) patchDBPassword(ctx context.Context, key string, value any) err
 		return nil // nothing to remove
 	}
 	return err
+}
+
+// engineName is how people know a database engine.
+func engineName(engine string) string {
+	return map[string]string{"postgres": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL"}[engine]
 }

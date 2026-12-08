@@ -77,7 +77,7 @@ type nodeView struct {
 	Arch string `json:"arch"`
 	// Leaving: an admin removes it (E-352).
 	Leaving *leaving `json:"leaving,omitempty"`
-	// Planned: planned work on it now (E-418).
+	// Planned: planned work on it now (E-420).
 	Planned *cell.Work `json:"planned,omitempty"`
 }
 
@@ -292,7 +292,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 	return nil
 }
 
-// planMachine sets planned work on a machine (E-418): until a time at most
+// planMachine sets planned work on a machine (E-420): until a time at most
 // a day ahead, by the admin who set it. The machine's watchdog and the
 // cell's health checks leave the machine alone until then.
 func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) error {

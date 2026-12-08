@@ -52,7 +52,7 @@ type Machine struct {
 	Trusted bool `json:"trusted,omitempty"`
 	// Leaving: an admin removes it (E-352), "<unix seconds> <admin>".
 	Leaving string `json:"leaving,omitempty"`
-	// Planned: an admin's window of planned work on it (E-418). It stays
+	// Planned: an admin's window of planned work on it (E-420). It stays
 	// after its end, so the incident that follows can say it ran out.
 	Planned *Window `json:"planned,omitempty"`
 }
@@ -66,7 +66,7 @@ type Window struct {
 // MaxPlanned is the longest window: a forgotten one ends by itself.
 const MaxPlanned = 24 * time.Hour
 
-// The annotations on a Node for planned work (E-418). The operator puts the
+// The annotations on a Node for planned work (E-420). The operator puts the
 // end of an admin's window on the Node for its watchdog (deploy/node.sh),
 // which reads it there: PlannedUntilAnnotation, unix seconds. The watchdog
 // says what it sees itself: PlannedAnnotation, "<checked> <kind> <began>"
@@ -84,7 +84,7 @@ const (
 	PlannedPackages = 2 * time.Hour
 )
 
-// Work is planned work on a machine now (E-418).
+// Work is planned work on a machine now (E-420).
 type Work struct {
 	// Kind: window (an admin set it), packages (a package manager holds
 	// its lock), shutdown (the machine shuts down or reboots).

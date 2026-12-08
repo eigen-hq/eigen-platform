@@ -1,6 +1,6 @@
 ---
 title: "Ports, calls and the firewall"
-summary: "Open a port for an app that speaks more than the web (calls, games, mail, devices), use the cell's call server, and know what to open in your firewall."
+summary: "Open a port for an app that speaks more than the web (calls, games, mail, devices), let an app reach a device in your office, use the cell's call server, and know what to open in your firewall."
 area: Apps
 icon: server
 page: /apps
@@ -70,7 +70,22 @@ Do not open 6443, 5001 or 51820 to the internet; they are for the machines of th
 
 ## What an app reaches outward
 
-Apart from these ways in, an app's own connections out are fenced. It reaches the internet on 80 and 443 and the ports it declares, plus the services of the cell it asked for (the database, mail, models, the TURN server). The app's page says "Reaches servers on the internet on ..., besides 80 and 443" when it declares any. If an app's log shows a connection that times out, an agent proposes the missing port. Private addresses, such as a NAS in your office network, stay closed and cannot be declared yet.
+Apart from these ways in, an app's own connections out are fenced. It reaches the internet on 80 and 443 and the ports it declares, plus the services of the cell it asked for (the database, mail, models, the TURN server), and nothing in your company's own network until an admin lets it. The app's page shows it under **Outside the cell**: "The internet" with its ports first, then one row per device it may reach, with the name someone gave it, the address and the port ("Office file server, 192.168.1.20, port 445"). Open **Address and ports** on a row for the address or range (how many addresses, from where to where), the ports and protocol. If an app's log shows a connection to the internet that times out, an agent proposes the missing port.
+
+## Let an app reach a device in your office
+
+For a cell on your own servers, next to the devices: the document app files scans on the office NAS, the wiki signs people in against the office directory, a monitor checks the printers.
+
+1. On the app's page, under **Outside the cell**, press **Let it reach a device** (admins).
+2. Pick the kind of device for its usual port (File server 445, Directory (LDAPS) 636, Printer 631, NFS share 2049) or type the port and choose TCP or UDP. "Every port" opens every port and ping to that address, for a monitor.
+3. Say **What it is**, in your words ("Office file server"), and its **Address**: the device's IPv4 address, such as 192.168.1.20, or a range from its first address, such as 192.168.1.0/24, for several devices. Press "Add to the list".
+4. Press **Propose**. The change says what it lets the app reach and waits for an admin, also for a personal app. The approval lists it as "Reaches Office file server in your network: 192.168.1.20, port 445", with the address and ports one click deeper. After approval the row shows "Your network"; until then "Asked for".
+
+Or ask Ops in the ask box: "The scanner app cannot reach our NAS". Ops reads the app's log, finds the address that times out and proposes the same change with that line as the cause.
+
+To stop it, open the list again, take the device off with its cross and propose.
+
+What stays closed, whatever anyone asks: addresses outside a company network (10.x, 172.16 to 172.31, 192.168.x; a server on the internet needs only its port), loopback, link-local addresses with the cloud's metadata address 169.254.169.254, the cell's own network (10.42.0.0/16, 10.43.0.0/16) and the cell's own machines. The console says which and why when you propose one. A range that holds a machine of the cell or its network opens without them, also for a machine that joins later. IPv4 only, no names: give the device's address, not "nas.local". A copy of an app reaches no device.
 
 ## What can go wrong
 

@@ -212,6 +212,9 @@ type Server struct {
 	CheckDelivery func(ctx context.Context, domains []string) error
 	// DNS looks up the own mail server's records; nil means the system's.
 	DNS Resolver
+	// Resolve reads an image at its registry (E-417); nil means
+	// oci.Resolver, the cell's built images where its machines pull them.
+	Resolve cell.Resolve
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes

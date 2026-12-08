@@ -33,6 +33,7 @@ import (
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 // oneYAMLDocument returns the single document of a YAML file as JSON. A
@@ -167,10 +168,12 @@ type condition struct {
 }
 
 type appView struct {
-	Name           string                `json:"name"`
-	UID            string                `json:"uid"`
-	Title          string                `json:"title,omitempty"`
-	Version        string                `json:"version"`
+	Name    string `json:"name"`
+	UID     string `json:"uid"`
+	Title   string `json:"title,omitempty"`
+	Version string `json:"version"`
+	// Digest fixes the image of Version (E-417); "" when it runs by tag.
+	Digest         string                `json:"digest,omitempty"`
 	RunningVersion string                `json:"runningVersion,omitempty"`
 	Phase          string                `json:"phase"`
 	URL            string                `json:"url,omitempty"`
@@ -201,7 +204,7 @@ type lastBackup struct {
 }
 
 func viewApp(a *cellv1.App) (appView, error) {
-	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Version: a.Spec.Version, RunningVersion: a.Status.Version,
+	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
 		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{},
 		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, FormerDomains: []cellv1.DomainStatus{},
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...)}
@@ -693,15 +696,24 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	case req.Catalog != "" && len(req.Manifest) > 0, req.Database != nil && (req.Catalog != "" || len(req.Manifest) > 0):
 		return errorf(http.StatusBadRequest, "give one of catalog, manifest or database")
 	case req.Database != nil:
-		if req.Database.Engine != "postgres" {
-			return errorf(http.StatusBadRequest, "database: only PostgreSQL stands on its own for now (engine postgres)")
-		}
 		if name == "" {
 			return errorf(http.StatusBadRequest, "name is required with a database")
 		}
+		port := int32(5432)
+		switch req.Database.Engine {
+		case "postgres":
+		case "mariadb", "mysql":
+			// The database's name is the app's, dashes as underscores (E-301).
+			if db := strings.ReplaceAll(name, "-", "_"); slices.Contains([]string{"mysql", "sys", "information_schema", "performance_schema"}, db) {
+				return errorf(http.StatusBadRequest, "%s is the name of a schema the %s server keeps for itself: pick another name, such as %s-data", name, engineName(req.Database.Engine), name)
+			}
+			port = 3306
+		default:
+			return errorf(http.StatusBadRequest, "database: engine postgres, mariadb or mysql")
+		}
 		// No route serves it: its access only keeps the schema's shape.
-		spec = cellv1.AppSpec{Title: name, Version: "postgres", Needs: cellv1.Needs{Database: req.Database},
-			Access: cellv1.Access{Subdomain: "db-" + name, Port: 5432, Auth: cellv1.Auth{Mode: "none"}}}
+		spec = cellv1.AppSpec{Title: name, Version: req.Database.Engine, Needs: cellv1.Needs{Database: req.Database},
+			Access: cellv1.Access{Subdomain: "db-" + name, Port: port, Auth: cellv1.Auth{Mode: "none"}}}
 		if req.Reason == "" {
 			req.Reason = "add database " + name + ", for apps and clients to share"
 		}
@@ -767,6 +779,15 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if err := s.domainsFree(r.Context(), name, nil, &spec); err != nil {
 		return err
+	}
+	if err := s.officeFree(r.Context(), &spec); err != nil {
+		return err
+	}
+	// Nobody pinned or placed an own manifest's images yet (E-417).
+	if len(req.Manifest) > 0 {
+		if err := s.pinImages(r.Context(), name, &spec, "the manifest's images", "Check their names and tags"); err != nil {
+			return err
+		}
 	}
 	// The cluster checks the app against its schema and rules without
 	// creating it (the API's account may only do dry runs on apps), so a
@@ -836,6 +857,26 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 	for _, a := range apps.Items {
 		if a.Name != app && (a.Spec.Access.Domain == domain || slices.Contains(a.Spec.Access.FormerDomains, domain)) {
 			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
+		}
+	}
+	return nil
+}
+
+// officeFree refuses, in words, an address of spec's needs.outbound that
+// stays closed whatever a manifest says (E-419): outside the company's
+// network, the cell's own network or one of its machines.
+func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
+	if !slices.ContainsFunc(spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+		return nil
+	}
+	var nodes corev1.NodeList
+	if err := s.Kube.List(ctx, &nodes); err != nil {
+		return err
+	}
+	machines := cellv1.MachineAddresses(nodes.Items)
+	for _, o := range spec.Needs.Outbound {
+		if _, why := o.Office(machines); o.Address != "" && why != "" {
+			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
 	}
 	return nil
@@ -952,6 +993,25 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	if err := growsOnly(app, spec); err != nil {
 		return err
 	}
+	if err := s.officeFree(r.Context(), spec); err != nil {
+		return err
+	}
+	// Another image runs as the one its registry names now (E-417): the
+	// change carries its digest, so a yes approves that image.
+	if movesImage(&app.Spec, spec) {
+		asked := spec.DeepCopy()
+		if err := s.pinImages(r.Context(), app.Name, spec, "version "+spec.Version, "Check the version's tag at the registry"); err != nil {
+			return err
+		}
+		var whole bool
+		if req.Patch, whole, err = withPins(req.Patch, asked, spec); err != nil {
+			return err
+		}
+		// A list it rewrites runs only on the app as it was read.
+		if whole && len(pin) == 0 {
+			pin = append(pin, app)
+		}
+	}
 	if spec.SecondCopy && !app.Spec.SecondCopy {
 		if req.Reason, err = s.secondCopy(r.Context(), app, spec, req.Reason); err != nil {
 			return err
@@ -996,6 +1056,81 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
 		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
+}
+
+// movesImage tells whether next runs other images than was: another
+// version, digest, repository, tag or container image.
+func movesImage(was, next *cellv1.AppSpec) bool {
+	a, b := was.Source.Image, next.Source.Image
+	if b == nil || b.Repository == "" {
+		return false
+	}
+	if a == nil || was.Version != next.Version || was.Digests[was.Version] != next.Digests[next.Version] ||
+		a.Repository != b.Repository || a.Tag != b.Tag || len(a.Containers) != len(b.Containers) {
+		return true
+	}
+	for i, c := range b.Containers {
+		if c.Repository != a.Containers[i].Repository || c.Tag != a.Containers[i].Tag {
+			return true
+		}
+	}
+	return false
+}
+
+// resolve reads an image at its registry; the cell's built images where
+// its machines pull them.
+func (s *Server) resolve(ctx context.Context, ref string) (*oci.Image, error) {
+	if s.Resolve != nil {
+		return s.Resolve(ctx, ref)
+	}
+	res := &oci.Resolver{}
+	if s.Registry != nil {
+		res.Mirrors = map[string]string{cell.AppRegistry: cmp.Or(s.Registry.URL, oci.RegistryURL)}
+	}
+	return res.Resolve(ctx, ref)
+}
+
+// pinImages fixes the images of spec at their registries and places the app
+// by them, as a deploy does (E-194, E-360, E-417), before anyone decides:
+// what failed says what and what to try, and nothing is recorded. what
+// names the images ("version 1.4.2"), check what to look at.
+func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpec, what, check string) error {
+	err := cell.PinImages(ctx, s.Kube, s.resolve, name, spec)
+	var p cell.PlaceError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &p):
+		return errorf(http.StatusConflict, "%s Nothing changed.", p.Why)
+	case errors.Is(err, oci.ErrPermanent):
+		return errorf(http.StatusConflict, "The registry has no image for %s that the cell can read. %s; nothing changed. (%v)", what, check, err)
+	}
+	return errorf(http.StatusBadGateway, "The registry did not answer for %s: nothing changed, try again in a minute. (%v)", what, err)
+}
+
+// withPins adds to patch what pinning made of asked in pinned: the
+// version's digest, a container's tag@digest, the architectures. whole
+// tells whether it rewrites more than the digests (a list goes whole).
+func withPins(patch json.RawMessage, asked, pinned *cellv1.AppSpec) (json.RawMessage, bool, error) {
+	from, err := json.Marshal(asked)
+	if err != nil {
+		return nil, false, err
+	}
+	to, err := json.Marshal(pinned)
+	if err != nil {
+		return nil, false, err
+	}
+	delta, err := jsonpatch.CreateMergePatch(from, to)
+	if err != nil {
+		return nil, false, err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(delta, &keys); err != nil {
+		return nil, false, err
+	}
+	delete(keys, "digests")
+	out, err := jsonpatch.MergeMergePatches(patch, delta)
+	return out, len(keys) > 0, err
 }
 
 // growsOnly refuses a smaller volume or database, which would lose data,
@@ -1088,7 +1223,17 @@ func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv
 // else (source, values, needs, subdomain, ...) high.
 func patchRisk(patch json.RawMessage) string {
 	var obj map[string]json.RawMessage
-	if json.Unmarshal(patch, &obj) != nil || len(obj) != 1 {
+	if json.Unmarshal(patch, &obj) != nil {
+		return "high"
+	}
+	// A version comes with its own digest (E-417); a digest of another
+	// version changes what a later move to it runs.
+	var version string
+	var digests map[string]json.RawMessage
+	if json.Unmarshal(obj["version"], &version) == nil && json.Unmarshal(obj["digests"], &digests) == nil && len(digests) == 1 && digests[version] != nil {
+		delete(obj, "digests")
+	}
+	if len(obj) != 1 {
 		return "high"
 	}
 	if _, ok := obj["version"]; ok {

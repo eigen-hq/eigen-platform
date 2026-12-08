@@ -564,7 +564,7 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
-# Planned work (E-418): it holds still, says so on its Node, and starts
+# Planned work (E-420): it holds still, says so on its Node, and starts
 # over once the work ended.
 check "no planned work" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
 check "an admin's window" window "$(planned_work "$WATCHDOG_ROOT" $n $((n + 1)))"

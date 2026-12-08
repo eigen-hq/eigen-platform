@@ -290,7 +290,7 @@ func TestPlacement(t *testing.T) {
 }
 
 // An admin plans work on a machine for at most a day; it shows on the
-// machine and ends now on request, keeping its record (E-418).
+// machine and ends now on request, keeping its record (E-420).
 func TestPlannedWork(t *testing.T) {
 	h := newHarness(t, node("m2", false, true, "203.0.113.2"),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-machines"}, Data: map[string]string{"m2": `{"site":"fra"}`}})

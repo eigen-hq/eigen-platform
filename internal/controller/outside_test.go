@@ -11,6 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -41,30 +42,7 @@ func TestDatabaseOutside(t *testing.T) {
 	}
 	clients := func(passwords map[string]string, list map[string]cell.DatabaseClient) {
 		t.Helper()
-		data := map[string]any{}
-		for k, v := range passwords {
-			data[k] = []byte(v)
-		}
-		for _, o := range []client.Object{
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}},
-			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.DatabaseClients}},
-		} {
-			if _, ok := o.(*corev1.ConfigMap); ok {
-				data = map[string]any{}
-				for k, c := range list {
-					b, _ := json.Marshal(c)
-					data[k] = string(b)
-				}
-			}
-			_ = k8s.Delete(ctx, o)
-			raw, _ := json.Marshal(map[string]any{"data": data})
-			if err := k8s.Create(ctx, o); err != nil {
-				t.Fatal(err)
-			}
-			if err := k8s.Patch(ctx, o, client.RawPatch(types.MergePatchType, raw)); err != nil {
-				t.Fatal(err)
-			}
-		}
+		setDatabaseClients(t, passwords, list)
 	}
 
 	spec := plainSpec("report")
@@ -202,6 +180,107 @@ func TestDatabaseOutside(t *testing.T) {
 	})
 	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-5433"}})
+}
+
+// setDatabaseClients writes the clients outside the cell and their
+// passwords as the API does.
+func setDatabaseClients(t *testing.T, passwords map[string]string, list map[string]cell.DatabaseClient) {
+	t.Helper()
+	ctx := context.Background()
+	data := map[string]any{}
+	for k, v := range passwords {
+		data[k] = []byte(v)
+	}
+	for _, o := range []client.Object{
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.DatabaseClients}},
+	} {
+		if _, ok := o.(*corev1.ConfigMap); ok {
+			data = map[string]any{}
+			for k, c := range list {
+				b, _ := json.Marshal(c)
+				data[k] = string(b)
+			}
+		}
+		_ = k8s.Delete(ctx, o)
+		raw, _ := json.Marshal(map[string]any{"data": data})
+		if err := k8s.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+		if err := k8s.Patch(ctx, o, client.RawPatch(types.MergePatchType, raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A MariaDB or MySQL opens to clients outside the cell like a PostgreSQL
+// (E-418): the operator makes the server's logins itself, the database is
+// reached on a port from 3306, and its last client closes it and takes
+// every login along.
+func TestDatabaseOutsideMySQL(t *testing.T) {
+	ctx := context.Background()
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.HostPortsConfigMap}}
+	hostPorts := func(ports string) {
+		t.Helper()
+		if err := k8s.Patch(ctx, cm, client.RawPatch(types.MergePatchType, []byte(`{"data":{"address":"10.0.0.5","ports":"`+ports+`"}}`))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hostPorts("tcp/2222 tcp/3306")
+	t.Cleanup(func() { hostPorts("tcp/2222 udp/5353") })
+	if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.CredentialsNamespace}}); err != nil && !apierrors.IsAlreadyExists(err) {
+		t.Fatal(err)
+	}
+	spec := plainSpec("crm")
+	spec.Needs.Database = &cellv1.Database{Engine: "mysql"}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	defer removeApp(t, app)
+	ns, addr := "app-crm", "cell-mysql.app-crm.svc.cluster.local:3306"
+	kubelet(t, ns, mysqlName)
+	kubelet(t, ns, "crm")
+	logins := func(want string) {
+		t.Helper()
+		eventually(t, func() error {
+			got, _ := madeLogins.Load(addr)
+			return holds(fmt.Sprint(got) == want, "logins %v, want %s", got, want)
+		})
+	}
+	// The server's logins match the clients even before the first one.
+	logins("map[]")
+	setDatabaseClients(t, map[string]string{"crm.bi": "pwbi", "crm.etl": "pwetl"}, map[string]cell.DatabaseClient{"crm.bi": {}, "crm.etl": {Write: true, Public: true}})
+	logins("map[outside_bi:{pwbi false} outside_etl:{pwetl true}]")
+	eventually(t, func() error {
+		var a cellv1.App
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "crm"}, &a); err != nil {
+			return err
+		}
+		// 3306 is the machine's: the database takes the next port.
+		return holds(fmt.Sprintf("%+v", a.Status.Outside) == "&{State:Open Message: Port:3307 Mesh:cell.mesh.internal Public:192.0.2.10}", "outside %+v", a.Status.Outside)
+	})
+	var svc corev1.Service
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &svc); err != nil {
+		t.Fatal(err)
+	}
+	if p := svc.Spec.Ports; len(p) != 1 || p[0].Port != 3307 || p[0].TargetPort.IntValue() != mysqlPort || svc.Spec.Selector[labelDatabase] != "crm" {
+		t.Errorf("service %+v", svc.Spec)
+	}
+	var np networkingv1.NetworkPolicy
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &np); err != nil || np.Spec.PodSelector.MatchLabels[labelDatabase] != "crm" ||
+		np.Spec.Ingress[0].Ports[0].Port.IntValue() != mysqlPort {
+		t.Errorf("rule for the internet %+v: %v", np.Spec, err)
+	}
+	if _, err := get(ctx, gvkDatabaseRole, ns, "outside-bi"); !apierrors.IsNotFound(err) && !apimeta.IsNoMatchError(err) {
+		t.Errorf("a MySQL got a CloudNativePG role: %v", err)
+	}
+
+	// The last client goes: its login with it, the port too.
+	setDatabaseClients(t, nil, nil)
+	logins("map[]")
+	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-3307"}})
 }
 
 // The router forwards each opened database on its port, and the mesh lets

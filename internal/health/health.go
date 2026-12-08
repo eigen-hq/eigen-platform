@@ -78,7 +78,7 @@ type Result struct {
 	// (E-260).
 	Keep []string `json:"-"`
 	// Planned names the machine whose planned work explains a failure
-	// (E-418): its own, or the cell's while it is away. A failure it holds
+	// (E-420): its own, or the cell's while it is away. A failure it holds
 	// never counts: no incident, no mail.
 	Planned string `json:"planned,omitempty"`
 	// Away: a machine's own failure while an admin's window of planned
@@ -200,7 +200,7 @@ func failed(id string, l Layer, component string, err error) Result {
 // that errs says nothing of the runtime: a long migration, a missing
 // volume or a probe command that does not exist is the app's. A hung
 // runtime nobody acts on shows only to the machine's watchdog.
-// A machine with planned work (E-418) holds its own failures.
+// A machine with planned work (E-420) holds its own failures.
 func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err != nil {
@@ -682,7 +682,7 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 // Status is what the operator keeps of its last check.
 type Status struct {
 	// State is ok; degraded once a failure outlasted its grace; planned
-	// while planned work holds a failure and none counts (E-418).
+	// while planned work holds a failure and none counts (E-420).
 	State   string    `json:"state"`
 	Checked time.Time `json:"checked"`
 	// Since is, while the cell is degraded, when it became so: the start
@@ -712,7 +712,7 @@ const (
 // start from the status before while its severity stays: a cordoned
 // machine that goes down for its reboot gets its grace. A failure planned
 // work held starts afresh once the work ends: a machine back from it gets
-// its grace too (E-418).
+// its grace too (E-420).
 func Track(prev Status, results []Result, now time.Time) Status {
 	since := map[string]time.Time{}
 	// What was open before, and whether IT heard of it: a pause in the

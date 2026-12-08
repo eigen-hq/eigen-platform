@@ -50,7 +50,7 @@ const (
 	// namespace.
 	registrySecret = "registry-builder"
 	// appRegistry is where nodes pull built images (the k3s mirror).
-	appRegistry = "apps.cell.internal"
+	appRegistry = cell.AppRegistry
 	// builtPort is where an app built without a Dockerfile listens: the
 	// build sets PORT to it.
 	builtPort = 8080
@@ -598,7 +598,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if err := json.Unmarshal([]byte(msg), &out); err != nil || out.Digest == "" {
 		return r.fail(d, "The build reported "+firstLine(msg))
 	}
-	archs, why, err := r.architectures(ctx, out.Platforms)
+	archs, why, err := cell.Architectures(ctx, r.Reader, out.Platforms)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -691,7 +691,7 @@ func (r *DeployReconciler) builtImage(ctx context.Context, d *cellv1.Deploy, spe
 	}
 	spec.Version = cmp.Or(spec.Version, builtVersion(d, dg))
 	img.Tag, spec.Digests = tag, map[string]cellv1.Digest{spec.Version: cellv1.Digest(dg)}
-	archs, why, err := r.architectures(ctx, d.Status.Detected.Platforms)
+	archs, why, err := cell.Architectures(ctx, r.Reader, d.Status.Detected.Platforms)
 	spec.Architectures = archs
 	return why, err
 }

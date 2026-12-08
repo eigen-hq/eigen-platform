@@ -78,7 +78,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		if entry == nil || !updateDue(app, entry.Spec.Version, changes.Items) {
 			continue
 		}
-		if err := u.record(ctx, app, entry, now); err != nil {
+		if err := u.record(ctx, app, entry, now, w.Night(now)); err != nil {
 			return err
 		}
 	}
@@ -119,7 +119,7 @@ func updateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) 
 	return true
 }
 
-func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.Time) error {
+func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.Time, night string) error {
 	v := entry.Spec.Version
 	patch, err := json.Marshal(map[string]any{"version": v, "digests": map[string]any{v: entry.Spec.Digests[v]}})
 	if err != nil {
@@ -127,7 +127,7 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 	}
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   "update-" + app.Name + "-" + now.UTC().Format("20060102"),
+			Name:   "update-" + app.Name + "-" + night,
 			Labels: map[string]string{LabelUpdateTo: v},
 			Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10),
 				cellv1.AnnotationAppUID: string(app.UID)},
@@ -141,7 +141,7 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 				AppUID: string(app.UID)},
 		},
 	}
-	// The name holds the night: one try per app.
+	// The name holds the night, in the cell's time zone: one try per app.
 	if err := u.Client.Create(ctx, cr); err != nil && !apierrors.IsAlreadyExists(err) {
 		return fmt.Errorf("update of %s: %w", app.Name, err)
 	}

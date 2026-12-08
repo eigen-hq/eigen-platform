@@ -155,7 +155,12 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 	if link == "" {
 		link = "https://" + cfg.Host("console") + "/apps/" + app.Name
 	}
-	day := expires.UTC().Format("Monday, 2 January 2006")
+	// The day as the office reads it (E-416).
+	win, err := cell.ReadUpdateWindow(ctx, r.Reader)
+	if err != nil {
+		return err
+	}
+	day := expires.In(win.Location()).Format("Monday, 2 January 2006")
 	subject := fmt.Sprintf("Your app %s will be removed on %s (%s)", app.Name, day, cfg.Domain)
 	body := fmt.Sprintf("You have not opened your app %s in the cell %s for %d days. On %s the cell removes it with its data.\n\n"+
 		"To keep it, open it: %s\n", app.Name, cfg.Domain, int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day, link)

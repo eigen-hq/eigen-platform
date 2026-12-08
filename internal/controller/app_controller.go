@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -94,7 +96,13 @@ type AppReconciler struct {
 	// (bucket -> bucketSync), so Garage's admin API is not asked on every
 	// reconcile but still heals drift and operator restarts.
 	bucketSynced sync.Map
-	Identity     Identity
+	// mysqlSynced remembers what each MariaDB or MySQL's outside logins
+	// were last made with (app name -> mysqlSync).
+	mysqlSynced sync.Map
+	// MySQLLogins makes the logins of clients outside the cell on an app's
+	// MariaDB or MySQL (E-418); nil means the server itself, as root.
+	MySQLLogins MySQLLogins
+	Identity    Identity
 	// Buckets gives apps their buckets; nil means the cell's Garage.
 	Buckets Buckets
 	// Mail gives apps their own mail logins (E-341); nil on a cell without
@@ -175,12 +183,37 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&appsv1.Deployment{}, bucketApps(mgr.GetClient()), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == bucketBlock
 		}))).
+		// A machine that joins is carved out of the ranges apps reach in the
+		// company's network (E-419).
+		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
+			UpdateFunc: func(e event.UpdateEvent) bool {
+				return !slices.Equal(cellv1.MachineAddresses([]corev1.Node{*e.ObjectOld.(*corev1.Node)}), cellv1.MachineAddresses([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
+			},
+		})).
 		Watches(watch(gvkCluster), byLabel).
 		Watches(watch(gvkHelmRelease), byLabel).
 		// An app goes on, or its own domain goes live, once a certificate
 		// is issued (E-330).
 		Watches(watch(gvkCertificate), byLabel).
 		Complete(r)
+}
+
+// officeApps are the apps that reach a device in the company's network.
+func officeApps(c client.Client) handler.MapFunc {
+	return func(ctx context.Context, _ client.Object) []reconcile.Request {
+		var apps cellv1.AppList
+		if err := c.List(ctx, &apps); err != nil {
+			ctrl.LoggerFrom(ctx).Error(err, "list apps for a machine's addresses")
+			return nil
+		}
+		var out []reconcile.Request
+		for _, a := range apps.Items {
+			if slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
+			}
+		}
+		return out
+	}
 }
 
 func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -455,7 +488,17 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if _, err := r.apply(ctx, append([]client.Object{namespaceObj(app, false)}, grants(app)...)...); err != nil {
 		return false, "", err
 	}
-	if _, err := r.apply(ctx, append(network(app), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	// A device in the company's network is reached without the cell's
+	// machines (E-419).
+	var machines []netip.Addr
+	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+		var nodes corev1.NodeList
+		if err := r.List(ctx, &nodes); err != nil {
+			return false, "", err
+		}
+		machines = cellv1.MachineAddresses(nodes.Items)
+	}
+	if _, err := r.apply(ctx, append(network(app, machines...), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}
 	live, moved, err := r.ensureDomains(ctx, app, cfg)
@@ -623,7 +666,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	r.condition(app, condWorkload, true, "Ready", "")
 	svc := app.Name
 	if app.Spec.Access.Service != "" {
-		if svc, err = render(app.Spec.Access.Service, data); err != nil {
+		if svc, err = cell.Render(app.Spec.Access.Service, data); err != nil {
 			return false, err.Error(), nil
 		}
 	}
@@ -1046,7 +1089,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		credentials, _ = c["version"].(string)
 	}
 	if src.Image != nil {
-		img, err := render(*src.Image, data)
+		img, err := cell.Render(*src.Image, data)
 		if err != nil {
 			return false, err.Error(), nil
 		}
@@ -1072,7 +1115,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		}
 		return true, "", nil
 	}
-	helm, err := render(*src.Helm, data)
+	helm, err := cell.Render(*src.Helm, data)
 	if err != nil {
 		return false, err.Error(), nil
 	}

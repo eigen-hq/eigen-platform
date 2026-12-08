@@ -46,7 +46,15 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 			return false, "", err
 		}
 	}
-	ready, msg, err := r.ensureDatabase(ctx, app, target)
+	ready, msg, err := false, "", error(nil)
+	if app.MySQL() {
+		// The server of an app's own (E-301): its dump goes into the
+		// database's backups.
+		_, msg, err = r.ensureMySQL(ctx, app)
+		ready = msg == ""
+	} else {
+		ready, msg, err = r.ensureDatabase(ctx, app, target)
+	}
 	if err != nil || !ready {
 		r.condition(app, condDatabase, false, "Waiting", msg)
 		return false, "database: " + msg, err
@@ -80,14 +88,18 @@ func (r *AppReconciler) admitSharers(ctx context.Context, block *cellv1.App) err
 		return client.IgnoreNotFound(r.Delete(ctx, np))
 	}
 	slices.Sort(from)
+	pods, port := map[string]string{"cnpg.io/cluster": dbCluster}, int32(postgresPort)
+	if block.MySQL() {
+		pods, port = map[string]string{labelDatabase: block.Name}, mysqlPort
+	}
 	np.Spec = networkingv1.NetworkPolicySpec{
-		PodSelector: metav1.LabelSelector{MatchLabels: map[string]string{"cnpg.io/cluster": dbCluster}},
+		PodSelector: metav1.LabelSelector{MatchLabels: pods},
 		PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
 		Ingress: []networkingv1.NetworkPolicyIngressRule{{
 			From: []networkingv1.NetworkPolicyPeer{{NamespaceSelector: &metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
 				{Key: corev1.LabelMetadataName, Operator: metav1.LabelSelectorOpIn, Values: from},
 			}}}},
-			Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))}},
+			Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(port))}},
 		}},
 	}
 	_, err := r.apply(ctx, np)
@@ -95,8 +107,9 @@ func (r *AppReconciler) admitSharers(ctx context.Context, block *cellv1.App) err
 }
 
 // ensureShared gives the app the database it shares: the block's owner
-// login in Secret db-credentials of the app's namespace and the values
-// templates see as {{ .database.* }}. A wait says why not yet.
+// login in Secret db-credentials of the app's namespace, whatever the
+// engine (a cell-mysql Secret there may be a former database's own), and
+// the values templates see as {{ .database.* }}. A wait says why not yet.
 func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[string]any, string, error) {
 	name := app.Spec.Needs.SharedDatabase
 	var block cellv1.App
@@ -106,7 +119,7 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 		}
 		return nil, "", err
 	}
-	if !block.Block() || !block.Postgres() {
+	if !block.Block() || block.Spec.Needs.Database == nil {
 		return nil, "app " + name + " is not a database of the cell on its own", nil
 	}
 	// Its data stays where the database keeps it (E-350): an app that reads
@@ -117,8 +130,12 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 	if !apimeta.IsStatusConditionTrue(block.Status.Conditions, condDatabase) {
 		return nil, "database " + name + " is starting", nil
 	}
+	owner := dbCredentials
+	if block.MySQL() {
+		owner = mysqlName
+	}
 	var login corev1.Secret
-	if err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(name), Name: dbCredentials}, &login); err != nil {
+	if err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(name), Name: owner}, &login); err != nil {
 		return nil, "", err
 	}
 	// Applied each pass: a new password of the block reaches its sharers.
@@ -127,6 +144,12 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 	if _, err := r.apply(ctx, &corev1.Secret{ObjectMeta: m, Type: corev1.SecretTypeBasicAuth,
 		Data: map[string][]byte{"username": login.Data["username"], "password": login.Data["password"]}}); err != nil {
 		return nil, "", err
+	}
+	if block.MySQL() {
+		return map[string]any{
+			"host": mysqlName + "." + Namespace(name) + ".svc.cluster.local", "port": fmt.Sprint(mysqlPort),
+			"name": dbName(&block), "user": string(login.Data["username"]), "secretName": dbCredentials, "scheme": "mysql",
+		}, "", nil
 	}
 	return map[string]any{
 		"host": dbCluster + "-rw." + Namespace(name) + ".svc.cluster.local", "port": "5432",

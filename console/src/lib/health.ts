@@ -75,7 +75,7 @@ export type Work = components["schemas"]["PlannedWork"];
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-/** Planned work on a machine in a few words (E-418): what it is, and for a
+/** Planned work on a machine in a few words (E-420): what it is, and for a
  * window until when and who set it. */
 export function plannedWords(w: Work): string {
   if (w.kind === "window") return `Planned work until ${clock(w.until!)}${w.by ? `, set by ${w.by}` : ""}`;

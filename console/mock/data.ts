@@ -60,6 +60,16 @@ export type Cell = {
   files: Record<string, S["TaskAttachment"] & { task?: string; data: Uint8Array }>;
 };
 
+/** A digest the mock registry gives an image: the same for the same name (E-417). */
+export const mockDigest = (name: string) => {
+  let h = 2166136261; // FNV-1a over the name, again for each digit
+  const digit = (i: number) => {
+    for (const ch of `${name}${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return ((h >>> 0) % 16).toString(16);
+  };
+  return "sha256:" + Array.from({ length: 64 }, (_, i) => digit(i)).join("");
+};
+
 const GB = 1024 ** 3;
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -149,7 +159,7 @@ export function cell(now: number, domain: string): Cell {
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "192.168.1.5", port: 636, purpose: "Office directory" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).
@@ -173,6 +183,16 @@ export function cell(now: number, domain: string): Cell {
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
     }),
+    // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
+    app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
+      spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }] }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+    }),
+    // A MySQL of the cell on its own that no app uses yet (E-418).
+    app("orders", "orders", "mysql", {}, [], {
+      url: undefined,
+      spec: { title: "orders", version: "mysql", source: {}, needs: { database: { engine: "mysql", size: "20Gi" } }, access: { subdomain: "db-orders", auth: { mode: "none" } } },
+      data: { size: "20Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+    }),
     // A database of the cell on its own, shared by Outline (E-372).
     app("reports", "reports", "postgres", {}, [], {
       url: undefined,
@@ -195,6 +215,15 @@ export function cell(now: number, domain: string): Cell {
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["cell-admins"]),
   ];
+
+  // Image apps run as the digest their version was fixed to (E-417);
+  // Vaultwarden was installed before and runs by its tag.
+  for (const a of apps) {
+    const spec = a.spec as { version: string; source: { image?: { repository: string } }; digests?: Record<string, string> };
+    if (!spec.source.image || a.name === "vaultwarden") continue;
+    spec.digests = { [spec.version]: mockDigest(`${spec.source.image.repository}:${spec.version}`) };
+    a.digest = spec.digests[spec.version];
+  }
 
   const entry = (name: string, title: string, category: string, description: string, version: string, subdomain: string, more: Partial<S["CatalogEntry"]> = {}): S["CatalogEntry"] => ({
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], ...more,
@@ -261,6 +290,23 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
     }),
+    // Ops found the NAS the scanner app cannot reach (E-419).
+    change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      reason: "Paperless-ngx files the scans it reads on the office NAS, but its log shows every connection to 192.168.1.20 on port 445 (SMB) timing out: no app reaches a device in the company's network until an admin lets it. This lets Paperless-ngx reach that address on port 445 only.",
+      patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445, purpose: "Office file server" }] } },
+      approval: { required: true, at: null },
+      task: "ask-scans-nas-7h3c",
+      rollback: { kind: "spec" },
+    }),
+    // A version fixed to its image when it was asked for (E-417).
+    change("paperless-update-8b3e", "paperless", "update", "WaitingForApproval", 10 * MIN, {
+      requester: { kind: "Human", name: "jonas" },
+      risk: "medium",
+      reason: "version 2.21.1 from the console",
+      patch: { version: "2.21.1", digests: { "2.21.1": mockDigest("ghcr.io/paperless-ngx/paperless-ngx:2.21.1") } },
+      approval: { required: true, at: null },
+    }),
     change("meet-ports-4hd2", "meet", "update", "WaitingForApproval", 9 * MIN, {
       reason: "Opens UDP 5060 (sip), from the console",
       rollback: { kind: "spec" },
@@ -273,6 +319,20 @@ export function cell(now: number, domain: string): Cell {
         title: "n8n", version: "1.82.1", source: { image: { repository: "n8nio/n8n" } },
         access: { subdomain: "n8n", port: 5678, auth: { mode: "proxy" }, groups: ["finance"] },
         needs: { database: { engine: "postgres", size: "2Gi" }, volumes: [{ name: "data", size: "5Gi" }], credentials: [{ name: "SMTP_PASSWORD" }], models: "default" },
+      },
+      approval: { required: true, at: null },
+    }),
+    // An own manifest an agent installs straight through the API, placed
+    // by its images: they run on amd64 only (E-417).
+    change("timesheet-install-3k9d", "timesheet", "install", "WaitingForApproval", 3 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "high",
+      reason: "install timesheet from a manifest that is not in the catalog",
+      patch: {
+        title: "Timesheet", version: "4.1.0", digests: { "4.1.0": mockDigest("ghcr.io/acme/timesheet:4.1.0") }, architectures: ["amd64"],
+        source: { image: { repository: "ghcr.io/acme/timesheet" } },
+        access: { subdomain: "timesheet", port: 8080, auth: { mode: "proxy" } },
+        needs: { database: { engine: "postgres", size: "1Gi" } },
       },
       approval: { required: true, at: null },
     }),
@@ -373,7 +433,7 @@ export function cell(now: number, domain: string): Cell {
   const nodes = [
     node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
     // Its system updates itself (unattended-upgrades): planned work its
-    // watchdog saw (E-418).
+    // watchdog saw (E-420).
     node("m2", { site: "frankfurt", address: "10.0.0.12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
     node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
@@ -456,6 +516,32 @@ export function cell(now: number, domain: string): Cell {
         step: 2,
         at: at(2 * MIN),
       },
+    }),
+    // A person asks why the scanner app cannot reach the NAS (E-419).
+    task("ask-scans-nas-7h3c", "ask", "paperless", "Succeeded", 5 * MIN, {
+      input: "The scanner app cannot reach our NAS. Scans should land in the Scans folder on 192.168.1.20.",
+      result: "Paperless-ngx may not reach the NAS yet. I propose to let it reach 192.168.1.20 on port 445.",
+      answer: {
+        summary: "Paperless-ngx cannot reach the NAS because **no app reaches a device in your network until an admin lets it**. I propose to let it reach **192.168.1.20 on port 445** (file sharing), nothing else.",
+        understood: "Find out why Paperless-ngx does not file scans on the office NAS at 192.168.1.20, and make it work.",
+        findings: [
+          { claim: "Every connection from Paperless-ngx to 192.168.1.20 on port 445 times out after 30 seconds, since it was set up.", status: "confirmed", steps: [2], quote: "smb: connect 192.168.1.20:445: i/o timeout" },
+          { claim: "Paperless-ngx declares no device in the company's network, so the cell keeps that address closed for it.", status: "confirmed", steps: [1] },
+          { claim: "The app itself works: it reads scans and answers its health check.", status: "ruledOut", steps: [1] },
+        ],
+        affected: ["Paperless-ngx", "Scans for the Scans folder"],
+        healthy: [{ what: "Paperless-ngx, which reads and stores scans", steps: [1] }],
+        unchecked: ["Whether the NAS accepts Paperless-ngx's login: the cell cannot see the NAS until the change applies"],
+        options: [
+          { title: "Let Paperless-ngx reach the NAS on port 445", why: "Opens only that address and port for this app; every other device in the network stays closed.", change: "paperless-nas-7h3c", recommended: true, risk: "low", effort: "A minute, no restart", done: "A test scan lands in the Scans folder" },
+        ],
+      },
+      steps: [
+        { at: at(5 * MIN), call: "GET /v0/apps/paperless" },
+        { at: at(4 * MIN + 30_000), call: "GET /v0/apps/paperless/logs" },
+        { at: at(4 * MIN), call: "PATCH /v0/apps/paperless" },
+      ],
+      changes: ["paperless-nas-7h3c"],
     }),
     // Ops proposes a call of a tool not marked read-only; it goes once (E-203).
     task("ask-wiki-edit-r2dn", "ask", "", "WaitingForInput", 9 * MIN, {
@@ -677,6 +763,18 @@ export function cell(now: number, domain: string): Cell {
         { type: "message", role: "assistant", parts: text("Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GiB.") },
       ] satisfies S["TranscriptItem"][]
     ).map((item, seq) => ({ seq, at: at(21 * MIN - seq * 9_000), item })),
+    "ask-scans-nas-7h3c": (
+      [
+        { type: "message", role: "user", parts: text("The scanner app cannot reach our NAS. Scans should land in the Scans folder on 192.168.1.20.") },
+        { type: "function_call", callId: "n1", name: "getApp", arguments: '{"name":"paperless"}' },
+        { type: "function_call_output", callId: "n1", output: '[step 1] {"name":"paperless","phase":"Ready","spec":{"needs":{}}}' },
+        { type: "function_call", callId: "n2", name: "appLogs", arguments: '{"name":"paperless"}' },
+        { type: "function_call_output", callId: "n2", output: "[step 2] consumer: moving scan_0412.pdf to //192.168.1.20/Scans\nsmb: connect 192.168.1.20:445: i/o timeout" },
+        { type: "function_call", callId: "n3", name: "updateApp", arguments: '{"name":"paperless","patch":{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"purpose":"Office file server"}]}}}' },
+        { type: "function_call_output", callId: "n3", output: "[step 3] change paperless-nas-7h3c waits for approval" },
+        { type: "message", role: "assistant", parts: text("Paperless-ngx may not reach the NAS yet. I propose to let it reach 192.168.1.20 on port 445.") },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(5 * MIN - seq * 20_000), item })),
     "ask-wiki-edit-r2dn": (
       [
         {
@@ -1261,9 +1359,11 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
-    // A BI tool reads Paperless's database from the cell's network (E-370).
+    // A BI tool reads Paperless's database from the cell's network (E-370);
+    // a laptop BookStack's MariaDB (E-418).
     databaseClients: [
-      { app: "paperless", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
+      { app: "bookstack", engine: "mariadb", name: "dbeaver", user: "outside_dbeaver", database: "bookstack", write: false, public: false, created: at(1 * DAY), by: "anna", outside: { state: "Open", port: 3306, mesh: "cell.mesh.internal" } },
+      { app: "paperless", engine: "postgres", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
     ],
     modelKeys: [
       { name: "ci", created: at(9 * DAY), by: "anna", stopped: true },
@@ -1307,7 +1407,8 @@ export function cell(now: number, domain: string): Cell {
       },
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
-    updateSettings: { start: 1, hours: 4, sourceUpdates: "wait" },
+    // No zone yet: the first admin's console sets it from the browser (E-416).
+    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "wait" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);
       const copies = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ name: `backup-${night(d).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, taken: night(d).toISOString() }));
