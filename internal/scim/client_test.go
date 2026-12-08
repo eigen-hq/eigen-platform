@@ -62,6 +62,9 @@ func (f *fakeApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		count = min(count, 2) // small pages, so paging is exercised
 		page := all[min(start-1, len(all)):min(start-1+count, len(all))]
 		write(map[string]any{"totalResults": len(all), "Resources": page})
+	case r.Method == http.MethodPost && in.ExternalID == "bad":
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"detail":"no address"}`))
 	case r.Method == http.MethodPost:
 		for _, u := range f.users {
 			if u.ExternalID == in.ExternalID {
@@ -164,6 +167,16 @@ func TestSync(t *testing.T) {
 	}
 	if f, err := c.Find(ctx, `no"one`); err != nil || f != nil {
 		t.Fatalf("find nobody: %+v, %v", f, err)
+	}
+
+	// One person the app refuses holds up nobody after them.
+	known["bad"], known["gus"] = true, true
+	err := c.Sync(ctx, func(id string) bool { return known[id] }, append(want, Person("bad", "bad", "", true), Person("gus", "gus@example.com", "Gus", true)))
+	if err == nil || !strings.Contains(err.Error(), "creating bad: HTTP 400: no address") {
+		t.Errorf("a refused person: %v", err)
+	}
+	if f, _ := c.Find(ctx, "gus"); f == nil {
+		t.Error("the person after a refused one was not created")
 	}
 
 	bad := &Client{Base: srv.URL + "/scim/v2", Token: "wrong"}

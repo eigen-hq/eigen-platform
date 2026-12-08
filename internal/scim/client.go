@@ -209,12 +209,15 @@ func (c *Client) Delete(ctx context.Context, id string) error {
 // deleted (first, so a person made again with the same address meets no
 // leftover), one that differs is written over, a wanted active person the
 // app lacks is created, and an inactive one it lacks is left out. Entries
-// without an externalId are not the identity's and stay.
+// without an externalId are not the identity's and stay. One person the
+// app refuses does not hold up the others: their errors come back
+// together. Only a failed read of the app stops it.
 func (c *Client) Sync(ctx context.Context, known func(externalID string) bool, want []User) error {
 	have, err := c.List(ctx)
 	if err != nil {
 		return fmt.Errorf("reading the app's people: %w", err)
 	}
+	var errs []error
 	byID := map[string]User{}
 	for _, h := range have {
 		if h.ExternalID == "" {
@@ -222,7 +225,7 @@ func (c *Client) Sync(ctx context.Context, known func(externalID string) bool, w
 		}
 		if !known(h.ExternalID) {
 			if err := c.Delete(ctx, h.ID); err != nil {
-				return fmt.Errorf("deleting %s: %w", h.UserName, err)
+				errs = append(errs, fmt.Errorf("deleting %s: %w", h.UserName, err))
 			}
 			continue
 		}
@@ -234,24 +237,21 @@ func (c *Client) Sync(ctx context.Context, known func(externalID string) bool, w
 		case exists && h.Same(w):
 		case exists:
 			if err := c.Replace(ctx, h.ID, w); err != nil {
-				return fmt.Errorf("changing %s: %w", w.UserName, err)
+				errs = append(errs, fmt.Errorf("changing %s: %w", w.UserName, err))
 			}
 		case w.Active:
 			// Matched by subject once more: one who signed in since the
 			// list is in the app now and is written over.
 			found, err := c.Find(ctx, w.ExternalID)
-			if err != nil {
-				return fmt.Errorf("looking up %s: %w", w.UserName, err)
-			}
-			if found != nil {
+			if err == nil && found != nil {
 				err = c.Replace(ctx, found.ID, w)
-			} else {
+			} else if err == nil {
 				err = c.Create(ctx, w)
 			}
 			if err != nil {
-				return fmt.Errorf("creating %s: %w", w.UserName, err)
+				errs = append(errs, fmt.Errorf("creating %s: %w", w.UserName, err))
 			}
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

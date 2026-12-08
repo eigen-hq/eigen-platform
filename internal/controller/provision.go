@@ -114,8 +114,12 @@ func (p *Provisioner) Provision(ctx context.Context) error {
 func (p *Provisioner) provisionApp(ctx context.Context, app *cellv1.App, users []keycloak.User) (int, error) {
 	sc := app.Spec.Provisioning.SCIM
 	var sec corev1.Secret
-	if err := p.Reader.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: sc.Secret}, &sec); err != nil {
+	// The generated secret of needs.secrets, as the reconciler names it.
+	if err := p.Reader.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: "secret-" + sc.Secret}, &sec); err != nil {
 		return 0, fmt.Errorf("the token in secret %s: %w", sc.Secret, err)
+	}
+	if len(sec.Data["password"]) == 0 {
+		return 0, fmt.Errorf("the token in secret %s is empty", sc.Secret)
 	}
 	host := strings.TrimPrefix(app.Status.URL, "https://")
 	base, err := serviceURL(app, map[string]any{
