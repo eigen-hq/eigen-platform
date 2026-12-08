@@ -205,7 +205,7 @@
         <summary><Icon name="help" size={14} />When it does not connect</summary>
         <ul>
           {#if current.trouble}<li>{@render text(inline(current.trouble, []))}</li>{/if}
-          <li>{@render text(inline("It says the cell refused its address (**invalid_redirect_uri**), or the sign-in page says **Invalid parameter: redirect_uri**: this version of the assistant signs in at an address the cell does not know yet. Use another assistant on this page meanwhile, and tell your admin which assistant and version it is.", []))}</li>
+          <li>{@render text(inline("The sign-in page names an address you do not recognize: do not agree. A web assistant is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims.", []))}</li>
           <li>{@render text(inline(`It finds no sign-in or says the server is unreachable: check that the address is exactly \`${url}\`.`, []))}</li>
           <li>{@render text(inline("It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.", []))}</li>
         </ul>

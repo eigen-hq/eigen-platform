@@ -44,6 +44,14 @@ Perplexity, on perplexity.ai:
 
 In an organization, an admin first turns on "Allow members to add custom connectors" under Organization settings, Connectors.
 
+Langdock, on app.langdock.com, for its chats, agents and Langdock Code:
+
+1. Open Plugins in the sidebar, click Create and choose "Connect remote MCP". Enter `https://mcp.{{domain}}/mcp` as the Server URL.
+2. Choose "OAuth 2.0 (Dynamic Client Registration)" as the authentication method, click "Create and connect" and sign in on the cell's page. Then click "List Server Features", tick the tools you want and save.
+3. Mention the cell with `@` in a chat, or just ask. Langdock Code uses the same connection.
+
+Only Editors and Admins add an integration (the permission "Create integrations"); each colleague then connects with their own account. Choose Dynamic Client Registration: the cell does not offer CIMD yet.
+
 ## Code editors
 
 VS Code, with GitHub Copilot:
@@ -95,7 +103,7 @@ opencode:
 
 ## Another MCP client
 
-Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself, and the cell gives it a sign-in of its own. It works when the sign-in comes back to `http://localhost` or `http://127.0.0.1` on any port, as with Goose, Kiro, Cline, LM Studio and the MCP Inspector, or to one of the web callbacks the cell knows: those of ChatGPT, Claude, Mistral Vibe, Perplexity, VS Code and Grok Build.
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. The cell keeps no list of assistants. A web app's sign-in page names it by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
 
@@ -103,11 +111,12 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 
 - The Gemini app: Google lets only personal Google accounts in the US add a custom connector; work and school accounts cannot. Gemini CLI connects.
 - JetBrains AI Assistant: it does not sign in to an MCP server through the browser yet (JetBrains tracks it as LLM-25012). Run Claude Code, Codex, Gemini CLI or GitHub Copilot CLI in the IDE's terminal instead.
-- Microsoft 365 Copilot and Copilot Studio: Microsoft 365 Copilot takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant; Copilot Studio gives every connection a sign-in address of its own, which the cell cannot know in advance. GitHub Copilot connects, in VS Code or as Copilot CLI.
+- Microsoft 365 Copilot: it takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant. GitHub Copilot connects, in VS Code or as Copilot CLI.
 
 ## If it does not work
 
-- The assistant says the cell refused its address ("invalid_redirect_uri"), or the sign-in page says "Invalid parameter: redirect_uri": this version of the assistant signs in at an address the cell does not know. Use another assistant meanwhile, and tell your admin which assistant and version it is.
+- The sign-in page names an address you do not recognize: do not agree. A web assistant is named by the address it signs in at, never by the name it claims.
+- The assistant says the cell refused its address ("invalid_redirect_uri"): it wants its sign-in back at a plain `http` address on another computer, which the cell never accepts. Tell your admin which assistant and version it is.
 - It finds no sign-in or says the server is unreachable: check that the address is exactly `https://mcp.{{domain}}/mcp`.
 - It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.
 - The assistant has no place to add an MCP server: see its plan above; in a company workspace an admin often adds it or allows it first.
@@ -135,7 +144,7 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts only your own computer (loopback) and the web callbacks named above. A client nobody signed in with goes a day after it registered.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback, kept exactly, and your own computer: loopback on any port, or an app's own scheme. A client nobody signed in with goes a day after it registered.
 
 ## The other direction
 

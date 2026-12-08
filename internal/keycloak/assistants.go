@@ -39,55 +39,49 @@ const (
 // ErrRedirect is a registration whose redirect addresses the cell refuses.
 var ErrRedirect = errors.New("redirect address refused")
 
-// assistantRedirects are the web and app callbacks an assistant may
-// register, each with the name the consent page shows for it (E-423). A
-// sign-in comes back only to such an exact address or to the person's
-// own computer (loopback). A callback made per connection (Copilot
-// Studio, the Gemini app) would need a wildcard on another company's
-// host and stays out.
-var assistantRedirects = map[string]string{
-	"https://claude.ai/api/mcp/auth_callback":                          "Claude",
-	"https://claude.com/api/mcp/auth_callback":                         "Claude",
-	"https://chatgpt.com/connector_platform_oauth_redirect":            "ChatGPT",
-	"https://callback.mistral.ai/v1/integrations_auth/oauth2_callback": "Mistral Vibe",
-	"https://www.perplexity.ai/rest/connections/oauth_callback":        "Perplexity",
-	"https://enterprise.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
-	"https://vscode.dev/redirect":                                      "VS Code",
-	"https://insiders.vscode.dev/redirect":                             "VS Code",
-	"https://www.cursor.com/agents/mcp/oauth/callback":                 "Grok Build",
-	"cursor://anysphere.cursor-mcp/oauth/callback":                     "Grok Build",
-}
-
 // assistantClient checks an assistant's registration and returns the name
-// its consent page shows and the redirect addresses its client keeps. A
-// known callback names its platform; an assistant that comes back only to
-// the person's computer keeps the name it gave, marked so. Loopback is
-// kept as any port and path of its host, which Keycloak matches (RFC 8252).
+// its consent page shows and the redirect addresses its client keeps. Any
+// client that registers by the standard (RFC 7591) gets in, with no list of
+// known assistants (E-433). Its sign-in comes back to a web address, kept
+// exactly: the code goes only to that host, so the page names the assistant
+// by its host, never by the name it claims. Or it comes back to the
+// person's own computer: loopback, kept as any port and path of its host,
+// which Keycloak matches (RFC 8252 7.3), or an app's own scheme (7.1); the
+// page then shows the name it gave, marked so.
 func assistantClient(clientName string, redirects []string) (string, []string, error) {
 	if len(redirects) == 0 {
 		return "", nil, fmt.Errorf("%w: the registration names no redirect_uris", ErrRedirect)
 	}
-	var known string
-	var keep []string
+	var hosts, keep []string
+	local := false
 	for _, r := range redirects {
-		if n, ok := assistantRedirects[r]; ok {
-			if known != "" && known != n {
-				return "", nil, fmt.Errorf("%w: the redirect_uris belong to %s and %s", ErrRedirect, known, n)
-			}
-			known = n
+		u, err := url.Parse(r)
+		switch {
+		case err != nil || u.User != nil || u.Fragment != "" || u.Opaque != "" || u.Host == "":
+		case u.Scheme == "https":
+			hosts = append(hosts, u.Hostname())
 			keep = append(keep, r)
 			continue
+		case u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"):
+			keep = append(keep, "http://"+u.Hostname()+"/*")
+			local = true
+			continue
+		case u.Scheme != "http" && u.Scheme != "file":
+			keep = append(keep, r)
+			local = true
+			continue
 		}
-		u, err := url.Parse(r)
-		if err != nil || u.Scheme != "http" || u.User != nil || u.Fragment != "" || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
-			return "", nil, fmt.Errorf("%w: %q is neither this computer (http://localhost or http://127.0.0.1) nor a callback the cell knows", ErrRedirect, r)
-		}
-		keep = append(keep, "http://"+u.Hostname()+"/*")
+		return "", nil, fmt.Errorf("%w: %q is neither an https address nor this computer (http://localhost, http://127.0.0.1 or an app's own scheme)", ErrRedirect, r)
 	}
 	slices.Sort(keep)
 	keep = slices.Compact(keep)
-	if known != "" {
-		return known, keep, nil
+	if len(hosts) > 0 {
+		slices.Sort(hosts)
+		hosts = slices.Compact(hosts)
+		if local {
+			hosts = append(hosts, "this computer")
+		}
+		return strings.Join(hosts, " and "), keep, nil
 	}
 	// The page shows the name as text; "${" would make Keycloak read it as
 	// a message key.

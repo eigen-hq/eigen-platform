@@ -17,6 +17,7 @@ software, and stay under their projects' terms:
 | openai.svg, grok.svg | OpenAI (ChatGPT, Codex), Grok (Grok Build) | github.com/homarr-labs/dashboard-icons, `svg/openai.svg` and `svg/grok.svg` (the drawings Apache-2.0, the marks OpenAI's and xAI's), fetched 2026-12-08 |
 | vscode.svg, microsoftcopilot.svg | Visual Studio Code, Microsoft 365 Copilot | github.com/homarr-labs/dashboard-icons, `svg/visual-studio-code.svg` and `svg/microsoft-copilot.svg` (the drawings Apache-2.0, the marks Microsoft's), fetched 2026-12-08 |
 | devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
+| langdock.svg | Langdock | langdock.com/brand-kit, `images/brand-blue.svg` (the mark Langdock's), fetched 2026-12-08; only its symbol, in its blue, without the card and the word |
 
 Changed here: inline `style` attributes and `<style>` class rules became
 presentation attributes (`fill`, `stroke`), and CSS variables without an

@@ -241,18 +241,18 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 			t.Errorf("protected resource metadata at %s: %v", path, resource)
 		}
 	}
-	// Each client registers a client of its own (E-430); an address the
-	// cell does not know is refused.
+	// Each client registers a client of its own (E-430); an address neither
+	// on https nor on this computer is refused (E-433).
 	metadata := "https://" + tc.cfg.Host("auth") + "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm
 	if id := tc.registerAssistant(t, "http://localhost:4711/callback"); !strings.HasPrefix(id, keycloak.AssistantPrefix) {
 		t.Errorf("client registration: %q", id)
 	}
-	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["https://example.com/cb"]}`))
+	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["http://example.com/cb"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if body := readBody(t, resp); resp.StatusCode != http.StatusBadRequest || !strings.Contains(body, "invalid_redirect_uri") {
-		t.Errorf("registration of an unknown address: HTTP %d %.300s", resp.StatusCode, body)
+		t.Errorf("registration of a plain http address: HTTP %d %.300s", resp.StatusCode, body)
 	}
 	// The gateway reads the identity's metadata at its public address, which
 	// a pod cannot reach on a cell under .localhost.
