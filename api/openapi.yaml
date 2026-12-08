@@ -4037,7 +4037,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, formerDomains, spec, firstSignIn]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -4119,9 +4119,9 @@ components:
           type: array
           description: "The vendor's apps people install on their computer or phone to use this app (spec.downloads, E-358); they ask for the app's url and sign in as on the web."
           items: {$ref: "#/components/schemas/Download"}
-        formerDomains:
+        aliases:
           type: array
-          description: "Names the app moved away from (access.formerDomains, E-330), each as domain is: Live once it sends people on to the app's address."
+          description: "The app's other names of its own (access.aliases, E-441), each as domain is: Live once it forwards people to the app's address (a temporary redirect, path and query kept). Empty until the operator has seen the app's current spec."
           items: {$ref: "#/components/schemas/DomainState"}
         domain:
           allOf: [{$ref: "#/components/schemas/DomainState"}]
@@ -4179,12 +4179,17 @@ components:
     DomainState:
       type: object
       additionalProperties: false
-      description: "One of an app's own names (E-330): Waiting for DNS to point it at the cell (or for the cell to serve it at all: message says why), Issuing its certificate, Live."
+      description: "One of an app's own names (E-330, E-441): Waiting for DNS to point it at the cell (or for the cell to serve it at all: message says why), Issuing its certificate, Live."
       required: [name, state]
       properties:
         name: {type: string}
         state: {type: string, enum: [Waiting, Issuing, Live]}
-        message: {type: string}
+        message: {type: string, description: "What holds the name up and what to do, in plain words."}
+        detail: {type: string, description: "The certificate authority's own words while issuing fails."}
+        answers:
+          type: array
+          description: "The addresses DNS answers for the name now, while it waits for DNS; absent while it has no record."
+          items: {type: string}
         record:
           type: object
           additionalProperties: false

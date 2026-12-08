@@ -37,7 +37,7 @@ Result: the app on their device works with the app in the cell.
 
 - The phone app cannot reach the server: the address has a typo, `https://` is missing, or the phone is not online.
 - The sign-in is turned away: the person is not in a group that may open the app. Add them to one on Organization; it applies at their next sign-in.
-- The app moved to a domain of its own: give people the new address (Guide: Put an app on your own domain).
+- The app moved to a domain of its own: give people the new address (Guide: Put an app on your own domains).
 - No download shows: the vendor has no official app, or the cell has not found one. Ask in the ask box on the app's page, for example "how do I get this on my phone?".
 
 ## Details

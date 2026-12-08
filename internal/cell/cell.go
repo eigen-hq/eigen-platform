@@ -10,6 +10,7 @@ import (
 	"hash/fnv"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 const (
@@ -159,19 +161,28 @@ func (c Config) Host(subdomain string) string { return subdomain + "." + c.Domai
 
 // DomainProblem says why this cell cannot serve name as an app's own
 // domain (E-330); "" when it can. A name under the cell's domain is a
-// subdomain, reserved like one; the cell's own apex is free. Only a cell
-// with certificates from Let's Encrypt over HTTP gets one for any name
-// (O-50).
+// subdomain, reserved like one; the cell's own apex is free. Let's Encrypt
+// checks the name over the internet (HTTP-01, also on a cell of the naming
+// service, E-441), so the cell needs an address there; a self-signed cell
+// is a local one.
 func (c Config) DomainProblem(name string) string {
 	switch {
 	case strings.HasSuffix(name, "."+c.Domain):
 		return name + " is a name of the cell's domain: give the app that subdomain instead"
-	case c.TLS != "acme":
-		return "own domains need a cell with certificates from Let's Encrypt; this one has " + map[string]string{"selfsigned": "self-signed ones", "names": "them through the naming service"}[c.TLS]
+	case c.TLS == "selfsigned":
+		return "own domains need a cell reachable from the internet; this one is a local cell with self-signed certificates"
 	case c.PublicAddress == "":
 		return "own domains need a cell with a public address"
+	case !onInternet(c.PublicAddress):
+		return "own domains need a cell reachable from the internet; its address " + c.PublicAddress + " is inside a private network"
 	}
 	return ""
+}
+
+// onInternet tells whether addr is one the internet routes to.
+func onInternet(addr string) bool {
+	a, err := netip.ParseAddr(addr)
+	return err == nil && oci.Public(a)
 }
 
 // DomainRecord is the record that points name at the cell: A or AAAA to

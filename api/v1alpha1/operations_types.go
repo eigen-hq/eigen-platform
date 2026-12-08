@@ -542,7 +542,7 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.CopyOf = &CopyOf{App: a.Name, Backup: backup}
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
-	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.FormerDomains, spec.Access.Clients = nil, nil, "", nil, nil
+	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients = nil, nil, "", nil, nil
 	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic = nil, false, false
 	return *spec
 }
@@ -890,6 +890,16 @@ func ServiceName(tmpl, app string) (string, error) {
 		return "", err
 	}
 	return b.String(), nil
+}
+
+// Domains are the app's own names (E-441): its domain, if it has one, then
+// its aliases.
+func (a Access) Domains() []string {
+	var names []string
+	if a.Domain != "" {
+		names = append(names, a.Domain)
+	}
+	return append(names, a.Aliases...)
 }
 
 // Subdomains are the app's subdomain and those of its extra hosts.

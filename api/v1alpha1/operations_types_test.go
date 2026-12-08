@@ -11,13 +11,13 @@ import (
 // A copy has no domain of its own, also none it moved from: the schema
 // refuses both on a copy (E-318).
 func TestCopySpecDropsDomains(t *testing.T) {
-	a := &App{Spec: AppSpec{Access: Access{Subdomain: "wiki", Domain: "wiki.example.com", FormerDomains: []string{"old.example.com"}}}}
+	a := &App{Spec: AppSpec{Access: Access{Subdomain: "wiki", Domain: "wiki.example.com", Aliases: []string{"old.example.com"}}}}
 	a.Name = "wiki"
 	spec := a.CopySpec("wiki-1", "-copy", "copy")
-	if spec.Access.Domain != "" || len(spec.Access.FormerDomains) != 0 || spec.Access.Subdomain != "wiki-copy" {
+	if spec.Access.Domain != "" || len(spec.Access.Aliases) != 0 || spec.Access.Subdomain != "wiki-copy" {
 		t.Errorf("copy access %+v", spec.Access)
 	}
-	if len(a.Spec.Access.FormerDomains) != 1 {
+	if len(a.Spec.Access.Aliases) != 1 {
 		t.Errorf("original changed: %+v", a.Spec.Access)
 	}
 }

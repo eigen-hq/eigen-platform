@@ -681,7 +681,7 @@ func TestDeployDomainTaken(t *testing.T) {
 		Start:      &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "memo"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
 	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{
-		Access: cellv1.Access{Subdomain: "wiki", Domain: "docs.example.com", FormerDomains: []string{"wiki.example.com"}}}}
+		Access: cellv1.Access{Subdomain: "wiki", Domain: "docs.example.com", Aliases: []string{"wiki.example.com"}}}}
 	cl := fakeClient(k8s.Scheme(), d, wiki)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 		Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}

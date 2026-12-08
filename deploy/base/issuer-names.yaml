@@ -1,7 +1,10 @@
 # Cells with an address from the naming service (E-55): Let's Encrypt via
-# DNS-01, the challenges written by the naming service. Works without any
-# open port, also inside a company network. The accounts (one entry per
-# host, cert-manager needs that) are kept by bootstrap and the operator.
+# DNS-01 for the cell's own names, the challenges written by the naming
+# service. Works without any open port, also inside a company network. The
+# accounts (one entry per host, cert-manager needs that) are kept by
+# bootstrap and the operator. An app's own domain (E-441) lies outside the
+# zone: cert-manager takes the solver without a selector for it, HTTP-01 on
+# port 80, as on a cell with a public domain.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
@@ -13,9 +16,19 @@ spec:
     privateKeySecretRef:
       name: cell-acme
     solvers:
-      - dns01:
+      - selector:
+          dnsZones:
+            - "${CELL_DOMAIN}"
+        dns01:
           acmeDNS:
             host: ${CELL_NAMES_URL}
             accountSecretRef:
               name: cell-acme-dns
               key: accounts.json
+      - http01:
+          ingress:
+            ingressClassName: traefik
+            ingressTemplate:
+              metadata:
+                annotations:
+                  traefik.ingress.kubernetes.io/router.entrypoints: web

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
@@ -32,23 +33,23 @@ func domainCert(app *cellv1.App, name string) string {
 }
 
 // ownNames are the app's own names the cell can serve: its domain and
-// those it moved from (E-330).
+// its aliases (E-441).
 func ownNames(app *cellv1.App, cfg cell.Config) []string {
 	var names []string
-	for _, n := range append([]string{app.Spec.Access.Domain}, app.Spec.Access.FormerDomains...) {
-		if n != "" && cfg.DomainProblem(n) == "" {
+	for _, n := range app.Spec.Access.Domains() {
+		if cfg.DomainProblem(n) == "" {
 			names = append(names, n)
 		}
 	}
 	return names
 }
 
-// ensureDomains serves the app's own names (E-330): its domain, which is
-// the app's address once live, and the names it moved from, which send
-// people on once live (moved). The names never hold the app up: the cell
-// address serves on whatever DNS does.
-func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (live string, moved []string, err error) {
-	app.Status.Domain, app.Status.FormerDomains = nil, nil
+// ensureDomains serves the app's own names (E-330, E-441): its domain,
+// which is the app's address once live, and its aliases, which forward
+// people once live. The names never hold the app up: the cell address
+// serves on whatever DNS does.
+func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (live string, aliases []string, err error) {
+	app.Status.Domain, app.Status.Aliases = nil, nil
 	var want []string
 	if d := app.Spec.Access.Domain; d != "" {
 		if app.Status.Domain, err = r.serveName(ctx, app, cfg, d); err != nil {
@@ -59,14 +60,14 @@ func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg 
 		}
 		want = append(want, domainCert(app, d))
 	}
-	for _, d := range app.Spec.Access.FormerDomains {
+	for _, d := range app.Spec.Access.Aliases {
 		st, err := r.serveName(ctx, app, cfg, d)
 		if err != nil {
 			return "", nil, err
 		}
-		app.Status.FormerDomains = append(app.Status.FormerDomains, *st)
+		app.Status.Aliases = append(app.Status.Aliases, *st)
 		if st.State == cellv1.DomainLive {
-			moved = append(moved, d)
+			aliases = append(aliases, d)
 		}
 		want = append(want, domainCert(app, d))
 	}
@@ -83,7 +84,7 @@ func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg 
 			}
 		}
 	}
-	return live, moved, nil
+	return live, aliases, nil
 }
 
 // dropDomains deletes the certificates of the app's own names and their
@@ -126,8 +127,7 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 		return nil, err
 	}
 	if err != nil {
-		if msg := r.pointsHere(ctx, name, cfg); msg != "" {
-			st.Message = msg
+		if st.Message, st.Answers = r.pointsHere(ctx, name, cfg); st.Message != "" {
 			return st, nil
 		}
 	}
@@ -135,33 +135,53 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	if err != nil {
 		return nil, err
 	}
-	ok, msg, err := readyCondition(findKind(published, "Certificate"))
+	c := findKind(published, "Certificate")
+	ok, _, err := readyCondition(c)
 	if err != nil || !ok {
-		st.State, st.Message = cellv1.DomainIssuing, msg
+		st.State = cellv1.DomainIssuing
+		conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
+		if st.Detail = failedIssuing(conds); st.Detail != "" {
+			st.Message = issueProblem(name, st.Detail)
+		}
 		return st, err
 	}
 	st.State = cellv1.DomainLive
 	return st, nil
 }
 
-// movedRoute sends people from the names the app moved away from on to
-// its address, path and query kept: a Middleware and an Ingress of the
-// app's, which never reach its pods. Browsers keep a permanent redirect
-// for good: only one to the app's own live domain is (308); until that is
-// live, they go to its cell address for the time being (307).
-func movedRoute(app *cellv1.App, svc string, moved []string, addr string, permanent bool) []client.Object {
+// issueProblem says in plain words why Let's Encrypt did not issue the
+// certificate of name, from cert-manager's message, and what to do.
+func issueProblem(name, detail string) string {
+	d := strings.ToLower(detail)
+	switch {
+	case strings.Contains(d, "ratelimit") || strings.Contains(d, "rate limit") || strings.Contains(d, "too many"):
+		return "Let's Encrypt's limit of new certificates for this domain is used up for now; the cell tries again by itself, within a week at most"
+	case strings.Contains(d, "connection") || strings.Contains(d, "timeout") || strings.Contains(d, "unauthorized") || strings.Contains(d, "invalid response") || strings.Contains(d, "404"):
+		return "Let's Encrypt could not reach the cell at " + name + " on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself"
+	case strings.Contains(d, "caa"):
+		return "a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself"
+	}
+	return "Let's Encrypt did not issue the certificate yet; the cell tries again by itself"
+}
+
+// aliasRoute forwards people from the app's aliases to its address, path
+// and query kept: a Middleware and an Ingress of the app's, which never
+// reach its pods. The redirect is temporary (302, 307 for methods other
+// than GET): a browser keeps a permanent one for good, and any alias may
+// become the address.
+func aliasRoute(app *cellv1.App, svc string, aliases []string, addr string) []client.Object {
 	ns := Namespace(app.Name)
 	mw := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "traefik.io/v1alpha1", "kind": "Middleware",
-		"metadata": map[string]any{"name": movedRoutes, "namespace": ns, "labels": toAny(labels(app))},
+		"metadata": map[string]any{"name": aliasRoutes, "namespace": ns, "labels": toAny(labels(app))},
 		"spec": map[string]any{"redirectRegex": map[string]any{
-			"regex": "^https?://[^/]+(.*)", "replacement": "https://" + addr + "${1}", "permanent": permanent,
+			"regex": "^https?://[^/]+(.*)", "replacement": "https://" + addr + "${1}",
 		}},
 	}}
 	prefix := networkingv1.PathTypePrefix
-	ing := &networkingv1.Ingress{ObjectMeta: meta(app, movedRoutes), Spec: networkingv1.IngressSpec{IngressClassName: ptr("traefik")}}
-	ing.Annotations = map[string]string{"traefik.ingress.kubernetes.io/router.middlewares": ns + "-" + movedRoutes + "@kubernetescrd"}
-	for _, name := range moved {
+	ing := &networkingv1.Ingress{ObjectMeta: meta(app, aliasRoutes), Spec: networkingv1.IngressSpec{IngressClassName: ptr("traefik")}}
+	ing.Annotations = map[string]string{"traefik.ingress.kubernetes.io/router.middlewares": ns + "-" + aliasRoutes + "@kubernetescrd"}
+	for _, name := range aliases {
 		ing.Spec.TLS = append(ing.Spec.TLS, networkingv1.IngressTLS{Hosts: []string{name}, SecretName: domainCert(app, name)})
 		ing.Spec.Rules = append(ing.Spec.Rules, networkingv1.IngressRule{Host: name, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
 			Paths: []networkingv1.HTTPIngressPath{{Path: "/", PathType: &prefix, Backend: networkingv1.IngressBackend{
@@ -173,20 +193,25 @@ func movedRoute(app *cellv1.App, svc string, moved []string, addr string, perman
 }
 
 // pointsHere says why DNS does not point name at the cell yet, "" when it
-// does: its A record at the cell's public address, and an AAAA record, if
-// it has one, at the cell's IPv6 address (E-435). Let's Encrypt checks
-// over IPv6 first when there is one, so a stray one fails the certificate.
-func (r *AppReconciler) pointsHere(ctx context.Context, name string, cfg cell.Config) string {
+// does, and what DNS answers for it now: its A record at the cell's public
+// address, and an AAAA record, if it has one, at the cell's IPv6 address
+// (E-435). Let's Encrypt checks over IPv6 first when there is one, so a
+// stray one fails the certificate.
+func (r *AppReconciler) pointsHere(ctx context.Context, name string, cfg cell.Config) (string, []string) {
 	lookup := net.DefaultResolver.LookupHost
 	if r.LookupHost != nil {
 		lookup = r.LookupHost
 	}
 	want, err := netip.ParseAddr(cfg.PublicAddress)
 	if err != nil {
-		return "DNS does not point " + name + " at the cell yet"
+		return "DNS does not point " + name + " at the cell yet", nil
 	}
 	want6, _ := netip.ParseAddr(cfg.Address6)
-	addrs, _ := lookup(ctx, name)
+	// An app's names are looked up one after the other: a resolver that
+	// does not answer holds none up for long.
+	at, cancel := context.WithTimeout(ctx, 3*time.Second)
+	addrs, _ := lookup(at, name)
+	cancel()
 	found := false
 	for _, a := range addrs {
 		p, err := netip.ParseAddr(a)
@@ -198,15 +223,18 @@ func (r *AppReconciler) pointsHere(ctx context.Context, name string, cfg cell.Co
 			found = true
 		case p.Is6() && p != want6 && want.Unmap().Is4():
 			if !want6.IsValid() {
-				return "the AAAA record of " + name + " points at " + p.String() + ", and this cell has no IPv6 address yet: remove the AAAA record"
+				return "the AAAA record of " + name + " points at " + p.String() + ", and this cell has no IPv6 address yet: remove the AAAA record", addrs
 			}
-			return "the AAAA record of " + name + " points at " + p.String() + ", not at the cell: set it to " + want6.String() + ", or remove it"
+			return "the AAAA record of " + name + " points at " + p.String() + ", not at the cell: set it to " + want6.String() + ", or remove it", addrs
 		}
 	}
-	if !found {
-		return "DNS does not point " + name + " at the cell yet"
+	switch {
+	case len(addrs) == 0:
+		return "DNS has no record for " + name + " yet", nil
+	case !found:
+		return name + " points at " + strings.Join(addrs, ", ") + ", not at the cell: set its record to " + cfg.PublicAddress, addrs
 	}
-	return ""
+	return "", nil
 }
 
 // nativeClient is the client ID of one of the app's own clients (E-331):

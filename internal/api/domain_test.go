@@ -45,27 +45,27 @@ func TestAppDomain(t *testing.T) {
 	if code := use("x.cell.localhost"); code != 409 {
 		t.Errorf("a name of the cell's domain: %d", code)
 	}
-	// A move keeps the old name; a name another app moved from stays its.
-	taken.Spec.Access.FormerDomains = []string{"older.example.com"}
+	// Any number of aliases; another app's alias stays its.
+	taken.Spec.Access.Aliases = []string{"older.example.com"}
 	if err := h.kube.Update(t.Context(), taken); err != nil {
 		t.Fatal(err)
 	}
-	move := func(former ...string) int {
-		code, _ := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"domain": "new.example.com", "formerDomains": former}}})
+	alias := func(aliases ...string) int {
+		code, _ := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"domain": "new.example.com", "aliases": aliases}}})
 		return code
 	}
-	if code := move("old.example.com"); code != 202 {
-		t.Errorf("move: %d", code)
+	if code := alias("old.example.com", "shop.example.org", "random.foo.com", "www.shop.example.org", "brand.example.net"); code != 202 {
+		t.Errorf("aliases: %d", code)
 	}
-	if code := move("older.example.com"); code != 409 {
-		t.Errorf("another app's former name: %d", code)
+	if code := alias("older.example.com"); code != 409 {
+		t.Errorf("another app's alias: %d", code)
 	}
 
 	// An app whose manifest brings a domain is refused the same way, on
 	// install and on a deploy; a personal app's manifest keeps none.
-	access := func(domain string, former ...string) map[string]any {
+	access := func(domain string, aliases ...string) map[string]any {
 		return map[string]any{"title": "Wiki", "version": "1", "source": map[string]any{"image": map[string]any{"repository": "example/wiki"}},
-			"access": map[string]any{"port": 80, "auth": map[string]any{"mode": "none"}, "domain": domain, "formerDomains": former}}
+			"access": map[string]any{"port": 80, "auth": map[string]any{"mode": "none"}, "domain": domain, "aliases": aliases}}
 	}
 	for _, c := range []struct {
 		path    string
@@ -74,7 +74,7 @@ func TestAppDomain(t *testing.T) {
 		because string
 	}{
 		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("plain.example.com")}, 409, "install on another app's domain"},
-		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("wiki.example.com", "older.example.com")}, 409, "install with another app's former name"},
+		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("wiki.example.com", "older.example.com")}, 409, "install with another app's alias"},
 		{"POST /v0/apps", map[string]any{"name": "wiki", "manifest": access("wiki.example.com")}, 202, "install on a free domain"},
 		{"PUT /v0/deploys/dep-wiki/manifest", map[string]any{"manifest": access("plain.example.com")}, 409, "deploy on another app's domain"},
 		{"PUT /v0/deploys/dep-mine/manifest", map[string]any{"manifest": access("plain.example.com")}, 202, "personal deploy"},

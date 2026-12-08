@@ -107,7 +107,7 @@ export function cell(now: number, domain: string): Cell {
     hosts: [],
     clients: [],
     downloads: [],
-    formerDomains: [],
+    aliases: [],
     data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off" },
     spec: { title, version, source, access: { subdomain: name, auth: { mode: "oidc" } } },
     firstSignIn: { way: "", pending: false },
@@ -159,12 +159,13 @@ export function cell(now: number, domain: string): Cell {
       ],
     }),
     // A second copy of its data on another machine (E-244).
-    // On the company's own domain (E-330): live, issuing, waiting for DNS.
+    // On the company's own domains (E-330, E-441): its address live, the
+    // other names live, waiting for DNS, failing to get a certificate.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       firstSignIn: { way: "password", pending: false },
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
       // Office devices by name (E-424): one resolves, one did not at the
       // last look and keeps its last address.
       officeNames: [
@@ -176,7 +177,25 @@ export function cell(now: number, domain: string): Cell {
       // Its copies in two sites (E-350).
       data: { size: "40Gi", volumes: 3, copied: 3, secondCopy: "On", machines: ["m2", "m3"] },
       domain: { name: "files.example.com", state: "Live", record: { type: "A", name: "files.example.com", value: "203.0.113.7" }, record6: { type: "AAAA", name: "files.example.com", value: "2001:db8:1::17" } },
-      formerDomains: [{ name: "cloud.example.com", state: "Live", record: { type: "A", name: "cloud.example.com", value: "203.0.113.7" } }],
+      aliases: [
+        { name: "cloud.example.com", state: "Live", record: { type: "A", name: "cloud.example.com", value: "203.0.113.7" } },
+        {
+          name: "random.foo.com",
+          state: "Waiting",
+          message: "random.foo.com points at 198.51.100.23, not at the cell: set its record to 203.0.113.7",
+          answers: ["198.51.100.23"],
+          record: { type: "A", name: "random.foo.com", value: "203.0.113.7" },
+          record6: { type: "AAAA", name: "random.foo.com", value: "2001:db8:1::17" },
+        },
+        {
+          name: "shop.example.org",
+          state: "Issuing",
+          message: "Let's Encrypt could not reach the cell at shop.example.org on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself",
+          detail: 'Failed to wait for order resource "nextcloud-d3f1a2b4-tls-1-2207" to become ready: order is in "invalid" state: acme: urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem); cert-manager tries again on its own',
+          record: { type: "A", name: "shop.example.org", value: "203.0.113.7" },
+        },
+        { name: "files.example.net", state: "Waiting", message: "DNS has no record for files.example.net yet", record: { type: "A", name: "files.example.net", value: "203.0.113.7" } },
+      ],
       // Its phone and desktop apps sign in with clients of their own (E-331).
       clients: [
         { name: "mobile", clientId: "nextcloud_mobile", issuer: `https://auth.${domain}/realms/cell` },
@@ -187,7 +206,7 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "file", pending: false },
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com" } },
-      domain: { name: "notes.example.com", state: "Issuing", message: "Issuing certificate as Secret does not exist", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
+      domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
       // The platform made its admin with Django's createsuperuser (E-420).
@@ -196,7 +215,7 @@ export function cell(now: number, domain: string): Cell {
       domain: {
         name: "docs.example.com",
         state: "Waiting",
-        message: "DNS does not point docs.example.com at the cell yet",
+        message: "DNS has no record for docs.example.com yet",
         record: { type: "A", name: "docs.example.com", value: "203.0.113.7" },
         record6: { type: "AAAA", name: "docs.example.com", value: "2001:db8:1::17" },
       },

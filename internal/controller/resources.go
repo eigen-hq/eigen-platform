@@ -57,7 +57,7 @@ const (
 	appEgress      = "cell-egress"
 	cacheName      = "cell-cache"
 	hostRoutes     = "cell-hosts"
-	movedRoutes    = "cell-moved"
+	aliasRoutes    = "cell-aliases"
 	cachePort      = 6379
 	// identityHTTPS is Keycloak's HTTPS port, where copies sign in (E-318).
 	identityHTTPS = 8443
