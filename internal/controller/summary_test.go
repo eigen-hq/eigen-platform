@@ -15,7 +15,7 @@ import (
 )
 
 // What applied itself goes to IT once a day, each change once; a quiet
-// cell mails nothing (E-237).
+// cell mails nothing (E-237); times are in the cell's time zone (E-416).
 func TestSummary(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
@@ -29,7 +29,12 @@ func TestSummary(t *testing.T) {
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
 	c := fakeClient(k8s.Scheme(), change("recent", cellv1.PolicyAutonomy, time.Hour), change("decided", "admin-user", 30*time.Hour),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Updates}, Data: map[string]string{"timeZone": "Australia/Sydney"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
+	sydney, err := time.LoadLocation("Australia/Sydney")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var bodies []string
 	s := &Summary{Client: c, Reader: c,
 		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
@@ -47,7 +52,9 @@ func TestSummary(t *testing.T) {
 		t.Fatalf("with one a day old: %v %v", err, bodies)
 	}
 	if b := bodies[0]; !strings.Contains(b, "These 2 changes") || !strings.Contains(b, "restart of wiki by agent ops (task t-1), succeeded. It hung.") ||
-		!strings.Contains(b, "https://console.cell.example.com/apps/wiki") {
+		!strings.Contains(b, "https://console.cell.example.com/apps/wiki") ||
+		// The time as the office in Sydney reads it (E-416).
+		!strings.Contains(b, now.Add(-time.Hour).In(sydney).Format("2006-01-02 15:04 MST")+": restart of wiki") {
 		t.Errorf("summary: %s", b)
 	}
 	for _, name := range []string{"recent", "old"} {

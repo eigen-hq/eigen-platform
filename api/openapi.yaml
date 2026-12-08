@@ -2736,7 +2736,7 @@ paths:
     get:
       operationId: getUpdateSettings
       x-assistant: true
-      description: "When apps update from the catalog (E-380): the hour the window opens (UTC) and how long it stays open. An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
+      description: "When apps update from the catalog (E-380): the hour the window opens and how long it stays open, in the cell's time zone (timeZone, where the company is, E-416). An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
@@ -2744,7 +2744,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setUpdateSettings
-      description: "Moves the update window and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
+      description: "Moves the update window, sets the cell's time zone (E-416) and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The console sets the time zone to the first admin's browser zone when it is empty. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettingsRequest"}}}
@@ -4334,10 +4334,11 @@ components:
     UpdateSettings:
       type: object
       additionalProperties: false
-      required: [start, hours, sourceUpdates]
+      required: [start, hours, timeZone, sourceUpdates]
       properties:
-        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
-        hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
+        hours: {type: integer, minimum: 1, maximum: 24, description: "How many hours it stays open; the night the clocks go forward it is an hour shorter, back an hour longer."}
+        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The daily summary's times and a personal app's expiry day are in it too."}
         sourceUpdates:
           type: string
           enum: [apply, wait]
@@ -4346,8 +4347,9 @@ components:
       type: object
       additionalProperties: false
       properties:
-        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, UTC."}
+        start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
         hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
+        timeZone: {type: string, description: "An IANA time zone name (Europe/Berlin, America/New_York, UTC); not an offset or a city that is no zone name."}
         sourceUpdates: {type: string, enum: [apply, wait]}
     User:
       type: object

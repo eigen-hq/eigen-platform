@@ -754,10 +754,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
-      const { start = c.updateSettings.start, hours = c.updateSettings.hours, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
+      const { start = c.updateSettings.start, hours = c.updateSettings.hours, timeZone = c.updateSettings.timeZone, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
       if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
       if (sourceUpdates !== "apply" && sourceUpdates !== "wait") throw new Refused(400, "sourceUpdates is apply or wait");
-      c.updateSettings = { start, hours, sourceUpdates };
+      try {
+        if (timeZone) new Intl.DateTimeFormat("en", { timeZone });
+      } catch {
+        throw new Refused(400, `timeZone "${timeZone}" is no time zone; name one like Europe/Berlin or America/New_York`);
+      }
+      c.updateSettings = { start, hours, timeZone, sourceUpdates };
       return c.updateSettings;
     }
     case "GET backup-settings":
