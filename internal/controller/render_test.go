@@ -315,11 +315,14 @@ func TestPersonalEgress(t *testing.T) {
 					reaches[to.IPBlock.CIDR+" "+p.Port.String()] = true
 				}
 			case to.NamespaceSelector != nil && to.PodSelector != nil:
-				reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+"/"+to.PodSelector.MatchLabels["app.kubernetes.io/name"]+to.PodSelector.MatchLabels["cnpg.io/cluster"]] = true
+				reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+"/"+to.PodSelector.MatchLabels["app.kubernetes.io/name"]+to.PodSelector.MatchLabels["cnpg.io/cluster"]+to.PodSelector.MatchLabels[labelDatabase]] = true
+				if p := rule.Ports; len(p) == 1 && p[0].Port.IntValue() == mysqlPort {
+					reaches[to.NamespaceSelector.MatchLabels[corev1.LabelMetadataName]+" mysql"] = true
+				}
 			}
 		}
 	}
-	for _, want := range []string{"0.0.0.0/0 443", "0.0.0.0/0 80", "0.0.0.0/0 3478", "cell-system/keycloak", "cell-system/mail", "cell-system/cell-models", "app-crm/" + dbCluster, "kube-system/traefik"} {
+	for _, want := range []string{"0.0.0.0/0 443", "0.0.0.0/0 80", "0.0.0.0/0 3478", "cell-system/keycloak", "cell-system/mail", "cell-system/cell-models", "app-crm/" + dbCluster, "app-crm/crm", "app-crm mysql", "kube-system/traefik"} {
 		if !reaches[want] {
 			t.Errorf("a company app does not reach %s: %v", want, reaches)
 		}

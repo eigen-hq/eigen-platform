@@ -1,0 +1,212 @@
+package controller
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"errors"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// Clients outside the cell on an app's MariaDB or MySQL (E-NEW): no
+// operator runs these servers (E-301), so the cell's operator keeps their
+// outside_ logins equal to the client list, as root over TLS.
+
+// MySQLLogin is a login a client outside the cell gets on a MariaDB or
+// MySQL: its password, and whether it changes data or only reads.
+type MySQLLogin struct {
+	Password string
+	Write    bool
+}
+
+// MySQLLogins makes the server at addr hold exactly the outside_ logins of
+// want (by user) on database, root logging in with rootPassword.
+type MySQLLogins func(ctx context.Context, addr, rootPassword, database string, want map[string]MySQLLogin) error
+
+// mysqlResync is how often the logins are made again without a change.
+const mysqlResync = 10 * time.Minute
+
+type mysqlSync struct {
+	with string
+	at   time.Time
+}
+
+// syncMySQLOutside makes the server of app hold the logins of clients and
+// no other outside_ login. It asks the server only when the clients or its
+// volume changed, or mysqlResync passed: logins live on the volume.
+func (r *AppReconciler) syncMySQLOutside(ctx context.Context, app *cellv1.App, clients map[string]cell.DatabaseClient, store *corev1.Secret) error {
+	ns := Namespace(app.Name)
+	var pvc corev1.PersistentVolumeClaim
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: mysqlName}, &pvc); err != nil {
+		return client.IgnoreNotFound(err) // no server yet: nothing to log in to
+	}
+	want := map[string]MySQLLogin{}
+	with := string(pvc.UID)
+	for _, name := range slices.Sorted(maps.Keys(clients)) {
+		password := store.Data[cell.DatabaseClientKey(app.Name, name)]
+		if len(password) == 0 {
+			continue // the API writes it first: none means it was removed
+		}
+		user := cell.DatabaseClientUser(name)
+		want[user] = MySQLLogin{Password: string(password), Write: clients[name].Write}
+		with += fmt.Sprintf("\n%s %t %s", user, clients[name].Write, password)
+	}
+	with = fmt.Sprintf("%x", sha256.Sum256([]byte(with)))
+	if v, ok := r.mysqlSynced.Load(app.Name); ok && v.(mysqlSync).with == with && r.now().Sub(v.(mysqlSync).at) < mysqlResync {
+		return nil
+	}
+	var root corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: mysqlRoot}, &root); err != nil {
+		return err
+	}
+	logins := r.MySQLLogins
+	if logins == nil {
+		logins = syncMySQLLogins
+	}
+	addr := fmt.Sprintf("%s.%s.svc.cluster.local:%d", mysqlName, ns, mysqlPort)
+	if err := logins(ctx, addr, string(root.Data["rootPassword"]), dbName(app), want); err != nil {
+		return fmt.Errorf("making the logins of the database's clients: %w", err)
+	}
+	r.mysqlSynced.Store(app.Name, mysqlSync{with: with, at: r.now()})
+	return nil
+}
+
+var (
+	mysqlOutsideUser = regexp.MustCompile(`^outside_[a-z0-9_]+$`)
+	mysqlSecret      = regexp.MustCompile(`^[A-Za-z0-9]+$`)
+	mysqlSchema      = regexp.MustCompile(`^[a-z0-9_]+$`)
+)
+
+// syncMySQLLogins is MySQLLogins on the server itself. Every value lands
+// in SQL as a literal, so each is checked against the few characters the
+// platform makes it of.
+func syncMySQLLogins(ctx context.Context, addr, rootPassword, database string, want map[string]MySQLLogin) error {
+	if !mysqlSchema.MatchString(database) {
+		return fmt.Errorf("database name %q", database)
+	}
+	for user, l := range want {
+		if !mysqlOutsideUser.MatchString(user) || !mysqlSecret.MatchString(l.Password) {
+			return fmt.Errorf("login %q or its password has a character the platform does not make", user)
+		}
+	}
+	cfg := mysql.NewConfig()
+	cfg.User, cfg.Passwd, cfg.Net, cfg.Addr = "root", rootPassword, "tcp", addr
+	// The server's certificate is its own (MariaDB makes one at each
+	// start), signed by nobody the cell knows; MySQL 9's root needs TLS to
+	// log in by password at all.
+	cfg.TLSConfig = "skip-verify"
+	cfg.Timeout = 10 * time.Second
+	connector, err := mysql.NewConnector(cfg)
+	if err != nil {
+		return err
+	}
+	db := sql.OpenDB(connector)
+	defer func() { _ = db.Close() }()
+	db.SetMaxOpenConns(1)
+	have, err := column(ctx, db, `SELECT User FROM mysql.user WHERE Host = '%' AND User LIKE 'outside\_%'`)
+	if err != nil {
+		return err
+	}
+	exec := func(stmt string) error {
+		_, err := db.ExecContext(ctx, stmt)
+		return err
+	}
+	// A session keeps the rights and the login it started with on both
+	// engines, also past DROP USER and REVOKE: it ends.
+	endSessions := func(user string) error {
+		ids, err := column(ctx, db, fmt.Sprintf("SELECT ID FROM information_schema.PROCESSLIST WHERE USER = '%s'", user))
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			var gone *mysql.MySQLError
+			if err := exec("KILL " + id); err != nil && (!errors.As(err, &gone) || gone.Number != 1094) { // ended meanwhile
+				return err
+			}
+		}
+		return nil
+	}
+	for _, user := range have {
+		if _, ok := want[user]; ok || !mysqlOutsideUser.MatchString(user) {
+			continue
+		}
+		// Dropped first, so it cannot log in again.
+		if err := exec(fmt.Sprintf("DROP USER IF EXISTS '%s'@'%%'", user)); err != nil {
+			return err
+		}
+		if err := endSessions(user); err != nil {
+			return err
+		}
+	}
+	// A backslash makes _ in a grant's database name literal: else my_sql
+	// would match the server's own schema mysql.
+	on := fmt.Sprintf("`%s`.*", strings.ReplaceAll(database, "_", `\_`))
+	for _, user := range slices.Sorted(maps.Keys(want)) {
+		l, who := want[user], fmt.Sprintf("'%s'@'%%'", user)
+		stmts := []string{
+			fmt.Sprintf("CREATE USER IF NOT EXISTS %s IDENTIFIED BY '%s' REQUIRE SSL", who, l.Password),
+			fmt.Sprintf("ALTER USER %s IDENTIFIED BY '%s' REQUIRE SSL", who, l.Password),
+		}
+		// Granting only adds, so a client's reads never stop while its
+		// rights are made again.
+		grant := "SELECT, SHOW VIEW"
+		if l.Write {
+			grant += ", INSERT, UPDATE, DELETE"
+		}
+		stmts = append(stmts, fmt.Sprintf("GRANT %s ON %s TO %s", grant, on, who))
+		for _, s := range stmts {
+			if err := exec(s); err != nil {
+				return fmt.Errorf("%s: %w", strings.Fields(s)[0], err)
+			}
+		}
+		if l.Write {
+			continue
+		}
+		// A client that wrote before (removed and added again) loses that;
+		// MySQL refuses to revoke what a login does not hold.
+		grants, err := column(ctx, db, "SHOW GRANTS FOR "+who)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(grants, func(g string) bool { return strings.Contains(g, " INSERT") }) {
+			continue
+		}
+		if err := exec(fmt.Sprintf("REVOKE INSERT, UPDATE, DELETE ON %s FROM %s", on, who)); err != nil {
+			return fmt.Errorf("REVOKE: %w", err)
+		}
+		if err := endSessions(user); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// column is the first column of query's rows, as text.
+func column(ctx context.Context, db *sql.DB, query string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}

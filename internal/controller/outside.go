@@ -22,9 +22,10 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// Clients outside the cell reach an app's Postgres database (E-370): each
-// with a login of its own (a CloudNativePG DatabaseRole, read only unless
-// it writes), devices in the mesh through the mesh's router at
+// Clients outside the cell reach an app's database (E-370, E-NEW): each
+// with a login of its own (for Postgres a CloudNativePG DatabaseRole, for
+// MariaDB and MySQL one the operator makes as root; read only unless it
+// writes), devices in the mesh through the mesh's router at
 // cell.mesh.internal, and the internet on the cell's address only while a
 // client that connects from there is listed.
 const (
@@ -36,16 +37,15 @@ const (
 	outsideOfLabel = "cell.internal/outside-of"
 	outsideName    = "cell-outside"
 	postgresPort   = 5432
-	// outsidePorts is how many ports from postgresPort the cell tries for
-	// its databases.
+	// outsidePorts is how many ports from the engine's own (5432, 3306)
+	// the cell tries for its databases.
 	outsidePorts = 100
 )
 
 // outsideClients are the clients of app's database, none for a database
-// the cell does not open: another engine, a personal app's or a copy's.
+// the cell does not open: a personal app's or a copy's.
 func (r *AppReconciler) outsideClients(ctx context.Context, app *cellv1.App) (map[string]cell.DatabaseClient, error) {
-	db := app.Spec.Needs.Database
-	if db == nil || db.Engine != "" && db.Engine != "postgres" || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+	if app.Spec.Needs.Database == nil || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
 		return nil, nil
 	}
 	var cm corev1.ConfigMap
@@ -63,12 +63,28 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	if err != nil {
 		return err
 	}
+	var store corev1.Secret
+	if len(clients) > 0 {
+		if err := r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, &store); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	// A MariaDB or MySQL company app's server keeps no login no client
+	// names, also one an earlier install left on its volume.
+	mysqlLogins := func() error {
+		if !app.MySQL() || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+			return nil
+		}
+		return r.syncMySQLOutside(ctx, app, clients, &store)
+	}
 	if len(clients) == 0 {
 		app.Status.Outside = nil
-		return r.closeOutside(ctx, app, nil)
+		if err := r.closeOutside(ctx, app, nil); err != nil {
+			return err
+		}
+		return mysqlLogins()
 	}
-	var store corev1.Secret
-	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, &store); client.IgnoreNotFound(err) != nil {
+	if err := mysqlLogins(); err != nil {
 		return err
 	}
 	keep := map[string]bool{}
@@ -81,6 +97,9 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 			continue // the API writes it first: none means it was removed
 		}
 		public = public || c.Public
+		if app.MySQL() {
+			continue
+		}
 		obj, user := "outside-"+name, cell.DatabaseClientUser(name)
 		keep[obj] = true
 		m := meta(app, obj)
@@ -114,10 +133,13 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	m := meta(app, outsideName)
 	m.Labels[outsideLabel] = "database"
-	pods := map[string]string{"cnpg.io/cluster": dbCluster, "cnpg.io/instanceRole": "primary"}
+	pods, port, portName := map[string]string{"cnpg.io/cluster": dbCluster, "cnpg.io/instanceRole": "primary"}, int32(postgresPort), "postgres"
+	if app.MySQL() {
+		pods, port, portName = map[string]string{labelDatabase: app.Name}, mysqlPort, "mysql"
+	}
 	svc := &corev1.Service{ObjectMeta: m, Spec: corev1.ServiceSpec{
 		Selector: pods,
-		Ports:    []corev1.ServicePort{{Name: "postgres", Port: st.Port, TargetPort: intstr.FromInt32(postgresPort)}},
+		Ports:    []corev1.ServicePort{{Name: portName, Port: st.Port, TargetPort: intstr.FromInt32(port)}},
 	}}
 	if public && cfg.Address != "" {
 		svc.Spec.ExternalIPs = []string{cfg.Address}
@@ -128,7 +150,7 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 			PodSelector: metav1.LabelSelector{MatchLabels: pods},
 			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
 			Ingress: []networkingv1.NetworkPolicyIngressRule{{Ports: []networkingv1.NetworkPolicyPort{
-				{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(postgresPort))},
+				{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(port))},
 			}}},
 		}})
 		keep[outsideName+"/rule"] = true
@@ -163,8 +185,9 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 }
 
 // outsidePort is the port the app's database holds for its clients: the
-// one it reserved, else the first from 5432 that no app, port or the
-// machine holds on the cell's address. Port 0 says why there is none yet.
+// one it reserved, else the first from the engine's own (5432, 3306) that
+// no app, port or the machine holds on the cell's address. Port 0 says why
+// there is none yet.
 func (r *AppReconciler) outsidePort(ctx context.Context, app *cellv1.App, cfg cell.Config) (cellv1.OutsideStatus, error) {
 	var held corev1.ConfigMapList
 	if err := r.List(ctx, &held, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{outsideOfLabel: app.Name}); err != nil {
@@ -180,7 +203,11 @@ func (r *AppReconciler) outsidePort(ctx context.Context, app *cellv1.App, cfg ce
 	if err != nil {
 		return cellv1.OutsideStatus{}, err
 	}
-	for n := int32(postgresPort); n < postgresPort+outsidePorts; n++ {
+	first := int32(postgresPort)
+	if app.MySQL() {
+		first = mysqlPort
+	}
+	for n := first; n < first+outsidePorts; n++ {
 		p := cellv1.Port{Name: "database", Port: n, Protocol: corev1.ProtocolTCP}
 		if st, holds := hostHolds(p); holds {
 			if st.State == cellv1.PortWaiting {
@@ -196,7 +223,7 @@ func (r *AppReconciler) outsidePort(ctx context.Context, app *cellv1.App, cfg ce
 			return cellv1.OutsideStatus{Port: n}, nil
 		}
 	}
-	return cellv1.OutsideStatus{State: cellv1.PortBlocked, Message: fmt.Sprintf("ports %d to %d are all taken", postgresPort, postgresPort+outsidePorts-1)}, nil
+	return cellv1.OutsideStatus{State: cellv1.PortBlocked, Message: fmt.Sprintf("ports %d to %d are all taken", first, first+outsidePorts-1)}, nil
 }
 
 // closeOutside deletes what opens the app's database but keep (none: all,

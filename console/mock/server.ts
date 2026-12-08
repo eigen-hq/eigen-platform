@@ -705,13 +705,21 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const app = find(c.apps, b!, "app");
       const { name, write = false, public: pub = false } = body as { name: string; write?: boolean; public?: boolean };
       if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 30`);
-      if ((app.spec as { needs?: { database?: { engine?: string } } }).needs?.database?.engine !== "postgres") throw new Refused(400, `${app.name} has no PostgreSQL database`);
+      const spec = app.spec as { owner?: string; needs?: { database?: { engine?: "postgres" | "mariadb" | "mysql" } } };
+      const engine = spec.needs?.database?.engine;
+      if (!engine) throw new Refused(400, `${app.name} has no database`);
+      if (spec.owner) throw new Refused(400, `${app.name} is a personal app or a copy: its database stays inside the cell`);
+      if (engine === "mysql" && name.length > 24) throw new Refused(400, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters");
       if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `${app.name} has a client "${name}": remove it first to make a new one`);
-      const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? 5432 + new Set(c.databaseClients.map((x) => x.app)).size;
+      // As the API: the address is the app's once the operator opened it,
+      // which takes a moment for its first client.
+      const first = !c.databaseClients.some((x) => x.app === app.name);
+      const base = engine === "postgres" ? 5432 : 3306;
+      const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? base + new Set(c.databaseClients.filter((x) => (x.engine === "postgres") === (engine === "postgres")).map((x) => x.app)).size;
       const pubAt = pub || c.databaseClients.some((x) => x.app === app.name && x.public) ? "203.0.113.7" : undefined;
-      const k: S["DatabaseClient"] = { app: app.name, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
+      const k: S["DatabaseClient"] = { app: app.name, engine, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
       c.databaseClients = [...c.databaseClients.map((x) => (x.app === app.name ? { ...x, outside: k.outside } : x)), k].sort((x, y) => `${x.app}.${x.name}`.localeCompare(`${y.app}.${y.name}`));
-      return { ...k, password: crypto.randomUUID().replaceAll("-", "") };
+      return { ...k, outside: first ? undefined : k.outside, password: crypto.randomUUID().replaceAll("-", "") };
     }
     case "DELETE apps/:name/database/clients/:id": {
       if (!c.databaseClients.some((x) => x.app === b && x.name === f)) throw new Refused(404, `no client "${f}" of ${b}`);
@@ -1024,7 +1032,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       // A database of the cell on its own (E-372): asked like an install.
       if (body.database) {
         const name = String(body.name ?? "");
+        const engine = String(body.database.engine ?? "");
         if (c.apps.some((a) => a.name === name)) throw new Refused(409, `app "${name}" is already installed`);
+        if (engine !== "postgres" && ["mysql", "sys", "information_schema", "performance_schema"].includes(name.replaceAll("-", "_")))
+          throw new Refused(400, `${name} is the name of a schema the ${engine === "mariadb" ? "MariaDB" : "MySQL"} server keeps for itself: pick another name, such as ${name}-data`);
         const change: S["ChangeRequest"] = {
           name: `${name}-install-${c.changes.length}`, app: name, action: "install", requester: { kind: "Human", name: me.username },
           reason: `add database ${name}, for apps and clients to share`, risk: "low", patch: null, approval: { required: true, at: null },

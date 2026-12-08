@@ -13,15 +13,15 @@ import (
 )
 
 // An admin gives a client outside the cell a login to an app's database
-// and sees its password once (E-370); only PostgreSQL databases of company
-// apps open.
+// and sees its password once (E-370); databases of company apps open,
+// PostgreSQL, MariaDB and MySQL alike (E-NEW).
 func TestDatabaseClients(t *testing.T) {
 	db := func(name, engine, owner string) *cellv1.App {
 		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Owner: owner, Needs: cellv1.Needs{Database: &cellv1.Database{Engine: engine}}},
 			Status: cellv1.AppStatus{Outside: &cellv1.OutsideStatus{State: "Open", Port: 5432, Mesh: cell.MeshHost}}}
 	}
 	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.DatabaseClients}},
-		db("report-db", "postgres", ""), db("shop", "mariadb", ""), db("mine", "postgres", "ada"),
+		db("report-db", "postgres", ""), db("shop", "mariadb", ""), db("crm", "mysql", ""), db("mine", "postgres", "ada"),
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}})
 	add := func(role, app string, body map[string]any) (int, any) {
 		return h.do("POST", "/v0/apps/"+app+"/database/clients", role, body)
@@ -30,7 +30,9 @@ func TestDatabaseClients(t *testing.T) {
 		t.Errorf("agent adds a client: %d", code)
 	}
 	for app, body := range map[string]map[string]any{
-		"report-db": {"name": "BI"}, "plain": {"name": "bi"}, "shop": {"name": "bi"}, "mine": {"name": "bi"},
+		"report-db": {"name": "BI"}, "plain": {"name": "bi"}, "mine": {"name": "bi"},
+		// MySQL's logins take 32 characters: outside_ and 24.
+		"crm": {"name": "monthly-revenue-reporting"},
 	} {
 		if code, got := add("admin", app, body); code != 400 {
 			t.Errorf("%s %v: %d %v", app, body, code, got)
@@ -38,7 +40,7 @@ func TestDatabaseClients(t *testing.T) {
 	}
 	code, got := add("admin", "report-db", map[string]any{"name": "bi"})
 	password, _ := field(got, "password").(string)
-	if code != 201 || len(password) < 20 || field(got, "user") != "outside_bi" || field(got, "database") != "report_db" ||
+	if code != 201 || len(password) < 20 || field(got, "user") != "outside_bi" || field(got, "database") != "report_db" || field(got, "engine") != "postgres" ||
 		field(got, "write") != false || field(got, "outside", "mesh") != cell.MeshHost {
 		t.Fatalf("add: %d %v", code, got)
 	}
@@ -53,9 +55,16 @@ func TestDatabaseClients(t *testing.T) {
 	if code, _ := add("admin", "report-db", map[string]any{"name": "etl", "write": true, "public": true}); code != 201 {
 		t.Errorf("second client: %d", code)
 	}
+	if code, got := add("admin", "shop", map[string]any{"name": "power-bi"}); code != 201 || field(got, "engine") != "mariadb" || field(got, "user") != "outside_power_bi" {
+		t.Errorf("a MariaDB's client: %d %v", code, got)
+	}
+	if code, got := add("admin", "crm", map[string]any{"name": "monthly-revenue-reportin"}); code != 201 || field(got, "engine") != "mysql" {
+		t.Errorf("a MySQL's client of 24 characters: %d %v", code, got)
+	}
 	code, got = h.do("GET", "/v0/databases/clients", "admin", nil)
 	list, _ := got.([]any)
-	if code != 200 || len(list) != 2 || field(list[0], "name") != "bi" || field(list[1], "public") != true || field(list[0], "password") != nil {
+	if code != 200 || len(list) != 4 || field(list[1], "name") != "bi" || field(list[2], "public") != true || field(list[1], "password") != nil ||
+		field(list[0], "engine") != "mysql" || field(list[3], "engine") != "mariadb" {
 		t.Errorf("list: %d %v", code, got)
 	}
 	if code, _ := h.do("DELETE", "/v0/apps/report-db/database/clients/bi", "admin", nil); code != 204 {
