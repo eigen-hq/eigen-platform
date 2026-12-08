@@ -15,6 +15,7 @@
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import CheckEditor from "./CheckEditor.svelte";
+  import Grants from "./Grants.svelte";
 
   let {
     change: c,
@@ -113,22 +114,7 @@
       </p>
       {#if tried}<p class="loss" class:warn={c.tried?.phase === "Failed" || c.tried?.phase === "RolledBack"}><Icon name="copy" size={13} stroke={2} />{tried}.</p>{/if}
       {#if loss}<p class="loss" class:warn={c.rollback?.kind === "restore" || !!c.rollback?.keeps?.length}><Icon name="restore" size={13} stroke={2} />{loss}.</p>{/if}
-      {#if grants(c).length}
-        <ul class="gets" aria-label="What the app gets">
-          {#each grants(c) as g (g.text)}
-            <li class:warn={g.warn}>
-              {#if g.detail}
-                <details class="more">
-                  <summary><Icon name={g.icon} size={13} stroke={2} /><span>{g.text}</span><span class="chev"><Icon name="down" size={12} stroke={2} /></span></summary>
-                  <dl>{#each g.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
-                </details>
-              {:else}
-                <Icon name={g.icon} size={13} stroke={2} />{g.text}
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      {#if grants(c).length}<Grants items={grants(c)} />{/if}
       {#if draft}
         <div class="checks">
           <CheckEditor checks={c.checks} onchange={(k, ok) => ((draft = k), (draftOk = ok))} />
@@ -348,59 +334,6 @@
     .plan {
       grid-column: 1;
     }
-  }
-  .gets {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 6px 18px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13px;
-  }
-  .gets li {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--color-text);
-  }
-  .gets li.warn {
-    color: var(--color-warn-text);
-    font-weight: 500;
-  }
-  /* A grant with its address and ports one click deeper (E-419). */
-  .more summary {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    list-style: none;
-    cursor: pointer;
-  }
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-  .more .chev {
-    display: inline-flex;
-    flex: none;
-    transition: transform 0.15s;
-  }
-  .more[open] .chev {
-    transform: rotate(180deg);
-  }
-  .more dl {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 2px 12px;
-    margin: 6px 0 2px 20px;
-    font-size: 12.5px;
-    font-weight: 400;
-    color: var(--color-muted);
-  }
-  .more dd {
-    margin: 0;
-    font-family: var(--font-mono);
-    color: var(--color-text);
-    overflow-wrap: anywhere;
   }
   .raw summary {
     cursor: pointer;

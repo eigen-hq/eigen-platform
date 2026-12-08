@@ -8,8 +8,9 @@
   // way: the page sends them and keeps nothing; the API never returns them
   // (E-103).
   import { api, must } from "../lib/api/client";
+  import { grants, type Change } from "../lib/change";
   import type { components } from "../lib/api/schema";
-  import { addNote, again, andList, deployState, draftOf, ended, focus, given, missing, phases, receipt, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { addNote, again, andList, deployState, ended, focus, given, missing, phases, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
@@ -26,6 +27,7 @@
   import DeployOverview from "./DeployOverview.svelte";
   import DeployPipeline from "./DeployPipeline.svelte";
   import DeployStart from "./DeployStart.svelte";
+  import Grants from "./Grants.svelte";
   import TaskView from "./TaskView.svelte";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
@@ -146,18 +148,22 @@
 
   // What it prepared, in plain words, and the one click that installs it.
   let adjusting = $state(false);
-  const gets = $derived.by(() => {
-    const lines = d?.found ? receipt(d.found, draftOf(d.found), d.start?.mode === "personal") : [];
-    // Ways in and storage as one chip each; the overview below lists them.
-    const ports = lines.filter((l) => l.text.startsWith("Port ")).length;
-    const names = lines.filter((l) => l.text.startsWith("Name ")).length;
-    const disks = lines.filter((l) => l.icon === "disk");
-    const gib = disks.reduce((n, l) => n + (parseFloat(l.detail ?? "") || 0), 0);
-    return [
-      ...lines.filter((l) => l.icon !== "globe" && l.icon !== "disk").map((l) => ({ icon: l.icon, text: l.text })),
-      ...(ports || names ? [{ icon: "globe" as const, text: [ports && `${ports} ${ports === 1 ? "port" : "ports"}`, names && `${names} more ${names === 1 ? "name" : "names"}`].filter(Boolean).join(", ") }] : []),
-      ...(disks.length ? [{ icon: "disk" as const, text: `${Math.round(gib * 10) / 10} GiB kept in ${disks.length} ${disks.length === 1 ? "folder" : "folders"}` }] : []),
-    ];
+  // What the app gets, as the approval slip says it (E-222): read from the
+  // change the install approves, with the addresses one click deeper.
+  let approving = $state<Change | null>(null);
+  const changeKey = $derived(d?.stage === "WaitingForApproval" && d.change ? d.change : "");
+  $effect(() => {
+    const c = changeKey;
+    approving = null;
+    if (!c) return;
+    let gone = false;
+    api
+      .GET("/v0/changes/{name}", { params: { path: { name: c } } })
+      .then((r) => !gone && (approving = must(r)))
+      .catch((e) => !gone && (note = { text: `What it gets is not readable now: ${why(e)}`, bad: true }));
+    return () => {
+      gone = true;
+    };
   });
   function install() {
     const change = d?.change;
@@ -389,8 +395,8 @@
             {svcs.length} services
           </li>
         {/if}
-        {#each gets as g, i (i)}<li><Icon name={g.icon} size={15} stroke={2} />{g.text}</li>{/each}
       </ul>
+      {#if approving && grants(approving).length}<Grants items={grants(approving)} />{/if}
     </section>
   {/if}
 
