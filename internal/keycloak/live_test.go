@@ -109,8 +109,24 @@ func TestLive(t *testing.T) {
 
 	// Who may use an app.
 	must(c.EnsureOIDC(ctx, OIDC{Slug: app, Title: "App", LaunchURL: "https://" + app + ".example.test",
-		ClientSecret: "secret", RedirectURIs: []string{"https://" + app + ".example.test/oauth2/callback"}}))
+		ClientSecret: "secret", RedirectURIs: []string{"https://" + app + ".example.test/oauth2/callback"},
+		BackchannelLogoutURL: "http://" + app + ".example.svc.cluster.local/logout", BackchannelSessionRequired: true}))
+	backchannel := func(url, required string, front bool) {
+		t.Helper()
+		id, err := c.clientID(ctx, app)
+		must(err)
+		var rep struct {
+			Frontchannel bool              `json:"frontchannelLogout"`
+			Attributes   map[string]string `json:"attributes"`
+		}
+		must(c.do(ctx, http.MethodGet, "clients/"+id, nil, &rep))
+		if rep.Attributes["backchannel.logout.url"] != url || rep.Attributes["backchannel.logout.session.required"] != required || rep.Frontchannel != front {
+			t.Fatalf("back-channel logout: %v, front channel %v", rep.Attributes, rep.Frontchannel)
+		}
+	}
+	backchannel("http://"+app+".example.svc.cluster.local/logout", "true", false)
 	must(c.EnsureOIDC(ctx, OIDC{Slug: app, Title: "App 2", LaunchURL: "https://" + app + ".example.test", ClientSecret: "secret"}))
+	backchannel("", "false", false)
 	access := func(want map[string]bool) {
 		t.Helper()
 		for u, w := range want {

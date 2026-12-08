@@ -1,0 +1,186 @@
+package controller
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/scim"
+)
+
+// condProvisioned says whether the app knows the cell's people as the
+// identity has them (E-421).
+const condProvisioned = "Provisioned"
+
+// provisionEvery is how often the people are pushed. Short: a desktop
+// app's session in the app ends only when the app hears its person is
+// locked or gone.
+const provisionEvery = time.Minute
+
+// ProvisionPeople reads the identity's accounts and who may use an app;
+// implemented by *keycloak.Client.
+type ProvisionPeople interface {
+	ListUsers(ctx context.Context) ([]keycloak.User, error)
+	CheckAccess(ctx context.Context, slug, username string) (bool, error)
+}
+
+// Provisioner keeps the people of every app that asks for it
+// (spec.provisioning, E-421) as the identity has them: each pass reads the
+// identity once, then per running company app what the app has, and
+// changes only what differs. The identity is the truth: a person the app
+// lacks is created, a changed address or name written, a locked person or
+// one outside the app's groups made inactive, and an entry whose subject
+// the identity no longer has deleted. Nothing is deleted after the
+// identity could not be read. Each app's outcome is its condition
+// Provisioned. Personal apps and copies are left alone.
+type Provisioner struct {
+	Client client.Client
+	// Reader reads the token Secrets uncached.
+	Reader client.Reader
+	People ProvisionPeople
+	HTTP   *http.Client
+}
+
+func (p *Provisioner) Start(ctx context.Context) error {
+	t := time.NewTicker(provisionEvery)
+	defer t.Stop()
+	for {
+		if err := p.Provision(ctx); err != nil {
+			ctrl.Log.Error(err, "provisioning people to apps")
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+		}
+	}
+}
+
+// provisioned: the app asks for people and is one that gets them.
+func provisioned(app *cellv1.App) bool {
+	return app.Spec.Provisioning != nil && app.Spec.Owner == "" && app.Spec.CopyOf == nil &&
+		app.Spec.Access.Auth.Mode == "oidc" && app.DeletionTimestamp == nil
+}
+
+// Provision runs one pass over every app.
+func (p *Provisioner) Provision(ctx context.Context) error {
+	var apps cellv1.AppList
+	if err := p.Client.List(ctx, &apps); err != nil {
+		return err
+	}
+	var due []*cellv1.App
+	for i := range apps.Items {
+		if app := &apps.Items[i]; provisioned(app) && app.Status.Phase == cellv1.PhaseReady {
+			due = append(due, app)
+		}
+	}
+	if len(due) == 0 {
+		return nil
+	}
+	users, err := p.People.ListUsers(ctx)
+	if err != nil {
+		return fmt.Errorf("reading the identity's people: %w", err)
+	}
+	if len(users) == 0 {
+		// A realm always holds its admins: an empty answer would delete
+		// everyone.
+		return errors.New("the identity listed no people; nothing pushed")
+	}
+	var errs []error
+	for _, app := range due {
+		n, err := p.provisionApp(ctx, app, users)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", app.Name, err))
+		}
+		if err := p.record(ctx, app, n, err); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (p *Provisioner) provisionApp(ctx context.Context, app *cellv1.App, users []keycloak.User) (int, error) {
+	sc := app.Spec.Provisioning.SCIM
+	var sec corev1.Secret
+	if err := p.Reader.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: sc.Secret}, &sec); err != nil {
+		return 0, fmt.Errorf("the token in secret %s: %w", sc.Secret, err)
+	}
+	host := strings.TrimPrefix(app.Status.URL, "https://")
+	base, err := serviceURL(app, map[string]any{
+		"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": Namespace(app.Name)},
+		"access": map[string]any{"host": host, "url": app.Status.URL},
+	}, sc.Path)
+	if err != nil {
+		return 0, err
+	}
+	c := &scim.Client{Base: base, Token: string(sec.Data["password"]), HTTP: p.HTTP}
+	may := func(string) (bool, error) { return true, nil }
+	if len(accessGroups(app)) > 0 {
+		may = func(username string) (bool, error) { return p.People.CheckAccess(ctx, app.Name, username) }
+	}
+	return syncPeople(ctx, c, users, may)
+}
+
+// syncPeople makes the app's users what the identity says (scim.Sync), and
+// returns how many may use the app. Machine and support accounts sign in to
+// no app, and the app finds people by their address; a locked person, or
+// one outside the app's groups, is inactive.
+func syncPeople(ctx context.Context, c *scim.Client, users []keycloak.User, may func(username string) (bool, error)) (int, error) {
+	known := map[string]bool{}
+	var want []scim.User
+	active := 0
+	for _, u := range users {
+		known[u.UID] = true
+		if u.Machine || u.Support != nil || u.Email == "" || u.UID == "" {
+			continue
+		}
+		ok := u.Active
+		if ok {
+			var err error
+			if ok, err = may(u.Username); err != nil {
+				return 0, err
+			}
+		}
+		if ok {
+			active++
+		}
+		want = append(want, scim.Person(u.UID, u.Email, u.Name, ok))
+	}
+	return active, c.Sync(ctx, func(id string) bool { return known[id] }, want)
+}
+
+// record keeps the outcome as the app's condition Provisioned, written
+// only when it changed.
+func (p *Provisioner) record(ctx context.Context, app *cellv1.App, people int, failed error) error {
+	c := metav1.Condition{Type: condProvisioned, Status: metav1.ConditionTrue, Reason: "PeopleUpToDate",
+		Message: fmt.Sprintf("%d people may use it, as the identity has them", people), ObservedGeneration: app.Generation}
+	if failed != nil {
+		c.Status, c.Reason = metav1.ConditionFalse, "PeopleNotUpToDate"
+		c.Message = "the platform could not bring the app's people up to date; it tries again every minute: " + failed.Error()
+	}
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		var cur cellv1.App
+		if err := p.Client.Get(ctx, client.ObjectKeyFromObject(app), &cur); err != nil {
+			return client.IgnoreNotFound(err)
+		}
+		if old := apimeta.FindStatusCondition(cur.Status.Conditions, condProvisioned); old != nil &&
+			old.Status == c.Status && old.Reason == c.Reason && old.Message == c.Message {
+			return nil
+		}
+		c.LastTransitionTime = metav1.Now()
+		apimeta.SetStatusCondition(&cur.Status.Conditions, c)
+		return p.Client.Status().Update(ctx, &cur)
+	})
+}

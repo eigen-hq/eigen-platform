@@ -245,6 +245,11 @@ func run() error {
 	if err := mgr.Add(&controller.Updater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Catalog: catalog.FS}); err != nil {
 		return err
 	}
+	// Apps that ask for the cell's people get them pushed over SCIM (E-421).
+	if err := mgr.Add(&controller.Provisioner{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), People: identity,
+		HTTP: &http.Client{Timeout: 20 * time.Second}}); err != nil {
+		return err
+	}
 	if err := mgr.AddHealthzCheck("ping", healthz.Ping); err != nil {
 		return err
 	}

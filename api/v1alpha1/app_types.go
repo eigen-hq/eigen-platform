@@ -42,6 +42,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
 // +kubebuilder:validation:XValidation:rule="!has(self.contextCheck) || (has(self.needs) && has(self.needs.context) && self.needs.context && self.access.auth.mode != 'none')",message="contextCheck needs needs.context and a login with the cell's accounts (auth oidc or proxy)"
 // +kubebuilder:validation:XValidation:rule="!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs) && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)",message="firstSignIn.secret names one of needs.secrets"
+// +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
 	// person who may reach it. Set at install, never changed.
@@ -102,6 +103,32 @@ type AppSpec struct {
 	// FirstSignIn is how the app's first admin gets in (E-420), as the
 	// app's docs say: the platform takes it over and shows it to admins.
 	FirstSignIn *FirstSignIn `json:"firstSignIn,omitempty"`
+	// Provisioning makes the app know the cell's people before they first
+	// sign in (E-421): the platform creates, changes, locks and deletes
+	// them in the app. Needs auth oidc.
+	Provisioning *Provisioning `json:"provisioning,omitempty"`
+}
+
+// Provisioning is how the platform keeps the app's people (E-421).
+type Provisioning struct {
+	// SCIM pushes the people who may use the app to its SCIM 2.0 Users
+	// endpoint (RFC 7644): externalId is the identity's subject (the sub
+	// of their tokens), userName and emails their address, name and
+	// displayName their name, active false while they are locked or may
+	// not use the app; a person removed from the identity is deleted.
+	SCIM SCIMProvisioning `json:"scim"`
+}
+
+type SCIMProvisioning struct {
+	// Path of the SCIM base on access.port, without /Users.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[^\s#@?*]*$`
+	Path string `json:"path"`
+	// Secret names the generated secret of needs.secrets (key password)
+	// the platform sends as Authorization: Bearer; the manifest gives it
+	// to the app through env or values.
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9]{0,39}$`
+	Secret string `json:"secret"`
 }
 
 // FirstSignIn is how an app hands over its first admin login (E-420). The
@@ -811,6 +838,7 @@ func (p Port) Target() int32 {
 }
 
 // +kubebuilder:validation:XValidation:rule="self.mode == oldSelf.mode",message="changing the login mode is not supported; remove and reinstall the app"
+// +kubebuilder:validation:XValidation:rule="!has(self.backchannelLogout) || self.mode == 'oidc'",message="backchannelLogout needs the app's own login (auth oidc)"
 type Auth struct {
 	// +kubebuilder:validation:Enum=oidc;proxy;none
 	Mode string `json:"mode"`
@@ -824,6 +852,22 @@ type Auth struct {
 	// SecretKeys names the keys of the client secret ({{ .auth.secretName }})
 	// the way the app or chart expects them.
 	SecretKeys SecretKeys `json:"secretKeys,omitempty"`
+	// BackchannelLogout is where the identity tells the app that a
+	// person's session ended (OpenID Connect Back-Channel Logout 1.0):
+	// signed out elsewhere, locked or signed out by an admin (E-421).
+	BackchannelLogout *BackchannelLogout `json:"backchannelLogout,omitempty"`
+}
+
+// BackchannelLogout is the app's back-channel logout endpoint (mode oidc).
+type BackchannelLogout struct {
+	// Path on access.port; the identity posts the logout token to the
+	// app's service inside the cell.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[^\s#@*]*$`
+	Path string `json:"path"`
+	// SessionRequired: the logout token carries the session's sid besides
+	// the person's sub.
+	SessionRequired bool `json:"sessionRequired,omitempty"`
 }
 
 // +kubebuilder:validation:XValidation:rule="(has(self.clientId) ? self.clientId : 'clientId') != (has(self.clientSecret) ? self.clientSecret : 'clientSecret')",message="clientId and clientSecret must be different keys"

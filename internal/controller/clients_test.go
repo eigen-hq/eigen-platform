@@ -23,7 +23,8 @@ import (
 func TestAppClients(t *testing.T) {
 	ctx := context.Background()
 	spec := plainSpec("office")
-	spec.Access.Auth = cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}}
+	spec.Access.Auth = cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"},
+		BackchannelLogout: &cellv1.BackchannelLogout{Path: "/logout/backchannel", SessionRequired: true}}
 	spec.Access.Groups = []string{"staff"}
 	spec.Access.Clients = []cellv1.Client{
 		{Name: "mobile", RedirectURIs: []string{"/app/callback", "com.example.office:/callback"}},
@@ -57,8 +58,12 @@ func TestAppClients(t *testing.T) {
 		fmt.Sprint(o.RedirectURIs) != "[https://office.cell.localhost/app/callback com.example.office:/callback]" {
 		t.Errorf("mobile %+v, groups %v", o, groups)
 	}
-	if o, _ := login("office_cli"); fmt.Sprint(o.RedirectURIs) != "[http://127.0.0.1/callback]" {
+	if o, _ := login("office_cli"); fmt.Sprint(o.RedirectURIs) != "[http://127.0.0.1/callback]" || o.BackchannelLogoutURL != "" {
 		t.Errorf("cli %+v", o)
+	}
+	// The identity reaches the app's back channel at its service (E-421).
+	if o, _ := login("office"); o.BackchannelLogoutURL != "http://office.app-office.svc.cluster.local:80/logout/backchannel" || !o.BackchannelSessionRequired {
+		t.Errorf("app %+v", o)
 	}
 	var d appsv1.Deployment
 	eventually(t, func() error { return k8s.Get(ctx, client.ObjectKey{Namespace: "app-office", Name: "office"}, &d) })
@@ -125,6 +130,35 @@ func TestClientValidation(t *testing.T) {
 		if !apierrors.IsInvalid(err) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+	// A back channel and provisioning need the app's own login (E-421);
+	// provisioning names its token among the generated secrets.
+	login := func(mode string, back bool, scim *cellv1.Provisioning, secrets ...string) cellv1.AppSpec {
+		s := plainSpec("cv")
+		s.Access.Auth.Mode = mode
+		if back {
+			s.Access.Auth.BackchannelLogout = &cellv1.BackchannelLogout{Path: "/bc"}
+		}
+		s.Provisioning, s.Needs.Secrets = scim, secrets
+		return s
+	}
+	scim := &cellv1.Provisioning{SCIM: cellv1.SCIMProvisioning{Path: "/scim/v2", Secret: "scim"}}
+	for name, spec := range map[string]cellv1.AppSpec{
+		"back channel behind the proxy": login("proxy", true, nil),
+		"back channel of another site": func() cellv1.AppSpec {
+			s := login("oidc", true, nil)
+			s.Access.Auth.BackchannelLogout.Path = "@evil/bc"
+			return s
+		}(),
+		"provisioning behind the proxy": login("proxy", false, scim, "scim"),
+		"provisioning without a token":  login("oidc", false, scim),
+	} {
+		if err := k8s.Create(context.Background(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cv"}, Spec: spec}, client.DryRunAll); !apierrors.IsInvalid(err) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := k8s.Create(context.Background(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cv"}, Spec: login("oidc", true, scim, "scim")}, client.DryRunAll); err != nil {
+		t.Error(err)
 	}
 	ok := with("oidc", "/app/cb", "http://127.0.0.1/cb", "http://localhost", "http://[::1]/cb", "com.example.office:/cb", "com.example.office://cb")
 	if err := k8s.Create(context.Background(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cv"}, Spec: ok}, client.DryRunAll); err != nil {
