@@ -54,6 +54,27 @@ spec:
                 properties:
                   auth:
                     properties:
+                      backchannelLogout:
+                        description: |-
+                          BackchannelLogout is where the identity tells the app that a
+                          person's session ended (OpenID Connect Back-Channel Logout 1.0):
+                          signed out elsewhere, locked or signed out by an admin (E-428).
+                        properties:
+                          path:
+                            description: |-
+                              Path on access.port; the identity posts the logout token to the
+                              app's service inside the cell.
+                            maxLength: 200
+                            pattern: ^/[^\s#@*]*$
+                            type: string
+                          sessionRequired:
+                            description: |-
+                              SessionRequired: the logout token carries the session's sid besides
+                              the person's sub.
+                            type: boolean
+                        required:
+                        - path
+                        type: object
                       mode:
                         enum:
                         - oidc
@@ -94,6 +115,8 @@ spec:
                     - message: changing the login mode is not supported; remove and
                         reinstall the app
                       rule: self.mode == oldSelf.mode
+                    - message: backchannelLogout needs the app's own login (auth oidc)
+                      rule: '!has(self.backchannelLogout) || self.mode == ''oidc'''
                   clients:
                     description: |-
                       Clients are the app's own clients on people's devices (E-331): a
@@ -926,6 +949,40 @@ spec:
                     maxLength: 63
                     pattern: ^([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9]$
                     type: string
+                type: object
+              provisioning:
+                description: |-
+                  Provisioning makes the app know the cell's people before they first
+                  sign in (E-428): the platform creates, changes, locks and deletes
+                  them in the app. Needs auth oidc.
+                properties:
+                  scim:
+                    description: |-
+                      SCIM pushes the people who may use the app to its SCIM 2.0 Users
+                      endpoint (RFC 7644): externalId is the identity's subject (the sub
+                      of their tokens), userName and emails their address, name and
+                      displayName their name, active false while they are locked or may
+                      not use the app; a person removed from the identity is deleted.
+                    properties:
+                      path:
+                        description: Path of the SCIM base on access.port, without
+                          /Users.
+                        maxLength: 200
+                        pattern: ^/[^\s#@?*]*$
+                        type: string
+                      secret:
+                        description: |-
+                          Secret names the generated secret of needs.secrets (key password)
+                          the platform sends as Authorization: Bearer; the manifest gives it
+                          to the app through env or values.
+                        pattern: ^[a-z][a-z0-9]{0,39}$
+                        type: string
+                    required:
+                    - path
+                    - secret
+                    type: object
+                required:
+                - scim
                 type: object
               safeConfig:
                 description: |-
@@ -1954,6 +2011,11 @@ spec:
             - message: firstSignIn.secret names one of needs.secrets
               rule: '!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs)
                 && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)'
+            - message: provisioning needs the app's own login (auth oidc) and names
+                its token in one of needs.secrets
+              rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''
+                && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret
+                in self.needs.secrets)'
           status:
             properties:
               archives:

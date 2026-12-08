@@ -47,11 +47,12 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 
 - **Sign out everywhere**, also under **Account help**, ends their sessions without locking them.
 - A removed or locked person also loses access to outside services that use the cell's sign-in.
+- Apps that take their people from the cell follow within a minute: a locked person is signed out of them everywhere, desktop and phone apps included; a deleted one is let go of there, and what they made stays with the company.
 - Until the deletion, their username stays taken. Removing someone twice keeps the first date.
 
 ## If it does not work
 
-- The person is still signed in to an app: most apps keep their own session, which can run longer than the cell's, until it runs out.
+- The person is still signed in to an app: most apps keep their own session, which can run longer than the cell's, until it runs out. An app that hears sign-outs from the cell signs them out at once.
 - The API refuses with "only people's accounts": a machine account cannot be locked or removed. Take the script out of its groups instead (Guide: Add a person).
 
 ## Details

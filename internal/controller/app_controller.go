@@ -716,11 +716,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "workload: " + msg, err
 	}
 	r.condition(app, condWorkload, true, "Ready", "")
-	svc := app.Name
-	if app.Spec.Access.Service != "" {
-		if svc, err = cell.Render(app.Spec.Access.Service, data); err != nil {
-			return false, err.Error(), nil
-		}
+	svc, err := serviceName(app, data)
+	if err != nil {
+		return false, err.Error(), nil
 	}
 	if err := r.ensurePorts(ctx, app, cfg, svc); err != nil {
 		return false, "", err
@@ -981,6 +979,25 @@ func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool,
 	return true, "", nil
 }
 
+// serviceName is the app's own Service: access.service rendered with data,
+// or the app's name.
+func serviceName(app *cellv1.App, data map[string]any) (string, error) {
+	if app.Spec.Access.Service == "" {
+		return app.Name, nil
+	}
+	return cell.Render(app.Spec.Access.Service, data)
+}
+
+// serviceURL is path on the app's own Service and access.port, as the
+// platform reaches it inside the cell.
+func serviceURL(app *cellv1.App, data map[string]any, path string) (string, error) {
+	svc, err := serviceName(app, data)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), app.Spec.Access.Port, path), nil
+}
+
 // rolledOut reports whether every pod of d runs its current template and is
 // available, with no pod of an older one left.
 func rolledOut(d *appsv1.Deployment) bool {
@@ -1031,9 +1048,21 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 				redirects = append(redirects, "https://"+h+p)
 			}
 		}
+		// The identity posts logout tokens to the app's service inside the
+		// cell (E-428): one address whatever names the app has, no
+		// certificate to trust.
+		var backchannel string
+		sessionRequired := false
+		if b := app.Spec.Access.Auth.BackchannelLogout; b != nil {
+			if backchannel, err = serviceURL(app, data, b.Path); err != nil {
+				return err
+			}
+			sessionRequired = b.SessionRequired
+		}
 		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
 			Slug: app.Name, Title: app.Spec.Title, LaunchURL: "https://" + launch, Origins: origins(hosts),
 			ClientSecret: clientSecret, RedirectURIs: redirects,
+			BackchannelLogoutURL: backchannel, BackchannelSessionRequired: sessionRequired,
 		}); err != nil {
 			return err
 		}

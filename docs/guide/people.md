@@ -42,6 +42,7 @@ To send an invite again, press **Invite** on their row. A new invite replaces th
 
 ## Good to know
 
+- Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
 - Agents and your own assistant cannot add, change, lock or remove people. Asked, they point you to these steps.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.
 

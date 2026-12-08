@@ -137,6 +137,11 @@ type OIDC struct {
 	// Audience: the client's tokens are meant for this client too, an
 	// app's own client on people's devices (E-331) for its app.
 	Audience string
+	// BackchannelLogoutURL is where the identity posts a logout token when
+	// a session of the client ends (E-428); empty: none. SessionRequired:
+	// the token carries the session's sid.
+	BackchannelLogoutURL       string
+	BackchannelSessionRequired bool
 }
 
 // EnsureOIDC creates or updates the login client of an app. Its issuer is
@@ -157,6 +162,10 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 		// Keycloak keeps several in one attribute, joined by "##".
 		attrs["post.logout.redirect.uris"] = strings.Join(after, "##")
 	}
+	// Written always, empty when unset: attributes merge, so a dropped one
+	// would stay.
+	attrs["backchannel.logout.url"] = o.BackchannelLogoutURL
+	attrs["backchannel.logout.session.required"] = strconv.FormatBool(o.BackchannelSessionRequired)
 	rep := map[string]any{
 		"clientId": o.Slug, "name": o.Title, "rootUrl": o.LaunchURL, "baseUrl": o.LaunchURL,
 		"publicClient": o.Public, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
@@ -167,6 +176,11 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 	}
 	if !o.Public {
 		rep["secret"] = o.ClientSecret
+	}
+	if o.BackchannelLogoutURL != "" {
+		// Keycloak skips the back channel of a client with front-channel
+		// logout.
+		rep["frontchannelLogout"] = false
 	}
 	mappers := []map[string]any{groupsMapper}
 	if o.API {
