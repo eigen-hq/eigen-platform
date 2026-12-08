@@ -8,7 +8,7 @@ page: /backups
 picture: backup
 ---
 
-A backup is a copy of an app's data at one moment, kept outside the cell. If an app breaks, data is deleted by mistake or a machine is lost, you bring the data back from a copy (Guide: Bring data back from a backup).
+A backup is a copy of an app's data at one moment, kept outside the cell. If an app breaks, data is deleted by mistake or a machine is lost, you bring the data back from a copy (Guide: Restore data from a backup).
 
 ## What the cell copies
 

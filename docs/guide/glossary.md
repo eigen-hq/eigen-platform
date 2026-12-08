@@ -30,7 +30,7 @@ The words you meet in the console and in this guide, from A to Z. Each one names
 - Manager: a person who decides on updates, restarts and restores of the apps open only to their departments.
 - Model: the AI that the agents think with, from a provider outside the cell or run inside it (Guide: Choose the AI models).
 - Personal app: an app a person runs just for themselves, with no approval (Guide: Run an app just for yourself).
-- Restore: bringing an app's data back from a backup (Guide: Bring data back from a backup).
+- Restore: bringing an app's data back from a backup (Guide: Restore data from a backup).
 - Role: what a person may see and do in the console: admin, manager, auditor, viewer, or none.
 - Rollback: the cell putting an app back as it was when a change breaks it.
 - Second factor: the 6-digit code from an authenticator app on your phone, asked for after the password (Guide: Set the sign-in rules).

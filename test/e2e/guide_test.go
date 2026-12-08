@@ -32,7 +32,7 @@ func TestGuideAnswers(t *testing.T) {
 		t.Fatalf("the guide's section on assistants: %v", section)
 	}
 	// The entry of each page, by its file name, found by its title's words.
-	titles := map[string]string{"assistant": "connect+assistant", "people": "add+person", "restore": "bring+data+back", "machines": "add+machine"}
+	titles := map[string]string{"assistant": "connect+assistant", "people": "add+person", "restore": "restore+data", "machines": "add+machine"}
 	entry := func(slug string) string {
 		for _, e := range admin.do(t, http.MethodGet, "/v0/context?limit=20&q=guide+"+titles[slug], nil, http.StatusOK).([]any) {
 			if field(e, "kind") == "guide" && field(e, "externalId") == slug {

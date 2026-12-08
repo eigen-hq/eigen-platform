@@ -49,7 +49,7 @@ An app you deployed from a repository keeps its version until you take what is n
 1. Open Changes, `https://console.{{domain}}/changes`, and open the finished update.
 2. Press **Undo this change**. Only admins can.
 
-Result: a new update puts back the settings the update replaced, with a backup first. It does not put back data: if the new version changed data, see Guide: Bring data back from a backup.
+Result: a new update puts back the settings the update replaced, with a backup first. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
 
 ## If it does not work
 

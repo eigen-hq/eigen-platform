@@ -1,5 +1,5 @@
 ---
-title: "Bring data back from a backup"
+title: "Restore data from a backup"
 summary: "Put an app's data back to an earlier backup, look into a backup first, or restore the mailboxes."
 area: Data and backups
 order: 4
