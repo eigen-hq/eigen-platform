@@ -1,0 +1,56 @@
+---
+title: "Get warnings by mail or chat"
+summary: "Choose who hears about problems, and by which channel, and watch the cell from outside."
+area: Machines and health
+order: 2
+icon: alert
+page: /organization
+---
+
+When something needs a person, the cell tells the admins once per incident, never in a flood: by mail, and in your chat if you add a warning channel. Add an uptime service too, because a cell that is down cannot warn you.
+
+## Get warnings by mail
+
+1. Set up the cell's mail (Guide: Set up the cell's mail).
+2. Make sure each admin has a mail address, under Organization, People.
+
+Result: every member of the admins group with a mail address gets one mail when an app or the cell needs attention, a change failed, a warning lasted its grace period, a machine rebooted itself, or a security event happened, such as an admin added or removed.
+
+## Send warnings to chat
+
+1. Open Organization, `https://console.{{domain}}/organization`, and find **Warning channels**.
+2. Press **Add a channel**.
+3. Give it a **Name** of lowercase letters, digits and hyphens, such as `ops-chat`.
+4. Paste the service's address into **Webhook or service URL**: for Slack, Discord, Google Chat, Microsoft Teams (a workflow) and ntfy.sh the webhook address the service gives, as it is. For other services, see Details.
+5. Press **Send a test and save**.
+
+Result: the cell sends a test message first and saves the channel only if it arrives. From then on the same warnings go to the channel as to the admins' mail.
+
+## Watch the cell from outside
+
+A page inside the cell cannot tell you that the cell is down.
+
+1. In an uptime service (UptimeRobot, Better Stack, or a script of your own), add a check of `https://api.{{domain}}/v0/health/public`.
+2. Have it warn you on HTTP 503 or no answer.
+
+Result: the service warns you when the cell is down and cannot warn you itself. The address needs no sign-in and answers one word, so it can stay public.
+
+## Good to know
+
+- Once a day the admins get a mail with the changes agents applied by themselves. A quiet day sends none.
+- Budget mails go to the person concerned (Guide: Set budgets for AI).
+- A warning counts as told once it went out anywhere, so nobody gets it twice. With neither mail nor a channel, the console is all you get.
+
+## If it does not work
+
+- A warning does not reach you: check in order that the account has a mail address (Organization, People), that the mail server works (System mail), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
+- "no admin has a mail address" under a finding: give at least one admin a mail address.
+- The channel is not saved: the test message did not arrive. Check the address. A channel can reach only services on the internet, never one inside the cell.
+
+## Details
+
+- Other services: any service with a webhook takes its https address and gets the title and message as JSON. Telegram: `telegram://BOT_TOKEN@telegram?chats=@channel`. Matrix: `matrix://USER:PASSWORD@HOST?rooms=!ROOM:HOST`. Mattermost: `mattermost://HOST/WEBHOOK_TOKEN`. ntfy on your own server: `ntfy://HOST/TOPIC`. Gotify: `gotify://HOST/APP_TOKEN`. Pushover: `pushover://shoutrrr:API_TOKEN@USER_KEY/`. PagerDuty: `pagerduty:///INTEGRATION_KEY`. Also on the list: Rocket.Chat, Zulip, Pushbullet, Signal, Opsgenie, IFTTT.
+- The address holds the service's token, so the cell keeps it as a secret and never shows it again. **Send a test** tries a channel later; **Remove** deletes it. Scripts use `listChannels`, `setChannel`, `testChannel` and `removeChannel`.
+- A security mail says who did it, a person or an agent; a second factor reset counts too. A warning found more than an hour before the cell could mail is not mailed late. Every reboot of a machine by itself is mailed. A cell without a mail server sends warnings to channels alone.
+- The daily mail lists each change: when, what, which agent and why, how it ended, with links. It goes by mail only, never to a channel.
+- The public health address answers `ok` (healthy) or `degraded` (a problem is confirmed under the apps), both with HTTP 200, or `down` with HTTP 503 when the cell stopped checking itself. No answer at all means the cell, its address or the network to it is down: treat it as down. The call is `publicHealth`.

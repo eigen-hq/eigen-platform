@@ -1,68 +1,69 @@
 ---
-title: "Groups, departments and teams"
+title: "Sort people into groups"
 summary: "Sort people into groups, departments and teams, and decide through them who gets which apps."
 area: People and sign-in
+order: 4
 icon: building
 page: /organization
 ---
 
-A group is a list of people. You use groups for two things: to say who may open an app, and to give someone a role in the cell (see Guide: Roles: who may do what). Make groups the way your company is organized, not one per person. Groups are in the console under Organization, `https://console.{{domain}}/organization`, section **Groups**. Only admins change groups; auditors read them. An agent or your own assistant cannot change groups.
+A group is a list of people. Groups decide who may open which app, and a few of them give people a role in the cell (Guide: Who may do what). Make groups the way your company is organized, not one per person. A group has one of three kinds:
 
-## The three kinds
-
-When you make a group you choose its **Kind**:
-
-- **Group**: a plain list. Everyone in it gets the apps that are open to it.
-- **Department**: holds teams. Its own members get its apps, and so do the members of all its teams.
+- **Group**: a plain list. Everyone in it gets the apps open to it.
+- **Department**: holds teams. Its own members and the members of all its teams get its apps.
 - **Team**: belongs to one department. Its members get the team's apps and the department's apps.
 
-So there are two levels at most: departments, and teams inside them. A team belongs to exactly one department, a department to none, and a team cannot hold teams. Apps flow downwards: a team gets its department's apps, a department does not get its teams' apps, and a team does not get the apps of another team.
+Apps flow downwards only. Example: a department `sales` with the teams `sales-north` and `sales-south`. An app open to `sales` opens for everyone in either team. An app open only to `sales-north` opens for that team alone.
 
-Example: a department `sales` with the teams `sales-north` and `sales-south`. An app open to `sales` opens for everyone in either team. An app open only to `sales-north` opens for that team alone.
+Before you start: you need an admin role. Groups are under Organization, `https://console.{{domain}}/organization`, section **Groups**.
 
 ## Make a group
 
 1. Under **Groups**, press **New group**.
-2. Enter the **Name**: lowercase letters, digits, dot, underscore or hyphen, 2 to 63 characters. A name is unique across all kinds. Names starting with `cell-` are the cell's own role groups; do not use them for your own, and they cannot be made departments or teams.
-3. Pick the **Kind**. For a team, pick its **Department** (make the department first; with none, the list says "No department yet").
-4. Press **Add group**. Open the group to add people.
+2. Enter the **Name**, such as `sales`.
+3. Pick the **Kind**. For a team, also pick its **Department**.
+4. Press **Add group**.
 
-The list shows departments first, each followed by its teams, then the other groups. Each row shows the number of people, the first few faces and the apps the group gets; apps a team gets through its department are marked with the department's name. The first row, **Everyone**, shows the apps open to everyone with an account.
+Result: the group is in the list. Departments come first, each followed by its teams, then the other groups.
 
-## Members
+## Put people in it
 
-Click a group to open it. Under **Members**, tick who belongs, then press **Save members**. **Start over** drops your ticks. A department's list is its direct members only; its teams keep their own members.
+1. Click the group to open it.
+2. Under **Members**, tick who belongs.
+3. Press **Save members**.
 
-- It applies at once, with no approval, and is in the audit log.
-- Only the ticks you changed are sent, so two admins editing one group do not undo each other. If someone else changed the group meanwhile, the drawer says so; saving applies only your ticks.
-- People get the apps of their new groups the next time they sign in to the app. Someone already inside an app keeps their session until it runs out. A person who leaves a group loses the tokens outside services (see Guide: How people sign in) hold for them, so that access ends too.
-- You can also tick groups when you add a person (Guide: Add and manage people).
+Result: it applies at once, without an approval. People get the group's apps the next time they sign in to the app.
 
 ## Change a group's kind
 
-In the group's drawer, under **Kind**, pick the new kind (and the department for a team) and press **Save kind**.
+1. Open the group.
+2. Under **Kind**, pick the new kind, and for a team its department.
+3. Press **Save kind**.
 
-- A department that still has teams stays a department: the drawer says "Its teams ... belong to it. Move them first." Move or change the teams, then change the department.
-- A team moved to another department, or turned into a plain group, loses the old department's apps at its members' next sign-in.
-- A team that becomes a department, or a plain group, keeps its members and its own apps.
-- Groups named `cell-...` cannot be given a kind.
+A team moved to another department, or made a plain group, loses the old department's apps at its members' next sign-in. A team that becomes a department or a plain group keeps its members and its own apps.
 
-There is no way to delete or rename a group today. To retire one, remove its members and take it off the apps.
+## Good to know
 
-## How groups give apps
+- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Here, each row shows the logos of the apps the group gets. The first row, **Everyone**, shows the apps open to everyone with an account.
+- For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
+- You can also tick groups when you add a person (Guide: Add a person).
+- A group cannot be deleted or renamed today. To retire one, remove its members and take it off the apps.
 
-Which groups may open an app is set on the app's page (Guide: Who can open an app and how people sign in). With no group ticked an app is open to everyone with an account. With groups ticked, a person opens it when they are in one of those groups, in a team of such a department, or, for a team, in its department. Apps without the cell's sign-in cannot be limited to groups.
+## If it does not work
 
-The rows here only show the result: an app's logo sits on every group that may open it.
+- A person does not see an app after joining a group: they must sign in to it again. Check the app's groups on its page.
+- "No department yet" when you make a team: make the department first.
+- A team or department move is refused: a team belongs to one department, a department to none, and a department with teams stays one. Move or change its teams first.
+- "the name is reserved for the platform": the name starts with `cell-`. Pick another.
+- "a group named ... exists": names are unique across all kinds. Pick another.
 
-## Who may decide for a department
+## Details
 
-A manager decides on updates, restarts and restores of apps open only to the departments they are in themselves (not only through a team), and those departments' teams. So put your department heads into their department group and into `cell-managers`. See Guide: Roles: who may do what.
-
-## When something goes wrong
-
-- "a team belongs to one department, a department to none, and a department with teams stays one": the move would break the two levels. Fix the teams first.
-- "the name is reserved for the platform": the name starts with `cell-`.
-- "a group named ... exists": names are unique; pick another.
-- A person does not see an app after joining a group: they must sign in again; check the app's groups on its page.
+- A name has 2 to 63 characters: lowercase letters, digits, dot, underscore or hyphen. Names starting with `cell-` are the cell's own role groups: they cannot be made departments or teams, or given a kind.
+- Two levels at most: a team belongs to exactly one department, a department to none, and a team holds no teams. A department does not get its teams' apps, and a team does not get another team's apps.
+- A department's member list holds its direct members only; its teams keep their own. Apps a team gets through its department are marked with the department's name.
+- **Save members** sends only the ticks you changed, so two admins editing one group do not undo each other. If someone else changed the group meanwhile, the drawer says so. **Start over** drops your ticks.
+- Someone already inside an app keeps their session until it runs out. A person who leaves a group loses the tokens outside services hold for them (Guide: Let people sign in to outside services).
+- With no group ticked, an app is open to everyone with an account. Apps without the cell's sign-in cannot be limited to groups.
+- Auditors read groups; agents and your own assistant cannot change them. Every change is in the audit log.
 - Groups that make their members superusers of the identity itself are refused (403): those are managed in the identity, not here.

@@ -1,66 +1,60 @@
 ---
 title: "Run open models in the cell"
-summary: "Let the cell run an open AI model on its own machines, so nothing leaves the cell, and know what speech input and reading aloud need."
-area: Models and AI
+summary: "Let the cell run an open AI model on its own machines, so nothing you ask it leaves the cell."
+area: AI models
+order: 2
 icon: spark
 page: /organization
 ---
 
-An open model is an AI model whose file is free to download. The cell can run one on its own machines with llama.cpp, a program for that. Nothing you ask it leaves the cell, it needs no key, and its tokens cost nothing in a budget. The price: it runs on the machines' processors, so it answers slower than a provider and handles one request at a time per copy. It suits private data, simple questions and apps that need a model of their own.
+An open model is an AI model whose file is free to download. The cell can run one on its own machines: nothing you ask it leaves the cell, it needs no key, and it costs nothing in a budget. It answers slower than a provider, so it suits private data, simple questions and apps that need a model of their own.
 
-Two ways to have one, both under Organization, `https://console.{{domain}}/organization`:
+## Turn on the ready-made open model
 
-- The ready-made open model as a provider, under **Models** (the simple way).
-- Models you choose yourself, under **Models in the cell**.
-
-## The ready-made open model
-
-1. Under **Models**, press **Add provider** (or **Set up**).
-2. Choose the provider **Open model in the cell**. There is no address, model or key to enter; the name is `open` unless you give another.
+1. Open Organization, `https://console.{{domain}}/organization`, and under **Models** press **Add provider** (or **Set up**).
+2. In **Provider**, choose **Open model in the cell**. There is no address, model or key to enter.
 3. Press **Save**.
 
-The cell then starts the model `cell-qwen3-4b-instruct-2507` (Qwen3 4B Instruct, a 2.5 GB file at a reduced precision). The first start downloads it, which takes a while, and keeps it on a volume of its own so a later switch back starts at once. Agents wait until the model answers. It needs about 5 GB of memory on a machine, and works with a context of about 32,000 tokens. Limits to know: one task at a time (others queue), a long agent conversation can take minutes to read on a processor, and images or PDFs in a task fail because it cannot see them. The open model may exist once in the provider list. It takes part in the order like any provider (see Guide: Choose the AI models), and agents can run on it with no other provider set.
+Result: the cell downloads the model and starts it. The first start takes a while, and agents wait until the model answers. Then it serves in the order of providers like any other (see Guide: Choose the AI models).
 
-## Your own models
+## Run a model of your own
 
-Use **Models in the cell** for another file, or several copies.
+Under **Models in the cell** you can run another model file, or several copies.
 
 1. Press **Add a model**.
-2. **Name**: lowercase letters, digits and dashes, starting with a letter, at most 40 characters. Apps and agents ask for it as `cell-` and the name, for example `cell-qwen`.
-3. **GGUF file**: the https address of a model file in the GGUF format, pinned to a commit, for example `https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf`. Up to 2048 characters. Pinning means the cell always downloads the same bytes.
-4. **Memory per copy**: what a copy needs for the file and its working context, for example `8Gi`. A rule of thumb: the size of the file plus a few GB.
-5. **Copies**: how many run, default 1. Each copy answers one request at a time, so more copies mean more requests at once. `0` stops the model and keeps it listed.
-6. **Storage** (new models only): room for the downloaded file, default `8Gi`. It stays as made.
+2. Enter a **Name**, for example `qwen`. Apps and agents ask for it as `cell-qwen`.
+3. Enter the **GGUF file**: the https address of the model file, pinned to a commit so the cell always downloads the same bytes.
+4. Set **Memory per copy**, for example `8Gi`: the size of the file plus a few GB.
+5. Set **Copies**. Each copy answers one request at a time, so more copies answer more at once.
+6. Look at **Where a copy fits now**: a bar for each machine, with how many copies fit.
 7. Press **Add**.
 
-While you type memory and copies, the drawer shows **Where a copy fits now**: a bar for each machine with its free memory and how many copies of that size fit. When fewer fit than you ask for, the others wait until a machine has room; the line says "3 of 4 copies fit now" or "No machine has room for a copy now". Nothing is refused for lack of hardware: a copy that no machine can take waits and says why in the model's row, for example the memory a copy needs against the most any open machine has free. Add a machine (see Guide: Machines: add, describe, remove) or lower the memory or copies, and it starts.
+Result: the model's row shows, for example, "1 of 2 copies answering", and who uses it, such as "used by app wiki, ops agent".
 
-## Read the list
+## Good to know
 
-Each model shows its name, a line such as "1 of 2 copies answering", "stopped" or the reason a copy waits, the memory each copy takes, and who uses it: "used by app wiki, ops agent" or "unused". The section **Memory for copies** shows each machine's memory as a bar: what its pods ask for against what it offers, the free part, and a tag "takes no new copies" for a machine that is not open (not ready or paused for work).
+- An admin lets an agent run on the model in the agent's **Edit** (see Guide: Ask the agents), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
+- **Change** on a model changes its file, memory and copies. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still uses it fails until it names another model.
+- Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, always. No provider hears them.
 
-The number that counts is what the machine offers to pods minus what its pods ask for, not the memory in use. The cell reads it about every 30 seconds.
+Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Approve and apply**.
 
-## Change or remove
+## If it does not work
 
-- **Change** on a model opens the form. Name and storage are fixed after the first save; you can change the file, the memory and the copies. 
-- **Remove the model** in that form removes it and the downloaded file, even when apps or agents still ask for it. The drawer first names who asks for it: their calls fail until they name another model. Press **Remove** to confirm, **Keep** to cancel.
+- Agents wait after you turned on the open model: it still downloads. Wait.
+- **No machine has room for a copy now**, or only some copies fit: nothing is refused for lack of hardware: the other copies wait, and the row says why, such as the memory a copy needs against the most any machine has free. Add a machine (see Guide: Add a machine), or lower the memory or the copies.
+- A task with images or PDFs fails on the ready-made model: it cannot see them. If the cell has another provider, pick its model for that task in the ask box.
+- An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run this one again under **Models in the cell**.
+- The microphone does not show: the browser cannot record.
+- **Read aloud** takes a moment, or the voice does not answer: the first reading after a restart downloads the voices again, which needs outbound internet. The task page shows the error.
 
-## Who uses a model
+## Details
 
-- An app asks for it in its manifest under `needs.models` as `cell-<name>`. The app then reaches the gateway with a key of its own and its calls count under the app's name.
-- An agent runs on it when an admin gives the agent the model under **Edit** (see Guide: Work with the cell's agents), and a single task can ask for it with the model picker in the ask box.
-- A client outside the cell reaches it with a key (see Guide: Let outside tools use the cell's models).
-
-A model name starting with `cell-` that nothing runs fails in the gateway; it never falls back to a hosted provider. A hosted provider's model may not take such a name.
-
-## Let an agent help
-
-Ask "run an open model in the cell" or "add this model file". The agent checks `listCellModels` and `getModelRoom`, then proposes `setCellModel`. The proposal shows on the task with **Where a copy fits now**. You press **Approve and apply**. There is no key to enter. Removing a model is yours, in the console.
-
-## Speech input and reading aloud
-
-Two small models also run in the cell, always, and no provider ever hears them:
-
-- Speech input. In the ask box, press the microphone and speak. The browser records up to five minutes. The words appear in the box while you speak and you can edit them before you press **Hand off**. The cell writes them down with NVIDIA Parakeet, which finds the language by itself (25 European languages). The recording is not kept. The microphone shows only in a browser that can record. A recording larger than 25 MB is refused. This model is why a cell needs at least 6 GB of memory.
-- Reading aloud. On a finished task, an admin presses **Read aloud** and the cell speaks the answer, up to 5000 characters, with a German voice for German text and an English voice for the rest. The text goes to no provider and is not kept. The voices are downloaded from the internet the first time they are used and again after each restart of the voice service, so the first reading after a restart takes a moment, and the cell needs outbound internet for it. If the voice does not answer, the task page shows the error.
+- The ready-made model is `cell-qwen3-4b-instruct-2507` (Qwen3 4B Instruct, a 2.5 GB file at a reduced precision), run with llama.cpp on the processors. It needs about 5 GB of memory on a machine and takes a context of about 32,000 tokens. One task at a time, others queue, and a long agent conversation can take minutes to read. Its provider name is `open` unless you give another, and it may be in the provider list once. Agents can run on it with no other provider. Its file stays on a volume of its own, so a later switch back starts at once.
+- **Name**: lowercase letters, digits and dashes, starting with a letter, at most 40 characters. **GGUF file**: up to 2048 characters, such as `https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf`. **Copies**: 1 by default. **Storage** (new models only): room for the file, `8Gi` by default. Name and storage are fixed after the first save.
+- **Memory for copies** shows each machine as a bar: what its pods ask for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what its pods ask for, not the memory in use; the cell reads it about every 30 seconds.
+- Before **Remove the model** deletes, the form names who asks for the model. **Remove** confirms, **Keep** cancels.
+- An app asks for a model in its manifest under `needs.models` as `cell-<name>`, with a gateway key of its own; its calls count under its name. A hosted provider's model may not take a `cell-` name.
+- Agents check `listCellModels` and `getModelRoom`, then propose `setCellModel`. Removing a model is yours, in the console.
+- Speech input: the browser records up to five minutes; the words appear while you speak, and you edit them before **Hand off**. NVIDIA Parakeet writes them down and finds the language itself (25 European languages). The recording is not kept, and one over 25 MB is refused. This model is why a cell needs at least 6 GB of memory.
+- **Read aloud**: on a finished task, for admins, up to 5000 characters, with a German voice for German text and an English one for the rest. The text goes to no provider and is not kept. The voices download from the internet the first time and after each restart of the voice service.

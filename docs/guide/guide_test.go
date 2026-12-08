@@ -77,10 +77,21 @@ func TestReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pictures, err := os.ReadFile("../../console/src/views/GuidePicture.svelte")
+	if err != nil {
+		t.Fatal(err)
+	}
 	sections, err := Sections(Placeholder)
 	if err != nil {
 		t.Fatal(err)
 	}
+	titles, slugs := map[string]bool{}, map[string]bool{}
+	for _, s := range sections {
+		titles[s.Title], slugs[s.Slug] = true, true
+	}
+	// Another page by its exact title (titles have no colon), followed by
+	// the end of the sentence or more words.
+	ref := regexp.MustCompile(`Guide: ([^.:;()\n]+)`)
 	for _, s := range sections {
 		f, text := s.Slug+".md", s.Summary+"\n"+s.Body
 		if s.Page != "" {
@@ -88,6 +99,18 @@ func TestReferences(t *testing.T) {
 		}
 		if !strings.Contains(string(icons), "\n  "+s.Icon+": ") {
 			t.Errorf("%s: the console has no icon %q", f, s.Icon)
+		}
+		if s.Picture != "" && !strings.Contains(string(pictures), `"`+s.Picture+`"`) {
+			t.Errorf("%s: the console draws no picture %q", f, s.Picture)
+		}
+		for _, m := range ref.FindAllStringSubmatch(text, -1) {
+			known := false
+			for title := range titles {
+				known = known || strings.HasPrefix(m[1], title)
+			}
+			if !known {
+				t.Errorf("%s names the page %q, which the guide does not have", f, "Guide: "+m[1])
+			}
 		}
 		for _, m := range operation.FindAllStringSubmatch(text, -1) {
 			nOps++
@@ -106,6 +129,12 @@ func TestReferences(t *testing.T) {
 			if !strings.Contains(console.String(), m[1]) {
 				t.Errorf("%s names the console label %q, which the console does not show", f, m[1])
 			}
+		}
+	}
+	// Every help button of the console opens a page the guide has.
+	for _, m := range regexp.MustCompile(`<GuideHelp slug="([a-z-]+)"`).FindAllStringSubmatch(console.String(), -1) {
+		if !slugs[m[1]] {
+			t.Errorf("the console's help button names the page %s, which the guide does not have", m[1])
 		}
 	}
 	if nOps == 0 || nPages == 0 || nLabels == 0 {

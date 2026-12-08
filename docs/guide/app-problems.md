@@ -1,78 +1,64 @@
 ---
-title: "When an app has a problem"
-summary: "Read an app's state, restart it, let the ops agent find out why, and know what the cell repairs by itself."
+title: "Fix an app that has a problem"
+summary: "See what is wrong with an app, restart it, let the ops agent find out why, or try a fix on a copy."
 area: Apps
+order: 9
 icon: pulse
 page: /apps
 ---
 
-An app can be slow, stop answering or fail an update. This section shows where to look, what to press, what the cell does without you, and how to try a fix on a copy.
+When an app is slow, stops answering or fails an update, its page says what is wrong. The cell repairs much by itself: it starts crashed containers again, rolls back a failed update, and gives the ops agent a task when an app needs attention.
 
-## Read the app's page
+## See what is wrong
 
-Open `https://console.{{domain}}/apps` and press the app. The headline says in one sentence how it stands: "<App> is running", "needs a look", "does not answer" or "is down". Below it:
+1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
+2. Read the headline: "<App> is running", "needs a look", "does not answer" or "is down".
+3. If **What is wrong** shows, read the reason there.
+4. For more, look at **What runs** for its charts and containers, and at **Events** for failed pulls, failed mounts or killed containers.
 
-- **What is wrong**: when a check of the app is false, its reason and message in plain words, with a button **Let Ops diagnose it**.
-- **Readiness**: Ready, Waiting, Almost, Not ready or Stopped, with the reason. "Waiting" is normal while an install, a change, a restore or an update runs. "Stopped" means a restore failed while replacing data and the app stays stopped until someone looks. "Almost" means the app passes its own check but the sign-in in front of it fails its check.
-- **Version**: what runs and what was asked for; see Guide: Updates.
-- **Last backup**: when it ran and how many are kept; see Guide: Backups: where they go, how long they stay.
-- **Waiting for a decision**: changes of this app that wait for a person.
-- **Domain**, **Addresses**, **Mail**, **Ports**: how it is reached and the login it sends mail with. Mail says "No mail login yet" with the reason when the cell's mail server has not given the app one; the app starts once it has.
-- **Where it runs** (when the cell has more than one machine): which machine holds the app and its data, and a way to move it to another site or only to trusted machines. **Second copy** (company apps with volumes, on a cell with the storage for it): whether a second copy of the volumes lives on another machine, so the app moves off a dead machine without losing data. It costs the disk again and slows writes a little, so most apps do not need it; **Keep a second copy** and **Drop the second copy** are changes of the app.
-- **What runs**, **Events**, **Changes**, **Backups**, **Who can open it**.
+## Restart it
 
-The states on the list are Running, Installing, Updating, Rolling back, Restoring, Needs attention, Removing, and Down or Not answering when the cell started it but its address does not answer.
+1. Press **Restart** at the top of the page, then "Yes, restart".
 
-Only admins see containers, logs and events: they can hold anything the app prints. Viewers, managers and auditors read the state, the changes and the backups.
+Result: new containers start; settings and data stay. The page says "Running now", or "Sent for approval" when someone must approve it first.
 
-## What runs: charts, containers, logs
+## Let the ops agent find out why
 
-In **What runs** you see the containers of the app and what they used over a span: the buttons show 1 hour, 24 hours or 7 days. The charts are:
+1. Press **Let Ops diagnose it** under **What is wrong**, or under **More actions**. It only reads.
+2. Follow the task from "Ops is looking into it."
 
-- Processor and memory, all containers together, with what the app may use and what the cell reserves for it. "Above the limit a container is restarted."
-- How well the app was reached, from outside and inside, and its response time.
-- Requests per minute with the errors, and the answer time at the cell's entrance.
+Result: the agent answers with what it understood, the causes it checked, its plan, and proof of the result. A fix the platform can undo, such as a restart, may apply itself; anything else waits for you.
 
-Marks on the charts show the cell's actions (an update, a restart, a backup), so you see whether a change and a spike belong together. Each container is a card with its state, restarts and its last exit. Open a container for its live log (**Log**) and the **Events of the pod**.  Under the charts the cell's actions are listed; press one to open it. A pod message shows above the cards when a pod cannot start (an image that cannot be pulled, a volume that cannot attach).
-
-**Events** lists the newest events of the app's space in the cell, newest first. Look there for failed pulls, failed mounts or killed containers.
-
-An agent reads the same things through `listPods`, `appLogs`, `appEvents` and `appUsage`. A log call returns the end of a container's log, at most 512 KiB; ask for a time window and a text to find, not the last 200 lines.
-
-## Restart
-
-Press **Restart** at the top of the page, then "Yes, restart". A restart starts new containers; settings and data stay, and it takes no backup. It is a change: the page says "Running now" or "Sent for approval", and shows "A restart is on its way" while one runs. A manager can approve a restart of an app that is open only to their departments. A restart that an agent proposes applies itself if the platform can undo it (see Guide: Updates); a restart leaves the app's cache running, which keeps queued jobs and sessions in memory.
-
-A restart fails when the new containers do not become healthy in time. Then read what runs and the events, or let Ops diagnose it.
-
-## Let the ops agent diagnose it
-
-Press **More actions**, then **Let Ops diagnose it** ("It only reads"). Or press **Let Ops diagnose it** under What is wrong. This starts a task of the ops agent; the page shows "Ops is looking into it." with a link to follow. The agent reads the app's state, containers, logs, events and charts, checks causes (what it confirmed and what it ruled out, with evidence) and answers with what it understood, the plan, and a receipt that proves the result. What it wants changed it proposes as a change; an undoable one (a restart, a narrow update) may apply itself, anything else waits for you.
-
-Or ask in the ask box on the app's page, which asks about this app: "Why does <app> fail?", "Read the logs of <app>", "Is <app> close to its limits?". The same box on Overview works too.
-
-## What the cell does by itself
-
-- A container that crashes is started again by the cell; the container's card counts the restarts.
-- It checks every minute and warns about restart loops, a container killed for lack of memory, memory near its limit, certificates that were not renewed and a machine's disk past 65 percent. A warning mails the admins once per incident and opens a task for the ops agent.
-- When an app Needs attention, it opens one diagnosis task for the ops agent for each cause: a failed restore that holds the app, a failed change (unless the agent that proposed it follows it), and failed health checks for longer than the app allows. It mails the admins once. A copy that fails gets no task: it only shows what its original's data does.
-- A failed update rolls itself back and the change says why. A failed install stays installed so that an agent can find out why.
-- A failed backup is tried once more after 10 minutes. Only a retry that fails too warns, and the agent may start a backup of the app itself.
-- A cell that is degraded opens a task for the whole cell, once per incident.
-- A machine that hangs is restarted by its own watchdog; see Guide: Machines: add, describe, remove.
-
-## Frequent problems
-
-- The app does not answer, and nothing is wrong on its page: wait a minute after an install or update; then restart it.
-- The app "is not ready" after an update: it rolls back by itself within its health window; read the change on its page.
-- "No space left on device" in a log: give the app more room. Press **More actions**, then **Give it more room**, and enter bigger sizes in GB for each volume or the database. Sizes only grow, no rollback makes them smaller again, and the cell needs the disk. For a company app the change waits for an admin; for a personal app it applies at once. It works on cells with the storage that can grow.
-- Its log shows a connection that times out to the internet: it needs an outbound port; see Guide: Ports, calls and the firewall.
-- It cannot reach a device in your office (a NAS, a printer, the office directory), or its log shows an address such as 192.168.1.20 timing out: let it reach the device under **Outside the cell** on its page, or ask Ops; see Guide: Ports, calls and the firewall.
-- Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
-- A person gets the cell's page instead of the app: see Guide: Who can open an app and how people sign in.
+Tip: ask in the ask box on the app's page, such as "Why does <app> fail?" or "Is <app> close to its limits?".
 
 ## Try a fix on a copy
 
-On the app's page, in Backups, press **Copy** on a completed backup. The cell proposes an app `<name>-copy` restored from that backup, at an address of its own. An admin approves it. One copy per app.
+When you are not sure a fix is safe, try it on a copy of the app first.
 
-A copy has the original's data and sign-in, reads the original's backups and writes none, reaches nothing outside its own space (no internet, no mail), and leaves out the original's extra names, ports and tools. An agent's task about the app may update, restart or remove the copy and those changes apply themselves, so Ops can try a fix there before proposing it for the app. Remove the copy when you are done (**Remove it and its data**). **Bring back** puts a backup over the app itself; use a copy first when you are not sure.
+1. On the app's page, in **Backups**, press **Copy** on a completed backup.
+2. An admin approves the proposed app `<name>-copy`. It runs at an address of its own.
+3. Let Ops try the fix there. When you are done, remove the copy with **Remove it and its data**.
+
+## If it does not work
+
+- The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
+- The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
+- A restart fails: the new containers did not become healthy in time. Read **What runs** and **Events**, or let Ops diagnose it.
+- "No space left on device" in a log: press **More actions**, then **Give it more room**, and enter bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
+- Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
+- Its log shows a connection to the internet that times out: the app needs an outbound port. Ask Ops; it proposes the missing one.
+- It cannot reach a device in your office, or an address such as 192.168.1.20 times out: see Guide: Let an app reach a device in your office.
+- A person gets the cell's page instead of the app: see Guide: Choose who can open an app.
+- **Readiness** says Stopped: a restore failed while replacing data, and the app stays stopped until someone looks. Let Ops diagnose it.
+- **Mail** says "No mail login yet": the cell's mail server has not given the app a login yet. The app starts once it has.
+
+## Details
+
+- Readiness: Ready, Waiting (normal while an install, change, restore or update runs), Almost (the app passes its check but the sign-in in front of it does not), Not ready or Stopped. States on the list: Running, Installing, Updating, Rolling back, Restoring, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
+- On a cell with more than one machine, **Where it runs** shows the machine and moves the app. **Second copy** shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
+- **What runs** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container card opens its **Log** and the **Events of the pod**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
+- A restart takes no backup and keeps the app's cache running. A manager can approve one for an app open only to their departments.
+- The cell checks every minute for restart loops, memory trouble, certificates and full disks: one mail to the admins per incident, and a task for the ops agent. It opens one diagnosis task per cause (a failed restore, a failed change, health checks failing longer than the app allows), never for a copy. A failed install stays installed so an agent can find out why. A degraded cell gets a task of its own, and a machine that hangs is restarted by its watchdog (Guide: Add a machine).
+- More room works on cells whose storage can grow. For a personal app it applies at once.
+- A copy has the original's data and sign-in, writes no backups, reaches nothing outside its own space and has none of the original's extra names, ports or tools. One copy per app. An agent's changes to a copy apply themselves. **Bring back** restores over the app itself (Guide: Bring data back from a backup).
+- Agents read the same through `listPods`, `appLogs`, `appEvents` and `appUsage`. A log call returns at most 512 KiB of a container's log end; ask for a time window and a text to find.

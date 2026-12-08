@@ -5917,21 +5917,24 @@ components:
       additionalProperties: false
       required: [areas, sections]
       properties:
-        areas: {type: array, items: {type: string}, description: "The groups of tasks, in order."}
+        areas: {type: array, items: {type: string}, description: "The guide's groups, in order: Get started (the start path), How it works (concepts), the task areas, Reference (E-427)."}
         sections:
           type: array
+          description: "The pages, by area and order."
           items:
             type: object
             additionalProperties: false
-            required: [slug, title, summary, area, icon, body]
+            required: [slug, title, summary, area, order, icon, body]
             properties:
               slug: {type: string, description: "Its name: its address in the console (/guide/<slug>) and its entry's externalId in the context index."}
               title: {type: string}
-              summary: {type: string, description: "One sentence on what the task gets the person."}
+              summary: {type: string, description: "One sentence on what the page gets the person."}
               area: {type: string}
+              order: {type: integer, description: "Its place in its area, from 1."}
               icon: {type: string, description: A console icon's name.}
               page: {type: string, description: "The console page where the task is done, such as /backups."}
-              body: {type: string, description: "Light Markdown: paragraphs, ## subheadings, - lists, 1. steps, **console labels**, `values and operationIds`, https://console.<domain>/<page> addresses."}
+              picture: {type: string, description: "A diagram the console draws above the body: cell, change, backup or roles."}
+              body: {type: string, description: "Light Markdown: paragraphs, ## subheadings, - lists, 1. steps, **console labels**, `values and operationIds`, https://console.<domain>/<page> addresses, Guide: <title> references, and paragraphs that start with Note:, Tip:, Warning:, Before you start: or Result:. A ## If it does not work part lists problems, a ## Details part holds the depth (E-427)."}
     ContextEntry:
       type: object
       additionalProperties: false
