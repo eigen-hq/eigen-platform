@@ -1522,9 +1522,11 @@ paths:
         Devices in the cell's mesh reach the database at
         cell.mesh.internal; with public, the database also answers on the
         cell's address while the client is listed. Logins need TLS. The
-        answer holds the password once. A personal app's or a copy's
-        database stays inside the cell; MySQL takes client names of at
-        most 24 characters (its logins of 32).
+        answer holds the password once. A personal app's owner opens its
+        database to their own devices in the mesh, without approval and
+        never with public; nobody else opens it (E-431). A copy's database
+        stays inside the cell; MySQL takes client names of at most 24
+        characters (its logins of 32).
       requestBody:
         required: true
         content:
@@ -5705,6 +5707,7 @@ components:
         public: {type: boolean}
         created: {type: string, format: date-time}
         by: {type: string, description: Who added it.}
+        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-431)."}
         outside: {$ref: "#/components/schemas/OutsideStatus"}
     DatabaseClientMade:
       type: object
@@ -5720,6 +5723,7 @@ components:
         public: {type: boolean}
         created: {type: string, format: date-time}
         by: {type: string, description: Who added it.}
+        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-431)."}
         outside: {$ref: "#/components/schemas/OutsideStatus"}
         password: {type: string, description: Shown once.}
     OutsideStatus:

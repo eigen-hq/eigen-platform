@@ -28,6 +28,7 @@
   import Spans from "../lib/ui/Spans.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import UsageChart from "../lib/ui/UsageChart.svelte";
+  import PersonalDatabase from "./PersonalDatabase.svelte";
   import Reserved from "../lib/ui/Reserved.svelte";
   import ReachCharts from "../lib/ui/ReachCharts.svelte";
   import ChartActions from "./ChartActions.svelte";
@@ -983,6 +984,10 @@
     {/if}
   {/if}
 </section>
+
+{#if mine && needs.database}
+  <PersonalDatabase app={app.name} {title} engine={obj(needs.database).engine as string | undefined} />
+{/if}
 
 {#if admin && app.setup}
   {#if setting}

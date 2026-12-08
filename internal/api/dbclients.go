@@ -24,7 +24,9 @@ import (
 // Clients outside the cell with a login of their own to an app's database
 // (E-370): a BI tool, a laptop, another server. An admin adds one and sees
 // its password once; the API writes the password into the credentials
-// namespace, which it never reads, and the operator makes the login.
+// namespace, which it never reads, and the operator makes the login. A
+// personal app's owner opens its database to their own devices in the
+// mesh, without anyone's approval (E-431).
 
 var dbClientName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,29}$`)
 
@@ -39,6 +41,8 @@ type dbClientView struct {
 	Public   bool      `json:"public"`
 	Created  time.Time `json:"created"`
 	By       string    `json:"by"`
+	// Owner of a personal app: only their devices reach its database.
+	Owner string `json:"owner,omitempty"`
 	// Where clients connect, once the operator opened the database.
 	Outside *cellv1.OutsideStatus `json:"outside,omitempty"`
 }
@@ -60,7 +64,7 @@ func dbClientOf(app *cellv1.App, name string, c cell.DatabaseClient) dbClientVie
 		engine = db.Engine
 	}
 	return dbClientView{App: app.Name, Engine: engine, Name: name, User: cell.DatabaseClientUser(name), Database: strings.ReplaceAll(app.Name, "-", "_"),
-		Write: c.Write, Public: c.Public, Created: c.Created, By: c.By, Outside: app.Status.Outside}
+		Write: c.Write, Public: c.Public, Created: c.Created, By: c.By, Owner: app.Spec.Owner, Outside: app.Status.Outside}
 }
 
 func (s *Server) listDBClients(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -101,10 +105,14 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	switch db := app.Spec.Needs.Database; {
-	case app.Spec.Owner != "" || app.Spec.CopyOf != nil:
-		return errorf(http.StatusBadRequest, "%s is a personal app or a copy: its database stays inside the cell", app.Name)
+	case app.Spec.CopyOf != nil:
+		return errorf(http.StatusBadRequest, "%s is a copy: its database stays inside the cell, so the original's data never changes through it", app.Name)
 	case db == nil:
 		return errorf(http.StatusBadRequest, "%s has no database", app.Name)
+	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
+		return errorf(http.StatusForbidden, "%s is %s's personal app: only its owner opens its database", app.Name, app.Spec.Owner)
+	case app.Spec.Owner != "" && req.Public:
+		return errorf(http.StatusBadRequest, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that")
 	case db.Engine == "mysql" && len(cell.DatabaseClientUser(req.Name)) > 32:
 		// Its login outside_<name> must fit; MariaDB and Postgres take more.
 		return errorf(http.StatusBadRequest, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters")

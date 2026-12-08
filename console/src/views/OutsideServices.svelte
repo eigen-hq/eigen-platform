@@ -6,13 +6,12 @@
   // and MySQL alike (E-418).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { connection, ENGINES, engineOf, toolFor, TOOLS, type Engine, type Tool } from "../lib/dbconnect";
+  import { ENGINES, engineOf, type Engine } from "../lib/dbconnect";
   import { plural } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
-  import CopyValue from "../lib/ui/CopyValue.svelte";
   import Logo from "../lib/ui/Logo.svelte";
-  import Segmented from "../lib/ui/Segmented.svelte";
   import Tag from "../lib/ui/Tag.svelte";
+  import DbClientMade from "./DbClientMade.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import type { IconName } from "../lib/ui/icons";
 
@@ -55,8 +54,8 @@
     load();
   });
 
-  // A company app's database opens, whatever its engine; a personal app's
-  // and a copy's stay inside the cell.
+  // A company app's database opens here, whatever its engine; a personal
+  // app's owner opens theirs on its page (E-431), a copy's stays inside.
   type Spec = { owner?: string; copyOf?: unknown; source?: { image?: unknown; helm?: unknown }; needs?: { database?: { engine?: Engine; size?: string }; sharedDatabase?: string } };
   const spec = (a: App) => a.spec as Spec;
   let databases = $derived(apps.filter((a) => spec(a).needs?.database && !spec(a).owner && !spec(a).copyOf));
@@ -106,7 +105,6 @@
 
   let form = $state<{ app: string; name: string; write: boolean; public: boolean } | null>(null);
   let made = $state<Made | null>(null);
-  let tool = $state<Tool>("fields");
   let note = $state<{ text: string; bad?: boolean } | null>(null);
   let busy = $state(false);
   let confirm = $state("");
@@ -117,7 +115,6 @@
     note = null;
     try {
       made = must(await api.POST("/v0/apps/{name}/database/clients", { params: { path: { name: form.app } }, body: { name: form.name.trim(), write: form.write, public: form.public } }));
-      tool = toolFor(made.name);
       form = null;
       await load();
       waitForAddress();
@@ -162,21 +159,6 @@
       await load();
     }
   }
-  let way = $derived(
-    made?.outside?.port
-      ? connection(
-          {
-            engine: made.engine,
-            host: made.public && made.outside.public ? made.outside.public : made.outside.mesh || "cell.mesh.internal",
-            port: made.outside.port,
-            database: made.database,
-            user: made.user,
-            password: made.password,
-          },
-          tool,
-        )
-      : null,
-  );
 </script>
 
 <section class="sec" aria-labelledby="h-outside">
@@ -261,30 +243,7 @@
     </form>
   {/if}
   {#if made}
-    {@const m = made}
-    {@const e = engineOf(m.engine)}
-    <div class="token" role="status">
-      <div class="token-head">
-        <Logo keys={[e.logo]} title={e.name} size={30} />
-        <p><strong>{m.name} logs in to {apps.find((a) => a.name === m.app)?.title || m.app}'s {e.name} as {m.user}.</strong> It {m.write ? "reads and changes" : "reads"} the data, always encrypted{m.public ? ", from anywhere" : ", from devices in the cell's network"}. The password shows only here: copy it now.</p>
-      </div>
-      {#if way}
-        <Segmented bind:value={tool} options={TOOLS} label="Connect with" />
-        {#if way.fields}
-          <dl class="fields">
-            {#each way.fields as [k, v] (k)}<dt>{k}</dt><dd><CopyValue value={v} label={k} /></dd>{/each}
-          </dl>
-        {:else if way.text}
-          <CopyValue value={way.text} box label="connection" />
-          {#if tool === "cli"}<p class="pw">Password <CopyValue value={m.password} label="password" /></p>{/if}
-        {/if}
-        <p class="later">{way.note}{#if tool === "fields"}{" "}A tool that connects without encryption gets "Access denied"{e.key === "mysql" ? ' or "Authentication requires secure connection"' : ""}: turn on its SSL.{/if}</p>
-      {:else}
-        <p class="pw">Password <CopyValue value={m.password} label="password" /></p>
-        <p class="later">Opening the database for its first client: the address and the ways to connect follow here in a moment.</p>
-      {/if}
-      <div class="buttons"><Button kind="plain" size="sm" onclick={() => (made = null)}>Done</Button></div>
-    </div>
+    <DbClientMade made={made} title={apps.find((a) => a.name === made?.app)?.title || made.app} ondone={() => (made = null)} />
   {/if}
   {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
   {#if clients}
@@ -295,7 +254,7 @@
             <Logo keys={[engineOf(c.engine).logo]} title={engineOf(c.engine).name} icon="database" size={30} />
             <span class="what"><strong>{c.name} <span class="of">in {apps.find((a) => a.name === c.app)?.title || c.app}</span></strong><small>{engineOf(c.engine).name} · {c.write ? "reads and changes data" : "reads only"} as <span class="mono">{c.user}</span>, added by {c.by}</small></span>
             <code class="at mono">{where(c)}</code>
-            <span class="state">{#if c.public}<Tag tone="warn">Internet</Tag>{:else}<Tag>Cell network</Tag>{/if}</span>
+            <span class="state">{#if c.public}<Tag tone="warn">Internet</Tag>{:else if c.owner}<Tag>{c.owner}'s devices</Tag>{:else}<Tag>Cell network</Tag>{/if}</span>
             {#if admin}
               <span class="acts">
                 {#if confirm === `${c.app}.${c.name}`}
@@ -386,52 +345,6 @@
   .note.fail {
     background: var(--color-warn-bg);
     color: var(--color-warn-text);
-  }
-  .token {
-    margin: 0 0 12px;
-    padding: 14px 16px;
-    border-radius: var(--radius-box);
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
-  }
-  .token p {
-    margin: 0;
-    color: var(--color-text);
-  }
-  .token strong {
-    font-weight: 500;
-    color: var(--color-ink);
-  }
-  .token .later {
-    margin-top: 8px;
-    font-size: 12.5px;
-  }
-  .token {
-    display: grid;
-    gap: 12px;
-  }
-  .token-head {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .fields {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 6px 14px;
-    margin: 0;
-    align-items: baseline;
-  }
-  .fields dt {
-    font-size: 12.5px;
-    color: var(--color-muted);
-  }
-  .fields dd {
-    margin: 0;
-    min-width: 0;
-  }
-  .pw {
-    font-size: 12.5px;
   }
   .hint {
     display: block;

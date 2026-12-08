@@ -39,6 +39,9 @@ const (
 	// outsideOfLabel names the app that reserved the database's port.
 	outsideOfLabel = "cell.internal/outside-of"
 	outsideName    = "cell-outside"
+	// outsideOwner on a personal app's Service names the person whose
+	// devices alone reach its database in the mesh (E-431).
+	outsideOwner = "cell.internal/outside-owner"
 	// outsidePooler is the PgBouncer the Postgres port leads to (E-429).
 	// CloudNativePG names its Deployment and Service after it.
 	outsidePooler = "cell-outside-pool"
@@ -48,10 +51,11 @@ const (
 	outsidePorts = 100
 )
 
-// outsideClients are the clients of app's database, none for a database
-// the cell does not open: a personal app's or a copy's.
+// outsideClients are the clients of app's database, none for a copy's,
+// which the cell never opens. A personal app's open to its owner's devices
+// (E-431).
 func (r *AppReconciler) outsideClients(ctx context.Context, app *cellv1.App) (map[string]cell.DatabaseClient, error) {
-	if app.Spec.Needs.Database == nil || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+	if app.Spec.Needs.Database == nil || app.Spec.CopyOf != nil {
 		return nil, nil
 	}
 	var cm corev1.ConfigMap
@@ -75,10 +79,10 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 			return err
 		}
 	}
-	// A MariaDB or MySQL company app's server keeps no login no client
-	// names, also one an earlier install left on its volume.
+	// A MariaDB or MySQL server keeps no login no client names, also one an
+	// earlier install left on its volume; a copy's is the original's.
 	mysqlLogins := func() error {
-		if !app.MySQL() || app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+		if !app.MySQL() || app.Spec.CopyOf != nil {
 			return nil
 		}
 		return r.syncMySQLOutside(ctx, app, clients, &store)
@@ -103,7 +107,8 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 		if len(password) == 0 {
 			continue // the API writes it first: none means it was removed
 		}
-		public = public || c.Public
+		// A personal app's database never answers on the internet (E-431).
+		public = public || (c.Public && app.Spec.Owner == "")
 		if app.MySQL() {
 			continue
 		}
@@ -141,6 +146,9 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	m := meta(app, outsideName)
 	m.Labels[outsideLabel] = "database"
+	if app.Spec.Owner != "" {
+		m.Annotations = map[string]string{outsideOwner: app.Spec.Owner}
+	}
 	pods, port, portName := map[string]string{"cnpg.io/poolerName": outsidePooler}, int32(postgresPort), "postgres"
 	if app.MySQL() {
 		pods, port, portName = map[string]string{labelDatabase: app.Name}, mysqlOutsidePort, "mysql"

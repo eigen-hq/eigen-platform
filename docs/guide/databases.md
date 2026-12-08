@@ -40,6 +40,7 @@ Result: it shows under Apps and in the list, and says "Runs" once it is ready.
 ## If it does not work
 
 - No **Add a client** button: no company app has a database.
+- A personal app is not in the list: its owner opens its database on the app's page, to their own devices only (Guide: Run an app just for yourself).
 - "Access denied" (MariaDB), "Authentication requires secure connection" (MySQL) or "pg_hba.conf rejects connection ... no encryption" (PostgreSQL): the tool connected without encryption. Turn on its SSL or encryption, without checking the certificate.
 - "Authentication plugin 'caching_sha2_password' cannot be loaded": the tool's MySQL driver is older than 8.0. Update it.
 - The client cannot connect otherwise: check the address and port in the list, that an internet client has "It connects from the internet", and that your provider's firewall passes the port (Guide: Open a port for an app).
