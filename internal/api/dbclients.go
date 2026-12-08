@@ -26,7 +26,7 @@ import (
 // its password once; the API writes the password into the credentials
 // namespace, which it never reads, and the operator makes the login. A
 // personal app's owner opens its database to their own devices in the
-// mesh, without anyone's approval (E-430).
+// mesh, without anyone's approval (E-431).
 
 var dbClientName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,29}$`)
 

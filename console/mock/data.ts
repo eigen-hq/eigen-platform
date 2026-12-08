@@ -229,7 +229,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A personal app: its owner's alone, removed when nobody opens it (E-189, E-192).
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
-    // The admin's own app with a database, which she opens to her laptop (E-430).
+    // The admin's own app with a database, which she opens to her laptop (E-431).
     app("habits", "Habits", "9e2c41b", { image: { repository: `registry.cell-system/apps/habits` } }, [], {
       owner: "anna",
       expiresAt: at(-3 * DAY),
@@ -774,7 +774,7 @@ export function cell(now: number, domain: string): Cell {
         understood: "Explain how to connect Claude Code to this cell.",
         findings: [
           { claim: "The guide's section Connect your own assistant covers Claude Code, with this cell's address.", status: "confirmed", steps: [1, 2] },
-          { claim: "No assistant is signed in with your account yet.", status: "confirmed", steps: [3], quote: '"signedIn": 0' },
+          { claim: "No assistant is signed in with your account yet.", status: "confirmed", steps: [3], quote: '[]' },
         ],
         blocks: [{ id: "guide", component: "Guide", step: 2, read: { operation: "getContextEntry", params: { id: "guide-assistant" }, at: at(50 * MIN - 20_000) } }],
       },

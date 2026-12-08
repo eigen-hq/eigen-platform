@@ -97,21 +97,27 @@ func (c *Client) ensureClient(ctx context.Context, rep map[string]any, mappers .
 			return err
 		}
 	}
+	return c.ensureMappers(ctx, "clients/"+id, mappers...)
+}
+
+// ensureMappers creates or replaces by name the mappers of a client or a
+// client scope at base.
+func (c *Client) ensureMappers(ctx context.Context, base string, mappers ...map[string]any) error {
 	var existing []role
-	if err := c.do(ctx, http.MethodGet, "clients/"+id+"/protocol-mappers/models", nil, &existing); err != nil {
+	if err := c.do(ctx, http.MethodGet, base+"/protocol-mappers/models", nil, &existing); err != nil {
 		return err
 	}
 	for _, m := range mappers {
 		i := slices.IndexFunc(existing, func(e role) bool { return e.Name == m["name"] })
 		if i < 0 {
-			if _, err := c.create(ctx, "clients/"+id+"/protocol-mappers/models", m); err != nil {
+			if _, err := c.create(ctx, base+"/protocol-mappers/models", m); err != nil {
 				return err
 			}
 			continue
 		}
 		m = maps.Clone(m)
 		m["id"] = existing[i].ID
-		if err := c.do(ctx, http.MethodPut, "clients/"+id+"/protocol-mappers/models/"+existing[i].ID, m, nil); err != nil {
+		if err := c.do(ctx, http.MethodPut, base+"/protocol-mappers/models/"+existing[i].ID, m, nil); err != nil {
 			return err
 		}
 	}
@@ -189,65 +195,28 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 	if o.Audience != "" {
 		mappers = append(mappers, audienceMapper("app audience", o.Audience))
 		// Its tokens live on people's devices: they carry none of the
-		// person's roles (an admin's in the identity among them), as the
-		// gateway's do not (EnsureAPIClient).
+		// person's roles (an admin's in the identity among them), as an
+		// assistant's do not (RegisterAssistant).
 		rep["fullScopeAllowed"] = false
 	}
 	return c.ensureClient(ctx, rep, mappers...)
 }
 
-// assistantRedirects are where an assistant may receive the person's
-// sign-in (E-140, E-423): the exact callbacks of the common clients that
-// come back to a web address or an app's own scheme, and any port and path
-// on the person's own device (Claude Code, Codex, Gemini CLI, Zed, ...):
-// Keycloak ignores the port of a loopback address (RFC 8252). A client
-// with another callback needs an entry here; a callback made per
-// connection (ChatGPT without the issuer check, Copilot Studio, the Gemini
-// app) would need a wildcard and stays out.
-var assistantRedirects = []string{
-	"https://claude.ai/api/mcp/auth_callback",
-	"https://claude.com/api/mcp/auth_callback",
-	"https://chatgpt.com/connector_platform_oauth_redirect",
-	"https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
-	"https://www.perplexity.ai/rest/connections/oauth_callback",
-	"https://enterprise.perplexity.ai/rest/connections/oauth_callback",
-	"https://vscode.dev/redirect",
-	"https://insiders.vscode.dev/redirect",
-	"https://www.cursor.com/agents/mcp/oauth/callback",
-	"cursor://anysphere.cursor-mcp/oauth/callback",
-	"http://127.0.0.1/*",
-	"http://localhost/*",
-}
-
-// EnsureAPIClient registers a public client whose tokens the platform takes.
-// Without gateway it is the API's: an account signs in with username and
-// password (agents, cellctl). With gateway it is the MCP gateway's: a
-// person's assistant signs them in with code and PKCE and asks them to
-// consent, its tokens are for the gateway, and a refresh token
-// (offline_access) keeps it signed in until the person revokes it (E-140).
+// EnsureAPIClient registers a public client whose tokens the platform
+// takes: an account signs in with username and password (agents, cellctl).
 // A validity above zero sets how long its access tokens last.
-func (c *Client) EnsureAPIClient(ctx context.Context, slug, title string, validity time.Duration, gateway bool) error {
+func (c *Client) EnsureAPIClient(ctx context.Context, slug, title string, validity time.Duration) error {
 	attrs := map[string]string{}
 	if validity > 0 {
 		attrs["access.token.lifespan"] = strconv.Itoa(int(validity.Seconds()))
 	}
 	rep := map[string]any{
 		"clientId": slug, "name": title, "publicClient": true,
-		"standardFlowEnabled": gateway, "directAccessGrantsEnabled": !gateway, "consentRequired": gateway,
+		"standardFlowEnabled": false, "directAccessGrantsEnabled": true,
 		"implicitFlowEnabled": false, "serviceAccountsEnabled": false,
 		"redirectUris": []string{}, "webOrigins": []string{}, "attributes": attrs,
-		// The gateway's tokens go to assistants outside the cell: they carry
-		// only the roles ScopeAccess maps to the client, never an admin's
-		// rights in the identity.
-		"fullScopeAllowed": !gateway,
 	}
-	mappers := []map[string]any{groupsMapper, audienceMapper("platform audience", PlatformClient)}
-	if gateway {
-		rep["redirectUris"], rep["webOrigins"] = assistantRedirects, []string{"+"}
-		attrs["pkce.code.challenge.method"] = "S256"
-		mappers = append(mappers, audienceMapper("gateway audience", slug))
-	}
-	return c.ensureClient(ctx, rep, mappers...)
+	return c.ensureClient(ctx, rep, groupsMapper, audienceMapper("platform audience", PlatformClient))
 }
 
 func nonNil(s []string) []string {
@@ -427,10 +396,11 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 	return nil
 }
 
-// ScopeAccess lets the tokens of client carry the access role of the app
-// slug, which the client's tokens hold no other way (no full scope).
-func (c *Client) ScopeAccess(ctx context.Context, client, slug string) error {
-	cid, err := c.clientID(ctx, client)
+// ScopeAccess lets every assistant's tokens carry the access role of the
+// app slug (E-430), which they hold no other way (no full scope): the
+// role is mapped to the client scope all assistants' clients share.
+func (c *Client) ScopeAccess(ctx context.Context, slug string) error {
+	sid, err := c.scopeID(ctx, assistantScope)
 	if err != nil {
 		return err
 	}
@@ -438,14 +408,14 @@ func (c *Client) ScopeAccess(ctx context.Context, client, slug string) error {
 	if err != nil {
 		return err
 	}
-	if cid == "" || id == "" {
-		return fmt.Errorf("clients %q and %q: %w", client, slug, ErrNotFound)
+	if sid == "" || id == "" {
+		return fmt.Errorf("client scope %q and client %q: %w", assistantScope, slug, ErrNotFound)
 	}
 	var r role
 	if err := c.do(ctx, http.MethodGet, "clients/"+id+"/roles/"+accessRole, nil, &r); err != nil {
 		return err
 	}
-	path := "clients/" + cid + "/scope-mappings/clients/" + id
+	path := "client-scopes/" + sid + "/scope-mappings/clients/" + id
 	var have []role
 	if err := c.do(ctx, http.MethodGet, path, nil, &have); err != nil {
 		return err

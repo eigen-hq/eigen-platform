@@ -144,7 +144,7 @@ func meshRules(address string, open []corev1.Service, routed []meshPort) (string
 	}
 	// The databases the router forwards (E-370), on its own mesh address: a
 	// company app's to every member, a personal app's to its owner's
-	// devices only (E-430).
+	// devices only (E-431).
 	var shared []string
 	for _, p := range routed {
 		port := strconv.Itoa(int(p.port))
@@ -166,7 +166,7 @@ func meshRules(address string, open []corev1.Service, routed []meshPort) (string
 }
 
 // meshPort is a database port the router forwards; owner names the person
-// whose devices alone reach it (a personal app's, E-430), else every
+// whose devices alone reach it (a personal app's, E-431), else every
 // member's do.
 type meshPort struct {
 	port  int32

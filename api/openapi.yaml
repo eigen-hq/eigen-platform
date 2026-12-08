@@ -1524,7 +1524,7 @@ paths:
         cell's address while the client is listed. Logins need TLS. The
         answer holds the password once. A personal app's owner opens its
         database to their own devices in the mesh, without approval and
-        never with public; nobody else opens it (E-430). A copy's database
+        never with public; nobody else opens it (E-431). A copy's database
         stays inside the cell; MySQL takes client names of at most 24
         characters (its logins of 32).
       requestBody:
@@ -2917,25 +2917,23 @@ paths:
     get:
       operationId: getAssistants
       description: >-
-        How many of the caller's own assistants (Claude, ...) are signed in to the
-        cell's MCP gateway at https://mcp.<cell>/mcp (E-140).
+        The caller's own assistants (Claude, ChatGPT, Codex, ...): each that registered
+        a client of its own at the cell and that the caller agreed to (E-430), the
+        newest first.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: Signed-in assistants.
+          description: Assistants.
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required: [signedIn]
-                properties:
-                  signedIn: {type: integer, description: Refresh tokens of the caller's assistants that still work.}
+                type: array
+                items: {$ref: "#/components/schemas/Assistant"}
         "401": {$ref: "#/components/responses/Error"}
     delete:
       operationId: signOutAssistants
       description: >-
-        Signs out every assistant of the caller: each must sign in again. A token one
+        Signs out every assistant of the caller: each must ask again. A token one
         already holds works until it expires, within minutes. Not for assistants
         themselves.
       responses:
@@ -2949,9 +2947,72 @@ paths:
                 additionalProperties: false
                 required: [signedOut]
                 properties:
-                  signedOut: {type: integer, description: Refresh tokens that went.}
+                  signedOut: {type: integer, description: Assistants signed out.}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/me/assistants/{id}:
+    delete:
+      operationId: signOutAssistant
+      description: >-
+        Signs out one assistant of the caller: it must ask again. Not for assistants
+        themselves.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Signed out.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /.well-known/oauth-authorization-server/realms/cell/client-registration:
+    post:
+      operationId: registerAssistant
+      security: []
+      description: >-
+        OAuth dynamic client registration (RFC 7591) for MCP clients, at the address
+        the gateway's metadata names on the identity's host (E-430). Each registration
+        gets a public client of its own (code with PKCE, consent asked); only
+        redirect_uris and client_name are read. A redirect address is the person's
+        computer (http://localhost or http://127.0.0.1, any port and path) or a
+        callback the cell knows; the consent page names the platform of a known
+        callback, else the given name "on this computer".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirect_uris]
+              properties:
+                redirect_uris: {type: array, items: {type: string}}
+                client_name: {type: string}
+      responses:
+        "201":
+          description: The assistant's client.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [client_id, client_id_issued_at, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method]
+                properties:
+                  client_id: {type: string}
+                  client_id_issued_at: {type: integer}
+                  client_name: {type: string}
+                  redirect_uris: {type: array, items: {type: string}}
+                  grant_types: {type: array, items: {type: string}}
+                  response_types: {type: array, items: {type: string}}
+                  token_endpoint_auth_method: {type: string}
+        "400":
+          description: invalid_redirect_uri or invalid_client_metadata (RFC 7591).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, error_description]
+                properties:
+                  error: {type: string}
+                  error_description: {type: string}
   /v0/agents:
     get:
       operationId: listAgents
@@ -3626,6 +3687,16 @@ components:
       description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
   schemas:
+    Assistant:
+      type: object
+      description: One of a person's own assistants, a client of its own they agreed to (E-430).
+      additionalProperties: false
+      required: [id, name, since]
+      properties:
+        id: {type: string, description: The assistant's client.}
+        name: {type: string, description: "The name the consent page showed: its platform, or the name it gave and on this computer."}
+        since: {type: string, format: date-time, description: When the person agreed.}
+        lastUsed: {type: string, format: date-time, description: When it last renewed its access; absent when it holds no lasting sign-in.}
     Error:
       type: object
       additionalProperties: false
@@ -5636,7 +5707,7 @@ components:
         public: {type: boolean}
         created: {type: string, format: date-time}
         by: {type: string, description: Who added it.}
-        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-430)."}
+        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-431)."}
         outside: {$ref: "#/components/schemas/OutsideStatus"}
     DatabaseClientMade:
       type: object
@@ -5652,7 +5723,7 @@ components:
         public: {type: boolean}
         created: {type: string, format: date-time}
         by: {type: string, description: Who added it.}
-        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-430)."}
+        owner: {type: string, description: "The owner of a personal app: only their devices in the mesh reach its database (E-431)."}
         outside: {$ref: "#/components/schemas/OutsideStatus"}
         password: {type: string, description: Shown once.}
     OutsideStatus:

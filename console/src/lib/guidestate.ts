@@ -6,6 +6,7 @@
 import { api, must } from "./api/client";
 import type { Guide } from "./guide";
 import type { IconName } from "./ui/icons";
+import { names } from "./clients";
 import { plural } from "./text";
 
 let loaded: Promise<Guide> | null = null;
@@ -48,8 +49,8 @@ const by: Record<string, Reading> = {
 async function read(r: Reading): Promise<GuideState> {
   switch (r) {
     case "assistants": {
-      const n = must(await api.GET("/v0/me/assistants")).signedIn;
-      return n ? { ok: true, icon: "check", text: `Connected: ${plural(n, "assistant", "assistants")} signed in with your account` } : { ok: false, icon: "spark", text: "No assistant signed in with your account yet", more: "It shows here as soon as one signs in." };
+      const as = must(await api.GET("/v0/me/assistants"));
+      return as.length ? { ok: true, icon: "check", text: `Connected: ${names(as.map((a) => a.name))} with your account` } : { ok: false, icon: "spark", text: "No assistant signed in with your account yet", more: "It shows here as soon as one signs in." };
     }
     case "backup": {
       const t = must(await api.GET("/v0/backup-target"));

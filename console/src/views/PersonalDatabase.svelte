@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A personal app's database on its owner's own devices (E-430): the
+  // A personal app's database on its owner's own devices (E-431): the
   // owner opens it to a program on their laptop, such as DBeaver or Excel,
   // without anyone's approval. It gets a login of its own, and only the
   // owner's devices in the cell's network reach it, never the internet.

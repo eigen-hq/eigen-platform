@@ -1,7 +1,7 @@
 <script lang="ts">
   // A client's login to a database, shown once with the ways to connect
   // per tool (E-418): under Organization for any app, on a personal app's
-  // page for its owner's own devices (E-430).
+  // page for its owner's own devices (E-431).
   import type { components } from "../lib/api/schema";
   import { connection, engineOf, toolFor, TOOLS, type Tool } from "../lib/dbconnect";
   import Button from "../lib/ui/Button.svelte";

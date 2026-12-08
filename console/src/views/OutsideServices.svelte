@@ -55,7 +55,7 @@
   });
 
   // A company app's database opens here, whatever its engine; a personal
-  // app's owner opens theirs on its page (E-430), a copy's stays inside.
+  // app's owner opens theirs on its page (E-431), a copy's stays inside.
   type Spec = { owner?: string; copyOf?: unknown; source?: { image?: unknown; helm?: unknown }; needs?: { database?: { engine?: Engine; size?: string }; sharedDatabase?: string } };
   const spec = (a: App) => a.spec as Spec;
   let databases = $derived(apps.filter((a) => spec(a).needs?.database && !spec(a).owner && !spec(a).copyOf));

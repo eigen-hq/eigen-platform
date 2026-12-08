@@ -40,7 +40,7 @@ const (
 	outsideOfLabel = "cell.internal/outside-of"
 	outsideName    = "cell-outside"
 	// outsideOwner on a personal app's Service names the person whose
-	// devices alone reach its database in the mesh (E-430).
+	// devices alone reach its database in the mesh (E-431).
 	outsideOwner = "cell.internal/outside-owner"
 	// outsidePooler is the PgBouncer the Postgres port leads to (E-429).
 	// CloudNativePG names its Deployment and Service after it.
@@ -53,7 +53,7 @@ const (
 
 // outsideClients are the clients of app's database, none for a copy's,
 // which the cell never opens. A personal app's open to its owner's devices
-// (E-430).
+// (E-431).
 func (r *AppReconciler) outsideClients(ctx context.Context, app *cellv1.App) (map[string]cell.DatabaseClient, error) {
 	if app.Spec.Needs.Database == nil || app.Spec.CopyOf != nil {
 		return nil, nil
@@ -107,7 +107,7 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 		if len(password) == 0 {
 			continue // the API writes it first: none means it was removed
 		}
-		// A personal app's database never answers on the internet (E-430).
+		// A personal app's database never answers on the internet (E-431).
 		public = public || (c.Public && app.Spec.Owner == "")
 		if app.MySQL() {
 			continue

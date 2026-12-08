@@ -142,51 +142,6 @@ func (c *Client) EndSessions(ctx context.Context, username string) (int, error) 
 	return len(ss), c.signOut(ctx, u.ID, false)
 }
 
-// AssistantSignIns counts a person's assistants signed in with a client
-// (E-140): their sessions with it, offline ones (refresh tokens that
-// outlive the sign-in) included.
-func (c *Client) AssistantSignIns(ctx context.Context, username, client string) (int, error) {
-	u, err := c.user(ctx, username)
-	if err != nil {
-		return 0, err
-	}
-	id, err := c.clientID(ctx, client)
-	if err != nil || id == "" {
-		return 0, err
-	}
-	var online, offline []session
-	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/sessions", nil, &online); err != nil {
-		return 0, err
-	}
-	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/offline-sessions/"+id, nil, &offline); err != nil {
-		return 0, err
-	}
-	n := len(offline)
-	for _, s := range online {
-		if _, ok := s.Clients[id]; ok {
-			n++
-		}
-	}
-	return n, nil
-}
-
-// SignOutAssistants ends a person's sign-ins with a client: Keycloak drops
-// the consent, the offline tokens and the client's sessions, so every
-// assistant must sign in again. The gateway checks tokens offline, so one
-// already given out works until it expires (minutes). It returns how many
-// sign-ins ended.
-func (c *Client) SignOutAssistants(ctx context.Context, username, client string) (int, error) {
-	n, err := c.AssistantSignIns(ctx, username, client)
-	if err != nil {
-		return 0, err
-	}
-	u, err := c.user(ctx, username)
-	if err != nil {
-		return 0, err
-	}
-	return n, c.deleteGone(ctx, "users/"+u.ID+"/consents/"+esc(client))
-}
-
 type credential struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`

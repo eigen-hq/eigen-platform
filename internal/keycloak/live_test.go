@@ -91,7 +91,7 @@ func TestLive(t *testing.T) {
 	if i := slices.IndexFunc(users, func(u User) bool { return u.Username == m }); i < 0 || !users[i].Machine {
 		t.Fatalf("machine account %q not marked: %+v", m, users)
 	}
-	must(c.EnsureAPIClient(ctx, "cell-api", "Platform API", 0, false))
+	must(c.EnsureAPIClient(ctx, "cell-api", "Platform API", 0))
 	if code := grant(t, base, m, pw); code != http.StatusOK {
 		t.Fatalf("agent sign-in: HTTP %d", code)
 	}

@@ -19,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -341,16 +342,35 @@ func TestAssistantCalls(t *testing.T) {
 	}
 }
 
-func (f *fakeIdentity) AssistantSignIns(_ context.Context, username, client string) (int, error) {
-	if client != AssistantClient {
-		return 0, fmt.Errorf("client %s", client)
+func (f *fakeIdentity) RegisterAssistant(_ context.Context, clientName string, redirects []string) (string, string, error) {
+	if len(redirects) == 0 || slices.ContainsFunc(redirects, func(r string) bool { return strings.Contains(r, "evil") }) {
+		return "", "", fmt.Errorf("%w: %v", keycloak.ErrRedirect, redirects)
 	}
-	return len(username), nil
+	return keycloak.AssistantPrefix + "x1", clientName + " on this computer", nil
 }
 
-func (f *fakeIdentity) SignOutAssistants(_ context.Context, username, client string) (int, error) {
-	return f.AssistantSignIns(context.Background(), username, client)
+// Every account has two assistants: its own name's and ChatGPT.
+func (f *fakeIdentity) Assistants(_ context.Context, username string) ([]keycloak.Assistant, error) {
+	since := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	return []keycloak.Assistant{
+		{ID: keycloak.AssistantPrefix + "a", Name: "ChatGPT", Since: since.Add(time.Hour), LastUsed: &since},
+		{ID: keycloak.AssistantPrefix + "b", Name: username + " on this computer", Since: since},
+	}, nil
 }
+
+func (f *fakeIdentity) SignOutAssistant(_ context.Context, _, clientID string) error {
+	if clientID != keycloak.AssistantPrefix+"a" && clientID != keycloak.AssistantPrefix+"b" {
+		return fmt.Errorf("assistant %q: %w", clientID, keycloak.ErrNotFound)
+	}
+	return nil
+}
+
+func (f *fakeIdentity) SignOutAssistants(ctx context.Context, username string) (int, error) {
+	as, err := f.Assistants(ctx, username)
+	return len(as), err
+}
+
+func (f *fakeIdentity) PruneAssistants(context.Context, time.Time) (int, error) { return 0, nil }
 
 // Anyone signed in sees and ends their own assistants' sign-ins, in the
 // console: an assistant cannot sign the person out.
@@ -358,18 +378,41 @@ func TestOwnAssistants(t *testing.T) {
 	h := newHarness(t)
 	mem := &store.Memory{}
 	h.server.Actions = mem
-	if code, body := h.do("GET", "/v0/me/assistants", "none", nil); code != 200 || field(body, "signedIn") != float64(len("none-user")) {
+	if code, body := h.do("GET", "/v0/me/assistants", "none", nil); code != 200 || len(body.([]any)) != 2 || field(body.([]any)[0], "name") != "ChatGPT" {
 		t.Errorf("list: %d %v", code, body)
 	}
-	if code, body := h.do("DELETE", "/v0/me/assistants", "viewer", nil); code != 200 || field(body, "signedOut") != float64(len("viewer-user")) {
-		t.Errorf("sign out: %d %v", code, body)
+	if code, body := h.do("DELETE", "/v0/me/assistants/"+keycloak.AssistantPrefix+"a", "viewer", nil); code != 204 {
+		t.Errorf("sign out one: %d %v", code, body)
+	}
+	if code, body := h.do("DELETE", "/v0/me/assistants/forgejo", "viewer", nil); code != 404 {
+		t.Errorf("sign out a client that is no assistant: %d %v", code, body)
+	}
+	if code, body := h.do("DELETE", "/v0/me/assistants", "viewer", nil); code != 200 || field(body, "signedOut") != float64(2) {
+		t.Errorf("sign out all: %d %v", code, body)
 	}
 	if code, body := h.do("DELETE", "/v0/me/assistants", "assistant", nil); code != 403 {
 		t.Errorf("assistant signs out: %d %v", code, body)
 	}
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10})
-	slices.SortFunc(all, func(a, b store.Action) int { return strings.Compare(a.Actor, b.Actor) })
-	if len(all) != 2 || all[1].Action != "signOutAssistants" || !slices.Equal(all[1].Targets, []string{"user/viewer-user"}) || all[1].Outcome != store.Succeeded {
+	if !slices.ContainsFunc(all, func(a store.Action) bool {
+		return a.Action == "signOutAssistants" && slices.Equal(a.Targets, []string{"user/viewer-user"}) && a.Outcome == store.Succeeded
+	}) || !slices.ContainsFunc(all, func(a store.Action) bool { return a.Action == "signOutAssistant" && a.Outcome == store.Succeeded }) {
 		t.Errorf("recorded %+v", all)
+	}
+}
+
+// An MCP client registers without a token and gets a client of its own
+// (RFC 7591); an address the cell refuses answers invalid_redirect_uri.
+func TestRegisterAssistant(t *testing.T) {
+	h := newHarness(t)
+	code, body := h.do("POST", RegistrationPath, "", map[string]any{"client_name": "Codex", "redirect_uris": []string{"http://127.0.0.1:1455/auth/callback"}})
+	if code != 201 || field(body, "client_id") != keycloak.AssistantPrefix+"x1" || field(body, "client_name") != "Codex on this computer" || field(body, "token_endpoint_auth_method") != "none" {
+		t.Errorf("register: %d %v", code, body)
+	}
+	if code, body := h.do("POST", RegistrationPath, "", map[string]any{"redirect_uris": []string{"https://evil.example/cb"}}); code != 400 || field(body, "error") != "invalid_redirect_uri" {
+		t.Errorf("refused address: %d %v", code, body)
+	}
+	if code, body := h.do("POST", RegistrationPath, "", "not json"); code != 400 || field(body, "error") != "invalid_client_metadata" {
+		t.Errorf("no metadata: %d %v", code, body)
 	}
 }

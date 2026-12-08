@@ -324,7 +324,7 @@ func TestDatabaseOutsideMySQL(t *testing.T) {
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-3307"}})
 }
 
-// A personal app's database opens to its owner's devices (E-430): the
+// A personal app's database opens to its owner's devices (E-431): the
 // Service names the owner for the mesh's rule, and a client marked public
 // still never puts it on the cell's address.
 func TestDatabaseOutsidePersonal(t *testing.T) {
@@ -384,7 +384,7 @@ func TestMeshServe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A personal app's database: its owner's devices only (E-430).
+	// A personal app's database: its owner's devices only (E-431).
 	if !strings.Contains(policy, `"tag:cell:5432,5433"`) || !strings.Contains(policy, `"src": [
         "ada@"
       ],

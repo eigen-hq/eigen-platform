@@ -362,3 +362,15 @@ export const unsupported: Unsupported[] = [
 ];
 
 export const clientById = (id: string): Client | undefined => clients.find((c) => c.id === id);
+
+/** The known client a signed-in assistant's name speaks of ("Codex on this computer"), for its logo: the longest name it holds. */
+export const clientNamed = (name: string): Client | undefined =>
+  clients
+    .filter((c) => c.id !== "other" && name.toLowerCase().includes(c.name.toLowerCase()))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+
+/** A few names as a sentence: "A", "A and B", "A, B and 2 more". */
+export function names(list: string[]): string {
+  if (list.length <= 2) return list.join(" and ");
+  return list.length === 3 ? `${list[0]}, ${list[1]} and ${list[2]}` : `${list[0]}, ${list[1]} and ${list.length - 2} more`;
+}

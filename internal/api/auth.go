@@ -22,16 +22,15 @@ import (
 // with the account's current groups. The token must come from one of the
 // platform's own clients (the API's and those of its first-party clients
 // such as the console), so a token an app got for its users does not work
-// here. A token of Assistant, the client of the MCP gateway, belongs to a
-// person's own assistant (E-141): it works only for the operations the
-// contract opens to assistants, never for an agent's account.
+// here. A token of an assistant's own client (keycloak.AssistantPrefix,
+// E-430) belongs to a person's own assistant (E-141): it works only for the
+// operations the contract opens to assistants, never for an agent's account.
 type Tokens struct {
 	// Introspect is the identity's introspection endpoint; the platform's
 	// client (keycloak.PlatformClient) asks it with Secret.
 	Introspect string
 	Secret     string
 	ClientIDs  []string
-	Assistant  string
 	HTTP       *http.Client
 	// TTL of a checked token in the cache; group changes take this long.
 	TTL time.Duration
@@ -105,7 +104,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	var via string
 	switch {
 	case slices.Contains(t.ClientIDs, info.Client):
-	case t.Assistant != "" && info.Client == t.Assistant:
+	case strings.HasPrefix(info.Client, keycloak.AssistantPrefix):
 		via = ViaAssistant
 	default:
 		return nil, fmt.Errorf("token is from %q, not from %v", info.Client, t.ClientIDs)
