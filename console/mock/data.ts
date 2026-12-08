@@ -183,6 +183,16 @@ export function cell(now: number, domain: string): Cell {
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
     }),
+    // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
+    app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
+      spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }] }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+    }),
+    // A MySQL of the cell on its own that no app uses yet (E-418).
+    app("orders", "orders", "mysql", {}, [], {
+      url: undefined,
+      spec: { title: "orders", version: "mysql", source: {}, needs: { database: { engine: "mysql", size: "20Gi" } }, access: { subdomain: "db-orders", auth: { mode: "none" } } },
+      data: { size: "20Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+    }),
     // A database of the cell on its own, shared by Outline (E-372).
     app("reports", "reports", "postgres", {}, [], {
       url: undefined,
@@ -1300,9 +1310,11 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
-    // A BI tool reads Paperless's database from the cell's network (E-370).
+    // A BI tool reads Paperless's database from the cell's network (E-370);
+    // a laptop BookStack's MariaDB (E-418).
     databaseClients: [
-      { app: "paperless", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
+      { app: "bookstack", engine: "mariadb", name: "dbeaver", user: "outside_dbeaver", database: "bookstack", write: false, public: false, created: at(1 * DAY), by: "anna", outside: { state: "Open", port: 3306, mesh: "cell.mesh.internal" } },
+      { app: "paperless", engine: "postgres", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
     ],
     modelKeys: [
       { name: "ci", created: at(9 * DAY), by: "anna", stopped: true },
