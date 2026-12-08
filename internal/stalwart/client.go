@@ -59,7 +59,7 @@ func (c *Client) SetDomain(d string) {
 }
 
 // SetZone is the cell's time zone (E-416); the next Setup moves the
-// server's nightly copy to 02:30 there (E-424).
+// server's nightly copy to 02:30 there (E-426).
 func (c *Client) SetZone(loc *time.Location) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -68,7 +68,7 @@ func (c *Client) SetZone(loc *time.Location) {
 
 // copyAt is when the server writes its nightly copy, in UTC, its own clock:
 // 02:30 in the cell's zone (UTC while none is set) on the day of now, so
-// the hour follows daylight saving from the next Setup on (E-424).
+// the hour follows daylight saving from the next Setup on (E-426).
 func (c *Client) copyAt(now time.Time) time.Time {
 	c.mu.Lock()
 	loc := c.zone

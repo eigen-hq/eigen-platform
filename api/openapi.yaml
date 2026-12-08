@@ -4446,7 +4446,7 @@ components:
       properties:
         start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
         hours: {type: integer, minimum: 1, maximum: 24, description: "How many hours it stays open; the night the clocks go forward it is an hour shorter, back an hour longer."}
-        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The cell's nightly work and its month follow it too: the mail server's copy at 02:30, the model budget's month; mails and warning channels give times in it with UTC beside them (E-424). The API itself answers every time in UTC."}
+        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The cell's nightly work and its month follow it too: the mail server's copy at 02:30, the model budget's month; mails and warning channels give times in it with UTC beside them (E-426). The API itself answers every time in UTC."}
         sourceUpdates:
           type: string
           enum: [apply, wait]
@@ -5719,7 +5719,7 @@ components:
           additionalProperties: false
           required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly]
           properties:
-            since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-424)."}
+            since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
             all: {type: number}
             agents: {type: object, additionalProperties: {type: number}}

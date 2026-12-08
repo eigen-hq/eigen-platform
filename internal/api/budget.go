@@ -93,7 +93,7 @@ func (p *Price) UnmarshalJSON(b []byte) error {
 const cent = 1e-6
 
 // Spent is what the agents spent this month at the prices set now: the
-// company's month, in the cell's time zone (E-424).
+// company's month, in the cell's time zone (E-426).
 type Spent struct {
 	Since    time.Time          `json:"since"`
 	TimeZone string             `json:"timeZone"`
@@ -289,7 +289,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	if err != nil {
 		return Spent{}, err
 	}
-	// From local midnight on the 1st, kept in UTC like every time (E-424).
+	// From local midnight on the 1st, kept in UTC like every time (E-426).
 	now := s.now().In(loc)
 	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
 		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{},

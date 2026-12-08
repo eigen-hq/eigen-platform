@@ -267,7 +267,7 @@ func tell(ctx context.Context, rd client.Reader, send sendFunc, recipients func(
 	if m == nil && len(channels) == 0 {
 		return "", nil
 	}
-	// People read it: times in the cell's zone, UTC beside them (E-424).
+	// People read it: times in the cell's zone, UTC beside them (E-426).
 	loc, err := cell.Zone(ctx, rd)
 	if err != nil {
 		return "", err

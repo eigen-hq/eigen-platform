@@ -253,7 +253,7 @@ func TestDepartmentBudget(t *testing.T) {
 }
 
 // The budget's month is the company's: in Sydney it starts at midnight
-// there, 13:00 UTC the day before, and says so in UTC (E-424).
+// there, 13:00 UTC the day before, and says so in UTC (E-426).
 func TestBudgetMonth(t *testing.T) {
 	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}, Data: map[string]string{"timeZone": "Australia/Sydney"}})

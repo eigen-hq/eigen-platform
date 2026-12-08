@@ -68,7 +68,7 @@ export const clock24 = (iso: string) => new Date(iso).toLocaleTimeString([], { h
 const utcStamp = /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) UTC\b/g;
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** Text from the platform names moments in UTC ("2026-12-08 15:04 UTC", E-424); people read them in their own time, UTC beside: "2026-12-08 16:04 (15:04 UTC)". */
+/** Text from the platform names moments in UTC ("2026-12-08 15:04 UTC", E-426); people read them in their own time, UTC beside: "2026-12-08 16:04 (15:04 UTC)". */
 export function localTimes(text: string): string {
   return text.replace(utcStamp, (s, y: string, mo: string, d: string, h: string, mi: string) => {
     const t = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi));

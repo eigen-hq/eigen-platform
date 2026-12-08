@@ -122,7 +122,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - Go: current stable version, `gofmt`, `go vet`, `golangci-lint` (all in `make check`).
 - Tests: unit tests next to the code, controllers with envtest, end to end against a local cell.
 - The `Makefile` is the only entry point (`make help` lists the targets).
-- Times: the backend stores, computes and answers in UTC (RFC 3339; in text `cell.Stamp`, "2006-01-02 15:04 UTC"). Only where a person reads it does a time turn into theirs: the console into the browser's zone, mails and warning channels into the cell's zone with UTC beside it (E-424).
+- Times: the backend stores, computes and answers in UTC (RFC 3339; in text `cell.Stamp`, "2006-01-02 15:04 UTC"). Only where a person reads it does a time turn into theirs: the console into the browser's zone, mails and warning channels into the cell's zone with UTC beside it (E-426).
 - Never take versions from memory. When adding a building block, look up its current stable version, pin it and note it in `docs/decisions.md`. The research notes there show that several building blocks changed a lot recently.
 
 ## Technical names

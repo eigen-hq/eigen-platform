@@ -53,7 +53,7 @@ func TestSummary(t *testing.T) {
 	}
 	if b := bodies[0]; !strings.Contains(b, "These 2 changes") || !strings.Contains(b, "restart of wiki by agent ops (task t-1), succeeded. It hung.") ||
 		!strings.Contains(b, "https://console.cell.example.com/apps/wiki") ||
-		// The time as the office in Sydney reads it, UTC beside it (E-424).
+		// The time as the office in Sydney reads it, UTC beside it (E-426).
 		!strings.Contains(b, now.Add(-time.Hour).In(sydney).Format("2006-01-02 15:04 MST")+" (") {
 		t.Errorf("summary: %s", b)
 	}

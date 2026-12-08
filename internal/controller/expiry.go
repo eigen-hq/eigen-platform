@@ -155,7 +155,7 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 	if link == "" {
 		link = "https://" + cfg.Host("console") + "/apps/" + app.Name
 	}
-	// The day as the office reads it (E-416, E-424).
+	// The day as the office reads it (E-416, E-426).
 	loc, err := cell.Zone(ctx, r.Reader)
 	if err != nil {
 		return err

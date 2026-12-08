@@ -102,7 +102,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	}
 	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog or its repository on its page.\n")
 	subject := fmt.Sprintf("What changed on its own (%s)", cfg.Domain)
-	// IT reads the times in the cell's zone, UTC beside them (E-424).
+	// IT reads the times in the cell's zone, UTC beside them (E-426).
 	loc, err := cell.Zone(ctx, s.Reader)
 	if err != nil {
 		return err

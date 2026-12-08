@@ -1416,7 +1416,7 @@ export function cell(now: number, domain: string): Cell {
       departments: { finance: 60 },
       prices: { "claude-opus-5-5": { input: 5, output: 25 } },
       spent: {
-        // Midnight on the 1st in Berlin (winter time), kept in UTC (E-424).
+        // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
         since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1) - 3600e3).toISOString(),
         timeZone: "Europe/Berlin",
         all: 131.42,

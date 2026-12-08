@@ -6,7 +6,7 @@ import (
 )
 
 // Stamps turn into the company's time where people read them, UTC beside
-// them; UTC stays as it is (E-424).
+// them; UTC stays as it is (E-426).
 func TestLocalTimes(t *testing.T) {
 	zone := func(name string) *time.Location {
 		l, err := time.LoadLocation(name)

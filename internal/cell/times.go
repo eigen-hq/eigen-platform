@@ -9,7 +9,7 @@ import (
 )
 
 // Stamp is the one form in which text the backend writes names a moment
-// (E-424): UTC, to the minute. Where people read the text, LocalTimes and
+// (E-426): UTC, to the minute. Where people read the text, LocalTimes and
 // the console turn it into their time.
 const Stamp = "2006-01-02 15:04 UTC"
 
@@ -26,7 +26,7 @@ func Zone(ctx context.Context, c client.Reader) (*time.Location, error) {
 var stamps = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\b`)
 
 // LocalTimes writes each Stamp in text in loc with UTC beside it, for the
-// people who read it in a mail or a warning channel (E-424): "2026-12-08
+// people who read it in a mail or a warning channel (E-426): "2026-12-08
 // 10:04 EST (15:04 UTC)", with the UTC date when it is another day. In UTC
 // the text stays as it is.
 func LocalTimes(text string, loc *time.Location) string {

@@ -214,7 +214,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			return m.Send(ctx, to, subject, body)
 		}
 	}
-	// Admins read the times in the cell's zone, UTC beside them (E-424).
+	// Admins read the times in the cell's zone, UTC beside them (E-426).
 	loc, err := cell.Zone(ctx, s.Kube)
 	if err != nil {
 		return err

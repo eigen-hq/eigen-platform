@@ -17,7 +17,7 @@ import (
 
 // The mail server's nightly copy goes into the backup target each day an
 // hour after the server wrote it, and an hour after an upload that failed
-// (E-276); at night where the company is (E-424).
+// (E-276); at night where the company is (E-426).
 func TestMailBackup(t *testing.T) {
 	ctx := context.Background()
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
@@ -143,7 +143,7 @@ func TestMailBackup(t *testing.T) {
 	end(&j, true, "backup-20261207T023000Z\n")
 	run()
 
-	// In New York the upload waits for 03:30 there, 08:30 UTC (E-424).
+	// In New York the upload waits for 03:30 there, 08:30 UTC (E-426).
 	if err := c.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates},
 		Data: map[string]string{"timeZone": "America/New_York"}}); err != nil {
 		t.Fatal(err)

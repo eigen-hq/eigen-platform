@@ -429,7 +429,7 @@ func TestRevokeMany(t *testing.T) {
 }
 
 // The nightly copy is at 02:30 where the company is, given to the server
-// in UTC, through daylight saving (E-424).
+// in UTC, through daylight saving (E-426).
 func TestCopyAt(t *testing.T) {
 	c := &Client{}
 	at := func(zone, now string) string {

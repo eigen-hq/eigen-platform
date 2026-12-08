@@ -56,7 +56,7 @@ var rules = []rule{
 }
 
 // copySchedule is the rule for when the server writes its nightly copy: at,
-// in UTC, the server's own clock (E-424).
+// in UTC, the server's own clock (E-426).
 func copySchedule(at time.Time) rule {
 	return rule{"DataRetention", "backupSchedule", fmt.Sprintf(`{"@type":"Daily","hour":%d,"minute":%d}`, at.Hour(), at.Minute())}
 }

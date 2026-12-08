@@ -27,7 +27,7 @@ const (
 	mailBackupSecret = "mail-backup"
 	// mailBackupAt is when the upload starts each day in the cell's time
 	// zone: an hour after the server writes its copy at 02:30 there
-	// (internal/stalwart, E-424).
+	// (internal/stalwart, E-426).
 	mailBackupAt = 3*time.Hour + 30*time.Minute
 )
 
