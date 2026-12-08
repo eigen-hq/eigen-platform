@@ -100,3 +100,15 @@ func TestOfficeIPv6(t *testing.T) {
 		}
 	}
 }
+
+// A name the app reaches already is not looked up again: while the
+// office's DNS is down, other changes to the app still go through (E-424).
+func TestOfficeNameDownKeepsChanges(t *testing.T) {
+	app := installed("docs", "oidc")
+	app.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas.office.lan", Port: 445, Purpose: "Office file server"}}
+	h := newHarness(t, app)
+	h.server.Lookup = func(context.Context, string, string) ([]netip.Addr, error) { return nil, errors.New("no such host") }
+	if code, body := h.do("PATCH", "/v0/apps/docs", "admin", map[string]any{"patch": map[string]any{"title": "Docs"}}); code != 202 {
+		t.Errorf("a title while the office DNS is down: %d %v", code, body)
+	}
+}
