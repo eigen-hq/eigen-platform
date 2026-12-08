@@ -14,8 +14,8 @@ import (
 	"testing"
 )
 
-// fakeApp keeps users as an app's SCIM endpoint does (eigen Office's
-// routes/scim.ts): pages, the externalId filter, POST, PUT, DELETE.
+// fakeApp keeps users as an app's SCIM endpoint does (RFC 7644): pages,
+// the externalId filter, POST, PUT, DELETE.
 type fakeApp struct {
 	mu    sync.Mutex
 	users map[string]User
