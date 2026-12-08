@@ -1,0 +1,186 @@
+package api
+
+import (
+	"fmt"
+	"math"
+	"net"
+	"net/http"
+	"net/netip"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// Rate limits (E-437). Every call counts against its caller: a person, an
+// agent or an app by its account, a call without one by its address. The
+// figures sit far above what people and the cell's own agents do (about ten
+// calls a second per person at the busiest minute), so they stop a loop
+// gone wrong or a flood, never work. What costs something outside the call
+// itself (mail to outside, builds, backups, agent work, an open
+// registration) has a tighter limit of its own on top.
+
+// limit is a token bucket: n calls per window on average, burst of them at
+// once.
+type limit struct {
+	what   string // what the caller did too often, for the answer
+	n      int
+	window time.Duration
+	burst  int
+}
+
+var (
+	// callLimit is every call of a signed-in caller: a page of the console
+	// asks a few dozen things at once.
+	callLimit = limit{"calls", 20, time.Second, 200}
+	// anonLimit is every call without an account, per address.
+	anonLimit = limit{"calls from your address", 10, time.Second, 50}
+	// costly are the operations that cost something beyond the call.
+	costly = map[string]limit{}
+)
+
+func init() {
+	for what, l := range map[limit][]string{
+		// Mail to people outside the cell: an invitation goes to every
+		// newcomer of a company at once, a loop sends spam in its name.
+		{"mails to people", 300, 24 * time.Hour, 300}: {"POST /v0/users/{name}/invite", "POST /v0/channels/{name}/test"},
+		{"builds", 60, time.Hour, 20}: {
+			"POST /v0/deploys", "POST /v0/deploys/upload", "POST /v0/deploys/{name}/start",
+			"POST /v0/deploys/{name}/adjust", "POST /v0/deploys/{name}/again",
+		},
+		{"backups and restores", 30, time.Hour, 10}: {
+			"POST /v0/backups", "POST /v0/apps/{name}/backups", "POST /v0/apps/{name}/restore",
+			"POST /v0/apps/{name}/copy", "POST /v0/mail/restore",
+		},
+		// Model money has its budgets (E-169); this stops a loop that opens
+		// tasks long before a budget would.
+		{"tasks for agents", 120, time.Hour, 30}: {"POST /v0/tasks", "POST /v0/agents/{name}/a2a", "POST /v0/agents/{name}/messages"},
+		{"voice requests", 600, time.Hour, 60}:   {"POST /v0/transcriptions", "POST /v0/speech"},
+		{"calls to services outside the cell", 1200, time.Hour, 120}: {
+			"POST /v0/mcp-servers/{name}/tools/{tool}", "POST /v0/remote-agents/{name}/messages",
+		},
+		// Anyone may register an assistant; one person registers a few.
+		{"assistant registrations from your address", 30, time.Hour, 10}: {"POST " + RegistrationPath},
+	} {
+		for _, r := range l {
+			costly[r] = what
+		}
+	}
+}
+
+// unlimited are the probes of the cell itself.
+var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true}
+
+// limiter keeps a bucket per limit and caller in this process.
+// ponytail: per API replica (one today); a shared store when there are more.
+type limiter struct {
+	mu      sync.Mutex
+	buckets map[string]*bucket
+	swept   time.Time
+}
+
+type bucket struct {
+	*rate.Limiter
+	used time.Time
+}
+
+// take spends one call of l for key, or says how long to wait.
+func (lm *limiter) take(l limit, key string, now time.Time) time.Duration {
+	lm.mu.Lock()
+	defer lm.mu.Unlock()
+	if lm.buckets == nil {
+		lm.buckets = map[string]*bucket{}
+	}
+	// A bucket unused for a day is full again: it goes.
+	if now.Sub(lm.swept) > time.Hour {
+		for k, b := range lm.buckets {
+			if now.Sub(b.used) > 24*time.Hour {
+				delete(lm.buckets, k)
+			}
+		}
+		lm.swept = now
+	}
+	k := l.what + "\x00" + key
+	b := lm.buckets[k]
+	if b == nil {
+		b = &bucket{Limiter: rate.NewLimiter(rate.Every(l.window/time.Duration(l.n)), l.burst)}
+		lm.buckets[k] = b
+	}
+	b.used = now
+	r := b.ReserveN(now, 1)
+	if d := r.DelayFrom(now); d > 0 {
+		r.CancelAt(now)
+		return d
+	}
+	return 0
+}
+
+// limited checks the limits of a call to rt by c (nil without an account).
+func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
+	key := rt.method + " " + rt.path
+	if !s.RateLimits || unlimited[key] {
+		return nil
+	}
+	who, base := "", callLimit
+	if c != nil {
+		who = "account " + c.ID
+		if c.ID == "" {
+			who = "user " + c.Username
+		}
+	} else {
+		who, base = "address "+clientAddress(r), anonLimit
+	}
+	// Wall time, not the API's clock: a test that stops that clock still
+	// lets the buckets fill.
+	now := time.Now()
+	for _, l := range []limit{base, costly[key]} {
+		if l.n == 0 {
+			continue
+		}
+		if wait := s.limits.take(l, who, now); wait > 0 {
+			return &Error{Status: http.StatusTooManyRequests, Retry: wait,
+				Msg: fmt.Sprintf("Too many %s: at most %s. Try again in %s.", l.what, l.per(), waitText(wait))}
+		}
+	}
+	return nil
+}
+
+// per says a limit in words: "300 a day".
+func (l limit) per() string {
+	switch l.window {
+	case 24 * time.Hour:
+		return fmt.Sprintf("%d a day", l.n)
+	case time.Hour:
+		return fmt.Sprintf("%d an hour", l.n)
+	case time.Second:
+		return fmt.Sprintf("%d a second", l.n)
+	}
+	return fmt.Sprintf("%d in %s", l.n, l.window)
+}
+
+// waitText rounds a wait up for people: "4 s", "2 min".
+func waitText(d time.Duration) string {
+	if d < time.Minute {
+		return fmt.Sprintf("%d s", int(math.Ceil(d.Seconds())))
+	}
+	return fmt.Sprintf("%d min", int(math.Ceil(d.Minutes())))
+}
+
+// clientAddress is the caller's address: the ingress puts the visitor's
+// own one in X-Real-Ip (E-436); a call from inside the cell has none. An
+// IPv6 address counts by its /64, which one connection usually holds.
+func clientAddress(r *http.Request) string {
+	a := r.Header.Get("X-Real-Ip")
+	if a == "" {
+		a, _, _ = net.SplitHostPort(r.RemoteAddr)
+	}
+	ip, err := netip.ParseAddr(a)
+	if err != nil {
+		return a
+	}
+	if ip.Is6() && !ip.Is4In6() {
+		p, _ := ip.Prefix(64)
+		return p.String()
+	}
+	return ip.Unmap().String()
+}

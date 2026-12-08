@@ -79,18 +79,21 @@ paths:
       operationId: healthz
       security: []
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: The API is up; it answers this also while its setup still waits for the identity., content: {text/plain: {schema: {type: string}}}}
   /readyz:
     get:
       operationId: readyz
       security: []
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: The API has finished its setup and takes requests., content: {text/plain: {schema: {type: string}}}}
   /openapi.yaml:
     get:
       operationId: openapi
       security: []
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: This document., content: {application/yaml: {schema: {type: string}}}}
   /v0/login:
     get:
@@ -102,6 +105,7 @@ paths:
         The client exchanges the code at `tokenEndpoint` itself and calls
         the API with the access token.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The login., content: {application/json: {schema: {$ref: "#/components/schemas/Login"}}}}
   /v0/whoami:
@@ -109,6 +113,7 @@ paths:
       operationId: whoami
       x-assistant: true
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The caller., content: {application/json: {schema: {$ref: "#/components/schemas/Caller"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -119,6 +124,7 @@ paths:
       x-agent: true
       description: "The catalog of maintained apps; each installs by its name."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Apps that can be installed.
@@ -132,6 +138,7 @@ paths:
       x-agent: true
       description: "A catalog entry with its full manifest, a working example of a manifest."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: A catalog entry with its manifest.
@@ -145,6 +152,7 @@ paths:
       x-agent: true
       description: "The cell's apps with phase and conditions."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Installed apps.
@@ -174,6 +182,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -190,6 +199,7 @@ paths:
       x-agent: true
       description: "An app: phase, conditions with the operator's messages, and its spec (the manifest)."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The app., content: {application/json: {schema: {$ref: "#/components/schemas/App"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -255,6 +265,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -274,6 +285,7 @@ paths:
         - {name: deleteData, in: query, schema: {type: boolean, default: false}}
         - {name: reason, in: query, description: "Why, for the person who reviews the change.", schema: {type: string}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -288,6 +300,7 @@ paths:
       x-agent: true
       description: "The app's backups, newest first: when they ran and whether they succeeded."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Backups of the app, newest first.
@@ -299,6 +312,7 @@ paths:
       x-agent: true
       description: "Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval)."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Backup started., content: {application/json: {schema: {$ref: "#/components/schemas/Backup"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -315,6 +329,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -341,6 +356,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -369,6 +385,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/SetupRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -389,6 +406,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestartRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -413,6 +431,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppDocuments"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: How many documents were written and deleted.
@@ -436,6 +455,7 @@ paths:
         so it can delete those it no longer holds; same key as
         putAppDocuments.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The app's document ids.
@@ -455,6 +475,7 @@ paths:
       operationId: getAccess
       x-assistant: true
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Who may use the app., content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -466,6 +487,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -477,6 +499,7 @@ paths:
       operationId: listDeploys
       description: "Deploys, newest first: every way an app arrived or is arriving (E-186)."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Deploys.
@@ -504,6 +527,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -527,6 +551,7 @@ paths:
         required: true
         content: {application/octet-stream: {schema: {type: string, format: binary}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -545,6 +570,7 @@ paths:
       x-assistant: true
       description: "A deploy: what was given, what the platform found, the manifest it installs, its stage and history. An agent reads only the deploy its task is about."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -559,6 +585,7 @@ paths:
       parameters:
         - {name: path, in: query, schema: {type: string, maxLength: 4096}, description: "Folder or file from the top of the source; empty is the top."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The folder or file., content: {application/json: {schema: {$ref: "#/components/schemas/DeployFiles"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -572,6 +599,7 @@ paths:
       operationId: getDeployTree
       description: "Every file and folder of the source a deploy fetched, as paths from its top, sorted, at most 20000: the console's file tree. A file's text comes from listDeployFiles."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The tree., content: {application/json: {schema: {$ref: "#/components/schemas/DeployTree"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -601,6 +629,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -624,6 +653,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: This deploy; nothing changed., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "201": {description: The new deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
@@ -638,6 +668,7 @@ paths:
       operationId: cancelDeploy
       description: "Stops a deploy that has not ended: the operator takes back its changes that did not start, stops its packer and then marks it Cancelled. A running change ends first. Cancelling it again answers the same; 409 once it is ready or failed."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -669,6 +700,7 @@ paths:
         required: false
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployAgainRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The new deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -700,6 +732,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployUpdatesRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -725,6 +758,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployCredentialsRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Stored.}
         "400": {$ref: "#/components/responses/Error"}
@@ -748,6 +782,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployManifestRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -759,6 +794,7 @@ paths:
     get:
       operationId: listUsers
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: People and agent accounts.
@@ -771,6 +807,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -800,6 +837,7 @@ paths:
         - {name: now, in: query, description: "Delete the account at once instead of after 20 days.", schema: {type: boolean, default: false}}
         - {name: mailbox, in: query, description: "Remove their mailbox and its mail with the account, so a later person of the name starts with an empty one: at once with now, else when the account is deleted (a restore keeps it). Needs the cell's own mail server (409 without).", schema: {type: boolean, default: false}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: "Removed: the person as they wait for deletion; or, with now=true, deleted but the mail passwords not revoked yet."
@@ -820,6 +858,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserChange"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Changed., content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -837,6 +876,7 @@ paths:
         their password and second factor. An agent's account gets none
         (409): the platform keeps its password.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/Token"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -860,6 +900,7 @@ paths:
         own (`<username>@<domain>`); another mailbox there gets no invite
         (409).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Invited., content: {application/json: {schema: {$ref: "#/components/schemas/Invite"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -881,6 +922,7 @@ paths:
         With no mail server running, the mail passwords end only once one
         answers; the answer then says `mailRevoking`.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Locked., content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -893,6 +935,7 @@ paths:
       operationId: unlockUser
       description: Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups). App passwords and mail passwords stay revoked.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Unlocked., content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -908,6 +951,7 @@ paths:
         and the tokens apps got from it. App passwords stay. Apps keep
         their own sessions until those run out. Not on oneself.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Signed out., content: {application/json: {schema: {$ref: "#/components/schemas/Ended"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -930,6 +974,7 @@ paths:
         With no mail server running, the mail passwords end only once one
         answers; the answer then says `mailRevoking`.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Removed., content: {application/json: {schema: {$ref: "#/components/schemas/Removed"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -945,6 +990,7 @@ paths:
         address as login and an app password of the mailbox. 409 on a cell
         without its own mail server.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The mailboxes., content: {application/json: {schema: {$ref: "#/components/schemas/Mailboxes"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -962,6 +1008,7 @@ paths:
         accounts. Mail reaches it once the domain's MX record points at the
         server (`GET /v0/mail`).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/Mailbox"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -974,6 +1021,7 @@ paths:
       operationId: removeMailbox
       description: Removes a mailbox with all its mail. It cannot be undone.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -993,6 +1041,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MailPasswordRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/NewMailPassword"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1008,6 +1057,7 @@ paths:
       operationId: removeMailPassword
       description: Ends one password of the mailbox; the mail client using it is out.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1025,6 +1075,7 @@ paths:
         never). Locked accounts are left out; service accounts sign in with
         tokens and only count as admins.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The security overview., content: {application/json: {schema: {$ref: "#/components/schemas/Security"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1049,6 +1100,7 @@ paths:
         - {name: before, in: query, description: "The next of the page before.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 200}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A page of actions., content: {application/json: {schema: {$ref: "#/components/schemas/ActionPage"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1067,6 +1119,7 @@ paths:
         window. Computed by rule, no model. A target that is gone or has no
         chart (a person, a group, the cell's settings) is left out.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The action and its impact per target.
@@ -1083,6 +1136,7 @@ paths:
         How people sign in: whether everyone needs a second factor, and how
         many characters a new password needs, read from the identity.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The login policy., content: {application/json: {schema: {$ref: "#/components/schemas/LoginPolicy"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1099,6 +1153,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/LoginPolicy"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The new login policy., content: {application/json: {schema: {$ref: "#/components/schemas/LoginPolicy"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1116,6 +1171,7 @@ paths:
         health check (E-342): blocklists, the domain's MTA-STS policy and the
         certificate mail apps see. The MailServer block draws ownServer.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The mail settings., content: {application/json: {schema: {$ref: "#/components/schemas/Mail"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1139,6 +1195,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MailRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Set., content: {application/json: {schema: {$ref: "#/components/schemas/Mail"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -1153,6 +1210,7 @@ paths:
         push and incident services. Never their URLs, which hold the
         service's token.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The channels by name., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Channel"}}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1187,6 +1245,7 @@ paths:
                     gotify://HOST/TOKEN, pushover://shoutrrr:TOKEN@USER/,
                     mattermost://HOST/TOKEN, pagerduty:///INTEGRATION_KEY.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Saved., content: {application/json: {schema: {$ref: "#/components/schemas/Channel"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1195,6 +1254,7 @@ paths:
     delete:
       operationId: removeChannel
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1206,6 +1266,7 @@ paths:
       operationId: testChannel
       description: Sends a test message to the channel.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: It arrived.}
         "400": {$ref: "#/components/responses/Error"}
@@ -1226,6 +1287,7 @@ paths:
       parameters:
         - {name: name, in: query, required: true, schema: {type: string}, description: "The domain, such as example.com."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The server on that domain., content: {application/json: {schema: {$ref: "#/components/schemas/MailServer"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1256,6 +1318,7 @@ paths:
               properties:
                 domain: {type: string, description: "The domain, such as example.com; empty: the cell domain."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Switched., content: {application/json: {schema: {$ref: "#/components/schemas/Mail"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -1272,6 +1335,7 @@ paths:
         mail settings. A list the platform cannot read, or that does not
         answer within 5 seconds, is an error (502).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Who waits., content: {application/json: {schema: {$ref: "#/components/schemas/MailRevoking"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1285,6 +1349,7 @@ paths:
         holds, newest first (at most 100). 409 on a cell without its own
         mail server.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The backups., content: {application/json: {schema: {$ref: "#/components/schemas/MailBackup"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1304,6 +1369,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MailRestoreRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
@@ -1317,6 +1383,7 @@ paths:
       x-agent: true
       description: The model provider the cell's agents use through the model gateway. Never the key.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The provider., content: {application/json: {schema: {$ref: "#/components/schemas/Models"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1337,6 +1404,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Set., content: {application/json: {schema: {$ref: "#/components/schemas/Models"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -1356,6 +1424,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelRoutingRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Set., content: {application/json: {schema: {$ref: "#/components/schemas/Models"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1369,6 +1438,7 @@ paths:
       operationId: removeModelProvider
       description: Takes a model provider out; the next one serves the cell's model. Refused while an agent's own model is one of its.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Removed., content: {application/json: {schema: {$ref: "#/components/schemas/Models"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1392,6 +1462,7 @@ paths:
         - {name: memory, in: query, schema: {type: string}, description: "The memory a copy needs, such as 8Gi."}
         - {name: model, in: query, schema: {type: string}, description: "A model the cell runs, cell- and its name, to change."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The room., content: {application/json: {schema: {$ref: "#/components/schemas/ModelRoom"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1406,6 +1477,7 @@ paths:
         for each. Clients ask the model gateway for one by cell- and its
         name. A copy no machine can take waits and says why.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The models.
@@ -1443,6 +1515,7 @@ paths:
                 memory: {type: string, description: "The memory a copy needs for its file and context, such as 8Gi."}
                 storage: {type: string, description: "Room for the file, such as 8Gi; absent: 8Gi for a new model, as it was for one there."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The model., content: {application/json: {schema: {$ref: "#/components/schemas/CellModel"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -1454,6 +1527,7 @@ paths:
       operationId: removeCellModel
       description: Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1464,6 +1538,7 @@ paths:
       operationId: listModelKeys
       description: The keys clients outside the cell reach its models with (E-231), without the keys.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The keys.
@@ -1490,6 +1565,7 @@ paths:
               properties:
                 name: {type: string, maxLength: 40, pattern: "^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$", description: What the key is for; it names its account in the token use as client-<name>.}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: "The key, shown once.", content: {application/json: {schema: {$ref: "#/components/schemas/ModelKeyMade"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1503,6 +1579,7 @@ paths:
       operationId: removeModelKey
       description: Removes a key from outside; the gateway refuses it within a minute.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1513,6 +1590,7 @@ paths:
       operationId: listDatabaseClients
       description: The clients outside the cell with a login to an app's database (E-370, E-418), without their passwords, with the database's engine and where they connect.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The clients.
@@ -1548,6 +1626,7 @@ paths:
                 write: {type: boolean, description: It may change data; default read only.}
                 public: {type: boolean, description: It connects from the internet; default only from the mesh.}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: "The client with its password, shown once.", content: {application/json: {schema: {$ref: "#/components/schemas/DatabaseClientMade"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1563,6 +1642,7 @@ paths:
       operationId: removeDatabaseClient
       description: Removes a client's login; the database closes to the outside with its last client.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1576,6 +1656,7 @@ paths:
         gateway last started. Accounts: cell-agent-<name> for each agent of
         the cell, app-<name> for an app.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Usage per account., content: {application/json: {schema: {$ref: "#/components/schemas/ModelsUsage"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1589,6 +1670,7 @@ paths:
         of this release (E-177; data from LiteLLM, MIT). The console offers
         it for a model the admin has not priced; a price set always wins.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The price list., content: {application/json: {schema: {$ref: "#/components/schemas/ModelPriceList"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1600,6 +1682,7 @@ paths:
         What the agents may spend on models per calendar month (UTC), and
         what they spent this month at the prices set now (E-169).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The budget and this month's spend., content: {application/json: {schema: {$ref: "#/components/schemas/ModelsBudgetView"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1616,6 +1699,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsBudget"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The budget and this month's spend., content: {application/json: {schema: {$ref: "#/components/schemas/ModelsBudgetView"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1626,6 +1710,7 @@ paths:
       operationId: listGroups
       description: The groups the cell grants access through. The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Groups with their members.
@@ -1638,6 +1723,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/GroupRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1656,6 +1742,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/GroupStructure"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The group afterwards., content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1672,6 +1759,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MemberChange"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The group afterwards., content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1687,6 +1775,7 @@ paths:
         level, since and until when, why and by whom. Outside a grant a
         support account is locked and signs in nowhere.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The support accounts., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/SupportAccount"}}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1710,6 +1799,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/SupportRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Let in., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
         "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
@@ -1724,6 +1814,7 @@ paths:
       operationId: endSupport
       description: Ends a support account's access now; it locks and its sessions end.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Ended., content: {application/json: {schema: {$ref: "#/components/schemas/SupportAccount"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1735,6 +1826,7 @@ paths:
       operationId: listSSOClients
       description: The outside services people sign in to with their cell account (single sign-on, OIDC), and who may. A lock or removal of a person ends their sign-in there too; the service's own session runs until it ends.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The services, without their secrets.
@@ -1748,6 +1840,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/SSOClientRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Registered; the secret is in this answer only., content: {application/json: {schema: {$ref: "#/components/schemas/SSOClient"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1764,6 +1857,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/SSOClientRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The service afterwards., content: {application/json: {schema: {$ref: "#/components/schemas/SSOClient"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1774,6 +1868,7 @@ paths:
       operationId: removeSSOClient
       description: Removes the service's client; nobody signs in there with the cell any more.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -1786,6 +1881,7 @@ paths:
       x-agent: true
       description: "The app's pods, newest first, with container states, restarts, last exit, and per container the CPU and memory in use next to its requests and limits."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Pods.
@@ -1808,6 +1904,7 @@ paths:
         - {name: previous, in: query, description: The container's previous run (after a crash)., schema: {type: boolean, default: false}}
         - {name: follow, in: query, x-agent: false, description: "Keep the answer open and send each new line as it comes, until the caller hangs up or 15 minutes after the last check of the login (then ask again). For people only (an agent's call must end), not with previous.", schema: {type: boolean, default: false}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Log lines; the header X-Cell-Pod names the pod.
@@ -1822,6 +1919,7 @@ paths:
       operationId: firstSignIn
       description: "How a person gets into the app the first time (E-420), with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default. Kept in the app's namespace, so a restart or a rotated log loses nothing. For an admin or the owner of a personal app; agents, assistants and support never read it (an agent reads the app's lines withheld)."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The way, whether the app waits for its setup, each value once, and what failed.
@@ -1845,6 +1943,7 @@ paths:
       operationId: finishSetup
       description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change, which an admin approves."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {$ref: "#/components/responses/Change"}
         "401": {$ref: "#/components/responses/Error"}
@@ -1858,6 +1957,7 @@ paths:
       x-agent: true
       description: The newest Kubernetes events (at most 100) in the app's namespace.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Events, newest first.
@@ -1875,6 +1975,7 @@ paths:
         - {name: range, in: query, schema: {type: string, enum: [1h, 24h, 7d], default: 24h}}
         - {name: end, in: query, description: "The end of the span; default now. Not in the future: an answer shows a reading as it was when the agent made it.", schema: {type: string, format: date-time}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The span in 120 steps.
@@ -1892,6 +1993,7 @@ paths:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Tasks, newest first.
@@ -1911,6 +2013,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1924,6 +2027,7 @@ paths:
       operationId: getTask
       x-assistant: true
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task with the changes proposed in it., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1936,6 +2040,7 @@ paths:
         - {name: resume, in: query, schema: {type: integer}, description: "Take up again the run of a task that runs for this agent, at the attempt the agent read (E-184); 409 if another process took it up since. Without it, only a pending task is claimed."}
       description: "An agent takes a pending task, with the notes the task reads (E-105), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -1951,6 +2056,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskResult"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1976,6 +2082,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskReplyRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2000,6 +2107,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposalApproval"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2019,6 +2127,7 @@ paths:
         finishes. A reply goes on from the conversation. 409 for a task that
         has finished.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The task., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2032,6 +2141,7 @@ paths:
       x-assistant: true
       description: "The task's transcript (E-98): what the agent and the model said and did, in order. For whoever may read the task."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The transcript, oldest first.
@@ -2047,6 +2157,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppendTaskItems"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Recorded.}
         "400": {$ref: "#/components/responses/Error"}
@@ -2072,6 +2183,7 @@ paths:
         whoever may read the transcript. The stream ends when the task goes
         or the reader falls behind: reconnect.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Event stream., content: {text/event-stream: {schema: {type: string}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2086,6 +2198,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskProgress"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Passed on.}
         "400": {$ref: "#/components/responses/Error"}
@@ -2101,6 +2214,7 @@ paths:
       operationId: getTaskAttachment
       description: "A file a person sent with the task or a reply (E-209), for its agent and for people. 404 once it is no longer kept: 30 days after its upload."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The file, as it was sent.
@@ -2128,6 +2242,7 @@ paths:
               properties:
                 text: {type: string, description: "What to read aloud, as plain text: at most 5000 characters."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The text, spoken.
@@ -2150,6 +2265,7 @@ paths:
         description: The recording, as the browser records it (WebM, Ogg, MP4, WAV and other formats ffmpeg reads), up to 25 MiB.
         content: {audio/*: {}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: What was said.
@@ -2195,6 +2311,7 @@ paths:
         description: The file's bytes.
         content: {"*/*": {}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201":
           description: Kept.
@@ -2211,6 +2328,7 @@ paths:
       operationId: listNotes
       description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The notes.
@@ -2233,6 +2351,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/NoteRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The note., content: {application/json: {schema: {$ref: "#/components/schemas/Note"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2254,6 +2373,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/NoteText"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The new note., content: {application/json: {schema: {$ref: "#/components/schemas/Note"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2271,6 +2391,7 @@ paths:
         Only notes of agents about what your task is about. 409 for a note
         that is forgotten already.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Forgotten.}
         "401": {$ref: "#/components/responses/Error"}
@@ -2284,6 +2405,7 @@ paths:
       operationId: restoreNote
       description: "Undoes a change to a note: the forgotten or replaced note is live again, and the note that replaced it is forgotten. 409 for a live note, or when its scope holds 50 notes."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The note., content: {application/json: {schema: {$ref: "#/components/schemas/Note"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2297,6 +2419,7 @@ paths:
       operationId: purgeNote
       description: "Deletes a forgotten or replaced note for good, for a note that must not stay even retired (a leaked password, say). A note that replaced it keeps its text. 409 for a live note: forget it first."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Deleted for good.}
         "401": {$ref: "#/components/responses/Error"}
@@ -2313,6 +2436,7 @@ paths:
       parameters:
         - {name: app, in: query, schema: {type: string}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The change log, newest first.
@@ -2326,6 +2450,7 @@ paths:
       x-agent: true
       description: "A change with its patch, state and outcome. An agent in an app's task reads only that app's changes."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The change., content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2357,6 +2482,7 @@ paths:
                   maxItems: 8
                   items: {$ref: "#/components/schemas/Check"}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The change., content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2369,6 +2495,7 @@ paths:
       operationId: undoChange
       description: "Undoes an update that went through (E-221): a new update, approved by the admin who asks, that puts back the manifest the update replaced, with a backup first and a rollback on failure like any update. 409 for a change that is no finished update, or when the app changed since."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The change that undoes it., content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2392,6 +2519,7 @@ paths:
               properties:
                 reason: {type: string, maxLength: 1000}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The change., content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2410,6 +2538,7 @@ paths:
         may see, and no others. The stream ends when a watch ends;
         reconnect and read the current state again.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Event stream., content: {text/event-stream: {schema: {type: string}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2429,6 +2558,7 @@ paths:
         its failures, and the cell's while it is away: they never count,
         and the state reads planned.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The cell's health.
@@ -2445,6 +2575,7 @@ paths:
         E-421) or degraded, or down (503) when the operator stopped
         checking. No answer at all is down as well.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
         "503": {description: down., content: {text/plain: {schema: {type: string}}}}
   /v0/nodes:
@@ -2454,6 +2585,7 @@ paths:
       x-agent: true
       description: The machines of the cell, the server first.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Machines.
@@ -2484,6 +2616,7 @@ paths:
                 site: {type: string, maxLength: 63}
                 trusted: {type: boolean}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2516,6 +2649,7 @@ paths:
               properties:
                 until: {type: string, format: date-time}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2526,6 +2660,7 @@ paths:
       operationId: endPlanned
       description: Ends a machine's planned work now; its watchdog and the cell's health checks look after it again.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2548,6 +2683,7 @@ paths:
         app to a machine with room by its placement (`updateApp`); nothing
         moves without the app's approval.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2566,6 +2702,7 @@ paths:
         no other machine, apps whose memory fits on no other machine, or
         volumes larger than the room on the others.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The plan., content: {application/json: {schema: {$ref: "#/components/schemas/RemovalPlan"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2582,6 +2719,7 @@ paths:
         machine holds nothing of the cell and can be cancelled at the
         hoster. 409 with the plan's refusal.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The plan it follows., content: {application/json: {schema: {$ref: "#/components/schemas/RemovalPlan"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2592,6 +2730,7 @@ paths:
       operationId: keepMachine
       description: Stops removing a machine; it takes work again, and what moved stays where it went. 409 once k3s is stopping on it.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: It stays.}
         "401": {$ref: "#/components/responses/Error"}
@@ -2608,6 +2747,7 @@ paths:
         - {name: range, in: query, schema: {type: string, enum: [1h, 24h, 7d], default: 24h}}
         - {name: end, in: query, description: "The end of the span; default now. Not in the future: an answer shows a reading as it was when the agent made it.", schema: {type: string, format: date-time}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The span in 120 steps.
@@ -2625,6 +2765,7 @@ paths:
       parameters:
         - {name: range, in: query, schema: {type: string, enum: [24h, 7d], default: 7d}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The shifts.
@@ -2649,6 +2790,7 @@ paths:
         409: the cell's server, a ready machine, one away for less than 30
         minutes, or no other machine ready.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: The machine as declared gone., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2669,6 +2811,7 @@ paths:
         server it. 409: the cell takes no more
         machines (a local cell).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The join command., content: {application/json: {schema: {$ref: "#/components/schemas/Join"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2685,6 +2828,7 @@ paths:
         in a URL or on the command line, and the cell checks it when the
         machine joins.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A bash script., content: {text/x-shellscript: {schema: {type: string}}}}
         "409": {$ref: "#/components/responses/Error"}
@@ -2699,6 +2843,7 @@ paths:
       parameters:
         - {name: batch, in: query, required: false, schema: {type: string}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: "The backups, newest first.", content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Backup"}}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2718,6 +2863,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Backups started., content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatch"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2738,6 +2884,7 @@ paths:
         after this one on the same target reads. Refused for a backup on
         the cell's former target and for a removed app.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The backup., content: {application/json: {schema: {$ref: "#/components/schemas/Backup"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2750,6 +2897,7 @@ paths:
         Releases a kept backup (E-403; admins): the retention takes it again,
         with the next backup of the app once it is older than the retention.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The backup., content: {application/json: {schema: {$ref: "#/components/schemas/Backup"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2766,6 +2914,7 @@ paths:
         Apps without data and personal apps keep no backups and are never
         listed. An agent working on one app sees only that app.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The apps without a working backup by name., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/BackupGap"}}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2779,6 +2928,7 @@ paths:
         Where the backups of the cell go, and the last check of a target an
         admin set. Never a secret.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The backup target., content: {application/json: {schema: {$ref: "#/components/schemas/BackupTarget"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2807,6 +2957,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupTargetRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "202": {description: "The check runs, or an agent's proposal.", content: {application/json: {schema: {oneOf: [{$ref: "#/components/schemas/BackupTarget"}, {$ref: "#/components/schemas/TaskProposal"}]}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2819,6 +2970,7 @@ paths:
       x-assistant: true
       description: How long the cell keeps backups.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The settings., content: {application/json: {schema: {$ref: "#/components/schemas/BackupSettings"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2835,6 +2987,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupSettings"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The settings., content: {application/json: {schema: {$ref: "#/components/schemas/BackupSettings"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2846,6 +2999,7 @@ paths:
       x-assistant: true
       description: "When apps update from the catalog (E-380): the hour the window opens and how long it stays open, in the cell's time zone (timeZone, where the company is, E-416). An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -2857,6 +3011,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettingsRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The window., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettings"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -2874,6 +3029,7 @@ paths:
       parameters:
         - {name: cursor, in: query, description: "The nextCursor of the page before.", schema: {type: string, maxLength: 1024}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The app's answer to tools/list.
@@ -2912,6 +3068,7 @@ paths:
               properties:
                 arguments: {type: object, additionalProperties: true, description: "The tool's arguments, as its input schema asks."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The app's answer to tools/call; isError marks a failed tool.
@@ -2929,6 +3086,7 @@ paths:
         a client of its own at the cell and that the caller agreed to (E-430), the
         newest first.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Assistants.
@@ -2945,6 +3103,7 @@ paths:
         already holds works until it expires, within minutes. Not for assistants
         themselves.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: Signed out.
@@ -2967,6 +3126,7 @@ paths:
       parameters:
         - {name: id, in: path, required: true, schema: {type: string}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Signed out.}
         "401": {$ref: "#/components/responses/Error"}
@@ -2995,6 +3155,7 @@ paths:
                 redirect_uris: {type: array, items: {type: string}}
                 client_name: {type: string}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         "201":
           description: The assistant's client.
           content:
@@ -3029,6 +3190,7 @@ paths:
         takes, the tools it may call, its added instructions, whether it is paused, and
         the address of its A2A card when it answers over A2A.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The agents.
@@ -3071,6 +3233,7 @@ paths:
                 withoutTools: {type: array, uniqueItems: true, items: {type: string, pattern: "^[a-zA-Z]+$"}, description: "Tools taken from the agent, operationIds marked x-agent; they outlast each release (E-224). Empty for none."}
                 version: {type: string, description: "The agent's version the change was made from; needed with withoutKinds or withoutTools. A change over a newer version is refused with 409."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The agent.
@@ -3092,6 +3255,7 @@ paths:
       parameters:
         - {name: name, in: path, required: true, schema: {type: string}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The card, an A2A 1.0 AgentCard.
@@ -3121,6 +3285,7 @@ paths:
           application/json:
             schema: {type: object, required: [jsonrpc, method], properties: {jsonrpc: {type: string}, method: {type: string}, params: {type: object}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The JSON-RPC answer, with a result or an error.
@@ -3172,6 +3337,7 @@ paths:
                 taskId: {type: string, maxLength: 253, description: "A child task in TASK_STATE_INPUT_REQUIRED that you answer; omitted, a new child task starts."}
                 question: {type: string, maxLength: 64, description: "With taskId: the question id the child task gave, so the answer goes to that question."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The child task as it stands.
@@ -3193,6 +3359,7 @@ paths:
         it works. In TASK_STATE_INPUT_REQUIRED its text is a question: answer it with askAgent
         and this taskId.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The child task.
@@ -3208,6 +3375,7 @@ paths:
         The agents outside the cell that the cell's agents may ask over A2A (E-146).
         An agent sees only those that list it. Ask one with sendRemoteMessage.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The remote agents.
@@ -3237,6 +3405,7 @@ paths:
                 agents: {type: array, items: {type: string}, description: "The cell's agents that may ask it; * for all."}
                 token: {type: string, maxLength: 4096}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The remote agent.
@@ -3249,6 +3418,7 @@ paths:
       operationId: removeRemoteAgent
       description: Removes a remote agent and its token (E-146).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -3279,6 +3449,7 @@ paths:
                 contextId: {type: string, maxLength: 256}
                 taskId: {type: string, maxLength: 256}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The remote run as it stands.
@@ -3298,6 +3469,7 @@ paths:
       x-agent: true
       description: Reads a run of a remote agent (E-146), such as one still working when sendRemoteMessage returned.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The remote run.
@@ -3312,6 +3484,7 @@ paths:
       operationId: getWebAccess
       description: Whether the cell's agents may search and read the web (E-359). Off until an admin turns it on.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The setting., content: {application/json: {schema: {$ref: "#/components/schemas/WebAccess"}}}}
     put:
@@ -3326,6 +3499,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/WebAccess"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The setting., content: {application/json: {schema: {$ref: "#/components/schemas/WebAccess"}}}}
   /v0/web/search:
@@ -3343,6 +3517,7 @@ paths:
         - {name: q, in: query, required: true, schema: {type: string, maxLength: 400}, description: "The search words."}
         - {name: count, in: query, schema: {type: integer, minimum: 1, maximum: 20, default: 8}, description: "How many results."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The results, best first.
@@ -3382,6 +3557,7 @@ paths:
         - {name: url, in: query, required: true, schema: {type: string, maxLength: 2000}, description: "The page's http or https address."}
         - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}, description: "Where to read on: the last answer's next."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The page's text.
@@ -3406,6 +3582,7 @@ paths:
         The MCP servers outside the cell whose tools the cell's agents may call (E-163).
         An agent sees only those that list it. List a server's tools with listMCPTools.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The MCP servers.
@@ -3442,6 +3619,7 @@ paths:
                 token: {type: string, maxLength: 4096}
                 version: {type: string, maxLength: 64, description: "The version of the server read last; empty for a new one."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The MCP server.
@@ -3454,6 +3632,7 @@ paths:
       operationId: removeMCPServer
       description: Removes an outside MCP server and its token (E-163).
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed.}
         "401": {$ref: "#/components/responses/Error"}
@@ -3473,6 +3652,7 @@ paths:
       parameters:
         - {name: tool, in: query, description: "Only the tool of this name.", schema: {type: string, pattern: "^[A-Za-z0-9_.-]{1,128}$"}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The server's tools, as its tools/list gives them.
@@ -3528,6 +3708,7 @@ paths:
               properties:
                 arguments: {type: object, additionalProperties: true, description: "The tool's arguments, as its input schema asks."}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The server's answer to tools/call; isError marks a failed tool.
@@ -3559,6 +3740,7 @@ paths:
         labels, code values, console addresses). The same sections are in the
         context index as entries of kind guide.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The guide., content: {application/json: {schema: {$ref: "#/components/schemas/Guide"}}}}
   /v0/context:
@@ -3595,6 +3777,7 @@ paths:
         - {name: app, in: query, description: "Only entries about this app.", schema: {type: string, maxLength: 40}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 20, default: 10}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
           description: The entries, best match first.
@@ -3613,6 +3796,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntryRequest"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The entry., content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntry"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -3628,6 +3812,7 @@ paths:
       x-assistant: true
       description: Reads an entry of the shared context with its body. 404 for one that is not there or not shared with you.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The entry., content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntry"}}}}
         "401": {$ref: "#/components/responses/Error"}
@@ -3643,6 +3828,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntryChange"}}}
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The entry., content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntry"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -3655,6 +3841,7 @@ paths:
       operationId: deleteContextEntry
       description: Deletes an entry for good. Only its owner; 404 for anyone else.
       responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Deleted.}
         "401": {$ref: "#/components/responses/Error"}
@@ -3690,6 +3877,11 @@ components:
   responses:
     Error:
       description: An error.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    TooManyRequests:
+      description: "Past a rate limit (E-437): the error says which limit in plain words; Retry-After says in how many seconds to try again."
+      headers:
+        Retry-After: {description: Seconds to wait before trying again., schema: {type: integer, minimum: 1}}
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Change:
       description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.

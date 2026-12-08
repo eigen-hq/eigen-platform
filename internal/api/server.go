@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -271,6 +272,11 @@ type Server struct {
 	// assistantsPruned is when registration last pruned unused
 	// assistants' clients, in Unix seconds.
 	assistantsPruned atomic.Int64
+	// RateLimits turns the rate limits on (E-437): the cell does, a test
+	// only when it tests them.
+	RateLimits bool
+	// limits keeps the rate limits' buckets.
+	limits limiter
 	// saved is the model provider an admin saved, told as pending until the
 	// operator tells the settings it wrote (E-211): an agent never reads the
 	// provider before after its switch.
@@ -617,6 +623,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				}
 			}
 		}
+		if err := s.limited(rt, r, c); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 		run := rt
 		if sp, ok := proposable[rt.method+" "+rt.path]; ok && sp.check != nil && c != nil && c.Role == RoleAgent {
 			run.handle = s.propose(sp)
@@ -670,6 +680,8 @@ func (s *Server) now() time.Time {
 type Error struct {
 	Status int
 	Msg    string
+	// Retry is how long a refused caller waits (Retry-After); 0 for none.
+	Retry time.Duration
 }
 
 func (e *Error) Error() string { return e.Msg }
@@ -679,6 +691,9 @@ func errorf(status int, format string, args ...any) *Error {
 }
 
 func writeError(w http.ResponseWriter, e *Error) {
+	if e.Retry > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
+	}
 	writeJSON(w, e.Status, map[string]string{"error": e.Msg})
 }
 

@@ -134,7 +134,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	hc := &http.Client{Timeout: 20 * time.Second}
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
-	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log}
+	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log, RateLimits: true}
 	// The own mail server (E-120): the API sets it up and keeps it so; its
 	// certificate comes later and renews in place.
 	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
