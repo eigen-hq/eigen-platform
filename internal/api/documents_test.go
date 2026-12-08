@@ -69,8 +69,9 @@ func TestPublicAddr(t *testing.T) {
 		"160.79.104.10": true, "2606:4700::1111": true,
 		"10.43.0.1": false, "127.0.0.1": false, "169.254.169.254": false, "100.64.1.1": false,
 		"192.168.1.1": false, "::1": false, "fd00::1": false, "fe80::1": false, "::ffff:10.0.0.1": false, "0.0.0.0": false,
+		"64:ff9b::a00:1": false, "2002:a00:1::1": false, "198.18.0.1": false, "240.0.0.1": false,
 	} {
-		if publicAddr(netip.MustParseAddr(a)) != want {
+		if public(netip.MustParseAddr(a)) != want {
 			t.Errorf("%s: want %v", a, want)
 		}
 	}

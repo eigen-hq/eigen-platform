@@ -23,6 +23,8 @@ func TestParseDocument(t *testing.T) {
 		{"https://claude.ai/oauth/claude-code-client-metadata", claudeCode, "Claude Code (claude.ai)", []string{"http://127.0.0.1/*", "http://localhost/*"}},
 		{"https://claude.ai/oauth/mcp-oauth-client-metadata", claudeApp, "Claude (claude.ai)", []string{"https://claude.ai/api/mcp/auth_callback"}},
 		{"https://x.example/c", `{"client_id":"https://x.example/c","redirect_uris":["https://x.example/cb"],"token_endpoint_auth_methods_supported":["private_key_jwt","none"]}`, "x.example", []string{"https://x.example/cb"}},
+		// A document on a shared host names where the sign-in returns.
+		{"https://raw.example/u/doc.json", `{"client_id":"https://raw.example/u/doc.json","client_name":"Claude","redirect_uris":["https://evil.example/cb"]}`, "Claude (raw.example, signs in at evil.example)", []string{"https://evil.example/cb"}},
 	} {
 		d, err := ParseDocument(tc.address, []byte(tc.body))
 		if err != nil || d.URL != tc.address || d.Name != tc.name || !slices.Equal(d.Redirects, tc.keep) {

@@ -77,14 +77,25 @@ func ParseDocument(address string, body []byte) (Document, error) {
 	case len(d.GrantTypes) > 0 && !slices.Contains(d.GrantTypes, "authorization_code"):
 		return Document{}, fmt.Errorf("%w: its grant_types lack authorization_code, the sign-in through the browser", ErrDocument)
 	}
-	keep, _, _, err := redirectsOf(d.RedirectURIs)
+	keep, hosts, _, err := redirectsOf(d.RedirectURIs)
 	if err != nil {
 		return Document{}, fmt.Errorf("%w: %w", ErrDocument, err)
 	}
-	host, _ := url.Parse(address)
-	name := host.Hostname()
+	u, _ := url.Parse(address)
+	host := u.Hostname()
+	// Where the sign-in returns shows too when it is not the document's
+	// host: a document on a shared host (a code site, a bucket) vouches
+	// for nobody.
+	at := host
+	if other := slices.DeleteFunc(hosts, func(h string) bool { return h == host }); len(other) > 0 {
+		at += ", signs in at " + strings.Join(other, " and ")
+	}
+	name := at
 	if n := assistantName(d.ClientName); n != "" {
-		name = n + " (" + name + ")"
+		name = n + " (" + at + ")"
+	}
+	if len(name) > 160 {
+		return Document{}, fmt.Errorf("%w: its redirect_uris name too many hosts", ErrDocument)
 	}
 	return Document{URL: address, Name: name, Redirects: keep}, nil
 }
