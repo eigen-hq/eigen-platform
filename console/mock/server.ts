@@ -339,7 +339,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           const t = Date.now();
           assistants = [
             { id: "cell-assistant-m1", name: "Claude Code (cell) on this computer", since: new Date(t).toISOString(), lastUsed: new Date(t).toISOString() },
-            { id: "cell-assistant-m2", name: "ChatGPT", since: new Date(t - 3 * 86_400_000).toISOString(), lastUsed: new Date(t - 2 * 3_600_000).toISOString() },
+            { id: "cell-assistant-m2", name: "app.langdock.com", since: new Date(t - 86_400_000).toISOString(), lastUsed: new Date(t - 20 * 60_000).toISOString() },
+            { id: "cell-assistant-m3", name: "chatgpt.com", since: new Date(t - 3 * 86_400_000).toISOString(), lastUsed: new Date(t - 2 * 3_600_000).toISOString() },
           ];
           connecting = undefined;
         }, 12_000);

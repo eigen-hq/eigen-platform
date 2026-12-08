@@ -1,7 +1,7 @@
 // The assistants that sign in to the cell's MCP endpoint (E-140, E-423):
-// the common ones of each kind, with their steps for this cell. Each comes
-// back from its sign-in to loopback or to a callback on the list in
-// internal/keycloak (assistantRedirects). Their marks are in logos.ts; the
+// the common ones of each kind, with their steps for this cell. The cell
+// knows none of them: each registers by the standard (E-433), and these are
+// only the steps. Their marks are in logos.ts; the
 // marks stay their owners' trademarks. Steps take the marks of agents'
 // prose: **a label in the client**, `a value` (copyable when it has a
 // space, slash, colon or dot).
@@ -132,6 +132,31 @@ export const clients: Client[] = [
     ],
     trouble:
       "In an organization, an admin first turns on **Allow members to add custom connectors** under **Organization settings**, **Connectors**: it is off at first.",
+  },
+  {
+    id: "langdock",
+    name: "Langdock",
+    kind: "chat",
+    logo: "langdock",
+    where: "On app.langdock.com: chats, agents and Langdock Code",
+    docs: "https://docs.langdock.com/en/using-langdock/guides/integrations/mcp/mcp",
+    steps: (url) => [
+      {
+        title: "Add the cell as a remote MCP server.",
+        text: "In Langdock, open **Plugins** in the sidebar, click **Create** and choose **Connect remote MCP**. Enter this address as the **Server URL**:",
+        copy: { value: url, label: "address" },
+      },
+      {
+        title: "Sign in.",
+        text: `Choose **OAuth 2.0 (Dynamic Client Registration)** as the **Authentication method** and click **Create and connect**: Langdock opens the cell's sign-in page. ${signIn} Then click **List Server Features**, tick the tools you want and save.`,
+      },
+      {
+        title: "Use it in a chat or in Langdock Code.",
+        text: "Mention the cell with `@`, or just ask. Langdock Code uses the same connection, so there is nothing more to set up for it.",
+      },
+    ],
+    trouble:
+      "Only Editors and Admins add an integration (the permission **Create integrations**); a member asks an admin. Each colleague then connects with their own account. Choose **Dynamic Client Registration**: the cell does not offer **CIMD** yet.",
   },
   {
     id: "devin",
@@ -333,10 +358,10 @@ export const clients: Client[] = [
       },
       {
         title: "Sign in in the browser.",
-        text: `The client finds the cell's sign-in and registers by itself. It works when the sign-in comes back to \`http://localhost\` or \`http://127.0.0.1\` on any port, as with Goose, Kiro, Cline, LM Studio and the MCP Inspector. ${signIn}`,
+        text: `The client finds the cell's sign-in and registers by itself (OAuth dynamic client registration). A web app's sign-in page names it by its address, such as \`app.example.com\`; one on your computer by its own name. ${signIn}`,
       },
     ],
-    trouble: "A client that comes back to a web address the cell does not know cannot sign in yet: the sign-in page then says **Invalid parameter: redirect_uri**.",
+    trouble: "A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.",
   },
 ];
 
@@ -357,17 +382,24 @@ export const unsupported: Unsupported[] = [
     id: "m365",
     name: "Microsoft 365 Copilot",
     logo: "microsoftcopilot",
-    why: "Microsoft 365 Copilot takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant. Copilot Studio gives every connection a sign-in address of its own, which the cell cannot know in advance. GitHub Copilot connects: VS Code under Code editors, or GitHub Copilot CLI.",
+    why: "Microsoft 365 Copilot takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant. GitHub Copilot connects: VS Code under Code editors, or GitHub Copilot CLI.",
   },
 ];
 
 export const clientById = (id: string): Client | undefined => clients.find((c) => c.id === id);
 
-/** The known client a signed-in assistant's name speaks of ("Codex on this computer"), for its logo: the longest name it holds. */
-export const clientNamed = (name: string): Client | undefined =>
-  clients
-    .filter((c) => c.id !== "other" && name.toLowerCase().includes(c.name.toLowerCase()))
+/**
+ * The known client a signed-in assistant's name speaks of, for its logo: the
+ * longest name it holds ("Codex on this computer"), or a client's id as a
+ * label of the host it is named by ("app.langdock.com", E-433).
+ */
+export const clientNamed = (name: string): Client | undefined => {
+  const lower = name.toLowerCase();
+  const labels = lower.split(" ").filter((w) => w.includes(".")).flatMap((w) => w.split("."));
+  return clients
+    .filter((c) => c.id !== "other" && (lower.includes(c.name.toLowerCase()) || labels.includes(c.id)))
     .sort((a, b) => b.name.length - a.name.length)[0];
+};
 
 /** A few names as a sentence: "A", "A and B", "A, B and 2 more". */
 export function names(list: string[]): string {

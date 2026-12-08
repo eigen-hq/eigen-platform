@@ -411,7 +411,7 @@ func TestRegisterAssistant(t *testing.T) {
 	if code != 201 || field(body, "client_id") != keycloak.AssistantPrefix+"x1" || field(body, "client_name") != "Codex on this computer" || field(body, "token_endpoint_auth_method") != "none" {
 		t.Errorf("register: %d %v", code, body)
 	}
-	if code, body := h.do("POST", RegistrationPath, "", map[string]any{"redirect_uris": []string{"https://evil.example/cb"}}); code != 400 || field(body, "error") != "invalid_redirect_uri" {
+	if code, body := h.do("POST", RegistrationPath, "", map[string]any{"redirect_uris": []string{"http://evil.example/cb"}}); code != 400 || field(body, "error") != "invalid_redirect_uri" {
 		t.Errorf("refused address: %d %v", code, body)
 	}
 	if code, body := h.do("POST", RegistrationPath, "", "not json"); code != 400 || field(body, "error") != "invalid_client_metadata" {
