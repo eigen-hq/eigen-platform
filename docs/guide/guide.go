@@ -6,6 +6,7 @@
 package guide
 
 import (
+	"cmp"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -21,8 +22,9 @@ var files embed.FS
 // Placeholder stands for the cell's domain in the files.
 const Placeholder = "{{domain}}"
 
-// Areas are the groups of tasks the guide's home shows, in order.
-var Areas = []string{"Get started", "People and sign-in", "Apps", "Data and backups", "Machines and health", "Mail", "Models and AI", "Agents and changes"}
+// Areas are the guide's groups, in order (E-427): the start path, the
+// concepts, the tasks by what they are about, and the reference.
+var Areas = []string{"Get started", "How it works", "People and sign-in", "Apps", "Data and backups", "Machines and health", "Mail", "AI models", "Agents and changes", "Reference"}
 
 // Section is one task of the guide. A file starts with its fields as YAML
 // between two --- lines; the Markdown after them is the body.
@@ -34,14 +36,19 @@ type Section struct {
 	// Summary is one sentence on what the task gets the person.
 	Summary string `json:"summary"`
 	Area    string `json:"area"`
+	// Order is its place in its area, for the guide's menu and its
+	// previous and next page.
+	Order int `json:"order"`
 	// Icon is a console icon's name.
 	Icon string `json:"icon"`
 	// Page is the console page where the person does the task, if one.
 	Page string `json:"page,omitempty"`
-	Body string `json:"body"`
+	// Picture names a diagram the console draws above the body, if one.
+	Picture string `json:"picture,omitempty"`
+	Body    string `json:"body"`
 }
 
-// Sections are the guide's sections, by area and file name, with domain
+// Sections are the guide's sections, by area and order, with domain
 // filled in.
 func Sections(domain string) ([]Section, error) {
 	names, err := fs.Glob(files, "*.md")
@@ -68,11 +75,13 @@ func Sections(domain string) ([]Section, error) {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		s.Slug, s.Body = strings.TrimSuffix(name, ".md"), strings.TrimSpace(body)
-		if s.Title == "" || s.Summary == "" || s.Icon == "" || s.Body == "" || !slices.Contains(Areas, s.Area) {
-			return nil, fmt.Errorf("%s: needs a title, a summary, an icon, a body and an area of %s", name, strings.Join(Areas, ", "))
+		if s.Title == "" || s.Summary == "" || s.Icon == "" || s.Body == "" || s.Order < 1 || !slices.Contains(Areas, s.Area) {
+			return nil, fmt.Errorf("%s: needs a title, a summary, an icon, a body, an order from 1 and an area of %s", name, strings.Join(Areas, ", "))
 		}
 		out = append(out, s)
 	}
-	slices.SortStableFunc(out, func(a, b Section) int { return slices.Index(Areas, a.Area) - slices.Index(Areas, b.Area) })
+	slices.SortStableFunc(out, func(a, b Section) int {
+		return cmp.Or(slices.Index(Areas, a.Area)-slices.Index(Areas, b.Area), a.Order-b.Order)
+	})
 	return out, nil
 }

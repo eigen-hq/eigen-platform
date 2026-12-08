@@ -1355,7 +1355,7 @@
     <div class="sec-head">
       <h2 id="h-security">Security</h2>
       <span>who can sign in, and how</span>
-      <span class="end"><GuideHelp slug="sign-in" here="/organization" {admin} />{#if policy && admin}<Button kind="outline" size="sm" onclick={editPolicy}>Sign-in rules</Button>{/if}</span>
+      <span class="end"><GuideHelp slug="sign-in-rules" here="/organization" {admin} />{#if policy && admin}<Button kind="outline" size="sm" onclick={editPolicy}>Sign-in rules</Button>{/if}</span>
     </div>
     {#if securityFailed}<p class="fail" role="alert">{securityFailed}</p>{/if}
     {#if policyNote && !editingPolicy}<p class="note" class:fail={policyNote.bad} role="status">{policyNote.text}</p>{/if}
@@ -1487,7 +1487,7 @@
     <div class="sec-head">
       <h2 id="h-sso">Single sign-on</h2>
       <span>outside services people sign in to with their cell account</span>
-      {#if admin}<span class="end"><Button kind="outline" size="sm" onclick={() => editSSO()}>Add a service</Button></span>{/if}
+      <span class="end"><GuideHelp slug="sso" here="/organization" {admin} />{#if admin}<Button kind="outline" size="sm" onclick={() => editSSO()}>Add a service</Button>{/if}</span>
     </div>
     {#if ssoNote && !ssoForm}<p class="note" class:fail={ssoNote.bad} role="status">{ssoNote.text}</p>{/if}
     {#if ssoMade}
@@ -1632,7 +1632,7 @@
     <div class="sec-head">
       <h2 id="h-channels">Warning channels</h2>
       <span>apps or the cell that need attention, watchdogs and security events, also in chat, push and incident tools</span>
-      <span class="end"><GuideHelp slug="health" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => { channelForm = { name: "", url: "" }; channelNote = null; }}>Add a channel</Button></span>
+      <span class="end"><GuideHelp slug="warnings" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => { channelForm = { name: "", url: "" }; channelNote = null; }}>Add a channel</Button></span>
     </div>
     {#if channelNote && !channelForm}<p class="note" class:fail={channelNote.bad} role="status">{channelNote.text}</p>{/if}
     {#if channelsFailed}<p class="fail" role="alert">{channelsFailed}</p>{/if}

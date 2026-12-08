@@ -2,62 +2,52 @@
 title: "Read the audit log"
 summary: "See who changed what in the cell and when, find what failed or touched security, and export it."
 area: People and sign-in
+order: 8
 icon: logs
 page: /audit
 ---
 
-The audit log answers "who did this, and when?". It is at `https://console.{{domain}}/audit` (account menu, **Audit log**). Admins and auditors read it; nobody else sees it. Nobody can edit it from the console.
+The audit log answers "who did this, and when?". It records every change in the cell, by people, scripts, agents and the platform itself. Nobody can edit it from the console.
 
-## What a row shows
+Before you start: you need the admin or auditor role. Nobody else sees the log.
 
-Newest first, each row has:
+## Find what happened
 
-- the time (hover for the full time);
-- who: a person's username, an agent, or **Operator** (the platform itself, doing what an approved change, a backup or a clean-up needs);
-- what: the action in words, such as "Create user", and a short detail;
-- a **Security** tag when the action matters for who can get in (below);
-- what it acted on (`app/wiki`, `user/ada`, `group/cell-admins`, `cell`);
-- how it ended: Done, Accepted (an agent's proposal waiting for a decision), Failed, Rolled back, or No end recorded;
-- for an agent's action, a small spark that opens the agent's task, with its reasons.
+1. Open the Audit log, `https://console.{{domain}}/audit`. It is in the account menu, as **Audit log**.
+2. Pick the **Period**: 7, 30 or 90 days.
+3. Pick a filter: **All**, **People**, **Agents**, **Operator**, **Machines**, **Not done** (failed and rolled back) or **Security**.
+4. To read further back in the period, press **Show older**.
 
-A call made through a person's own assistant says "via assistant" in its detail. A support person's calls say "support (...)" with their level and who let them in.
+Result: the rows, newest first. Each says when, who, what, on what (such as `app/wiki` or `user/ada`) and how it ended: Done, Accepted (an agent's proposal waiting for a decision), Failed, Rolled back, or No end recorded.
 
-## What is recorded
+**Operator** is the platform itself, doing what an approved change, a backup or a clean-up needs. On an agent's action, a small spark opens the agent's task with its reasons.
 
-- Every call that changes something, by a person in the console, a script's machine account, an agent or an assistant. A change that cannot be recorded does not run.
-- Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason. A caller repeating the same refused call is recorded once a minute.
-- What the operator ran: approved changes and their rollbacks, scheduled and manual backups.
-- Computers joining or leaving the cell (the **Machines** filter; not scripts' accounts, which count as people).
-- The deletion of a removed person after 20 days, and the end of a support grant.
-- The mails that warned the admins (action "Warn admins").
-- Changes made in the identity's own admin console that concern who may do what (see Security).
+## Export it
 
-Not recorded: reading (except by support accounts), calls without a valid token, an agent's own bookkeeping inside its task, and what people type: passwords and keys never appear in it.
+Press **Export**. It downloads the period, with the filter you picked, as a CSV file named `audit-<from>-to-<today>.csv`. Give it to your own auditor or keep it for your files.
 
-## Find things
+## Act on a security event
 
-- **Period**: 7, 30 or 90 days. Press **Show older** to read more of the period, 200 rows at a time.
-- Filters: **All**, **People**, **Agents**, **Operator**, **Machines**, **Not done** (failed and rolled back) and **Security**.
-- **Export** downloads the period with the filter picked as a CSV file named `audit-<from>-to-<today>.csv`. Columns: id, started, ended, actor kind, actor, action, targets, task, outcome, detail. Give it to your own auditor or keep it for your files.
+A row tagged **Security** matters for who can get in, such as a new admin or a reset second factor. The cell also mails it to the admins. When you see one you did not expect:
 
-The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it. Agents and assistants cannot read it.
+1. Read who did it and the detail.
+2. Lock the account, or sign it out everywhere (Guide: Remove a person, or bring them back).
+3. If they are an admin, take them out of `cell-admins` (Guide: Who may do what).
+4. Check the rest of that person's rows.
 
-## Security events
+## If it does not work
 
-These are tagged **Security**, only when they went through:
+- The log is not available (503, "the cell has no platform database"): this cell has no platform database.
+- An action record error (503): the database does not answer. Changes are refused until it does, since nothing changes without a record.
+- A row ends "No end recorded": the call never got its end, for example because the cell stopped during it. Check the thing it acted on.
+- A row you expect is missing: reads are not recorded. Or check the period and the filter.
 
-- a second factor reset;
-- an admin added, or the admin group's members changed;
-- rights to administer the identity itself granted or revoked, an identity credential removed, a password set, or an impersonation, when done in the identity's own admin console instead of the platform;
-- the identity's own recording of admin changes found off and turned on again.
+## Details
 
-Each is also mailed to the active admins who have an email, and sent to the warning channels set under Organization (Guide: System mail and mail health), once, within an hour of it happening. The mail says who did it (a person or an agent), when, what and on what. An admin added by an agent says so in the subject. The mail is itself a row ("Warn admins") saying whom it told, so you can see that it went out. Without a mail server or a channel, the cell tries again until the event is an hour old.
-
-If you see a Security row you did not expect, first look at who did it and the detail, then: **Lock** the account or **Sign out everywhere** (Guide: Add and manage people), take the person out of `cell-admins` (Guide: Roles: who may do what), and check the rest of that person's rows.
-
-## When something goes wrong
-
-- "the cell has no platform database" (503): the log is not available on this cell.
-- "action record: ..." (503): the database does not answer; changes are refused until it does, since nothing changes without a record.
-- A row ends "No end recorded": the record of the call never got its end, for example because the cell stopped during it; check the thing it acted on.
-- A row you expect is missing: reads are not recorded; or check the period and the filter.
+- Recorded: every call that changes something, by a person in the console, a script's machine account, an agent or an assistant; a change that cannot be recorded does not run. Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason; a repeated refused call once a minute. What the operator ran: approved changes and their rollbacks, scheduled and manual backups. Computers joining or leaving the cell (the **Machines** filter). The deletion of a removed person after 20 days, and the end of a support grant. The mails that warned the admins ("Warn admins"). Changes in the identity's own admin console that concern who may do what.
+- Not recorded: reading (except by support accounts), calls without a valid token, an agent's own bookkeeping inside its task, and what people type: passwords and keys never appear.
+- A call through a person's own assistant says "via assistant" in its detail. A support person's calls say "support (...)" with their level and who let them in. Hover the time for the full time.
+- **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
+- Tagged **Security**, only when they went through: a second factor reset; an admin added, or the admin group's members changed; in the identity's own admin console, rights to administer the identity granted or revoked, an identity credential removed, a password set, or an impersonation; the identity's own recording of admin changes found off and turned on again.
+- Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says who did it, when, what and on what; an admin added by an agent says so in the subject. The mail is itself a row ("Warn admins") saying whom it told. Without a mail server or a channel, the cell tries again until the event is an hour old.
+- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it. Agents and assistants cannot read it.

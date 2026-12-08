@@ -16,7 +16,8 @@
   import { ago, clock24, day } from "../lib/time";
   import { roof, series, spanMs, spans, type Span, type Usage } from "../lib/usage";
   import { marksOf } from "../lib/audit";
-  import { readGuide, type Section } from "../lib/guide";
+  import type { Section } from "../lib/guide";
+  import { readGuide } from "../lib/guidestate";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import EventList from "../lib/ui/EventList.svelte";
   import Icon from "../lib/ui/Icon.svelte";
@@ -340,7 +341,7 @@
           <p class="none">The cell has no mail server of its own: it sends through the admin's.</p>
         {/if}
       {:else if g.kind === "guide"}
-        <div class="guide"><GuideSection section={g.section} compact /></div>
+        <div class="guide"><GuideSection section={g.section} /></div>
       {:else if g.kind === "change"}
         {@const c = g.change}
         {@const e = ended(c)}

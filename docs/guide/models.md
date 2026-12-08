@@ -1,71 +1,63 @@
 ---
 title: "Choose the AI models"
-summary: "Set which AI providers the agents and apps use, in which order, and what it means for your data."
-area: Models and AI
+summary: "Pick the AI provider the agents and apps use, and know what it gets to see."
+area: AI models
+order: 1
 icon: bolt
 page: /organization
 ---
 
-The cell's agents, and every app that uses AI, reach a language model only through the cell's own model gateway. You choose the providers behind it. Their keys stay in the cell: the console never shows a key again after you save it, and agents never see one. Everything about models is in Organization, `https://console.{{domain}}/organization`, in the sections **Models**, **Models in the cell**, **Keys from outside** and **Budget**. Only admins see and change them.
+The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until one works, agent tasks wait; apps, backups and updates go on without one.
 
-Until a provider is set, agent tasks wait. Nothing else breaks: apps, backups and updates do not need a model. A task that waits starts by itself once a provider works.
+Before you start: you need an admin role and, for a hosted provider, a key from it.
 
 ## Add a provider
 
-1. Open Organization and find **Models**. Press **Set up** (or **Add provider** when one exists).
-2. Enter a **Name**. It is short and lowercase (letters, digits and dashes, up to 24 characters). It is not `default` and does not start with `cell`. The name becomes the prefix of the provider's models: `anthropic/claude-opus-5-5`.
-3. Choose the **Provider**: Anthropic, OpenAI-compatible (any service or server that speaks the OpenAI API, hosted or on your own hardware), or Open model in the cell (see Guide: Run open models in the cell).
-4. For Anthropic, the **Address** is `https://api.anthropic.com` and can stay empty. For an OpenAI-compatible provider, enter its **Address** (for example `https://api.openai.com/v1`) and the **Model** it serves. For Anthropic the **Model** defaults to `claude-opus-5-5`.
-5. Enter the **Key**. For Anthropic it is required. An OpenAI-compatible server on your own hardware may need none.
-6. Press **Check and save**.
+1. Open Organization, `https://console.{{domain}}/organization`, and under **Models** press **Set up** (or **Add provider** when one exists).
+2. Enter a **Name**, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.
+3. Choose the **Provider**: Anthropic, OpenAI-compatible (any service that speaks the OpenAI API, also on your own hardware), or **Open model in the cell** (see Guide: Run open models in the cell).
+4. For OpenAI-compatible, enter its **Address**, for example `https://api.openai.com/v1`, and the **Model** it serves. For Anthropic, both can stay empty: the model is then `claude-opus-5-5`.
+5. Enter the **Key**. Anthropic needs one; a server on your own hardware may need none.
+6. Press **Check and save**. The cell tries the key with the provider and saves only if that works.
 
-What the check does: the cell asks the provider for its list of models with your key, waiting at most 20 seconds. Only if that works does the provider change. A wrong key fails with a message such as "api.anthropic.com refused the key (401)", and a provider that is down fails with the status it answered. Nothing is saved on a failure, so you can fix the field and press the button again.
-
-After a save the gateway takes the change within about a minute and starts anew. During that minute the console says the switch runs in the background: agents wait until it is done, while an app's own calls may still reach the old provider, or fail, until the model shows as running. A call that is in flight at that moment fails and is retried by the agents.
-
-## Change or remove a provider
-
-- **Change** on a provider opens it again. Leave **Key** empty to keep the saved key. The saved key stays only while the provider type and the address stay: if you point the provider at another address, you must enter the key again, so a key never travels to a place you did not give it to.
-- **Remove** takes a provider out. The next one in the order serves the cell's model. With no provider left, agent tasks wait.
-- A provider cannot change its type or address, and cannot be removed, while an agent has one of its models as its own model (see Guide: Work with the cell's agents). Give that agent another model first. The message names the agents.
-- "the model providers changed meanwhile: open them again, and give a key again" means someone else saved at the same time. Open the provider again and repeat.
-
-## The order and the fallback
-
-Several providers serve in an order. The first one serves the cell's model, which is what agents and apps get when they ask for `default`. A new provider comes last.
-
-Fallback: when providers are two or more, a provider that fails twice in a row (a server error, "too many requests" or no connection) pauses for one minute, and the next one in the order serves in its place. A single provider never pauses. The calls that fail before the pause start reach their caller as errors: agents retry them, an app sees them.
-
-Open **Routing** to change how calls go, or use the up and down arrows beside a provider to move it earlier or later in the order; the gateway takes a new order within a minute. **Routing** has these fields:
-
-- **Tokens per hour**: a limit for each agent and each app on its own, empty for none. A request that empties the allowance finishes; the next ones get "too many requests" until the hour refills it. This is the hard guard; money budgets are separate (see Guide: Set budgets for AI).
-- **Model for long conversations**: as `provider/model`. A conversation of an agent that grows past about 100,000 tokens goes to this model instead, and the conversation is trimmed to what that model takes.
-- **Tokens it takes**: the context window of that model. Required with it.
-
-Without a model for long conversations, an agent past about 100,000 tokens drops its oldest tool outputs and goes on. With a budget that bounds agents, the long-conversation model needs a price like any other (see Guide: Set budgets for AI).
-
-## Which model is used
-
-- Agents and apps that ask for `default` get the cell's model: the first provider's model.
-- Anyone can name a model of a provider as `provider/model`: an agent can run on one (an admin sets it in the agent's **Edit**, see Guide: Work with the cell's agents), a single task can ask for one with the model picker in the ask box (it shows once more than one model exists, as **Usual model** or a choice), and a key from outside can call one by name.
-- A model the cell runs itself is `cell-` and its name.
-- A task whose model belongs to a provider that was removed fails on its next call and says so.
+Result: the provider shows under **Models**. Within about a minute the agents can use it, and tasks that waited start by themselves.
 
 ## What reaches the provider
 
-The text of the task: its messages, the files you attached, and what the agent reads while it works, for example an app's state, a log excerpt or a note. An app that uses AI sends what it sends. The cell adds nothing else, and never passwords or keys, which agents cannot read. Choose the provider with that in mind. The provider "Open model in the cell" keeps everything inside the cell. Speech input and reading aloud never reach a provider (see Guide: Run open models in the cell).
+When an agent works with a provider outside the cell, the provider receives:
 
-## Tokens per account
+- what is written in the task, and the files you attach;
+- what the agent reads while it works, for example an app's state, a log excerpt or a note;
+- what an app that uses AI sends it.
 
-Under **Models**, a bar list shows the tokens each account used since the gateway last started: an agent (shown as `ops agent`), an app (its name) or a key from outside (shown as `laptop key`). The counts start again whenever the gateway restarts, which includes every provider change. Money spent this month is under **Budget**.
+The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose **Open model in the cell**. Speech input and reading aloud never reach a provider.
 
-## Let an agent help
+## Good to know
 
-Say "use Anthropic for the agents" or "run an open model in the cell" in the ask box. The agent reads the current setting (`getModels`, `listCellModels`, `getModelRoom`) and proposes the change with `setModels` or `setCellModel`. A proposal never applies by itself: you approve it on the task, press **Approve and apply**, and enter the key there yourself. The agent never sees the key. It cannot change the order, remove a provider, set the token limit, make keys from outside or set budgets: those are yours, in Organization.
+- Several providers serve in an order; a new one comes last. The first serves the cell's model. Move one with the up and down arrows beside it. When one keeps failing, the next serves in its place.
+- **Change** opens a provider again; leave **Key** empty to keep the saved key. **Remove** takes it out, and the next one in the order serves.
+- Keys stay in the cell: the console never shows a key again, and agents never see one. Only admins see and change models.
+- To cap what AI costs, see Guide: Set budgets for AI.
 
-## When something goes wrong
+Tip: you can ask the agents, for example "use Anthropic for the agents". The agent proposes the change; you press **Approve and apply** and enter the key there yourself.
 
-- Tasks wait and say "Waiting for an agent": no provider is set, or the switch after a save still runs (wait a minute), or the model is an open model that still downloads, or the agent is paused (see Guide: Work with the cell's agents), or its budget is reached (see Guide: Set budgets for AI).
-- "refused the key": the provider rejected it. Check the key and that it has access to the model.
-- "budget: ... set its price under Budget first": while a budget bounds agents, every model that may answer needs a price. Set the price under **Budget**, then save the provider.
-- A task that fails at once after a provider was removed: it was on a model of that provider. Ask again with another model.
+## If it does not work
+
+- **Waiting for an agent** on tasks: no provider works yet, the switch after a save still runs (wait a minute), an open model still downloads, the agent is paused (see Guide: Ask the agents), or its budget is reached (see Guide: Set budgets for AI).
+- "refused the key", for example "api.anthropic.com refused the key (401)": check the key and that it may use the model, then press **Check and save** again. Nothing was saved.
+- A save fails with "set its price under Budget first": while a budget bounds agents, every model that may answer needs a price. Set it under **Budget**, then save the provider.
+- A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
+- "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.
+- A task fails at once after a provider was removed: it ran on a model of that provider. Ask again with another model.
+
+## Details
+
+- **Name**: letters, digits and dashes, up to 24 characters, not `default`, not starting with `cell`.
+- The check asks the provider for its list of models with your key, at most 20 seconds. A provider that is down fails with the status it answered. Nothing is saved on a failure.
+- After a save, the model gateway starts anew within about a minute. Agents wait for it; an app's calls may reach the old provider, or fail, until the model shows as running.
+- A provider pointed at another type or address needs its key again, so a key never travels where you did not give it.
+- Fallback: with two or more providers, one that fails twice in a row (a server error, "too many requests" or no connection) pauses a minute while the next one serves. A single provider never pauses. Calls that failed before reach their caller: agents retry, an app sees the error.
+- **Routing**: **Tokens per hour** limits each agent and app on its own (empty: none); past it, calls get "too many requests" until the hour refills. **Model for long conversations** (`provider/model`, with **Tokens it takes**, its context window) takes over an agent conversation past about 100,000 tokens; without one, the agent drops its oldest tool outputs. Under a budget it needs a price too.
+- Model names: `default` is the first provider's model, `provider/model` any provider's model, `cell-` and a name a model the cell runs itself. An admin sets an agent's own model in its **Edit**; the ask box has a model picker once more than one model exists.
+- Under **Models**, a bar list shows the tokens of each agent (`ops agent`), app (its name) and key from outside (`laptop key`) since the gateway last started; every provider change starts the count again.
+- Agents read the setting (`getModels`, `listCellModels`, `getModelRoom`) and propose `setModels` or `setCellModel`; a proposal never applies by itself. They cannot change the order, remove a provider, set the token limit, make keys or set budgets.

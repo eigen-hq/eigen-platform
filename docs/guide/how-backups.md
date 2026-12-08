@@ -1,0 +1,48 @@
+---
+title: "How backups keep your data safe"
+summary: "What the cell copies, how often, where the copies go, how long they stay, and the key that locks them."
+area: How it works
+order: 4
+icon: backups
+page: /backups
+picture: backup
+---
+
+A backup is a copy of an app's data at one moment, kept outside the cell. If an app breaks, data is deleted by mistake or a machine is lost, you bring the data back from a copy (Guide: Bring data back from a backup).
+
+## What the cell copies
+
+- Every company app that keeps data: its files, its database and the files in its own bucket, together in one backup.
+- Not copied: personal apps (Guide: Run an app just for yourself), copies of apps made for a look into a backup, apps without data, and apps being removed. Backups never lists them as missing.
+- The mailboxes of the cell's own mail server get a nightly copy of their own, shown on the same page.
+
+## When
+
+- The first backup runs right after an app is installed.
+- After that, the app's schedule decides: daily for most apps, or hourly, weekly or only by hand, as the app's maker set it.
+- The cell also takes a backup before it changes an app with data, such as an update or a restore. So a change can always be undone.
+- A failed backup is tried again 10 minutes later. If that fails too, the ops agent looks into it and the admins get one mail.
+
+## Where the copies go
+
+To a backup target you choose, outside the cell: a storage bucket, a server or a share (Guide: Set where backups go). The cell checks every hour that it can still write there.
+
+## How long they stay
+
+Every copy stays 30 days, and the newest 3 of each app stay however old they are, so an app that keeps failing still has something to go back to. You can change both on Backups with **Change**. A copy you keep on purpose stays until you release it (Guide: Back up now, or keep a backup).
+
+## The backup key
+
+The cell locks every copy with a key it made when it was installed. The target never holds the key, and without it nobody can read a copy, including you.
+
+Warning: keep the key somewhere safe outside the cell, next to the target's own login. If the cell itself is lost, you need the target, its login and this key to bring your data back on a new cell.
+
+To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' | base64 -d`
+
+## Details
+
+- An app's schedule is `backup.schedule` in its manifest: `daily` (the default), `hourly`, `weekly` or `none`. Changing it is a change of the app.
+- An app whose data could tear in a live copy may declare hooks: commands the cell runs before the copy (an export) and after it. A hook that fails stops the backup, so a copy is never half made; the history shows it.
+- Retention: 7 to 365 days, and 1 to 100 newest copies, for the whole cell (`getBackupSettings`, `setBackupSettings`). Older copies are deleted for good: an app's files with its next backups, at most 23 at a time, its database within 30 minutes. Database backups from before a restore stay.
+- Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. A test that fails raises a warning.
+- The platform's own records keep their own schedule, outside the app backups and not on the page.

@@ -135,7 +135,7 @@
       // A link to a section of this page: the browser scrolls to it.
       if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
       e.preventDefault();
-      navigate(a.pathname);
+      navigate(a.pathname + a.hash);
     });
     addEventListener("keydown", (e) => e.key === "Escape" && (menu = false));
     (async () => {
@@ -209,12 +209,12 @@
       </div>
     </div>
   </header>
-  <main class="page" class:wide={!rest}>
+  <main class="page" class:wide={!rest} class:docs={section === "/guide"}>
     {#if runs && !admin && section !== "/knowledge" && !own}
       <p class="readonly" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>
     {/if}
     {#if section === "/guide"}
-      {#key rest}<Guide open={rest} {admin} onnavigate={navigate} />{/key}
+      <Guide open={rest} {admin} onnavigate={navigate} />
     {:else if section === "/assistant"}
       <Assistant {cell} {admin} />
     {:else if !runs || section === "/knowledge"}
@@ -418,6 +418,11 @@
   }
   .page.wide {
     padding-top: 52px;
+  }
+  /* The guide: a menu, the page and its parts side by side. */
+  .page.docs {
+    max-width: 1320px;
+    padding-top: 40px;
   }
   .readonly {
     display: flex;

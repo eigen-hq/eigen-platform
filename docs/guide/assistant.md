@@ -2,6 +2,7 @@
 title: "Connect your own assistant"
 summary: "The AI assistant you use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights."
 area: Get started
+order: 3
 icon: spark
 page: /assistant
 ---
@@ -138,4 +139,4 @@ Every assistant signs in as the one public client `cell-mcp`: the cell's registr
 
 ## The other direction
 
-Outside agents and outside tools are the other direction: agents of other systems that the cell's agents may ask (A2A), and MCP servers of other systems whose tools the cell's agents may call. An admin adds them under **Outside agents** and **Outside tools** in the account menu (see Guide: Outside agents and tools).
+Outside agents and outside tools are the other direction: agents of other systems that the cell's agents may ask (A2A), and MCP servers of other systems whose tools the cell's agents may call. An admin adds them under **Outside agents** and **Outside tools** in the account menu (see Guide: Connect outside agents and tools).

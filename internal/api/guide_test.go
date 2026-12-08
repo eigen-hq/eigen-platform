@@ -40,7 +40,7 @@ func TestGuide(t *testing.T) {
 	}
 	all := func() map[string]store.ContextEntry {
 		t.Helper()
-		es, err := ix.ContextEntries(ctx, store.ContextQuery{User: guideOwner, Limit: 100})
+		es, err := ix.ContextEntries(ctx, store.ContextQuery{User: guideOwner, Limit: 1000})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,10 +90,11 @@ func TestGuide(t *testing.T) {
 	}
 
 	// The words people ask with find it: an agent in an admin's task, an
-	// admin and a person without a role.
+	// admin and a person without a role. The test's index ranks nothing,
+	// so it reads as many as the API answers.
 	for _, token := range []string{"agent", "admin", "none"} {
-		for q, want := range map[string]string{"guide+claude+code": "assistant", "guide+invite": "people", "guide+restore": "backups", "guide+machine": "machines"} {
-			code, body := h.do("GET", "/v0/context?q="+q, token, nil)
+		for q, want := range map[string]string{"guide+claude+code": "assistant", "guide+invite": "people", "guide+restore": "restore", "guide+machine": "machines"} {
+			code, body := h.do("GET", "/v0/context?limit=20&q="+q, token, nil)
 			found := false
 			for _, e := range body.([]any) {
 				found = found || field(e, "externalId") == want && field(e, "kind") == guideKind && field(e, "mine") == false
