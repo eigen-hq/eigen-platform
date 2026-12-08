@@ -1550,7 +1550,7 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		if err := s.domainsFree(r.Context(), d.Spec.Start.Name, was, &spec); err != nil {
 			return err
 		}
-		if err := s.officeFree(r.Context(), &spec); err != nil {
+		if err := s.officeFree(r.Context(), was, &spec); err != nil {
 			return err
 		}
 		if err := s.Kube.Create(r.Context(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: d.Spec.Start.Name}, Spec: spec}, client.DryRunAll); err != nil {

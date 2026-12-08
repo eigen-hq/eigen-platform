@@ -798,7 +798,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := s.domainsFree(r.Context(), name, nil, &spec); err != nil {
 		return err
 	}
-	if err := s.officeFree(r.Context(), &spec); err != nil {
+	if err := s.officeFree(r.Context(), nil, &spec); err != nil {
 		return err
 	}
 	// Nobody pinned or placed an own manifest's images yet (E-417).
@@ -882,8 +882,11 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 
 // officeFree refuses, in words, an address of spec's needs.outbound that
 // stays closed whatever a manifest says (E-419): outside the company's
-// network, the cell's own network or one of its machines.
-func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
+// network, the cell's own network or one of its machines. A name the app
+// held in was (nil for a new app) is not looked up again: the operator
+// follows it and keeps its addresses while it does not resolve (E-424),
+// so an office DNS that is down blocks no other change to the app.
+func (s *Server) officeFree(ctx context.Context, was, spec *cellv1.AppSpec) error {
 	if !slices.ContainsFunc(spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
 		return nil
 	}
@@ -902,7 +905,7 @@ func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 		}
 		// A name is looked up now, so a name the cell cannot resolve or
 		// one that points at what stays closed is refused at once (E-424).
-		if !o.IsName() {
+		if !o.IsName() || was != nil && slices.ContainsFunc(was.Needs.Outbound, func(h cellv1.Outbound) bool { return h.Address == o.Address }) {
 			continue
 		}
 		at, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -1029,7 +1032,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	if err := growsOnly(app, spec); err != nil {
 		return err
 	}
-	if err := s.officeFree(r.Context(), spec); err != nil {
+	if err := s.officeFree(r.Context(), &app.Spec, spec); err != nil {
 		return err
 	}
 	// Another image runs as the one its registry names now (E-417): the
