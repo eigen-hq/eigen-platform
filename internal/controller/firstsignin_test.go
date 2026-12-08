@@ -9,7 +9,9 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -170,25 +172,30 @@ func TestGuardNew(t *testing.T) {
 }
 
 // A reinstall over kept data skips the guard only when the namespace says
-// its app was set up, and is not on its way out (E-420).
+// the same app was set up, and is not on its way out (E-420).
 func TestSetUpNamespace(t *testing.T) {
 	image := cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}}
 	waiting := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Source: image}}
 	guardNew(&waiting.Spec)
 	done := waiting.DeepCopy()
 	done.Spec.FirstSignIn.Pending = false
-	if setUp(namespaceObj(waiting, true)) {
+	if setUp(namespaceObj(waiting, true), &waiting.Spec) {
 		t.Error("an app still waiting for its setup counts as set up")
 	}
 	ns := namespaceObj(done, true)
-	if !setUp(ns) {
+	if !setUp(ns, &done.Spec) {
 		t.Error("a set-up app's namespace does not count")
 	}
+	other := done.Spec.DeepCopy()
+	other.Source.Image.Repository = "y"
+	if setUp(ns, other) {
+		t.Error("another app under the name counts as set up")
+	}
 	ns.DeletionTimestamp = ptr(metav1.Now())
-	if setUp(ns) {
+	if setUp(ns, &done.Spec) {
 		t.Error("a namespace on its way out counts")
 	}
-	if setUp(&corev1.Namespace{}) {
+	if setUp(&corev1.Namespace{}, &done.Spec) {
 		t.Error("a namespace without the mark counts")
 	}
 }
@@ -203,4 +210,44 @@ func TestHookPodSkipsPlatform(t *testing.T) {
 	if pod, err := hookPod(context.Background(), c, "app-wiki", "app"); err != nil || pod != "" {
 		t.Fatalf("picked %q, %v", pod, err)
 	}
+}
+
+// An app that waits for its setup keeps its extra hosts and ports closed:
+// they skip the login, so a visitor could claim it there first. They open
+// once an admin marks the setup done (E-440).
+func TestGuardClosesHostsAndPorts(t *testing.T) {
+	ctx := context.Background()
+	spec := plainSpec("claim")
+	spec.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: true}
+	spec.Access.Ports = []cellv1.Port{{Name: "media", Port: 17893, Protocol: corev1.ProtocolUDP}}
+	spec.Access.Hosts = []cellv1.Host{{Name: "turn", Subdomain: "claim-relay", Kind: "tcp", Port: 5349}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "claim"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
+	kubelet(t, "app-claim", "claim")
+	portState(t, "claim", "media", "Waiting", "setup done")
+	if _, err := get(ctx, gvkRouteTCP, "app-claim", hostRoutes); !apierrors.IsNotFound(err) {
+		t.Errorf("a tcp host is routed while the app waits for its setup: %v", err)
+	}
+	var port corev1.Service
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-claim", Name: "port-media"}, &port); !apierrors.IsNotFound(err) {
+		t.Errorf("a port is open while the app waits for its setup: %v", err)
+	}
+
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		app.Spec.FirstSignIn.Pending = false
+		return k8s.Update(ctx, app)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	portState(t, "claim", "media", "Open", "")
+	eventually(t, func() error {
+		_, err := get(ctx, gvkRouteTCP, "app-claim", hostRoutes)
+		return err
+	})
 }

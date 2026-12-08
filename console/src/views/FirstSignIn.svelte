@@ -186,7 +186,7 @@
       <div>
         <h2 id="h-first">{pending ? `Finish setting up ${title}` : way === "cell" ? `Your team signs in to ${title} with their cell accounts` : `Sign in to ${title} as its admin`}</h2>
         {#if pending}
-          <p class="guard"><Icon name="lock" size={13} stroke={2.2} />Only admins can open it until you finish its setup.</p>
+          <p class="guard"><Icon name="lock" size={13} stroke={2.2} />Only admins can open it, and its extra addresses and ports stay closed, until you finish its setup.</p>
         {/if}
       </div>
     </header>

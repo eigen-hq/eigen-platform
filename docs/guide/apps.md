@@ -36,7 +36,7 @@ The cell takes over the way the app hands its first admin in. The app's page tel
 
 ## Finish the app's setup
 
-An app that makes its first visitor its admin, or ships a default password, waits for its setup. Until then only the cell's admins can open it, so nobody else can claim it.
+An app that makes its first visitor its admin, or ships a default password, waits for its setup. Until then only the cell's admins can open it and use its tools in their assistants, and its extra addresses and ports stay closed, so nobody else can claim it. Reinstalled over the data it kept, the same app stays set up; another app under the name waits for its own setup.
 
 1. On the app's page, under "Finish setting up", open the app.
 2. Become its admin in the app.

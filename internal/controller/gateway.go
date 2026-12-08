@@ -129,7 +129,8 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		rule := "mcp.tool.target == " + strconv.Quote(app.Name) + " && " + notAgent
 		// An app open to some accounts: theirs carry its access role,
 		// through a group, a parent department or as the owner.
-		if len(app.Spec.Access.Groups) > 0 || app.Spec.Owner != "" {
+		// While it waits for its setup, the cell's admins alone (E-440).
+		if len(accessGroups(&app)) > 0 || app.Spec.Owner != "" {
 			q := strconv.Quote(app.Name)
 			rule += " && has(jwt.resource_access) && " + q + " in jwt.resource_access && \"access\" in jwt.resource_access[" + q + "].roles"
 		}

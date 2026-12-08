@@ -32,7 +32,8 @@ var (
 	LabelApp      = GroupVersion.Group + "/app"
 	LabelRetained = GroupVersion.Group + "/retained"
 	// LabelSetUp marks an app's namespace once the app no longer waits
-	// for its setup (E-420): an install over the data it keeps is set up.
+	// for its setup (E-420), with what was set up (its image or chart): an
+	// install of the same over the data it keeps is set up.
 	LabelSetUp = GroupVersion.Group + "/set-up"
 	// LabelFormerTarget marks a backup that went to the cell's former
 	// backup target (E-403): the cell neither prunes nor reads it there.

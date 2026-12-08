@@ -101,7 +101,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 		l[cellv1.LabelRetained] = "true"
 	}
 	if !app.Spec.Guarded() {
-		l[cellv1.LabelSetUp] = "true"
+		l[cellv1.LabelSetUp] = setUpMark(&app.Spec)
 	}
 	// The restore test finds its copy's data by it, to delete it (E-275).
 	if t := app.Labels[cellv1.LabelRestoreTest]; t != "" {
