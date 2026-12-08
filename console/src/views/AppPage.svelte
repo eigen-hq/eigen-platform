@@ -40,7 +40,7 @@
   import Slip from "./Slip.svelte";
   import Placement from "./Placement.svelte";
   import DeployStart from "./DeployStart.svelte";
-  import PrintedValues from "./PrintedValues.svelte";
+  import FirstSignIn from "./FirstSignIn.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -208,6 +208,17 @@
       const t = must(await api.POST("/v0/tasks", { body: { kind: "diagnose", app: app.name } }));
       return { text: "Ops is looking into it.", task: t.name };
     });
+
+  // Setup done (E-420): it opens the app to its groups. The admin's click
+  // is the approval, as an install from the catalog is.
+  async function finishSetup() {
+    const c = must(await api.POST("/v0/apps/{name}/first-sign-in/done", path));
+    const done = must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+    changes = withChange(changes, done);
+    note = { text: `Setup done. Everyone who may use ${title} can open it in a moment.` };
+    onchange();
+    await load();
+  }
 
   // Who can open it: the groups ticked, proposed as one change.
   let groups = $state<Group[]>([]);
@@ -700,8 +711,8 @@
   </section>
 {/if}
 
-{#if admin}
-  <PrintedValues app={app.name} {title} url={app.url ?? undefined} />
+{#if (admin || (!!me && app.owner === me)) && app.url}
+  <FirstSignIn {app} {title} onsetup={finishSetup} />
 {/if}
 
 {#if admin}
@@ -1144,7 +1155,7 @@
     <section class="sec" aria-labelledby="h-access">
       <div class="sec-head">
         <h2 id="h-access">Who can open it</h2>
-        <span>{app.owner ? "its owner only" : authMode(app) === "none" ? "no sign-in of the cell" : app.groups.length ? plural(new Set(app.groups).size, "group") : "everyone with an account"}</span>
+        <span>{app.owner ? "its owner only" : app.firstSignIn.pending ? "admins only, until its setup is done" : authMode(app) === "none" ? "no sign-in of the cell" : app.groups.length ? plural(new Set(app.groups).size, "group") : "everyone with an account"}</span>
       </div>
       <div class="access">
         <p class="chips">
@@ -1154,6 +1165,7 @@
           <p class="hint">Personal app of {app.owner}{app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString()} unless opened` : ""}.</p>
           {#if admin}<button class="go" onclick={() => toDeploy(async () => made(must(await api.POST("/v0/deploys", { body: { kind: "app", app: app.name } }))))}>Make it a company app<Icon name="right" size={13} stroke={2} /></button>{/if}
         {/if}
+        {#if app.firstSignIn.pending}<p class="hint">Until you mark its setup done, only the cell's admins reach it; then the people above do.</p>{/if}
         {#if authMode(app) === "none"}<p class="hint">This app has no sign-in of the cell, so it cannot be limited to groups.</p>{/if}
         {#if admin && authMode(app) !== "none"}<button class="go" onclick={editAccess}>Change who can open it<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
       </div>

@@ -115,7 +115,7 @@
     }
   }
 
-  // Planned work on a machine (E-420): its watchdog leaves it alone and its
+  // Planned work on a machine (E-421): its watchdog leaves it alone and its
   // failures raise no alarm and no mail until the window ends by itself.
   let planning = $state("");
   let planHours = $state("2");
@@ -997,7 +997,7 @@
     color: var(--color-warn-text);
     font-size: 13px;
   }
-  /* A failure planned work holds is no alarm (E-420). */
+  /* A failure planned work holds is no alarm (E-421). */
   .hint.held {
     background: var(--color-surface-2);
     color: var(--color-text);

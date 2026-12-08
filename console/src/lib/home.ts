@@ -42,7 +42,7 @@ export type Mood = "you" | "busy" | "good";
 
 /** The two lines at the top of Home and where the cell stands; problems counts what the platform found under the apps. */
 /** hero answers "is everything fine?". planned, when set, is planned work
- * on a machine and what it is in a sentence (E-420): what is down then is
+ * on a machine and what it is in a sentence (E-421): what is down then is
  * expected. */
 export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }): { lines: [string, string]; mood: Mood } {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");

@@ -55,6 +55,9 @@ spec:
     outbound:
       - port: 0
         purpose: checks the websites and services you add, on any port, and pings them
+  # The first person who opens it creates its one account (E-420).
+  firstSignIn:
+    way: wizard
   access:
     subdomain: status
     port: 3001

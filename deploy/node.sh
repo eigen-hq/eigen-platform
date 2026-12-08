@@ -298,7 +298,7 @@ watchdog_next() {
   fi
 }
 # planned_work <root> <now> <until> prints the planned work on the machine
-# (E-420), nothing when there is none: window while an admin's window lasts
+# (E-421), nothing when there is none: window while an admin's window lasts
 # (until: its end, unix seconds); packages while a process holds a lock of
 # dpkg (apt and dpkg take fcntl locks, which only /proc/locks shows, and
 # the lock files are always there); shutdown while systemd shuts the
@@ -351,7 +351,7 @@ watchdog_run() {
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
-  # Planned work (E-420) is left alone while it lasts, above all a package
+  # Planned work (E-421) is left alone while it lasts, above all a package
   # upgrade, which a restart or reboot could break past any undo; the Node
   # says what it is, and the count starts over once it ended. It keeps the
   # end of an admin's window, which holds while the API does not answer
@@ -447,7 +447,7 @@ watchdog_run() {
   esac
 }
 # watchdog_shutdown <k3s service> [server] tells the operator, as the
-# machine shuts down, that this is planned (E-420): a reboot a person typed
+# machine shuts down, that this is planned (E-421): a reboot a person typed
 # is over before the watchdog's next check, and the machine's absence would
 # count. cell-planned.service runs it when systemd stops it, before k3s.
 watchdog_shutdown() {

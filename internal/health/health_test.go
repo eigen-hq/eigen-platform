@@ -391,7 +391,7 @@ func TestTrack(t *testing.T) {
 }
 
 // Planned work holds a failure past its grace: the cell reads planned, and
-// the failure starts its grace afresh once the work ends (E-420).
+// the failure starts its grace afresh once the work ends (E-421).
 func TestTrackPlanned(t *testing.T) {
 	t0 := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	down := Result{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Grace: 2 * time.Minute, Planned: "slider-1"}
@@ -412,7 +412,7 @@ func TestTrackPlanned(t *testing.T) {
 }
 
 // While a machine with planned work is away, the cell's own failures wait
-// for it; another machine's do not (E-420).
+// for it; another machine's do not (E-421).
 func TestHold(t *testing.T) {
 	out := []Result{
 		{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1", Away: true},

@@ -107,6 +107,9 @@ spec:
         mountPath: /config
     secrets:
       - appkey
+  # The cell's admins are BookStack's admins, by the token's groups (E-420).
+  firstSignIn:
+    way: cell
   access:
     subdomain: wiki
     port: 80

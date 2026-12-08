@@ -42,7 +42,7 @@ func TestAllows(t *testing.T) {
 }
 
 // Planned work is an admin's window while it lasts, else what the
-// machine's watchdog says while it renews it, in its own shape (E-420).
+// machine's watchdog says while it renews it, in its own shape (E-421).
 func TestPlannedWork(t *testing.T) {
 	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	mark := func(checked, kind string, began time.Duration) *corev1.Node {

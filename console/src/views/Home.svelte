@@ -112,7 +112,7 @@
   // Confirmed failures first, then the default warnings (E-260).
   let problems = $derived(health?.findings.filter((f) => f.confirmed) ?? []);
   let warnings = $derived(health?.findings.filter((f) => !f.confirmed && isDefaultWarning(f)) ?? []);
-  // Planned work an admin set, or any that holds a failure (E-420); not the
+  // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
   let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }));
@@ -492,7 +492,7 @@
     color: var(--color-warn-text);
     font-size: 13px;
   }
-  /* Planned work is no alarm: calm, dashed as it ends by itself (E-420). */
+  /* Planned work is no alarm: calm, dashed as it ends by itself (E-421). */
   .problems li.planned {
     background: var(--color-surface-2);
     color: var(--color-text);

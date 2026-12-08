@@ -35,7 +35,7 @@ var copyName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // a week, checks that the copy comes up healthy and removes it again
 // (E-275), a rule and no agent (guardrail 1). One copy at a time across
 // the cell, as a copy takes as much memory and disk as its app; none
-// starts while the cell is degraded or under planned work (E-420), and an app is tested only while its
+// starts while the cell is degraded or under planned work (E-421), and an app is tested only while its
 // copy fits on a machine below Longhorn's 75 % line. The result
 // is the app's status.restoreTest; a failed one warns through the health
 // check. A copy reaches only its namespace, DNS and its bucket (E-318), so

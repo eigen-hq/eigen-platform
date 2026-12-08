@@ -13,7 +13,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// planned sets planned work on a machine for a while, or ends it (E-420):
+// planned sets planned work on a machine for a while, or ends it (E-421):
 // cellctl planned <machine> <duration>|end. The machine's watchdog and the
 // cell's health checks leave it alone until then. It returns the exit code.
 func planned(ctx context.Context, c client.Client, args []string, w io.Writer, now time.Time) int {

@@ -124,7 +124,7 @@ func TestHealthCheckerAsksAgent(t *testing.T) {
 	}
 }
 
-// Planned work on a machine holds its failures (E-420): no incident while
+// Planned work on a machine holds its failures (E-421): no incident while
 // the window lasts, its end on the Node for the watchdog; once it ran out
 // with the machine still down, the incident comes back after its grace and
 // its cause says the planned work ran out.
