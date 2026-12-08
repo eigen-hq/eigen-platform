@@ -236,12 +236,18 @@ paths:
         the company's own network (E-419); the list replaces the app's whole
         `needs.outbound`. The address may also be the device's full name,
         such as `nas.office.lan`, looked up in the cell's DNS now and on
-        every pass of the operator (E-424). 400, with the reason, for an
-        address that stays closed whatever a manifest says: outside 10/8,
-        172.16/12 and 192.168/16, loopback, link-local (169.254.169.254),
-        the cell's own network (10.42.0.0/16, 10.43.0.0/16), one of its
-        machines, an IPv6 address (the cell's network carries IPv4 only),
-        and a name that does not resolve or resolves to any of these. An
+        every pass of the operator (E-424). On a cell that runs IPv6 (its
+        nodes carry an `address6`) an IPv6 address or a range of /48 or
+        narrower works too, and names resolve to IPv6 as well (E-432). 400,
+        with the reason, for an address that stays closed whatever a
+        manifest says: IPv4 outside 10/8, 172.16/12 and 192.168/16, IPv6
+        outside fc00::/7 and 2000::/3 or in a tunnel range, loopback,
+        link-local and the clouds' metadata (169.254.169.254,
+        fd00:ec2::254, fd20:ce::254), the cell's own network (10.42.0.0/16,
+        10.43.0.0/16, fd42::/56, fd43::/112), one of its machines, an IPv6
+        range inside a machine's /64, an IPv6 address on a cell that runs
+        IPv4 only, and a name that does not resolve or resolves to any of
+        these. An
         install and a deploy's manifest are refused the same way.
       requestBody:
         required: true
@@ -3908,7 +3914,7 @@ components:
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
         officeNames:
           type: array
-          description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the IPv4 addresses that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
+          description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the addresses (IPv4, and IPv6 on a cell that runs it, E-432) that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
           items:
             type: object
             additionalProperties: false
@@ -5323,6 +5329,7 @@ components:
         ready: {type: boolean}
         since: {type: string, format: date-time, description: Ready (or not) since.}
         address: {type: string, description: The address the other machines reach it on.}
+        address6: {type: string, description: "Its IPv6 address, on a cell that runs IPv6 too (E-432); absent on one that runs IPv4 only."}
         cpu: {type: integer, description: Cores.}
         memory: {type: integer, format: int64, description: Bytes.}
         disk: {type: integer, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}

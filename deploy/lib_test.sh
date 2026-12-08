@@ -95,6 +95,17 @@ printf "K3S_URL='https://10.0.0.2:6443'\n" >"$tmp/k3s-agent.env"
 check "a join without token stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
 printf "K3S_TOKEN='K10abc::id.secret'\n" >"$tmp/k3s-agent.env"
 check "a join without server stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
+# A cell runs IPv6 too when its first machine has a stable global IPv6
+# address; a rerun keeps what the config says (E-432).
+source <(sed -n '/^node_ip6()/p; /^had_ipv6()/p' "$here/node.sh")
+v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
+check "the stable global IPv6 address, no temporary one" 2001:db8:1::10 "$(node_ip6 <<<"$v6")"
+check "no global IPv6 address, none" "" "$(node_ip6 </dev/null)"
+printf 'node-ip: 192.0.2.10,2001:db8:1::10\nflannel-iface: eth0\n' >"$tmp/k3s-dual.yaml"
+check "a dual config had IPv6" yes "$(had_ipv6 "$tmp/k3s-dual.yaml" && echo yes || echo no)"
+check "an IPv4 config had none" no "$(had_ipv6 "$tmp/k3s-config.yaml" && echo yes || echo no)"
+printf "K3S_TOKEN='K10abc::id.secret'\nK3S_URL='https://10.0.0.2:6443'\n" >"$tmp/k3s-agent.env"
+check "a dual machine keeps both addresses" "10.0.0.2 K10abc::id.secret 192.0.2.10,2001:db8:1::10" "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-dual.yaml")"
 # The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
 source <(sed -n '/^kubelet_images()/p' "$here/node.sh")
 gc=$(kubelet_images 2>/dev/null) || true

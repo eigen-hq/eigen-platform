@@ -132,7 +132,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
 // DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
 // (its cell DNS sends it there); its backup jobs the gateway.
-func network(app *cellv1.App, machines ...netip.Addr) []client.Object {
+func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
 	copied := app.Spec.CopyOf != nil
 	company := app.Spec.Owner == "" && !copied
@@ -174,7 +174,7 @@ func network(app *cellv1.App, machines ...netip.Addr) []client.Object {
 		// Every port and protocol: a rule without ports.
 		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{public}})
 	}
-	egress = append(egress, officeEgress(app, machines)...)
+	egress = append(egress, officeEgress(app, cellNet)...)
 	if company {
 		egress = append(egress, companyEgress(app, platform)...)
 	}
@@ -347,16 +347,16 @@ func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
 // network inside a range. ponytail: an entry Office refuses (a machine
 // that joined at the device's address) is left out silently; the API
 // refused it when it was written.
-func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.NetworkPolicyEgressRule {
+func officeEgress(app *cellv1.App, cellNet cellv1.Network) []networkingv1.NetworkPolicyEgressRule {
 	var out []networkingv1.NetworkPolicyEgressRule
 	for _, o := range app.Spec.Needs.Outbound {
 		if o.IsName() {
-			if rule, ok := nameEgress(app, o, machines); ok {
+			if rule, ok := nameEgress(app, o, cellNet); ok {
 				out = append(out, rule)
 			}
 			continue
 		}
-		p, why := o.Office(machines)
+		p, why := o.Office(cellNet)
 		if o.Address == "" || why != "" {
 			continue
 		}
@@ -366,9 +366,15 @@ func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.Network
 				block.Except = append(block.Except, r.String())
 			}
 		}
-		for _, m := range machines {
+		for _, m := range cellNet.Machines {
 			if !p.IsSingleIP() && p.Contains(m) {
-				block.Except = append(block.Except, netip.PrefixFrom(m, 32).String())
+				out := netip.PrefixFrom(m, m.BitLen())
+				if m.Is6() {
+					out = cellv1.MachineNet(m) // Office refused a range inside it
+				}
+				if !slices.Contains(block.Except, out.String()) { // machines that share a /64
+					block.Except = append(block.Except, out.String())
+				}
 			}
 		}
 		out = append(out, withPort(networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{{IPBlock: block}}}, o))
@@ -379,14 +385,14 @@ func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.Network
 // nameEgress opens the addresses a device's name resolved to (E-424), as
 // the app's status records them, each checked again as an address of its
 // own: a machine may have joined at one since.
-func nameEgress(app *cellv1.App, o cellv1.Outbound, machines []netip.Addr) (networkingv1.NetworkPolicyEgressRule, bool) {
+func nameEgress(app *cellv1.App, o cellv1.Outbound, cellNet cellv1.Network) (networkingv1.NetworkPolicyEgressRule, bool) {
 	var rule networkingv1.NetworkPolicyEgressRule
 	i := slices.IndexFunc(app.Status.OfficeNames, func(n cellv1.OfficeName) bool { return n.Name == o.Address })
 	if i < 0 {
 		return rule, false
 	}
 	for _, a := range app.Status.OfficeNames[i].Addresses {
-		if p, why := (cellv1.Outbound{Address: a}).Office(machines); why == "" && p.IsSingleIP() {
+		if p, why := (cellv1.Outbound{Address: a}).Office(cellNet); why == "" && p.IsSingleIP() {
 			rule.To = append(rule.To, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: p.String()}})
 		}
 	}

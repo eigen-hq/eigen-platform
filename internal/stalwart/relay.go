@@ -61,6 +61,15 @@ func (c *Client) ensureRelay(ctx context.Context) error {
 			id, _ = x["id"].(string)
 			cur = x
 		}
+		// The receivers' MX over IPv4 only: the cell's mail address has
+		// its PTR there, and on a cell that runs IPv6 too (E-432) the
+		// server's IPv6 address has none, which receivers refuse.
+		if mx, _ := x["id"].(string); x["name"] == "mx" && x["ipLookupStrategy"] != "v4Only" {
+			if _, err := c.set(ctx, "MtaRoute", map[string]any{"update": map[string]any{mx: map[string]any{"ipLookupStrategy": "v4Only"}}}); err != nil {
+				return err
+			}
+			c.settled = false
+		}
 	}
 	var want map[string]any
 	if r != nil {

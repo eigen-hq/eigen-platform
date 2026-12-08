@@ -316,7 +316,7 @@ func TestPersonalAppBucket(t *testing.T) {
 	// Its egress reaches the S3 port of the object storage, and only with
 	// a bucket.
 	egress := func(app *cellv1.App) string {
-		for _, o := range network(app) {
+		for _, o := range network(app, cellv1.Network{}) {
 			if o.GetName() == appEgress {
 				return fmt.Sprint(o.(*networkingv1.NetworkPolicy).Spec.Egress)
 			}

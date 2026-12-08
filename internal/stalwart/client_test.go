@@ -75,7 +75,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"Domain":              {{"id": "b", "name": "example.org"}},
 		"DkimSignature":       {{"domainId": "b", "selector": selector}},
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
-		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx"}},
+		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx", "ipLookupStrategy": "v4Only"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
 		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil), "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
@@ -201,9 +201,14 @@ func TestSetupRelay(t *testing.T) {
 		}
 		return nil
 	}
+	// A new server's MX route sends over IPv4 only (E-432).
+	delete(objects["MtaRoute"][0], "ipLookupStrategy")
 	c.SetRelay(&Relay{Host: "smtp.example.net", Port: 465, Username: "cell", Password: "a", TLS: true})
 	if err := c.Setup(ctx); err != nil {
 		t.Fatal(err)
+	}
+	if objects["MtaRoute"][0]["ipLookupStrategy"] != "v4Only" {
+		t.Errorf("MX route: %v", objects["MtaRoute"][0])
 	}
 	r := route()
 	if r == nil || r["host"] != "smtp.example.net" || !sameJSON(r["auth"], map[string]any{"@type": "Basic", "username": "cell", "secret": map[string]any{"@type": "Value", "secret": "a"}}) ||

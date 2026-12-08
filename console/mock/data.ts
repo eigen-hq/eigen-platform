@@ -478,13 +478,13 @@ export function cell(now: number, domain: string): Cell {
     ...more,
   });
   const nodes = [
-    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
+    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
-    node("m2", { site: "frankfurt", address: "10.0.0.12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
-    node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
+    node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
+    node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
-    node("m4", { address: "10.0.0.14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
+    node("m4", { address: "10.0.0.14", address6: "2001:db8:1::14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
   ];
 
   const task = (name: string, kind: S["Task"]["kind"], a: string, phase: S["Task"]["phase"], ago: number, more: Partial<Cell["tasks"][number]> = {}): Cell["tasks"][number] => ({

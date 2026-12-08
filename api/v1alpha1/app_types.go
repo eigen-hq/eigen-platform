@@ -576,8 +576,9 @@ type Outbound struct {
 	Protocol corev1.Protocol `json:"protocol,omitempty"`
 	// Address is a device in the company's own network, such as a NAS at
 	// 192.168.1.20, a range of them from its first address, such as
-	// 192.168.1.0/24 (IPv4), or the device's full name in the network's
-	// DNS, such as nas.office.lan (E-424). Office says what stays closed.
+	// 192.168.1.0/24, the same in IPv6 on a cell that runs it (E-432), or
+	// the device's full name in the network's DNS, such as nas.office.lan
+	// (E-424). Office says what stays closed.
 	// +kubebuilder:validation:MaxLength=253
 	// +kubebuilder:validation:Pattern=`^[0-9a-f:.]+(/[0-9]{1,3})?$|^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`
 	Address string `json:"address,omitempty"`
@@ -589,26 +590,61 @@ type Outbound struct {
 }
 
 var (
-	// The company's own networks (RFC 1918).
-	officeRanges = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16")}
+	// The company's own networks: RFC 1918, and for IPv6 unique local and
+	// global addresses, since IPv6 gives an office's devices addresses
+	// from the internet's space (E-432).
+	officeRanges = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16"),
+		netip.MustParsePrefix("fc00::/7"), netip.MustParsePrefix("2000::/3")}
 	// CellRanges are the cell's own pod and service networks: k3s's
-	// defaults, which the installer keeps.
-	CellRanges = []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16")}
+	// defaults, which the installer keeps, and their IPv6 twins on a cell
+	// that runs IPv6 too (deploy/node.sh, E-432).
+	CellRanges = []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16"), netip.MustParsePrefix("fd42::/56"), netip.MustParsePrefix("fd43::/112")}
 )
 
-// MachineAddresses are the IPv4 addresses of the cell's machines, which no app
-// reaches (E-419).
-func MachineAddresses(nodes []corev1.Node) []netip.Addr {
-	var out []netip.Addr
-	for _, n := range nodes {
-		for _, a := range n.Status.Addresses {
-			if ip, err := netip.ParseAddr(a.Address); err == nil && ip.Is4() && (a.Type == corev1.NodeInternalIP || a.Type == corev1.NodeExternalIP) {
-				out = append(out, ip)
+// metadata6 hold the clouds' IPv6 addresses for a machine's keys: AWS's
+// fd00:ec2::254, Google's fd20:ce::254.
+var metadata6 = []netip.Prefix{netip.MustParsePrefix("fd00:ec2::/32"), netip.MustParsePrefix("fd20:ce::/32")}
+
+// tunnels6 carry IPv4 inside IPv6 (Teredo, 6to4): no device's own address.
+var tunnels6 = []netip.Prefix{netip.MustParsePrefix("2001::/32"), netip.MustParsePrefix("2002::/16")}
+
+// MachineNet is the IPv6 network around a machine's address: a machine
+// takes more addresses in it than the node shows (temporary ones), so no
+// range opens it (E-432).
+func MachineNet(m netip.Addr) netip.Prefix { return netip.PrefixFrom(m, 64).Masked() }
+
+// SiteBits is the widest IPv6 range an app reaches as a company's devices:
+// one site (E-432).
+const SiteBits = 48
+
+// Network is the cell's own: its machines' addresses, which no app reaches
+// (E-419), and whether it runs IPv6 too (E-432). No resource holds it.
+// +kubebuilder:object:generate=false
+type Network struct {
+	Machines []netip.Addr
+	IPv6     bool
+}
+
+// NetworkOf reads the cell's network from its nodes: IPv6 when a node has
+// an IPv6 pod range, which only a cell installed with IPv6 hands out.
+func NetworkOf(nodes []corev1.Node) Network {
+	var n Network
+	for _, node := range nodes {
+		for _, a := range node.Status.Addresses {
+			if ip, err := netip.ParseAddr(a.Address); err == nil && (a.Type == corev1.NodeInternalIP || a.Type == corev1.NodeExternalIP) {
+				n.Machines = append(n.Machines, ip.Unmap())
 			}
 		}
+		n.IPv6 = n.IPv6 || slices.ContainsFunc(node.Spec.PodCIDRs, func(c string) bool { return strings.Contains(c, ":") })
 	}
-	slices.SortFunc(out, func(a, b netip.Addr) int { return a.Compare(b) })
-	return slices.Compact(out)
+	slices.SortFunc(n.Machines, func(a, b netip.Addr) int { return a.Compare(b) })
+	n.Machines = slices.Compact(n.Machines)
+	return n
+}
+
+// Equal says whether n and m open and close the same addresses.
+func (n Network) Equal(m Network) bool {
+	return n.IPv6 == m.IPv6 && slices.Equal(n.Machines, m.Machines)
 }
 
 // deviceName is a device's full name, such as nas.office.lan: two labels
@@ -621,11 +657,11 @@ var deviceName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-
 func (o Outbound) IsName() bool { return len(o.Address) <= 253 && deviceName.MatchString(o.Address) }
 
 // Office reads o's address (E-419): the range it opens, and why it stays
-// closed whatever a manifest says, "" when it may open. machines are the
-// addresses of the cell's machines. A range that holds them or the cell's
-// network opens without them. A name opens what it resolves to, which
-// Checked says (E-424).
-func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
+// closed whatever a manifest says, "" when it may open. A range that holds
+// the cell's machines or its network opens without them. A name opens what
+// it resolves to, which Checked says (E-424). IPv6 opens on a cell that
+// runs it (E-432).
+func (o Outbound) Office(n Network) (netip.Prefix, string) {
 	if o.IsName() {
 		// The cell's own names are refused before any lookup: no app
 		// reaches the cell's services as a device.
@@ -639,21 +675,29 @@ func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
 		p, err = a.Prefix(a.BitLen())
 	}
 	switch {
-	case err == nil && p.Addr().Is6():
-		return p, o.Address + " is an IPv6 address: the cell's own network carries IPv4 only, so no app reaches an IPv6 address yet; give the device's IPv4 address or its name"
 	case err != nil:
 		return p, o.Address + " is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan"
+	case p.Addr().Is4In6():
+		return p, o.Address + " is an IPv4 address written as IPv6: write it as " + p.Addr().Unmap().String()
+	case p.Addr().Is6() && !n.IPv6:
+		return p, o.Address + " is an IPv6 address, and this cell runs IPv4 only: its first machine had no IPv6 address when the cell was installed; give the device's IPv4 address or its name"
 	case p != p.Masked():
 		return p, o.Address + ": a range starts at its first address, " + p.Masked().String()
 	case p.Addr().IsLoopback():
 		return p, o.Address + " is the app's own container (loopback), never another device"
-	case p.Addr().IsLinkLocalUnicast():
-		return p, o.Address + " is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed"
+	case p.Addr().IsLinkLocalUnicast() || slices.ContainsFunc(metadata6, p.Overlaps):
+		return p, o.Address + " is link-local, or where a cloud machine hands out its keys (169.254.169.254, fd00:ec2::254, fd20:ce::254): it stays closed"
+	case p.Addr().Is6() && (!slices.ContainsFunc(officeRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }) || slices.ContainsFunc(tunnels6, p.Overlaps)):
+		return p, o.Address + " is no device's address (multicast, a tunnel or a reserved range): give the address the device has in your network"
 	case !slices.ContainsFunc(officeRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }):
 		return p, o.Address + " is not in a company's own network (10.x, 172.16 to 172.31, 192.168.x): for a server on the internet, leave the address out and name only the port"
+	case p.Addr().Is6() && p.Bits() < SiteBits:
+		return p, o.Address + fmt.Sprintf(" is more than one company's site: name a range of /%d or narrower, such as the office network's /64", SiteBits)
 	case slices.ContainsFunc(CellRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }):
 		return p, o.Address + " is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs"
-	case p.IsSingleIP() && slices.Contains(machines, p.Addr()):
+	case p.Addr().Is6() && !p.IsSingleIP() && p.Bits() >= 64 && slices.ContainsFunc(n.Machines, func(m netip.Addr) bool { return m.Is6() && MachineNet(m).Overlaps(p) }):
+		return p, o.Address + " is the network of the cell's own machines: name its devices one by one instead"
+	case p.IsSingleIP() && slices.Contains(n.Machines, p.Addr()):
 		return p, o.Address + " is one of the cell's own machines: an app never reaches them"
 	}
 	return p, ""
@@ -662,10 +706,15 @@ func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
 // Lookup looks a name up, as net.DefaultResolver.LookupNetIP does.
 type Lookup func(ctx context.Context, network, host string) ([]netip.Addr, error)
 
-// LookupIPv4 is the IPv4 addresses of a device's full name, sorted, never
-// through a search domain (E-424).
-func LookupIPv4(ctx context.Context, lookup Lookup, name string) ([]netip.Addr, error) {
-	addrs, err := lookup(ctx, "ip4", name+".")
+// LookupAddrs is the addresses of a device's full name the cell reaches,
+// sorted, never through a search domain (E-424): IPv4, and IPv6 too on a
+// cell that runs it (E-432).
+func LookupAddrs(ctx context.Context, lookup Lookup, name string, ipv6 bool) ([]netip.Addr, error) {
+	network, family := "ip4", "IPv4 address"
+	if ipv6 {
+		network, family = "ip", "address"
+	}
+	addrs, err := lookup(ctx, network, name+".")
 	if err != nil {
 		return nil, err
 	}
@@ -674,7 +723,7 @@ func LookupIPv4(ctx context.Context, lookup Lookup, name string) ([]netip.Addr, 
 	}
 	slices.SortFunc(addrs, func(a, b netip.Addr) int { return a.Compare(b) })
 	if addrs = slices.Compact(addrs); len(addrs) == 0 {
-		return nil, fmt.Errorf("%s has no IPv4 address", name)
+		return nil, fmt.Errorf("%s has no %s", name, family)
 	}
 	return addrs, nil
 }
@@ -690,9 +739,9 @@ func (o Outbound) NotFound() string {
 // Checked says why the addresses o's name resolved to stay closed, "" when
 // each is one an address of its own may open (E-424): a name never reaches
 // more than its addresses would.
-func (o Outbound) Checked(addrs, machines []netip.Addr) string {
+func (o Outbound) Checked(addrs []netip.Addr, n Network) string {
 	for _, a := range addrs {
-		if _, why := (Outbound{Address: a.String()}).Office(machines); why != "" {
+		if _, why := (Outbound{Address: a.String()}).Office(n); why != "" {
 			return fmt.Sprintf("%s resolves to %s, and %s", o.Address, a, why)
 		}
 	}

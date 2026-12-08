@@ -1,4 +1,5 @@
-// What an app reaches outside the cell, in words (E-381, E-386, E-419, E-424):
+// What an app reaches outside the cell, in words (E-381, E-386, E-419, E-424,
+// E-432):
 // one row per thing a person named, a device in the company's network or
 // servers on the internet, with the address, range and ports one click
 // deeper.
@@ -22,15 +23,15 @@ export type Reach = {
 export type Resolved = { name: string; addresses?: string[]; message?: string };
 
 /** Whether address is a device's name rather than an address or range. */
-export const isName = (address: string) => /[a-z]/.test(address.split(".").at(-1) ?? "");
+export const isName = (address: string) => !address.includes(":") && /[a-z]/.test(address.split(".").at(-1) ?? "");
 
 const num = (a: string) => a.split(".").reduce((n, o) => n * 256 + Number(o), 0);
 const dotted = (n: number) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
 
-/** The first and last address and the count of a range, or null for one address. */
+/** The first and last address and the count of an IPv4 range, or null for one address or IPv6. */
 export function range(address: string): { first: string; last: string; count: number } | null {
   const [ip = "", bits] = address.split("/");
-  if (bits === undefined || bits === "32") return null;
+  if (bits === undefined || bits === "32" || ip.includes(":")) return null;
   const count = 2 ** (32 - Number(bits));
   return { first: ip, last: dotted(num(ip) + count - 1), count };
 }
@@ -95,15 +96,17 @@ export function reachRows(outbound: Outbound[], machines: string[] = [], names: 
       };
     }
     const r = range(a);
+    // An IPv6 range is a network of the site, too many addresses to count.
+    const net6 = a.includes(":") && a.includes("/") && !a.endsWith("/128");
     const inside = machines.filter((m) => holds(a, m));
     return {
       office: true,
       name: one.purpose || a,
       line: `${a}, ${ports(list)}`,
       detail: [
-        r ? ["Range", `${a}: ${r.count.toLocaleString("en")} addresses, ${r.first} to ${r.last}`] : ["Address", `${a}, one device`],
+        r ? ["Range", `${a}: ${r.count.toLocaleString("en")} addresses, ${r.first} to ${r.last}`] : net6 ? ["Range", `${a}: every device in that IPv6 network`] : ["Address", `${a}, one device`],
         ["Ports", portList],
-        ...(r ? [["Stays closed", inside.length ? `The cell's own ${inside.length === 1 ? "machine" : "machines"} ${inside.join(", ")} and its internal network` : "The cell's own machines and its internal network"] as [string, string]] : []),
+        ...(r || net6 ? [["Stays closed", inside.length ? `The cell's own ${inside.length === 1 ? "machine" : "machines"} ${inside.join(", ")} and its internal network` : "The cell's own machines and its internal network"] as [string, string]] : []),
       ],
       entries: list,
     };

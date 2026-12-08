@@ -145,7 +145,7 @@ func TestJoin(t *testing.T) {
 	code, body = h.do("GET", "/v0/nodes/join.sh", "", nil)
 	script, _ := body.(string)
 	if code != 200 || !strings.HasPrefix(script, "#!/usr/bin/env bash\n") || !strings.Contains(script, "\nCELL_JOIN_SERVER=203.0.113.1\n") ||
-		!strings.Contains(script, "\nCELL_JOIN_TOKEN=K10ab12::$key\n") || !strings.Contains(script, "K3S_VERSION=v1\nsay hi\nCELL_JOIN_SCRIPT\n") ||
+		!strings.Contains(script, "\nCELL_JOIN_TOKEN=K10ab12::$key\nCELL_IPV6=0\n") || !strings.Contains(script, "K3S_VERSION=v1\nsay hi\nCELL_JOIN_SCRIPT\n") ||
 		strings.Contains(script, m[2]) {
 		t.Errorf("script: %d %q", code, script)
 	}

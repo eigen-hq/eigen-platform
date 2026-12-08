@@ -32,7 +32,20 @@ function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
   for (const { address: a } of needs?.outbound ?? []) {
     if (!a) continue;
-    if (a.includes(":")) return `${a} is an IPv6 address: the cell's own network carries IPv4 only, so no app reaches an IPv6 address yet; give the device's IPv4 address or its name`;
+    // The mock cell runs IPv6 too (E-432).
+    if (a.includes(":")) {
+      const [ip = "", bits] = a.split("/");
+      if (/^::ffff:/.test(ip)) return `${a} is an IPv4 address written as IPv6: write it as ${ip.slice(7)}`;
+      if (/^fe[89ab]/.test(ip) || /^fd(00:ec2|20:ce):/.test(ip)) return `${a} is link-local, or where a cloud machine hands out its keys (169.254.169.254, fd00:ec2::254, fd20:ce::254): it stays closed`;
+      if (ip === "::1") return `${a} is the app's own container (loopback), never another device`;
+      if (!/^(f[cd]|[23])/.test(ip) || /^(2001:0?:|2002:)/.test(ip)) return `${a} is no device's address (multicast, a tunnel or a reserved range): give the address the device has in your network`;
+      if (bits !== undefined && Number(bits) < 48) return `${a} is more than one company's site: name a range of /48 or narrower, such as the office network's /64`;
+      if (/^fd4[23]:/.test(ip)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
+      if (machines.includes(ip)) return `${a} is one of the cell's own machines: an app never reaches them`;
+      // The mock's machines sit in 2001:db8:1::/64.
+      if (bits !== undefined && Number(bits) >= 64 && ip.startsWith("2001:db8:1::")) return `${a} is the network of the cell's own machines: name its devices one by one instead`;
+      continue;
+    }
     // A device's name (E-424): the mock's DNS knows names under office.lan.
     if (/[a-z]/.test(a.split(".").at(-1) ?? "")) {
       if (a.endsWith(".local")) return `${a} does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it`;
@@ -488,7 +501,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
-      const closed = officeClosed(body.patch, c.nodes.map((n) => n.address));
+      const closed = officeClosed(body.patch, c.nodes.flatMap((n) => [n.address, n.address6 ?? ""]));
       if (closed) throw new Refused(400, `needs.outbound: ${closed}`);
       // Another version is read at the registry first (E-417). The mock
       // registry has no tag ending in .9 and does not answer for one in .8.

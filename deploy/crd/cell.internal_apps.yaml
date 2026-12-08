@@ -822,8 +822,9 @@ spec:
                           description: |-
                             Address is a device in the company's own network, such as a NAS at
                             192.168.1.20, a range of them from its first address, such as
-                            192.168.1.0/24 (IPv4), or the device's full name in the network's
-                            DNS, such as nas.office.lan (E-424). Office says what stays closed.
+                            192.168.1.0/24, the same in IPv6 on a cell that runs it (E-432), or
+                            the device's full name in the network's DNS, such as nas.office.lan
+                            (E-424). Office says what stays closed.
                           maxLength: 253
                           pattern: ^[0-9a-f:.]+(/[0-9]{1,3})?$|^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                           type: string

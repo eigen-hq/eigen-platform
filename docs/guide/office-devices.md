@@ -34,19 +34,19 @@ Tip: or ask Ops in the ask box, such as "The scanner app cannot reach our NAS". 
 
 ## If it does not work
 
-- The console refuses the address: it is not in a company network, or it belongs to the cell itself. The console says which and why. Only addresses in 10.x, 172.16 to 172.31 and 192.168.x can be added.
+- The console refuses the address: it is not in a company network, or it belongs to the cell itself. The console says which and why. Only addresses in 10.x, 172.16 to 172.31 and 192.168.x can be added, and on a cell that runs IPv6 the IPv6 addresses of your network.
 - A server on the internet cannot be reached: it needs no device entry, only its port. Ask Ops: when an app's log shows a connection to the internet that times out, an agent proposes the missing port.
 - A name is not accepted: give the full name, such as nas.office.lan, not "nas". A name ending in .local comes from the device itself, which the cell does not hear: give the address or the name your router gives the device.
 - A name does not work: your network's DNS server, the one the cell's machines ask, does not know it. Give the address instead.
-- An IPv6 address is refused: the cell's own network carries IPv4 only. Give the device's IPv4 address.
+- An IPv6 address is refused: this cell runs IPv4 only, because its first machine had no IPv6 address when the cell was installed. Give the device's IPv4 address or its name. Only a new installation on a machine with IPv6 changes that.
 - The row says in orange that a name stopped resolving: the app keeps reaching the last address. Ask whoever runs your network to fix the name, or give the address instead.
 - A copy of an app reaches no device, whatever its original reaches.
 
 ## Details
 
 - Kinds of device and their ports: File server 445, Directory (LDAPS) 636, Printer 631, NFS share 2049. "Every port" opens every port and ping to that address, for a monitor.
-- **Address** takes one IPv4 address, a range from its first address, such as 192.168.1.0/24, for several devices, or the device's full name in your network. Open **Address and ports** on a row for the range, the ports and the protocol.
-- The cell looks a name up when you propose it and again every half minute, so the app follows the device when its address changes. The row shows where the name points now, such as "nas.office.lan (192.168.1.20)". Each address a name points to passes the same checks as an address typed in.
+- **Address** takes one IPv4 address, a range from its first address, such as 192.168.1.0/24, for several devices, or the device's full name in your network. On a cell that runs IPv6 it also takes an IPv6 address, such as fd00::20, or a range of /48 or narrower, such as your office network's /64. A range never opens the cell's own machines: in IPv6 it leaves out each machine's whole /64, and a range inside that /64 is refused, so give those devices one by one. Open **Address and ports** on a row for the range, the ports and the protocol.
+- The cell looks a name up when you propose it and again every half minute, so the app follows the device when its address changes. The row shows where the name points now, such as "nas.office.lan (192.168.1.20)"; on a cell that runs IPv6, its IPv6 addresses too. Each address a name points to passes the same checks as an address typed in.
 - The approval reads "Reaches Office file server in your network: 192.168.1.20, port 445".
 - Always closed: loopback, link-local addresses with the cloud's metadata address 169.254.169.254, the cell's own network (10.42.0.0/16, 10.43.0.0/16) and the cell's machines. A range that holds a machine of the cell opens without it, also for a machine that joins later.
 - Out of the cell, an app reaches the internet on ports 80 and 443 and the ports it declares, plus the services of the cell it asked for: the database, mail, models and the TURN server.

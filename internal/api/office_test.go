@@ -34,7 +34,7 @@ func TestOfficeRefused(t *testing.T) {
 
 // A device's name is looked up when someone asks: one that does not
 // resolve, or resolves to what stays closed, is refused with the reason;
-// IPv6 is refused, the cell's network carries IPv4 only (E-424).
+// an IPv4 cell refuses IPv6 and looks up IPv4 only (E-424, E-432).
 func TestOfficeNames(t *testing.T) {
 	machine := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Addresses: []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: "192.168.1.10"}}}}
 	h := newHarness(t, installed("docs", "oidc"), machine)
@@ -55,7 +55,7 @@ func TestOfficeNames(t *testing.T) {
 	}
 	for address, want := range map[string]string{
 		"meta.office.lan": "resolves to 169.254.169.254, and 169.254.169.254 is link-local", "cell.office.lan": "one of the cell's own machines",
-		"gone.office.lan": "does not resolve in the cell's DNS", "nas.local": "mDNS", "fd00::20": "IPv6", "nas": "full name",
+		"gone.office.lan": "does not resolve in the cell's DNS", "nas.local": "mDNS", "fd00::20": "IPv4 only", "nas": "full name",
 		"db.app-docs.svc.cluster.local": "inside the cell",
 	} {
 		if code, body := reach(address); code != 400 || !strings.Contains(body, want) {
@@ -64,5 +64,34 @@ func TestOfficeNames(t *testing.T) {
 	}
 	if code, body := reach("nas.office.lan"); code != 202 {
 		t.Errorf("the NAS by its name: %d %s", code, body)
+	}
+}
+
+// A cell that runs IPv6 takes a device's IPv6 address and looks names up
+// in both families (E-432).
+func TestOfficeIPv6(t *testing.T) {
+	machine := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Spec: corev1.NodeSpec{PodCIDRs: []string{"10.42.0.0/24", "fd42::/64"}},
+		Status: corev1.NodeStatus{Addresses: []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: "192.168.1.10"}, {Type: corev1.NodeInternalIP, Address: "2001:db8:1::10"}}}}
+	h := newHarness(t, installed("docs", "oidc"), machine)
+	h.server.Lookup = func(_ context.Context, network, host string) ([]netip.Addr, error) {
+		if network != "ip" {
+			t.Errorf("looked up %s", network)
+		}
+		return map[string][]netip.Addr{"nas.office.lan.": {netip.MustParseAddr("fd00::20")}, "cell.office.lan.": {netip.MustParseAddr("2001:db8:1::10")}}[host], nil
+	}
+	reach := func(address string) (int, string) {
+		code, body := h.do("PATCH", "/v0/apps/docs", "admin", map[string]any{"patch": map[string]any{"needs": map[string]any{"outbound": []any{
+			map[string]any{"address": address, "port": 445, "purpose": "Office file server"}}}}})
+		return code, fmt.Sprint(body)
+	}
+	for address, want := range map[string]string{"2001:db8:1::10": "one of the cell's own machines", "cell.office.lan": "one of the cell's own machines", "2001:db8::/32": "more than one company's site"} {
+		if code, body := reach(address); code != 400 || !strings.Contains(body, want) {
+			t.Errorf("%s: %d %s", address, code, body)
+		}
+	}
+	for _, address := range []string{"fd00::20", "nas.office.lan"} {
+		if code, body := reach(address); code != 202 {
+			t.Errorf("%s: %d %s", address, code, body)
+		}
 	}
 }
