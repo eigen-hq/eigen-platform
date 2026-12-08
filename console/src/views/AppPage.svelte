@@ -291,14 +291,14 @@
   // internet besides 80 and 443, and devices in the company's network.
   const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
   const machineIPs = $derived(nodes.map((n) => n.address));
-  const reach = $derived(reachRows(outbound, machineIPs));
+  const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
   const internet = $derived(reach.find((r) => !r.office));
   const devices = $derived(reach.filter((r) => r.office));
   const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
   // The devices a change waiting or running would add, shown as asked for.
   const askedDevices = $derived.by(() => {
     const list = obj(obj(reachAsked?.patch).needs).outbound;
-    return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs).filter((r) => r.office && isNew(r, outbound)) : [];
+    return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs, app.officeNames ?? []).filter((r) => r.office && isNew(r, outbound)) : [];
   });
   // The drawer edits a draft of the whole list, proposed as one change:
   // the patch replaces the list.
@@ -944,10 +944,11 @@
         {/if}
       </li>
       {#each devices as r (r.name + r.line)}
-        <li class="port reach office">
+        <li class="port reach office" class:warn={!!r.problem}>
           <span class="plug"><Icon name="building" size={16} stroke={2} /></span>
           <span class="txt">{r.name}<small>{r.line}</small></span>
           <span class="where"><Tag>Your network</Tag></span>
+          {#if r.problem}<p class="why">{r.problem}</p>{/if}
           <details class="raw">
             <summary>Address and ports</summary>
             <dl>{#each r.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
@@ -1269,7 +1270,7 @@
     <div class="form">
       {#if reachDraft.length}
         <ul class="list drafted">
-          {#each reachRows(reachDraft, machineIPs) as r (r.name + r.line)}
+          {#each reachRows(reachDraft, machineIPs, app.officeNames ?? []) as r (r.name + r.line)}
             <li class="line" class:refused={!!refused && r.entries.some((o) => o.address === refused)}>
               <span class="plug"><Icon name={r.office ? "building" : "globe"} size={15} stroke={2} /></span>
               <span class="txt">{r.name}<small>{r.line}</small></span>
@@ -1291,8 +1292,8 @@
         </div>
         <label class="field">What it is <input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
         <label class="field">Address
-          <input class="mono" bind:value={dev.address} placeholder="192.168.1.20" autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?"} />
-          <small>Its IPv4 address in your network, or a range such as 192.168.1.0/24 for several devices. Never the cell's own machines{machineIPs.length ? ` (${machineIPs.join(", ")})` : ""}, its internal network or link-local addresses.</small>
+          <input class="mono" bind:value={dev.address} oninput={() => (dev.address = dev.address.toLowerCase())} placeholder="192.168.1.20 or nas.office.lan" title="An IPv4 address, a range such as 192.168.1.0/24, or a full name such as nas.office.lan" autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?|([a-z0-9]([a-z0-9\\-]*[a-z0-9])?\\.)+[a-z][a-z0-9\\-]*"} />
+          <small>Its IPv4 address, a range such as 192.168.1.0/24 for several devices, or its full name in your network's DNS, such as nas.office.lan: the app follows the name when its address changes. Never the cell's own machines{machineIPs.length ? ` (${machineIPs.join(", ")})` : ""}, its internal network or link-local addresses. IPv6 addresses do not work yet.</small>
         </label>
         <span class="field">Ports <Segmented label="Ports" bind:value={dev.ports} options={[["one", "One port"], ["every", "Every port"]]} /></span>
         {#if dev.ports === "one"}
@@ -1939,6 +1940,10 @@
   .reach.office .plug {
     color: var(--color-ink);
   }
+  /* It starts with the device's name, which keeps its case. */
+  .reach .why::first-letter {
+    text-transform: none;
+  }
   .drafted .refused {
     box-shadow: inset 3px 0 0 var(--color-warn-edge);
     background: color-mix(in srgb, var(--color-warn-bg) 45%, transparent);
@@ -1996,6 +2001,9 @@
     }
     .why {
       grid-column: 1 / -1;
+    }
+    .port.reach .why {
+      grid-column: 2;
     }
   }
   .hint {

@@ -159,7 +159,13 @@ export function cell(now: number, domain: string): Cell {
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "192.168.1.5", port: 636, purpose: "Office directory" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      // Office devices by name (E-424): one resolves, one did not at the
+      // last look and keeps its last address.
+      officeNames: [
+        { name: "dc1.office.lan", addresses: ["192.168.1.5"] },
+        { name: "scans.office.lan", addresses: ["192.168.1.41"], message: "scans.office.lan does not resolve now: the app reaches it where it was last" },
+      ],
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).

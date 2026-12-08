@@ -1,8 +1,12 @@
 package v1alpha1
 
 import (
+	"context"
+	"fmt"
 	"net/netip"
+	"regexp"
 	"slices"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -488,9 +492,11 @@ type Outbound struct {
 	// +kubebuilder:default=TCP
 	Protocol corev1.Protocol `json:"protocol,omitempty"`
 	// Address is a device in the company's own network, such as a NAS at
-	// 192.168.1.20, or a range of them from its first address, such as
-	// 192.168.1.0/24 (IPv4). Office says what stays closed.
-	// +kubebuilder:validation:Pattern=`^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$`
+	// 192.168.1.20, a range of them from its first address, such as
+	// 192.168.1.0/24 (IPv4), or the device's full name in the network's
+	// DNS, such as nas.office.lan (E-424). Office says what stays closed.
+	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[0-9a-f:.]+(/[0-9]{1,3})?$|^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`
 	Address string `json:"address,omitempty"`
 	// Purpose tells the person who approves what the app reaches there,
 	// such as "IMAP of the company's mail provider"; with an address, the
@@ -522,18 +528,33 @@ func MachineAddresses(nodes []corev1.Node) []netip.Addr {
 	return slices.Compact(out)
 }
 
+// deviceName is a device's full name, such as nas.office.lan: two labels
+// or more, the last starting with a letter, so no address is one. A name
+// without a dot would go through the cell's own search domains first.
+var deviceName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// IsName says whether o's address is a device's name, which the cell looks
+// up in the network's DNS (E-424).
+func (o Outbound) IsName() bool { return len(o.Address) <= 253 && deviceName.MatchString(o.Address) }
+
 // Office reads o's address (E-419): the range it opens, and why it stays
 // closed whatever a manifest says, "" when it may open. machines are the
 // addresses of the cell's machines. A range that holds them or the cell's
-// network opens without them.
+// network opens without them. A name opens what it resolves to, which
+// Checked says (E-424).
 func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
+	if o.IsName() {
+		return netip.Prefix{}, ""
+	}
 	p, err := netip.ParsePrefix(o.Address)
 	if a, aerr := netip.ParseAddr(o.Address); aerr == nil {
 		p, err = a.Prefix(a.BitLen())
 	}
 	switch {
-	case err != nil || !p.Addr().Is4():
-		return p, o.Address + " is no address: write one such as 192.168.1.20, or a range such as 192.168.1.0/24"
+	case err == nil && p.Addr().Is6():
+		return p, o.Address + " is an IPv6 address: the cell's own network carries IPv4 only, so no app reaches an IPv6 address yet; give the device's IPv4 address or its name"
+	case err != nil:
+		return p, o.Address + " is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan"
 	case p != p.Masked():
 		return p, o.Address + ": a range starts at its first address, " + p.Masked().String()
 	case p.Addr().IsLoopback():
@@ -548,6 +569,57 @@ func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
 		return p, o.Address + " is one of the cell's own machines: an app never reaches them"
 	}
 	return p, ""
+}
+
+// Lookup looks a name up, as net.DefaultResolver.LookupNetIP does.
+type Lookup func(ctx context.Context, network, host string) ([]netip.Addr, error)
+
+// LookupIPv4 is the IPv4 addresses of a device's full name, sorted, never
+// through a search domain (E-424).
+func LookupIPv4(ctx context.Context, lookup Lookup, name string) ([]netip.Addr, error) {
+	addrs, err := lookup(ctx, "ip4", name+".")
+	if err != nil {
+		return nil, err
+	}
+	for i, a := range addrs {
+		addrs[i] = a.Unmap()
+	}
+	slices.SortFunc(addrs, func(a, b netip.Addr) int { return a.Compare(b) })
+	if addrs = slices.Compact(addrs); len(addrs) == 0 {
+		return nil, fmt.Errorf("%s has no IPv4 address", name)
+	}
+	return addrs, nil
+}
+
+// NotFound says that o's name does not resolve, and what to do.
+func (o Outbound) NotFound() string {
+	if strings.HasSuffix(o.Address, ".local") {
+		return o.Address + " does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it"
+	}
+	return o.Address + " does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network"
+}
+
+// Checked says why the addresses o's name resolved to stay closed, "" when
+// each is one an address of its own may open (E-424): a name never reaches
+// more than its addresses would.
+func (o Outbound) Checked(addrs, machines []netip.Addr) string {
+	for _, a := range addrs {
+		if _, why := (Outbound{Address: a.String()}).Office(machines); why != "" {
+			return fmt.Sprintf("%s resolves to %s, and %s", o.Address, a, why)
+		}
+	}
+	return ""
+}
+
+// OfficeName is what a device's name in needs.outbound resolved to
+// (E-424): the addresses the app reaches it at, or why none.
+type OfficeName struct {
+	Name string `json:"name"`
+	// Addresses the app reaches it at: the last lookup's, or the ones
+	// before it when the lookup failed.
+	Addresses []string `json:"addresses,omitempty"`
+	// Message says why it reaches none, or old ones.
+	Message string `json:"message,omitempty"`
 }
 
 type Credential struct {
@@ -859,6 +931,10 @@ type AppStatus struct {
 	Data *DataStatus `json:"data,omitempty"`
 	// Mail is how the app sends mail (E-341); set once its login is there.
 	Mail *MailStatus `json:"mail,omitempty"`
+	// OfficeNames are what the device names of needs.outbound resolved to
+	// (E-424).
+	// +listType=atomic
+	OfficeNames []OfficeName `json:"officeNames,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`

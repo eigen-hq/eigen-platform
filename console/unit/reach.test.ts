@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { holds, range, reachChange, reachRows } from "../src/lib/reach.ts";
+import { holds, isName, range, reachChange, reachRows } from "../src/lib/reach.ts";
 
 const nas = { address: "192.168.1.20", port: 445, purpose: "Office file server" };
 
@@ -31,4 +31,14 @@ test("a new list says what it adds and drops", () => {
   assert.equal(reachChange([], [nas]), "lets it reach Office file server");
   assert.equal(reachChange([nas], []), "stops it reaching Office file server");
   assert.equal(reachChange([nas], [{ ...nas }]), "");
+});
+
+test("a device's name shows where it is now, and why not", () => {
+  assert.ok(isName("nas.office.lan") && !isName("192.168.1.20") && !isName("192.168.1.0/24"));
+  const [ok] = reachRows([{ address: "nas.office.lan", port: 445, purpose: "NAS" }], [], [{ name: "nas.office.lan", addresses: ["192.168.1.20"] }]);
+  assert.equal(ok!.line, "nas.office.lan (192.168.1.20), port 445");
+  assert.equal(ok!.problem, undefined);
+  const [gone] = reachRows([{ address: "nas.office.lan", port: 445, purpose: "NAS" }], [], [{ name: "nas.office.lan", message: "nas.office.lan does not resolve in the cell's DNS" }]);
+  assert.equal(gone!.line, "nas.office.lan, port 445");
+  assert.match(gone!.problem!, /does not resolve/);
 });

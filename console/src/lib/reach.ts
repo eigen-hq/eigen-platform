@@ -1,4 +1,4 @@
-// What an app reaches outside the cell, in words (E-381, E-386, E-419):
+// What an app reaches outside the cell, in words (E-381, E-386, E-419, E-424):
 // one row per thing a person named, a device in the company's network or
 // servers on the internet, with the address, range and ports one click
 // deeper.
@@ -14,7 +14,15 @@ export type Reach = {
   /** The details: address or range, ports, what stays closed. */
   detail: [string, string][];
   entries: Outbound[];
+  /** Why a device's name reaches nothing, or only where it was last. */
+  problem?: string;
 };
+
+/** What a device's name resolved to, as the app's status says (E-424). */
+export type Resolved = { name: string; addresses?: string[]; message?: string };
+
+/** Whether address is a device's name rather than an address or range. */
+export const isName = (address: string) => /[a-z]/.test(address.split(".").at(-1) ?? "");
 
 const num = (a: string) => a.split(".").reduce((n, o) => n * 256 + Number(o), 0);
 const dotted = (n: number) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
@@ -48,7 +56,7 @@ function ports(list: Outbound[], named = false): string {
  * first; machines are the cell's machines' addresses, which a range opens
  * without.
  */
-export function reachRows(outbound: Outbound[], machines: string[] = []): Reach[] {
+export function reachRows(outbound: Outbound[], machines: string[] = [], names: Resolved[] = []): Reach[] {
   const groups = new Map<string, Outbound[]>();
   for (const o of outbound) {
     const key = `${o.address ?? ""}|${o.address ? (o.purpose ?? "") : ""}`;
@@ -68,6 +76,22 @@ export function reachRows(outbound: Outbound[], machines: string[] = []): Reach[
           ["Ports", portList],
         ],
         entries: list,
+      };
+    }
+    if (isName(a)) {
+      const n = names.find((x) => x.name === a);
+      const now = n?.addresses?.length ? n.addresses.join(", ") : "";
+      return {
+        office: true,
+        name: one.purpose || a,
+        line: `${a}${now ? ` (${now})` : ""}, ${ports(list)}`,
+        detail: [
+          ["Name", `${a}, looked up in your network's DNS every half minute`],
+          ...(now ? [["Now at", now] as [string, string]] : []),
+          ["Ports", portList],
+        ],
+        entries: list,
+        problem: n?.message,
       };
     }
     const r = range(a);

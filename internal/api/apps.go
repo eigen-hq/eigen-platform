@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -192,6 +193,7 @@ type appView struct {
 	Downloads      []cellv1.Download     `json:"downloads"`
 	Data           *cellv1.DataStatus    `json:"data,omitempty"`
 	Mail           *cellv1.MailStatus    `json:"mail,omitempty"`
+	OfficeNames    []cellv1.OfficeName   `json:"officeNames,omitempty"`
 	Spec           json.RawMessage       `json:"spec"`
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
@@ -231,6 +233,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data
 	v.Mail = a.Status.Mail
+	v.OfficeNames = a.Status.OfficeNames
 	if e := a.Status.ExpiresAt; e != nil {
 		v.ExpiresAt = &e.Time
 	}
@@ -874,8 +877,26 @@ func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 		return err
 	}
 	machines := cellv1.MachineAddresses(nodes.Items)
+	lookup := s.Lookup
+	if lookup == nil {
+		lookup = net.DefaultResolver.LookupNetIP
+	}
 	for _, o := range spec.Needs.Outbound {
 		if _, why := o.Office(machines); o.Address != "" && why != "" {
+			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
+		}
+		// A name is looked up now, so a name the cell cannot resolve or
+		// one that points at what stays closed is refused at once (E-424).
+		if !o.IsName() {
+			continue
+		}
+		at, cancel := context.WithTimeout(ctx, 3*time.Second)
+		addrs, err := cellv1.LookupIPv4(at, lookup, o.Address)
+		cancel()
+		if err != nil {
+			return errorf(http.StatusBadRequest, "needs.outbound: %s", o.NotFound())
+		}
+		if why := o.Checked(addrs, machines); why != "" {
 			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
 	}
