@@ -1,6 +1,7 @@
 // A change request in plain words: what it does, in which steps, and what
 // protects the app while it runs (docs/architecture.md: snapshot, change,
 // health check, rollback on failure).
+import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
 
 export type Change = components["schemas"]["ChangeRequest"];
@@ -50,6 +51,7 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
+      if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
       return `Change the settings of ${title}`;
     }
@@ -279,7 +281,7 @@ export const withChange = (changes: Change[], c: Change): Change[] => [c, ...cha
  * An install says it all; an update only what it touches. warn marks what
  * reaches past the cell's sign-in.
  */
-export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu"; text: string; warn?: boolean }[] {
+export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building"; text: string; warn?: boolean; detail?: [string, string][] }[] {
   const m = obj(c.replace ?? c.patch);
   const install = c.action === "install";
   if (!install && c.action !== "update") return [];
@@ -314,16 +316,14 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   // Where its images run, read at the registry (E-360, E-417).
   const archs = Array.isArray(m.architectures) ? m.architectures : [];
   if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });
-  const outbound = Array.isArray(needs.outbound) ? needs.outbound.map(obj) : [];
-  // An app reaches only these besides 80 and 443 (E-381, E-386). Port 25,
-  // and port 0 with it, sends mail in the cell's name (E-384).
-  const smtp = outbound.some((o) => o.port === 0 || (o.port === 25 && o.protocol !== "UDP"));
-  if (outbound.length) out.push({ icon: "globe", text: `Reaches servers on the internet on ${reaches(outbound)}, besides 80 and 443`, warn: smtp });
-  else if (whole) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
+  // An app reaches only these besides 80 and 443 (E-381, E-386), and the
+  // devices in the company's network it names (E-419). Port 25, and port 0
+  // with it, sends mail in the cell's name (E-384).
+  const rows = reachRows(Array.isArray(needs.outbound) ? (needs.outbound.map(obj) as Outbound[]) : []);
+  for (const r of rows) {
+    if (r.office) out.push({ icon: "building", text: `Reaches ${r.name} in your network: ${r.line}`, warn: true, detail: r.detail });
+    else out.push({ icon: "globe", text: `Reaches servers on the internet on ${r.line.replace(/^ports? /, "")}, besides 80 and 443`, warn: r.entries.some((o) => o.port === 0 || (o.port === 25 && o.protocol !== "UDP")), detail: r.detail });
+  }
+  if (whole && !rows.some((r) => !r.office)) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
   return out;
-}
-
-/** The ports an app reaches on the internet, in words (E-381, E-386). */
-export function reaches(outbound: Record<string, unknown>[]): string {
-  return outbound.map((o) => `${o.port === 0 ? "every port, ping included" : `${o.port}/${o.protocol || "TCP"}`}${o.purpose ? ` (${o.purpose})` : ""}`).join(", ");
 }

@@ -780,6 +780,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := s.domainsFree(r.Context(), name, nil, &spec); err != nil {
 		return err
 	}
+	if err := s.officeFree(r.Context(), &spec); err != nil {
+		return err
+	}
 	// Nobody pinned or placed an own manifest's images yet (E-417).
 	if len(req.Manifest) > 0 {
 		if err := s.pinImages(r.Context(), name, &spec, "the manifest's images", "Check their names and tags"); err != nil {
@@ -854,6 +857,26 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 	for _, a := range apps.Items {
 		if a.Name != app && (a.Spec.Access.Domain == domain || slices.Contains(a.Spec.Access.FormerDomains, domain)) {
 			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
+		}
+	}
+	return nil
+}
+
+// officeFree refuses, in words, an address of spec's needs.outbound that
+// stays closed whatever a manifest says (E-419): outside the company's
+// network, the cell's own network or one of its machines.
+func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
+	if !slices.ContainsFunc(spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+		return nil
+	}
+	var nodes corev1.NodeList
+	if err := s.Kube.List(ctx, &nodes); err != nil {
+		return err
+	}
+	machines := cellv1.MachineAddresses(nodes.Items)
+	for _, o := range spec.Needs.Outbound {
+		if _, why := o.Office(machines); o.Address != "" && why != "" {
+			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
 	}
 	return nil
@@ -968,6 +991,9 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 		return err
 	}
 	if err := growsOnly(app, spec); err != nil {
+		return err
+	}
+	if err := s.officeFree(r.Context(), spec); err != nil {
 		return err
 	}
 	// Another image runs as the one its registry names now (E-417): the

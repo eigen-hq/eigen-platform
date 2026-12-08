@@ -18,7 +18,7 @@ A personal app is an app that only one person uses: their own feed reader, notes
 
 - No backups. The cell does not back it up and takes no snapshot before a change. A rollback puts the earlier settings back, not the data. Removing it deletes its data.
 - No models of its own, no ports, no extra names, no access groups, no tools offered to the cell's agents, no mail sent as the company (it shows "Sends no mail"), no second copy of its data, and no chart (Helm) source.
-- A fenced network. It reaches the internet on the web ports 80 and 443 and on any other port it names (for example IMAP 993 to read a mailbox). The owner decides those extra ports for their own app. Outbound TCP 25 (mail straight to other mail servers) and "every port" wait for an admin, since spam from one app puts the whole cell's address on block lists.
+- A fenced network. It reaches the internet on the web ports 80 and 443 and on any other port it names (for example IMAP 993 to read a mailbox). The owner decides those extra ports for their own app. Outbound TCP 25 (mail straight to other mail servers) and "every port" wait for an admin, since spam from one app puts the whole cell's address on block lists. A device in the company's own network (a NAS, a printer, the office directory) waits for an admin too: it holds what others keep there.
 - A credential the owner enters is theirs. The cell never gives a personal app a credential it holds itself.
 - When a deploy is run again, only the owner can do it.
 

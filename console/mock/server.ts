@@ -26,6 +26,21 @@ const me = { ...people[role], role };
 // "obtained" long ago, so the client neither logs in nor treats it as new.
 const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "", expires: 8.64e15, obtained: 0 }));`;
 
+// What the API refuses of a device in the company's network (E-419), in
+// its words, for the addresses people try most.
+function officeClosed(patch: unknown, machines: string[]): string {
+  const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
+  for (const { address: a } of needs?.outbound ?? []) {
+    if (!a) continue;
+    if (a.startsWith("169.254.")) return `${a} is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed`;
+    if (a.startsWith("127.")) return `${a} is the app's own container (loopback), never another device`;
+    if (/^10\.4[23]\./.test(a)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
+    if (machines.includes(a)) return `${a} is one of the cell's own machines: an app never reaches them`;
+    if (!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)) return `${a} is not in a company's own network (10.x, 172.16 to 172.31, 192.168.x): for a server on the internet, leave the address out and name only the port`;
+  }
+  return "";
+}
+
 export class Refused extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -418,6 +433,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
+      const closed = officeClosed(body.patch, c.nodes.map((n) => n.address));
+      if (closed) throw new Refused(400, `needs.outbound: ${closed}`);
       // Another version is read at the registry first (E-417). The mock
       // registry has no tag ending in .9 and does not answer for one in .8.
       const asked = key === "PATCH apps/:name" ? (body.patch as Record<string, unknown> | undefined) : undefined;

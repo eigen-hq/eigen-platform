@@ -230,6 +230,15 @@ paths:
         the Frankfurt machine" is its site. 409 when no ready machine (two
         with a second copy) may run it so; the change's reason says where it
         moves.
+
+        `{"needs": {"outbound": [{"address": "192.168.1.20", "port": 445,
+        "purpose": "Office file server"}]}}` lets the app reach a device in
+        the company's own network (E-419); the list replaces the app's whole
+        `needs.outbound`. 400, with the reason, for an address that stays
+        closed whatever a manifest says: outside 10/8, 172.16/12 and
+        192.168/16, loopback, link-local (169.254.169.254), the cell's own
+        network (10.42.0.0/16, 10.43.0.0/16) or one of its machines. An
+        install and a deploy's manifest are refused the same way.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateRequest"}}}

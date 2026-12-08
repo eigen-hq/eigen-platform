@@ -1,7 +1,9 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
+	"net/netip"
 	"slices"
 	"testing"
 	"time"
@@ -10,6 +12,7 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -118,5 +121,114 @@ func TestOpensOutboundCase(t *testing.T) {
 	install := cellv1.ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"outbound":[],"OUTBOUND":[{"port":25}]}}`)}}
 	if install.ForAdmin(nil) == "" {
 		t.Error("an install with port 25")
+	}
+}
+
+// A device in the company's network is a rule of its own, never the
+// internet; a range opens without the cell's machines and network; what
+// stays closed is refused in words; the owner of a personal app waits
+// for an admin for every new or moved address (E-419).
+func TestOfficeReach(t *testing.T) {
+	machine := netip.MustParseAddr("192.168.1.10")
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
+		{Address: "192.168.1.20", Port: 445, Purpose: "Office file server"},
+		{Address: "192.168.1.0/24", Purpose: "Office network"},
+		{Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"},
+		{Address: "169.254.169.254", Port: 80, Purpose: "Metadata"},
+	}}}}
+	rules := func(a *cellv1.App) map[string]networkingv1.NetworkPolicyEgressRule {
+		got := map[string]networkingv1.NetworkPolicyEgressRule{}
+		for _, o := range network(a, machine) {
+			if o.GetName() != appEgress {
+				continue
+			}
+			for _, r := range o.(*networkingv1.NetworkPolicy).Spec.Egress {
+				if len(r.To) == 1 && r.To[0].IPBlock != nil {
+					key := r.To[0].IPBlock.CIDR
+					if _, seen := got[key]; seen {
+						key += " again"
+					}
+					got[key] = r
+				}
+			}
+		}
+		return got
+	}
+	got := rules(app)
+	if r := got["192.168.1.20/32"]; len(r.Ports) != 1 || r.Ports[0].Port.IntVal != 445 || *r.Ports[0].Protocol != corev1.ProtocolTCP || len(r.To[0].IPBlock.Except) != 0 {
+		t.Errorf("the file server: %+v", r)
+	}
+	if r := got["192.168.1.0/24"]; len(r.Ports) != 0 || !slices.Equal(r.To[0].IPBlock.Except, []string{"192.168.1.10/32"}) {
+		t.Errorf("the office network without the machine: %+v", r)
+	}
+	if r := got["10.0.0.0/8"]; !slices.Equal(r.To[0].IPBlock.Except, []string{"10.42.0.0/16", "10.43.0.0/16"}) {
+		t.Errorf("the office range without the cell's network: %+v", r)
+	}
+	if _, ok := got["169.254.169.254/32"]; ok {
+		t.Error("the metadata address opened")
+	}
+	if r := got["0.0.0.0/0"]; len(r.Ports) != 2 {
+		t.Errorf("the internet got the office's ports: %+v", r.Ports)
+	}
+	if _, ok := got["0.0.0.0/0 again"]; ok {
+		t.Error("port 0 to the office opened every port to the internet")
+	}
+	copied := app.DeepCopy()
+	copied.Spec.CopyOf = &cellv1.CopyOf{App: "docs", Backup: "b"}
+	if got := rules(copied); len(got) != 0 {
+		t.Errorf("a copy reaches the office: %v", got)
+	}
+
+	for address, closed := range map[string]bool{
+		"192.168.1.20": false, "172.16.5.0/24": false, "10.0.0.0/8": false, "192.168.1.0/24": false,
+		"169.254.169.254": true, "127.0.0.1": true, "8.8.8.8": true, "100.64.0.1": true, "0.0.0.0/0": true,
+		"10.42.0.7": true, "10.43.0.0/16": true, "192.168.1.10": true, "192.168.1.5/24": true,
+		"fd00::1": true, "nas.local": true, "192.168.1.300": true,
+	} {
+		if _, why := (cellv1.Outbound{Address: address}).Office([]netip.Addr{machine}); (why != "") != closed {
+			t.Errorf("%s: closed %v, got %q", address, closed, why)
+		}
+	}
+
+	// The owner renames what their app reaches, an admin decides where.
+	personal := app.DeepCopy()
+	personal.Spec.Owner = "ada"
+	personal.Spec.Needs.Outbound = personal.Spec.Needs.Outbound[:1]
+	for patch, admin := range map[string]bool{
+		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"protocol":"TCP","purpose":"The NAS"}]}}`: false,
+		`{"needs":{"outbound":[]}}`: false,
+		`{"needs":{"outbound":[{"address":"192.168.1.21","port":445,"purpose":"Office file server"}]}}`:                                       true,
+		`{"needs":{"outbound":[{"address":"192.168.1.20","port":0,"purpose":"Office file server"}]}}`:                                         true,
+		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"purpose":"Office file server"},{"address":"192.168.1.30","port":631}]}}`: true,
+		`{"needs":{"outbound":[{"address":"192.168.1.20","port":25,"purpose":"Office mail relay"}]}}`:                                         true,
+	} {
+		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
+		if got := cr.ForAdmin(personal) != ""; got != admin {
+			t.Errorf("%s: for an admin %v, want %v (%s)", patch, got, admin, cr.ForAdmin(personal))
+		}
+	}
+}
+
+// The cluster takes the policy a range renders: each except lies strictly
+// inside its range (E-419).
+func TestOfficePolicyValid(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
+		{Address: "192.168.1.0/24", Purpose: "Office network"}, {Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"}, {Address: "192.168.1.20", Port: 445, Purpose: "NAS"},
+	}}}}
+	for _, o := range network(app, netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("10.0.0.5")) {
+		if o.GetName() != appEgress {
+			continue
+		}
+		np := o.(*networkingv1.NetworkPolicy)
+		np.Namespace, np.OwnerReferences = "default", nil
+		if err := k8s.Create(context.Background(), np, client.DryRunAll); err != nil {
+			t.Fatal(err)
+		}
+		// The cluster does check them: an except as wide as its range fails.
+		bad := np.DeepCopy()
+		bad.Spec.Egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "192.168.1.20/32", Except: []string{"192.168.1.20/32"}}}}}}
+		if err := k8s.Create(context.Background(), bad, client.DryRunAll); err == nil {
+			t.Error("an except as wide as its range passed")
+		}
 	}
 }

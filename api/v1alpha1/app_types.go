@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"net/netip"
 	"slices"
 
 	corev1 "k8s.io/api/core/v1"
@@ -464,16 +465,21 @@ type Needs struct {
 	// Outbound are the ports an app reaches on the internet besides 80
 	// and 443 (E-381, E-386), such as an outside mail server's IMAP 993:
 	// public addresses only. Port 0 is every port and protocol, ping
-	// included, for a monitor that checks what people add. An admin
-	// approves them for a company app; a personal app's owner decides,
-	// but port 25 and port 0 wait for an admin (E-384).
+	// included, for a monitor that checks what people add. An entry with
+	// an address reaches a device in the company's own network instead
+	// (E-419). An admin approves them for a company app; a personal app's
+	// owner decides, but port 25, port 0 and an address wait for an admin
+	// (E-384).
 	// +kubebuilder:validation:MaxItems=16
 	// +listType=atomic
 	Outbound []Outbound `json:"outbound,omitempty"`
 }
 
-// Outbound is a port the app reaches on the internet (E-381); port 0 is
+// Outbound is a port the app reaches on the internet (E-381), or with an
+// address on a device in the company's own network (E-419); port 0 is
 // every port and protocol (E-386).
+//
+// +kubebuilder:validation:XValidation:rule="!has(self.address) || has(self.purpose)",message="purpose: name what the app reaches at the address, such as Office file server"
 type Outbound struct {
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=65535
@@ -481,10 +487,67 @@ type Outbound struct {
 	// +kubebuilder:validation:Enum=TCP;UDP
 	// +kubebuilder:default=TCP
 	Protocol corev1.Protocol `json:"protocol,omitempty"`
+	// Address is a device in the company's own network, such as a NAS at
+	// 192.168.1.20, or a range of them from its first address, such as
+	// 192.168.1.0/24 (IPv4). Office says what stays closed.
+	// +kubebuilder:validation:Pattern=`^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$`
+	Address string `json:"address,omitempty"`
 	// Purpose tells the person who approves what the app reaches there,
-	// such as "IMAP of the company's mail provider".
+	// such as "IMAP of the company's mail provider"; with an address, the
+	// device's name, such as "Office file server".
 	// +kubebuilder:validation:MaxLength=200
 	Purpose string `json:"purpose,omitempty"`
+}
+
+var (
+	// The company's own networks (RFC 1918).
+	officeRanges = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16")}
+	// CellRanges are the cell's own pod and service networks: k3s's
+	// defaults, which the installer keeps.
+	CellRanges = []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16")}
+)
+
+// MachineAddresses are the IPv4 addresses of the cell's machines, which no app
+// reaches (E-419).
+func MachineAddresses(nodes []corev1.Node) []netip.Addr {
+	var out []netip.Addr
+	for _, n := range nodes {
+		for _, a := range n.Status.Addresses {
+			if ip, err := netip.ParseAddr(a.Address); err == nil && ip.Is4() && (a.Type == corev1.NodeInternalIP || a.Type == corev1.NodeExternalIP) {
+				out = append(out, ip)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b netip.Addr) int { return a.Compare(b) })
+	return slices.Compact(out)
+}
+
+// Office reads o's address (E-419): the range it opens, and why it stays
+// closed whatever a manifest says, "" when it may open. machines are the
+// addresses of the cell's machines. A range that holds them or the cell's
+// network opens without them.
+func (o Outbound) Office(machines []netip.Addr) (netip.Prefix, string) {
+	p, err := netip.ParsePrefix(o.Address)
+	if a, aerr := netip.ParseAddr(o.Address); aerr == nil {
+		p, err = a.Prefix(a.BitLen())
+	}
+	switch {
+	case err != nil || !p.Addr().Is4():
+		return p, o.Address + " is no address: write one such as 192.168.1.20, or a range such as 192.168.1.0/24"
+	case p != p.Masked():
+		return p, o.Address + ": a range starts at its first address, " + p.Masked().String()
+	case p.Addr().IsLoopback():
+		return p, o.Address + " is the app's own container (loopback), never another device"
+	case p.Addr().IsLinkLocalUnicast():
+		return p, o.Address + " is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed"
+	case !slices.ContainsFunc(officeRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }):
+		return p, o.Address + " is not in a company's own network (10.x, 172.16 to 172.31, 192.168.x): for a server on the internet, leave the address out and name only the port"
+	case slices.ContainsFunc(CellRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }):
+		return p, o.Address + " is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs"
+	case p.IsSingleIP() && slices.Contains(machines, p.Addr()):
+		return p, o.Address + " is one of the cell's own machines: an app never reaches them"
+	}
+	return p, ""
 }
 
 type Credential struct {
