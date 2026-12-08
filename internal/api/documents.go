@@ -209,18 +209,10 @@ func publicOnly(_, address string, _ syscall.RawConn) error {
 		return err
 	}
 	ip, err := netip.ParseAddr(host)
-	if err != nil || !publicAddr(ip) {
+	if err != nil || !public(ip) {
 		return &addressError{host}
 	}
 	return nil
-}
-
-var sharedAddresses = netip.MustParsePrefix("100.64.0.0/10")
-
-// publicAddr tells whether ip is an address on the public internet.
-func publicAddr(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !sharedAddresses.Contains(ip)
 }
 
 var signInPage = template.Must(template.New("page").Parse(`<!DOCTYPE html>
