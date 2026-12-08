@@ -60,9 +60,11 @@ In the same drawer, **Account help** holds what you need when a person is stuck:
 
 - **Reset password** (forgot the password): sends an invite as above. Not available while the person is locked.
 - **Reset second factor** (lost the phone): you confirm first. It removes all their authenticator devices and also ends their password, app passwords, sessions and mail passwords, because without a device the sign-in would skip the second factor. The new invite the console then makes is their only way back in; with a second factor required, their next sign-in sets up a new one. A person with no device keeps everything and nothing changes. If the person is locked, unlock them, then send an invite.
-- **Sign out everywhere**: ends every session and the tokens the console and apps got for them (assistants' sign-ins are not touched; Lock ends those too). App passwords stay. Apps that keep their own session (most do) stay signed in until it runs out.
+- **Sign out everywhere**: ends every session and the tokens the console and apps got for them (assistants' sign-ins are not touched; Lock ends those too). App passwords stay. Apps that keep their own session (most do) stay signed in until it runs out; an app that hears sign-outs from the cell signs them out at once.
 - **Lock** (left, or not to be trusted): you confirm first. They cannot sign in. Their sessions, tokens, assistants' sign-ins, open invite, app passwords and mail passwords end. Their mail stays. Unlocking later does not bring the app passwords and mail passwords back: send an invite and, for mail, make a new mail password.
 - **Unlock**: lets them sign in again with the password and second factor they had.
+
+Apps that take their people from the cell follow within a minute: a new person is there before their first sign-in, so coworkers can already share with them; a locked one is signed out of it everywhere, its desktop app included; a deleted one is let go of there, and what they made stays with the company.
 
 Rules: you cannot lock, unlock, sign out, remove or reset the second factor of yourself, and not of a machine account, an agent's account or a superuser: another admin does it for you. A token the API already checked keeps working for up to 30 seconds after a lock. If the cell has no running mail server, the mail passwords end once one answers and the row says so.
 
