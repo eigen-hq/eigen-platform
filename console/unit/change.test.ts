@@ -24,6 +24,7 @@ test("a version comes with the image it was fixed to (E-417)", () => {
   assert.equal(headline({ ...base, action: "update", patch: { digests: { "1": d } } }, "Code"), "Change the settings of Code");
   assert.equal(headline({ ...base, action: "update", patch: { version: "3.0", digests: { "3.0": d }, architectures: ["amd64"] } }, "Code"), "Update Code to 3.0");
   assert.equal(headline({ ...base, action: "update", patch: { version: "3.0", digests: { "3.0": d, "1.0": d } } }, "Code"), "Change the settings of Code");
+  assert.equal(headline({ ...base, action: "update", patch: { version: "1.0,3.0", digests: { "1.0": d, "3.0": d } } }, "Code"), "Change the settings of Code");
   const install = { ...base, action: "install", patch: { architectures: ["amd64"], access: { auth: { mode: "proxy" } } } } as const;
   assert.ok(grants(install).some((g) => g.text === "Runs on amd64 machines only"));
   assert.ok(!grants({ ...install, patch: { architectures: ["amd64", "arm64"] } }).some((g) => g.icon === "cpu"));
