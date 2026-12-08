@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"time"
 
 	"k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -17,7 +18,10 @@ import (
 const usage = `usage: cellctl <command>
 
 commands:
-  status    state of the cell base services
+  status                         state of the cell base services
+  planned <machine> <for>|end    planned work on a machine for a while (such
+                                 as 2h, at most 24h), or end it: its watchdog
+                                 and the health checks leave it alone
 `
 
 func main() {
@@ -35,6 +39,13 @@ func main() {
 			os.Exit(1)
 		}
 		os.Exit(status(ctx, c, os.Stdout))
+	case "planned":
+		c, err := kubeClient()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(planned(ctx, c, os.Args[2:], os.Stdout, time.Now()))
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

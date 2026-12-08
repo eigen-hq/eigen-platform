@@ -50,7 +50,8 @@ export function told(f: Finding): string {
   if (w.startsWith("with the diagnose task")) {
     const mark = w.split(": ").slice(1).join(": ");
     const mail = /^\d{4}-/.test(mark) ? ", the admins were mailed" : mark.startsWith("nobody") ? ", no admin has a mail address" : mark.startsWith("with the cell's incident") ? ", part of the cell's incident" : "";
-    return `the ops agent took it up${mail}`;
+    const quiet = mark.startsWith("with the cell's planned work") ? ", held by planned work: no mail" : mail;
+    return `the ops agent took it up${quiet}`;
   }
   return w;
 }
@@ -69,3 +70,28 @@ export const healthOf = (): Promise<Health | null> =>
     (r) => r.data ?? null,
     () => null,
   );
+
+export type Work = components["schemas"]["PlannedWork"];
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** Planned work on a machine in a few words (E-421): what it is, and for a
+ * window until when and who set it. */
+export function plannedWords(w: Work): string {
+  if (w.kind === "window") return `Planned work until ${clock(w.until!)}${w.by ? `, set by ${w.by}` : ""}`;
+  if (w.kind === "packages") return "Updating its system";
+  return "Restarting as planned";
+}
+
+/** What planned work means for the cell, in one sentence. */
+export function plannedLine(w: Work): string {
+  if (w.kind === "window") return `Until ${clock(w.until!)}${w.by ? `, set by ${w.by}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
+  if (w.kind === "packages") return "It updates its system: the cell leaves it alone until the update ends.";
+  return "It restarts: the cell waits for it to come back.";
+}
+
+/** The short tag of a machine with planned work. */
+export const plannedTag = (w: Work) => (w.kind === "window" ? "planned work" : w.kind === "packages" ? "updating" : "restarting");
+
+/** The findings planned work on machine holds: they count only once it ended. */
+export const heldBy = (h: Health | null, machine: string) => h?.findings.filter((f) => f.planned === machine) ?? [];
