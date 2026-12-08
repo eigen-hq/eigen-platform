@@ -123,7 +123,8 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // headers only ever come through the ingress or the gateway. An app's pods
 // (all but its database's) reach out only to its namespace, DNS, the
 // ingress (the cell's hosts resolve to it), public addresses on 80, 443
-// and the ports it declares (port 0: all of them), the devices in the
+// and the ports it declares (port 0: all of them), over IPv6 too past the
+// machines' sites (E-435), the devices in the
 // company's network it names, never the cell's machines (E-419), and,
 // with a bucket, the object storage's S3 port (E-191, A-24, E-303,
 // E-381). A company app reaches besides what its needs name in the cell:
@@ -149,8 +150,12 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 		}
 	}
 	identity := platform("keycloak")
-	public := networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
-		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}
+	public := []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
+		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}}
+	if cellNet.IPv6 {
+		// The internet over IPv6 too (E-435), past the machines' sites.
+		public = append(public, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: cellv1.GlobalRange6.String(), Except: cellNet.Closed6()}})
+	}
 	if proxied(app) {
 		// The login proxy redeems the sign-in at the identity inside the cell.
 		objs = append(objs, &networkingv1.NetworkPolicy{
@@ -167,16 +172,16 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	}
 	egress := []networkingv1.NetworkPolicyEgressRule{
 		{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik")}},
-		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
+		{To: public, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
 			outboundPorts(app)...)},
 	}
 	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 && o.Address == "" }) {
 		// Every port and protocol: a rule without ports.
-		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{public}})
+		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public})
 	}
 	egress = append(egress, officeEgress(app, cellNet)...)
 	if company {
-		egress = append(egress, companyEgress(app, platform)...)
+		egress = append(egress, companyEgress(app, platform, cellNet.IPv6)...)
 	}
 	if copied {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
@@ -283,7 +288,7 @@ func withProbes(c *corev1.Container, p *cellv1.Probes, port int32) {
 // auth.<domain> there), the mail server, the model gateway, the API for
 // its context, the database it shares, and the TURN server on the cell's
 // public address. Each of them checks who comes in.
-func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPolicyPeer) []networkingv1.NetworkPolicyEgressRule {
+func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPolicyPeer, ipv6 bool) []networkingv1.NetworkPolicyEgressRule {
 	n := app.Spec.Needs
 	var out []networkingv1.NetworkPolicyEgressRule
 	if app.Spec.Access.Auth.Mode == "oidc" {
@@ -318,8 +323,12 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 		}
 	}
 	if n.Turn {
+		to := []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0"}}}
+		if ipv6 {
+			to = append(to, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: "::/0"}})
+		}
 		out = append(out, networkingv1.NetworkPolicyEgressRule{
-			To: []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0"}}},
+			To: to,
 			Ports: []networkingv1.NetworkPolicyPort{
 				{Protocol: ptr(corev1.ProtocolUDP), Port: ptr(intstr.FromInt32(cell.TurnPort))},
 				{Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt32(cell.TurnPort))}},

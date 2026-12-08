@@ -10,6 +10,8 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // An address that stays closed whatever a manifest says is refused with
@@ -70,8 +72,11 @@ func TestOfficeNames(t *testing.T) {
 // A cell that runs IPv6 takes a device's IPv6 address and looks names up
 // in both families (E-432).
 func TestOfficeIPv6(t *testing.T) {
-	machine := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Spec: corev1.NodeSpec{PodCIDRs: []string{"10.42.0.0/24", "fd42::/64"}},
-		Status: corev1.NodeStatus{Addresses: []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: "192.168.1.10"}, {Type: corev1.NodeInternalIP, Address: "2001:db8:1::10"}}}}
+	// The node shows its fixed IPv6 node address, the machine's own comes
+	// from its watchdog (E-435).
+	machine := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1", Annotations: map[string]string{cellv1.Addresses6Annotation: "2001:db8:1::10"}},
+		Spec:   corev1.NodeSpec{PodCIDRs: []string{"10.42.0.0/24", "fd42::/64"}},
+		Status: corev1.NodeStatus{Addresses: []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: "192.168.1.10"}, {Type: corev1.NodeInternalIP, Address: "fd44::c0a8:10a"}}}}
 	h := newHarness(t, installed("docs", "oidc"), machine)
 	h.server.Lookup = func(_ context.Context, network, host string) ([]netip.Addr, error) {
 		if network != "ip" {

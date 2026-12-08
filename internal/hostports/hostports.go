@@ -18,8 +18,9 @@ import (
 
 // Listening lists the ports, as "tcp/22", of the TCP sockets that listen
 // and the UDP sockets that wait for any sender, bound to any address or to
-// addr: traffic to addr reaches these. proc is where procfs is mounted.
-func Listening(proc string, addr net.IP) ([]string, error) {
+// one of addrs: traffic to them reaches these. proc is where procfs is
+// mounted.
+func Listening(proc string, addrs ...net.IP) ([]string, error) {
 	var out []string
 	// The socket states: TCP_LISTEN, and TCP_CLOSE for an unconnected UDP socket.
 	for _, t := range []struct{ file, proto, state string }{
@@ -41,7 +42,7 @@ func Listening(proc string, addr net.IP) ([]string, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%s: %q: %w", t.file, row, err)
 			}
-			if ip.IsUnspecified() || ip.Equal(addr) {
+			if ip.IsUnspecified() || slices.ContainsFunc(addrs, ip.Equal) {
 				out = append(out, t.proto+"/"+strconv.Itoa(port))
 			}
 		}

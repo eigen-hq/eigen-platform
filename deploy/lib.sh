@@ -127,7 +127,7 @@ cert_failed() {
   die "Let's Encrypt could not check auth.$CELL_DOMAIN:
     $1
 
-  The cell needs these ports from the internet to $CELL_INGRESS_IP:
+  The cell needs these ports from the internet to $CELL_INGRESS_IP${CELL_INGRESS_IP6:+ and $CELL_INGRESS_IP6}:
     tcp 80, 443          certificates, console, apps
     udp 3478, tcp 3478   TURN for calls
     udp 49152-49407      TURN relay
@@ -177,6 +177,17 @@ show_once() {
 }
 
 private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; }
+
+# public_ip6 prints the stable address from the internet's IPv6 space
+# (2000::/3) of the interface with the IPv6 default route (ip -o -6 addr
+# show scope global output on stdin, that route on fd 3), nothing without
+# one: the cell's IPv6 address (E-435). A temporary one changes daily.
+public_ip6() {
+  local dev
+  dev=$(awk '{for (i = 1; i < NF; i++) if ($i == "dev") {print $(i + 1); exit}}' <&3)
+  [ -n "$dev" ] || return 0
+  awk -v dev="$dev" '$2 == dev && $0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); if (a[1] ~ /^[23]/) {print a[1]; exit}}'
+}
 
 # mail_address prints the address of the cell's own mail server, from the
 # ingress address $1 and the source $2 its mail leaves with (E-122): the

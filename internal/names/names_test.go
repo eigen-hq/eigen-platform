@@ -43,6 +43,10 @@ func (f fakeDNS) Set(_ context.Context, cell, name, typ string, v []string, _ in
 	owners[name+" "+typ] = cell
 	return nil
 }
+func (f fakeDNS) Delete(_ context.Context, name, typ string) error {
+	delete(f, name+" "+typ)
+	return nil
+}
 func (f fakeDNS) Owned(_ context.Context, cell, typ string) ([]string, error) {
 	var out []string
 	for k, c := range owners {
@@ -150,6 +154,33 @@ func TestCells(t *testing.T) {
 	if code := acme(a["label"], a["token"], "", digest("d")); code != 200 || dns["_acme-challenge."+a["label"]+" TXT"] == nil {
 		t.Errorf("challenge for the cell domain: %d", code)
 	}
+
+	// IPv6 (E-435): AAAA records beside the A records while the cell
+	// has an address, gone once it has none.
+	for _, bad := range []string{"10.0.0.9", "::1", "fe80::1", "::ffff:10.0.0.9", "ff02::1", "x"} {
+		if code, _ := call(t, h, "PUT", "/v0/cells/"+a["label"], auth(a["label"], a["token"]), map[string]string{"address": "10.0.0.8", "address6": bad}); code != 400 {
+			t.Errorf("move to IPv6 %q: %d", bad, code)
+		}
+	}
+	if code, _ := call(t, h, "PUT", "/v0/cells/"+a["label"], auth(a["label"], a["token"]), map[string]string{"address": "10.0.0.8", "address6": "2001:db8::8"}); code != 200 {
+		t.Fatalf("move with IPv6: %d", code)
+	}
+	for _, n := range []string{a["label"], "*." + a["label"], "forgejo." + a["label"]} {
+		if got := dns[n+" AAAA"]; !slices.Equal(got, []string{"2001:db8::8"}) {
+			t.Errorf("%s AAAA: %v", n, got)
+		}
+	}
+	if code := acme(a["label"], a["token"], "wiki", digest("e")); code != 200 || !slices.Equal(dns["wiki."+a["label"]+" AAAA"], []string{"2001:db8::8"}) {
+		t.Errorf("a challenged host gets the AAAA record too: %d %v", code, dns["wiki."+a["label"]+" AAAA"])
+	}
+	if code, _ := call(t, h, "PUT", "/v0/cells/"+a["label"], auth(a["label"], a["token"]), map[string]string{"address": "10.0.0.8"}); code != 200 {
+		t.Fatalf("move without IPv6: %d", code)
+	}
+	for _, n := range []string{a["label"], "*." + a["label"], "forgejo." + a["label"], "wiki." + a["label"]} {
+		if got, ok := dns[n+" AAAA"]; ok {
+			t.Errorf("%s keeps AAAA %v", n, got)
+		}
+	}
 }
 
 func TestHetzner(t *testing.T) {
@@ -213,6 +244,13 @@ func TestHetzner(t *testing.T) {
 	}
 	if names, err := h.Owned(ctx, "a", "A"); err != nil || !slices.Equal(names, []string{"a", "*.a", "forgejo.a"}) {
 		t.Errorf("owned over two pages: %v %v", names, err)
+	}
+	calls = nil
+	if err := h.Delete(ctx, "a", "AAAA"); err != nil || len(calls) != 1 || calls[0] != "DELETE /zones/cells.test/rrsets/a/AAAA " {
+		t.Errorf("delete: %v %v", err, calls)
+	}
+	if err := h.Delete(ctx, "new", "AAAA"); err != nil {
+		t.Errorf("deleting a record set that is not there: %v", err)
 	}
 }
 

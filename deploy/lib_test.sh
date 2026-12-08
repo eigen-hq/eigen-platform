@@ -60,6 +60,8 @@ check "port check finds a wildcard" "*:80" "$(printf 'LISTEN 0 1 *:80 *:*\n' | p
 check "port check finds an IPv4-mapped address" "192.0.2.10:443" "$(printf 'LISTEN 0 1 [::ffff:192.0.2.10]:443 [::]:*\n' | ports_taken 192.0.2.10)"
 check "port check finds the relay port" "0.0.0.0:3478" "$(printf 'UNCONN 0 0 0.0.0.0:3478 0.0.0.0:*\n' | ports_taken 192.0.2.10 3478)"
 check "port check ignores other udp ports" "" "$(printf 'UNCONN 0 0 0.0.0.0:34780 0.0.0.0:*\n' | ports_taken 192.0.2.10 3478)"
+check "port check finds the cell's IPv6 address" "[2001:db8::5]:443" "$(printf 'LISTEN 0 1 [2001:db8::5]:443 [::]:*\nLISTEN 0 1 [2001:db8::6]:443 [::]:*\n' | ports_taken 2001:db8::5)"
+check "port check reads dots as dots" "" "$(printf 'LISTEN 0 1 192x0x2x10:443 0.0.0.0:*\n' | ports_taken 192.0.2.10)"
 # ss fake: TCP_LISTENERS for -Hltnp, UDP_LISTENERS for -Hlunp.
 ss() { case $1 in -Hltnp) printf '%s' "${TCP_LISTENERS:-}" ;; -Hlunp) printf '%s' "${UDP_LISTENERS:-}" ;; esac; }
 check "free ports print nothing" "" "$(TCP_LISTENERS="" UDP_LISTENERS="" taken_ports 192.0.2.10)"
@@ -95,17 +97,26 @@ printf "K3S_URL='https://10.0.0.2:6443'\n" >"$tmp/k3s-agent.env"
 check "a join without token stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
 printf "K3S_TOKEN='K10abc::id.secret'\n" >"$tmp/k3s-agent.env"
 check "a join without server stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
-# A cell runs IPv6 too when its first machine has a stable global IPv6
-# address; a rerun keeps what the config says (E-432).
-source <(sed -n '/^node_ip6()/p; /^had_ipv6()/p' "$here/node.sh")
-v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
-check "the stable global IPv6 address, no temporary one" 2001:db8:1::10 "$(node_ip6 <<<"$v6")"
-check "no global IPv6 address, none" "" "$(node_ip6 </dev/null)"
-printf 'node-ip: 192.0.2.10,2001:db8:1::10\nflannel-iface: eth0\n' >"$tmp/k3s-dual.yaml"
+# A cell runs IPv6 from its install on, with a fixed IPv6 node address per
+# machine; a rerun keeps what the config says (E-432, E-435).
+source <(sed -n '/^node_ip6()/p; /^had_ipv6()/p; /^stable_ip6s()/,/^}/p; /^relay_guard()/,/^}/p' "$here/node.sh")
+check "the IPv6 node address carries the IPv4 one" fd44::a00:5 "$(node_ip6 10.0.0.5)"
+check "the IPv6 node address of a public machine" fd44::c000:20a "$(node_ip6 192.0.2.10)"
+v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 fd00:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n1: lo    inet6 fd44::a00:5/128 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
+check "the machine's stable IPv6 addresses, the internet's first, none of the cell's" "2001:db8:1::10 fd00:1::10" "$(stable_ip6s <<<"$v6")"
+check "no IPv6 address, none" "" "$(stable_ip6s </dev/null)"
+printf 'node-ip: 192.0.2.10,fd44::c000:20a\nflannel-iface: eth0\n' >"$tmp/k3s-dual.yaml"
 check "a dual config had IPv6" yes "$(had_ipv6 "$tmp/k3s-dual.yaml" && echo yes || echo no)"
 check "an IPv4 config had none" no "$(had_ipv6 "$tmp/k3s-config.yaml" && echo yes || echo no)"
 printf "K3S_TOKEN='K10abc::id.secret'\nK3S_URL='https://10.0.0.2:6443'\n" >"$tmp/k3s-agent.env"
-check "a dual machine keeps both addresses" "10.0.0.2 K10abc::id.secret 192.0.2.10,2001:db8:1::10" "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-dual.yaml")"
+check "a dual machine keeps both addresses" "10.0.0.2 K10abc::id.secret 192.0.2.10,fd44::c000:20a" "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-dual.yaml")"
+check "the relay guard covers both addresses" "2" "$(relay_guard 192.0.2.10 2001:db8::5 | grep -c 'saddr .* udp sport 49152-49407')"
+check "the relay guard says ip6 for IPv6" "ip6 saddr 2001:db8::5" "$(relay_guard 192.0.2.10 2001:db8::5 | grep -o 'ip6 saddr [^ ]*')"
+# The cell's IPv6 address: the stable one from the internet's space on the
+# interface of the IPv6 default route (E-435).
+check "the cell's IPv6 address" 2001:db8:1::10 "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth0 proto ra metric 100")"
+check "no IPv6 default route, no address" "" "$(public_ip6 <<<"$v6" 3</dev/null)"
+check "only the default route's interface" "" "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth1 proto ra")"
 # The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
 source <(sed -n '/^kubelet_images()/p' "$here/node.sh")
 gc=$(kubelet_images 2>/dev/null) || true
@@ -417,7 +428,20 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+# The machine's own IPv6 addresses, from the interfaces of its default
+# routes (E-435).
+ip() {
+  case $* in
+    "route show default") echo "default via 192.0.2.1 dev eth0 proto static" ;;
+    "-6 route show default") [ -z "${NO_V6:-}" ] && echo "default via fe80::1 dev eth0 proto ra metric 100" ;;
+    "-o -6 addr show dev eth0 scope global") [ -z "${NO_V6:-}" ] && printf '%s\n' "$v6" ;;
+  esac
+}
+check "the machine reports its IPv6 addresses" "2001:db8:1::10 fd00:1::10" "$(machine_addresses6)"
+check "a machine without IPv6 reports none" none "$(NO_V6=1 machine_addresses6)"
+unset -f ip
+machine_addresses6() { echo "${ADDR6:-none}"; }
 n=1000000
 check "the watchdog waits for 3 failed checks" wait "$(watchdog_next $n 2 0 </dev/null)"
 check "then it restarts k3s" restart "$(watchdog_next $n 3 0 </dev/null)"
@@ -456,6 +480,8 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
+    *cell.internal/addresses6=*) printf '%s' "${*: -1}" >"$tmp/addresses6" ;;
+    *addresses6*) [ ! -f "$tmp/addresses6" ] || sed 's/^[^=]*=//' "$tmp/addresses6" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
     *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
@@ -477,6 +503,16 @@ did() { xargs <"$wlog"; }
 HUNG=1
 watch 2
 check "2 failed checks do nothing yet" "" "$(did)"
+check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+ADDR6="2001:db8::5 fd00::5" watch 1
+check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cat "$tmp/addresses6")"
+rm "$tmp/addresses6"
+watch 1
+check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+HUNG='' watch 1
+HUNG=1
+watch 2
+check "2 failed checks do nothing yet, also after a pause" "" "$(did)"
 watch 1
 check "the third restarts k3s" "systemctl --no-block restart k3s-agent" "$(did)"
 watch 9

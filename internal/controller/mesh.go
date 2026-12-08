@@ -74,7 +74,7 @@ func (r *MeshReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Re
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	policy, err := meshRules(cfg.Address, open.Items, routed)
+	policy, err := meshRules(cfg.Addresses(), open.Items, routed)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -111,14 +111,30 @@ type meshRule struct {
 	Dst    []string `json:"dst"`
 }
 
-// meshRules is the Headscale policy for the cell's address and the ports
-// apps hold open on it: the operator's port Services on that address (an
-// app's own Service gets none, cell-external-ips).
-func meshRules(address string, open []corev1.Service, routed []meshPort) (string, error) {
-	members, host := []string{"autogroup:member"}, address+"/32"
+// meshRules is the Headscale policy for the cell's addresses, IPv4 and
+// IPv6 (E-435), and the ports apps hold open on them: the operator's port
+// Services on those addresses (an app's own Service gets none,
+// cell-external-ips).
+func meshRules(addresses []string, open []corev1.Service, routed []meshPort) (string, error) {
+	members := []string{"autogroup:member"}
+	var hosts []string
+	for _, a := range addresses {
+		if strings.Contains(a, ":") {
+			hosts = append(hosts, a+"/128")
+		} else {
+			hosts = append(hosts, a+"/32")
+		}
+	}
+	dst := func(ports string) []string {
+		var out []string
+		for _, h := range hosts {
+			out = append(out, h+":"+ports)
+		}
+		return out
+	}
 	ports := map[string][]int32{}
 	for _, svc := range open {
-		if !slices.Contains(svc.Spec.ExternalIPs, address) {
+		if !slices.Contains(svc.Spec.ExternalIPs, addresses[0]) {
 			continue
 		}
 		for _, sp := range svc.Spec.Ports {
@@ -128,7 +144,7 @@ func meshRules(address string, open []corev1.Service, routed []meshPort) (string
 	}
 	acls := []meshRule{
 		{Action: "accept", Src: members, Dst: []string{"autogroup:member:*"}},
-		{Action: "accept", Src: members, Proto: "tcp", Dst: []string{host + ":80,443"}},
+		{Action: "accept", Src: members, Proto: "tcp", Dst: dst("80,443")},
 	}
 	// Each app port rule names its protocol: one without opens both, and
 	// 22/udp of an app would open the machine's SSH to every device.
@@ -139,7 +155,7 @@ func meshRules(address string, open []corev1.Service, routed []meshPort) (string
 			for _, n := range slices.Compact(p) {
 				list = append(list, strconv.Itoa(int(n)))
 			}
-			acls = append(acls, meshRule{Action: "accept", Src: members, Proto: proto, Dst: []string{host + ":" + strings.Join(list, ",")}})
+			acls = append(acls, meshRule{Action: "accept", Src: members, Proto: proto, Dst: dst(strings.Join(list, ","))})
 		}
 	}
 	// The databases the router forwards (E-370), on its own mesh address: a
@@ -159,10 +175,19 @@ func meshRules(address string, open []corev1.Service, routed []meshPort) (string
 	}
 	b, err := json.MarshalIndent(map[string]any{
 		"tagOwners":     map[string][]string{"tag:cell": {}},
-		"autoApprovers": map[string]any{"routes": map[string][]string{host: {"tag:cell"}}},
+		"autoApprovers": map[string]any{"routes": routes(hosts)},
 		"acls":          acls,
 	}, "", "  ")
 	return string(b), err
+}
+
+// routes approves the router's routes to the cell's addresses.
+func routes(hosts []string) map[string][]string {
+	out := map[string][]string{}
+	for _, h := range hosts {
+		out[h] = []string{"tag:cell"}
+	}
+	return out
 }
 
 // meshPort is a database port the router forwards; owner names the person

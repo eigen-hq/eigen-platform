@@ -1,5 +1,5 @@
 // The machine's own ports (E-214): every 10 seconds, what the cell's machine
-// listens on at the cell's address (CELL_ADDRESS) goes to the config map
+// listens on at the cell's addresses (CELL_ADDRESS) goes to the config map
 // cell-host-ports with that address, where the operator keeps app ports off
 // it. It runs in
 // the machine's network namespace to see its sockets.
@@ -28,8 +28,15 @@ import (
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	addr := net.ParseIP(os.Getenv("CELL_ADDRESS"))
-	if addr == nil {
+	// The cell's addresses, IPv4 and IPv6 (E-435), space-separated.
+	var addrs []net.IP
+	bad := false
+	for _, f := range strings.Fields(os.Getenv("CELL_ADDRESS")) {
+		a := net.ParseIP(f)
+		bad = bad || a == nil
+		addrs = append(addrs, a)
+	}
+	if len(addrs) == 0 || bad {
 		log.Error("CELL_ADDRESS is no address", "value", os.Getenv("CELL_ADDRESS"))
 		os.Exit(1)
 	}
@@ -44,9 +51,9 @@ func main() {
 	written := "-" // no report yet: the first one is always written
 	tick := time.NewTicker(10 * time.Second)
 	for {
-		ports, err := hostports.Listening("/proc", addr)
+		ports, err := hostports.Listening("/proc", addrs...)
 		if now := strings.Join(ports, " "); err == nil && now != written {
-			body, _ := json.Marshal(map[string]any{"data": map[string]string{"address": addr.String(), "ports": now}})
+			body, _ := json.Marshal(map[string]any{"data": map[string]string{"address": strings.Join(strings.Fields(os.Getenv("CELL_ADDRESS")), " "), "ports": now}})
 			if err = c.Patch(ctx, cm, client.RawPatch(types.MergePatchType, body)); err == nil {
 				written = now
 				log.Info("the machine's ports", "ports", now)

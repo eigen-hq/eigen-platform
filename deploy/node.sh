@@ -14,12 +14,14 @@
 #                      route). Machines talk only there (E-57).
 #   CELL_INGRESS_IP    on the server: the cell's address, where it takes 80,
 #                      443, 3478 and udp/41478 (default: CELL_NODE_IP, E-53)
+#   CELL_INGRESS_IP6   on the server: the cell's IPv6 address, where it takes
+#                      them too (install.sh; empty while it has none, E-435)
 #   CELL_JOIN_SERVER   the server's address; set, this machine joins as agent
 #   CELL_JOIN_TOKEN    join token (k3s secure format), with CELL_JOIN_SERVER
-#   CELL_IPV6          1: the cell runs IPv6 too (the join script says so);
-#                      0 on a first install keeps a new cell on IPv4 (E-432)
-#   CELL_NODE_IP6      this machine's IPv6 address in that network (default:
-#                      the first stable global one on CELL_NODE_IP's interface)
+#   CELL_IPV6          1 (default on a first install): the cell runs IPv6 too,
+#                      also before its machines have an IPv6 address; 0 on a
+#                      first install keeps the cell on IPv4 for good. A
+#                      joining machine gets it from the join script (E-435)
 #
 # Without them on a machine that joined, it updates that machine with the
 # settings of its join: the platform runs it there on every update (E-213).
@@ -54,7 +56,6 @@ elif [ -f /etc/systemd/system/k3s-agent.service.env ]; then
     die "this machine joined, but k3s-agent.service.env lacks K3S_URL or K3S_TOKEN"
   read -r CELL_JOIN_SERVER CELL_JOIN_TOKEN joined_ip <<<"$settings"
   CELL_NODE_IP=${CELL_NODE_IP:-${joined_ip%%,*}}
-  [[ $joined_ip != *,* ]] || CELL_NODE_IP6=${CELL_NODE_IP6:-${joined_ip#*,}}
   role=agent
 fi
 CELL_NODE_IP=${CELL_NODE_IP:-$(ip -4 route get "${CELL_JOIN_SERVER:-1.1.1.1}" | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')}
@@ -67,16 +68,20 @@ node_iface() { awk -v ip="$1" '{split($4, a, "/"); if (a[1] == ip) {print $2; ex
 iface=$(ip -o -4 addr show | node_iface "$CELL_NODE_IP")
 [ -n "$iface" ] || die "$CELL_NODE_IP is not an address of this machine (CELL_NODE_IP)"
 
-# The cell runs IPv6 too when its first machine, at the cell's install, has
-# a global IPv6 address on the node interface and an IPv6 default route
-# (E-432). k3s cannot add IPv6 to a running cluster: a rerun keeps what
-# this machine's k3s config says, a joining machine what the join script
-# says. The machines still talk over IPv4 (E-57); pods get addresses of
-# both families.
+# The cell runs IPv6 from its install on (E-432, E-435), also on a machine
+# without an IPv6 address: k3s cannot add IPv6 to a running cluster, and an
+# office line may get IPv6 any day. Each machine's IPv6 node address is
+# fixed, fd44:: and its IPv4 node address, on its loopback (k3s needs one of
+# each family): it never changes when the machine's own IPv6 address comes,
+# goes or moves to another prefix, so k3s never needs a restart for it. The
+# machines still talk over IPv4 (E-57); pods get addresses of both families
+# and leave through the machine's own IPv6 address once it has one. A rerun
+# keeps what this machine's k3s config says, a joining machine what the
+# join script says.
 config=/etc/rancher/k3s/config.yaml
-# node_ip6 prints the first stable global IPv6 address (ip -o -6 addr show
-# dev <iface> scope global on stdin): none temporary or not yet usable.
-node_ip6() { awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); print a[1]; exit}'; }
+# node_ip6 <IPv4 node address> prints the machine's IPv6 node address
+# (cellv1.NodeRange6).
+node_ip6() { local a b c d; IFS=. read -r a b c d <<<"$1"; printf 'fd44::%x:%x\n' $((a * 256 + b)) $((c * 256 + d)); }
 # had_ipv6 <config> says whether k3s here was set up with IPv6: its
 # node-ip holds two addresses.
 had_ipv6() { awk '$1 == "node-ip:" && $2 ~ /,/ {f = 1} END {exit !f}' "$1" 2>/dev/null; }
@@ -86,14 +91,21 @@ if [ -f "$config" ]; then
 elif [ "$role" = agent ]; then
   ipv6=${CELL_IPV6:-0}
 else
-  ipv6=${CELL_IPV6:-auto}
+  ipv6=${CELL_IPV6:-1}
 fi
+[ "$ipv6" = 0 ] || [ "$ipv6" = 1 ] || die "CELL_IPV6 is 1 (the cell runs IPv6 too) or 0 (IPv4 only, for good), not $ipv6"
 node_ip6=""
-if [ "$ipv6" != 0 ]; then
-  node_ip6=${CELL_NODE_IP6:-$(ip -o -6 addr show dev "$iface" scope global | node_ip6)}
-  ip -6 route show default | grep -q . || node_ip6=""
-  [ -n "$node_ip6" ] || [ "$ipv6" = auto ] ||
-    die "the cell runs IPv6 too, but this machine has no global IPv6 address on $iface or no IPv6 default route: give it both, then run this again"
+if [ "$ipv6" = 1 ]; then
+  node_ip6=$(node_ip6 "$CELL_NODE_IP")
+  # Without IPv6 in the kernel k3s fails deep inside its network.
+  off="CELL_IPV6=0 on a first install keeps the cell on IPv4, for good"
+  [ "$role" = server ] || off="this machine cannot join this cell without it"
+  [ -d /proc/sys/net/ipv6 ] ||
+    die "IPv6 is switched off in this machine's kernel (ipv6.disable=1 in its boot settings). The cell runs IPv6 inside, also without an IPv6 address: remove ipv6.disable=1 from GRUB_CMDLINE_LINUX in /etc/default/grub, run update-grub, restart the machine and run this again ($off)"
+  for dev in all lo "$iface"; do
+    [ "$(sysctl -n "net/ipv6/conf/$dev/disable_ipv6" 2>/dev/null)" != 1 ] ||
+      die "IPv6 is switched off on this machine (net.ipv6.conf.$dev.disable_ipv6 = 1). The cell runs IPv6 inside, also without an IPv6 address: remove that setting from /etc/sysctl.conf or /etc/sysctl.d, run sysctl --system and run this again ($off)"
+  done
 fi
 
 # Joining: this script is all that runs, so it keeps its own log.
@@ -175,10 +187,10 @@ fi
 
 # The cell's ports must be free on its address: never take them over.
 # ports_taken prints the listeners (ss -Hl output on stdin) that hold one of
-# the ports (a regex, default 80|443) on the address, on all addresses, or
-# as an IPv4-mapped IPv6 address.
+# the ports (a regex, default 80|443) on the address (IPv4 or IPv6), on all
+# addresses, or as an IPv4-mapped IPv6 address.
 ports_taken() {
-  sed -E 's/\[::ffff:([0-9.]+)\]/\1/' | awk -v ip="$1" -v ports="${2:-80|443}" '$4 ~ "^(" ip "|0\\.0\\.0\\.0|\\*|\\[::\\]):(" ports ")$" {print $4}' |
+  sed -E 's/\[::ffff:([0-9.]+)\]/\1/' | awk -v ip="$1" -v ports="${2:-80|443}" 'BEGIN {gsub(/\./, "\\.", ip); if (ip ~ /:/) ip = "\\[" ip "\\]"} $4 ~ "^(" ip "|0\\.0\\.0\\.0|\\*|\\[::\\]):(" ports ")$" {print $4}' |
     sort -u | awk '{printf "%s%s", sep, $0; sep = " "}'
 }
 # taken_ports prints what holds the cell's ports on an address, nothing if
@@ -192,8 +204,10 @@ taken_ports() {
   printf '%s' "$tcp${udp:+ udp $udp}"
 }
 if [ "$role" = server ]; then
-  busy=$(taken_ports "$CELL_INGRESS_IP") || die "could not check ports 80, 443, 3478 and 41478 on $CELL_INGRESS_IP (ss failed)"
-  [ -z "$busy" ] || die "ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on $CELL_INGRESS_IP are taken by another program ($busy). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address>"
+  for addr in "$CELL_INGRESS_IP" ${CELL_INGRESS_IP6:-}; do
+    busy=$(taken_ports "$addr") || die "could not check ports 80, 443, 3478 and 41478 on $addr (ss failed)"
+    [ -z "$busy" ] || die "ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on $addr are taken by another program ($busy). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)"
+  done
 fi
 
 step "Kubernetes (k3s ${K3S_VERSION%%+*})"
@@ -227,6 +241,32 @@ fi
 if [ "$(cat "$config" 2>/dev/null)" != "$want" ]; then
   printf '%s\n' "$want" >"$config"
   changed=1
+fi
+# ra_devices prints the interfaces the machine's IPv6 may come in on: those
+# of its default routes and the node interface.
+ra_devices() { { ip route show default; ip -6 route show default; } | awk '{for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1)}' | { cat; echo "$iface"; } | sort -u; }
+# ra_sysctl prints the sysctl lines that keep router advertisements coming
+# where the kernel takes them itself (accept_ra 1, or 2 from an earlier
+# run): k3s turns forwarding on, and the kernel then ignores them unless
+# accept_ra is 2, so IPv6 from the office router would end within the
+# router's lifetime and never come later. networkd and NetworkManager take
+# them themselves (accept_ra 0).
+ra_sysctl() {
+  local dev
+  for dev in $(ra_devices); do
+    case $(sysctl -n "net/ipv6/conf/$dev/accept_ra" 2>/dev/null) in 1 | 2) echo "net/ipv6/conf/$dev/accept_ra = 2" ;; esac
+  done
+}
+if [ -n "$node_ip6" ]; then
+  # The node address before k3s starts; cell-ipv6.service sets it at boot.
+  ip -6 addr replace "$node_ip6/128" dev lo
+  ra=$(ra_sysctl)
+  if [ -z "$ra" ]; then
+    rm -f /etc/sysctl.d/90-cell-ipv6.conf
+  elif [ "$(cat /etc/sysctl.d/90-cell-ipv6.conf 2>/dev/null)" != "$ra" ]; then
+    printf '%s\n' "$ra" >/etc/sysctl.d/90-cell-ipv6.conf
+    sysctl -q -p /etc/sysctl.d/90-cell-ipv6.conf
+  fi
 fi
 # Ubuntu 26.04 restricts unconfined processes: k3s' runc then stacks the
 # containers' AppArmor profile onto "unconfined", and containerd's profile
@@ -367,6 +407,23 @@ planned_work() {
     echo shutdown
   fi
 }
+# machine_addresses6 prints the machine's own stable IPv6 addresses on the
+# interfaces of its default routes (E-435), the internet's first,
+# space-separated, "none" when it has none: the cell reads from them which
+# addresses and sites are its own, and what it answers on.
+machine_addresses6() {
+  local devs dev out
+  devs=$({ ip route show default; ip -6 route show default; } 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1)}' | sort -u)
+  out=$(for dev in $devs; do ip -o -6 addr show dev "$dev" scope global 2>/dev/null; done | stable_ip6s)
+  echo "${out:-none}"
+}
+# stable_ip6s prints the stable addresses of ip -o -6 addr output on stdin:
+# none temporary or not yet usable, none of the cell's own (fd42, fd43,
+# fd44), the internet's (2000::/3) first, on one line.
+stable_ip6s() {
+  awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); if (a[1] !~ /^fd4[234]:/ && !seen[a[1]]++) print (a[1] ~ /^[23]/ ? 0 : 1), a[1]}' |
+    sort -s -k1,1n | awk '{printf "%s%s", sep, $2; sep = " "}'
+}
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
 # the server of watchdog_run directly: the kubelet's own address is a proxy
@@ -381,7 +438,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -395,6 +452,11 @@ watchdog_run() {
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
+  # The machine's own IPv6 addresses, when they changed (E-435).
+  addrs=$(machine_addresses6)
+  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}' 2>/dev/null)" != "$addrs" ]; then
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" >/dev/null 2>&1
+  fi
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
   # Planned work (E-421) is left alone while it lasts, above all a package
@@ -505,7 +567,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a
@@ -523,6 +585,10 @@ chmod 755 /usr/local/sbin/cell-watchdog
 put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
 put /etc/systemd/system/cell-watchdog.timer "$(printf '[Unit]\nDescription=Machine watchdog of the cell, every minute\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1min\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n')"
 put /etc/systemd/system/cell-planned.service "$(planned_unit "$watch_args")"
+if [ -n "$node_ip6" ]; then
+  # The machine's IPv6 node address at every boot, before k3s (E-435).
+  put /etc/systemd/system/cell-ipv6.service "$(printf '[Unit]\nDescription=Fixed IPv6 node address of the cell\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=%s -6 addr replace %s/128 dev lo\n\n[Install]\nWantedBy=multi-user.target\n' "$(command -v ip)" "$node_ip6")"
+fi
 put /usr/local/sbin/cell-apparmor "$(apparmor_script)"
 chmod 755 /usr/local/sbin/cell-apparmor
 put /etc/systemd/system/cell-apparmor.service "$(apparmor_unit)"
@@ -530,17 +596,28 @@ put /etc/systemd/system/cell-apparmor.service "$(apparmor_unit)"
 # address of the machine it reaches only another relay port, never a service
 # of the machine that the provider's firewall keeps from the internet (E-257). Apps'
 # ports pass: kube-proxy rewrites them to their pods before this hook.
+# relay_guard <address>... prints the rules, one per address of the cell.
+relay_guard() {
+  local addr fam
+  printf 'table inet cell_relay\ndelete table inet cell_relay\ntable inet cell_relay {\n  chain input {\n    type filter hook input priority filter; policy accept;\n'
+  for addr in "$@"; do
+    fam=ip
+    [[ $addr != *:* ]] || fam=ip6
+    printf '    %s saddr %s udp sport 49152-49407 fib daddr type local udp dport != 49152-49407 drop\n' "$fam" "$addr"
+  done
+  printf '  }\n}'
+}
 if [ "$role" = server ]; then
-  fam=ip
-  [[ $CELL_INGRESS_IP != *:* ]] || fam=ip6
   mkdir -p /etc/cell
-  put /etc/cell/relay-guard.nft "$(printf 'table inet cell_relay\ndelete table inet cell_relay\ntable inet cell_relay {\n  chain input {\n    type filter hook input priority filter; policy accept;\n    %s saddr %s udp sport 49152-49407 fib daddr type local udp dport != 49152-49407 drop\n  }\n}' "$fam" "$CELL_INGRESS_IP")"
+  # shellcheck disable=SC2086 # no IPv6 address is no argument
+  put /etc/cell/relay-guard.nft "$(relay_guard "$CELL_INGRESS_IP" ${CELL_INGRESS_IP6:-})"
   put /etc/systemd/system/cell-relay-guard.service "$(printf '[Unit]\nDescription=Keeps the TURN relay of the cell off the machine'"'"'s own services\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/relay-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
   nft -f /etc/cell/relay-guard.nft
 fi
 [ "$reload" = 0 ] || systemctl daemon-reload
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
 systemctl enable -q cell-apparmor.service
+[ -z "$node_ip6" ] || systemctl enable -q cell-ipv6.service
 systemctl enable --now -q cell-planned.service
 # On the server install.sh turns it on once the release passed its checks:
 # the release an update goes back to would keep it.

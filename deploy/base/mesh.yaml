@@ -35,8 +35,10 @@ data:
         private_key_path: /var/lib/headscale/derp_server_private.key
         automatically_add_embedded_derp_region: true
         # Where devices outside reach the relay: behind a router with 1:1 NAT
-        # that is the public address, not the one the cell binds.
+        # that is the public address, not the one the cell binds; over IPv6
+        # the cell's address, "none" without one (E-435).
         ipv4: ${CELL_RELAY_IP}
+        ipv6: ${CELL_RELAY_IP6}
       # Only the cell's own relay: no traffic through outside servers.
       urls: []
       paths: []
@@ -173,7 +175,8 @@ metadata:
   namespace: cell-system
 spec:
   type: ClusterIP
-  externalIPs: ["${CELL_INGRESS_IP}"]
+  ipFamilyPolicy: PreferDualStack
+  externalIPs: [${CELL_INGRESS_IPS}]
   selector:
     app.kubernetes.io/name: cell-mesh
   ports:
@@ -275,7 +278,7 @@ spec:
             - {name: TS_KUBE_SECRET, value: mesh-router-state}
             - {name: TS_AUTH_ONCE, value: "true"}
             - {name: TS_HOSTNAME, value: cell}
-            - {name: TS_ROUTES, value: "${CELL_INGRESS_IP}/32"}
+            - {name: TS_ROUTES, value: "${CELL_ROUTES}"}
             - {name: TS_EXTRA_ARGS, value: "--login-server=https://mesh.${CELL_DOMAIN}"}
             - {name: SSL_CERT_FILE, value: /certs/bundle.crt}
             # The databases opened to clients outside the cell (E-370): the

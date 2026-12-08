@@ -316,3 +316,57 @@ func TestDomainMove(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// DNS points a name at the cell once its A record does; an AAAA record,
+// if any, must point at the cell's IPv6 address, as Let's Encrypt checks
+// over IPv6 first (E-435). The records to set name both addresses.
+func TestPointsHere(t *testing.T) {
+	answers := map[string][]string{
+		"a.example.com":      {"203.0.113.7"},
+		"both.example.com":   {"203.0.113.7", "2001:db8:1::7"},
+		"stray.example.com":  {"203.0.113.7", "2001:db8:9::1"},
+		"elsewhere.example":  {"198.51.100.1"},
+		"mapped.example.com": {"::ffff:203.0.113.7"},
+	}
+	r := &AppReconciler{LookupHost: func(_ context.Context, host string) ([]string, error) { return answers[host], nil }}
+	with6 := cell.Config{PublicAddress: "203.0.113.7", Address6: "2001:db8:1::7"}
+	without6 := cell.Config{PublicAddress: "203.0.113.7"}
+	for _, c := range []struct {
+		name string
+		cfg  cell.Config
+		want string
+	}{
+		{"a.example.com", with6, ""},
+		{"both.example.com", with6, ""},
+		{"mapped.example.com", with6, ""},
+		{"stray.example.com", with6, "not at the cell: set it to 2001:db8:1::7"},
+		{"both.example.com", without6, "this cell has no IPv6 address yet"},
+		{"elsewhere.example", with6, "DNS does not point"},
+	} {
+		if got := r.pointsHere(context.Background(), c.name, c.cfg); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
+			t.Errorf("%s (IPv6 %q): %q, want %q", c.name, c.cfg.Address6, got, c.want)
+		}
+	}
+	if r6 := with6.DomainRecord6("docs.example.com"); r6 == nil || r6.Type != "AAAA" || r6.Value != "2001:db8:1::7" {
+		t.Errorf("record6 %+v", r6)
+	}
+	if r6 := without6.DomainRecord6("docs.example.com"); r6 != nil {
+		t.Errorf("record6 without IPv6: %+v", r6)
+	}
+}
+
+// An app's port opens on the cell's IPv6 address beside the IPv4 one
+// (E-435): kube-proxy takes an address only for a family the Service has.
+func TestPortDualStack(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "media", UID: "u1"}}
+	p := cellv1.Port{Name: "rtmp", Port: 1935, Protocol: corev1.ProtocolTCP}
+	for _, c := range []struct {
+		addresses []string
+		dual      bool
+	}{{[]string{"10.0.0.5", "2001:db8::5"}, true}, {[]string{"10.0.0.5"}, false}} {
+		svc := portObjects(app, p, c.addresses, map[string]string{"app": "media"})[0].(*corev1.Service)
+		if !slices.Equal(svc.Spec.ExternalIPs, c.addresses) || (svc.Spec.IPFamilyPolicy != nil) != c.dual {
+			t.Errorf("%v: %v %v", c.addresses, svc.Spec.ExternalIPs, svc.Spec.IPFamilyPolicy)
+		}
+	}
+}

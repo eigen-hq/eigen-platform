@@ -35,6 +35,8 @@ type DNS interface {
 	Set(ctx context.Context, cell, name, typ string, values []string, ttl int) error
 	// Owned lists the names of the cell's record sets of a type.
 	Owned(ctx context.Context, cell, typ string) ([]string, error)
+	// Delete removes a record set; one that is not there is no error.
+	Delete(ctx context.Context, name, typ string) error
 }
 
 type Server struct {
@@ -91,6 +93,9 @@ func (s *Server) authorized(label, token string) bool {
 type cellRequest struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
+	// Address6 is the cell's IPv6 address, empty while it has none
+	// (E-435): its names get AAAA records beside their A records.
+	Address6 string `json:"address6,omitempty"`
 }
 
 type cellResponse struct {
@@ -100,7 +105,7 @@ type cellResponse struct {
 }
 
 // register makes a new label for a cell and points it and its wildcard at
-// the cell's address.
+// the cell's addresses.
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	key, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !s.knownKey(key) {
@@ -120,6 +125,11 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "address: an IPv4 address")
 		return
 	}
+	addr6, ok := address6(req.Address6)
+	if !ok {
+		fail(w, http.StatusBadRequest, "address6: an IPv6 address of the cell, or none")
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for range 5 {
@@ -132,7 +142,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		if taken != nil {
 			continue
 		}
-		if err := s.point(r.Context(), label, addr, []string{label, "*." + label}); err != nil {
+		if err := s.point(r.Context(), label, addr, addr6, []string{label, "*." + label}); err != nil {
 			s.internal(w, err)
 			return
 		}
@@ -143,7 +153,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	fail(w, http.StatusConflict, "no free label found, try again")
 }
 
-// move points a cell's names at a new address.
+// move points a cell's names at its addresses now.
 func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 	label := r.PathValue("label")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -160,6 +170,11 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "address: an IPv4 address")
 		return
 	}
+	addr6, ok := address6(req.Address6)
+	if !ok {
+		fail(w, http.StatusBadRequest, "address6: an IPv6 address of the cell, or none")
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	owned, err := s.DNS.Owned(r.Context(), label, "A")
@@ -171,21 +186,33 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "no such cell")
 		return
 	}
-	if err := s.point(r.Context(), label, addr, owned); err != nil {
+	if err := s.point(r.Context(), label, addr, addr6, owned); err != nil {
 		s.internal(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, cellResponse{Label: label, Domain: label + "." + s.Zone})
 }
 
-// point sets the cell's address records.
-func (s *Server) point(ctx context.Context, label, addr string, names []string) error {
+// point sets the cell's address records: A, and AAAA while it has an
+// IPv6 address.
+func (s *Server) point(ctx context.Context, label, addr, addr6 string, names []string) error {
 	for _, name := range names {
 		if err := s.DNS.Set(ctx, label, name, "A", []string{addr}, addressTTL); err != nil {
 			return err
 		}
+		if err := s.point6(ctx, label, name, addr6); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// point6 sets name's AAAA record to addr6, removes it for none.
+func (s *Server) point6(ctx context.Context, label, name, addr6 string) error {
+	if addr6 == "" {
+		return s.DNS.Delete(ctx, name, "AAAA")
+	}
+	return s.DNS.Set(ctx, label, name, "AAAA", []string{addr6}, addressTTL)
 }
 
 // update is the acme-dns call of cert-manager: X-Api-User is the cell's
@@ -223,7 +250,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	if req.Subdomain != "" {
 		name = "_acme-challenge." + req.Subdomain + "." + label
 		// The challenge record makes the host a node of its own, which the
-		// wildcard no longer answers (RFC 4592): it gets its own address.
+		// wildcard no longer answers (RFC 4592): it gets its own addresses.
 		addr, err := s.DNS.Get(r.Context(), label, "A")
 		if err != nil {
 			s.internal(w, err)
@@ -233,7 +260,16 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusNotFound, "no such cell")
 			return
 		}
+		addr6, err := s.DNS.Get(r.Context(), label, "AAAA")
+		if err != nil {
+			s.internal(w, err)
+			return
+		}
 		if err := s.DNS.Set(r.Context(), label, req.Subdomain+"."+label, "A", addr, addressTTL); err != nil {
+			s.internal(w, err)
+			return
+		}
+		if err := s.point6(r.Context(), label, req.Subdomain+"."+label, strings.Join(addr6, "")); err != nil {
 			s.internal(w, err)
 			return
 		}
@@ -276,6 +312,19 @@ func (s *Server) random(n int) string {
 func address(s string) (string, bool) {
 	a, err := netip.ParseAddr(s)
 	if err != nil || !a.Is4() || a.IsUnspecified() || a.IsLoopback() || a.IsMulticast() {
+		return "", false
+	}
+	return a.String(), true
+}
+
+// address6 accepts the cell's IPv6 address, none included: one of the
+// internet's or a company network's own, as address does for IPv4.
+func address6(s string) (string, bool) {
+	if s == "" {
+		return "", true
+	}
+	a, err := netip.ParseAddr(s)
+	if err != nil || !a.Is6() || a.Is4In6() || a.Zone() != "" || !a.IsGlobalUnicast() {
 		return "", false
 	}
 	return a.String(), true

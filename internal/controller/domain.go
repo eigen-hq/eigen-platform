@@ -115,7 +115,7 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	if st.Message != "" {
 		return st, nil
 	}
-	st.Record = cfg.DomainRecord(name)
+	st.Record, st.Record6 = cfg.DomainRecord(name), cfg.DomainRecord6(name)
 	cert := certificate(app, domainCert(app, name), []string{name})
 	l := labels(app)
 	l[ownDomain] = "true"
@@ -125,9 +125,11 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	if client.IgnoreNotFound(err) != nil {
 		return nil, err
 	}
-	if err != nil && !r.pointsHere(ctx, name, cfg.PublicAddress) {
-		st.Message = "DNS does not point " + name + " at the cell yet"
-		return st, nil
+	if err != nil {
+		if msg := r.pointsHere(ctx, name, cfg); msg != "" {
+			st.Message = msg
+			return st, nil
+		}
 	}
 	published, err := r.apply(ctx, cert)
 	if err != nil {
@@ -170,22 +172,41 @@ func movedRoute(app *cellv1.App, svc string, moved []string, addr string, perman
 	return []client.Object{mw, ing}
 }
 
-// pointsHere tells whether DNS answers name with the cell's public
-// address, directly or through a CNAME.
-func (r *AppReconciler) pointsHere(ctx context.Context, name, address string) bool {
+// pointsHere says why DNS does not point name at the cell yet, "" when it
+// does: its A record at the cell's public address, and an AAAA record, if
+// it has one, at the cell's IPv6 address (E-435). Let's Encrypt checks
+// over IPv6 first when there is one, so a stray one fails the certificate.
+func (r *AppReconciler) pointsHere(ctx context.Context, name string, cfg cell.Config) string {
 	lookup := net.DefaultResolver.LookupHost
 	if r.LookupHost != nil {
 		lookup = r.LookupHost
 	}
-	want, err := netip.ParseAddr(address)
+	want, err := netip.ParseAddr(cfg.PublicAddress)
 	if err != nil {
-		return false
+		return "DNS does not point " + name + " at the cell yet"
 	}
+	want6, _ := netip.ParseAddr(cfg.Address6)
 	addrs, _ := lookup(ctx, name)
-	return slices.ContainsFunc(addrs, func(a string) bool {
+	found := false
+	for _, a := range addrs {
 		p, err := netip.ParseAddr(a)
-		return err == nil && p.Unmap() == want.Unmap()
-	})
+		if err != nil {
+			continue
+		}
+		switch p = p.Unmap(); {
+		case p == want.Unmap():
+			found = true
+		case p.Is6() && p != want6 && want.Unmap().Is4():
+			if !want6.IsValid() {
+				return "the AAAA record of " + name + " points at " + p.String() + ", and this cell has no IPv6 address yet: remove the AAAA record"
+			}
+			return "the AAAA record of " + name + " points at " + p.String() + ", not at the cell: set it to " + want6.String() + ", or remove it"
+		}
+	}
+	if !found {
+		return "DNS does not point " + name + " at the cell yet"
+	}
+	return ""
 }
 
 // nativeClient is the client ID of one of the app's own clients (E-331):

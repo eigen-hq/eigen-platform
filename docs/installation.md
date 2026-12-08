@@ -27,7 +27,7 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 | Email address | For the Let's Encrypt certificates |
 | Backup target | An S3 bucket outside the server, for example Hetzner Object Storage. You set it up in the console after the installation. |
 
-**IPv6.** When the server has a global IPv6 address and an IPv6 default route at the installation, the cell runs IPv6 too: apps reach the devices in your network at their IPv6 addresses, as well as IPv4. This is decided once, at the first installation, and cannot be changed on a running cell; a cell installed without IPv6 needs a new installation to get it. Every machine that joins such a cell needs an IPv6 address too. The machines still talk to each other over IPv4, so their network needs nothing more. Set `CELL_IPV6=0` to install a cell with IPv4 only.
+**IPv6.** Every cell runs IPv6 from its installation on, also on a server that has no IPv6 address yet. Once a machine gets one, from the provider or the office router, the cell uses it without a new installation: within minutes apps reach the devices in your network at their IPv6 addresses and the internet over IPv6, and with the next update (the same command, see Updates) the cell answers on the server's IPv6 address from outside. The machines still talk to each other over IPv4, so their network needs nothing more. IPv6 must only be switched on in the server's system, which it is by default; the installation says what to change if it is not. `CELL_IPV6=0` installs a cell with IPv4 only, for good.
 
 The installation and the join command check the memory, the free disk and the system before they start and say in plain words what is missing. A joining machine needs at least 2 GB of memory and 15 GB of free disk. A system other than Ubuntu 24.04 or 26.04 gets a warning.
 
@@ -53,7 +53,7 @@ The examples show the Hetzner Cloud Console; with other providers the settings h
    | Inbound | UDP | 41478 | Anywhere |
    | Inbound | TCP | 22 | Only your own IP address |
 
-   Do not add outbound rules: then outbound traffic is allowed, which the cell needs.
+   Anywhere means any IPv4 and any IPv6 address. Do not add outbound rules: then outbound traffic is allowed, which the cell needs.
 
    Do you want [mailboxes](guide/mail.md) on your domain? Then also open inbound TCP 25, 465 and 993 from anywhere. You can add them later.
 
@@ -62,8 +62,9 @@ The examples show the Hetzner Cloud Console; with other providers the settings h
    | Name | Type | Value |
    |---|---|---|
    | `*.cell.example.com` | A | Public IPv4 address of the server |
+   | `*.cell.example.com` | AAAA | Public IPv6 address of the server, if it has one |
 
-   One record is enough: all services of the cell live under this domain, for example `console.cell.example.com`.
+   The A record is enough: all services of the cell live under this domain, for example `console.cell.example.com`. The AAAA record lets devices on IPv6 reach the cell directly; the installation names the address. A wrong AAAA record stops the certificates, as Let's Encrypt checks over IPv6 first.
 
    A whole domain works too: with `example.com` and the record `*.example.com`, the console is `console.example.com` and mail addresses end in `@example.com`. The cell never serves `example.com` itself, so it and `www.example.com` stay free for a website elsewhere; a record for a single name wins over the wildcard.
 
@@ -128,7 +129,7 @@ The same command as for the installation fetches the latest release:
 curl -fsSL https://get.eigen-platform.com | bash
 ```
 
-All settings and data are kept. You install a specific release with `CELL_VERSION`:
+All settings and data are kept. An update also takes a new IPv6 address of the server, or its first one. You install a specific release with `CELL_VERSION`:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_VERSION=v1.2.3 bash
@@ -151,7 +152,9 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | New machine does not appear | It is not in the private network of the first machine, or, over public addresses, the firewall blocks the ports between the machines. |
 | Mail or the backup target do not work | See [Guide: Mail and mailboxes](guide/mail.md) and [Guide: Backups and restore](guide/backups.md). |
 | Initial password not written down | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
-| The first start fails on a server with IPv6 (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
+| The first start fails (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
+| `IPv6 is switched off in this machine's kernel` or `on this machine` | The cell runs IPv6 inside, also without an IPv6 address. Switch it on as the message says, or install with `CELL_IPV6=0`. |
+| `*.cell.example.com AAAA points to ...` or `has an AAAA record, but this machine has no IPv6 address` | Set the AAAA record to the address the message names, or remove it. Let's Encrypt checks over IPv6 first, so a wrong record stops the certificates. |
 | Backup key not written down | On the server: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' \| base64 -d` |
 
 You can run the installation again at any time; it changes only what is missing.
@@ -167,6 +170,7 @@ You can run the installation again at any time; it changes only what is missing.
 | 3478/UDP, 3478/TCP | Internet | The cell's TURN server: calls in apps that declare `needs.turn` get through NATs (E-252) |
 | 49152-49407/UDP | Internet | The TURN server's relay ports |
 | 41478/UDP | Internet | Mesh: direct connections between devices and cell |
+| The ports above over IPv6 | Internet | Once the server has an IPv6 address: the same ports to it. A provider's firewall rule for "any IPv6" covers it |
 | 25/TCP outbound | The cell to the internet | The cell's own mail server delivers mail; many providers open it only on request |
 | 25/TCP | Internet | Only for mailboxes: other mail servers deliver mail to the cell |
 | 465, 993/TCP | Internet | Only for mailboxes: mail apps send (465) and read (993) mail, both with TLS |
@@ -191,7 +195,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
-| `CELL_IPV6` | `0` installs a cell with IPv4 only; only the first installation reads it (E-432) | IPv6 too when the server has a global IPv6 address and an IPv6 default route |
+| `CELL_IPV6` | `0` installs a cell with IPv4 only, for good; only the first installation reads it (E-432, E-435) | `1`: IPv6 too, also before the server has an IPv6 address |
+| `CELL_INGRESS_IP6` | IPv6 address of the cell; `none` for none | the server's stable IPv6 address from the internet, found anew on every run |
 | `CELL_PUBLIC_IP` | Where devices reach the cell, when a router in front of it forwards ports to `CELL_INGRESS_IP` (1:1 NAT); apps announce it for their ports (E-214) | `CELL_INGRESS_IP` |
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |

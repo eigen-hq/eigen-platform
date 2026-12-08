@@ -596,10 +596,22 @@ var (
 	officeRanges = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16"),
 		netip.MustParsePrefix("fc00::/7"), netip.MustParsePrefix("2000::/3")}
 	// CellRanges are the cell's own pod and service networks: k3s's
-	// defaults, which the installer keeps, and their IPv6 twins on a cell
-	// that runs IPv6 too (deploy/node.sh, E-432).
-	CellRanges = []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16"), netip.MustParsePrefix("fd42::/56"), netip.MustParsePrefix("fd43::/112")}
+	// defaults, which the installer keeps, and their IPv6 twins, and the
+	// machines' fixed IPv6 node addresses (deploy/node.sh, E-432, E-435).
+	CellRanges = []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16"), netip.MustParsePrefix("fd42::/56"), netip.MustParsePrefix("fd43::/112"), NodeRange6}
+	// NodeRange6 holds each machine's IPv6 node address, fd44:: and its
+	// IPv4 node address, on its loopback: k3s needs one of each family,
+	// and this one never changes when the machine's own IPv6 address
+	// comes, goes or moves (E-435).
+	NodeRange6 = netip.MustParsePrefix("fd44::/96")
+	// GlobalRange6 is the internet's IPv6 space (2000::/3).
+	GlobalRange6 = netip.MustParsePrefix("2000::/3")
 )
+
+// Addresses6Annotation on a Node lists the machine's own IPv6 addresses,
+// space-separated, as its watchdog reads them every minute (E-435): the
+// Node shows only its fixed node address.
+const Addresses6Annotation = "cell.internal/addresses6"
 
 // metadata6 hold the clouds' IPv6 addresses for a machine's keys: AWS's
 // fd00:ec2::254, Google's fd20:ce::254.
@@ -617,34 +629,92 @@ func MachineNet(m netip.Addr) netip.Prefix { return netip.PrefixFrom(m, 64).Mask
 // one site (E-432).
 const SiteBits = 48
 
+// Closed6 is what an app's rules to the internet leave out of its IPv6
+// space (E-435): the tunnels, and the site around each machine, where the
+// company's own devices have addresses from the internet's space too. A
+// server there is reached over IPv4: the cell refuses the IPv6 attempt at
+// once.
+func (n Network) Closed6() []string {
+	var out []string
+	for _, p := range tunnels6 {
+		out = append(out, p.String())
+	}
+	for _, m := range n.Machines {
+		if GlobalRange6.Contains(m) && !slices.ContainsFunc(tunnels6, func(t netip.Prefix) bool { return t.Contains(m) }) {
+			out = append(out, netip.PrefixFrom(m, SiteBits).Masked().String())
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // Network is the cell's own: its machines' addresses, which no app reaches
-// (E-419), and whether it runs IPv6 too (E-432). No resource holds it.
+// (E-419), and whether it runs IPv6 (E-432, E-435). No resource holds it.
 // +kubebuilder:object:generate=false
 type Network struct {
 	Machines []netip.Addr
-	IPv6     bool
+	// Dual: the cell's pods have IPv6 addresses, as every cell installed
+	// without CELL_IPV6=0 (E-435).
+	Dual bool
+	// IPv6: Dual, every machine reported its own IPv6 addresses, and one
+	// has one, so apps reach IPv6 devices and the internet over IPv6.
+	// Until all reported, IPv6 stays closed: an unknown machine's site
+	// would be open.
+	IPv6 bool
 }
 
-// NetworkOf reads the cell's network from its nodes: IPv6 when a node has
-// an IPv6 pod range, which only a cell installed with IPv6 hands out.
+// NetworkOf reads the cell's network from its nodes: Dual when a node has
+// an IPv6 pod range, the machines' IPv6 addresses from what their
+// watchdogs report.
 func NetworkOf(nodes []corev1.Node) Network {
 	var n Network
+	reported := true
 	for _, node := range nodes {
 		for _, a := range node.Status.Addresses {
-			if ip, err := netip.ParseAddr(a.Address); err == nil && (a.Type == corev1.NodeInternalIP || a.Type == corev1.NodeExternalIP) {
+			if ip, err := netip.ParseAddr(a.Address); err == nil && (a.Type == corev1.NodeInternalIP || a.Type == corev1.NodeExternalIP) &&
+				!slices.ContainsFunc(CellRanges, func(r netip.Prefix) bool { return r.Contains(ip.Unmap()) }) {
 				n.Machines = append(n.Machines, ip.Unmap())
 			}
 		}
-		n.IPv6 = n.IPv6 || slices.ContainsFunc(node.Spec.PodCIDRs, func(c string) bool { return strings.Contains(c, ":") })
+		_, ok := node.Annotations[Addresses6Annotation]
+		reported = reported && ok
+		n.Machines = append(n.Machines, MachineAddresses6(node)...)
+		n.Dual = n.Dual || slices.ContainsFunc(node.Spec.PodCIDRs, func(c string) bool { return strings.Contains(c, ":") })
 	}
 	slices.SortFunc(n.Machines, func(a, b netip.Addr) int { return a.Compare(b) })
 	n.Machines = slices.Compact(n.Machines)
+	n.IPv6 = n.Dual && reported && slices.ContainsFunc(n.Machines, netip.Addr.Is6)
 	return n
+}
+
+// MachineAddresses6 is a node's own IPv6 addresses (Addresses6Annotation,
+// empty once it reported none), the internet's first: only addresses a
+// device has, never the cell's.
+func MachineAddresses6(node corev1.Node) []netip.Addr {
+	var out []netip.Addr
+	for _, f := range strings.Fields(node.Annotations[Addresses6Annotation]) {
+		a, err := netip.ParseAddr(f)
+		if err != nil || !a.Is6() || a.Is4In6() || a.Zone() != "" || !a.IsGlobalUnicast() ||
+			slices.ContainsFunc(CellRanges, func(r netip.Prefix) bool { return r.Contains(a) }) || slices.Contains(out, a) {
+			continue
+		}
+		out = append(out, a)
+	}
+	slices.SortStableFunc(out, func(a, b netip.Addr) int {
+		switch ga, gb := GlobalRange6.Contains(a), GlobalRange6.Contains(b); {
+		case ga && !gb:
+			return -1
+		case gb && !ga:
+			return 1
+		}
+		return 0
+	})
+	return out
 }
 
 // Equal says whether n and m open and close the same addresses.
 func (n Network) Equal(m Network) bool {
-	return n.IPv6 == m.IPv6 && slices.Equal(n.Machines, m.Machines)
+	return n.Dual == m.Dual && n.IPv6 == m.IPv6 && slices.Equal(n.Machines, m.Machines)
 }
 
 // deviceName is a device's full name, such as nas.office.lan: two labels
@@ -659,8 +729,8 @@ func (o Outbound) IsName() bool { return len(o.Address) <= 253 && deviceName.Mat
 // Office reads o's address (E-419): the range it opens, and why it stays
 // closed whatever a manifest says, "" when it may open. A range that holds
 // the cell's machines or its network opens without them. A name opens what
-// it resolves to, which Checked says (E-424). IPv6 opens on a cell that
-// runs it (E-432).
+// it resolves to, which Checked says (E-424). IPv6 opens once a machine
+// of the cell has it (E-432, E-435).
 func (o Outbound) Office(n Network) (netip.Prefix, string) {
 	if o.IsName() {
 		// The cell's own names are refused before any lookup: no app
@@ -679,8 +749,10 @@ func (o Outbound) Office(n Network) (netip.Prefix, string) {
 		return p, o.Address + " is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan"
 	case p.Addr().Is4In6():
 		return p, o.Address + " is an IPv4 address written as IPv6: write it as " + p.Addr().Unmap().String()
+	case p.Addr().Is6() && !n.Dual:
+		return p, o.Address + " is an IPv6 address, and this cell runs IPv4 only: it was installed with CELL_IPV6=0; give the device's IPv4 address or its name"
 	case p.Addr().Is6() && !n.IPv6:
-		return p, o.Address + " is an IPv6 address, and this cell runs IPv4 only: its first machine had no IPv6 address when the cell was installed; give the device's IPv4 address or its name"
+		return p, o.Address + " is an IPv6 address, and the cell's machines have none yet (or not all of them reported theirs): give the device's IPv4 address or its name. Once a machine gets IPv6 from its network, the cell takes it within minutes"
 	case p != p.Masked():
 		return p, o.Address + ": a range starts at its first address, " + p.Masked().String()
 	case p.Addr().IsLoopback():
@@ -704,7 +776,7 @@ func (o Outbound) Office(n Network) (netip.Prefix, string) {
 }
 
 // Lookup looks a name up, as net.DefaultResolver.LookupNetIP does.
-type Lookup func(ctx context.Context, network, host string) ([]netip.Addr, error)
+type Lookup = func(ctx context.Context, network, host string) ([]netip.Addr, error)
 
 // LookupAddrs is the addresses of a device's full name the cell reaches,
 // sorted, never through a search domain (E-424): IPv4, and IPv6 too on a
@@ -1186,6 +1258,9 @@ type DomainStatus struct {
 	// Record is the DNS record to set at the domain's provider; empty on a
 	// cell that cannot serve the domain.
 	Record *DNSRecord `json:"record,omitempty"`
+	// Record6 is the AAAA record for the cell's IPv6 address, to set
+	// beside Record; empty while the cell has none (E-435).
+	Record6 *DNSRecord `json:"record6,omitempty"`
 }
 
 // ClientStatus is the login client of one of the app's own clients.

@@ -595,7 +595,7 @@
 
             <dl class="facts">
               <div><dt>Address</dt><dd class="mono">{m.address}</dd></div>
-              <!-- A cell installed with IPv6 (E-432). -->
+              <!-- The machine's own IPv6 address, as it reports it (E-432, E-435). -->
               {#if m.address6}<div><dt>IPv6</dt><dd class="mono">{m.address6}</dd></div>{/if}
               <div><dt>System</dt><dd>{m.os}</dd></div>
               <div><dt>Kubernetes</dt><dd class="mono">{m.version}</dd></div>

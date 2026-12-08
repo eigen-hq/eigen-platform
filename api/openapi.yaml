@@ -236,18 +236,20 @@ paths:
         the company's own network (E-419); the list replaces the app's whole
         `needs.outbound`. The address may also be the device's full name,
         such as `nas.office.lan`, looked up in the cell's DNS now and on
-        every pass of the operator (E-424). On a cell that runs IPv6 (its
-        nodes carry an `address6`) an IPv6 address or a range of /48 or
-        narrower works too, and names resolve to IPv6 as well (E-432). 400,
+        every pass of the operator (E-424). Once the cell's machines have
+        IPv6 (its nodes carry an `address6`) an IPv6 address or a range of
+        /48 or narrower works too, and names resolve to IPv6 as well (E-432,
+        E-435). 400,
         with the reason, for an address that stays closed whatever a
         manifest says: IPv4 outside 10/8, 172.16/12 and 192.168/16, IPv6
         outside fc00::/7 and 2000::/3 or in a tunnel range, loopback,
         link-local and the clouds' metadata (169.254.169.254,
         fd00:ec2::254, fd20:ce::254), the cell's own network (10.42.0.0/16,
-        10.43.0.0/16, fd42::/56, fd43::/112), one of its machines, an IPv6
-        range inside a machine's /64, an IPv6 address on a cell that runs
-        IPv4 only, and a name that does not resolve or resolves to any of
-        these. An
+        10.43.0.0/16, fd42::/56, fd43::/112, fd44::/96), one of its
+        machines, an IPv6 range inside a machine's /64, an IPv6 address
+        while the cell's machines have no IPv6 address (or on a cell
+        installed with IPv4 only), and a name that does not resolve or
+        resolves to any of these. An
         install and a deploy's manifest are refused the same way.
       requestBody:
         required: true
@@ -3957,6 +3959,15 @@ components:
             type: {type: string, enum: [A, AAAA]}
             name: {type: string}
             value: {type: string}
+        record6:
+          type: object
+          additionalProperties: false
+          description: "The AAAA record for the cell's IPv6 address, to set beside record so devices on IPv6 reach the name directly (E-435); absent while the cell has none. An AAAA record that points elsewhere keeps the name waiting: Let's Encrypt checks over IPv6 first."
+          required: [type, name, value]
+          properties:
+            type: {type: string, enum: [AAAA]}
+            name: {type: string}
+            value: {type: string}
     InstallRequest:
       type: object
       additionalProperties: false
@@ -5329,7 +5340,7 @@ components:
         ready: {type: boolean}
         since: {type: string, format: date-time, description: Ready (or not) since.}
         address: {type: string, description: The address the other machines reach it on.}
-        address6: {type: string, description: "Its IPv6 address, on a cell that runs IPv6 too (E-432); absent on one that runs IPv4 only."}
+        address6: {type: string, description: "Its own IPv6 address, the internet's first, as the machine reports it every minute (E-432, E-435); absent while it has none."}
         cpu: {type: integer, description: Cores.}
         memory: {type: integer, format: int64, description: Bytes.}
         disk: {type: integer, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -50,7 +49,8 @@ type nodeView struct {
 	Ready   bool      `json:"ready"`
 	Since   time.Time `json:"since"` // ready (or not) since
 	Address string    `json:"address"`
-	// Address6 is its IPv6 address on a cell that runs IPv6 (E-432).
+	// Address6 is its own IPv6 address, as its watchdog reports it
+	// (E-432, E-435): the internet's first.
 	Address6 string `json:"address6,omitempty"`
 	CPU      int64  `json:"cpu"`    // cores
 	Memory   int64  `json:"memory"` // bytes
@@ -114,10 +114,10 @@ func viewNode(n *corev1.Node) nodeView {
 			if v.Address == "" && a.Type == kind {
 				v.Address = a.Address
 			}
-			if ip, err := netip.ParseAddr(a.Address); v.Address6 == "" && a.Type == corev1.NodeInternalIP && err == nil && ip.Is6() && !ip.Is4In6() {
-				v.Address6 = a.Address
-			}
 		}
+	}
+	if a := cellv1.MachineAddresses6(*n); len(a) > 0 {
+		v.Address6 = a[0].String()
 	}
 	return v
 }
@@ -532,13 +532,14 @@ func (s *Server) joinScript(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if s.Join == nil {
 		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
 	}
-	// A machine joins with IPv6 when the cell runs it (E-432).
+	// A machine joins with IPv6 when the cell's pods have it (E-432,
+	// E-435): all but a cell installed with CELL_IPV6=0.
 	var nodes corev1.NodeList
 	if err := s.Kube.List(r.Context(), &nodes); err != nil {
 		return err
 	}
 	ipv6 := 0
-	if cellv1.NetworkOf(nodes.Items).IPv6 {
+	if cellv1.NetworkOf(nodes.Items).Dual {
 		ipv6 = 1
 	}
 	cmd := joinCommand(s.Join.APIHost)
