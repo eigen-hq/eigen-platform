@@ -1,20 +1,50 @@
 <script lang="ts">
-  // Your own assistant (E-140 to E-142, E-412): connect Claude Code, Claude
-  // or another MCP client in a few steps with this cell's values to copy,
-  // watch it sign in, see in plain words what it may and may not do, and
-  // sign them all out. For everyone, a person without a role too.
+  // Your own assistant (E-140 to E-142, E-412, E-423): pick the assistant
+  // you use, by kind, and connect it in a few steps with this cell's values
+  // to copy, an install link where it has one, its config file to paste,
+  // what to do when it fails; watch it sign in, see in plain words what it
+  // may and may not do, and sign them all out. For everyone, a person
+  // without a role too.
+  import { tick } from "svelte";
   import { api, must } from "../lib/api/client";
-  import { clients, type Client } from "../lib/clients";
+  import { clientById, clients, kinds, unsupported, type Client, type File } from "../lib/clients";
+  import { inline, type Inline } from "../lib/prose";
   import { plural } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
   import ClientMark from "../lib/ui/ClientMark.svelte";
+  import Code from "../lib/ui/Code.svelte";
   import CopyValue from "../lib/ui/CopyValue.svelte";
   import Icon from "../lib/ui/Icon.svelte";
 
   let { cell, admin }: { cell: string; admin: boolean } = $props();
   const url = $derived(`https://mcp.${cell}/mcp`);
-  const command = $derived(`claude mcp add --transport http cell ${url}`);
-  let pick = $state<Client["id"]>("code");
+
+  // No assistant first: the person picks theirs, and the page keeps it.
+  const KEY = "assistant-client";
+  let pick = $state(localStorage.getItem(KEY) ?? "");
+  async function choose(c: { id: string }) {
+    pick = c.id;
+    localStorage.setItem(KEY, c.id);
+    // On a phone the steps start below the picker: bring them up.
+    await tick();
+    const panel = document.getElementById("client");
+    if (panel && panel.getBoundingClientRect().top > innerHeight * 0.6) panel.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  const current: Client | undefined = $derived(clientById(pick));
+  const cannot = $derived(unsupported.find((u) => u.id === pick));
+  const steps = $derived(current?.steps(url) ?? []);
+  // A file to paste copies whole; the text stays selectable if the
+  // browser refuses.
+  let copied = $state("");
+  async function copy(f: File) {
+    try {
+      await navigator.clipboard.writeText(f.text);
+      copied = f.path;
+      setTimeout(() => (copied = ""), 1600);
+    } catch (e) {
+      note = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   // Signed in with the person's account: read again while the page is open,
   // so the step the person just took shows here.
@@ -49,10 +79,22 @@
   }
 </script>
 
+{#snippet text(parts: Inline[])}
+  <!-- one line on purpose: whitespace between the tags would show in the text -->
+  {#each parts as x, i (i)}{#if x.t === "bold"}<span class="label">{@render text(x.parts)}</span>{:else if x.t === "code" && /[\s/:.]/.test(x.v)}<CopyValue value={x.v} />{:else if x.t === "code"}<code>{x.v}</code>{:else}{x.v}{/if}{/each}
+{/snippet}
+
+{#snippet file(f: File)}
+  <div class="code">
+    <Code text={f.text} path={f.path} />
+    <button type="button" class="copy" onclick={() => copy(f)} aria-label="Copy {f.path}"><Icon name={copied === f.path ? "check" : "copy"} size={14} stroke={2} />{copied === f.path ? "Copied" : "Copy"}</button>
+  </div>
+{/snippet}
+
 <header class="page-head">
   <div>
     <h1>Your assistant</h1>
-    <p>Claude, Claude Code or another assistant works with the cell in your name, with your rights. Connect it once; it signs in with your cell account, no password or key to copy.</p>
+    <p>The AI assistant you already use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights. Connect it once; it signs in with your cell account, no password or key to copy.</p>
   </div>
   <a class="guide" href="/guide/assistant"><Icon name="book" size={15} />In the guide</a>
 </header>
@@ -64,61 +106,105 @@
   {:else if signedIn}
     <span><strong>Connected.</strong> {plural(signedIn, "assistant is", "assistants are")} signed in with your account.</span>
   {:else}
-    <span><strong>Not connected yet.</strong> Follow the steps below; this turns green as soon as your assistant signs in.</span>
+    <span><strong>Not connected yet.</strong> Pick your assistant and follow its steps; this turns green as soon as it signs in.</span>
   {/if}
 </div>
 
 <section class="sec" aria-labelledby="h-connect">
-  <h2 id="h-connect">Connect</h2>
-  <div class="clients" role="tablist" aria-label="Your assistant">
-    {#each clients as c (c.id)}
-      <button role="tab" aria-selected={pick === c.id} class:on={pick === c.id} onclick={() => (pick = c.id)}>
-        <ClientMark client={c} />
-        <span><strong>{c.name}</strong><small>{c.where}</small></span>
-      </button>
+  <h2 id="h-connect">Which assistant do you use?</h2>
+  <div class="kinds">
+    {#each kinds as k (k.id)}
+      <div class="kind" role="group" aria-labelledby="k-{k.id}">
+        <h3 id="k-{k.id}">{k.name}</h3>
+        <div class="picks">
+          {#each clients.filter((c) => c.kind === k.id) as c (c.id)}
+            <button type="button" aria-pressed={pick === c.id} class:on={pick === c.id} onclick={() => choose(c)}>
+              <ClientMark client={c} size={26} />
+              <span class="nm">{c.name}{#if c.was}<small>formerly {c.was}</small>{/if}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
     {/each}
+    <div class="kind" role="group" aria-labelledby="k-not">
+      <h3 id="k-not">Cannot connect yet</h3>
+      <div class="picks">
+        {#each unsupported as u (u.id)}
+          <button type="button" class="off" aria-pressed={pick === u.id} class:on={pick === u.id} onclick={() => choose(u)}>
+            <ClientMark client={u} size={26} />
+            <span>{u.name}</span>
+          </button>
+        {/each}
+      </div>
+    </div>
   </div>
 
-  <div role="tabpanel" aria-label={clients.find((c) => c.id === pick)?.name}>
-  <ol class="steps">
-    {#if pick === "code"}
-      <li>
-        <span class="n">1</span>
-        <div><strong>Add the cell to Claude Code.</strong> In a terminal on your computer:<CopyValue value={command} box label="command" /></div>
-      </li>
-      <li>
-        <span class="n">2</span>
-        <div><strong>Sign in.</strong> Start Claude Code and type <CopyValue value="/mcp" label="command" />, choose <code>cell</code> and sign in. Your browser opens the cell's sign-in page: sign in with your cell account and agree once.</div>
-      </li>
-      <li>
-        <span class="n">3</span>
-        <div><strong>Try it.</strong> Ask Claude Code <CopyValue value="Which apps run on the cell, and are they healthy?" label="question" /></div>
-      </li>
-    {:else if pick === "claude"}
-      <li>
-        <span class="n">1</span>
-        <div><strong>Add a custom connector.</strong> In Claude, open the settings, then Connectors, and add a custom connector with this address:<CopyValue value={url} box label="address" /></div>
-      </li>
-      <li>
-        <span class="n">2</span>
-        <div><strong>Sign in.</strong> Connect it: Claude opens the cell's sign-in page. Sign in with your cell account and agree once. Claude's apps on your computer and phone use it too.</div>
-      </li>
-      <li>
-        <span class="n">3</span>
-        <div><strong>Try it.</strong> Ask Claude <CopyValue value="What happened on the cell this week?" label="question" /></div>
-      </li>
-    {:else}
-      <li>
-        <span class="n">1</span>
-        <div><strong>Add the cell as an MCP server.</strong> Over HTTP, with this address:<CopyValue value={url} box label="address" /></div>
-      </li>
-      <li>
-        <span class="n">2</span>
-        <div><strong>Sign in in the browser.</strong> The client finds the cell's sign-in by itself. It works when the sign-in comes back to <code>http://localhost</code> or <code>http://127.0.0.1</code> on any port, as with Claude Code and the MCP Inspector; a web app that comes back to another address cannot sign in yet.</div>
-      </li>
-    {/if}
-  </ol>
-  </div>
+  {#if cannot}
+    <div class="panel" id="client" aria-labelledby="h-client">
+      <header>
+        <ClientMark client={cannot} size={44} />
+        <div>
+          <h3 id="h-client">{cannot.name}</h3>
+          <p>Cannot connect to the cell yet</p>
+        </div>
+      </header>
+      <div class="blocked" role="note">
+        <Icon name="lock" size={16} />
+        <p>{cannot.why}</p>
+      </div>
+    </div>
+  {:else if current}
+    <div class="panel" id="client" aria-labelledby="h-client">
+      <header>
+        <ClientMark client={current} size={44} />
+        <div>
+          <h3 id="h-client">{current.name}</h3>
+          <p>{current.where}</p>
+        </div>
+        {#if current.docs}<Button kind="plain" size="sm" href={current.docs} external><Icon name="external" size={14} />{current.name}'s own guide</Button>{/if}
+      </header>
+
+      <ol class="steps">
+        {#each steps as s, i (i)}
+          <li>
+            <span class="n">{i + 1}</span>
+            <div>
+              <strong>{s.title}</strong>
+              {#if s.text}<p>{@render text(inline(s.text, []))}</p>{/if}
+              {#if s.install}<div class="act"><Button href={s.install.href}><Icon name="arrow" size={14} stroke={2} />{s.install.label}</Button></div>{/if}
+              {#if s.copy}<CopyValue value={s.copy.value} box label={s.copy.label} />{/if}
+              {#if s.file}{@render file(s.file)}{/if}
+              {#if s.alt}
+                <details class="alt">
+                  <summary><Icon name="file" size={14} /><span>{s.alt.how ?? "Or add it by hand"}: <code>{s.alt.path}</code></span></summary>
+                  {@render file(s.alt)}
+                </details>
+              {/if}
+            </div>
+          </li>
+        {/each}
+        <li>
+          <span class="n">{steps.length + 1}</span>
+          <div>
+            <strong>Try it.</strong>
+            <p>Ask {current.name} <CopyValue value={current.kind === "chat" ? "What happened on the cell this week?" : "Which apps run on the cell, and are they healthy?"} label="question" /></p>
+            <p class="live" class:on={!!signedIn}><span class="dot" aria-hidden="true"></span>{signedIn ? `${plural(signedIn, "assistant is", "assistants are")} signed in with your account.` : "Waiting for it to sign in"}</p>
+          </div>
+        </li>
+      </ol>
+      <details class="trouble">
+        <summary><Icon name="help" size={14} />When it does not connect</summary>
+        <ul>
+          {#if current.trouble}<li>{@render text(inline(current.trouble, []))}</li>{/if}
+          <li>{@render text(inline("The sign-in page says **Invalid parameter: redirect_uri**: this version of the assistant signs in at an address the cell does not know yet. Use another assistant on this page meanwhile, and tell your admin which assistant and version it is.", []))}</li>
+          <li>{@render text(inline(`It finds no sign-in or says the server is unreachable: check that the address is exactly \`${url}\`.`, []))}</li>
+          <li>{@render text(inline("It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.", []))}</li>
+        </ul>
+      </details>
+    </div>
+  {:else}
+    <p class="hint">Pick the assistant you use to see its steps for this cell.</p>
+  {/if}
 </section>
 
 <section class="sec may" aria-labelledby="h-may">
@@ -217,46 +303,119 @@
     margin: 0 0 14px;
     font-size: 17px;
   }
-  .clients {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 10px;
-    margin-bottom: 26px;
-  }
-  .clients button {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-line);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .clients button:hover {
-    background: var(--color-hover);
-  }
-  .clients button.on {
-    box-shadow: 0 0 0 2px var(--color-ink);
-  }
-  .clients span {
+  /* The assistants by kind: one row each, the kind's name beside it. */
+  .kinds {
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kind {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    align-items: start;
+    gap: 14px;
+  }
+  .kind h3 {
+    margin: 0;
+    padding-top: 12px;
+    font-size: 12.5px;
+    font-weight: 550;
+    color: var(--color-muted);
+  }
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .picks button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px 7px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-line);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .picks button:hover {
+    background: var(--color-hover);
+  }
+  .picks button.on {
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+  .nm {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .nm small {
+    font-size: 11.5px;
+    font-weight: 450;
+    color: var(--color-muted);
+  }
+  .picks button.off {
+    background: none;
+    box-shadow: 0 0 0 1px var(--color-line) inset;
+  }
+  .picks button.off span {
+    color: var(--color-muted);
+  }
+  .picks button.off.on {
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+  .hint {
+    color: var(--color-muted);
+  }
+  .panel {
+    scroll-margin-top: 96px;
+    max-width: 820px;
+    padding: 22px 24px 24px;
+    border-radius: 16px;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  .panel > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 22px;
+  }
+  .panel > header > div {
+    flex: 1 1 200px;
     min-width: 0;
   }
-  .clients small {
-    font-size: 12.5px;
+  .panel h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  .panel header p {
+    margin: 2px 0 0;
+    font-size: 13px;
     color: var(--color-muted);
+  }
+  .blocked {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+  .blocked p {
+    margin: 0;
+    line-height: 1.6;
   }
   /* The steps as one path, as in the guide. */
   .steps {
     display: flex;
     flex-direction: column;
-    max-width: 760px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -264,7 +423,7 @@
   .steps li {
     position: relative;
     display: grid;
-    grid-template-columns: 30px 1fr;
+    grid-template-columns: 30px minmax(0, 1fr);
     gap: 14px;
     padding-bottom: 22px;
     line-height: 1.65;
@@ -300,8 +459,85 @@
     display: block;
     color: var(--color-ink);
   }
+  .steps p {
+    margin: 2px 0 0;
+  }
   .steps :global(.box) {
     margin-top: 8px;
+  }
+  .act {
+    margin-top: 10px;
+  }
+  .live {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: var(--color-muted);
+  }
+  .live.on {
+    color: var(--color-ink);
+  }
+  .label {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .alt {
+    margin-top: 10px;
+  }
+  details summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+  details summary:hover {
+    color: var(--color-ink);
+  }
+  .code {
+    position: relative;
+    max-height: 260px;
+    margin-top: 10px;
+    overflow: auto;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  .copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--color-surface-2);
+    box-shadow: 0 0 0 1px var(--color-line);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .copy:hover,
+  .copy:focus-visible {
+    color: var(--color-ink);
+  }
+  .trouble {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-line);
+  }
+  .trouble ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding-left: 1.1em;
+    line-height: 1.6;
   }
   code {
     padding: 0.05em 0.35em;
@@ -344,5 +580,17 @@
     display: flex;
     gap: 8px;
     margin-top: 12px;
+  }
+  @media (max-width: 640px) {
+    .kind {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .kind h3 {
+      padding-top: 0;
+    }
+    .panel {
+      padding: 18px 16px 20px;
+    }
   }
 </style>
