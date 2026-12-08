@@ -3,8 +3,11 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -183,7 +186,7 @@ func TestOfficeReach(t *testing.T) {
 		"192.168.1.20": false, "172.16.5.0/24": false, "10.0.0.0/8": false, "192.168.1.0/24": false,
 		"169.254.169.254": true, "127.0.0.1": true, "8.8.8.8": true, "100.64.0.1": true, "0.0.0.0/0": true,
 		"10.42.0.7": true, "10.43.0.0/16": true, "192.168.1.10": true, "192.168.1.5/24": true,
-		"fd00::1": true, "nas.local": true, "192.168.1.300": true,
+		"fd00::1": true, "nas": true, "192.168.1.300": true, "nas.office.lan": false,
 	} {
 		if _, why := (cellv1.Outbound{Address: address}).Office([]netip.Addr{machine}); (why != "") != closed {
 			t.Errorf("%s: closed %v, got %q", address, closed, why)
@@ -230,5 +233,68 @@ func TestOfficePolicyValid(t *testing.T) {
 		if err := k8s.Create(context.Background(), bad, client.DryRunAll); err == nil {
 			t.Error("an except as wide as its range passed")
 		}
+	}
+}
+
+// A device's name opens the addresses it resolves to, each checked as an
+// address of its own; a failed lookup keeps the ones it had, a closed one
+// opens none; a copy looks nothing up (E-424).
+func TestOfficeNames(t *testing.T) {
+	machine := netip.MustParseAddr("192.168.1.10")
+	dns := map[string][]string{"nas.office.lan.": {"192.168.1.21", "192.168.1.20"}, "meta.office.lan.": {"169.254.169.254"}}
+	r := &AppReconciler{Lookup: func(_ context.Context, _, host string) ([]netip.Addr, error) {
+		var out []netip.Addr
+		for _, a := range dns[host] {
+			out = append(out, netip.MustParseAddr(a))
+		}
+		if len(out) == 0 {
+			return nil, errors.New("no such host")
+		}
+		return out, nil
+	}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
+		{Address: "nas.office.lan", Port: 445, Purpose: "NAS"}, {Address: "nas.office.lan", Port: 139, Purpose: "NAS"},
+		{Address: "meta.office.lan", Port: 80, Purpose: "Metadata"}, {Address: "gone.office.lan", Port: 631, Purpose: "Printer"},
+	}}}}
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, []netip.Addr{machine})
+	got := map[string]cellv1.OfficeName{}
+	for _, n := range app.Status.OfficeNames {
+		got[n.Name] = n
+	}
+	if n := got["nas.office.lan"]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || n.Message != "" || len(got) != 3 {
+		t.Errorf("names: %+v", app.Status.OfficeNames)
+	}
+	if n := got["meta.office.lan"]; len(n.Addresses) != 0 || !strings.Contains(n.Message, "link-local") {
+		t.Errorf("a name of a closed address: %+v", n)
+	}
+	if n := got["gone.office.lan"]; len(n.Addresses) != 0 || !strings.Contains(n.Message, "does not resolve") {
+		t.Errorf("a name that does not resolve: %+v", n)
+	}
+	var peers []string
+	for _, o := range network(app, machine) {
+		if o.GetName() != appEgress {
+			continue
+		}
+		for _, rule := range o.(*networkingv1.NetworkPolicy).Spec.Egress {
+			for _, to := range rule.To {
+				if to.IPBlock != nil && to.IPBlock.CIDR != "0.0.0.0/0" {
+					peers = append(peers, fmt.Sprint(to.IPBlock.CIDR, rule.Ports[0].Port.IntVal))
+				}
+			}
+		}
+	}
+	if want := []string{"192.168.1.20/32445", "192.168.1.21/32445", "192.168.1.20/32139", "192.168.1.21/32139"}; !slices.Equal(peers, want) {
+		t.Errorf("rules %v, want %v", peers, want)
+	}
+	// The DNS fails a while: the app reaches the NAS where it was last.
+	delete(dns, "nas.office.lan.")
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, []netip.Addr{machine})
+	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || !strings.Contains(n.Message, "does not resolve now") {
+		t.Errorf("a failed lookup: %+v", n)
+	}
+	copied := app.DeepCopy()
+	copied.Spec.CopyOf = &cellv1.CopyOf{App: "docs", Backup: "b"}
+	if n := r.officeNames(context.Background(), copied, nil); n != nil {
+		t.Errorf("a copy looked up %+v", n)
 	}
 }

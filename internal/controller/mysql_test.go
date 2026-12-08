@@ -2,8 +2,10 @@ package controller
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"net"
 	"slices"
 	"strings"
 	"testing"
@@ -267,5 +269,51 @@ func TestMySQLEngine(t *testing.T) {
 	withDump(pinned, app, false)
 	if pinnedNode(&pinned.Spec.Template.Spec) != "m1" || pinned.Spec.Template.Spec.Affinity.PodAffinity != nil {
 		t.Errorf("pinned affinity %+v", pinned.Spec.Template.Spec.Affinity)
+	}
+}
+
+// The platform's root login reaches only the server that shows the
+// certificate the platform made for it, by the server's name (E-425).
+func TestMySQLServerCert(t *testing.T) {
+	host := "cell-mysql.app-shop.svc.cluster.local"
+	crt, key, err := serverCert("cell-mysql", host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, otherKey, err := serverCert("cell-mysql", host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handshake := func(serverCrt, serverKey, addr string) error {
+		pair, err := tls.X509KeyPair([]byte(serverCrt), []byte(serverKey))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := serverTLS(addr, []byte(crt))
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, b := net.Pipe()
+		defer func() { _ = a.Close(); _ = b.Close() }()
+		go func() { _ = tls.Server(a, &tls.Config{Certificates: []tls.Certificate{pair}}).Handshake() }()
+		return tls.Client(b, cfg).Handshake()
+	}
+	if err := handshake(crt, key, host+":3306"); err != nil {
+		t.Errorf("its own server: %v", err)
+	}
+	if err := handshake(crt, key, "cell-mysql:3306"); err != nil {
+		t.Errorf("by its short name: %v", err)
+	}
+	if handshake(other, otherKey, host+":3306") == nil {
+		t.Error("another server's certificate passed")
+	}
+	if handshake(crt, key, "cell-mysql.app-crm.svc.cluster.local:3306") == nil {
+		t.Error("the certificate passed for another app's server")
+	}
+	// The server and the dump jobs use it.
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}}}}
+	d := mysqlWorkload(app)[1].(*appsv1.Deployment).Spec.Template.Spec
+	if !slices.Contains(d.Containers[0].Args, "--ssl-cert="+mysqlTLSPath+"/tls.crt") || d.Volumes[1].Secret.SecretName != mysqlTLS {
+		t.Errorf("the server serves another certificate: %v", d.Containers[0].Args)
 	}
 }

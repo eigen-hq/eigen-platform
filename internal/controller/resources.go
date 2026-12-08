@@ -350,6 +350,12 @@ func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
 func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.NetworkPolicyEgressRule {
 	var out []networkingv1.NetworkPolicyEgressRule
 	for _, o := range app.Spec.Needs.Outbound {
+		if o.IsName() {
+			if rule, ok := nameEgress(app, o, machines); ok {
+				out = append(out, rule)
+			}
+			continue
+		}
 		p, why := o.Office(machines)
 		if o.Address == "" || why != "" {
 			continue
@@ -365,13 +371,34 @@ func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.Network
 				block.Except = append(block.Except, netip.PrefixFrom(m, 32).String())
 			}
 		}
-		rule := networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{{IPBlock: block}}}
-		if o.Port != 0 {
-			rule.Ports = []networkingv1.NetworkPolicyPort{{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))}}
-		}
-		out = append(out, rule)
+		out = append(out, withPort(networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{{IPBlock: block}}}, o))
 	}
 	return out
+}
+
+// nameEgress opens the addresses a device's name resolved to (E-424), as
+// the app's status records them, each checked again as an address of its
+// own: a machine may have joined at one since.
+func nameEgress(app *cellv1.App, o cellv1.Outbound, machines []netip.Addr) (networkingv1.NetworkPolicyEgressRule, bool) {
+	var rule networkingv1.NetworkPolicyEgressRule
+	i := slices.IndexFunc(app.Status.OfficeNames, func(n cellv1.OfficeName) bool { return n.Name == o.Address })
+	if i < 0 {
+		return rule, false
+	}
+	for _, a := range app.Status.OfficeNames[i].Addresses {
+		if p, why := (cellv1.Outbound{Address: a}).Office(machines); why == "" && p.IsSingleIP() {
+			rule.To = append(rule.To, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: p.String()}})
+		}
+	}
+	return withPort(rule, o), len(rule.To) > 0
+}
+
+// withPort limits rule to o's port; port 0 is every port and protocol.
+func withPort(rule networkingv1.NetworkPolicyEgressRule, o cellv1.Outbound) networkingv1.NetworkPolicyEgressRule {
+	if o.Port != 0 {
+		rule.Ports = []networkingv1.NetworkPolicyPort{{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))}}
+	}
+	return rule
 }
 
 // bucketEgress lets a personal app with a bucket reach the object
