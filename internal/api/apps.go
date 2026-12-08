@@ -1191,8 +1191,11 @@ func patchRisk(patch json.RawMessage) string {
 	if json.Unmarshal(patch, &obj) != nil {
 		return "high"
 	}
-	// A version comes with its digest (E-417).
-	if _, ok := obj["version"]; ok {
+	// A version comes with its own digest (E-417); a digest of another
+	// version changes what a later move to it runs.
+	var version string
+	var digests map[string]json.RawMessage
+	if json.Unmarshal(obj["version"], &version) == nil && json.Unmarshal(obj["digests"], &digests) == nil && len(digests) == 1 && digests[version] != nil {
 		delete(obj, "digests")
 	}
 	if len(obj) != 1 {

@@ -41,8 +41,10 @@ export function headline(c: Change, title: string): string {
     case "restart":
       return `Restart ${title}`;
     case "update": {
-      // A version comes with the digest it was fixed to (E-417).
-      const keys = Object.keys(p).filter((k) => k !== "digests" || typeof p.version !== "string");
+      // A version comes with the digest it was fixed to and the machines
+      // its image runs on (E-417).
+      const own = typeof p.version === "string" && Object.keys(obj(p.digests)).join() === p.version;
+      const keys = Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
       if (keys.length === 1 && typeof p.version === "string") return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;

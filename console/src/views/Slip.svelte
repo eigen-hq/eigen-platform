@@ -109,7 +109,7 @@
         <span><Icon name="shield" size={13} stroke={2} />{safety(c)}</span>
         {#if c.action === "restore"}<span><Icon name="restore" size={13} stroke={2} />Back to {backupOf(c)}</span>{/if}
         {#if groups}<span><Icon name="users" size={13} stroke={2} />Open to {groups.length ? groups.join(", ") : "everyone"}</span>{/if}
-        {#if pin}<span><Icon name="lock" size={13} stroke={2} />Runs exactly the image read at the registry when it was asked for, even if the tag moves{c.action === "update" ? "; a rollback brings back the one running now" : ""}</span>{/if}
+        {#if pin}<span><Icon name="lock" size={13} stroke={2} />Runs exactly this image, even if its tag moves later{c.action === "update" ? "; a rollback brings back the one running now" : ""}</span>{/if}
       </p>
       {#if tried}<p class="loss" class:warn={c.tried?.phase === "Failed" || c.tried?.phase === "RolledBack"}><Icon name="copy" size={13} stroke={2} />{tried}.</p>{/if}
       {#if loss}<p class="loss" class:warn={c.rollback?.kind === "restore" || !!c.rollback?.keeps?.length}><Icon name="restore" size={13} stroke={2} />{loss}.</p>{/if}

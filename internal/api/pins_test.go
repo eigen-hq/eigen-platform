@@ -106,6 +106,12 @@ func TestVersionPinnedWhenAsked(t *testing.T) {
 		t.Errorf("a failed reading recorded a change: %d, was %d", n, before)
 	}
 
+	// A digest of another version is no part of a version update.
+	if code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"version": "1.4.2",
+		"digests": map[string]any{"1.4.2": pinDigest, "1.0": pinDigest}}}); code != 202 || field(body, "risk") != "high" {
+		t.Errorf("other digest: %d %v", code, body)
+	}
+
 	// Who opens the app moves no image: no registry is asked.
 	asked = nil
 	if code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"finance"}}}}); code != 202 || len(asked) != 0 {
