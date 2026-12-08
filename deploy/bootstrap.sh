@@ -34,9 +34,11 @@
 #   CELL_NAMES_URL, CELL_NAMES_LABEL, CELL_NAMES_TOKEN  from the cell's
 #                      registration (install.sh does it, CELL_NAME)
 #   CELL_DNS01_RESOLVERS  resolvers for the DNS-01 check (default 1.1.1.1:53,9.9.9.9:53)
-#   CELL_NAMES_ZONE, CELL_NAMES_DNS_TOKEN
-#                      run the naming service in this cell for a zone in the
-#                      Hetzner Cloud DNS (only the cell that serves others)
+#   CELL_NAMES_ZONE, CELL_NAMES_DNS_SERVER, CELL_NAMES_DNS_KEY
+#                      run the naming service in this cell (only the cell that
+#                      serves others) for a zone on any DNS server that takes
+#                      signed dynamic updates (RFC 2136, E-439): its primary
+#                      as host:port, the TSIG key as [algorithm:]name:secret
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -491,13 +493,15 @@ kubectl -n cell-system rollout status deployment/cell-api --timeout=5m >/dev/nul
 names_zone=${CELL_NAMES_ZONE:-$(secret_value cell-system names NAMES_ZONE)}
 if [ -n "$names_zone" ]; then
   step "Naming service"
-  names_token=${CELL_NAMES_DNS_TOKEN:-$(secret_value cell-system names NAMES_DNS_TOKEN)}
-  [ -n "$names_token" ] || die "the naming service needs CELL_NAMES_DNS_TOKEN (Hetzner Cloud API token for the zone)"
+  names_server=${CELL_NAMES_DNS_SERVER:-$(secret_value cell-system names NAMES_DNS_SERVER)}
+  names_key=${CELL_NAMES_DNS_KEY:-$(secret_value cell-system names NAMES_DNS_KEY)}
+  [ -n "$names_server" ] && [ -n "$names_key" ] ||
+    die "the naming service needs CELL_NAMES_DNS_SERVER (the zone's primary DNS server, host:port) and CELL_NAMES_DNS_KEY (its TSIG key, [algorithm:]name:secret)"
   names_keys=$(secret_value cell-system names NAMES_KEYS)
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
-  changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_TOKEN="$names_token" \
+  changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER="$names_server" NAMES_DNS_KEY="$names_key" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" | kubectl apply -f -)
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac

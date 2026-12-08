@@ -1,7 +1,9 @@
 // The naming service (E-55): addresses and certificate challenges for cells
-// under a zone in the Hetzner Cloud DNS. Configuration from the environment:
-// NAMES_ZONE, NAMES_DNS_TOKEN, NAMES_KEYS (registration keys, comma
-// separated), NAMES_SECRET (signs the cells' tokens).
+// under a zone on any DNS server that takes signed dynamic updates (RFC 2136,
+// E-439). Configuration from the environment: NAMES_ZONE, NAMES_DNS_SERVER
+// (the zone's primary, host:port), NAMES_DNS_KEY (TSIG key,
+// [algorithm:]name:secret), NAMES_KEYS (registration keys, comma separated),
+// NAMES_SECRET (signs the cells' tokens).
 package main
 
 import (
@@ -29,11 +31,16 @@ func main() {
 		return v
 	}
 	zone := need("NAMES_ZONE")
+	key := need("NAMES_DNS_KEY")
+	if _, _, _, err := names.ParseKey(key); err != nil {
+		log.Error("NAMES_DNS_KEY", "error", err)
+		os.Exit(1)
+	}
 	s := &names.Server{
 		Zone:   zone,
 		Keys:   strings.Split(need("NAMES_KEYS"), ","),
 		Secret: []byte(need("NAMES_SECRET")),
-		DNS:    &names.Hetzner{Token: need("NAMES_DNS_TOKEN"), Zone: zone, HTTP: &http.Client{Timeout: 20 * time.Second}},
+		DNS:    &names.RFC2136{Server: need("NAMES_DNS_SERVER"), Zone: zone, Key: key},
 		Log:    log,
 	}
 	srv := &http.Server{Addr: ":8080", Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
