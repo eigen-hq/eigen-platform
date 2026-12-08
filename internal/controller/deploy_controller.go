@@ -939,6 +939,14 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 				return r.fail(d, "No earlier deploy of app "+st.Name+" put it in place to compare with: change the app itself, or remove it and deploy again.")
 			}
 			from = base
+		} else if app.Spec.Guarded() {
+			// The live app's setup guard is the operator's, never in a
+			// manifest: a repair keeps it until an admin marks the setup
+			// done (E-420).
+			guardNew(&spec)
+			if desired, err = json.Marshal(spec); err != nil {
+				return ctrl.Result{}, err
+			}
 		}
 		// A port people opened on the app by hand stays theirs when the
 		// source now brings one of its name or number: both would clash.
