@@ -317,7 +317,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   const archs = Array.isArray(m.architectures) ? m.architectures : [];
   if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });
   // An app reaches only these besides 80 and 443 (E-381, E-386), and the
-  // devices in the company's network it names (E-418). Port 25, and port 0
+  // devices in the company's network it names (E-419). Port 25, and port 0
   // with it, sends mail in the cell's name (E-384).
   const rows = reachRows(Array.isArray(needs.outbound) ? (needs.outbound.map(obj) as Outbound[]) : []);
   for (const r of rows) {

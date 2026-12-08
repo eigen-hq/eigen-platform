@@ -287,7 +287,7 @@
     asking = false;
   }
 
-  // What it reaches outside the cell (E-381, E-386, E-418): ports on the
+  // What it reaches outside the cell (E-381, E-386, E-419): ports on the
   // internet besides 80 and 443, and devices in the company's network.
   const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
   const machineIPs = $derived(nodes.map((n) => n.address));
@@ -319,7 +319,7 @@
   });
   const devClash = $derived(!!devEntry && !!reachDraft?.some((o) => o.address === devEntry.address && o.port === devEntry.port && (o.protocol || "TCP") === (devEntry.protocol || "TCP")));
   const reachDrafted = $derived(reachDraft ? reachChange(outbound, reachDraft) : "");
-  // The API names the address it refuses first (E-418).
+  // The API names the address it refuses first (E-419).
   const refused = $derived(note?.bad && note.text.startsWith("needs.outbound: ") ? note.text.slice(16).split(/[ :]/)[0] : "");
   function editReach() {
     note = null;

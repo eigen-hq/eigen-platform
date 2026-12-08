@@ -178,7 +178,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == bucketBlock
 		}))).
 		// A machine that joins is carved out of the ranges apps reach in the
-		// company's network (E-418).
+		// company's network (E-419).
 		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
 			UpdateFunc: func(e event.UpdateEvent) bool {
 				return !slices.Equal(cellv1.MachineAddresses([]corev1.Node{*e.ObjectOld.(*corev1.Node)}), cellv1.MachineAddresses([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
@@ -483,7 +483,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "", err
 	}
 	// A device in the company's network is reached without the cell's
-	// machines (E-418).
+	// machines (E-419).
 	var machines []netip.Addr
 	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
 		var nodes corev1.NodeList

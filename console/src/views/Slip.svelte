@@ -368,7 +368,7 @@
     color: var(--color-warn-text);
     font-weight: 500;
   }
-  /* A grant with its address and ports one click deeper (E-418). */
+  /* A grant with its address and ports one click deeper (E-419). */
   .more summary {
     display: flex;
     align-items: center;

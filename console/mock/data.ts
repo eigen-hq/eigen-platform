@@ -280,7 +280,7 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
     }),
-    // Ops found the NAS the scanner app cannot reach (E-418).
+    // Ops found the NAS the scanner app cannot reach (E-419).
     change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       reason: "Paperless-ngx files the scans it reads on the office NAS, but its log shows every connection to 192.168.1.20 on port 445 (SMB) timing out: no app reaches a device in the company's network until an admin lets it. This lets Paperless-ngx reach that address on port 445 only.",
@@ -505,7 +505,7 @@ export function cell(now: number, domain: string): Cell {
         at: at(2 * MIN),
       },
     }),
-    // A person asks why the scanner app cannot reach the NAS (E-418).
+    // A person asks why the scanner app cannot reach the NAS (E-419).
     task("ask-scans-nas-7h3c", "ask", "paperless", "Succeeded", 5 * MIN, {
       input: "The scanner app cannot reach our NAS. Scans should land in the Scans folder on 192.168.1.20.",
       result: "Paperless-ngx may not reach the NAS yet. I propose to let it reach 192.168.1.20 on port 445.",
