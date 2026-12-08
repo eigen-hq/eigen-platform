@@ -42,12 +42,13 @@ var ErrRedirect = errors.New("redirect address refused")
 // assistantClient checks an assistant's registration and returns the name
 // its consent page shows and the redirect addresses its client keeps. Any
 // client that registers by the standard (RFC 7591) gets in, with no list of
-// known assistants (E-433). Its sign-in comes back to a web address, kept
-// exactly: the code goes only to that host, so the page names the assistant
-// by its host, never by the name it claims. Or it comes back to the
-// person's own computer: loopback, kept as any port and path of its host,
-// which Keycloak matches (RFC 8252 7.3), or an app's own scheme (7.1); the
-// page then shows the name it gave, marked so.
+// known assistants (E-433). Its sign-in comes back to an address kept
+// exactly, https or an app's own scheme (RFC 8252 7.1): the code goes only
+// there, so the page names the assistant by that host (an app's scheme
+// with it, as a browser too may claim one), never by the name it claims.
+// Or it comes back to loopback, kept as any port and path of its host,
+// which Keycloak matches (7.3): the code stays on the person's computer,
+// and the page shows the name it gave, marked so.
 func assistantClient(clientName string, redirects []string) (string, []string, error) {
 	if len(redirects) == 0 {
 		return "", nil, fmt.Errorf("%w: the registration names no redirect_uris", ErrRedirect)
@@ -58,6 +59,10 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 		u, err := url.Parse(r)
 		switch {
 		case err != nil || u.User != nil || u.Fragment != "" || u.Opaque != "" || u.Host == "":
+		case strings.ContainsFunc(u.Host, func(r rune) bool { return r > unicode.MaxASCII }):
+			// A host in other letters can look like a known one (a
+			// Cyrillic "a" in claude.ai); its punycode form shows what it is.
+			return "", nil, fmt.Errorf("%w: %q: give the host in its ASCII (punycode) form", ErrRedirect, r)
 		case u.Scheme == "https":
 			hosts = append(hosts, u.Hostname())
 			keep = append(keep, r)
@@ -66,12 +71,14 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 			keep = append(keep, "http://"+u.Hostname()+"/*")
 			local = true
 			continue
-		case u.Scheme != "http" && u.Scheme != "file":
+		case !slices.Contains([]string{"http", "file", "javascript", "data", "vbscript", "about", "blob"}, u.Scheme):
+			// url.Parse lowercases the scheme; the browser's own schemes
+			// are no app's.
+			hosts = append(hosts, u.Scheme+"://"+u.Hostname())
 			keep = append(keep, r)
-			local = true
 			continue
 		}
-		return "", nil, fmt.Errorf("%w: %q is neither an https address nor this computer (http://localhost, http://127.0.0.1 or an app's own scheme)", ErrRedirect, r)
+		return "", nil, fmt.Errorf("%w: %q is neither an https address, an app's own scheme nor this computer (http://localhost or http://127.0.0.1)", ErrRedirect, r)
 	}
 	slices.Sort(keep)
 	keep = slices.Compact(keep)
@@ -81,7 +88,11 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 		if local {
 			hosts = append(hosts, "this computer")
 		}
-		return strings.Join(hosts, " and "), keep, nil
+		if name := strings.Join(hosts, " and "); len(name) <= 120 {
+			return name, keep, nil
+		}
+		// The page would cut a longer name, and with it a host.
+		return "", nil, fmt.Errorf("%w: the redirect_uris name too many hosts", ErrRedirect)
 	}
 	// The page shows the name as text; "${" would make Keycloak read it as
 	// a message key.
