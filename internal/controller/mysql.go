@@ -275,6 +275,9 @@ func outsideRelay() []corev1.Container {
 		Command:   []string{"nc", "-lk", "-p", fmt.Sprint(mysqlOutsidePort), "-e", "nc", "127.0.0.1", fmt.Sprint(mysqlPort)},
 		Ports:     []corev1.ContainerPort{{Name: "outside", ContainerPort: mysqlOutsidePort}},
 		Resources: corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("32Mi")}},
+		// The internet may reach it: it needs no right at all.
+		SecurityContext: &corev1.SecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(65534)), AllowPrivilegeEscalation: ptr(false),
+			Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}},
 	}}
 }
 

@@ -184,15 +184,17 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	if err := r.closeOutside(ctx, app, keep); err != nil {
 		return err
 	}
-	starting := false
-	if !app.MySQL() {
-		var d appsv1.Deployment
-		err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: outsidePooler}, &d)
-		if client.IgnoreNotFound(err) != nil {
-			return err
-		}
-		starting = err != nil || d.Status.ReadyReplicas == 0
+	// The entry runs: the pooler, or the server's pod with its relay.
+	entry := outsidePooler
+	if app.MySQL() {
+		entry = mysqlName
 	}
+	var d appsv1.Deployment
+	err = r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: entry}, &d)
+	if client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	starting := err != nil || d.Status.ReadyReplicas == 0 || (app.MySQL() && !rolledOut(&d))
 	if len(making) > 0 {
 		st.State, st.Message = cellv1.PortWaiting, "making the logins of "+strings.Join(making, ", ")
 	} else if starting {
@@ -303,7 +305,8 @@ func (r *AppReconciler) closeOutside(ctx context.Context, app *cellv1.App, keep 
 			return err
 		}
 	}
-	if !keep[outsidePooler] {
+	// Only a Postgres has one; an app without clients asks no more.
+	if !keep[outsidePooler] && (keep != nil || (app.Spec.Needs.Database != nil && !app.MySQL())) {
 		pool := &unstructured.Unstructured{}
 		pool.SetGroupVersionKind(gvkPooler)
 		pool.SetNamespace(Namespace(app.Name))
