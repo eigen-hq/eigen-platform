@@ -136,6 +136,9 @@ func run() error {
 	if controller.MySQLImage = os.Getenv("MYSQL_IMAGE"); controller.MySQLImage == "" {
 		return fmt.Errorf("MYSQL_IMAGE is not set")
 	}
+	if controller.PoolerImage = os.Getenv("PGBOUNCER_IMAGE"); controller.PoolerImage == "" {
+		return fmt.Errorf("PGBOUNCER_IMAGE is not set")
+	}
 	rclone := os.Getenv("RCLONE_IMAGE")
 	if rclone == "" {
 		return fmt.Errorf("RCLONE_IMAGE is not set")

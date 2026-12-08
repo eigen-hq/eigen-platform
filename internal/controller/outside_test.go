@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -112,6 +113,23 @@ func TestDatabaseOutside(t *testing.T) {
 		}
 	}
 	applied("outside-bi", "outside-etl")
+	// Then once the PgBouncer in front of it runs, which admits only the
+	// clients' logins (E-429).
+	outside("&{State:Waiting Message:starting the entry that admits only the clients' logins Port:5433 Mesh: Public:192.0.2.10}")
+	pool := func(want ...string) {
+		t.Helper()
+		eventually(t, func() error {
+			u, err := get(ctx, gvkPooler, ns, outsidePooler)
+			if err != nil {
+				return err
+			}
+			hba, _, _ := unstructured.NestedStringSlice(u.Object, "spec", "pgbouncer", "pg_hba")
+			cluster, _, _ := unstructured.NestedString(u.Object, "spec", "cluster", "name")
+			return holds(slices.Equal(hba, append(want, "host all all 0.0.0.0/0 reject", "host all all ::/0 reject")) && cluster == "db", "pooler %v", u.Object["spec"])
+		})
+	}
+	pool("hostssl all outside_bi,outside_etl 0.0.0.0/0 scram-sha-256", "hostssl all outside_bi,outside_etl ::/0 scram-sha-256")
+	poolerUp(t, ns)
 	var pw corev1.Secret
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "outside-bi"}, &pw); err != nil {
 		t.Fatal(err)
@@ -126,11 +144,13 @@ func TestDatabaseOutside(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p := svc.Spec.Ports; len(p) != 1 || p[0].Port != 5433 || p[0].TargetPort.IntValue() != 5432 ||
-		fmt.Sprint(svc.Spec.ExternalIPs) != "[10.0.0.5]" || svc.Spec.Selector["cnpg.io/instanceRole"] != "primary" {
+		fmt.Sprint(svc.Spec.ExternalIPs) != "[10.0.0.5]" || fmt.Sprint(svc.Spec.Selector) != "map[cnpg.io/poolerName:"+outsidePooler+"]" {
 		t.Errorf("service %+v", svc.Spec)
 	}
-	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &networkingv1.NetworkPolicy{}); err != nil {
-		t.Errorf("no rule for the internet: %v", err)
+	var np networkingv1.NetworkPolicy
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &np); err != nil ||
+		fmt.Sprint(np.Spec.PodSelector.MatchLabels) != "map[cnpg.io/poolerName:"+outsidePooler+"]" || np.Spec.Ingress[0].Ports[0].Port.IntValue() != postgresPort {
+		t.Errorf("rule for the internet %+v: %v", np.Spec, err)
 	}
 	if err := k8s.Get(ctx, system("port-tcp-5433"), &corev1.ConfigMap{}); err != nil {
 		t.Errorf("port not reserved: %v", err)
@@ -140,6 +160,7 @@ func TestDatabaseOutside(t *testing.T) {
 	// leaves the cell's address and stays in the mesh.
 	clients(map[string]string{"report.bi": "pw-bi"}, map[string]cell.DatabaseClient{"report.bi": {}})
 	outside("&{State:Open Message: Port:5433 Mesh:cell.mesh.internal Public:}")
+	pool("hostssl all outside_bi 0.0.0.0/0 scram-sha-256", "hostssl all outside_bi ::/0 scram-sha-256")
 	gone(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "outside-etl"}},
 		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}})
 	eventually(t, func() error {
@@ -153,6 +174,10 @@ func TestDatabaseOutside(t *testing.T) {
 	// The last client goes: the database closes and gives up its port.
 	clients(nil, nil)
 	outside("<nil>")
+	eventually(t, func() error {
+		_, err := get(ctx, gvkPooler, ns, outsidePooler)
+		return holds(apierrors.IsNotFound(err), "the pooler stays: %v", err)
+	})
 	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "outside-bi"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-5433"}})
@@ -180,6 +205,21 @@ func TestDatabaseOutside(t *testing.T) {
 	})
 	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-5433"}})
+}
+
+// poolerUp plays CloudNativePG running the PgBouncer of a Postgres opened
+// to clients outside the cell.
+func poolerUp(t *testing.T, ns string) {
+	t.Helper()
+	labels := map[string]string{"cnpg.io/poolerName": outsidePooler}
+	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsidePooler}, Spec: appsv1.DeploymentSpec{
+		Selector: &metav1.LabelSelector{MatchLabels: labels},
+		Template: corev1.PodTemplateSpec{ObjectMeta: metav1.ObjectMeta{Labels: labels}, Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "pgbouncer", Image: "pgbouncer"}}}},
+	}}
+	if err := k8s.Create(context.Background(), d); err != nil && !apierrors.IsAlreadyExists(err) {
+		t.Fatal(err)
+	}
+	kubelet(t, ns, outsidePooler)
 }
 
 // setDatabaseClients writes the clients outside the cell and their
@@ -264,12 +304,13 @@ func TestDatabaseOutsideMySQL(t *testing.T) {
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &svc); err != nil {
 		t.Fatal(err)
 	}
-	if p := svc.Spec.Ports; len(p) != 1 || p[0].Port != 3307 || p[0].TargetPort.IntValue() != mysqlPort || svc.Spec.Selector[labelDatabase] != "crm" {
+	// The relay in the server's pod, where only the clients' logins exist.
+	if p := svc.Spec.Ports; len(p) != 1 || p[0].Port != 3307 || p[0].TargetPort.IntValue() != mysqlOutsidePort || svc.Spec.Selector[labelDatabase] != "crm" {
 		t.Errorf("service %+v", svc.Spec)
 	}
 	var np networkingv1.NetworkPolicy
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &np); err != nil || np.Spec.PodSelector.MatchLabels[labelDatabase] != "crm" ||
-		np.Spec.Ingress[0].Ports[0].Port.IntValue() != mysqlPort {
+		np.Spec.Ingress[0].Ports[0].Port.IntValue() != mysqlOutsidePort {
 		t.Errorf("rule for the internet %+v: %v", np.Spec, err)
 	}
 	if _, err := get(ctx, gvkDatabaseRole, ns, "outside-bi"); !apierrors.IsNotFound(err) && !apimeta.IsNoMatchError(err) {
