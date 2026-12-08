@@ -1,37 +1,115 @@
 ---
 title: "Connect your own assistant"
-summary: "Claude, Claude Code or another MCP client works with the cell in your name, with your rights."
+summary: "The AI assistant you use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights."
 area: Get started
 icon: spark
 page: /assistant
 ---
 
-Your own assistant, for example Claude, Claude Code or another MCP client, can work with the cell in your name and with your rights: read the state of the cell and its apps, search what people shared, ask the cell's agents for work, and use the tools of the apps you may use. It connects to the cell's MCP address and signs in with your cell account, through the cell's own sign-in page. No password or token to copy.
+The AI assistant you already use, in a chat app, your code editor or a terminal, can work with the cell in your name and with your rights: read the state of the cell and its apps, search what people shared, ask the cell's agents for work, and use the tools of the apps you may use. It connects to the cell's MCP address and signs in with your cell account, through the cell's own sign-in page. No password or token to copy.
 
 The cell's MCP address: `https://mcp.{{domain}}/mcp`
 
-The page **Your assistant**, `https://console.{{domain}}/assistant`, has the steps for each assistant with this address and command ready to copy, and turns green as soon as your assistant signs in. It is in the account menu at the top right, for everyone with an account.
+The page **Your assistant**, `https://console.{{domain}}/assistant`, has the steps for each assistant with this address, its command or its config file ready to copy, a button that adds the cell in one click where the assistant offers one, and turns green as soon as your assistant signs in. It is in the account menu at the top right, for everyone with an account. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account and agree once.
 
-## Connect Claude Code
+## Chat apps
 
-In a terminal on your computer:
+ChatGPT, on chatgpt.com, in Business, Enterprise and Edu workspaces:
 
-1. Run `claude mcp add --transport http cell https://mcp.{{domain}}/mcp`
-2. Start Claude Code and run `/mcp`, choose the server `cell` and sign in. Your browser opens the cell's sign-in page at `https://auth.{{domain}}`; sign in with your cell account and agree once.
-3. Ask Claude Code something about the cell, for example "which apps run on the cell?".
+1. Open Plugins, click + and choose "Add custom MCP server". Name it `cell` and enter `https://mcp.{{domain}}/mcp` under Connection.
+2. Choose OAuth as the authentication, tick the acknowledgement and click "Create as a plugin". Install the plugin and sign in on the cell's page.
+3. In a new chat, mention `@cell` to use it.
 
-## Connect Claude
+In a Business workspace only admins and owners create such plugins; in Enterprise and Edu an admin grants the permission "Create plugins with MCPs". ChatGPT Pro uses only the read tools of a custom server, and the phone app cannot add one.
 
-On claude.ai, in the desktop app or on your phone:
+Claude, on claude.ai, in the desktop app or on your phone:
 
 1. In Claude's settings, open Connectors and add a custom connector with the address `https://mcp.{{domain}}/mcp`.
-2. Connect it. Claude opens the cell's sign-in page; sign in with your cell account and agree once. Claude's apps on your computer and phone use the same connector.
+2. Connect it and sign in on the cell's page. Claude's apps on your computer and phone use the same connector.
 
-## Other MCP clients
+On a Team or Enterprise plan an owner adds the connector once under Organization settings, Connectors; then each person connects it.
 
-Any client that speaks MCP over HTTP and signs in with OAuth (it finds the cell's sign-in by itself) connects to the same address, as long as it signs in in the browser and comes back to `http://localhost` or `http://127.0.0.1` on any port, as Claude Code and the MCP Inspector do. Claude's web callbacks (claude.ai and claude.com) are allowed too. A web client that comes back to another address cannot sign in yet.
+Mistral Vibe, formerly Le Chat, on chat.mistral.ai:
+
+1. Open Connectors, click "+ Add Connector" and open the "Custom MCP Connector" tab. Name it `cell` and enter `https://mcp.{{domain}}/mcp` as the server URL.
+2. Click Connect and sign in on the cell's page.
+
+Only an admin adds a custom connector; on the Free, Pro and Student plans the account's owner is its admin.
+
+Perplexity, on perplexity.ai:
+
+1. Open Plugins in the sidebar, click "Add custom", then "Add MCP connector", and choose Remote. Name it `cell` and enter `https://mcp.{{domain}}/mcp` as the MCP server URL.
+2. Under Advanced keep OAuth and Streamable HTTP, tick the acknowledgement, add it and sign in on the cell's page.
+
+In an organization, an admin first turns on "Allow members to add custom connectors" under Organization settings, Connectors.
+
+## Code editors
+
+VS Code, with GitHub Copilot:
+
+1. On **Your assistant**, choose VS Code and click **Install in VS Code**: VS Code opens the server `cell` to review and install. By hand, a workspace's `.vscode/mcp.json` takes `{"servers": {"cell": {"type": "http", "url": "https://mcp.{{domain}}/mcp"}}}`.
+2. When the server starts, VS Code asks to sign in: allow it and sign in on the cell's page. Use it in Copilot Chat in agent mode.
+
+Grok Build, formerly Cursor:
+
+1. On **Your assistant**, choose Grok Build and click **Add to Grok Build**: Grok Build opens and asks you to install the server `cell`. By hand, `~/.cursor/mcp.json` takes `{"mcpServers": {"cell": {"url": "https://mcp.{{domain}}/mcp"}}}`.
+2. When Grok Build first uses the server, sign in on the cell's page.
+
+Devin Desktop, formerly Windsurf:
+
+1. Put the cell in `~/.config/devin/mcp_config.json` (on Windows `%APPDATA%\devin\mcp_config.json`), next to the servers it lists: `{"mcpServers": {"cell": {"url": "https://mcp.{{domain}}/mcp"}}}`.
+2. Open Customize in the agent sidebar and click MCPs. When `cell` shows "Needs authentication", click Authenticate and sign in on the cell's page.
+
+Zed:
+
+1. Open Settings, then AI and MCP Servers, click "Add Server", then "Add Remote Server", and enter `https://mcp.{{domain}}/mcp`. By hand, its `settings.json` takes `{"context_servers": {"cell": {"url": "https://mcp.{{domain}}/mcp"}}}`.
+2. Zed opens the cell's sign-in page by itself: sign in there.
+
+## Command line
+
+Claude Code, in a terminal on your computer:
+
+1. Run `claude mcp add --transport http cell https://mcp.{{domain}}/mcp`
+2. Start Claude Code and run `/mcp`, choose the server `cell` and sign in on the cell's page.
+
+Codex, OpenAI's coding agent:
+
+1. Run `codex mcp add cell --url https://mcp.{{domain}}/mcp`
+2. Codex opens the cell's sign-in page right after; sign in there. To sign in again later: `codex mcp login cell`
+
+Gemini CLI, Google's agent:
+
+1. Run `gemini mcp add --transport http --scope user cell https://mcp.{{domain}}/mcp`
+2. Start Gemini CLI and type `/mcp auth cell`, then sign in on the cell's page. It needs a browser on the same computer: over SSH it cannot sign in.
+
+GitHub Copilot CLI:
+
+1. Run `copilot mcp add --transport http cell https://mcp.{{domain}}/mcp`
+2. Start Copilot CLI and type `/mcp auth cell`, then sign in on the cell's page.
+
+opencode:
+
+1. In your project's `opencode.json`, put the cell under its MCP servers: `{"mcp": {"servers": {"cell": {"type": "remote", "url": "https://mcp.{{domain}}/mcp"}}}}`
+2. Run `opencode mcp auth cell` and sign in on the cell's page.
+
+## Another MCP client
+
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself. It works when the sign-in comes back to `http://localhost` or `http://127.0.0.1` on any port, as with Goose, Kiro, Cline, LM Studio and the MCP Inspector, or to one of the web callbacks the cell knows: those of ChatGPT, Claude, Mistral Vibe, Perplexity, VS Code and Grok Build.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
+
+## Assistants that cannot connect yet
+
+- The Gemini app: Google lets only personal Google accounts in the US add a custom connector; work and school accounts cannot. Gemini CLI connects.
+- JetBrains AI Assistant: it does not sign in to an MCP server through the browser yet (JetBrains tracks it as LLM-25012). Run Claude Code, Codex, Gemini CLI or GitHub Copilot CLI in the IDE's terminal instead.
+- Microsoft 365 Copilot and Copilot Studio: Microsoft 365 Copilot takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant; Copilot Studio gives every connection a sign-in address of its own, which the cell cannot know in advance. GitHub Copilot connects, in VS Code or as Copilot CLI.
+
+## If it does not work
+
+- The sign-in page says "Invalid parameter: redirect_uri": this version of the assistant signs in at an address the cell does not know. Use another assistant meanwhile, and tell your admin which assistant and version it is.
+- It finds no sign-in or says the server is unreachable: check that the address is exactly `https://mcp.{{domain}}/mcp`.
+- It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.
+- The assistant has no place to add an MCP server: see its plan above; in a company workspace an admin often adds it or allows it first.
 
 ## What it may do, and what stays with you
 
@@ -45,7 +123,7 @@ Your role still applies: only admins open tasks and bring in apps today. A perso
 
 **Your assistant** shows how many assistants are signed in. **Sign out all assistants** ends every one of their sign-ins; each asks you to sign in again, and what one already holds works for a few minutes more. All assistants share one sign-in client, so the console cannot tell them apart or sign out only one. An assistant cannot sign itself out.
 
-## Its tools, one by one
+## Details
 
 The operations of the platform API it may call (its tools are named `cell-api_` followed by the operation):
 
@@ -55,6 +133,8 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Search and read what people shared, and this guide: `searchContext`, `getContextEntry`.
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
+
+Every assistant signs in as the one public client `cell-mcp`: the cell's registration answers it to every client, and the sign-in accepts only loopback and the web callbacks named above.
 
 ## The other direction
 
