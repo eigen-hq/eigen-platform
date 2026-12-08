@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -49,9 +50,11 @@ type nodeView struct {
 	Ready   bool      `json:"ready"`
 	Since   time.Time `json:"since"` // ready (or not) since
 	Address string    `json:"address"`
-	CPU     int64     `json:"cpu"`    // cores
-	Memory  int64     `json:"memory"` // bytes
-	Disk    int64     `json:"disk"`   // bytes
+	// Address6 is its IPv6 address on a cell that runs IPv6 (E-432).
+	Address6 string `json:"address6,omitempty"`
+	CPU      int64  `json:"cpu"`    // cores
+	Memory   int64  `json:"memory"` // bytes
+	Disk     int64  `json:"disk"`   // bytes
 	// In use; absent while no measurement is there.
 	CPUUsed    *float64 `json:"cpuUsed,omitempty"`    // cores
 	MemoryUsed *int64   `json:"memoryUsed,omitempty"` // bytes
@@ -110,6 +113,9 @@ func viewNode(n *corev1.Node) nodeView {
 		for _, a := range n.Status.Addresses {
 			if v.Address == "" && a.Type == kind {
 				v.Address = a.Address
+			}
+			if ip, err := netip.ParseAddr(a.Address); v.Address6 == "" && a.Type == corev1.NodeInternalIP && err == nil && ip.Is6() && !ip.Is4In6() {
+				v.Address6 = a.Address
 			}
 		}
 	}
@@ -522,9 +528,18 @@ func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) e
 // the terminal as its input: so sudo keeps it in the foreground (sudo-rs
 // runs a piped "| sudo bash" in the background, where reading the terminal
 // stops it for good) and it can ask for the password and the key.
-func (s *Server) joinScript(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
+func (s *Server) joinScript(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Join == nil {
 		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+	}
+	// A machine joins with IPv6 when the cell runs it (E-432).
+	var nodes corev1.NodeList
+	if err := s.Kube.List(r.Context(), &nodes); err != nil {
+		return err
+	}
+	ipv6 := 0
+	if cellv1.NetworkOf(nodes.Items).IPv6 {
+		ipv6 = 1
 	}
 	cmd := joinCommand(s.Join.APIHost)
 	w.Header().Set("Content-Type", "text/x-shellscript")
@@ -557,8 +572,9 @@ key=${key//[[:space:]]/}
 [[ $key =~ ^[a-z0-9]{6}\.[a-z0-9]{16}$ ]] || { echo "error: that is not a join key from the console" >&2; exit 1; }
 CELL_JOIN_SERVER=%s
 CELL_JOIN_TOKEN=K10%s::$key
+CELL_IPV6=%d
 unset CELL_JOIN_KEY key
-`, cmd, cmd, s.Join.Server, s.Join.CAHash); err != nil {
+`, cmd, cmd, s.Join.Server, s.Join.CAHash, ipv6); err != nil {
 		return err
 	}
 	if _, err := w.Write(s.Join.Script); err != nil {

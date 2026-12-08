@@ -889,13 +889,13 @@ func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 	if err := s.Kube.List(ctx, &nodes); err != nil {
 		return err
 	}
-	machines := cellv1.MachineAddresses(nodes.Items)
+	cellNet := cellv1.NetworkOf(nodes.Items)
 	lookup := s.Lookup
 	if lookup == nil {
 		lookup = net.DefaultResolver.LookupNetIP
 	}
 	for _, o := range spec.Needs.Outbound {
-		if _, why := o.Office(machines); o.Address != "" && why != "" {
+		if _, why := o.Office(cellNet); o.Address != "" && why != "" {
 			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
 		// A name is looked up now, so a name the cell cannot resolve or
@@ -904,12 +904,12 @@ func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 			continue
 		}
 		at, cancel := context.WithTimeout(ctx, 3*time.Second)
-		addrs, err := cellv1.LookupIPv4(at, lookup, o.Address)
+		addrs, err := cellv1.LookupAddrs(at, lookup, o.Address, cellNet.IPv6)
 		cancel()
 		if err != nil {
 			return errorf(http.StatusBadRequest, "needs.outbound: %s", o.NotFound())
 		}
-		if why := o.Checked(addrs, machines); why != "" {
+		if why := o.Checked(addrs, cellNet); why != "" {
 			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
 	}

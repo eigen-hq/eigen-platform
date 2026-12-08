@@ -290,7 +290,7 @@ func TestExtraContainers(t *testing.T) {
 func TestPersonalEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada"}}
 	app.Name = "x"
-	objs := network(app)
+	objs := network(app, cellv1.Network{})
 	if len(objs) != 2 {
 		t.Fatalf("personal app: %d policies", len(objs))
 	}
@@ -302,7 +302,7 @@ func TestPersonalEgress(t *testing.T) {
 	app.Spec.Owner = ""
 	app.Spec.Access.Auth.Mode = "oidc"
 	app.Spec.Needs = cellv1.Needs{Mail: true, Models: "default", SharedDatabase: "crm", Turn: true}
-	objs = network(app)
+	objs = network(app, cellv1.Network{})
 	if len(objs) != 3 || objs[1].GetName() != backupClient || objs[2].GetName() != appEgress {
 		t.Fatalf("company app: %d policies", len(objs))
 	}
@@ -662,7 +662,7 @@ func TestCopyResources(t *testing.T) {
 		t.Error("a copy's CronJobs run")
 	}
 
-	objs = network(app)
+	objs = network(app, cellv1.Network{})
 	if len(objs) != 3 {
 		t.Fatalf("copy: %d policies", len(objs))
 	}
@@ -675,7 +675,7 @@ func TestCopyResources(t *testing.T) {
 	}
 	// One that signs in by OIDC reaches the identity, and not the ingress.
 	app.Spec.Access.Auth.Mode = "oidc"
-	egress = network(app)[2].(*networkingv1.NetworkPolicy)
+	egress = network(app, cellv1.Network{})[2].(*networkingv1.NetworkPolicy)
 	if len(egress.Spec.Egress) != 2 || len(egress.Spec.Egress[1].To) != 1 || len(egress.Spec.Egress[1].Ports) != 1 ||
 		egress.Spec.Egress[1].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "keycloak" ||
 		egress.Spec.Egress[1].To[0].NamespaceSelector.MatchLabels[corev1.LabelMetadataName] != cell.SystemNamespace ||

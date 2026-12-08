@@ -16,6 +16,10 @@
 #                      443, 3478 and udp/41478 (default: CELL_NODE_IP, E-53)
 #   CELL_JOIN_SERVER   the server's address; set, this machine joins as agent
 #   CELL_JOIN_TOKEN    join token (k3s secure format), with CELL_JOIN_SERVER
+#   CELL_IPV6          1: the cell runs IPv6 too (the join script says so);
+#                      0 on a first install keeps a new cell on IPv4 (E-432)
+#   CELL_NODE_IP6      this machine's IPv6 address in that network (default:
+#                      the first stable global one on CELL_NODE_IP's interface)
 #
 # Without them on a machine that joined, it updates that machine with the
 # settings of its join: the platform runs it there on every update (E-213).
@@ -49,7 +53,8 @@ elif [ -f /etc/systemd/system/k3s-agent.service.env ]; then
   settings=$(join_settings /etc/systemd/system/k3s-agent.service.env /etc/rancher/k3s/config.yaml) ||
     die "this machine joined, but k3s-agent.service.env lacks K3S_URL or K3S_TOKEN"
   read -r CELL_JOIN_SERVER CELL_JOIN_TOKEN joined_ip <<<"$settings"
-  CELL_NODE_IP=${CELL_NODE_IP:-$joined_ip}
+  CELL_NODE_IP=${CELL_NODE_IP:-${joined_ip%%,*}}
+  [[ $joined_ip != *,* ]] || CELL_NODE_IP6=${CELL_NODE_IP6:-${joined_ip#*,}}
   role=agent
 fi
 CELL_NODE_IP=${CELL_NODE_IP:-$(ip -4 route get "${CELL_JOIN_SERVER:-1.1.1.1}" | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')}
@@ -61,6 +66,35 @@ CELL_INGRESS_IP=${CELL_INGRESS_IP:-$CELL_NODE_IP}
 node_iface() { awk -v ip="$1" '{split($4, a, "/"); if (a[1] == ip) {print $2; exit}}'; }
 iface=$(ip -o -4 addr show | node_iface "$CELL_NODE_IP")
 [ -n "$iface" ] || die "$CELL_NODE_IP is not an address of this machine (CELL_NODE_IP)"
+
+# The cell runs IPv6 too when its first machine, at the cell's install, has
+# a global IPv6 address on the node interface and an IPv6 default route
+# (E-432). k3s cannot add IPv6 to a running cluster: a rerun keeps what
+# this machine's k3s config says, a joining machine what the join script
+# says. The machines still talk over IPv4 (E-57); pods get addresses of
+# both families.
+config=/etc/rancher/k3s/config.yaml
+# node_ip6 prints the first stable global IPv6 address (ip -o -6 addr show
+# dev <iface> scope global on stdin): none temporary or not yet usable.
+node_ip6() { awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); print a[1]; exit}'; }
+# had_ipv6 <config> says whether k3s here was set up with IPv6: its
+# node-ip holds two addresses.
+had_ipv6() { awk '$1 == "node-ip:" && $2 ~ /,/ {f = 1} END {exit !f}' "$1" 2>/dev/null; }
+if [ -f "$config" ]; then
+  ipv6=0
+  if had_ipv6 "$config"; then ipv6=1; fi
+elif [ "$role" = agent ]; then
+  ipv6=${CELL_IPV6:-0}
+else
+  ipv6=${CELL_IPV6:-auto}
+fi
+node_ip6=""
+if [ "$ipv6" != 0 ]; then
+  node_ip6=${CELL_NODE_IP6:-$(ip -o -6 addr show dev "$iface" scope global | node_ip6)}
+  ip -6 route show default | grep -q . || node_ip6=""
+  [ -n "$node_ip6" ] || [ "$ipv6" = auto ] ||
+    die "the cell runs IPv6 too, but this machine has no global IPv6 address on $iface or no IPv6 default route: give it both, then run this again"
+fi
 
 # Joining: this script is all that runs, so it keeps its own log.
 if [ -n "$joining" ] && [ -z "${CELL_UI_LOG:-}" ]; then
@@ -168,16 +202,28 @@ step "Kubernetes (k3s ${K3S_VERSION%%+*})"
 # platform's own under registry.cell.internal (E-42), the apps the cell builds
 # under apps.cell.internal (E-188).
 mkdir -p /etc/rancher/k3s
-config=/etc/rancher/k3s/config.yaml
+# With IPv6, pods get addresses from fd42::/56 and services from
+# fd43::/112, the IPv6 twins of k3s's defaults (cellv1.CellRanges), and
+# leave through the machine's address; one WireGuard tunnel carries both
+# families between the machines' IPv4 addresses (flannel's Mode ipv4), so
+# their network needs no IPv6 and no second port.
+flannel=/etc/rancher/k3s/flannel.json
+flannel_conf() { printf '{"Network": "10.42.0.0/16", "EnableIPv4": true, "EnableIPv6": true, "IPv6Network": "fd42::/56", "Backend": {"Type": "wireguard", "PersistentKeepaliveInterval": 25, "Mode": "ipv4"}}\n'; }
 if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\nembedded-registry: true\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP" "$iface")
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\nembedded-registry: true\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
-  want=$(printf 'node-ip: %s\nflannel-iface: %s\n' "$CELL_NODE_IP" "$iface")
+  want=$(printf 'node-ip: %s\nflannel-iface: %s\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  [ -z "$node_ip6" ] || want+=$(printf '\nflannel-conf: %s' "$flannel")
 fi
 changed=0
+if [ -n "$node_ip6" ] && [ "$(cat "$flannel" 2>/dev/null)" != "$(flannel_conf)" ]; then
+  flannel_conf >"$flannel"
+  changed=1
+fi
 if [ "$(cat "$config" 2>/dev/null)" != "$want" ]; then
   printf '%s\n' "$want" >"$config"
   changed=1

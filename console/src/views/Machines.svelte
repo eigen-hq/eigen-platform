@@ -595,6 +595,8 @@
 
             <dl class="facts">
               <div><dt>Address</dt><dd class="mono">{m.address}</dd></div>
+              <!-- A cell installed with IPv6 (E-432). -->
+              {#if m.address6}<div><dt>IPv6</dt><dd class="mono">{m.address6}</dd></div>{/if}
               <div><dt>System</dt><dd>{m.os}</dd></div>
               <div><dt>Kubernetes</dt><dd class="mono">{m.version}</dd></div>
               <div><dt>Joined</dt><dd><time datetime={m.joined}>{ago(m.joined)}</time></dd></div>

@@ -14,7 +14,6 @@ import (
 	"maps"
 	"net"
 	"net/http"
-	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -198,7 +197,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// company's network (E-419).
 		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
 			UpdateFunc: func(e event.UpdateEvent) bool {
-				return !slices.Equal(cellv1.MachineAddresses([]corev1.Node{*e.ObjectOld.(*corev1.Node)}), cellv1.MachineAddresses([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
+				return !cellv1.NetworkOf([]corev1.Node{*e.ObjectOld.(*corev1.Node)}).Equal(cellv1.NetworkOf([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
 			},
 		})).
 		Watches(watch(gvkCluster), byLabel).
@@ -210,10 +209,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 }
 
 // officeNames looks up the device names of the app's needs.outbound
-// (E-424): each opens the IPv4 addresses it resolves to now, checked as
-// addresses of their own. When a lookup fails, it keeps the ones it had,
+// (E-424): each opens the addresses it resolves to now, IPv6 too on a cell
+// that runs it (E-432), checked as addresses of their own. When a lookup fails, it keeps the ones it had,
 // so a DNS hiccup cuts no app off. A copy reaches none of them.
-func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, machines []netip.Addr) []cellv1.OfficeName {
+func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, cellNet cellv1.Network) []cellv1.OfficeName {
 	if app.Spec.CopyOf != nil {
 		return nil
 	}
@@ -228,10 +227,10 @@ func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, machin
 		}
 		n := cellv1.OfficeName{Name: o.Address}
 		at, cancel := context.WithTimeout(ctx, 3*time.Second)
-		addrs, err := cellv1.LookupIPv4(at, lookup, o.Address)
+		addrs, err := cellv1.LookupAddrs(at, lookup, o.Address, cellNet.IPv6)
 		cancel()
 		i := slices.IndexFunc(app.Status.OfficeNames, func(was cellv1.OfficeName) bool { return was.Name == o.Address && len(was.Addresses) > 0 })
-		switch why := o.Checked(addrs, machines); {
+		switch why := o.Checked(addrs, cellNet); {
 		case err != nil && i >= 0:
 			n.Addresses = app.Status.OfficeNames[i].Addresses
 			n.Message = o.Address + " does not resolve now: the app reaches it where it was last"
@@ -541,16 +540,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	// A device in the company's network is reached without the cell's
 	// machines (E-419).
-	var machines []netip.Addr
+	var cellNet cellv1.Network
 	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
 		var nodes corev1.NodeList
 		if err := r.List(ctx, &nodes); err != nil {
 			return false, "", err
 		}
-		machines = cellv1.MachineAddresses(nodes.Items)
+		cellNet = cellv1.NetworkOf(nodes.Items)
 	}
-	app.Status.OfficeNames = r.officeNames(ctx, app, machines)
-	if _, err := r.apply(ctx, append(network(app, machines...), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
+	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}
 	live, moved, err := r.ensureDomains(ctx, app, cfg)

@@ -42,3 +42,13 @@ test("a device's name shows where it is now, and why not", () => {
   assert.equal(gone!.line, "nas.office.lan, port 445");
   assert.match(gone!.problem!, /does not resolve/);
 });
+
+test("an IPv6 address is no name, and an IPv6 range a network of the site (E-432)", () => {
+  assert.ok(!isName("fd00::20"));
+  assert.ok(!isName("2001:db8:1::/64"));
+  assert.equal(range("2001:db8:1::/64"), null);
+  const rows = reachRows([{ address: "fd00::20", port: 445, purpose: "NAS" }, { address: "2001:db8:1::/64", port: 0, purpose: "Office network" }], ["2001:db8:1::10"]);
+  assert.deepEqual(rows[0]!.detail[0], ["Address", "fd00::20, one device"]);
+  assert.deepEqual(rows[1]!.detail[0], ["Range", "2001:db8:1::/64: every device in that IPv6 network"]);
+  assert.ok(rows[1]!.detail.some(([k]) => k === "Stays closed"));
+});

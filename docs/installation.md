@@ -27,6 +27,8 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 | Email address | For the Let's Encrypt certificates |
 | Backup target | An S3 bucket outside the server, for example Hetzner Object Storage. You set it up in the console after the installation. |
 
+**IPv6.** When the server has a global IPv6 address and an IPv6 default route at the installation, the cell runs IPv6 too: apps reach the devices in your network at their IPv6 addresses, as well as IPv4. This is decided once, at the first installation, and cannot be changed on a running cell; a cell installed without IPv6 needs a new installation to get it. Every machine that joins such a cell needs an IPv6 address too. The machines still talk to each other over IPv4, so their network needs nothing more. Set `CELL_IPV6=0` to install a cell with IPv4 only.
+
 The installation and the join command check the memory, the free disk and the system before they start and say in plain words what is missing. A joining machine needs at least 2 GB of memory and 15 GB of free disk. A system other than Ubuntu 24.04 or 26.04 gets a warning.
 
 > **Other systems:** Ubuntu 22.04 LTS and Debian 12 or 13 should also work, but are not tested yet. Older versions no longer receive security updates and are not supported.
@@ -190,6 +192,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
+| `CELL_IPV6` | `0` installs a cell with IPv4 only; only the first installation reads it (E-432) | IPv6 too when the server has a global IPv6 address and an IPv6 default route |
 | `CELL_PUBLIC_IP` | Where devices reach the cell, when a router in front of it forwards ports to `CELL_INGRESS_IP` (1:1 NAT); apps announce it for their ports (E-214) | `CELL_INGRESS_IP` |
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |

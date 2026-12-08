@@ -5323,6 +5323,7 @@ components:
         ready: {type: boolean}
         since: {type: string, format: date-time, description: Ready (or not) since.}
         address: {type: string, description: The address the other machines reach it on.}
+        address6: {type: string, description: "Its IPv6 address, on a cell that runs IPv6 too (E-432); absent on one that runs IPv4 only."}
         cpu: {type: integer, description: Cores.}
         memory: {type: integer, format: int64, description: Bytes.}
         disk: {type: integer, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}

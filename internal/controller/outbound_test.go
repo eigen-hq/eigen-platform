@@ -28,7 +28,7 @@ func TestOutboundPorts(t *testing.T) {
 	}}}}
 	internet := func(a *cellv1.App) map[string]bool {
 		var got map[string]bool
-		for _, o := range network(a) {
+		for _, o := range network(a, cellv1.Network{}) {
 			if o.GetName() != appEgress {
 				continue
 			}
@@ -64,7 +64,7 @@ func TestOutboundPorts(t *testing.T) {
 	monitor := company.DeepCopy()
 	monitor.Spec.Needs.Outbound = []cellv1.Outbound{{Port: 0}}
 	open := false
-	for _, o := range network(monitor) {
+	for _, o := range network(monitor, cellv1.Network{}) {
 		if o.GetName() == appEgress {
 			for _, rule := range o.(*networkingv1.NetworkPolicy).Spec.Egress {
 				open = open || len(rule.Ports) == 0 && len(rule.To) == 1 && rule.To[0].IPBlock != nil
@@ -141,7 +141,7 @@ func TestOfficeReach(t *testing.T) {
 	}}}}
 	rules := func(a *cellv1.App) map[string]networkingv1.NetworkPolicyEgressRule {
 		got := map[string]networkingv1.NetworkPolicyEgressRule{}
-		for _, o := range network(a, machine) {
+		for _, o := range network(a, cellv1.Network{Machines: []netip.Addr{machine}}) {
 			if o.GetName() != appEgress {
 				continue
 			}
@@ -188,7 +188,7 @@ func TestOfficeReach(t *testing.T) {
 		"10.42.0.7": true, "10.43.0.0/16": true, "192.168.1.10": true, "192.168.1.5/24": true,
 		"fd00::1": true, "nas": true, "192.168.1.300": true, "nas.office.lan": false,
 	} {
-		if _, why := (cellv1.Outbound{Address: address}).Office([]netip.Addr{machine}); (why != "") != closed {
+		if _, why := (cellv1.Outbound{Address: address}).Office(cellv1.Network{Machines: []netip.Addr{machine}}); (why != "") != closed {
 			t.Errorf("%s: closed %v, got %q", address, closed, why)
 		}
 	}
@@ -217,12 +217,20 @@ func TestOfficeReach(t *testing.T) {
 func TestOfficePolicyValid(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
 		{Address: "192.168.1.0/24", Purpose: "Office network"}, {Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"}, {Address: "192.168.1.20", Port: 445, Purpose: "NAS"},
+		{Address: "2001:db8:1::/48", Port: 445, Purpose: "Office site over IPv6"}, {Address: "fd00::20", Port: 445, Purpose: "NAS over IPv6"},
 	}}}}
-	for _, o := range network(app, netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("10.0.0.5")) {
+	// A machine in an IPv6 range is carved out of it with its /64 (E-432).
+	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10")}, IPv6: true}
+	for _, o := range network(app, cellNet) {
 		if o.GetName() != appEgress {
 			continue
 		}
 		np := o.(*networkingv1.NetworkPolicy)
+		if !slices.ContainsFunc(np.Spec.Egress, func(r networkingv1.NetworkPolicyEgressRule) bool {
+			return len(r.To) == 1 && r.To[0].IPBlock != nil && r.To[0].IPBlock.CIDR == "2001:db8:1::/48" && slices.Equal(r.To[0].IPBlock.Except, []string{"2001:db8:1::/64"})
+		}) {
+			t.Errorf("the IPv6 range: %+v", np.Spec.Egress)
+		}
 		np.Namespace, np.OwnerReferences = "default", nil
 		if err := k8s.Create(context.Background(), np, client.DryRunAll); err != nil {
 			t.Fatal(err)
@@ -256,7 +264,7 @@ func TestOfficeNames(t *testing.T) {
 		{Address: "nas.office.lan", Port: 445, Purpose: "NAS"}, {Address: "nas.office.lan", Port: 139, Purpose: "NAS"},
 		{Address: "meta.office.lan", Port: 80, Purpose: "Metadata"}, {Address: "gone.office.lan", Port: 631, Purpose: "Printer"},
 	}}}}
-	app.Status.OfficeNames = r.officeNames(context.Background(), app, []netip.Addr{machine})
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, cellv1.Network{Machines: []netip.Addr{machine}})
 	got := map[string]cellv1.OfficeName{}
 	for _, n := range app.Status.OfficeNames {
 		got[n.Name] = n
@@ -271,7 +279,7 @@ func TestOfficeNames(t *testing.T) {
 		t.Errorf("a name that does not resolve: %+v", n)
 	}
 	var peers []string
-	for _, o := range network(app, machine) {
+	for _, o := range network(app, cellv1.Network{Machines: []netip.Addr{machine}}) {
 		if o.GetName() != appEgress {
 			continue
 		}
@@ -288,13 +296,13 @@ func TestOfficeNames(t *testing.T) {
 	}
 	// The DNS fails a while: the app reaches the NAS where it was last.
 	delete(dns, "nas.office.lan.")
-	app.Status.OfficeNames = r.officeNames(context.Background(), app, []netip.Addr{machine})
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, cellv1.Network{Machines: []netip.Addr{machine}})
 	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || !strings.Contains(n.Message, "does not resolve now") {
 		t.Errorf("a failed lookup: %+v", n)
 	}
 	copied := app.DeepCopy()
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "docs", Backup: "b"}
-	if n := r.officeNames(context.Background(), copied, nil); n != nil {
+	if n := r.officeNames(context.Background(), copied, cellv1.Network{}); n != nil {
 		t.Errorf("a copy looked up %+v", n)
 	}
 }

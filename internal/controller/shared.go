@@ -33,7 +33,7 @@ const (
 // installBlock runs a database of the cell on its own.
 func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg cell.Config, target *backupTarget) (bool, string, error) {
 	objs := append([]client.Object{namespaceObj(app, false)}, grants(app)...)
-	if _, err := r.apply(ctx, append(objs, network(app)...)...); err != nil {
+	if _, err := r.apply(ctx, append(objs, network(app, cellv1.Network{})...)...); err != nil {
 		return false, "", err
 	}
 	// Who may reach the database follows who shares it, also while the
