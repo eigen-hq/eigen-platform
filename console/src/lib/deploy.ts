@@ -70,9 +70,6 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
   Cancelled: ["Cancelled", "none"],
 };
 
-/** A stage of the deploy's history in words. */
-export const stageLabel = (s: string) => stages[s as Deploy["stage"]]?.[0] ?? s;
-
 export const deployState = (d: Deploy) => {
   const [label, tone] = stages[d.stage];
   return { label, tone };
@@ -136,7 +133,6 @@ export function madeBy(deploys: Deploy[], uid: string) {
   return d;
 }
 
-/** What a link in the box is: an https link is a repository, anything else an image. */
 /** The deploy a person's call made: only an agent's call is kept as a proposal (202, E-355). */
 export const made = (x: Deploy | components["schemas"]["TaskProposal"]): Deploy => {
   if ("name" in x) return x;
