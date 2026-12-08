@@ -111,9 +111,12 @@
               <div class="rec">
                 <span class="type"><Tag mono>{r.type}</Tag></span>
                 <button class="addr" onclick={() => copy(r.name)} aria-label="Copy the name {r.name}">{r.name}<Icon name={copied === r.name ? "check" : "copy"} size={12} stroke={2} /></button>
-                <Icon name="arrow" size={13} stroke={2} />
-                <button class="addr" onclick={() => copy(r.value)} aria-label="Copy the value {r.value}">{r.value}<Icon name={copied === r.value ? "check" : "copy"} size={12} stroke={2} /></button>
-                {#if r === d.record6}<small>for devices on IPv6</small>{/if}
+                <!-- The value wraps with its arrow on a narrow screen. -->
+                <span class="to">
+                  <Icon name="arrow" size={13} stroke={2} />
+                  <button class="addr" onclick={() => copy(r.value)} aria-label="Copy the value {r.value}">{r.value}<Icon name={copied === r.value ? "check" : "copy"} size={12} stroke={2} /></button>
+                  {#if r === d.record6}<small>for devices on IPv6</small>{/if}
+                </span>
               </div>
             {/each}
             {#if d.message}<p class="why">{d.message}.</p>{/if}
@@ -267,6 +270,12 @@
   .type {
     display: inline-flex;
     min-width: 48px;
+  }
+  .to {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
   .addr {
     display: inline-flex;

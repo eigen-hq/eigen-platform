@@ -407,14 +407,13 @@ planned_work() {
     echo shutdown
   fi
 }
-# machine_addresses6 prints the machine's own stable IPv6 addresses on the
-# interfaces of its default routes (E-435), the internet's first,
-# space-separated, "none" when it has none: the cell reads from them which
-# addresses and sites are its own, and what it answers on.
+# machine_addresses6 prints the machine's own stable IPv6 addresses, on
+# all its interfaces (E-435), the internet's first, space-separated, "none"
+# when it has none: the cell reads from them which addresses and sites are
+# its own.
 machine_addresses6() {
-  local devs dev out
-  devs=$({ ip route show default; ip -6 route show default; } 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1)}' | sort -u)
-  out=$(for dev in $devs; do ip -o -6 addr show dev "$dev" scope global 2>/dev/null; done | stable_ip6s)
+  local out
+  out=$(ip -o -6 addr show scope global 2>/dev/null | stable_ip6s)
   echo "${out:-none}"
 }
 # stable_ip6s prints the stable addresses of ip -o -6 addr output on stdin:
@@ -622,6 +621,17 @@ systemctl enable --now -q cell-planned.service
 # On the server install.sh turns it on once the release passed its checks:
 # the release an update goes back to would keep it.
 [ "$role" = server ] || systemctl enable --now -q cell-watchdog.timer
+# The machine's IPv6 addresses on its Node right away (E-435): until every
+# machine reported, the cell keeps IPv6 closed, and the watchdog's first run
+# is 10 minutes after a boot. Best effort, while the Node registers.
+node=$(hostname | tr '[:upper:]' '[:lower:]')
+[ "$role" = server ] || server="https://$CELL_JOIN_SERVER:6443"
+if [ -n "$node_ip6" ]; then
+  for _ in $(seq 30); do
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$(machine_addresses6)" >/dev/null 2>&1 && break
+    sleep 2
+  done
+fi
 rm -f /run/cell-node.updating
 if [ "${joined:-}" = 1 ]; then
   step_end

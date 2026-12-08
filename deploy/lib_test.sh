@@ -429,17 +429,15 @@ unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_uni
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
 source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
-# The machine's own IPv6 addresses, from the interfaces of its default
-# routes (E-435).
+# The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
-    "route show default") echo "default via 192.0.2.1 dev eth0 proto static" ;;
-    "-6 route show default") [ -z "${NO_V6:-}" ] && echo "default via fe80::1 dev eth0 proto ra metric 100" ;;
-    "-o -6 addr show dev eth0 scope global") [ -z "${NO_V6:-}" ] && printf '%s\n' "$v6" ;;
+    "-o -6 addr show scope global") [ -z "${NO_V6:-}" ] && printf '%s\n' "$v6" ;;
   esac
 }
 check "the machine reports its IPv6 addresses" "2001:db8:1::10 fd00:1::10" "$(machine_addresses6)"
 check "a machine without IPv6 reports none" none "$(NO_V6=1 machine_addresses6)"
+check "node.sh reports them as it ends, before the watchdog's first run" 1 "$(grep -c 'cell.internal/addresses6=$(machine_addresses6)' "$here/node.sh")"
 unset -f ip
 machine_addresses6() { echo "${ADDR6:-none}"; }
 n=1000000

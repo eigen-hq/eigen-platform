@@ -113,12 +113,15 @@ if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
   [ "$got" = "$CELL_INGRESS_IP" ] || [ "$got" = "${CELL_PUBLIC_IP:-}" ] ||
     note "points to $got, not $CELL_INGRESS_IP: fine only if $got forwards ports 80 and 443 here. Is it a router that forwards the apps' ports too? Run again with CELL_PUBLIC_IP=$got"
   # Let's Encrypt and devices go over IPv6 first where there is an AAAA
-  # record: one that points elsewhere fails the certificates (E-435).
+  # record: beside an A record that points here, one that points elsewhere
+  # fails the certificates (E-435). A proxy or router in front answers
+  # with its own.
   got6=$(getent ahosts "dns-check.$CELL_DOMAIN" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}') || true
-  if [ -n "$got6" ] && [ -z "$CELL_INGRESS_IP6" ]; then
-    die "*.$CELL_DOMAIN has an AAAA record ($got6), but this machine has no IPv6 address from the internet: remove the AAAA record at your DNS provider, wait a few minutes and run again"
-  elif [ -n "$got6" ] && [ "$got6" != "$CELL_INGRESS_IP6" ]; then
-    die "*.$CELL_DOMAIN AAAA points to $got6, not to this machine's IPv6 address $CELL_INGRESS_IP6: set the record *.$CELL_DOMAIN AAAA $CELL_INGRESS_IP6 (or remove it), wait a few minutes and run again"
+  if [ -n "$got6" ] && [ "$got6" != "$CELL_INGRESS_IP6" ]; then
+    if [ -n "$CELL_INGRESS_IP6" ]; then fix="set it to $CELL_INGRESS_IP6, the cell's IPv6 address, or remove it"
+    else fix="remove it: the cell answers on no IPv6 address"; fi
+    [ "$got" != "$CELL_INGRESS_IP" ] || die "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: $fix at your DNS provider, wait a few minutes and run again"
+    note "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: fine only if $got6 forwards to it; else $fix"
   elif [ -z "$got6" ] && [ -n "$CELL_INGRESS_IP6" ]; then
     note "add the record *.$CELL_DOMAIN AAAA $CELL_INGRESS_IP6 too, so devices on IPv6 reach the cell directly"
   fi
@@ -174,7 +177,7 @@ if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
   [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "CELL_NAME: lowercase letters, digits and inner dashes"
   step "Cell address $CELL_NAME from $CELL_NAMES_URL"
   reg=$(curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$CELL_NAME\",\"address\":\"$CELL_INGRESS_IP\",\"address6\":\"$CELL_INGRESS_IP6\"}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
+    -d "{\"name\":\"$CELL_NAME\",\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
   mkdir -p /etc/cell
   # The answer becomes a file that later runs source as root: only checked
   # values, quoted.
@@ -195,7 +198,7 @@ if [ -f "$names" ]; then
   export CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_TOKEN CELL_DOMAIN=$CELL_NAMES_DOMAIN CELL_TLS=names
   step "Cell address $CELL_DOMAIN"
   curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
-    -d "{\"address\":\"$CELL_INGRESS_IP\",\"address6\":\"$CELL_INGRESS_IP6\"}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
+    -d "{\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
