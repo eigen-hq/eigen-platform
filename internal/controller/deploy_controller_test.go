@@ -1951,3 +1951,34 @@ func TestDeployRoom(t *testing.T) {
 		}
 	}
 }
+
+// A new manifest for an app its deploy installed, as after a failed
+// install, keeps the app's setup guard: only an admin ends it (E-420).
+func TestDeployRepairKeepsSetupGuard(t *testing.T) {
+	ctx := context.Background()
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-wiki"}, Spec: cellv1.DeploySpec{
+		Input:      cellv1.DeployInput{Kind: "image", URL: "example/wiki:1.0"},
+		ManifestBy: &cellv1.Requester{Kind: "Human", Name: "ada", ID: "uid-ada"},
+		Start:      &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "wiki", Mode: "company"}}}
+	installed := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "deploy-wiki-r0", Labels: map[string]string{cellv1.LabelDeploy: "deploy-wiki"}},
+		Spec:   cellv1.ChangeRequestSpec{App: "wiki", Action: actionInstall},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunFailed, AppUID: "u1"}}
+	live := plainSpec("wiki")
+	live.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: true}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", UID: "u1"}, Spec: live}
+	cl := fakeClient(k8s.Scheme(), installed, app)
+	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
+	next := plainSpec("wiki")
+	next.Version = "1.1"
+	next.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard"}
+	if _, err := r.record(ctx, d, 1, rawJSON(t, next).Raw); err != nil {
+		t.Fatal(err)
+	}
+	var cr cellv1.ChangeRequest
+	if err := cl.Get(ctx, client.ObjectKey{Name: d.Status.Change}, &cr); err != nil {
+		t.Fatalf("%v: %s %s", err, d.Status.Stage, d.Status.Summary)
+	}
+	if cr.Spec.Action != actionUpdate || strings.Contains(string(cr.Spec.Patch.Raw), "firstSignIn") {
+		t.Errorf("repair patch %s %s touches the setup guard", cr.Spec.Action, cr.Spec.Patch.Raw)
+	}
+}
