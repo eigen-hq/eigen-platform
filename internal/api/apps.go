@@ -188,7 +188,7 @@ type appView struct {
 	Ports          []cellv1.PortStatus   `json:"ports"`
 	Hosts          []cellv1.HostStatus   `json:"hosts"`
 	Domain         *cellv1.DomainStatus  `json:"domain,omitempty"`
-	FormerDomains  []cellv1.DomainStatus `json:"formerDomains"`
+	Aliases        []cellv1.DomainStatus `json:"aliases"`
 	Clients        []cellv1.ClientStatus `json:"clients"`
 	Downloads      []cellv1.Download     `json:"downloads"`
 	Data           *cellv1.DataStatus    `json:"data,omitempty"`
@@ -217,7 +217,7 @@ type lastBackup struct {
 func viewApp(a *cellv1.App) (appView, error) {
 	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
 		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{},
-		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, FormerDomains: []cellv1.DomainStatus{},
+		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, Aliases: []cellv1.DomainStatus{},
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...)}
 	// Port and host states follow names: until the operator has seen this
 	// spec, a changed one would show the old one's state.
@@ -225,7 +225,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.Ports = append(v.Ports, a.Status.Ports...)
 		v.Hosts = append(v.Hosts, a.Status.Hosts...)
 		v.Domain = a.Status.Domain
-		v.FormerDomains = append(v.FormerDomains, a.Status.FormerDomains...)
+		v.Aliases = append(v.Aliases, a.Status.Aliases...)
 		v.Clients = append(v.Clients, a.Status.Clients...)
 	}
 	if v.Groups == nil {
@@ -871,7 +871,7 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 		return err
 	}
 	for _, a := range apps.Items {
-		if a.Name != app && (a.Spec.Access.Domain == domain || slices.Contains(a.Spec.Access.FormerDomains, domain)) {
+		if a.Name != app && slices.Contains(a.Spec.Access.Domains(), domain) {
 			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
 		}
 	}
@@ -916,15 +916,15 @@ func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 	return nil
 }
 
-// domainsFree checks with domainFree the domain and former domains of spec
-// that app did not hold in was (nil for a new app).
+// domainsFree checks with domainFree the domain and aliases of spec that
+// app did not hold in was (nil for a new app).
 func (s *Server) domainsFree(ctx context.Context, app string, was, spec *cellv1.AppSpec) error {
 	var had []string
 	if was != nil {
-		had = append([]string{was.Access.Domain}, was.Access.FormerDomains...)
+		had = was.Access.Domains()
 	}
-	for _, d := range append([]string{spec.Access.Domain}, spec.Access.FormerDomains...) {
-		if d != "" && !slices.Contains(had, d) {
+	for _, d := range spec.Access.Domains() {
+		if !slices.Contains(had, d) {
 			if err := s.domainFree(ctx, app, d); err != nil {
 				return err
 			}

@@ -69,8 +69,14 @@ func TestAppDomain(t *testing.T) {
 			return nil
 		})
 	}
-	a := domain(`wiki.example.com Waiting "DNS does not point wiki.example.com at the cell yet" true`)
+	domain(`wiki.example.com Waiting "DNS has no record for wiki.example.com yet" true`)
 	env("[{BASE https://wiki.cell.localhost nil} {CELL wiki.cell.localhost nil}]")
+	// A record that points elsewhere: the page says what DNS answers now.
+	dns.Store("wiki.example.com", []string{"198.51.100.1"})
+	a := domain(`wiki.example.com Waiting "wiki.example.com points at 198.51.100.1, not at the cell: set its record to 192.0.2.10" true`)
+	if fmt.Sprint(a.Status.Domain.Answers) != "[198.51.100.1]" {
+		t.Errorf("answers %v", a.Status.Domain.Answers)
+	}
 	if _, err := get(ctx, gvkCertificate, "app-wiki", domainCert(app, "wiki.example.com")); !apierrors.IsNotFound(err) {
 		t.Errorf("a certificate before DNS points: %v", err)
 	}
@@ -92,7 +98,7 @@ func TestAppDomain(t *testing.T) {
 	if names, _, _ := unstructured.NestedStringSlice(cert.Object, "spec", "dnsNames"); fmt.Sprint(names) != "[wiki.example.com]" {
 		t.Errorf("certificate names %v", names)
 	}
-	domain(`wiki.example.com Issuing "Certificate not ready yet" true`)
+	domain(`wiki.example.com Issuing "" true`)
 	// A lookup that fails once the certificate is asked for moves nothing.
 	dns.Delete("wiki.example.com")
 	setReady(t, cert)
@@ -193,8 +199,11 @@ func TestDomainProblem(t *testing.T) {
 		"wiki.example.com":      {acme, ""},
 		"cell.example.com":      {acme, ""}, // the cell's apex is free
 		"auth.cell.example.com": {acme, "auth.cell.example.com is a name of the cell's domain: give the app that subdomain instead"},
-		"a.example.com":         {cell.Config{Domain: "cell.example.com", TLS: "names", PublicAddress: "192.0.2.10"}, "own domains need a cell with certificates from Let's Encrypt; this one has them through the naming service"},
+		"a.example.com":         {cell.Config{Domain: "cell.example.com", TLS: "names", PublicAddress: "192.0.2.10"}, ""}, // HTTP-01 beside the naming service (E-441)
 		"b.example.com":         {cell.Config{Domain: "cell.example.com", TLS: "acme"}, "own domains need a cell with a public address"},
+		"c.example.com":         {cell.Config{Domain: "cell.example.com", TLS: "names", PublicAddress: "192.168.1.20"}, "own domains need a cell reachable from the internet; its address 192.168.1.20 is inside a private network"},
+		"d.example.com":         {cell.Config{Domain: "cell.example.com", TLS: "acme", PublicAddress: "100.72.0.9"}, "own domains need a cell reachable from the internet; its address 100.72.0.9 is inside a private network"},
+		"e.example.com":         {cell.Config{Domain: "cell.localhost", TLS: "selfsigned", PublicAddress: "192.0.2.10"}, "own domains need a cell reachable from the internet; this one is a local cell with self-signed certificates"},
 	} {
 		if got := c.cfg.DomainProblem(name); got != c.want {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
@@ -224,10 +233,12 @@ func TestLoginProxyDomain(t *testing.T) {
 	}
 }
 
-// A move keeps the old name: it sends people on to the new one, path and
-// query kept, with the certificate it had; no sign-in returns to it. Once
-// the app drops it, its route and certificate go.
-func TestDomainMove(t *testing.T) {
+// An app's aliases (E-441) forward people to its address, path and query
+// kept, each with a certificate of its own; no sign-in returns to them.
+// The redirect is temporary, as any alias may become the address: a swap
+// keeps both certificates and turns the redirect around. Once the app
+// drops an alias, its route and certificate go.
+func TestDomainAliases(t *testing.T) {
 	ctx := context.Background()
 	spec := plainSpec("docs")
 	spec.Access.Auth = cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}}
@@ -265,30 +276,34 @@ func TestDomainMove(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	update(func(a *cellv1.Access) { a.Domain, a.FormerDomains = "new.example.com", []string{"old.example.com"} })
-	setReady(t, cert("new.example.com"))
+	redirect := func(want string) {
+		t.Helper()
+		eventually(t, func() error {
+			mw, err := get(ctx, gvkMiddleware, "app-docs", aliasRoutes)
+			if err != nil {
+				return err
+			}
+			to, _, _ := unstructured.NestedString(mw.Object, "spec", "redirectRegex", "replacement")
+			permanent, _, _ := unstructured.NestedBool(mw.Object, "spec", "redirectRegex", "permanent")
+			if to != want || permanent {
+				return fmt.Errorf("redirect to %s, permanent %v", to, permanent)
+			}
+			return nil
+		})
+	}
+	update(func(a *cellv1.Access) { a.Domain, a.Aliases = "new.example.com", []string{"old.example.com"} })
+	nu := cert("new.example.com")
+	setReady(t, nu)
 	kubelet(t, "app-docs", "docs")
 	var route networkingv1.Ingress
 	eventually(t, func() error {
-		return k8s.Get(ctx, client.ObjectKey{Namespace: "app-docs", Name: movedRoutes}, &route)
+		return k8s.Get(ctx, client.ObjectKey{Namespace: "app-docs", Name: aliasRoutes}, &route)
 	})
 	if len(route.Spec.Rules) != 1 || route.Spec.Rules[0].Host != "old.example.com" || route.Spec.TLS[0].SecretName != domainCert(app, "old.example.com") ||
-		route.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-docs-cell-moved@kubernetescrd" {
-		t.Errorf("moved route %+v", route)
+		route.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-docs-cell-aliases@kubernetescrd" {
+		t.Errorf("alias route %+v", route)
 	}
-	// Once the new name is live, the old one sends people there for good.
-	eventually(t, func() error {
-		mw, err := get(ctx, gvkMiddleware, "app-docs", movedRoutes)
-		if err != nil {
-			return err
-		}
-		to, _, _ := unstructured.NestedString(mw.Object, "spec", "redirectRegex", "replacement")
-		permanent, _, _ := unstructured.NestedBool(mw.Object, "spec", "redirectRegex", "permanent")
-		if to != "https://new.example.com${1}" || !permanent {
-			return fmt.Errorf("redirect to %s, permanent %v", to, permanent)
-		}
-		return nil
-	})
+	redirect("https://new.example.com${1}")
 	// The old name kept its certificate.
 	if c := cert("old.example.com"); c.GetUID() != old.GetUID() {
 		t.Error("the old name's certificate was made anew")
@@ -297,8 +312,8 @@ func TestDomainMove(t *testing.T) {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
 			return err
 		}
-		if len(app.Status.FormerDomains) != 1 || app.Status.FormerDomains[0].State != cellv1.DomainLive || app.Status.URL != "https://new.example.com" {
-			return fmt.Errorf("status %+v, url %s", app.Status.FormerDomains, app.Status.URL)
+		if len(app.Status.Aliases) != 1 || app.Status.Aliases[0].State != cellv1.DomainLive || app.Status.URL != "https://new.example.com" {
+			return fmt.Errorf("status %+v, url %s", app.Status.Aliases, app.Status.URL)
 		}
 		return nil
 	})
@@ -309,11 +324,34 @@ func TestDomainMove(t *testing.T) {
 		t.Errorf("sign-ins return to %v", o.RedirectURIs)
 	}
 
-	// Dropped, the old name goes.
-	update(func(a *cellv1.Access) { a.FormerDomains = nil })
-	gone(t, &route, old, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "domain-old.example.com"}})
+	// The old name becomes the address again: both keep their
+	// certificates, the redirect turns around.
+	update(func(a *cellv1.Access) { a.Domain, a.Aliases = "old.example.com", []string{"new.example.com"} })
+	kubelet(t, "app-docs", "docs")
+	redirect("https://old.example.com${1}")
+	if c := cert("new.example.com"); c.GetUID() != nu.GetUID() {
+		t.Error("the new name's certificate was made anew")
+	}
+
+	// Dropped, the alias goes.
+	update(func(a *cellv1.Access) { a.Aliases = nil })
+	gone(t, &route, nu, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "domain-new.example.com"}})
 	if err := k8s.Delete(ctx, app); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Let's Encrypt's own words become what to do.
+func TestIssueProblem(t *testing.T) {
+	for detail, want := range map[string]string{
+		`acme: urn:ietf:params:acme:error:rateLimited: too many certificates (50) already issued`:                    "limit of new certificates",
+		`acme: urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem)`: "on port 80",
+		`acme: urn:ietf:params:acme:error:caa: CAA record for example.com prevents issuance`:                         "CAA record",
+		`something else`: "did not issue the certificate yet",
+	} {
+		if got := issueProblem("a.example.com", detail); !strings.Contains(got, want) {
+			t.Errorf("%s: %q, want %q", detail, got, want)
+		}
 	}
 }
 
@@ -341,9 +379,10 @@ func TestPointsHere(t *testing.T) {
 		{"mapped.example.com", with6, ""},
 		{"stray.example.com", with6, "not at the cell: set it to 2001:db8:1::7"},
 		{"both.example.com", without6, "this cell has no IPv6 address yet"},
-		{"elsewhere.example", with6, "DNS does not point"},
+		{"elsewhere.example", with6, "elsewhere.example points at 198.51.100.1, not at the cell: set its record to 203.0.113.7"},
+		{"none.example.com", with6, "DNS has no record for none.example.com yet"},
 	} {
-		if got := r.pointsHere(context.Background(), c.name, c.cfg); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
+		if got, _ := r.pointsHere(context.Background(), c.name, c.cfg); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s (IPv6 %q): %q, want %q", c.name, c.cfg.Address6, got, c.want)
 		}
 	}

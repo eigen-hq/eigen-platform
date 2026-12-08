@@ -491,7 +491,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// A changed spec shows its hosts once their routes and certificate are
 	// ready: a host whose backend changes keeps its name and address.
 	if app.Status.ObservedGeneration != app.Generation {
-		app.Status.Hosts, app.Status.Domain, app.Status.FormerDomains = nil, nil, nil
+		app.Status.Hosts, app.Status.Domain, app.Status.Aliases = nil, nil, nil
 	}
 	cfg, err := cell.LoadConfig(ctx, r)
 	if err != nil {
@@ -552,7 +552,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}
-	live, moved, err := r.ensureDomains(ctx, app, cfg)
+	live, aliases, err := r.ensureDomains(ctx, app, cfg)
 	if err != nil {
 		return false, "", err
 	}
@@ -789,10 +789,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		served = nil
 	}
 	objs := ingress(app, host, svc, served, live)
-	if len(moved) > 0 {
-		objs = append(objs, movedRoute(app, svc, moved, addr, live != "")...)
+	if len(aliases) > 0 {
+		objs = append(objs, aliasRoute(app, svc, aliases, addr)...)
 	} else {
-		for _, o := range []client.Object{&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: movedRoutes}}, obj(gvkMiddleware, ns, movedRoutes)} {
+		for _, o := range []client.Object{&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: aliasRoutes}}, obj(gvkMiddleware, ns, aliasRoutes)} {
 			if err := r.deleteOwn(ctx, o); err != nil {
 				return false, "", err
 			}
@@ -1680,8 +1680,8 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		// the Secret when the Certificate goes.
 		obj(gvkCertificate, ns, app.Name+"-tls"),
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: app.Name + "-tls"}},
-		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: movedRoutes}},
-		obj(gvkMiddleware, ns, movedRoutes),
+		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: aliasRoutes}},
+		obj(gvkMiddleware, ns, aliasRoutes),
 		obj(gvkMiddleware, ns, authMiddle),
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},

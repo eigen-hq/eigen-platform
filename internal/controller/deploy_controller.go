@@ -1051,7 +1051,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	if err := r.List(ctx, &apps); err != nil {
 		return ctrl.Result{}, err
 	}
-	domains := append([]string{newAccess.Domain}, newAccess.FormerDomains...)
+	domains := newAccess.Domains()
 	for _, a := range apps.Items {
 		if a.Name == st.Name {
 			continue
@@ -1061,8 +1061,8 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 				return r.fail(d, fmt.Sprintf("Subdomain %s is taken by app %s.", sub, a.Name))
 			}
 		}
-		for _, dom := range append([]string{a.Spec.Access.Domain}, a.Spec.Access.FormerDomains...) {
-			if dom != "" && slices.Contains(domains, dom) {
+		for _, dom := range a.Spec.Access.Domains() {
+			if slices.Contains(domains, dom) {
 				return r.fail(d, fmt.Sprintf("Domain %s is taken by app %s.", dom, a.Name))
 			}
 		}

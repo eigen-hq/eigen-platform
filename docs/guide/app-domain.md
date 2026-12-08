@@ -1,48 +1,55 @@
 ---
-title: "Put an app on your own domain"
-summary: "Open an app at a name of your company, such as wiki.example.com, and move it later without breaking links."
+title: "Put an app on your own domains"
+summary: "Open an app at names of your company, such as wiki.example.com and shop.example.org, as many as you want, and move it later without breaking links."
 area: Apps
 order: 6
 icon: globe
 page: /apps
 ---
 
-Every app has an address under the cell's domain, `<name>.{{domain}}`. Give it a domain of your own, such as `wiki.example.com`, when people should open it at your company's name. The cell address keeps working as a fallback.
+Every app has an address under the cell's domain, `<name>.{{domain}}`. Give it domains of your own, such as `wiki.example.com`, when people should open it at your company's name. An app can have as many as you want: one is its main address, and the others forward people there. The cell address keeps working as a fallback.
 
-Before you start: you need an admin role, a company app (not a personal app or a copy of an app), and a domain whose DNS records you can set at your domain provider.
+Before you start: you need an admin role, a company app (not a personal app or a copy of an app), and domains whose DNS records you can set at your domain provider.
 
-## Give the app its domain
+## Give the app its domains
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **Domain** press **Use your own domain**.
-2. Type the name, for example `wiki.example.com`, and press **Use this domain**.
-3. Approve the change under Changes, `https://console.{{domain}}/changes`, or from the waiting slip on the app's page.
-4. The page now shows the DNS record to set: its type, name and value, each with a copy button. Add it at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **Domains** press **Use your own domain** (or **Add a domain** when it has one already).
+2. Type the name, for example `wiki.example.com`. To add several at once, separate them with spaces or commas. The console shows the names it read, also from a pasted link. Press **Add this domain**.
+3. Approve the change under Changes, `https://console.{{domain}}/changes`, or from the waiting slip on the app's page. One change covers all the names you typed.
+4. Each name now shows the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both.
 5. Wait. The cell checks DNS every half minute and goes on by itself through three steps: DNS record, Certificate, Live.
 
-Result: the tag shows "Live". Links and sign-ins use the new domain, and the app restarts once.
+Result: the name shows "Live". The first name an app gets is its main address: links, sign-ins and the app's own settings use it, and the app restarts once. Every other name forwards people to the main address, with the path and query kept.
 
-Note: keep the DNS record set. Without it, people who open the domain do not reach the app.
+Note: keep the DNS records set. Without them, people who open the names do not reach the app.
 
-## Move to another domain, or stop using one
+## The overview
 
-To move, press **Change domain**, type the new name and press **Move to this domain**. The old name keeps sending people to the app, so bookmarks and links keep working. When you no longer need it, press **Stop answering on** that name.
+The section shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.
 
-To go back to the cell address, press **Stop using** and confirm. Remove the DNS record only after you stopped answering on the old name.
+## Change the main address, or remove a name
+
+- To make another name the main address, open it and press **Make main address**. Only a live name can be the main address, so the app never falls back while you switch. The old main address then forwards to the new one.
+- To go back to the cell address, press **Make main address** on the cell address row. Your names keep forwarding there.
+- To remove a name, open it, press **Remove** and confirm. Links to that name break. Remove its DNS record only afterwards. Removing the main address makes the cell address the app's address, and the other names forward there.
+
+Every change waits for approval like any change. While one waits, the page says "A domain change is on its way."
 
 ## If it does not work
 
-- Nothing happens after you set the record: wait a few minutes, as DNS takes longer at some providers. The record's name and value must match the page exactly.
-- "Waiting for DNS" for long: the record is at the wrong place, on the wrong name, or does not point at the cell. Compare it with the copy buttons.
+- "Waiting for DNS" with "DNS answers now: nothing yet": the record is not set, or DNS has not spread yet. Wait a few minutes, as DNS takes longer at some providers.
+- "Waiting for DNS" with an address under "DNS answers now": the record points elsewhere, for example at your old host or at a proxy in front of your domain. Set it to the value on the page.
 - "The AAAA record ... points at ...": set it to the IPv6 address the page shows, or remove it.
-- "Getting a certificate" does not end: the page says why.
-- "Not possible here": this cell cannot serve a domain of your own, for example because its certificates come from the cell's naming service or are self-signed. The message says why.
+- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. Its own words are under "Let's Encrypt's own words". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
+- "Not possible here": this cell cannot serve a domain of your own. The message says why, for example that the cell is not reachable from the internet.
 - The name is refused: another app uses it, it is under the cell's domain, or the cell cannot get a certificate for it.
 
 ## Details
 
-- One domain per app. Any name outside the cell's domain works, and the cell's own bare domain is allowed. A name under `{{domain}}` is refused, since the app already has one. The console takes the name out of a pasted link.
+- Up to 100 names per app. Any name outside the cell's domain works, and the cell's own bare domain is allowed. A name under `{{domain}}` is refused, since the app already has one.
 - The record is an `A` record, or `AAAA`, from the name to the cell's public address. A CNAME to the app's cell address works too. An AAAA record that points elsewhere keeps the name waiting, as Let's Encrypt checks over IPv6 first.
-- The cell asks Let's Encrypt for a certificate only once DNS answers with the cell's public address, because every failed attempt counts against its limits. Until the domain is live the app keeps working on its cell address, and only the cell address takes sign-ins. Once live, sign-in works on both names, and the app's own settings for its base address use the domain.
-- After a move, the old name redirects with the path and query, permanently once the new domain is live and temporarily while the app is still on its cell address. An old name whose record is gone shows "Waiting for DNS", and links to it break. Up to 4 old names are kept. No sign-in returns to an old name.
-- **Stop using** keeps the domain as an old name that sends people to the cell address, until you stop answering on it.
-- Only admins change the domain. Agents can propose it with `updateApp` and an `access.domain`, and it waits for approval.
+- The cell asks Let's Encrypt for a certificate per name only once DNS answers with the cell's public address, because every failed attempt counts against its limits. Let's Encrypt issues at most 50 new certificates per registered domain a week, so many names under one domain may take days.
+- Until the main address is live, the app works on its cell address, and the other names forward there. Sign-ins return only to the main address and the cell address.
+- The other names forward with a temporary redirect, not a permanent one: browsers keep a permanent redirect for good, and you can make any name the main address later.
+- Cells whose address comes from the cell's naming service serve domains of their own too: Let's Encrypt checks the name on port 80, so the cell must be reachable from the internet.
+- Only admins change the domains. Agents can propose it with `updateApp` and `access.domain` and `access.aliases`, and it waits for approval.
