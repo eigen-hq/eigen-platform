@@ -3,8 +3,15 @@ package controller
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"fmt"
+	"math/big"
 	"slices"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
@@ -30,7 +37,12 @@ const (
 	// mysqlRoot holds the root password, which only the platform's dump
 	// and load use.
 	mysqlRoot = "cell-mysql-root"
-	mysqlPort = 3306
+	// mysqlTLS holds the server's own certificate and key (E-423): the
+	// server serves it, and the platform's root logins trust it alone.
+	mysqlTLS = "cell-mysql-tls"
+	// mysqlTLSPath is where the server and the dump jobs find it.
+	mysqlTLSPath = "/etc/mysql/cell-tls"
+	mysqlPort    = 3306
 	// dumpStage holds the dump in a backup or restore job; a claim name
 	// never starts with a dot.
 	dumpStage = resticDataRoot + "/.database"
@@ -52,6 +64,8 @@ var MariaDBImage, MySQLImage string
 // the prefix of the image's variables.
 type mysqlEngine struct {
 	image, client, dump, env string
+	// verify is the client option that checks the server's certificate.
+	verify string
 	// upgrade makes a newer server upgrade the data files of an older one
 	// at its start; MySQL does that by itself.
 	upgrade []corev1.EnvVar
@@ -62,9 +76,10 @@ type mysqlEngine struct {
 
 func engineOf(app *cellv1.App) mysqlEngine {
 	if app.Spec.Needs.Database.Engine == "mariadb" {
-		return mysqlEngine{image: MariaDBImage, client: "mariadb", dump: "mariadb-dump", env: "MARIADB_", upgrade: []corev1.EnvVar{{Name: "MARIADB_AUTO_UPGRADE", Value: "1"}}}
+		return mysqlEngine{image: MariaDBImage, client: "mariadb", dump: "mariadb-dump", env: "MARIADB_", verify: "ssl-verify-server-cert",
+			upgrade: []corev1.EnvVar{{Name: "MARIADB_AUTO_UPGRADE", Value: "1"}}}
 	}
-	return mysqlEngine{image: MySQLImage, client: "mysql", dump: "mysqldump", env: "MYSQL_", args: []string{"--skip-log-bin"}}
+	return mysqlEngine{image: MySQLImage, client: "mysql", dump: "mysqldump", env: "MYSQL_", verify: "ssl-mode=VERIFY_IDENTITY", args: []string{"--skip-log-bin"}}
 }
 
 // mysqlUser is the app's user: MySQL takes at most 32 characters, and
@@ -113,6 +128,17 @@ func (r *AppReconciler) ensureMySQL(ctx context.Context, app *cellv1.App) (map[s
 		return nil, "", err
 	}
 	if _, err := r.ensureSecret(ctx, ns, mysqlRoot, corev1.SecretTypeOpaque, map[string]string{"rootPassword": token()}); err != nil {
+		return nil, "", err
+	}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: mysqlTLS}, &corev1.Secret{}); apierrors.IsNotFound(err) {
+		crt, key, err := serverCert(mysqlName, mysqlName+"."+ns, mysqlName+"."+ns+".svc", mysqlName+"."+ns+".svc.cluster.local")
+		if err != nil {
+			return nil, "", err
+		}
+		if _, err := r.ensureSecret(ctx, ns, mysqlTLS, corev1.SecretTypeTLS, map[string]string{corev1.TLSCertKey: crt, corev1.TLSPrivateKeyKey: key}); err != nil {
+			return nil, "", err
+		}
+	} else if err != nil {
 		return nil, "", err
 	}
 	applied, err := r.apply(ctx, mysqlWorkload(app)...)
@@ -192,7 +218,9 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 					Spec: corev1.PodSpec{EnableServiceLinks: ptr(false), Affinity: placement(app), Containers: []corev1.Container{{
 						Name:  "database",
 						Image: e.image,
-						Args:  e.args,
+						// Its own certificate, which the platform checks,
+						// instead of one the server makes up at its start.
+						Args: append(slices.Clone(e.args), "--ssl-cert="+mysqlTLSPath+"/"+corev1.TLSCertKey, "--ssl-key="+mysqlTLSPath+"/"+corev1.TLSPrivateKeyKey),
 						Env: append([]corev1.EnvVar{
 							{Name: e.env + "ROOT_PASSWORD", ValueFrom: from(mysqlRoot, "rootPassword")},
 							{Name: e.env + "DATABASE", Value: dbName(app)},
@@ -206,7 +234,7 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 						// A directory of the volume: the root of a fresh ext4
 						// volume holds lost+found, and MySQL sets up only an
 						// empty data directory.
-						VolumeMounts: []corev1.VolumeMount{{Name: "data", MountPath: "/var/lib/mysql", SubPath: "data"}},
+						VolumeMounts: []corev1.VolumeMount{{Name: "data", MountPath: "/var/lib/mysql", SubPath: "data"}, tlsMount},
 						// ponytail: one size for every app; a field in
 						// needs.database when an app needs more.
 						Resources: corev1.ResourceRequirements{
@@ -214,7 +242,7 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 							Limits:   corev1.ResourceList{corev1.ResourceMemory: limit},
 						},
 					}}, Volumes: []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{
-						PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: mysqlName}}}}},
+						PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: mysqlName}}}, tlsVolume}},
 				},
 			},
 		},
@@ -225,12 +253,41 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 	}
 }
 
+var (
+	tlsVolume = corev1.Volume{Name: "cell-tls", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: mysqlTLS}}}
+	tlsMount  = corev1.VolumeMount{Name: "cell-tls", MountPath: mysqlTLSPath, ReadOnly: true}
+)
+
+// serverCert makes a key and a certificate of its own for a database
+// server known by hosts, valid for ten years (E-423). ponytail: never
+// renewed; a cell that runs that long gets a new one with a restart.
+func serverCert(hosts ...string) (crt, key string, err error) {
+	k, err := rsa.GenerateKey(rand.Reader, 2048) // RSA: every client's TLS speaks it
+	if err != nil {
+		return "", "", err
+	}
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 127))
+	if err != nil {
+		return "", "", err
+	}
+	now := time.Now()
+	tmpl := &x509.Certificate{SerialNumber: serial, Subject: pkix.Name{CommonName: hosts[0]}, DNSNames: hosts,
+		NotBefore: now.Add(-time.Hour), NotAfter: now.AddDate(10, 0, 0), BasicConstraintsValid: true,
+		KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &k.PublicKey, k)
+	if err != nil {
+		return "", "", err
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})),
+		string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(k)})), nil
+}
+
 // The dump and its load reach the server as root, with the password in an
-// option file, never on the command line. Both wait for the server: after
+// option file, never on the command line, and check its certificate. Both wait for the server: after
 // a move it starts on a fresh volume, and a new pod's first connections are
 // refused until the network policy admits it.
 const (
-	waitScript = `printf '[client]\npassword=%s\n' "$ROOT_PASSWORD" > /tmp/my.cnf
+	waitScript = `printf '[client]\npassword=%s\nssl-ca=%s\n%s\n' "$ROOT_PASSWORD" "$CA" "$VERIFY" > /tmp/my.cnf
 i=0
 until "$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root -e 'SELECT 1' >/dev/null 2>/tmp/err; do
   i=$((i + 1)); [ "$i" -lt 120 ] || { cat /tmp/err; echo "the database does not answer"; exit 1; }
@@ -273,8 +330,11 @@ func withDump(job *batchv1.Job, app *cellv1.App, restore bool) {
 				LocalObjectReference: corev1.LocalObjectReference{Name: mysqlRoot}, Key: "rootPassword"}}},
 			{Name: "HOST", Value: mysqlName}, {Name: "DATABASE", Value: dbName(app)},
 			{Name: "DUMPER", Value: e.dump}, {Name: "CLIENT", Value: e.client}, {Name: "STAGE", Value: dumpStage},
+			{Name: "CA", Value: mysqlTLSPath + "/" + corev1.TLSCertKey}, {Name: "VERIFY", Value: e.verify},
 		},
+		VolumeMounts: []corev1.VolumeMount{tlsMount},
 	}
+	job.Spec.Template.Spec.Volumes = append(job.Spec.Template.Spec.Volumes, tlsVolume)
 	stageIn(job, "dump", dumpStage, corev1.EnvVar{Name: "DUMP", Value: app.Spec.Needs.Database.Engine}, c, restore)
 }
 

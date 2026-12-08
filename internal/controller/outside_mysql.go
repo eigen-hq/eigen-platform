@@ -3,10 +3,13 @@ package controller
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"regexp"
 	"slices"
 	"strings"
@@ -22,7 +25,8 @@ import (
 
 // Clients outside the cell on an app's MariaDB or MySQL (E-418): no
 // operator runs these servers (E-301), so the cell's operator keeps their
-// outside_ logins equal to the client list, as root over TLS.
+// outside_ logins equal to the client list, as root over TLS that checks
+// the server's own certificate (E-423).
 
 // MySQLLogin is a login a client outside the cell gets on a MariaDB or
 // MySQL: its password, and whether it changes data or only reads.
@@ -32,8 +36,9 @@ type MySQLLogin struct {
 }
 
 // MySQLLogins makes the server at addr hold exactly the outside_ logins of
-// want (by user) on database, root logging in with rootPassword.
-type MySQLLogins func(ctx context.Context, addr, rootPassword, database string, want map[string]MySQLLogin) error
+// want (by user) on database, root logging in with rootPassword to the
+// server that shows serverCert (PEM).
+type MySQLLogins func(ctx context.Context, addr, rootPassword string, serverCert []byte, database string, want map[string]MySQLLogin) error
 
 // mysqlResync is how often the logins are made again without a change.
 const mysqlResync = 10 * time.Minute
@@ -67,8 +72,11 @@ func (r *AppReconciler) syncMySQLOutside(ctx context.Context, app *cellv1.App, c
 	if v, ok := r.mysqlSynced.Load(app.Name); ok && v.(mysqlSync).with == with && r.now().Sub(v.(mysqlSync).at) < mysqlResync {
 		return nil
 	}
-	var root corev1.Secret
+	var root, cert corev1.Secret
 	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: mysqlRoot}, &root); err != nil {
+		return err
+	}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: mysqlTLS}, &cert); err != nil {
 		return err
 	}
 	logins := r.MySQLLogins
@@ -76,7 +84,7 @@ func (r *AppReconciler) syncMySQLOutside(ctx context.Context, app *cellv1.App, c
 		logins = syncMySQLLogins
 	}
 	addr := fmt.Sprintf("%s.%s.svc.cluster.local:%d", mysqlName, ns, mysqlPort)
-	if err := logins(ctx, addr, string(root.Data["rootPassword"]), dbName(app), want); err != nil {
+	if err := logins(ctx, addr, string(root.Data["rootPassword"]), cert.Data[corev1.TLSCertKey], dbName(app), want); err != nil {
 		return fmt.Errorf("making the logins of the database's clients: %w", err)
 	}
 	r.mysqlSynced.Store(app.Name, mysqlSync{with: with, at: r.now()})
@@ -92,7 +100,7 @@ var (
 // syncMySQLLogins is MySQLLogins on the server itself. Every value lands
 // in SQL as a literal, so each is checked against the few characters the
 // platform makes it of.
-func syncMySQLLogins(ctx context.Context, addr, rootPassword, database string, want map[string]MySQLLogin) error {
+func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert []byte, database string, want map[string]MySQLLogin) error {
 	if !mysqlSchema.MatchString(database) {
 		return fmt.Errorf("database name %q", database)
 	}
@@ -103,10 +111,11 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword, database string, w
 	}
 	cfg := mysql.NewConfig()
 	cfg.User, cfg.Passwd, cfg.Net, cfg.Addr = "root", rootPassword, "tcp", addr
-	// The server's certificate is its own (MariaDB makes one at each
-	// start), signed by nobody the cell knows; MySQL 9's root needs TLS to
-	// log in by password at all.
-	cfg.TLSConfig = "skip-verify"
+	tlsCfg, err := serverTLS(addr, serverCert)
+	if err != nil {
+		return err
+	}
+	cfg.TLS = tlsCfg
 	cfg.Timeout = 10 * time.Second
 	connector, err := mysql.NewConnector(cfg)
 	if err != nil {
@@ -191,6 +200,21 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword, database string, w
 		}
 	}
 	return nil
+}
+
+// serverTLS trusts only serverCert, the certificate the platform made for
+// the server at addr (E-423): the root password goes to no other server.
+// MySQL 9's root needs TLS to log in by password at all.
+func serverTLS(addr string, serverCert []byte) (*tls.Config, error) {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(serverCert) {
+		return nil, fmt.Errorf("the server's certificate in Secret %s is no PEM", mysqlTLS)
+	}
+	return &tls.Config{RootCAs: pool, ServerName: host, MinVersion: tls.VersionTLS12}, nil
 }
 
 // column is the first column of query's rows, as text.
