@@ -1910,11 +1910,11 @@ func TestDeployPlacesByImages(t *testing.T) {
 	} {
 		r := &DeployReconciler{Client: c.cl, Reader: c.cl, Resolve: resolve}
 		err := r.digest(ctx, "app", c.spec)
-		var p placeError
+		var p cell.PlaceError
 		switch {
 		case c.why == "" && (err != nil || !reflect.DeepEqual(c.spec.Architectures, c.want)):
 			t.Errorf("%s: %v %v, want %v", c.name, err, c.spec.Architectures, c.want)
-		case c.why != "" && (!errors.As(err, &p) || !strings.Contains(p.why, c.why)):
+		case c.why != "" && (!errors.As(err, &p) || !strings.Contains(p.Why, c.why)):
 			t.Errorf("%s: %v, want %q", c.name, err, c.why)
 		}
 	}

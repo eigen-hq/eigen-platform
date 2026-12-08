@@ -60,6 +60,16 @@ export type Cell = {
   files: Record<string, S["TaskAttachment"] & { task?: string; data: Uint8Array }>;
 };
 
+/** A digest the mock registry gives an image: the same for the same name (E-417). */
+export const mockDigest = (name: string) => {
+  let h = 2166136261; // FNV-1a over the name, again for each digit
+  const digit = (i: number) => {
+    for (const ch of `${name}${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return ((h >>> 0) % 16).toString(16);
+  };
+  return "sha256:" + Array.from({ length: 64 }, (_, i) => digit(i)).join("");
+};
+
 const GB = 1024 ** 3;
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -173,11 +183,11 @@ export function cell(now: number, domain: string): Cell {
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
     }),
-    // An app with a MariaDB of its own (E-301), opened to a laptop (E-NEW).
+    // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
     app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }] }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
     }),
-    // A MySQL of the cell on its own that no app uses yet (E-NEW).
+    // A MySQL of the cell on its own that no app uses yet (E-418).
     app("orders", "orders", "mysql", {}, [], {
       url: undefined,
       spec: { title: "orders", version: "mysql", source: {}, needs: { database: { engine: "mysql", size: "20Gi" } }, access: { subdomain: "db-orders", auth: { mode: "none" } } },
@@ -205,6 +215,15 @@ export function cell(now: number, domain: string): Cell {
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["cell-admins"]),
   ];
+
+  // Image apps run as the digest their version was fixed to (E-417);
+  // Vaultwarden was installed before and runs by its tag.
+  for (const a of apps) {
+    const spec = a.spec as { version: string; source: { image?: { repository: string } }; digests?: Record<string, string> };
+    if (!spec.source.image || a.name === "vaultwarden") continue;
+    spec.digests = { [spec.version]: mockDigest(`${spec.source.image.repository}:${spec.version}`) };
+    a.digest = spec.digests[spec.version];
+  }
 
   const entry = (name: string, title: string, category: string, description: string, version: string, subdomain: string, more: Partial<S["CatalogEntry"]> = {}): S["CatalogEntry"] => ({
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], ...more,
@@ -271,6 +290,14 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
     }),
+    // A version fixed to its image when it was asked for (E-417).
+    change("paperless-update-8b3e", "paperless", "update", "WaitingForApproval", 10 * MIN, {
+      requester: { kind: "Human", name: "jonas" },
+      risk: "medium",
+      reason: "version 2.21.1 from the console",
+      patch: { version: "2.21.1", digests: { "2.21.1": mockDigest("ghcr.io/paperless-ngx/paperless-ngx:2.21.1") } },
+      approval: { required: true, at: null },
+    }),
     change("meet-ports-4hd2", "meet", "update", "WaitingForApproval", 9 * MIN, {
       reason: "Opens UDP 5060 (sip), from the console",
       rollback: { kind: "spec" },
@@ -283,6 +310,20 @@ export function cell(now: number, domain: string): Cell {
         title: "n8n", version: "1.82.1", source: { image: { repository: "n8nio/n8n" } },
         access: { subdomain: "n8n", port: 5678, auth: { mode: "proxy" }, groups: ["finance"] },
         needs: { database: { engine: "postgres", size: "2Gi" }, volumes: [{ name: "data", size: "5Gi" }], credentials: [{ name: "SMTP_PASSWORD" }], models: "default" },
+      },
+      approval: { required: true, at: null },
+    }),
+    // An own manifest an agent installs straight through the API, placed
+    // by its images: they run on amd64 only (E-417).
+    change("timesheet-install-3k9d", "timesheet", "install", "WaitingForApproval", 3 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "high",
+      reason: "install timesheet from a manifest that is not in the catalog",
+      patch: {
+        title: "Timesheet", version: "4.1.0", digests: { "4.1.0": mockDigest("ghcr.io/acme/timesheet:4.1.0") }, architectures: ["amd64"],
+        source: { image: { repository: "ghcr.io/acme/timesheet" } },
+        access: { subdomain: "timesheet", port: 8080, auth: { mode: "proxy" } },
+        needs: { database: { engine: "postgres", size: "1Gi" } },
       },
       approval: { required: true, at: null },
     }),
@@ -1270,7 +1311,7 @@ export function cell(now: number, domain: string): Cell {
       { name: "phones", service: "ntfy" },
     ],
     // A BI tool reads Paperless's database from the cell's network (E-370);
-    // a laptop BookStack's MariaDB (E-NEW).
+    // a laptop BookStack's MariaDB (E-418).
     databaseClients: [
       { app: "bookstack", engine: "mariadb", name: "dbeaver", user: "outside_dbeaver", database: "bookstack", write: false, public: false, created: at(1 * DAY), by: "anna", outside: { state: "Open", port: 3306, mesh: "cell.mesh.internal" } },
       { app: "paperless", engine: "postgres", name: "reports", user: "outside_reports", database: "paperless", write: false, public: false, created: at(3 * DAY), by: "anna", outside: { state: "Open", port: 5432, mesh: "cell.mesh.internal" } },
@@ -1317,7 +1358,8 @@ export function cell(now: number, domain: string): Cell {
       },
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
-    updateSettings: { start: 1, hours: 4, sourceUpdates: "wait" },
+    // No zone yet: the first admin's console sets it from the browser (E-416).
+    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "wait" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);
       const copies = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ name: `backup-${night(d).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, taken: night(d).toISOString() }));

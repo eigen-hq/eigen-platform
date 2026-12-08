@@ -3,7 +3,7 @@
   // server or a BI tool may use of the cell, each closed until an admin
   // opens it for a client of its own. Sign-in, models and mail are managed
   // in their sections below; databases here (E-370), PostgreSQL, MariaDB
-  // and MySQL alike (E-NEW).
+  // and MySQL alike (E-418).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { connection, ENGINES, engineOf, toolFor, TOOLS, type Engine, type Tool } from "../lib/dbconnect";

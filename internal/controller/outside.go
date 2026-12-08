@@ -22,7 +22,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// Clients outside the cell reach an app's database (E-370, E-NEW): each
+// Clients outside the cell reach an app's database (E-370, E-418): each
 // with a login of its own (for Postgres a CloudNativePG DatabaseRole, for
 // MariaDB and MySQL one the operator makes as root; read only unless it
 // writes), devices in the mesh through the mesh's router at

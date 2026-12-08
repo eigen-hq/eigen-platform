@@ -1,4 +1,4 @@
-// How a client outside the cell connects to a database (E-370, E-NEW):
+// How a client outside the cell connects to a database (E-370, E-418):
 // each engine and tool spells "encrypt, do not verify" its own way, as the
 // database's certificate is its own, signed by nobody the tool knows.
 

@@ -214,7 +214,7 @@ func setDatabaseClients(t *testing.T, passwords map[string]string, list map[stri
 }
 
 // A MariaDB or MySQL opens to clients outside the cell like a PostgreSQL
-// (E-NEW): the operator makes the server's logins itself, the database is
+// (E-418): the operator makes the server's logins itself, the database is
 // reached on a port from 3306, and its last client closes it and takes
 // every login along.
 func TestDatabaseOutsideMySQL(t *testing.T) {

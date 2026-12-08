@@ -14,7 +14,7 @@ import (
 
 // An admin gives a client outside the cell a login to an app's database
 // and sees its password once (E-370); databases of company apps open,
-// PostgreSQL, MariaDB and MySQL alike (E-NEW).
+// PostgreSQL, MariaDB and MySQL alike (E-418).
 func TestDatabaseClients(t *testing.T) {
 	db := func(name, engine, owner string) *cellv1.App {
 		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Owner: owner, Needs: cellv1.Needs{Database: &cellv1.Database{Engine: engine}}},

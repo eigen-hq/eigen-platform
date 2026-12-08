@@ -1,4 +1,4 @@
-// The ways a client outside the cell connects, per engine and tool (E-NEW).
+// The ways a client outside the cell connects, per engine and tool (E-418).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { connection, toolFor, type Engine } from "../src/lib/dbconnect.ts";

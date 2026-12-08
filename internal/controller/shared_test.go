@@ -147,7 +147,7 @@ func waitPhaseMessage(t *testing.T, name, want string) {
 }
 
 // A MariaDB or MySQL of the cell on its own is shared like a PostgreSQL
-// (E-NEW): its server is an app's, the apps that share it get its owner's
+// (E-418): its server is an app's, the apps that share it get its owner's
 // login in db-credentials and reach it on 3306.
 func TestSharedMySQL(t *testing.T) {
 	ctx := context.Background()

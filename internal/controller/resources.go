@@ -299,7 +299,7 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 	}
 	if n.SharedDatabase != "" {
 		// The shared database's server, PostgreSQL or MariaDB and MySQL
-		// (E-NEW): the app's spec does not say which.
+		// (E-418): the app's spec does not say which.
 		in := &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: Namespace(n.SharedDatabase)}}
 		for _, to := range []struct {
 			key, value string

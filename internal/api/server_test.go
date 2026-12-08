@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,6 +39,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -234,6 +237,17 @@ func installed(name, mode string) *cellv1.App {
 	}
 }
 
+// fakeRegistry answers every image with a digest of its name, or the one
+// it names, and no platforms.
+func fakeRegistry(_ context.Context, ref string) (*oci.Image, error) {
+	name, dg, ok := strings.Cut(ref, "@")
+	if !ok {
+		sum := sha256.Sum256([]byte(name))
+		dg = "sha256:" + hex.EncodeToString(sum[:])
+	}
+	return &oci.Image{Digest: dg}, nil
+}
+
 // harness is a Server over a fake cluster, checked against the contract.
 type harness struct {
 	t      *testing.T
@@ -340,6 +354,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		},
 		Catalog: fstest.MapFS{"notes/manifest.yaml": {Data: []byte(manifest)}},
 		OpenAPI: spec,
+		Resolve: fakeRegistry,
 		Now:     func() time.Time { return time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC) },
 	}
 	_, s.Metrics = newFakeStore(t, nil) // an empty store, not the cell's address
@@ -889,7 +904,8 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		{"files", map[string]any{"source": map[string]any{"image": map[string]any{"files": []any{map[string]any{"path": "/x", "content": "y"}}}}}, ""},
 		{"chart values", map[string]any{"source": map[string]any{"helm": map[string]any{"values": map[string]any{"a": 1}}}}, ""},
 		{"new image", map[string]any{"source": map[string]any{"image": map[string]any{"repository": "evil/notes"}}}, ""},
-		{"latest", map[string]any{"version": "latest", "source": map[string]any{"image": map[string]any{"tag": "latest"}}}, ""},
+		// Fixed to the image latest names now (E-417): no unpinned tag.
+		{"latest", map[string]any{"version": "latest", "source": map[string]any{"image": map[string]any{"tag": "latest"}}}, cellv1.PolicyAutonomy},
 		{"access", map[string]any{"access": map[string]any{"groups": []string{"finance"}}}, ""},
 		{"backups", map[string]any{"backup": map[string]any{"schedule": "0 1 * * *"}}, ""},
 	} {

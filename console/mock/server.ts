@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
-import { cell, disk, reach, usage, type Cell } from "./data.ts";
+import { cell, disk, mockDigest, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { guide } from "./guide.ts";
 import type { components } from "../src/lib/api/schema";
@@ -418,6 +418,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
+      // Another version is read at the registry first (E-417). The mock
+      // registry has no tag ending in .9 and does not answer for one in .8.
+      const asked = key === "PATCH apps/:name" ? (body.patch as Record<string, unknown> | undefined) : undefined;
+      const repo = (a.spec as { source?: { image?: { repository?: string } } }).source?.image?.repository;
+      if (asked && typeof asked.version === "string" && repo) {
+        const v = asked.version;
+        if (v.endsWith(".9")) throw new Refused(409, `The registry has no image for version ${v} that the cell can read. Check the version's tag at the registry; nothing changed. (image: ${repo} has no manifests/${v})`);
+        if (v.endsWith(".8")) throw new Refused(502, `The registry did not answer for version ${v}: nothing changed, try again in a minute. (registry ${repo.split("/")[0]}: 503 Service Unavailable)`);
+        body.patch = { ...asked, digests: { [v]: mockDigest(`${repo}:${v}`) } };
+      }
       const ch = {
         ...c.changes[0],
         name: `${a.name}-update-mock-${c.changes.length}`,
@@ -762,10 +772,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
-      const { start = c.updateSettings.start, hours = c.updateSettings.hours, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
+      const { start = c.updateSettings.start, hours = c.updateSettings.hours, timeZone = c.updateSettings.timeZone, sourceUpdates = c.updateSettings.sourceUpdates } = body as S["UpdateSettingsRequest"];
       if (!Number.isInteger(start) || start < 0 || start > 23 || !Number.isInteger(hours) || hours < 1 || hours > 24) throw new Refused(400, "start is an hour from 0 to 23, hours from 1 to 24");
       if (sourceUpdates !== "apply" && sourceUpdates !== "wait") throw new Refused(400, "sourceUpdates is apply or wait");
-      c.updateSettings = { start, hours, sourceUpdates };
+      try {
+        if (timeZone) new Intl.DateTimeFormat("en", { timeZone });
+      } catch {
+        throw new Refused(400, `timeZone "${timeZone}" is no time zone; name one like Europe/Berlin or America/New_York`);
+      }
+      c.updateSettings = { start, hours, timeZone, sourceUpdates };
       return c.updateSettings;
     }
     case "GET backup-settings":

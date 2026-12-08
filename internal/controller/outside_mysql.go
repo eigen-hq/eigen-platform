@@ -20,7 +20,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// Clients outside the cell on an app's MariaDB or MySQL (E-NEW): no
+// Clients outside the cell on an app's MariaDB or MySQL (E-418): no
 // operator runs these servers (E-301), so the cell's operator keeps their
 // outside_ logins equal to the client list, as root over TLS.
 

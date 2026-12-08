@@ -1836,7 +1836,7 @@ spec:
                 && (!has(self.access.formerDomains) || size(self.access.formerDomains)
                 == 0))'
             - message: 'an app without helm or image is a database of the cell on
-                its own (E-372, E-NEW): it needs a database, PostgreSQL, MariaDB or
+                its own (E-372, E-418): it needs a database, PostgreSQL, MariaDB or
                 MySQL'
               rule: has(self.source.helm) || has(self.source.image) || (has(self.needs)
                 && has(self.needs.database))

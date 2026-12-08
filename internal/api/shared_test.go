@@ -9,7 +9,7 @@ import (
 )
 
 // An admin adds a database of the cell on its own (E-372), PostgreSQL,
-// MariaDB or MySQL (E-NEW); it is removed only once no app shares it.
+// MariaDB or MySQL (E-418); it is removed only once no app shares it.
 func TestDatabaseOnItsOwn(t *testing.T) {
 	block := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	shop := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{
