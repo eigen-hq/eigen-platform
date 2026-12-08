@@ -370,7 +370,7 @@
   }
   .more .chev {
     display: inline-flex;
-    color: var(--color-muted);
+    flex: none;
     transition: transform 0.15s;
   }
   .more[open] .chev {

@@ -23,6 +23,10 @@ test("rows name devices first, group a device's ports, and keep the internet apa
   assert.match(rows[1]!.detail.map(([, v]) => v).join(" "), /256 addresses.*machine 10\.0\.0\.11/);
 });
 
+test("the internet's ports keep their purposes", () => {
+  assert.equal(reachRows([{ port: 993, purpose: "IMAP" }, { port: 3478, protocol: "UDP", purpose: "STUN" }])[0]!.line, "ports 993 (IMAP) and UDP 3478 (STUN)");
+});
+
 test("a new list says what it adds and drops", () => {
   assert.equal(reachChange([], [nas]), "lets it reach Office file server");
   assert.equal(reachChange([nas], []), "stops it reaching Office file server");

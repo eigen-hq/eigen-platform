@@ -317,6 +317,7 @@
     if (!address || !purpose || (dev.ports === "one" && !dev.port)) return null;
     return dev.ports === "every" ? { address, port: 0, purpose } : { address, port: dev.port ?? 0, protocol: dev.protocol, purpose };
   });
+  const devClash = $derived(!!devEntry && !!reachDraft?.some((o) => o.address === devEntry.address && o.port === devEntry.port && (o.protocol || "TCP") === (devEntry.protocol || "TCP")));
   const reachDrafted = $derived(reachDraft ? reachChange(outbound, reachDraft) : "");
   // The API names the address it refuses first (E-417).
   const refused = $derived(note?.bad && note.text.startsWith("needs.outbound: ") ? note.text.slice(16).split(/[ :]/)[0] : "");
@@ -327,7 +328,7 @@
   }
   function addDevice(e: SubmitEvent) {
     e.preventDefault();
-    if (!devEntry || !reachDraft) return;
+    if (!devEntry || !reachDraft || devClash) return;
     reachDraft = [...reachDraft, devEntry];
     dev = device();
   }
@@ -917,7 +918,7 @@
     {/if}
   </div>
   {#if app.copyOf}
-    <p class="empty plain">A copy reaches nothing outside the cell, so it never touches what {app.copyOf} uses.</p>
+    <p class="empty plain">A copy reaches nothing outside the cell, so it never touches what {app.copyOf.app} uses.</p>
   {:else}
     <ul class="list ports">
       <li class="port reach">
@@ -1301,7 +1302,8 @@
             <span class="muted">{devEntry.purpose}</span>
           </p>
         {/if}
-        <Button type="submit" kind="outline" disabled={!devEntry}><Icon name="plus" size={14} stroke={2} />Add to the list</Button>
+        {#if devClash}<p class="fail" role="alert">The list has {devEntry?.address}{devEntry?.port ? ` on port ${devEntry.port}` : ""} already.</p>{/if}
+        <Button type="submit" kind="outline" disabled={!devEntry || devClash}><Icon name="plus" size={14} stroke={2} />Add to the list</Button>
       </form>
 
       {#if reachDrafted}<p class="hint">This {reachDrafted}.</p>{/if}

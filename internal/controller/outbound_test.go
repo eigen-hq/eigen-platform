@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
 	"net/netip"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -203,6 +205,30 @@ func TestOfficeReach(t *testing.T) {
 		cr := cellv1.ChangeRequestSpec{Action: actionUpdate, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
 		if got := cr.ForAdmin(personal) != ""; got != admin {
 			t.Errorf("%s: for an admin %v, want %v (%s)", patch, got, admin, cr.ForAdmin(personal))
+		}
+	}
+}
+
+// The cluster takes the policy a range renders: each except lies strictly
+// inside its range (E-417).
+func TestOfficePolicyValid(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
+		{Address: "192.168.1.0/24", Purpose: "Office network"}, {Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"}, {Address: "192.168.1.20", Port: 445, Purpose: "NAS"},
+	}}}}
+	for _, o := range network(app, netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("10.0.0.5")) {
+		if o.GetName() != appEgress {
+			continue
+		}
+		np := o.(*networkingv1.NetworkPolicy)
+		np.Namespace, np.OwnerReferences = "default", nil
+		if err := k8s.Create(context.Background(), np, client.DryRunAll); err != nil {
+			t.Fatal(err)
+		}
+		// The cluster does check them: an except as wide as its range fails.
+		bad := np.DeepCopy()
+		bad.Spec.Egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "192.168.1.20/32", Except: []string{"192.168.1.20/32"}}}}}}
+		if err := k8s.Create(context.Background(), bad, client.DryRunAll); err == nil {
+			t.Error("an except as wide as its range passed")
 		}
 	}
 }

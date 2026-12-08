@@ -35,10 +35,11 @@ export function holds(address: string, ip: string): boolean {
   return /^\d+\.\d+\.\d+\.\d+$/.test(ip) && n >= num(base) && n < num(base) + size;
 }
 
-const portOf = (o: Outbound) => (o.protocol === "UDP" ? `UDP ${o.port}` : String(o.port));
-function ports(list: Outbound[]): string {
+const portOf = (o: Outbound, named: boolean) => `${o.protocol === "UDP" ? `UDP ${o.port}` : o.port}${named && o.purpose ? ` (${o.purpose})` : ""}`;
+/** "port 445", "ports 445 and 139"; named adds each port's purpose. */
+function ports(list: Outbound[], named = false): string {
   if (list.some((o) => o.port === 0)) return "every port, ping included";
-  const ps = list.map(portOf);
+  const ps = list.map((o) => portOf(o, named));
   return ps.length === 1 ? `port ${ps[0]}` : `ports ${ps.slice(0, -1).join(", ")} and ${ps.at(-1)}`;
 }
 
@@ -61,7 +62,7 @@ export function reachRows(outbound: Outbound[], machines: string[] = []): Reach[
       return {
         office: false,
         name: "Servers on the internet",
-        line: `${ports(list)}${list.length === 1 && one.purpose ? ` (${one.purpose})` : ""}`,
+        line: ports(list, true),
         detail: [
           ["Where", "Any public address on the internet, never your company's network"],
           ["Ports", portList],
