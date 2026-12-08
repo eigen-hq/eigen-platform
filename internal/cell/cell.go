@@ -126,6 +126,10 @@ type Config struct {
 	// PublicAddress is where devices reach Address: the same, or the
 	// router's address in front of it (1:1 NAT).
 	PublicAddress string
+	// Address6 is the cell's IPv6 address, where it answers like on
+	// Address (E-435): its first machine's, empty while that has none.
+	// No router translates IPv6, so devices reach it as it is.
+	Address6 string
 	// Wildcard: one certificate for every host below Domain serves the
 	// apps (E-422), so an app asks for none of its own.
 	Wildcard bool
@@ -140,7 +144,7 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
-	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Wildcard: cm.Data["wildcard"] == "true"}
+	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true"}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}
@@ -178,6 +182,24 @@ func (c Config) DomainRecord(name string) *cellv1.DNSRecord {
 		r.Type = "AAAA"
 	}
 	return r
+}
+
+// DomainRecord6 is the AAAA record that points name at the cell's IPv6
+// address beside DomainRecord (E-435), nil while the cell has none.
+func (c Config) DomainRecord6(name string) *cellv1.DNSRecord {
+	if c.Address6 == "" || strings.Contains(c.PublicAddress, ":") {
+		return nil
+	}
+	return &cellv1.DNSRecord{Type: "AAAA", Name: name, Value: c.Address6}
+}
+
+// Addresses are the cell's own addresses on its machine, where it takes
+// its ports: Address, and Address6 when it has one.
+func (c Config) Addresses() []string {
+	if c.Address == "" || c.Address6 == "" {
+		return []string{c.Address}
+	}
+	return []string{c.Address, c.Address6}
 }
 
 // LoadCA returns the cell root CA (PEM) for self-signed cells, nil otherwise.

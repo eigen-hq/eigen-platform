@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The app's own domain (E-330): the admin types a name, sets the one DNS
-  // record shown, and watches it go live. The cell address stays.
+  // The app's own domain (E-330): the admin types a name, sets the DNS
+  // record shown (and its AAAA twin once the cell has IPv6, E-435), and
+  // watches it go live. The cell address stays.
   import type { components } from "../lib/api/schema";
   import { obj, open, type Change } from "../lib/change";
   import Button from "../lib/ui/Button.svelte";
@@ -22,6 +23,7 @@
   const former = $derived((obj(obj(app.spec).access).formerDomains as string[] | undefined) ?? []);
   const addr = $derived(app.url?.replace(/^https:\/\//, "") ?? cellHost);
   const d = $derived(app.domain);
+  const records = $derived([d?.record, d?.record6].filter((r) => !!r));
   const pending = $derived(changes.some((c) => open(c) && c.action === "update" && ("domain" in obj(obj(c.patch).access) || "formerDomains" in obj(obj(c.patch).access))));
   // A name the app leaves keeps sending people on, so links keep working.
   const leaving = (to: string | null) => [asked, ...former].filter((n) => n && n !== to).slice(0, 4);
@@ -104,13 +106,19 @@
         </div>
         {#if d && d.state === "Waiting" && d.record}
           <div class="record">
-            <p>Add this record in your domain provider's DNS settings. The cell checks it every half minute and goes on by itself.</p>
-            <div class="rec">
-              <Tag mono>{d.record.type}</Tag>
-              <button class="addr" onclick={() => copy(d.record!.name)} aria-label="Copy the name {d.record.name}">{d.record.name}<Icon name={copied === d.record.name ? "check" : "copy"} size={12} stroke={2} /></button>
-              <Icon name="arrow" size={13} stroke={2} />
-              <button class="addr" onclick={() => copy(d.record!.value)} aria-label="Copy the value {d.record.value}">{d.record.value}<Icon name={copied === d.record.value ? "check" : "copy"} size={12} stroke={2} /></button>
-            </div>
+            <p>Add {records.length > 1 ? "these records" : "this record"} in your domain provider's DNS settings. The cell checks every half minute and goes on by itself.</p>
+            {#each records as r (r.type)}
+              <div class="rec">
+                <span class="type"><Tag mono>{r.type}</Tag></span>
+                <button class="addr" onclick={() => copy(r.name)} aria-label="Copy the name {r.name}">{r.name}<Icon name={copied === r.name ? "check" : "copy"} size={12} stroke={2} /></button>
+                <!-- The value wraps with its arrow on a narrow screen. -->
+                <span class="to">
+                  <Icon name="arrow" size={13} stroke={2} />
+                  <button class="addr" onclick={() => copy(r.value)} aria-label="Copy the value {r.value}">{r.value}<Icon name={copied === r.value ? "check" : "copy"} size={12} stroke={2} /></button>
+                  {#if r === d.record6}<small>for devices on IPv6</small>{/if}
+                </span>
+              </div>
+            {/each}
             {#if d.message}<p class="why">{d.message}.</p>{/if}
           </div>
         {:else if d?.state === "Issuing"}
@@ -118,7 +126,7 @@
         {:else if d?.message}
           <p class="why bad">{d.message}.</p>
         {:else if d?.state === "Live"}
-          <p class="why">Links, sign-ins and the app's own settings use {asked}. Keep the DNS record set.</p>
+          <p class="why">Links, sign-ins and the app's own settings use {asked}. Keep the DNS {records.length > 1 ? "records" : "record"} set.</p>
         {/if}
       {/if}
       {#each app.formerDomains as f (f.name)}
@@ -254,6 +262,20 @@
     align-items: center;
     gap: 8px;
     color: var(--color-muted);
+  }
+  .rec small {
+    font-size: 12.5px;
+  }
+  /* A and AAAA rows line up. */
+  .type {
+    display: inline-flex;
+    min-width: 48px;
+  }
+  .to {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
   .addr {
     display: inline-flex;

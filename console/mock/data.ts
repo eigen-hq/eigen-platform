@@ -175,7 +175,7 @@ export function cell(now: number, domain: string): Cell {
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).
       data: { size: "40Gi", volumes: 3, copied: 3, secondCopy: "On", machines: ["m2", "m3"] },
-      domain: { name: "files.example.com", state: "Live", record: { type: "A", name: "files.example.com", value: "203.0.113.7" } },
+      domain: { name: "files.example.com", state: "Live", record: { type: "A", name: "files.example.com", value: "203.0.113.7" }, record6: { type: "AAAA", name: "files.example.com", value: "2001:db8:1::17" } },
       formerDomains: [{ name: "cloud.example.com", state: "Live", record: { type: "A", name: "cloud.example.com", value: "203.0.113.7" } }],
       // Its phone and desktop apps sign in with clients of their own (E-331).
       clients: [
@@ -193,7 +193,13 @@ export function cell(now: number, domain: string): Cell {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
-      domain: { name: "docs.example.com", state: "Waiting", message: "DNS does not point docs.example.com at the cell yet", record: { type: "A", name: "docs.example.com", value: "203.0.113.7" } },
+      domain: {
+        name: "docs.example.com",
+        state: "Waiting",
+        message: "DNS does not point docs.example.com at the cell yet",
+        record: { type: "A", name: "docs.example.com", value: "203.0.113.7" },
+        record6: { type: "AAAA", name: "docs.example.com", value: "2001:db8:1::17" },
+      },
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
     }),

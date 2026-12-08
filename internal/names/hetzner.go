@@ -75,6 +75,21 @@ func (h *Hetzner) Set(ctx context.Context, cell, name, typ string, values []stri
 	return h.wait(ctx, out.Action)
 }
 
+// Delete removes a record set.
+func (h *Hetzner) Delete(ctx context.Context, name, typ string) error {
+	var out struct {
+		Action action `json:"action"`
+	}
+	code, err := h.call(ctx, http.MethodDelete, h.rrset(name, typ), nil, &out)
+	if code == http.StatusNotFound {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return h.wait(ctx, out.Action)
+}
+
 // Owned lists the record sets created for the cell.
 func (h *Hetzner) Owned(ctx context.Context, cell, typ string) ([]string, error) {
 	var names []string

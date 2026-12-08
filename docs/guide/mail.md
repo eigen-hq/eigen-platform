@@ -55,7 +55,7 @@ The records **System mail** lists, each tagged **Set**, **Missing**, or **Not ch
 - SPF, TXT at `{{domain}}`: `v=spf1 ip4:<the server's address> -all`. Add `ip4:<address>` to one that exists: a second SPF record breaks both.
 - DKIM, TXT at the selector the list shows, then `._domainkey.{{domain}}`: `v=DKIM1; k=rsa; p=<the key>`.
 - DMARC, TXT at `_dmarc.{{domain}}`: `v=DMARC1; p=quarantine`.
-- A (or AAAA for IPv6) at `mail.{{domain}}`, to the server's address. The wildcard record from the installation usually covers it.
+- A at `mail.{{domain}}`, to the server's address. The wildcard record from the installation usually covers it. Mail runs over IPv4 only: other mail servers that try the wildcard's AAAA record first go on over IPv4.
 - PTR, only at the hosting provider (Hetzner Cloud Console: the server, Networking, the edit button next to the IP address). Receivers check that name and address lead to each other.
 - MX at `{{domain}}`: `10 mail.{{domain}}`. Only for mailboxes, not for sending.
 

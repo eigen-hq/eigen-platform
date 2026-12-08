@@ -12,7 +12,10 @@
 # address other machines join on, in the network the machines share
 # (default: CELL_INGRESS_IP; with a private network, its address there,
 # E-57). CELL_PUBLIC_IP (bootstrap.sh): a router's address that forwards
-# the apps' ports here. All other settings as in bootstrap.sh and node.sh.
+# the apps' ports here. CELL_INGRESS_IP6 is the cell's IPv6 address (default:
+# the machine's stable one from the internet's space, found anew on every
+# run, so an update takes a new one; "none" for none, E-435). All other
+# settings as in bootstrap.sh and node.sh.
 #
 # The platform image comes from ghcr.io (E-216): a release names it with its
 # digest in IMAGE, a clone uses the image of its commit. OPERATOR_IMAGE
@@ -76,10 +79,19 @@ if [ -z "${CELL_NODE_IP:-}" ] && ! private_ip "$CELL_INGRESS_IP"; then
   [ "${#private[@]}" -ne 1 ] || CELL_NODE_IP=${private[0]}
 fi
 export CELL_NODE_IP=${CELL_NODE_IP:-$CELL_INGRESS_IP}
+# The cell's IPv6 address, on a cell that runs IPv6 (E-432, E-435): k3s's
+# config says so after the first run.
+k3s_config=/etc/rancher/k3s/config.yaml
+if { [ -f "$k3s_config" ] && awk '$1 == "node-ip:" && $2 ~ /,/ {f = 1} END {exit !f}' "$k3s_config"; } ||
+  { [ ! -f "$k3s_config" ] && [ "${CELL_IPV6:-1}" = 1 ]; }; then
+  [ -n "${CELL_INGRESS_IP6:-}" ] || CELL_INGRESS_IP6=$(ip -o -6 addr show scope global | public_ip6 3< <(ip -6 route show default))
+fi
+[ "${CELL_INGRESS_IP6:-}" != none ] || CELL_INGRESS_IP6=""
+export CELL_INGRESS_IP6=${CELL_INGRESS_IP6:-}
 
 row() { ui '  %s%-13s%s %s\n' "$ui_dim" "$1" "$ui_off" "$2"; }
 [ -z "$CELL_DOMAIN" ] || row Domain "$CELL_DOMAIN"
-row Address "$CELL_INGRESS_IP"
+row Address "$CELL_INGRESS_IP${CELL_INGRESS_IP6:+, $CELL_INGRESS_IP6}"
 [ "$CELL_NODE_IP" = "$CELL_INGRESS_IP" ] || row Machines "$CELL_NODE_IP (private network)"
 case $CELL_TLS in
   acme) row Certificates "Let's Encrypt ($CELL_ACME_EMAIL)" ;;
@@ -100,6 +112,19 @@ if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
   # forwards the apps' ports too may be the address apps announce (E-214).
   [ "$got" = "$CELL_INGRESS_IP" ] || [ "$got" = "${CELL_PUBLIC_IP:-}" ] ||
     note "points to $got, not $CELL_INGRESS_IP: fine only if $got forwards ports 80 and 443 here. Is it a router that forwards the apps' ports too? Run again with CELL_PUBLIC_IP=$got"
+  # Let's Encrypt and devices go over IPv6 first where there is an AAAA
+  # record: beside an A record that points here, one that points elsewhere
+  # fails the certificates (E-435). A proxy or router in front answers
+  # with its own.
+  got6=$(getent ahosts "dns-check.$CELL_DOMAIN" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}') || true
+  if [ -n "$got6" ] && [ "$got6" != "$CELL_INGRESS_IP6" ]; then
+    if [ -n "$CELL_INGRESS_IP6" ]; then fix="set it to $CELL_INGRESS_IP6, the cell's IPv6 address, or remove it"
+    else fix="remove it: the cell answers on no IPv6 address"; fi
+    [ "$got" != "$CELL_INGRESS_IP" ] || die "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: $fix at your DNS provider, wait a few minutes and run again"
+    note "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: fine only if $got6 forwards to it; else $fix"
+  elif [ -z "$got6" ] && [ -n "$CELL_INGRESS_IP6" ]; then
+    note "add the record *.$CELL_DOMAIN AAAA $CELL_INGRESS_IP6 too, so devices on IPv6 reach the cell directly"
+  fi
 fi
 
 # The image of this release or commit (E-216). Only main and release tags
@@ -152,7 +177,7 @@ if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
   [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "CELL_NAME: lowercase letters, digits and inner dashes"
   step "Cell address $CELL_NAME from $CELL_NAMES_URL"
   reg=$(curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$CELL_NAME\",\"address\":\"$CELL_INGRESS_IP\"}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
+    -d "{\"name\":\"$CELL_NAME\",\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
   mkdir -p /etc/cell
   # The answer becomes a file that later runs source as root: only checked
   # values, quoted.
@@ -173,7 +198,7 @@ if [ -f "$names" ]; then
   export CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_TOKEN CELL_DOMAIN=$CELL_NAMES_DOMAIN CELL_TLS=names
   step "Cell address $CELL_DOMAIN"
   curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
-    -d "{\"address\":\"$CELL_INGRESS_IP\"}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
+    -d "{\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell

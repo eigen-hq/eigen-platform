@@ -303,7 +303,8 @@
   // internet besides 80 and 443, and devices in the company's network.
   const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
   const machineIPs = $derived(nodes.flatMap((n) => [n.address, ...(n.address6 ? [n.address6] : [])]));
-  // A cell installed with IPv6 reaches devices at IPv6 addresses (E-432).
+  // Apps reach devices at IPv6 addresses once the cell's machines have
+  // IPv6 (E-432, E-435).
   const ipv6 = $derived(nodes.some((n) => n.address6));
   const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
   const internet = $derived(reach.find((r) => !r.office));
@@ -1312,7 +1313,7 @@
         <label class="field">What it is <input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
         <label class="field">Address
           <input class="mono" bind:value={dev.address} oninput={() => (dev.address = dev.address.toLowerCase())} placeholder={ipv6 ? "192.168.1.20, fd00::20 or nas.office.lan" : "192.168.1.20 or nas.office.lan"} title={`An ${ipv6 ? "IPv4 or IPv6" : "IPv4"} address, a range such as 192.168.1.0/24, or a full name such as nas.office.lan`} autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?|[0-9a-f]*:[0-9a-f:.]*(/\\d{1,3})?|([a-z0-9]([a-z0-9\\-]*[a-z0-9])?\\.)+[a-z][a-z0-9\\-]*"} />
-          <small>Its address{ipv6 ? ", IPv4 or IPv6" : ""}, a range such as 192.168.1.0/24 for several devices, or its full name in your network's DNS, such as nas.office.lan: the app follows the name when its address changes. Never the cell's own machines{nodes.length ? ` (${nodes.map((n) => n.address).join(", ")}${ipv6 ? " and their IPv6 addresses" : ""})` : ""}, its internal network or link-local addresses.{ipv6 ? "" : " This cell runs IPv4 only, so IPv6 addresses do not work here."}</small>
+          <small>Its address{ipv6 ? ", IPv4 or IPv6" : ""}, a range such as 192.168.1.0/24 for several devices, or its full name in your network's DNS, such as nas.office.lan: the app follows the name when its address changes. Never the cell's own machines{nodes.length ? ` (${nodes.map((n) => n.address).join(", ")}${ipv6 ? " and their IPv6 addresses" : ""})` : ""}, its internal network or link-local addresses.{ipv6 ? "" : " The cell's machines have no IPv6 address yet, so IPv6 addresses do not work here."}</small>
         </label>
         <span class="field">Ports <Segmented label="Ports" bind:value={dev.ports} options={[["one", "One port"], ["every", "Every port"]]} /></span>
         {#if dev.ports === "one"}

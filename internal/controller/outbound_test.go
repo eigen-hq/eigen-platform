@@ -219,8 +219,10 @@ func TestOfficePolicyValid(t *testing.T) {
 		{Address: "192.168.1.0/24", Purpose: "Office network"}, {Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"}, {Address: "192.168.1.20", Port: 445, Purpose: "NAS"},
 		{Address: "2001:db8:1::/48", Port: 445, Purpose: "Office site over IPv6"}, {Address: "fd00::20", Port: 445, Purpose: "NAS over IPv6"},
 	}}}}
-	// A machine in an IPv6 range is carved out of it with its /64 (E-432).
-	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10"), netip.MustParseAddr("2001:db8:1::11")}, IPv6: true}
+	// A machine in an IPv6 range is carved out of it with its /64 (E-432);
+	// the internet over IPv6 leaves out the machines' site and the tunnels
+	// (E-435).
+	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10"), netip.MustParseAddr("2001:db8:1::11")}, Dual: true, IPv6: true}
 	for _, o := range network(app, cellNet) {
 		if o.GetName() != appEgress {
 			continue
@@ -230,6 +232,13 @@ func TestOfficePolicyValid(t *testing.T) {
 			return len(r.To) == 1 && r.To[0].IPBlock != nil && r.To[0].IPBlock.CIDR == "2001:db8:1::/48" && slices.Equal(r.To[0].IPBlock.Except, []string{"2001:db8:1::/64"})
 		}) {
 			t.Errorf("the IPv6 range: %+v", np.Spec.Egress)
+		}
+		if !slices.ContainsFunc(np.Spec.Egress, func(r networkingv1.NetworkPolicyEgressRule) bool {
+			return slices.ContainsFunc(r.To, func(p networkingv1.NetworkPolicyPeer) bool {
+				return p.IPBlock != nil && p.IPBlock.CIDR == "2000::/3" && slices.Equal(p.IPBlock.Except, []string{"2001::/32", "2001:db8:1::/48", "2002::/16"})
+			})
+		}) {
+			t.Errorf("the internet over IPv6: %+v", np.Spec.Egress)
 		}
 		np.Namespace, np.OwnerReferences = "default", nil
 		if err := k8s.Create(context.Background(), np, client.DryRunAll); err != nil {

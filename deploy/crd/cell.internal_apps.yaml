@@ -2181,6 +2181,22 @@ spec:
                     - type
                     - value
                     type: object
+                  record6:
+                    description: |-
+                      Record6 is the AAAA record for the cell's IPv6 address, to set
+                      beside Record; empty while the cell has none (E-435).
+                    properties:
+                      name:
+                        type: string
+                      type:
+                        type: string
+                      value:
+                        type: string
+                    required:
+                    - name
+                    - type
+                    - value
+                    type: object
                   state:
                     enum:
                     - Waiting
@@ -2218,6 +2234,22 @@ spec:
                       description: |-
                         Record is the DNS record to set at the domain's provider; empty on a
                         cell that cannot serve the domain.
+                      properties:
+                        name:
+                          type: string
+                        type:
+                          type: string
+                        value:
+                          type: string
+                      required:
+                      - name
+                      - type
+                      - value
+                      type: object
+                    record6:
+                      description: |-
+                        Record6 is the AAAA record for the cell's IPv6 address, to set
+                        beside Record; empty while the cell has none (E-435).
                       properties:
                         name:
                           type: string

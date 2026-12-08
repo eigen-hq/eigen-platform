@@ -380,7 +380,7 @@ func TestMeshServe(t *testing.T) {
 	if want := `{"TCP":{"5432":{"TCPForward":"cell-outside.app-a.svc.cluster.local:5432"},"5433":{"TCPForward":"cell-outside.app-b.svc.cluster.local:5433"},"5434":{"TCPForward":"cell-outside.app-c.svc.cluster.local:5434"}}}`; serve != want {
 		t.Errorf("serve %s", serve)
 	}
-	policy, err := meshRules("10.0.0.5", nil, routed)
+	policy, err := meshRules([]string{"10.0.0.5"}, nil, routed)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,8 @@
 #   CELL_ACME_SERVER   default: Let's Encrypt production
 #   CELL_INGRESS_IP    the only address the ingress takes 80/443 on (E-53;
 #                      default 127.0.0.1: the local cell, where k3d forwards)
+#   CELL_INGRESS_IP6   the cell's IPv6 address, where it takes them too
+#                      (E-435; install.sh finds it; empty: none)
 #   CELL_PUBLIC_IP     where devices reach CELL_INGRESS_IP, when a router in
 #                      front of it forwards (1:1 NAT); apps announce it for
 #                      their own ports (E-214) and the mesh relay; default CELL_INGRESS_IP
@@ -55,6 +57,12 @@ export CELL_TLS=${CELL_TLS:-selfsigned}
 export CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-}
 export CELL_ACME_SERVER=${CELL_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
 export CELL_INGRESS_IP=${CELL_INGRESS_IP:-127.0.0.1}
+export CELL_INGRESS_IP6=${CELL_INGRESS_IP6:-}
+# The cell's addresses in the forms the manifests take (E-435): a list for
+# externalIPs, one for the machine's port reporter, the mesh router's routes.
+export CELL_INGRESS_IPS="\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+, \"$CELL_INGRESS_IP6\"}"
+export CELL_ADDRESSES="$CELL_INGRESS_IP${CELL_INGRESS_IP6:+ $CELL_INGRESS_IP6}"
+export CELL_ROUTES="$CELL_INGRESS_IP/32${CELL_INGRESS_IP6:+,$CELL_INGRESS_IP6/128}"
 CELL_STORAGE=${CELL_STORAGE:-local-path}
 
 BASE_DIR="$here/base"
@@ -133,6 +141,7 @@ data:
   storage: "$CELL_STORAGE"
   address: "$address"
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
+  address6: "${address:+$CELL_INGRESS_IP6}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the
@@ -498,7 +507,7 @@ fi
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
   export HEADSCALE_VERSION TAILSCALE_VERSION
-  export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}
+  export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} CELL_RELAY_IP6=${CELL_INGRESS_IP6:-none}
   out=$(render mesh.yaml | kubectl apply -f -)
   # Headscale reads its configuration (relay address, policy) only at start.
   if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
@@ -546,7 +555,15 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
   # The apps' secrets, one per app, which the operator adds (E-257).
   ensure_secret cell-system cell-turn Opaque
   TURN_EXTERNAL_IP="${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}/$CELL_INGRESS_IP"
-  export COTURN_VERSION TURN_EXTERNAL_IP
+  # On IPv6 too (E-435): its address, and the site around it closed like
+  # the private IPv4 networks, where the company's devices are.
+  TURN_ARGS6=""
+  if [ -n "$CELL_INGRESS_IP6" ]; then
+    site=$(python3 -c 'import ipaddress, sys; n = ipaddress.ip_network(sys.argv[1] + "/48", strict=False); print(f"{n[0]}-{n[-1]}")' "$CELL_INGRESS_IP6")
+    TURN_ARGS6=$(printf '%s\n' "--listening-ip=$CELL_INGRESS_IP6" "--relay-ip=$CELL_INGRESS_IP6" "--allowed-peer-ip=$CELL_INGRESS_IP6" "--denied-peer-ip=$site" |
+      awk 'NR > 1 {printf "\n            "} {printf "- %s", $0}')
+  fi
+  export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
   apply turn.yaml
   kubectl -n cell-system rollout status deployment/cell-turn --timeout=5m >/dev/null
 fi

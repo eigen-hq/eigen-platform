@@ -49,7 +49,7 @@ func portReservation(p cellv1.Port) string {
 // ingress, E-53), and a rule that lets it through the namespace's network
 // rule, which admits only the cell. It admits every source on the port's
 // target, nothing else.
-func portObjects(app *cellv1.App, p cellv1.Port, address string, selector map[string]string) []client.Object {
+func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector map[string]string) []client.Object {
 	m := meta(app, "port-"+p.Name)
 	m.Labels[portLabel] = p.Name
 	m.Annotations = map[string]string{portSpecAnnotation: portSpec(app.Spec.Access, p)}
@@ -57,8 +57,13 @@ func portObjects(app *cellv1.App, p cellv1.Port, address string, selector map[st
 		Selector: selector,
 		Ports:    []corev1.ServicePort{{Name: p.Name, Port: p.Port, Protocol: p.Protocol, TargetPort: intstr.FromInt32(p.Target())}},
 	}}
-	if address != "" {
-		svc.Spec.ExternalIPs = []string{address}
+	if addresses[0] != "" {
+		svc.Spec.ExternalIPs = addresses
+	}
+	if len(addresses) > 1 {
+		// IPv4 and IPv6 (E-435): kube-proxy takes an address only for a
+		// family the service has.
+		svc.Spec.IPFamilyPolicy = ptr(corev1.IPFamilyPolicyPreferDualStack)
 	}
 	np := &networkingv1.NetworkPolicy{ObjectMeta: m, Spec: networkingv1.NetworkPolicySpec{
 		PodSelector: metav1.LabelSelector{MatchLabels: selector},
@@ -154,7 +159,7 @@ func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.
 		st.Message = taken
 		return st, err
 	}
-	if _, err := r.apply(ctx, portObjects(app, p, cfg.Address, target.Spec.Selector)...); err != nil {
+	if _, err := r.apply(ctx, portObjects(app, p, cfg.Addresses(), target.Spec.Selector)...); err != nil {
 		return st, err
 	}
 	if cfg.Address == "" {
@@ -257,13 +262,13 @@ func (r *AppReconciler) hostPorts(ctx context.Context, cfg cell.Config) (holds f
 	// A report for another address (the installer moved the cell) counts
 	// as none: the reporter restarts on the new one.
 	ports, reported := cm.Data["ports"]
-	reported = reported && cm.Data["address"] == cfg.Address
+	reported = reported && cm.Data["address"] == strings.Join(cfg.Addresses(), " ")
 	host := strings.Fields(ports)
 	return func(p cellv1.Port) (cellv1.PortStatus, bool) {
 		proto := strings.ToLower(string(p.Protocol))
 		switch {
 		case !reported:
-			return cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "waiting for the cell's machine to report the ports it listens on itself at " + cfg.Address}, true
+			return cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "waiting for the cell's machine to report the ports it listens on itself at " + strings.Join(cfg.Addresses(), " and ")}, true
 		case slices.Contains(host, fmt.Sprintf("%s/%d", proto, p.Port)):
 			return cellv1.PortStatus{Name: p.Name, State: cellv1.PortBlocked,
 				Message: fmt.Sprintf("the cell's machine listens on port %d/%s itself: opened, the app would take its traffic; pick another port", p.Port, proto)}, true

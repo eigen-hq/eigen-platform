@@ -32,7 +32,7 @@ function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
   for (const { address: a } of needs?.outbound ?? []) {
     if (!a) continue;
-    // The mock cell runs IPv6 too (E-432).
+    // The mock cell's machines have IPv6 (E-432, E-435).
     if (a.includes(":")) {
       const [ip = "", bits] = a.split("/");
       if (/^::ffff:/.test(ip)) return `${a} is an IPv4 address written as IPv6: write it as ${ip.slice(7)}`;
@@ -40,7 +40,7 @@ function officeClosed(patch: unknown, machines: string[]): string {
       if (ip === "::1") return `${a} is the app's own container (loopback), never another device`;
       if (!/^(f[cd]|[23])/.test(ip) || /^(2001:0?:|2002:)/.test(ip)) return `${a} is no device's address (multicast, a tunnel or a reserved range): give the address the device has in your network`;
       if (bits !== undefined && Number(bits) < 48) return `${a} is more than one company's site: name a range of /48 or narrower, such as the office network's /64`;
-      if (/^fd4[23]:/.test(ip)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
+      if (/^fd4[234]:/.test(ip)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
       if (machines.includes(ip)) return `${a} is one of the cell's own machines: an app never reaches them`;
       // The mock's machines sit in 2001:db8:1::/64.
       if (bits !== undefined && Number(bits) >= 64 && ip.startsWith("2001:db8:1::")) return `${a} is the network of the cell's own machines: name its devices one by one instead`;
