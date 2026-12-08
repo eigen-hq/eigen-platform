@@ -97,6 +97,11 @@ spec:
         mountPath: /var/www/html
     secrets:
       - admin
+  # Its local admin signs in with the generated password (E-420).
+  firstSignIn:
+    way: password
+    secret: admin
+    login: admin
   access:
     subdomain: cloud
     port: 80

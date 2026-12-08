@@ -7,6 +7,7 @@ import (
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // rightsTTL is how long an answer of the identity about a person's access
@@ -30,7 +31,11 @@ type rightsEntry struct {
 // app without a login has nothing to check; it is open only if it names no
 // access groups.
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
-	if app.Spec.Access.Auth.Mode == "none" {
+	// While it waits for its setup, its proxy's client says (E-420).
+	slug := app.Name
+	if app.Spec.Guarded() && app.Spec.Access.Auth.Mode == "none" {
+		slug = cell.SetupClient(app.Name)
+	} else if app.Spec.Access.Auth.Mode == "none" {
 		if len(app.Spec.Access.Groups) > 0 {
 			return false, errorf(http.StatusForbidden, "app %s has no login, so its access groups cannot be checked", app.Name)
 		}
@@ -43,7 +48,7 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	if ok && now.Before(e.until) {
 		return e.ok, nil
 	}
-	pass, err := s.Identity.CheckAccess(ctx, app.Name, username)
+	pass, err := s.Identity.CheckAccess(ctx, slug, username)
 	if err != nil {
 		return false, err
 	}

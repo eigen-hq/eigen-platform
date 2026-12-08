@@ -34,6 +34,8 @@ export type Cell = {
   machineRoom: { name: string; memory: number; requested: number; open: boolean; models: Record<string, number> }[];
   modelKeys: S["ModelKey"][];
   databaseClients: S["DatabaseClient"][];
+  // What the platform took over of each app's first sign-in (E-420).
+  signIns: Record<string, { values: S["SignInValue"][]; problem?: string }>;
   channels: S["Channel"][];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
@@ -108,6 +110,7 @@ export function cell(now: number, domain: string): Cell {
     formerDomains: [],
     data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off" },
     spec: { title, version, source, access: { subdomain: name, auth: { mode: "oidc" } } },
+    firstSignIn: { way: "", pending: false },
     ...more,
   });
 
@@ -131,6 +134,7 @@ export function cell(now: number, domain: string): Cell {
 
   const apps = [
     app("forgejo", "Forgejo", "15.0.11", forgejoSource, ["engineering"], {
+      firstSignIn: { way: "cell", pending: false },
       spec: {
         title: "Forgejo",
         version: "15.0.11",
@@ -157,6 +161,7 @@ export function cell(now: number, domain: string): Cell {
     // A second copy of its data on another machine (E-244).
     // On the company's own domain (E-330): live, issuing, waiting for DNS.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
+      firstSignIn: { way: "password", pending: false },
       url: "https://files.example.com",
       downloads: nextcloudApps,
       spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "192.168.1.5", port: 636, purpose: "Office directory" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
@@ -173,11 +178,14 @@ export function cell(now: number, domain: string): Cell {
       ],
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
+      firstSignIn: { way: "file", pending: false },
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com" } },
       domain: { name: "notes.example.com", state: "Issuing", message: "Issuing certificate as Secret does not exist", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+      // The platform made its admin with Django's createsuperuser (E-420).
+      firstSignIn: { way: "command", pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
       domain: { name: "docs.example.com", state: "Waiting", message: "DNS does not point docs.example.com at the cell yet", record: { type: "A", name: "docs.example.com", value: "203.0.113.7" } },
       // Stays in Helsinki, on trusted machines (E-350).
@@ -200,6 +208,8 @@ export function cell(now: number, domain: string): Cell {
       data: { size: "5Gi", volumes: 0, copied: 0, secondCopy: "Off" },
     }),
     app("vaultwarden", "Vaultwarden", "1.36.0", { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, [], {
+      // Its first admin claims it at the web setup: admins only until done (E-420).
+      firstSignIn: { way: "wizard", pending: true },
       phase: "NeedsAttention",
       // Waits for its mail login (E-341).
       spec: { title: "Vaultwarden", version: "1.36.0", source: { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, needs: { mail: true }, access: { subdomain: "vaultwarden", auth: { mode: "oidc" } } },
@@ -213,7 +223,9 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A personal app: its owner's alone, removed when nobody opens it (E-189, E-192).
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
-    app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["cell-admins"]),
+    // An own build that prints a setup token, as eigen Office does (E-413),
+    // and waits for its setup, as its manifest names no way (E-420).
+    app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], { firstSignIn: { way: "", pending: true } }),
   ];
 
   // Image apps run as the digest their version was fixed to (E-417);
@@ -1357,6 +1369,22 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
+    signIns: {
+      nextcloud: { values: [{ label: "Password", value: "Hq4vN8tWz2mKc7Rx", login: "admin", source: "password", context: "" }] },
+      paperless: { values: [{ label: "Password", value: "Lm9pT3xVq6sWd2Ny", login: "anna", source: "command", context: "" }] },
+      handbook: {
+        values: [
+          {
+            label: "Setup token",
+            value: "q7Rk2mZx9LwT3vPb8NcY4hJd",
+            source: "log",
+            where: "handbook-6bd79dbcb7-sfxwl, container app",
+            context: [" Handbook has no instance admin yet. Sign in at", "", "   https://handbook.example.org", "", " Handbook asks every account for the setup token below until someone", " enters it. Whoever does becomes the admin of this instance.", "", "   Setup token: q7Rk2mZx9LwT3vPb8NcY4hJd", "", " (Shown until an instance admin exists. Keep it private.)"].join("\n"),
+          },
+        ],
+      },
+      memos: { values: [], problem: "Could not read /var/opt/memos/initial-password in container app (cat: no such file or directory). The app may not have written it yet, or keeps it elsewhere: the platform reads again, and the agent can look into it." },
+    },
     // A BI tool reads Paperless's database from the cell's network (E-370);
     // a laptop BookStack's MariaDB (E-418).
     databaseClients: [

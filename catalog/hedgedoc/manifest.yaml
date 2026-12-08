@@ -81,6 +81,9 @@ spec:
         mountPath: /hedgedoc/public/uploads
     secrets:
       - session
+  # No admin of its own: everyone signs in with their cell account (E-420).
+  firstSignIn:
+    way: cell
   access:
     subdomain: md
     port: 3000

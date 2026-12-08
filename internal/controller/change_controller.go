@@ -710,8 +710,20 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 			cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
 			return set(cellv1.RunRunning, "installing the app", time.Second)
 		}
+		// Data an earlier install left behind is set up only when its
+		// namespace says so; anything else waits for its setup.
+		var kept corev1.Namespace
+		if err := r.Get(ctx, client.ObjectKey{Name: Namespace(cr.Spec.App)}, &kept); err != nil && !apierrors.IsNotFound(err) {
+			return ctrl.Result{}, err
+		} else if err != nil || !setUp(&kept) {
+			guardNew(&spec)
+		}
+		annotations := map[string]string{lockKey: holder}
+		if by := r.installer(ctx, cr); by != "" {
+			annotations[cellv1.AnnotationInstalledBy] = by
+		}
 		*app = cellv1.App{
-			ObjectMeta: metav1.ObjectMeta{Name: cr.Spec.App, Annotations: map[string]string{lockKey: holder}},
+			ObjectMeta: metav1.ObjectMeta{Name: cr.Spec.App, Annotations: annotations},
 			Spec:       spec,
 		}
 		if err := r.Create(ctx, app); err != nil {
@@ -725,6 +737,33 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 	cr.Status.StartedAt, cr.Status.AppUID, cr.Status.Backup = now, string(app.UID), "none"
 	cr.Status.AppliedGeneration, cr.Status.AppliedAt = app.Generation, now
 	return set(cellv1.RunRunning, "waiting for the health check", 5*time.Second)
+}
+
+// guardNew keeps a new company app whose first admin a visitor could claim
+// with the cell's admins until one marks its setup done (E-420). A copy
+// carries the original's set-up data; a database has no visitors; a
+// personal app is its owner's alone anyway.
+func guardNew(spec *cellv1.AppSpec) {
+	if spec.Owner != "" || spec.CopyOf != nil || spec.Source.Image == nil && spec.Source.Helm == nil || !spec.Claimable() {
+		return
+	}
+	if spec.FirstSignIn == nil {
+		spec.FirstSignIn = &cellv1.FirstSignIn{}
+	}
+	spec.FirstSignIn.Pending = true
+}
+
+// installer is the person an install is for (E-420): its requester, or the
+// person whose task an agent installed it for; "" when none is known.
+func (r *ChangeReconciler) installer(ctx context.Context, cr *cellv1.ChangeRequest) string {
+	if cr.Spec.Requester.Kind == "Human" {
+		return cr.Spec.Requester.Name
+	}
+	var t cellv1.Task
+	if cr.Spec.Task == "" || r.Get(ctx, client.ObjectKey{Name: cr.Spec.Task}, &t) != nil || t.Spec.Requester.Kind != "Human" {
+		return ""
+	}
+	return t.Spec.Requester.Name
 }
 
 // installed ends an install with the app's first health check. An app that
@@ -1091,4 +1130,10 @@ func pinned(cr *cellv1.ChangeRequest, app *cellv1.App) string {
 		return "app " + app.Name + " is not the one this change was made for: make it again"
 	}
 	return ""
+}
+
+// setUp tells whether the namespace an earlier install left holds an app
+// that no longer waited for its setup (E-420).
+func setUp(ns *corev1.Namespace) bool {
+	return ns.DeletionTimestamp == nil && ns.Labels[cellv1.LabelSetUp] == "true"
 }

@@ -89,6 +89,8 @@ spec:
     database:
       engine: postgres
       size: 2Gi
+  firstSignIn:
+    way: cell
   access:
     subdomain: git
     port: 3000

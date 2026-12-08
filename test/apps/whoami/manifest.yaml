@@ -16,6 +16,8 @@ spec:
     image:
       repository: traefik/whoami
       tag: "v{{ .app.version }}"
+  firstSignIn:
+    way: cell
   access:
     subdomain: whoami
     port: 80

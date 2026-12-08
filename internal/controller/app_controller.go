@@ -120,6 +120,12 @@ type AppReconciler struct {
 	// resolver.
 	LookupHost func(ctx context.Context, host string) ([]string, error)
 	Now        func() time.Time
+	// Run and Logs read what an app hands its first admin (E-420): a
+	// file, a setup command, its logs. Nil: not read.
+	Run  Run
+	Logs Logs
+	// signInScanned is when each app's logs were last read for it.
+	signInScanned sync.Map
 }
 
 func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -531,6 +537,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		secrets[name] = "secret-" + name
 	}
 	data["secrets"] = secrets
+	data["firstSignIn"] = signInData(app, cfg.Domain)
 	if len(app.Spec.Needs.Credentials) > 0 {
 		version, missing, err := r.ensureCredentials(ctx, app)
 		if err != nil || missing != "" {
@@ -742,8 +749,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			}
 		}
 	}
-	if app.Spec.Access.Auth.Mode == "proxy" {
+	if proxied(app) {
 		objs = append(objs, loginProxyObjects(app, host, live, cfg.Host("auth"))...)
+	} else if err := r.dropSetupGuard(ctx, app); err != nil {
+		return false, "", err
 	}
 	published, err := r.apply(ctx, objs...)
 	if err != nil {
@@ -777,7 +786,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Spec.MCP != nil {
 		app.Status.MCPEndpoint = fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, ns, app.Spec.Access.Port, app.Spec.MCP.Path)
 	}
-	if app.Spec.Access.Auth.Mode == "proxy" {
+	if proxied(app) {
 		var d appsv1.Deployment
 		if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(published, "Deployment").Object, &d); err != nil {
 			return false, "", err
@@ -786,7 +795,8 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, loginProxyPrefix + "starting", nil
 		}
 	}
-	return true, "", nil
+	// Healthy: what the app hands its first admin can be read (E-420).
+	return true, "", r.ensureFirstSignIn(ctx, app, data)
 }
 
 // ensureDatabase creates the app's database cluster once. Afterwards only
@@ -1007,8 +1017,29 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			return err
 		}
 	}
+	if app.Spec.Guarded() && mode != "proxy" && (mode == "oidc" || !r.loginCurrent(app, launch)) {
+		// The proxy in front while the app waits for its setup (E-420).
+		creds, err := r.ensureSecret(ctx, ns, loginProxy, corev1.SecretTypeOpaque,
+			map[string]string{"client-secret": token(), "cookie-secret": token()[:32]})
+		if err != nil {
+			return err
+		}
+		var redirects []string
+		for _, h := range hosts {
+			redirects = append(redirects, "https://"+h+"/oauth2/callback")
+		}
+		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
+			Slug: setupClient(app), Title: cmp.Or(app.Spec.Title, app.Name) + " (setup)", LaunchURL: "https://" + launch, Origins: origins(hosts),
+			ClientSecret: string(creds["client-secret"]), RedirectURIs: redirects,
+		}); err != nil {
+			return err
+		}
+		if err := r.Identity.EnsureAccess(ctx, setupClient(app), accessGroups(app), ""); err != nil {
+			return fmt.Errorf("access during setup: %w", err)
+		}
+	}
 	if mode != "none" {
-		if err := r.Identity.EnsureAccess(ctx, app.Name, app.Spec.Access.Groups, app.Spec.Owner); err != nil {
+		if err := r.Identity.EnsureAccess(ctx, app.Name, accessGroups(app), app.Spec.Owner); err != nil {
 			return fmt.Errorf("access groups: %w", err)
 		}
 		// The gateway opens a restricted app's tools by the access role in
@@ -1464,6 +1495,9 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	if err := r.Identity.Delete(ctx, app.Name); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.Identity.Delete(ctx, setupClient(app)); err != nil {
+		return ctrl.Result{}, err
+	}
 	// The app's mail login goes with it (E-341).
 	if mailSends(app) {
 		if err := r.removeMail(ctx, app); err != nil {
@@ -1653,6 +1687,30 @@ func (r *AppReconciler) dropNamespace(ctx context.Context, ns *corev1.Namespace)
 		}
 	}
 	return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+}
+
+// dropSetupGuard takes the login proxy away from an app with a login of
+// its own (or none) once its setup is done (E-420), with its client.
+func (r *AppReconciler) dropSetupGuard(ctx context.Context, app *cellv1.App) error {
+	ns := Namespace(app.Name)
+	var d appsv1.Deployment
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: loginProxy}, &d); apierrors.IsNotFound(err) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	for _, o := range []client.Object{
+		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
+		obj(gvkMiddleware, ns, authMiddle),
+		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
+		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
+		&d,
+	} {
+		if err := r.Delete(ctx, o); err != nil && !apierrors.IsNotFound(err) {
+			return fmt.Errorf("delete %T %s: %w", o, o.GetName(), err)
+		}
+	}
+	return r.Identity.Delete(ctx, setupClient(app))
 }
 
 // apply server-side applies objects with the operator as field owner and
