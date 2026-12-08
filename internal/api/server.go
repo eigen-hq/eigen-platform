@@ -140,6 +140,10 @@ type Identity interface {
 	SignOutAssistant(ctx context.Context, username, clientID string) error
 	SignOutAssistants(ctx context.Context, username string) (int, error)
 	PruneAssistants(ctx context.Context, before time.Time) (int, error)
+	// Assistants known by their client ID metadata document (E-438).
+	DocumentFetched(ctx context.Context, address string) (time.Time, bool, error)
+	EnsureDocument(ctx context.Context, d keycloak.Document) error
+	Discovery(ctx context.Context) (map[string]any, error)
 	ListSSO(ctx context.Context) ([]keycloak.SSOClient, error)
 	CreateSSO(ctx context.Context, c keycloak.SSOClient) (string, error)
 	UpdateSSO(ctx context.Context, c keycloak.SSOClient) error
@@ -272,6 +276,11 @@ type Server struct {
 	// assistantsPruned is when registration last pruned unused
 	// assistants' clients, in Unix seconds.
 	assistantsPruned atomic.Int64
+	// FetchDocument reads an assistant's client document; nil reads it from
+	// the internet (E-438). Tests set it.
+	FetchDocument func(ctx context.Context, address string) ([]byte, error)
+	metaMu        sync.Mutex
+	meta          *metadata
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool
@@ -469,6 +478,8 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
 		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},
 		{"POST", RegistrationPath, "", s.registerAssistant},
+		{"GET", MetadataPath, "", s.getMetadata},
+		{"GET", AuthorizePath, "", s.authorizeAssistant},
 		{"GET", "/v0/agents", RoleAdmin, s.listAgents},
 		{"PATCH", "/v0/agents/{name}", RoleAdmin, s.updateAgent},
 		{"GET", "/v0/agents/{name}/a2a/.well-known/agent-card.json", "", s.agentCard},

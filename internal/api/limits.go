@@ -61,6 +61,8 @@ func init() {
 		},
 		// Anyone may register an assistant; one person registers a few.
 		{"assistant registrations from your address", 30, time.Hour, 10}: {"POST " + RegistrationPath},
+		// A sign-in may read an assistant's document on the internet.
+		{"assistant sign-ins from your address", 120, time.Hour, 40}: {"GET " + AuthorizePath},
 	} {
 		for _, r := range l {
 			costly[r] = what
@@ -170,13 +172,12 @@ func waitText(d time.Duration) string {
 // own one in X-Real-Ip (E-436); a call from inside the cell has none. An
 // IPv6 address counts by its /64, which one connection usually holds.
 func clientAddress(r *http.Request) string {
-	a := r.Header.Get("X-Real-Ip")
-	if a == "" {
-		a, _, _ = net.SplitHostPort(r.RemoteAddr)
-	}
-	ip, err := netip.ParseAddr(a)
+	ip, err := netip.ParseAddr(r.Header.Get("X-Real-Ip"))
 	if err != nil {
-		return a
+		a, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if ip, err = netip.ParseAddr(a); err != nil {
+			return a
+		}
 	}
 	if ip.Is6() && !ip.Is4In6() {
 		p, _ := ip.Prefix(64)

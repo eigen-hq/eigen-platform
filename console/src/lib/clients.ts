@@ -148,7 +148,7 @@ export const clients: Client[] = [
       },
       {
         title: "Sign in.",
-        text: `Choose **OAuth 2.0 (Dynamic Client Registration)** as the **Authentication method** and click **Create and connect**: Langdock opens the cell's sign-in page. ${signIn} Then click **List Server Features**, tick the tools you want and save.`,
+        text: `Choose **OAuth 2.0 (CIMD)** as the **Authentication method** and click **Create and connect**: Langdock opens the cell's sign-in page. ${signIn} Then click **List Server Features**, tick the tools you want and save.`,
       },
       {
         title: "Use it in a chat or in Langdock Code.",
@@ -156,7 +156,7 @@ export const clients: Client[] = [
       },
     ],
     trouble:
-      "Only Editors and Admins add an integration (the permission **Create integrations**); a member asks an admin. Each colleague then connects with their own account. Choose **Dynamic Client Registration**: the cell does not offer **CIMD** yet.",
+      "Only Editors and Admins add an integration (the permission **Create integrations**); a member asks an admin. Each colleague then connects with their own account. If Langdock refuses **CIMD**, choose **OAuth 2.0 (Dynamic Client Registration)** instead.",
   },
   {
     id: "devin",

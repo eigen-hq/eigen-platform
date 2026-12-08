@@ -46,6 +46,8 @@ import (
 // --- test doubles -----------------------------------------------------------
 
 type fakeIdentity struct {
+	// docs are the clients made from assistants' documents (E-438).
+	docs   map[string]keycloak.Document
 	mu     sync.Mutex
 	users  map[string]keycloak.User
 	groups map[string][]string

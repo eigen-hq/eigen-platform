@@ -22,8 +22,8 @@ import (
 // with the account's current groups. The token must come from one of the
 // platform's own clients (the API's and those of its first-party clients
 // such as the console), so a token an app got for its users does not work
-// here. A token of an assistant's own client (keycloak.AssistantPrefix,
-// E-430) belongs to a person's own assistant (E-141): it works only for the
+// here. A token of an assistant's own client (keycloak.IsAssistant, E-430,
+// E-438) belongs to a person's own assistant (E-141): it works only for the
 // operations the contract opens to assistants, never for an agent's account.
 type Tokens struct {
 	// Introspect is the identity's introspection endpoint; the platform's
@@ -104,7 +104,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	var via string
 	switch {
 	case slices.Contains(t.ClientIDs, info.Client):
-	case strings.HasPrefix(info.Client, keycloak.AssistantPrefix):
+	case keycloak.IsAssistant(info.Client):
 		via = ViaAssistant
 	default:
 		return nil, fmt.Errorf("token is from %q, not from %v", info.Client, t.ClientIDs)

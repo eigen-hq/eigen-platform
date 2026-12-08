@@ -10,10 +10,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// RegistrationPath is where an MCP client registers (RFC 7591): the
-// address the gateway's metadata names on the identity's host, which the
-// identity's Ingress sends to the API (E-430).
-const RegistrationPath = "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm + "/client-registration"
+// RegistrationPath is where an MCP client registers (RFC 7591), named by
+// the realm's metadata on the identity's host (E-430).
+const RegistrationPath = MetadataPath + "/client-registration"
 
 // registerAssistant gives an assistant that registers a client of its own:
 // public, code with PKCE, consent asked by the name the cell gives it.
