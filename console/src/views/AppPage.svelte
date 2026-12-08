@@ -5,7 +5,8 @@
   // live logs, events). Every action that changes the app is a change request.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { deciders, ended, headline, obj, open, reaches, withChange, type Change } from "../lib/change";
+  import { deciders, ended, headline, obj, open, withChange, type Change } from "../lib/change";
+  import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
   import { again, given, made, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp } from "../lib/home";
   import { follow } from "../lib/live";
@@ -286,10 +287,63 @@
     asking = false;
   }
 
+  // What it reaches outside the cell (E-381, E-386, E-417): ports on the
+  // internet besides 80 and 443, and devices in the company's network.
+  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
+  const machineIPs = $derived(nodes.map((n) => n.address));
+  const reach = $derived(reachRows(outbound, machineIPs));
+  const internet = $derived(reach.find((r) => !r.office));
+  const devices = $derived(reach.filter((r) => r.office));
+  const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
+  // The devices a change waiting or running would add, shown as asked for.
+  const askedDevices = $derived.by(() => {
+    const list = obj(obj(reachAsked?.patch).needs).outbound;
+    return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs).filter((r) => r.office && isNew(r, outbound)) : [];
+  });
+  // The drawer edits a draft of the whole list, proposed as one change:
+  // the patch replaces the list.
+  let reachDraft = $state<Outbound[] | null>(null);
+  const device = () => ({ purpose: "", address: "", ports: "one" as "one" | "every", port: null as number | null, protocol: "TCP" as Proto });
+  let dev = $state(device());
+  const picks: [string, string, number][] = [
+    ["File server", "Office file server", 445],
+    ["Directory (LDAPS)", "Office directory", 636],
+    ["Printer", "Office printer", 631],
+    ["NFS share", "Office NFS share", 2049],
+  ];
+  const devEntry = $derived.by((): Outbound | null => {
+    const address = dev.address.trim();
+    const purpose = dev.purpose.trim();
+    if (!address || !purpose || (dev.ports === "one" && !dev.port)) return null;
+    return dev.ports === "every" ? { address, port: 0, purpose } : { address, port: dev.port ?? 0, protocol: dev.protocol, purpose };
+  });
+  const reachDrafted = $derived(reachDraft ? reachChange(outbound, reachDraft) : "");
+  // The API names the address it refuses first (E-417).
+  const refused = $derived(note?.bad && note.text.startsWith("needs.outbound: ") ? note.text.slice(16).split(/[ :]/)[0] : "");
+  function editReach() {
+    note = null;
+    dev = device();
+    reachDraft = outbound.map((o) => ({ ...o }));
+  }
+  function addDevice(e: SubmitEvent) {
+    e.preventDefault();
+    if (!devEntry || !reachDraft) return;
+    reachDraft = [...reachDraft, devEntry];
+    dev = device();
+  }
+  async function saveReach() {
+    if (asking || !reachDraft || !reachDrafted) return;
+    asking = true;
+    const list = reachDraft;
+    await act(async () => {
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { outbound: list } }, reason: `${reachDrafted.charAt(0).toUpperCase()}${reachDrafted.slice(1)}, from the console` } }));
+      reachDraft = null;
+      return outcome(c);
+    });
+    asking = false;
+  }
   // Updates from the catalog in the cell's update window (E-380): on for
   // catalog apps of an image, a change of the app to turn off or on.
-  // Ports it reaches on the internet besides 80 and 443 (E-381).
-  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj));
   const autoUpdate = $derived(obj(app.spec).autoUpdate === true);
   const autoAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).autoUpdate === "boolean"));
   async function setAutoUpdate(on: boolean) {
@@ -849,11 +903,64 @@
     {:else}
       <p class="empty plain">{title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.</p>
     {/if}
-    {#if outbound.length}
-      <p class="quiet-note">Reaches servers on the internet on {reaches(outbound)}, besides 80 and 443.</p>
-    {/if}
   </section>
 {/if}
+
+<section class="sec" aria-labelledby="h-reach">
+  <div class="sec-head">
+    <h2 id="h-reach">Outside the cell</h2>
+    <span>{app.copyOf ? "nothing" : devices.length ? `the internet and ${plural(devices.length, "device")} in your network` : "the internet"}</span>
+    {#if admin && !app.copyOf}
+      <span class="end">
+        {#if reachAsked}<a class="muted" href={itemPath("/changes", reachAsked.name)}>A change of what it reaches is on its way</a>{:else}<button class="go" onclick={editReach}>Let it reach a device<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+      </span>
+    {/if}
+  </div>
+  {#if app.copyOf}
+    <p class="empty plain">A copy reaches nothing outside the cell, so it never touches what {app.copyOf} uses.</p>
+  {:else}
+    <ul class="list ports">
+      <li class="port reach">
+        <span class="plug"><Icon name="globe" size={16} stroke={2} /></span>
+        <span class="txt">
+          The internet
+          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `Websites on 80 and 443, and ${internet.line}` : "Websites, on ports 80 and 443"}</small>
+        </span>
+        {#if internet}
+          <details class="raw">
+            <summary>Ports</summary>
+            <dl>{#each internet.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
+          </details>
+        {/if}
+      </li>
+      {#each devices as r (r.name + r.line)}
+        <li class="port reach office">
+          <span class="plug"><Icon name="building" size={16} stroke={2} /></span>
+          <span class="txt">{r.name}<small>{r.line}</small></span>
+          <span class="where"><Tag>Your network</Tag></span>
+          <details class="raw">
+            <summary>Address and ports</summary>
+            <dl>{#each r.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
+          </details>
+        </li>
+      {/each}
+      {#each askedDevices as r (r.name + r.line)}
+        <li class="port reach office asked">
+          <span class="plug"><Icon name="building" size={16} stroke={2} /></span>
+          <span class="txt">{r.name}<small>{r.line}</small></span>
+          <span class="where"><a href={itemPath("/changes", reachAsked!.name)}><Tag>Asked for</Tag></a></span>
+          <details class="raw">
+            <summary>Address and ports</summary>
+            <dl>{#each r.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
+          </details>
+        </li>
+      {/each}
+    </ul>
+    {#if !devices.length && !askedDevices.length}
+      <p class="quiet-note tip">Nothing in your company's own network, such as a file server or a directory. {admin ? "Let it reach a device, or ask the agent when the app cannot reach one." : "An admin can let it reach one."}</p>
+    {/if}
+  {/if}
+</section>
 
 {#if admin && app.setup}
   {#if setting}
@@ -1142,6 +1249,66 @@
       <div class="actions">
         <Button onclick={savePorts} disabled={!drafted || asking}>Propose</Button>
         <Button kind="plain" onclick={() => (draft = null)}>Cancel</Button>
+      </div>
+    </div>
+  </Drawer>
+{/if}
+
+{#if admin && reachDraft}
+  <Drawer title="What {title} reaches" subtitle="Besides websites, {title} reaches only what this list names. The new list is a change: it applies once an admin approves it." onclose={() => (reachDraft = null)}>
+    <div class="form">
+      {#if reachDraft.length}
+        <ul class="list drafted">
+          {#each reachRows(reachDraft, machineIPs) as r (r.name + r.line)}
+            <li class="line" class:refused={!!refused && r.entries.some((o) => o.address === refused)}>
+              <span class="plug"><Icon name={r.office ? "building" : "globe"} size={15} stroke={2} /></span>
+              <span class="txt">{r.name}<small>{r.line}</small></span>
+              {#if isNew(r, outbound)}<Tag>New</Tag>{/if}
+              <button class="x" aria-label="Stop reaching {r.name}" onclick={() => (reachDraft = reachDraft!.filter((o) => !r.entries.includes(o)))}><Icon name="x" size={14} stroke={2} /></button>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="hint">Websites only, on ports 80 and 443.</p>
+      {/if}
+
+      <form class="add" onsubmit={addDevice}>
+        <h3>A device in your network</h3>
+        <div class="kinds" role="group" aria-label="Kind of device">
+          {#each picks as [label, name, port] (label)}
+            <button type="button" class="chip" class:on={dev.port === port && dev.ports === "one"} onclick={() => ((dev.port = port), (dev.protocol = "TCP"), (dev.ports = "one"), dev.purpose || (dev.purpose = name))}>{label}<span class="mono">{port}</span></button>
+          {/each}
+        </div>
+        <label class="field">What it is <input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
+        <label class="field">Address
+          <input class="mono" bind:value={dev.address} placeholder="192.168.1.20" autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?"} />
+          <small>Its IPv4 address in your network, or a range such as 192.168.1.0/24 for several devices. Never the cell's own machines{machineIPs.length ? ` (${machineIPs.join(", ")})` : ""}, its internal network or link-local addresses.</small>
+        </label>
+        <span class="field">Ports <Segmented label="Ports" bind:value={dev.ports} options={[["one", "One port"], ["every", "Every port"]]} /></span>
+        {#if dev.ports === "one"}
+          <div class="pair">
+            <label class="field">Port <input class="mono" type="number" min="1" max="65535" required bind:value={dev.port} placeholder="445" /></label>
+            <span class="field">Protocol <Segmented label="Protocol" bind:value={dev.protocol} options={[["TCP", "TCP"], ["UDP", "UDP"]]} /></span>
+          </div>
+        {:else}
+          <p class="hint">Every port and protocol, ping included: for a monitor that checks the devices. An admin approves it like any other.</p>
+        {/if}
+        {#if devEntry}
+          <p class="route" aria-live="polite">
+            <span>{title}</span>
+            <Icon name="arrow" size={13} stroke={2} />
+            <span>{devEntry.address}{#if devEntry.port}<b>:{devEntry.port}</b>/{(devEntry.protocol ?? "TCP").toLowerCase()}{:else}<b> every port</b>{/if}</span>
+            <span class="muted">{devEntry.purpose}</span>
+          </p>
+        {/if}
+        <Button type="submit" kind="outline" disabled={!devEntry}><Icon name="plus" size={14} stroke={2} />Add to the list</Button>
+      </form>
+
+      {#if reachDrafted}<p class="hint">This {reachDrafted}.</p>{/if}
+      {#if note?.bad}<p class="fail" role="alert">{refused ? `${note.text.slice(16)}. Take it off the list and propose again.` : note.text}</p>{/if}
+      <div class="actions">
+        <Button onclick={saveReach} disabled={!reachDrafted || asking}>Propose</Button>
+        <Button kind="plain" onclick={() => (reachDraft = null)}>Cancel</Button>
       </div>
     </div>
   </Drawer>
@@ -1735,7 +1902,64 @@
     font-weight: 600;
     color: var(--color-ink);
   }
+  /* What the app reaches: an icon, the name a person gave it, its address. */
+  .port.reach {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  .reach .plug {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+  }
+  .reach.office .plug {
+    color: var(--color-ink);
+  }
+  .drafted .refused {
+    box-shadow: inset 3px 0 0 var(--color-warn-edge);
+    background: color-mix(in srgb, var(--color-warn-bg) 45%, transparent);
+  }
+  .reach.asked .plug {
+    color: var(--color-muted);
+    background: none;
+    border: 1px dashed var(--color-line-strong);
+  }
+  .kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kinds .chip {
+    height: 28px;
+    border: 1px solid var(--color-line);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .kinds .chip:hover {
+    border-color: var(--color-line-strong);
+  }
+  .kinds .chip .mono {
+    margin-left: 6px;
+    color: var(--color-muted);
+  }
+  .kinds .chip.on {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
   @media (max-width: 640px) {
+    .port.reach {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+    .port.reach .txt {
+      grid-row: auto;
+      grid-column: 2;
+    }
+    .port.reach .where {
+      grid-row: auto;
+      grid-column: 2;
+    }
     .port {
       grid-template-columns: minmax(0, 1fr) auto;
     }

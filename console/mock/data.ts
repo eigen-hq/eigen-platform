@@ -149,7 +149,7 @@ export function cell(now: number, domain: string): Cell {
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "192.168.1.5", port: 636, purpose: "Office directory" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).
@@ -260,6 +260,15 @@ export function cell(now: number, domain: string): Cell {
       patch: { needs: { volumes: [{ name: "media", size: "20Gi", mountPath: "/usr/src/paperless/media" }] } },
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
+    }),
+    // Ops found the NAS the scanner app cannot reach (E-417).
+    change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      reason: "Paperless-ngx files the scans it reads on the office NAS, but its log shows every connection to 192.168.1.20 on port 445 (SMB) timing out: no app reaches a device in the company's network until an admin lets it. This lets Paperless-ngx reach that address on port 445 only.",
+      patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445, purpose: "Office file server" }] } },
+      approval: { required: true, at: null },
+      task: "ask-scans-nas-7h3c",
+      rollback: { kind: "spec" },
     }),
     change("meet-ports-4hd2", "meet", "update", "WaitingForApproval", 9 * MIN, {
       reason: "Opens UDP 5060 (sip), from the console",
@@ -454,6 +463,32 @@ export function cell(now: number, domain: string): Cell {
         step: 2,
         at: at(2 * MIN),
       },
+    }),
+    // A person asks why the scanner app cannot reach the NAS (E-417).
+    task("ask-scans-nas-7h3c", "ask", "paperless", "Succeeded", 5 * MIN, {
+      input: "The scanner app cannot reach our NAS. Scans should land in the Scans folder on 192.168.1.20.",
+      result: "Paperless-ngx may not reach the NAS yet. I propose to let it reach 192.168.1.20 on port 445.",
+      answer: {
+        summary: "Paperless-ngx cannot reach the NAS because **no app reaches a device in your network until an admin lets it**. I propose to let it reach **192.168.1.20 on port 445** (file sharing), nothing else.",
+        understood: "Find out why Paperless-ngx does not file scans on the office NAS at 192.168.1.20, and make it work.",
+        findings: [
+          { claim: "Every connection from Paperless-ngx to 192.168.1.20 on port 445 times out after 30 seconds, since it was set up.", status: "confirmed", steps: [2], quote: "smb: connect 192.168.1.20:445: i/o timeout" },
+          { claim: "Paperless-ngx declares no device in the company's network, so the cell keeps that address closed for it.", status: "confirmed", steps: [1] },
+          { claim: "The app itself works: it reads scans and answers its health check.", status: "ruledOut", steps: [1] },
+        ],
+        affected: ["Paperless-ngx", "Scans for the Scans folder"],
+        healthy: [{ what: "Paperless-ngx, which reads and stores scans", steps: [1] }],
+        unchecked: ["Whether the NAS accepts Paperless-ngx's login: the cell cannot see the NAS until the change applies"],
+        options: [
+          { title: "Let Paperless-ngx reach the NAS on port 445", why: "Opens only that address and port for this app; every other device in the network stays closed.", change: "paperless-nas-7h3c", recommended: true, risk: "low", effort: "A minute, no restart", done: "A test scan lands in the Scans folder" },
+        ],
+      },
+      steps: [
+        { at: at(5 * MIN), call: "GET /v0/apps/paperless" },
+        { at: at(4 * MIN + 30_000), call: "GET /v0/apps/paperless/logs" },
+        { at: at(4 * MIN), call: "PATCH /v0/apps/paperless" },
+      ],
+      changes: ["paperless-nas-7h3c"],
     }),
     // Ops proposes a call of a tool not marked read-only; it goes once (E-203).
     task("ask-wiki-edit-r2dn", "ask", "", "WaitingForInput", 9 * MIN, {
@@ -675,6 +710,18 @@ export function cell(now: number, domain: string): Cell {
         { type: "message", role: "assistant", parts: text("Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GiB.") },
       ] satisfies S["TranscriptItem"][]
     ).map((item, seq) => ({ seq, at: at(21 * MIN - seq * 9_000), item })),
+    "ask-scans-nas-7h3c": (
+      [
+        { type: "message", role: "user", parts: text("The scanner app cannot reach our NAS. Scans should land in the Scans folder on 192.168.1.20.") },
+        { type: "function_call", callId: "n1", name: "getApp", arguments: '{"name":"paperless"}' },
+        { type: "function_call_output", callId: "n1", output: '[step 1] {"name":"paperless","phase":"Ready","spec":{"needs":{}}}' },
+        { type: "function_call", callId: "n2", name: "appLogs", arguments: '{"name":"paperless"}' },
+        { type: "function_call_output", callId: "n2", output: "[step 2] consumer: moving scan_0412.pdf to //192.168.1.20/Scans\nsmb: connect 192.168.1.20:445: i/o timeout" },
+        { type: "function_call", callId: "n3", name: "updateApp", arguments: '{"name":"paperless","patch":{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"purpose":"Office file server"}]}}}' },
+        { type: "function_call_output", callId: "n3", output: "[step 3] change paperless-nas-7h3c waits for approval" },
+        { type: "message", role: "assistant", parts: text("Paperless-ngx may not reach the NAS yet. I propose to let it reach 192.168.1.20 on port 445.") },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(5 * MIN - seq * 20_000), item })),
     "ask-wiki-edit-r2dn": (
       [
         {

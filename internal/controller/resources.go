@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -119,15 +120,16 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // headers only ever come through the ingress or the gateway. An app's pods
 // (all but its database's) reach out only to its namespace, DNS, the
 // ingress (the cell's hosts resolve to it), public addresses on 80, 443
-// and the ports it declares (port 0: all of them) and, with a bucket, the
-// object storage's S3 port (E-191, A-24, E-303, E-381). A company app
-// reaches besides what its needs name in the cell: the identity when it
-// signs in by OIDC, the mail server, the model gateway, the API for its
-// context, the database it shares and the TURN ports; its backup jobs the
-// gateway (E-386). A copy's pods reach less (E-318): only its namespace,
+// and the ports it declares (port 0: all of them), the devices in the
+// company's network it names, never the cell's machines (E-417), and,
+// with a bucket, the object storage's S3 port (E-191, A-24, E-303,
+// E-381). A company app reaches besides what its needs name in the cell:
+// the identity when it signs in by OIDC, the mail server, the model
+// gateway, the API for its context, the database it shares and the TURN
+// ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
 // DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
 // (its cell DNS sends it there); its backup jobs the gateway.
-func network(app *cellv1.App) []client.Object {
+func network(app *cellv1.App, machines ...netip.Addr) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
 	copied := app.Spec.CopyOf != nil
 	company := app.Spec.Owner == "" && !copied
@@ -165,10 +167,11 @@ func network(app *cellv1.App) []client.Object {
 		{To: []networkingv1.NetworkPolicyPeer{public}, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
 			outboundPorts(app)...)},
 	}
-	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 }) {
+	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 && o.Address == "" }) {
 		// Every port and protocol: a rule without ports.
 		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{public}})
 	}
+	egress = append(egress, officeEgress(app, machines)...)
 	if company {
 		egress = append(egress, companyEgress(app, platform)...)
 	}
@@ -323,10 +326,42 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
 	var out []networkingv1.NetworkPolicyPort
 	for _, o := range app.Spec.Needs.Outbound {
-		if o.Port == 0 {
+		if o.Port == 0 || o.Address != "" {
 			continue
 		}
 		out = append(out, networkingv1.NetworkPolicyPort{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))})
+	}
+	return out
+}
+
+// officeEgress opens the devices in the company's own network an app
+// names (E-417), each a rule of its own, without the cell's machines and
+// network inside a range. ponytail: an entry Office refuses (a machine
+// that joined at the device's address) is left out silently; the API
+// refused it when it was written.
+func officeEgress(app *cellv1.App, machines []netip.Addr) []networkingv1.NetworkPolicyEgressRule {
+	var out []networkingv1.NetworkPolicyEgressRule
+	for _, o := range app.Spec.Needs.Outbound {
+		p, why := o.Office(machines)
+		if o.Address == "" || why != "" {
+			continue
+		}
+		block := &networkingv1.IPBlock{CIDR: p.String()}
+		for _, r := range cellv1.CellRanges {
+			if r.Bits() > p.Bits() && p.Contains(r.Addr()) {
+				block.Except = append(block.Except, r.String())
+			}
+		}
+		for _, m := range machines {
+			if !p.IsSingleIP() && p.Contains(m) {
+				block.Except = append(block.Except, netip.PrefixFrom(m, 32).String())
+			}
+		}
+		rule := networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{{IPBlock: block}}}
+		if o.Port != 0 {
+			rule.Ports = []networkingv1.NetworkPolicyPort{{Protocol: ptr(cmp.Or(o.Protocol, corev1.ProtocolTCP)), Port: ptr(intstr.FromInt32(o.Port))}}
+		}
+		out = append(out, rule)
 	}
 	return out
 }

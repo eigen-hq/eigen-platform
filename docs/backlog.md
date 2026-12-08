@@ -63,7 +63,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Update and remove | running (by hand; from the catalog in the update window, E-380) | |
 | Enforce data access per app: which people, which data | open | |
 | Reachability per app (public, behind login, company network only) | open | O-05 |
-| Apps reach the office network: an admin lets an app reach a device in the company's own network ("the file server in the office", a NAS, a printer, a directory over LDAPS) for a cell on the company's own servers; today every private address stays closed for every app (E-386). Use cases: the document app files scans on the office NAS; the wiki signs people in against the office directory. Ops proposes it when an app's log shows a private address timing out; underneath, `needs.outbound` takes a private address or range; on a personal app it waits for an admin like port 25 (E-384) | open | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
 | Services of the cell (login, ingress, databases, storage, tool gateway, system mail) | open | |
 | Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |

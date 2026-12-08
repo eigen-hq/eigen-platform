@@ -395,8 +395,9 @@ func (s ChangeRequestSpec) BuildOnly(app *App) string {
 // decide the change alone, "" when they may. Their own app is theirs to
 // change, new outbound ports and a grown volume too (E-381, E-383), except
 // port 25: mail an app sends straight to the internet speaks for the cell's
-// address, and spam lands it on block lists for everyone. A spec it cannot
-// read is for an admin.
+// address, and spam lands it on block lists for everyone. A new or moved
+// address in the company's own network reaches what others keep there
+// (E-417). A spec it cannot read is for an admin.
 func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	var cur AppSpec
 	if app != nil {
@@ -409,8 +410,18 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	case err != nil:
 		return "the spec it writes cannot be read"
 	}
-	if smtp := func(o Outbound) bool { return o.Port == 0 || o.Port == 25 && o.Protocol != corev1.ProtocolUDP }; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
+	if smtp := func(o Outbound) bool {
+		return o.Address == "" && (o.Port == 0 || o.Port == 25 && o.Protocol != corev1.ProtocolUDP)
+	}; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
 		return "it may send mail straight to the internet on port 25"
+	}
+	same := func(a, b Outbound) bool {
+		return a.Address == b.Address && a.Port == b.Port && cmp.Or(a.Protocol, corev1.ProtocolTCP) == cmp.Or(b.Protocol, corev1.ProtocolTCP)
+	}
+	for _, o := range next.Needs.Outbound {
+		if o.Address != "" && !slices.ContainsFunc(cur.Needs.Outbound, func(c Outbound) bool { return same(c, o) }) {
+			return "it reaches " + o.Address + " in the company's own network"
+		}
 	}
 	return ""
 }

@@ -67,6 +67,7 @@ Or ask in the ask box on the app's page, which asks about this app: "Why does <a
 - The app "is not ready" after an update: it rolls back by itself within its health window; read the change on its page.
 - "No space left on device" in a log: give the app more room. Press **More actions**, then **Give it more room**, and enter bigger sizes in GB for each volume or the database. Sizes only grow, no rollback makes them smaller again, and the cell needs the disk. For a company app the change waits for an admin; for a personal app it applies at once. It works on cells with the storage that can grow.
 - Its log shows a connection that times out to the internet: it needs an outbound port; see Guide: Ports, calls and the firewall.
+- It cannot reach a device in your office (a NAS, a printer, the office directory), or its log shows an address such as 192.168.1.20 timing out: let it reach the device under **Outside the cell** on its page, or ask Ops; see Guide: Ports, calls and the firewall.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
 - A person gets the cell's page instead of the app: see Guide: Who can open an app and how people sign in.
 

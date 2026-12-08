@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -175,12 +177,37 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&appsv1.Deployment{}, bucketApps(mgr.GetClient()), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == bucketBlock
 		}))).
+		// A machine that joins is carved out of the ranges apps reach in the
+		// company's network (E-417).
+		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
+			UpdateFunc: func(e event.UpdateEvent) bool {
+				return !slices.Equal(cellv1.MachineAddresses([]corev1.Node{*e.ObjectOld.(*corev1.Node)}), cellv1.MachineAddresses([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
+			},
+		})).
 		Watches(watch(gvkCluster), byLabel).
 		Watches(watch(gvkHelmRelease), byLabel).
 		// An app goes on, or its own domain goes live, once a certificate
 		// is issued (E-330).
 		Watches(watch(gvkCertificate), byLabel).
 		Complete(r)
+}
+
+// officeApps are the apps that reach a device in the company's network.
+func officeApps(c client.Client) handler.MapFunc {
+	return func(ctx context.Context, _ client.Object) []reconcile.Request {
+		var apps cellv1.AppList
+		if err := c.List(ctx, &apps); err != nil {
+			ctrl.LoggerFrom(ctx).Error(err, "list apps for a machine's addresses")
+			return nil
+		}
+		var out []reconcile.Request
+		for _, a := range apps.Items {
+			if slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
+			}
+		}
+		return out
+	}
 }
 
 func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -455,7 +482,17 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if _, err := r.apply(ctx, append([]client.Object{namespaceObj(app, false)}, grants(app)...)...); err != nil {
 		return false, "", err
 	}
-	if _, err := r.apply(ctx, append(network(app), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	// A device in the company's network is reached without the cell's
+	// machines (E-417).
+	var machines []netip.Addr
+	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+		var nodes corev1.NodeList
+		if err := r.List(ctx, &nodes); err != nil {
+			return false, "", err
+		}
+		machines = cellv1.MachineAddresses(nodes.Items)
+	}
+	if _, err := r.apply(ctx, append(network(app, machines...), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}
 	live, moved, err := r.ensureDomains(ctx, app, cfg)
