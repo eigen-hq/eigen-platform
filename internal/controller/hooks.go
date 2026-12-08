@@ -18,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // When a backup hook runs and how it went (E-402).
@@ -182,7 +183,9 @@ func hookPod(ctx context.Context, c client.Reader, ns, container string) (string
 		return "", err
 	}
 	for _, p := range pods.Items {
-		if p.DeletionTimestamp != nil || p.Status.Phase != corev1.PodRunning {
+		// Only the app's own pods: never the platform's database, cache,
+		// backup or login proxy next to it.
+		if p.DeletionTimestamp != nil || p.Status.Phase != corev1.PodRunning || cell.PlatformPod(p.Labels) {
 			continue
 		}
 		for _, st := range p.Status.ContainerStatuses {

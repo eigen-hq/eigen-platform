@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -97,7 +98,7 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	if err := h.store(ctx, &cm, exists, st); err != nil {
 		return err
 	}
-	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg), h.removeMachines(ctx, cfg), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now))
+	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg, now), h.removeMachines(ctx, cfg), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now))
 	if st.State == health.StateDegraded {
 		err = errors.Join(err, h.askAgent(ctx, st))
 	}
@@ -242,6 +243,21 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		detail = append(detail, fmt.Sprintf("%s %s (%s, %s since %s): %s", f.Severity, f.ID, f.Layer, f.Component, f.Since.UTC().Format(time.RFC3339), f.Detail))
 	}
 	cause := fmt.Sprintf("the cell is degraded since %s: %s", st.Since.UTC().Format(time.RFC3339), strings.Join(causes, "; "))
+	// Planned work that ended within the hour on a machine that failed is
+	// likely why (E-421); the mail repeats the cause.
+	said, err := cell.ReadMachines(ctx, h.Reader)
+	if err != nil {
+		return err
+	}
+	down := map[string]bool{}
+	for _, f := range st.Findings {
+		down[f.Component] = down[f.Component] || f.Confirmed && f.Layer == health.Machine
+	}
+	for _, name := range slices.Sorted(maps.Keys(said)) {
+		if w := said[name].Planned; w != nil && down[name] && !w.Until.After(st.Checked) && st.Checked.Sub(w.Until) <= time.Hour {
+			cause += fmt.Sprintf("; the planned work on %s that %s set ran out at %s", name, w.By, w.Until.UTC().Format(cell.Stamp))
+		}
+	}
 	return createDiagnose(ctx, h.Client, fmt.Sprintf("diagnose-cell-%d", st.Since.Unix()), "", cause,
 		"The findings of the cell's health checks then (cellHealth has them as they are now):\n"+strings.Join(detail, "\n"), "")
 }

@@ -445,7 +445,19 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET nodes":
       return c.nodes;
     case "GET health":
-      return c.health;
+      return held(c);
+    case "PUT nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      const until = Date.parse(String(body.until));
+      if (!(until > Date.now()) || until - Date.now() > 24 * 3600_000) throw new Refused(400, "until: a time in the next 24 hours");
+      n.planned = { kind: "window", until: new Date(until).toISOString(), by: me.username };
+      return n;
+    }
+    case "DELETE nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      if (n.planned?.kind === "window") n.planned = undefined;
+      return n;
+    }
     case "PATCH nodes/:name": {
       const n = find(c.nodes, b!, "machine");
       if (typeof body.site === "string") n.site = body.site.trim() || undefined;
@@ -1459,4 +1471,19 @@ export function mock(): Plugin {
       });
     },
   };
+}
+
+// held is the cell's health as the operator keeps it with planned work
+// (E-421): a machine's own failures, and the cell's while it is away, wait
+// for the work and never count.
+function held(c: Cell): Cell["health"] {
+  const work = new Set(c.nodes.filter((n) => n.planned).map((n) => n.name));
+  const away = c.nodes.find((n) => n.planned && !n.ready)?.name;
+  const findings = c.health.findings.map((f) => {
+    const own = f.layer === "machine" && work.has(f.component) && f.severity === "fail";
+    const by = own ? f.component : away && f.severity === "fail" && (f.layer === "platform" || f.layer === "kubernetes") ? away : undefined;
+    return by ? { ...f, planned: by, confirmed: false } : f;
+  });
+  const state = findings.some((f) => f.confirmed) ? "degraded" : findings.some((f) => f.planned) ? "planned" : "ok";
+  return { ...c.health, state, since: state === "degraded" ? c.health.since : undefined, findings };
 }

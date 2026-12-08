@@ -200,9 +200,25 @@ name_k3s_runc() {
   ln -sfn "$1/runc" "$1/disable/runc"
   apparmor_parser -r "$1/cell-runc"
 }
-if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_unconfined 2>/dev/null)" = 1 ] && [ -f /etc/apparmor.d/runc ]; then
-  name_k3s_runc /etc/apparmor.d
-fi
+# k3s_apparmor <dir> names k3s' runc where the restriction is on. It also
+# runs at every boot before k3s (cell-apparmor.service below), so a machine
+# moved to 26.04, or an apparmor package that changed its runc profile, has
+# it before its first container starts.
+k3s_apparmor() {
+  [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_unconfined 2>/dev/null)" = 1 ] && [ -f "$1/runc" ] || return 0
+  name_k3s_runc "$1"
+}
+# apparmor_script prints the boot step's program.
+apparmor_script() {
+  printf '#!/usr/bin/env bash\n# Names k3s'"'"' runc for AppArmor at boot (E-83), written by node.sh.\nset -euo pipefail\n'
+  printf 'die() { echo "cell-apparmor: $*" >&2; exit 1; }\n'
+  declare -f name_k3s_runc k3s_apparmor
+  printf 'k3s_apparmor /etc/apparmor.d\n'
+}
+# apparmor_unit prints its unit: after AppArmor loaded the profiles, before
+# k3s starts. One that fails leaves k3s to start all the same.
+apparmor_unit() { printf '[Unit]\nDescription=Names k3s'"'"' runc for AppArmor before k3s starts\nAfter=apparmor.service\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/cell-apparmor\n\n[Install]\nWantedBy=multi-user.target\n'; }
+k3s_apparmor /etc/apparmor.d
 # The machines share the images of these registries (Spegel, E-42); ghcr.io
 # holds the platform image (E-216). Apps the cell builds come from its own
 # registry at a fixed address (deploy/base/build.yaml, A-28), in plain HTTP
@@ -281,6 +297,30 @@ watchdog_next() {
     esac
   fi
 }
+# planned_work <root> <now> <until> prints the planned work on the machine
+# (E-421), nothing when there is none: window while an admin's window lasts
+# (until: its end, unix seconds); packages while a process holds a lock of
+# dpkg (apt and dpkg take fcntl locks, which only /proc/locks shows, and
+# the lock files are always there); shutdown while systemd shuts the
+# machine down or a shutdown is due within 30 minutes.
+planned_work() {
+  local f ino at
+  if [[ $3 =~ ^[0-9]+$ ]] && [ "$3" -gt "$2" ]; then
+    echo window
+    return
+  fi
+  for f in "$1/var/lib/dpkg/lock-frontend" "$1/var/lib/dpkg/lock"; do
+    ino=$(ls -di "$f" 2>/dev/null | awk '{print $1}')
+    if [ -n "$ino" ] && awk -v i="$ino" '{for (f = 1; f <= NF; f++) if ($f ~ "^[0-9a-f]+:[0-9a-f]+:" i "$") found = 1} END {exit !found}' "$1/proc/locks" 2>/dev/null; then
+      echo packages
+      return
+    fi
+  done
+  at=$(sed -n 's/^USEC=//p' "$1/run/systemd/shutdown/scheduled" 2>/dev/null)
+  if [ "$(systemctl is-system-running 2>/dev/null)" = stopping ] || { [[ $at =~ ^[0-9]+$ ]] && [ $((at / 1000000 - $2)) -lt 1800 ]; }; then
+    echo shutdown
+  fi
+}
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
 # the server of watchdog_run directly: the kubelet's own address is a proxy
@@ -295,7 +335,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted
+  local now node problem='' mark='' began checked failures restarted until work kind since
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -311,6 +351,30 @@ watchdog_run() {
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
+  # Planned work (E-421) is left alone while it lasts, above all a package
+  # upgrade, which a restart or reboot could break past any undo; the Node
+  # says what it is, and the count starts over once it ended. It keeps the
+  # end of an admin's window, which holds while the API does not answer
+  # (the server's own upgrade) and after a reboot.
+  if until=$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/planned-until}'); then
+    echo "$until" >"$state/planned-until"
+  fi
+  work=$(planned_work "$root" "$now" "$(cat "$state/planned-until" 2>/dev/null)")
+  if [ -n "$work" ]; then
+    read -r kind since _ 2>/dev/null <"$run/planned" || kind=''
+    if [ "$kind" != "$work" ]; then
+      since=$now
+      echo "$work $since" >"$run/planned"
+    fi
+    [ "$work" = window ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/planned=$now $work $since" >/dev/null
+    rm -f "$run/failures" "$run/restarted" "$run/mark"
+    return 0
+  fi
+  # One try: a mark not removed goes stale on its own (10 minutes).
+  if [ -e "$run/planned" ]; then
+    watchdog_kubectl annotate node "$node" cell.internal/planned- >/dev/null 2>&1
+    rm "$run/planned"
+  fi
   # A joined machine waits for the server's API: k3s-agent needs it ready
   # to start, so a restart gets its 10 minutes from when the API is back.
   if [ -n "$server" ]; then
@@ -382,12 +446,26 @@ watchdog_run() {
       ;;
   esac
 }
+# watchdog_shutdown <k3s service> [server] tells the operator, as the
+# machine shuts down, that this is planned (E-421): a reboot a person typed
+# is over before the watchdog's next check, and the machine's absence would
+# count. cell-planned.service runs it when systemd stops it, before k3s.
+watchdog_shutdown() {
+  local server=${2:-} now
+  [ "$(systemctl is-system-running)" = stopping ] || return 0
+  now=$(date +%s)
+  watchdog_kubectl annotate --overwrite node "$(hostname | tr '[:upper:]' '[:lower:]')" "cell.internal/planned=$now shutdown $now" >/dev/null
+}
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next watchdog_kubectl watchdog_run
-  printf 'watchdog_run "$@"\n'
+  declare -f watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown
+  printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
+# planned_unit <watchdog arguments> prints the unit whose stop says a
+# shutdown is planned: it starts after k3s, so it stops before k3s does,
+# while the network is still up.
+planned_unit() { printf '[Unit]\nDescription=Tells the cell this machine shuts down as planned\nAfter=network-online.target k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/bin/true\nExecStop=/usr/local/sbin/cell-watchdog --shutdown %s\nTimeoutStopSec=30s\n\n[Install]\nWantedBy=multi-user.target\n' "$1"; }
 step "Machine watchdog"
 watch_args=$service
 [ "$role" = server ] || watch_args="$service https://$CELL_JOIN_SERVER:6443"
@@ -398,6 +476,10 @@ put /usr/local/sbin/cell-watchdog "$(watchdog_script)"
 chmod 755 /usr/local/sbin/cell-watchdog
 put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
 put /etc/systemd/system/cell-watchdog.timer "$(printf '[Unit]\nDescription=Machine watchdog of the cell, every minute\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1min\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n')"
+put /etc/systemd/system/cell-planned.service "$(planned_unit "$watch_args")"
+put /usr/local/sbin/cell-apparmor "$(apparmor_script)"
+chmod 755 /usr/local/sbin/cell-apparmor
+put /etc/systemd/system/cell-apparmor.service "$(apparmor_unit)"
 # The TURN relay (E-252) sends from its ports on the cell's address. To any
 # address of the machine it reaches only another relay port, never a service
 # of the machine that the provider's firewall keeps from the internet (E-257). Apps'
@@ -412,6 +494,8 @@ if [ "$role" = server ]; then
 fi
 [ "$reload" = 0 ] || systemctl daemon-reload
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
+systemctl enable -q cell-apparmor.service
+systemctl enable --now -q cell-planned.service
 # On the server install.sh turns it on once the release passed its checks:
 # the release an update goes back to would keep it.
 [ "$role" = server ] || systemctl enable --now -q cell-watchdog.timer
