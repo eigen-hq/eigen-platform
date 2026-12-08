@@ -398,9 +398,9 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 
 // ScopeAccess lets every assistant's tokens carry the access role of the
 // app slug (E-430), which they hold no other way (no full scope): the
-// role is mapped to the client scope all assistants' clients share.
+// role is mapped to the access scope all assistants' clients share.
 func (c *Client) ScopeAccess(ctx context.Context, slug string) error {
-	sid, err := c.scopeID(ctx, assistantScope)
+	sid, err := c.scopeID(ctx, accessScope)
 	if err != nil {
 		return err
 	}
@@ -409,7 +409,7 @@ func (c *Client) ScopeAccess(ctx context.Context, slug string) error {
 		return err
 	}
 	if sid == "" || id == "" {
-		return fmt.Errorf("client scope %q and client %q: %w", assistantScope, slug, ErrNotFound)
+		return fmt.Errorf("client scope %q and client %q: %w", accessScope, slug, ErrNotFound)
 	}
 	var r role
 	if err := c.do(ctx, http.MethodGet, "clients/"+id+"/roles/"+accessRole, nil, &r); err != nil {

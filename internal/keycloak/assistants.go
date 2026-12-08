@@ -29,8 +29,14 @@ const (
 	// revocation), so this bounds how long a removed access still works
 	// (E-74).
 	AssistantTokenValidity = 5 * time.Minute
-	// assistantScope is the client scope every assistant's client carries.
+	// assistantScope is the client scope every assistant's client carries:
+	// the audiences and the person's groups.
 	assistantScope = "cell-assistant"
+	// accessScope carries the access roles of restricted apps (ScopeAccess),
+	// apart from assistantScope: Keycloak applies a scope with role
+	// mappings only to a person who holds one of its roles, so on one scope
+	// everyone else would lose the audience too.
+	accessScope = "cell-assistant-access"
 	// registeredAttr is when an assistant's client registered, in Unix
 	// seconds: an unused one goes a day later (PruneAssistants).
 	registeredAttr = "cell.registered"
@@ -113,8 +119,8 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 
 // EnsureAssistants sets up what every assistant's client shares: the client
 // scope whose tokens are for the gateway (audience) and the platform, with
-// the person's groups and the access roles ScopeAccess maps to it. The
-// gateway's own client is the audience only: no one signs in with it.
+// the person's groups, and the scope of the access roles ScopeAccess maps.
+// The gateway's own client is the audience only: no one signs in with it.
 func (c *Client) EnsureAssistants(ctx context.Context, gateway string) error {
 	if err := c.ensureClient(ctx, map[string]any{
 		"clientId": gateway, "name": "MCP gateway", "publicClient": true, "consentRequired": false,
@@ -123,19 +129,28 @@ func (c *Client) EnsureAssistants(ctx context.Context, gateway string) error {
 	}); err != nil {
 		return err
 	}
-	sid, err := c.scopeID(ctx, assistantScope)
+	sid, err := c.ensureScope(ctx, assistantScope, map[string]string{"include.in.token.scope": "false",
+		"display.on.consent.screen": "true", "consent.screen.text": "Work with the cell in your name, with your rights"})
 	if err != nil {
 		return err
 	}
-	if sid == "" {
-		if sid, err = c.create(ctx, "client-scopes", map[string]any{"name": assistantScope, "protocol": "openid-connect",
-			"attributes": map[string]string{"include.in.token.scope": "false", "display.on.consent.screen": "true",
-				"consent.screen.text": "Work with the cell in your name, with your rights"}}); err != nil {
-			return err
-		}
+	// The roles show on no consent page: the person agrees to them with
+	// the scope above.
+	if _, err := c.ensureScope(ctx, accessScope, map[string]string{"include.in.token.scope": "false", "display.on.consent.screen": "false"}); err != nil {
+		return err
 	}
 	return c.ensureMappers(ctx, "client-scopes/"+sid, groupsMapper,
 		audienceMapper("platform audience", PlatformClient), audienceMapper("gateway audience", gateway))
+}
+
+// ensureScope returns the id of the client scope name, made with attrs
+// when there is none.
+func (c *Client) ensureScope(ctx context.Context, name string, attrs map[string]string) (string, error) {
+	sid, err := c.scopeID(ctx, name)
+	if err != nil || sid != "" {
+		return sid, err
+	}
+	return c.create(ctx, "client-scopes", map[string]any{"name": name, "protocol": "openid-connect", "attributes": attrs})
 }
 
 // scopeID returns the id of the client scope name; "" when there is none.
@@ -159,12 +174,16 @@ func (c *Client) RegisterAssistant(ctx context.Context, clientName string, redir
 	if err != nil {
 		return "", "", err
 	}
-	sid, err := c.scopeID(ctx, assistantScope)
-	if err != nil {
-		return "", "", err
-	}
-	if sid == "" {
-		return "", "", fmt.Errorf("client scope %q: %w", assistantScope, ErrNotFound)
+	var sids []string
+	for _, s := range []string{assistantScope, accessScope} {
+		sid, err := c.scopeID(ctx, s)
+		if err != nil {
+			return "", "", err
+		}
+		if sid == "" {
+			return "", "", fmt.Errorf("client scope %q: %w", s, ErrNotFound)
+		}
+		sids = append(sids, sid)
 	}
 	clientID := AssistantPrefix + strings.ToLower(rand.Text())
 	id, err := c.create(ctx, "clients", map[string]any{
@@ -181,8 +200,10 @@ func (c *Client) RegisterAssistant(ctx context.Context, clientName string, redir
 	if err != nil {
 		return "", "", err
 	}
-	if err := c.do(ctx, http.MethodPut, "clients/"+id+"/default-client-scopes/"+sid, nil, nil); err != nil {
-		return "", "", errors.Join(err, c.deleteGone(ctx, "clients/"+id))
+	for _, sid := range sids {
+		if err := c.do(ctx, http.MethodPut, "clients/"+id+"/default-client-scopes/"+sid, nil, nil); err != nil {
+			return "", "", errors.Join(err, c.deleteGone(ctx, "clients/"+id))
+		}
 	}
 	return clientID, name, nil
 }
