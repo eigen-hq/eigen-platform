@@ -48,7 +48,7 @@ Result: a new update puts back what the update replaced, with a backup first and
 ## If it does not work
 
 - **Waiting** for long: nobody with the right has decided. A change that waits does not expire. Approve it, or ask an admin.
-- **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Bring data back from a backup).
+- **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Restore data from a backup).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.
 - "changed since you looked at it: look at it again": the app moved on since you opened the slip. Read the new plan.
 - "undo the later changes first, newest first": the app changed after that update. Undo the later ones first.

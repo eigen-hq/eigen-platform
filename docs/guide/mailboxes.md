@@ -37,7 +37,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. When no admin has a mailbox, the console says it reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one (Guide: Bring data back from a backup).
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one (Guide: Restore data from a backup).
 
 ## If it does not work
 
