@@ -47,10 +47,10 @@ In an organization, an admin first turns on "Allow members to add custom connect
 Langdock, on app.langdock.com, for its chats, agents and Langdock Code:
 
 1. Open Plugins in the sidebar, click Create and choose "Connect remote MCP". Enter `https://mcp.{{domain}}/mcp` as the Server URL.
-2. Choose "OAuth 2.0 (Dynamic Client Registration)" as the authentication method, click "Create and connect" and sign in on the cell's page. Then click "List Server Features", tick the tools you want and save.
+2. Choose "OAuth 2.0 (CIMD)" as the authentication method, click "Create and connect" and sign in on the cell's page. Then click "List Server Features", tick the tools you want and save.
 3. Mention the cell with `@` in a chat, or just ask. Langdock Code uses the same connection.
 
-Only Editors and Admins add an integration (the permission "Create integrations"); each colleague then connects with their own account. Choose Dynamic Client Registration: the cell does not offer CIMD yet.
+Only Editors and Admins add an integration (the permission "Create integrations"); each colleague then connects with their own account. If Langdock refuses CIMD, choose "OAuth 2.0 (Dynamic Client Registration)" instead.
 
 ## Code editors
 
@@ -103,7 +103,7 @@ opencode:
 
 ## Another MCP client
 
-Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. The cell keeps no list of assistants. A web app's sign-in page names it by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and either names itself by the description its maker publishes (a client ID metadata document, as Claude and Claude Code do) or registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. The cell keeps no list of assistants. One known by its description is named by its name and the address that publishes it, such as "Claude Code (claude.ai)". One that registered and signs in on the web is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
 
@@ -144,7 +144,7 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). A client nobody signed in with goes a day after it registered.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address, made from it and read again at most every ten minutes; the cell reads a description only from the public internet, 5 KB at most, without following a redirect. A client nobody signed in with goes a day after it was made.
 
 ## The other direction
 

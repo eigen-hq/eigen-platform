@@ -349,6 +349,25 @@ func (f *fakeIdentity) RegisterAssistant(_ context.Context, clientName string, r
 	return keycloak.AssistantPrefix + "x1", clientName + " on this computer", nil
 }
 
+func (f *fakeIdentity) DocumentFetched(_ context.Context, address string) (time.Time, bool, error) {
+	_, ok := f.docs[address]
+	return time.Time{}, ok, nil
+}
+
+func (f *fakeIdentity) EnsureDocument(_ context.Context, d keycloak.Document) error {
+	if f.docs == nil {
+		f.docs = map[string]keycloak.Document{}
+	}
+	f.docs[d.URL] = d
+	return nil
+}
+
+func (f *fakeIdentity) Discovery(context.Context) (map[string]any, error) {
+	realm := "https://auth.example.test/realms/cell"
+	return map[string]any{"issuer": realm, "authorization_endpoint": realm + "/protocol/openid-connect/auth",
+		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, nil
+}
+
 // Every account has two assistants: its own name's and ChatGPT.
 func (f *fakeIdentity) Assistants(_ context.Context, username string) ([]keycloak.Assistant, error) {
 	since := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)

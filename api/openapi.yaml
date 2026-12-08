@@ -3132,18 +3132,61 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /.well-known/oauth-authorization-server/realms/cell:
+    get:
+      operationId: getRealmMetadata
+      security: []
+      description: >-
+        The realm's OAuth metadata (RFC 8414) on the identity's host, which MCP clients
+        read first (E-415): Keycloak's own, with the cell's registration endpoint
+        (E-430), the step before an assistant's sign-in as authorization endpoint, and
+        client_id_metadata_document_supported (E-438).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        "200":
+          description: The metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issuer, authorization_endpoint, registration_endpoint, client_id_metadata_document_supported]
+                properties:
+                  issuer: {type: string}
+                  authorization_endpoint: {type: string}
+                  registration_endpoint: {type: string}
+                  client_id_metadata_document_supported: {type: boolean}
+        "502": {$ref: "#/components/responses/Error"}
+  /assistants/authorize:
+    get:
+      operationId: authorizeAssistant
+      security: []
+      description: >-
+        The step before an assistant's sign-in (E-438). An assistant whose client_id is
+        the https address of its client ID metadata document gets a client of that ID,
+        made from the document (read at most every ten minutes, 5 KB, no redirect,
+        public addresses only); the browser then goes on to the identity's sign-in with
+        the same request. A document the cell refuses, or one that does not answer,
+        shows a page that says why and what to do.
+      parameters:
+        - {name: client_id, in: query, required: true, schema: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        "302": {description: On to the identity's sign-in with the same request.}
+        "400": {description: The assistant's document was refused; the page says why., content: {text/html: {schema: {type: string}}}}
+        "502": {description: The identity did not answer., content: {text/html: {schema: {type: string}}}}
+        "503": {description: The assistant's document did not answer; try again., content: {text/html: {schema: {type: string}}}}
   /.well-known/oauth-authorization-server/realms/cell/client-registration:
     post:
       operationId: registerAssistant
       security: []
       description: >-
         OAuth dynamic client registration (RFC 7591) for MCP clients, at the address
-        the gateway's metadata names on the identity's host (E-430). Each registration
+        the realm's metadata names on the identity's host (E-430). Each registration
         gets a public client of its own (code with PKCE, consent asked); only
-        redirect_uris and client_name are read. A redirect address is the person's
-        computer (http://localhost or http://127.0.0.1, any port and path) or a
-        callback the cell knows; the consent page names the platform of a known
-        callback, else the given name "on this computer".
+        redirect_uris and client_name are read. A redirect address is any https
+        address or app scheme, kept exactly and named by its host on the consent
+        page, or the person's computer (http://localhost or http://127.0.0.1, any
+        port and path), named by the given name "on this computer" (E-433).
       requestBody:
         required: true
         content:

@@ -666,12 +666,12 @@ spec:
           - path: /resources
             pathType: Prefix
             backend: {service: {name: keycloak, port: {name: http}}}
-          # The realm's OAuth metadata (RFC 8414), served by the MCP
-          # gateway (E-415), and the registration it names, where each
-          # assistant gets a client of its own from the platform API (E-430).
-          - path: /.well-known/oauth-authorization-server/realms/cell/client-registration
-            pathType: Exact
-            backend: {service: {name: cell-api, port: {name: http}}}
+          # The realm's OAuth metadata (RFC 8414, E-415), the registration it
+          # names (E-430) and the step before an assistant's sign-in, which
+          # reads its client document (E-438): all from the platform API.
           - path: /.well-known/oauth-authorization-server/realms/cell
             pathType: Prefix
-            backend: {service: {name: cell-mcp, port: {name: http}}}
+            backend: {service: {name: cell-api, port: {name: http}}}
+          - path: /assistants/authorize
+            pathType: Exact
+            backend: {service: {name: cell-api, port: {name: http}}}

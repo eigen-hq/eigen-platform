@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -56,11 +57,34 @@ var ErrRedirect = errors.New("redirect address refused")
 // which Keycloak matches (7.3): the code stays on the person's computer,
 // and the page shows the name it gave, marked so.
 func assistantClient(clientName string, redirects []string) (string, []string, error) {
-	if len(redirects) == 0 {
-		return "", nil, fmt.Errorf("%w: the registration names no redirect_uris", ErrRedirect)
+	keep, hosts, local, err := redirectsOf(redirects)
+	if err != nil {
+		return "", nil, err
 	}
-	var hosts, keep []string
-	local := false
+	if len(hosts) > 0 {
+		if local {
+			hosts = append(hosts, "this computer")
+		}
+		if name := strings.Join(hosts, " and "); len(name) <= 120 {
+			return name, keep, nil
+		}
+		// The page would cut a longer name, and with it a host.
+		return "", nil, fmt.Errorf("%w: the redirect_uris name too many hosts", ErrRedirect)
+	}
+	name := assistantName(clientName)
+	if name == "" {
+		name = "An assistant"
+	}
+	return name + " on this computer", keep, nil
+}
+
+// redirectsOf checks an assistant's redirect addresses (E-433) and returns
+// the ones its client keeps, the hosts its code may go to, and whether it
+// also comes back to loopback.
+func redirectsOf(redirects []string) (keep, hosts []string, local bool, err error) {
+	if len(redirects) == 0 {
+		return nil, nil, false, fmt.Errorf("%w: it names no redirect_uris", ErrRedirect)
+	}
 	for _, r := range redirects {
 		u, err := url.Parse(r)
 		switch {
@@ -68,7 +92,7 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 		case strings.ContainsFunc(u.Host, func(r rune) bool { return r > unicode.MaxASCII }):
 			// A host in other letters can look like a known one (a
 			// Cyrillic "a" in claude.ai); its punycode form shows what it is.
-			return "", nil, fmt.Errorf("%w: %q: give the host in its ASCII (punycode) form", ErrRedirect, r)
+			return nil, nil, false, fmt.Errorf("%w: %q: give the host in its ASCII (punycode) form", ErrRedirect, r)
 		case u.Scheme == "https":
 			hosts = append(hosts, u.Hostname())
 			keep = append(keep, r)
@@ -84,37 +108,33 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 			keep = append(keep, r)
 			continue
 		}
-		return "", nil, fmt.Errorf("%w: %q is neither an https address, an app's own scheme nor this computer (http://localhost or http://127.0.0.1)", ErrRedirect, r)
+		return nil, nil, false, fmt.Errorf("%w: %q is neither an https address, an app's own scheme nor this computer (http://localhost or http://127.0.0.1)", ErrRedirect, r)
 	}
 	slices.Sort(keep)
-	keep = slices.Compact(keep)
-	if len(hosts) > 0 {
-		slices.Sort(hosts)
-		hosts = slices.Compact(hosts)
-		if local {
-			hosts = append(hosts, "this computer")
-		}
-		if name := strings.Join(hosts, " and "); len(name) <= 120 {
-			return name, keep, nil
-		}
-		// The page would cut a longer name, and with it a host.
-		return "", nil, fmt.Errorf("%w: the redirect_uris name too many hosts", ErrRedirect)
-	}
-	// The page shows the name as text; "${" would make Keycloak read it as
-	// a message key.
-	name := strings.TrimSpace(strings.Map(func(r rune) rune {
+	slices.Sort(hosts)
+	return slices.Compact(keep), slices.Compact(hosts), local, nil
+}
+
+// assistantName is a name an assistant gives, as the consent page shows it:
+// "${" would make Keycloak read it as a message key.
+func assistantName(name string) string {
+	name = strings.TrimSpace(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == '$' || r == '{' || r == '}' {
 			return -1
 		}
 		return r
-	}, clientName))
-	if name == "" {
-		name = "An assistant"
-	}
+	}, name))
 	if r := []rune(name); len(r) > 60 {
 		name = string(r[:60])
 	}
-	return name + " on this computer", keep, nil
+	return name
+}
+
+// IsAssistant tells whether a client is a person's own assistant: one that
+// registered (AssistantPrefix) or one known by its document (an https
+// client ID, E-438). No other client of the cell has either.
+func IsAssistant(clientID string) bool {
+	return strings.HasPrefix(clientID, AssistantPrefix) || strings.HasPrefix(clientID, "https://")
 }
 
 // EnsureAssistants sets up what every assistant's client shares: the client
@@ -174,38 +194,49 @@ func (c *Client) RegisterAssistant(ctx context.Context, clientName string, redir
 	if err != nil {
 		return "", "", err
 	}
+	clientID := AssistantPrefix + strings.ToLower(rand.Text())
+	if err := c.createAssistant(ctx, clientID, name, keep, nil); err != nil {
+		return "", "", err
+	}
+	return clientID, name, nil
+}
+
+// createAssistant makes an assistant's client: public, code with PKCE,
+// consent asked, no full scope, five-minute tokens, and the two scopes all
+// assistants share.
+func (c *Client) createAssistant(ctx context.Context, clientID, name string, redirects []string, attrs map[string]string) error {
 	var sids []string
 	for _, s := range []string{assistantScope, accessScope} {
 		sid, err := c.scopeID(ctx, s)
 		if err != nil {
-			return "", "", err
+			return err
 		}
 		if sid == "" {
-			return "", "", fmt.Errorf("client scope %q: %w", s, ErrNotFound)
+			return fmt.Errorf("client scope %q: %w", s, ErrNotFound)
 		}
 		sids = append(sids, sid)
 	}
-	clientID := AssistantPrefix + strings.ToLower(rand.Text())
+	a := map[string]string{
+		"pkce.code.challenge.method": "S256",
+		"access.token.lifespan":      strconv.Itoa(int(AssistantTokenValidity.Seconds())),
+		registeredAttr:               strconv.FormatInt(time.Now().Unix(), 10),
+	}
+	maps.Copy(a, attrs)
 	id, err := c.create(ctx, "clients", map[string]any{
 		"clientId": clientID, "name": name, "enabled": true, "protocol": "openid-connect", "publicClient": true,
 		"standardFlowEnabled": true, "consentRequired": true, "directAccessGrantsEnabled": false,
 		"implicitFlowEnabled": false, "serviceAccountsEnabled": false, "fullScopeAllowed": false,
-		"redirectUris": keep, "webOrigins": []string{"+"},
-		"attributes": map[string]string{
-			"pkce.code.challenge.method": "S256",
-			"access.token.lifespan":      strconv.Itoa(int(AssistantTokenValidity.Seconds())),
-			registeredAttr:               strconv.FormatInt(time.Now().Unix(), 10),
-		},
+		"redirectUris": redirects, "webOrigins": []string{"+"}, "attributes": a,
 	})
 	if err != nil {
-		return "", "", err
+		return err
 	}
 	for _, sid := range sids {
 		if err := c.do(ctx, http.MethodPut, "clients/"+id+"/default-client-scopes/"+sid, nil, nil); err != nil {
-			return "", "", errors.Join(err, c.deleteGone(ctx, "clients/"+id))
+			return errors.Join(err, c.deleteGone(ctx, "clients/"+id))
 		}
 	}
-	return clientID, name, nil
+	return nil
 }
 
 // assistantRep is an assistant's client as the admin API lists it.
@@ -240,7 +271,7 @@ func (c *Client) Assistants(ctx context.Context, username string) ([]Assistant, 
 	}
 	out := []Assistant{}
 	for _, k := range consents {
-		if !strings.HasPrefix(k.ClientID, AssistantPrefix) {
+		if !IsAssistant(k.ClientID) {
 			continue
 		}
 		var cs []assistantRep
@@ -274,7 +305,7 @@ func (c *Client) Assistants(ctx context.Context, username string) ([]Assistant, 
 // must ask again. The gateway checks tokens offline, so one already given
 // out works until it expires (minutes).
 func (c *Client) SignOutAssistant(ctx context.Context, username, clientID string) error {
-	if !strings.HasPrefix(clientID, AssistantPrefix) {
+	if !IsAssistant(clientID) {
 		return fmt.Errorf("assistant %q: %w", clientID, ErrNotFound)
 	}
 	u, err := c.user(ctx, username)
@@ -304,13 +335,17 @@ func (c *Client) SignOutAssistants(ctx context.Context, username string) (int, e
 // is open to anyone, so this bounds what it leaves behind.
 func (c *Client) PruneAssistants(ctx context.Context, before time.Time) (int, error) {
 	var cs []assistantRep
-	if err := c.do(ctx, http.MethodGet, "clients?search=true&max=1000&clientId="+esc(AssistantPrefix), nil, &cs); err != nil {
-		return 0, err
+	for _, start := range []string{AssistantPrefix, "https://"} {
+		var some []assistantRep
+		if err := c.do(ctx, http.MethodGet, "clients?search=true&max=1000&clientId="+esc(start), nil, &some); err != nil {
+			return 0, err
+		}
+		cs = append(cs, some...)
 	}
 	n := 0
 	for _, k := range cs {
 		at, err := strconv.ParseInt(k.Attributes[registeredAttr], 10, 64)
-		if !strings.HasPrefix(k.ClientID, AssistantPrefix) || err != nil || !time.Unix(at, 0).Before(before) {
+		if !IsAssistant(k.ClientID) || err != nil || !time.Unix(at, 0).Before(before) {
 			continue
 		}
 		used := false
