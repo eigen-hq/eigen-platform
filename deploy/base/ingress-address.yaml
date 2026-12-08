@@ -14,6 +14,11 @@ spec:
       spec:
         type: ClusterIP
         ipFamilyPolicy: PreferDualStack
+        # Traffic to the cell's addresses goes to the ingress on this machine
+        # alone, unrewritten, so the ingress, sign-in events and rate limits
+        # see each visitor's own address, not the machine's (E-436). Pods and
+        # machines inside the cell still reach it on every machine.
+        externalTrafficPolicy: Local
         externalIPs: [${CELL_INGRESS_IPS}]
     nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     # Figures per route (E-310), as in ingress-metrics.yaml.
