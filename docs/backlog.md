@@ -92,7 +92,6 @@ What is wanted and tried out happens in the office UI; the platform builds, oper
 |---|---|---|
 | Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
 | Reapply adaptations on every update | open | |
-| Pin a version set by hand: a deploy pins its image by digest, but a version people change on the app pulls its tag, which can move | open | |
 
 ### Monitoring and observability
 
@@ -245,7 +244,6 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 | Feature | Status | Depends on |
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Machines of mixed CPU architecture: place apps only where their images run | built: `architectures` in the manifest (E-112), found out from the images for every deploy (E-360); open: a manifest installed straight through `POST /v0/apps` | |
 | Update of the platform to a release tag | running (E-59) | |
 | Short install address `get.eigen-platform.com` | running (E-59) | |
 

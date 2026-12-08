@@ -5,7 +5,7 @@
   // rows of the log as CSV.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { backupOf, checkLine, deciders, checkState, ended, groupsOf, headline, onFail, open as underWay, people, reading, safety, trail, type Change } from "../lib/change";
+  import { backupOf, checkLine, deciders, checkState, ended, groupsOf, headline, onFail, open as underWay, people, pinOf, reading, safety, trail, type Change } from "../lib/change";
   import { csv, download } from "../lib/csv";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -231,6 +231,7 @@
           {#if c.message}<div><dt>Message</dt><dd>{c.message}</dd></div>{/if}
           {#if c.action === "restore"}<div><dt>Brings back</dt><dd class="mono">{backupOf(c)}</dd></div>{/if}
           {#if groups}<div><dt>Open to</dt><dd>{groups.length ? groups.join(", ") : "everyone"}</dd></div>{/if}
+          {#if pinOf(c)}<div><dt>Image</dt><dd><span class="mono">{pinOf(c)}</span>, fixed when it was asked for</dd></div>{/if}
           {#if c.backup}<div><dt>Backup before</dt><dd class:mono={c.backup !== "none"}>{c.backup === "none" ? "nothing to back up" : c.backup}</dd></div>{/if}
           {#if c.restore}<div><dt>Restore</dt><dd class="mono">{c.restore}</dd></div>{/if}
           <div><dt>Asked</dt><dd>{full(c.createdAt)}</dd></div>
@@ -748,7 +749,8 @@
     font-size: 14px;
     overflow-wrap: anywhere;
   }
-  .facts dd.mono {
+  .facts dd.mono,
+  .facts dd .mono {
     font-size: 12.5px;
   }
   details {

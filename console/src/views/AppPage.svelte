@@ -5,7 +5,7 @@
   // live logs, events). Every action that changes the app is a change request.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { deciders, ended, headline, obj, open, reaches, withChange, type Change } from "../lib/change";
+  import { deciders, ended, headline, obj, open, reaches, shortDigest, withChange, type Change } from "../lib/change";
   import { again, given, made, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp } from "../lib/home";
   import { follow } from "../lib/live";
@@ -531,6 +531,10 @@
     return `${title} is ${s.label.toLowerCase()}.`;
   });
   const runs = $derived(app.runningVersion || app.version);
+  // What the version is fixed to (E-417): the image by its digest, an image
+  // installed before by its tag, a chart by its version.
+  const imageApp = $derived(!!obj(obj(obj(app.spec).source).image).repository);
+  const pinned = $derived(runs === app.version ? app.digest : undefined);
   const waiting = $derived(changes.filter((c) => c.phase === "WaitingForApproval"));
   const recent = $derived(changes.filter((c) => c.phase !== "WaitingForApproval").slice(0, 8));
   // The newest success by when it finished: a queued backup may finish
@@ -661,6 +665,11 @@
     <span class="sub">
       {#if app.runningVersion && app.runningVersion !== app.version}Asked for {app.version}{updating ? "; the update waits or runs" : ""}.{:else if updating}An update waits or runs.{:else if admin && offered && offered !== app.version}The catalog has {offered}.{:else}An update backs up first and rolls back by itself if the health check fails.{/if}
     </span>
+    {#if pinned}
+      <span class="pinned" title={pinned}><Icon name="lock" size={12} stroke={2.2} />Fixed to image <span class="mono">{shortDigest(pinned)}</span></span>
+    {:else if imageApp && runs === app.version}
+      <span class="pinned"><Icon name="clock" size={12} stroke={2.2} />Runs by its tag: a new version fixes its image</span>
+    {/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
         {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
@@ -1059,7 +1068,7 @@
       {#if offered && offered !== app.version && wanted !== offered}<button type="button" class="go" onclick={() => (nextVersion = offered)}>Take {offered} from the catalog</button>{/if}
       {#if updating}<p class="hint">An update of this app is already on its way.</p>{/if}
       {#if note?.bad}<p class="fail" role="alert">{note.text}</p>{/if}
-      <p class="hint">The update is a change: it runs once someone approves it.</p>
+      <p class="hint">{imageApp ? "The platform reads this version's image at its registry when you ask, and the change runs exactly that image once someone approves it." : "The update is a change: it runs once someone approves it."}</p>
       <div class="actions">
         <Button type="submit" disabled={!wanted || wanted === app.version || updating || asking}>Ask for the update</Button>
         <Button kind="plain" onclick={() => (nextVersion = null)}>Cancel</Button>
@@ -1420,6 +1429,17 @@
     margin-top: 6px;
     font-size: 13px;
     color: var(--color-text);
+  }
+  .pinned {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--color-text);
+  }
+  .pinned .mono {
+    color: var(--color-ink);
   }
   .more-links {
     display: flex;

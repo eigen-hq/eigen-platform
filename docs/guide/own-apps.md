@@ -63,6 +63,7 @@ An app made by a deploy keeps its source: its page offers **Update from source**
 - Build fails or no health answer. The deploy ends Failed with the reason on its page. Read what it found, adjust the setup or the files, and run it again.
 - A secret is still missing. The deploy waits for you until you enter it.
 - A manifest that does not fit the cell's rules is refused at once, with the reason in the message, before anyone is asked to approve it.
+- An agent or a person's assistant can install an app manifest straight away (`installApp`), without a deploy. The cell reads its images at their registries first, as a deploy does: the install runs each by the digest it has then, and runs only on the machines all its images run on. The install's slip says "Runs on amd64 machines only" when that is one kind of machine. An image the cell cannot read (no such tag, a private registry) or one none of the cell's machines runs is refused before anyone approves, with what the registry or the machines said; a registry that does not answer means try again in a minute.
 - The cell has a network fence: an app reaches the internet only on 80, 443 and the ports it names. If the app's log shows a connection that times out, an agent proposes the missing port; see Guide: Ports, calls and the firewall.
 
 ## What an agent can do
