@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -99,6 +100,9 @@ type AppReconciler struct {
 	// mysqlSynced remembers what each MariaDB or MySQL's outside logins
 	// were last made with (app name -> mysqlSync).
 	mysqlSynced sync.Map
+	// Lookup looks up the device names apps reach (E-424); nil is the
+	// cell's DNS.
+	Lookup cellv1.Lookup
 	// MySQLLogins makes the logins of clients outside the cell on an app's
 	// MariaDB or MySQL (E-418); nil means the server itself, as root.
 	MySQLLogins MySQLLogins
@@ -202,6 +206,46 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// is issued (E-330).
 		Watches(watch(gvkCertificate), byLabel).
 		Complete(r)
+}
+
+// officeNames looks up the device names of the app's needs.outbound
+// (E-424): each opens the IPv4 addresses it resolves to now, checked as
+// addresses of their own. When a lookup fails, it keeps the ones it had,
+// so a DNS hiccup cuts no app off. A copy reaches none of them.
+func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, machines []netip.Addr) []cellv1.OfficeName {
+	if app.Spec.CopyOf != nil {
+		return nil
+	}
+	lookup := r.Lookup
+	if lookup == nil {
+		lookup = net.DefaultResolver.LookupNetIP
+	}
+	var out []cellv1.OfficeName
+	for _, o := range app.Spec.Needs.Outbound {
+		if !o.IsName() || slices.ContainsFunc(out, func(n cellv1.OfficeName) bool { return n.Name == o.Address }) {
+			continue
+		}
+		n := cellv1.OfficeName{Name: o.Address}
+		at, cancel := context.WithTimeout(ctx, 3*time.Second)
+		addrs, err := cellv1.LookupIPv4(at, lookup, o.Address)
+		cancel()
+		i := slices.IndexFunc(app.Status.OfficeNames, func(was cellv1.OfficeName) bool { return was.Name == o.Address && len(was.Addresses) > 0 })
+		switch why := o.Checked(addrs, machines); {
+		case err != nil && i >= 0:
+			n.Addresses = app.Status.OfficeNames[i].Addresses
+			n.Message = o.Address + " does not resolve now: the app reaches it where it was last"
+		case err != nil:
+			n.Message = o.NotFound()
+		case why != "":
+			n.Message = why
+		default:
+			for _, a := range addrs {
+				n.Addresses = append(n.Addresses, a.String())
+			}
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 // officeApps are the apps that reach a device in the company's network.
@@ -504,6 +548,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		machines = cellv1.MachineAddresses(nodes.Items)
 	}
+	app.Status.OfficeNames = r.officeNames(ctx, app, machines)
 	if _, err := r.apply(ctx, append(network(app, machines...), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}

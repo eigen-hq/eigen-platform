@@ -150,6 +150,9 @@ type Identity interface {
 
 type Server struct {
 	Kube client.WithWatch
+	// Lookup looks up the device names apps reach (E-424); nil is the
+	// cell's DNS.
+	Lookup cellv1.Lookup
 	// Pods reads container logs (the controller-runtime client cannot).
 	Pods     corev1client.PodsGetter
 	Identity Identity

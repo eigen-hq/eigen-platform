@@ -133,7 +133,7 @@ func TestMain(m *testing.M) {
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
 		BridgeImage: "bridge:test",
-		MySQLLogins: func(_ context.Context, addr, _, _ string, want map[string]MySQLLogin) error {
+		MySQLLogins: func(_ context.Context, addr, _ string, _ []byte, _ string, want map[string]MySQLLogin) error {
 			madeLogins.Store(addr, want)
 			return nil
 		},

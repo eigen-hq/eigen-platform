@@ -32,6 +32,13 @@ function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
   for (const { address: a } of needs?.outbound ?? []) {
     if (!a) continue;
+    if (a.includes(":")) return `${a} is an IPv6 address: the cell's own network carries IPv4 only, so no app reaches an IPv6 address yet; give the device's IPv4 address or its name`;
+    // A device's name (E-424): the mock's DNS knows names under office.lan.
+    if (/[a-z]/.test(a.split(".").at(-1) ?? "")) {
+      if (a.endsWith(".local")) return `${a} does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it`;
+      if (!a.endsWith(".office.lan")) return `${a} does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network`;
+      continue;
+    }
     if (a.startsWith("169.254.")) return `${a} is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed`;
     if (a.startsWith("127.")) return `${a} is the app's own container (loopback), never another device`;
     if (/^10\.4[23]\./.test(a)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
