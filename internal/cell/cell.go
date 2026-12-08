@@ -126,14 +126,21 @@ type Config struct {
 	// PublicAddress is where devices reach Address: the same, or the
 	// router's address in front of it (1:1 NAT).
 	PublicAddress string
+	// Wildcard: one certificate for every host below Domain serves the
+	// apps (E-422), so an app asks for none of its own.
+	Wildcard bool
 }
+
+// WildcardCert is the Certificate, and its Secret, of the cell's wildcard
+// (E-422), in the system namespace.
+const WildcardCert = "cell-wildcard"
 
 func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	var cm corev1.ConfigMap
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
-	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"]}
+	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Wildcard: cm.Data["wildcard"] == "true"}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}

@@ -25,8 +25,9 @@ const (
 	// mailBackupSecret holds what the upload needs: the restic password
 	// and the gateway key.
 	mailBackupSecret = "mail-backup"
-	// mailBackupAt is when the upload starts each day (UTC): an hour after
-	// the server writes its copy (internal/stalwart).
+	// mailBackupAt is when the upload starts each day in the cell's time
+	// zone: an hour after the server writes its copy at 02:30 there
+	// (internal/stalwart, E-426).
 	mailBackupAt = 3*time.Hour + 30*time.Minute
 )
 
@@ -81,9 +82,15 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if !st.Tried.IsZero() && st.Done.Before(st.Tried) {
 		return m.follow(ctx, &status, st)
 	}
-	day := now.UTC().Truncate(24 * time.Hour).Add(mailBackupAt)
+	loc, err := cell.Zone(ctx, m.Client)
+	if err != nil {
+		return err
+	}
+	l := now.In(loc)
+	// The wall clock's 03:30, also on a day the clocks change.
+	day := time.Date(l.Year(), l.Month(), l.Day(), 0, int(mailBackupAt.Minutes()), 0, 0, loc)
 	if day.After(now) {
-		day = day.Add(-24 * time.Hour)
+		day = day.AddDate(0, 0, -1)
 	}
 	if !st.Tried.Before(day) && (st.Error == "" || now.Sub(st.Tried) < time.Hour) {
 		return nil

@@ -64,6 +64,17 @@ fi
   die "no domain: run in a terminal to be asked, or set CELL_DOMAIN=<domain>"
 [ -z "$CELL_DOMAIN" ] || [[ $CELL_DOMAIN =~ $domain_re ]] || die "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
 [ -n "${CELL_ACME_EMAIL:-}" ] && : "${CELL_TLS:=acme}"
+# A DNS provider's token for a domain of its own (E-422): one wildcard
+# certificate serves every app. The admin writes it once into
+# /etc/cell/dns.env (CELL_DNS_PROVIDER=cloudflare, CELL_DNS_TOKEN=...); it
+# stays root's alone and never goes into install.env.
+dns=/etc/cell/dns.env
+if [ -f "$dns" ] && [ ! -f /etc/cell/names.env ]; then
+  chmod 600 "$dns"
+  # shellcheck source=/dev/null
+  source "$dns"
+  export CELL_DNS_PROVIDER CELL_DNS_TOKEN
+fi
 export CELL_DOMAIN CELL_ACME_EMAIL CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_TLS=${CELL_TLS:-selfsigned}
 start=$(date +%s)
 
@@ -82,7 +93,7 @@ row() { ui '  %s%-13s%s %s\n' "$ui_dim" "$1" "$ui_off" "$2"; }
 row Address "$CELL_INGRESS_IP"
 [ "$CELL_NODE_IP" = "$CELL_INGRESS_IP" ] || row Machines "$CELL_NODE_IP (private network)"
 case $CELL_TLS in
-  acme) row Certificates "Let's Encrypt ($CELL_ACME_EMAIL)" ;;
+  acme) row Certificates "Let's Encrypt ($CELL_ACME_EMAIL)${CELL_DNS_PROVIDER:+, one for all apps through DNS at $CELL_DNS_PROVIDER}" ;;
   selfsigned) row Certificates "self-signed" ;;
 esac
 row Log /var/log/cell-install.log

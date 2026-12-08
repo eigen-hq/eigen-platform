@@ -25,6 +25,7 @@ The cell's operator checks every minute the things under the apps: the machines 
 
 On Overview, **Your cell** shows two kinds of line, each with an alert icon, the name, the reason, when it was found and who was told:
 
+- **Planned work** on a machine (Guide: Machines: add, describe, remove): a calm line with a clock, what the work is and what waits for it. Failures it explains are no problem and mail nobody until it ends; the headline then names the planned work instead of trouble.
 - A **problem**: a failure confirmed under the apps. Example names: Machine (a machine not ready), Containers on a machine (the runtime hangs), Disk fills up, Services in a namespace, Pods without a machine, Certificate issuer, Login database, Platform database, Login certificate, Storage, Volumes, Metrics store, Health checks (the cell stopped checking for 3 minutes).
 - A **warning**: something that does not stop the cell yet but would soon. The cell raises these on its own, with no setup:
   - an app ran out of memory (killed for it within the last 10 minutes);
@@ -64,7 +65,8 @@ Under Overview, **What shifted** compares each app and machine over the last day
 A page inside the cell cannot tell you the cell is down. Point an uptime service (UptimeRobot, Better Stack, a script) at `https://api.{{domain}}/v0/health/public`. It needs no sign-in and answers one word and nothing else, so it can stay public:
 
 - `ok`: the cell is healthy.
-- `degraded`: a problem is confirmed under the apps. HTTP 200 for both.
+- `planned`: planned work on a machine explains a failure; it counts once the work ended (Guide: Machines: add, describe, remove).
+- `degraded`: a problem is confirmed under the apps. HTTP 200 for all three.
 - `down`, with HTTP 503: the cell stopped checking itself.
 - No answer at all: the cell or its address is down, or the network to it. Treat it as down too.
 

@@ -8,6 +8,7 @@
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { authMode } from "../lib/phase";
+  import { zoneTime } from "../lib/zone";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { newest, STALE, turns } from "../lib/newest";
@@ -1909,7 +1910,7 @@
         {#if b.spent.unpriced.length}
           <p class={bounded ? "fail" : "hint"} role={bounded ? "alert" : undefined}>No price for {b.spent.unpriced.join(", ")}: its tokens are not counted{bounded ? ", so agents with a budget wait and keys with a budget stop until it has one" : ""}.</p>
         {/if}
-        <p class="hint">Since {new Date(b.spent.since).toLocaleDateString("en", { month: "long", day: "numeric", timeZone: "UTC" })} (UTC), at the prices set now{price ? `: ${money(price.input)} in, ${money(price.output)} out per million tokens of ${models?.model}` : ""}.</p>
+        <p class="hint">Since {new Date(b.spent.since).toLocaleDateString("en", { month: "long", day: "numeric", timeZone: b.spent.timeZone })}, {zoneTime(b.spent.timeZone)}, at the prices set now{price ? `: ${money(price.input)} in, ${money(price.output)} out per million tokens of ${models?.model}` : ""}.</p>
       </div>
     {/if}
   </section>

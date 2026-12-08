@@ -1,0 +1,27 @@
+# One certificate for every host below the cell domain (E-422): apps ask for
+# none of their own, so installing one counts nothing against Let's
+# Encrypt's 50 new certificates per week. Traefik serves it for every host
+# that has no certificate of its own (its default TLS store); platform hosts
+# and an app's own domain keep theirs. The wildcard needs DNS-01: the naming
+# service, or a DNS provider's token.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cell-wildcard
+  namespace: cell-system
+spec:
+  secretName: cell-wildcard
+  dnsNames:
+    - "*.${CELL_DOMAIN}"
+  issuerRef:
+    kind: ClusterIssuer
+    name: cell
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: cell-system
+spec:
+  defaultCertificate:
+    secretName: cell-wildcard

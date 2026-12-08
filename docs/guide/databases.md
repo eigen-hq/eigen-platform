@@ -37,7 +37,7 @@ Databases of company apps work, whatever their engine: PostgreSQL, MariaDB or My
 
    If the database opens for its first client, the card says so and fills in the address within a minute. Copy the password at once, then press **Done**. It is never shown again; to get a new one, remove the client and add it again.
 
-The client's login is `outside_<name>`. It reads everything in the app's database, and with write also adds, changes and deletes rows; it never changes tables. Rights per table are not available. Connections are only accepted encrypted (TLS). Tools encrypt without checking the certificate: each database has a certificate of its own that the cell's certificate authority does not sign, and MariaDB makes a new one at each start.
+The client's login is `outside_<name>`. It reads everything in the app's database, and with write also adds, changes and deletes rows; it never changes tables. Rights per table are not available. Connections are only accepted encrypted (TLS). Tools encrypt without checking the certificate: each database has a certificate of its own that the cell's certificate authority does not sign.
 
 The database gets a port of its own on the cell's address: the first free one from 5432 for PostgreSQL, from 3306 for MariaDB and MySQL. The list in Databases from outside shows each client with its engine's logo, its app, what it may do and where it connects: `cell.mesh.internal:<port>` for a client in the cell's network, or `<cell address>:<port>` for one that connects from the internet.
 

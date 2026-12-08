@@ -164,7 +164,13 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "password", pending: false },
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "192.168.1.5", port: 636, purpose: "Office directory" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", formerDomains: ["cloud.example.com"] } },
+      // Office devices by name (E-424): one resolves, one did not at the
+      // last look and keeps its last address.
+      officeNames: [
+        { name: "dc1.office.lan", addresses: ["192.168.1.5"] },
+        { name: "scans.office.lan", addresses: ["192.168.1.41"], message: "scans.office.lan does not resolve now: the app reaches it where it was last" },
+      ],
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
       // Its copies in two sites (E-350).
@@ -444,7 +450,9 @@ export function cell(now: number, domain: string): Cell {
   });
   const nodes = [
     node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
-    node("m2", { site: "frankfurt", address: "10.0.0.12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB }),
+    // Its system updates itself (unattended-upgrades): planned work its
+    // watchdog saw (E-421).
+    node("m2", { site: "frankfurt", address: "10.0.0.12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
     node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
     node("m4", { address: "10.0.0.14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
@@ -1294,6 +1302,7 @@ export function cell(now: number, domain: string): Cell {
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
       { id: "1", actorKind: "person", actor: "paul", action: "restartApp", targets: ["app/outline"], detail: "viewers read only", outcome: "failed", startedAt: at(DAY), endedAt: at(DAY) },
+      { id: "0", actorKind: "operator", actor: "cell-operator", action: "endSupport", targets: ["user/lee"], detail: "support access ended at 2026-12-06 18:00 UTC", outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
     ],
     mail: {
       configured: true,
@@ -1413,7 +1422,9 @@ export function cell(now: number, domain: string): Cell {
       departments: { finance: 60 },
       prices: { "claude-opus-5-5": { input: 5, output: 25 } },
       spent: {
-        since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1)).toISOString(),
+        // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
+        since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1) - 3600e3).toISOString(),
+        timeZone: "Europe/Berlin",
         all: 131.42,
         agents: { ops: 92.18, packer: 39.24 },
         keys: { ci: 20.04, laptop: 12.6 },
@@ -1460,7 +1471,7 @@ export function cell(now: number, domain: string): Cell {
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, warned: "with the diagnose task nextcloud-diagnose-5e1f0c2a: " + at(20 * MIN) },
         { id: "restarts/app-vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "vaultwarden-5c8b9d7f4-q7wzn/vaultwarden, 31 restarts", since: at(9 * MIN), confirmed: false, warned: "with the diagnose task vaultwarden-diagnose-9b33d1e0" },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, warned: at(5 * HOUR) },
-        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 19 Dec 2026 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, warned: at(3 * DAY) },
+        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, warned: at(3 * DAY) },
       ],
     },
     backupGaps: [

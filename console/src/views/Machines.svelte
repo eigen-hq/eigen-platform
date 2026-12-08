@@ -4,17 +4,18 @@
   // the API delivers.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { healthOf, known, onMachine, told, what, type Health } from "../lib/health";
+  import { healthOf, heldBy, known, onMachine, plannedTag, plannedWords, told, what, type Health } from "../lib/health";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { itemPath } from "../lib/route";
   import { machineName, plural } from "../lib/text";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import Segmented from "../lib/ui/Segmented.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Spans from "../lib/ui/Spans.svelte";
   import Tile from "../lib/ui/Tile.svelte";
@@ -111,6 +112,36 @@
       await load();
     } catch (e) {
       describeError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // Planned work on a machine (E-421): its watchdog leaves it alone and its
+  // failures raise no alarm and no mail until the window ends by itself.
+  let planning = $state("");
+  let planHours = $state("2");
+  let planError = $state("");
+  const HOURS = [["1", "1 hour"], ["2", "2 hours"], ["4", "4 hours"], ["8", "8 hours"]] as const;
+  const fromNow = (hours: string) => new Date(Date.now() + Number(hours) * 3600_000);
+  const windowOf = (m: Node) => (m.planned?.kind === "window" ? m.planned : undefined);
+  async function setPlanned(name: string, until: Date) {
+    planError = "";
+    try {
+      must(await api.PUT("/v0/nodes/{name}/planned", { params: { path: { name } }, body: { until: until.toISOString() } }));
+      planning = "";
+      await load();
+    } catch (e) {
+      planError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  // One more hour, never past the day a window may last.
+  const later = (m: Node) => new Date(Math.min(Date.parse(windowOf(m)!.until!) + 3600_000, Date.now() + 24 * 3600_000 - 60_000));
+  async function endPlanned(name: string) {
+    planError = "";
+    try {
+      must(await api.DELETE("/v0/nodes/{name}/planned", { params: { path: { name } } }));
+      await load();
+    } catch (e) {
+      planError = e instanceof Error ? e.message : String(e);
     }
   }
 
@@ -237,8 +268,9 @@
   const until = (t: string) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const short = machineName;
   const title = (name: string) => apps.get(name)?.title || name;
-  // The same rule as the overview: not ready, or a disk at 85% or more.
-  const look = (m: Node) => !m.ready || (pct(m.diskUsed, m.disk) ?? 0) >= 85 || onMachine(health, m.name).some((f) => f.confirmed);
+  // The same rule as the overview: not ready (unless planned work explains
+  // it), or a disk at 85% or more.
+  const look = (m: Node) => (!m.ready && !m.planned) || (pct(m.diskUsed, m.disk) ?? 0) >= 85 || onMachine(health, m.name).some((f) => f.confirmed);
 
   // How fast the disk fills, and when it passes Longhorn's line at 75% (E-266).
   function filling(m: Node): string {
@@ -265,7 +297,8 @@
     if (!nodes) return "";
     if (!nodes.length) return "No machine reports yet.";
     const state = needs ? `${needs === 1 ? "one needs" : `${needs} need`} a look` : nodes.length === 1 ? "ready" : "all ready";
-    return `${nodes.length === 1 ? "One machine" : `${nodes.length} machines`}, ${state}. Apps and the console answer at *.${cell}.`;
+    const work = nodes.filter((m) => windowOf(m)).map((m) => `${short(m.name)} has planned work until ${until(windowOf(m)!.until!)}.`);
+    return `${nodes.length === 1 ? "One machine" : `${nodes.length} machines`}, ${state}. ${work.length ? `${work.join(" ")} ` : ""}Apps and the console answer at *.${cell}.`;
   });
   let figures = $derived.by(() => {
     if (!nodes) return null;
@@ -307,6 +340,7 @@
 {#if joinError}<p class="fail" role="alert">{joinError}</p>{/if}
 {#if goneError}<p class="fail" role="alert">{goneError}</p>{/if}
 {#if removeError}<p class="fail" role="alert">{removeError}</p>{/if}
+{#if planError}<p class="fail" role="alert">{planError}</p>{/if}
 
 {#if capacity}
   <section class="sec" aria-labelledby="h-room">
@@ -359,7 +393,7 @@
                 <strong id="m-{m.name}">{short(m.name)}</strong>
                 <small>{m.role === "server" ? "runs the cell" : "runs apps"}, {plural(m.apps.length, "app")}</small>
               </span>
-              {#if m.leaving}<Tag>leaving</Tag>{:else if m.gone}<Tag tone="warn">gone</Tag>{:else if !m.ready}<Tag tone="warn">not ready</Tag>{:else if hot}<Tag tone="warn">needs a look</Tag>{:else}<span class="okdot pulse-ok" role="img" aria-label="ready"></span>{/if}
+              {#if m.leaving}<Tag>leaving</Tag>{:else if m.gone}<Tag tone="warn">gone</Tag>{:else if m.planned}<Tag>{plannedTag(m.planned)}</Tag>{:else if !m.ready}<Tag tone="warn">not ready</Tag>{:else if hot}<Tag tone="warn">needs a look</Tag>{:else}<span class="okdot pulse-ok" role="img" aria-label="ready"></span>{/if}
             </header>
 
             <div class="said">
@@ -384,10 +418,48 @@
                 {#if m.trusted}<span class="said-chip"><Icon name="shield" size={12} stroke={2} />Trusted</span>{/if}
                 <span class="said-chip quiet mono">{m.arch}</span>
                 {#if admin}<button class="said-edit" onclick={() => describe(m)}>Edit</button>{/if}
+                {#if admin && !windowOf(m) && !m.leaving && !m.gone && planning !== m.name}<button class="said-edit" onclick={() => ((planning = m.name), (planError = ""))}>Plan work</button>{/if}
                 {#if canRemove(m) && plan?.machine !== m.name}<button class="said-edit remove" onclick={() => planRemoval(m.name)}>Remove</button>{/if}
               {/if}
             </div>
 
+            {#if planning === m.name}
+              <div class="leave planned" role="group" aria-label="Plan work on {short(m.name)}">
+                <p>
+                  <strong>Plan work on {short(m.name)}</strong>, such as an upgrade of its system or the hoster's maintenance. Until it ends the cell neither restarts nor reboots the machine, and what fails on it raises no alarm and no mail.
+                </p>
+                <div class="hours">
+                  <Segmented bind:value={planHours} options={HOURS} label="How long" />
+                  <span class="mono">until {until(fromNow(planHours).toISOString())}</span>
+                </div>
+                <span class="sure">
+                  <Button size="sm" onclick={() => setPlanned(m.name, fromNow(planHours))}><Icon name="clock" size={13} stroke={2} />Start planned work</Button>
+                  <Button kind="plain" size="sm" onclick={() => (planning = "")}>Cancel</Button>
+                </span>
+              </div>
+            {/if}
+            {#if m.planned}
+              {@const held = heldBy(health, m.name)}
+              <div class="leave planned">
+                <p>
+                  <strong>{plannedWords(m.planned)}.</strong>
+                  {#if m.planned.kind === "window"}
+                    The cell leaves {short(m.name)} alone until then: no restart, no reboot, no alarm and no mail. It ends by itself; if the machine is not well by then, the cell heals and mails as usual.
+                  {:else if m.planned.kind === "packages"}
+                    A package update {m.planned.since ? `has been running since ${until(m.planned.since)}` : "runs"}. The cell leaves the machine alone until it ends, as a restart could break the update; after 2 hours it counts what fails again.
+                  {:else}
+                    The machine shuts down or reboots. The cell waits up to 10 minutes for it to come back.
+                  {/if}
+                  {#if held.length}Waiting for it: {held.map((f) => what(f)).join(", ")}.{/if}
+                </p>
+                {#if admin && windowOf(m)}
+                  <span class="sure">
+                    <Button kind="plain" size="sm" onclick={() => endPlanned(m.name)}>End now</Button>
+                    <Button kind="plain" size="sm" onclick={() => setPlanned(m.name, later(m))}>One hour more</Button>
+                  </span>
+                {/if}
+              </div>
+            {/if}
             {#if m.leaving}
               <div class="leave">
                 {#if m.leaving.stage === "stopping"}
@@ -497,9 +569,9 @@
             {/if}
 
             {#each onMachine(health, m.name) as f (f.id)}
-              <p class="hint">
-                <strong>{what(f)}</strong>{f.detail ? `: ${f.detail}` : ""}.
-                {#if known(f)}Found <time datetime={f.since}>{ago(f.since)}</time>{f.confirmed ? "" : f.severity === "warn" ? (told(f) ? `, ${told(f)}` : "") : ", the platform waits whether it passes"}.{/if}
+              <p class="hint" class:held={!!f.planned}>
+                <strong>{what(f)}</strong>{f.detail ? `: ${localTimes(f.detail)}` : ""}.
+                {#if known(f)}Found <time datetime={f.since}>{ago(f.since)}</time>{f.confirmed ? "" : f.planned ? ", held by the planned work: no alarm, no mail" : f.severity === "warn" ? (told(f) ? `, ${told(f)}` : "") : ", the platform waits whether it passes"}.{/if}
               </p>
             {/each}
 
@@ -784,6 +856,18 @@
   .leave.plan {
     border-left-color: var(--color-warn);
   }
+  /* Planned work: a person's plan, no alarm; dashed as it ends by itself. */
+  .leave.planned {
+    border-left-style: dashed;
+  }
+  .hours {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--color-muted);
+    font-size: 12.5px;
+  }
   .leave p {
     margin: 0;
   }
@@ -912,6 +996,11 @@
     background: var(--color-warn-bg);
     color: var(--color-warn-text);
     font-size: 13px;
+  }
+  /* A failure planned work holds is no alarm (E-421). */
+  .hint.held {
+    background: var(--color-surface-2);
+    color: var(--color-text);
   }
   .apps {
     display: flex;

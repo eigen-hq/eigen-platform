@@ -390,6 +390,52 @@ func TestTrack(t *testing.T) {
 	}
 }
 
+// Planned work holds a failure past its grace: the cell reads planned, and
+// the failure starts its grace afresh once the work ends (E-421).
+func TestTrackPlanned(t *testing.T) {
+	t0 := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	down := Result{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Grace: 2 * time.Minute, Planned: "slider-1"}
+	st := Track(Status{}, []Result{down}, t0)
+	st = Track(st, []Result{down}, t0.Add(time.Hour))
+	if st.State != StatePlanned || st.Findings[0].Confirmed || !st.Since.IsZero() {
+		t.Fatalf("held: %+v", st)
+	}
+	down.Planned = ""
+	st = Track(st, []Result{down}, t0.Add(time.Hour+time.Minute))
+	if st.State != StateOK || !st.Findings[0].Since.Equal(t0.Add(time.Hour+time.Minute)) {
+		t.Fatalf("after the work: %+v", st)
+	}
+	st = Track(st, []Result{down, {ID: "volumes", Layer: Platform, Severity: Fail, Planned: "slider-1"}}, t0.Add(time.Hour+3*time.Minute))
+	if st.State != StateDegraded {
+		t.Fatalf("a failure that counts wins: %+v", st)
+	}
+}
+
+// While a machine with planned work is away, the cell's own failures wait
+// for it; another machine's do not (E-421).
+func TestHold(t *testing.T) {
+	out := []Result{
+		{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1", Away: true},
+		{ID: "runtime/server", Layer: Machine, Severity: Fail},
+		{ID: "workloads/longhorn-system/longhorn-manager", Layer: Platform, Severity: Fail},
+		{ID: "scheduling", Layer: Kubernetes, Severity: Warn},
+	}
+	hold(out)
+	if out[1].Planned != "" || out[2].Planned != "slider-1" || out[3].Planned != "" {
+		t.Fatalf("held: %+v", out)
+	}
+	back := []Result{{ID: "machine/slider-1", Layer: Machine, Severity: OK}, {ID: "volumes", Layer: Platform, Severity: Fail}}
+	if hold(back); back[1].Planned != "" {
+		t.Fatalf("a machine back from its work holds nothing: %+v", back)
+	}
+	// What a machine says of itself (a reboot, an update) holds its own
+	// failures only.
+	self := []Result{{ID: "machine/slider-1", Layer: Machine, Severity: Fail, Planned: "slider-1"}, {ID: "volumes", Layer: Platform, Severity: Fail}}
+	if hold(self); self[1].Planned != "" {
+		t.Fatalf("a machine's own word holds the cell's failures: %+v", self)
+	}
+}
+
 // A stopped operator reads as a degraded cell, never as a healthy one.
 func TestLoadStale(t *testing.T) {
 	now := time.Now()

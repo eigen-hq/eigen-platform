@@ -92,11 +92,13 @@ func (p *Price) UnmarshalJSON(b []byte) error {
 // of a float64 sum, so 80.20 and 20.10 fit into 100.30.
 const cent = 1e-6
 
-// Spent is what the agents spent this month at the prices set now.
+// Spent is what the agents spent this month at the prices set now: the
+// company's month, in the cell's time zone (E-426).
 type Spent struct {
-	Since  time.Time          `json:"since"`
-	All    float64            `json:"all"`
-	Agents map[string]float64 `json:"agents"`
+	Since    time.Time          `json:"since"`
+	TimeZone string             `json:"timeZone"`
+	All      float64            `json:"all"`
+	Agents   map[string]float64 `json:"agents"`
 	// Unpriced are the models agents or keys used without a price: their
 	// tokens are not in.
 	Unpriced []string `json:"unpriced"`
@@ -134,6 +136,8 @@ type Spent struct {
 	// same by agent, keysUnpriced by key, appsUnpriced by app.
 	agentsUnpriced                         []string
 	unpricedOf, keysUnpriced, appsUnpriced map[string][]string
+	// month is the company's month, 2006-01, the key of its warnings.
+	month string
 }
 
 type budgetView struct {
@@ -281,12 +285,16 @@ func (b Budget) price(model string) (Price, bool) {
 
 // spent is what the agents spent of b this month.
 func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
-	now := s.now().UTC()
-	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return Spent{}, err
+	}
+	// From local midnight on the 1st, kept in UTC like every time (E-426).
+	now := s.now().In(loc)
+	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
 		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{},
 		Departments: map[string]float64{}, DepartmentsReached: []string{}, DepartmentsNearly: []string{},
 		unpricedOf: map[string][]string{}, keysUnpriced: map[string][]string{}, appsUnpriced: map[string][]string{}, departmentsUnpriced: map[string][]string{}}
-	var err error
 	if sp.membersOf, err = s.departmentMembers(ctx, b); err != nil || s.Usage == nil {
 		return sp, err
 	}
@@ -643,7 +651,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	month := sp.Since.Format("2006-01") + "/"
+	month := sp.month + "/"
 	var cm corev1.ConfigMap
 	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Budget}, &cm); err != nil {
 		return err

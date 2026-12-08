@@ -150,6 +150,9 @@ type Identity interface {
 
 type Server struct {
 	Kube client.WithWatch
+	// Lookup looks up the device names apps reach (E-424); nil is the
+	// cell's DNS.
+	Lookup cellv1.Lookup
 	// Pods reads container logs (the controller-runtime client cannot).
 	Pods     corev1client.PodsGetter
 	Identity Identity
@@ -433,6 +436,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/nodes/joins", RoleAdmin, s.createJoin},
 		{"POST", "/v0/nodes/{name}/gone", RoleAdmin, s.declareGone},
 		{"PATCH", "/v0/nodes/{name}", RoleAdmin, s.describeMachine},
+		{"PUT", "/v0/nodes/{name}/planned", RoleAdmin, s.planMachine},
+		{"DELETE", "/v0/nodes/{name}/planned", RoleAdmin, s.endPlanned},
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
 		{"POST", "/v0/nodes/{name}/removal", RoleAdmin, s.removeMachine},

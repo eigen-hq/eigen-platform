@@ -138,7 +138,7 @@ type OIDC struct {
 	// app's own client on people's devices (E-331) for its app.
 	Audience string
 	// BackchannelLogoutURL is where the identity posts a logout token when
-	// a session of the client ends (E-421); empty: none. SessionRequired:
+	// a session of the client ends (E-427); empty: none. SessionRequired:
 	// the token carries the session's sid.
 	BackchannelLogoutURL       string
 	BackchannelSessionRequired bool
@@ -197,13 +197,24 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 }
 
 // assistantRedirects are where an assistant may receive the person's
-// sign-in: claude.ai's connectors, and any port on the person's own device
-// (Claude Code, MCP Inspector, ...): Keycloak ignores the port of a
-// loopback address (RFC 8252). A web client with another callback needs an
-// entry here.
+// sign-in (E-140, E-423): the exact callbacks of the common clients that
+// come back to a web address or an app's own scheme, and any port and path
+// on the person's own device (Claude Code, Codex, Gemini CLI, Zed, ...):
+// Keycloak ignores the port of a loopback address (RFC 8252). A client
+// with another callback needs an entry here; a callback made per
+// connection (ChatGPT without the issuer check, Copilot Studio, the Gemini
+// app) would need a wildcard and stays out.
 var assistantRedirects = []string{
 	"https://claude.ai/api/mcp/auth_callback",
 	"https://claude.com/api/mcp/auth_callback",
+	"https://chatgpt.com/connector_platform_oauth_redirect",
+	"https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
+	"https://www.perplexity.ai/rest/connections/oauth_callback",
+	"https://enterprise.perplexity.ai/rest/connections/oauth_callback",
+	"https://vscode.dev/redirect",
+	"https://insiders.vscode.dev/redirect",
+	"https://www.cursor.com/agents/mcp/oauth/callback",
+	"cursor://anysphere.cursor-mcp/oauth/callback",
 	"http://127.0.0.1/*",
 	"http://localhost/*",
 }

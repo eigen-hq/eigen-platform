@@ -38,16 +38,20 @@ func TestAppFieldValidation(t *testing.T) {
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "data"}}
 		}, false},
 		{"file-relative", func(a *cellv1.App) { a.Spec.Source.Image.Files = []cellv1.File{{Path: "etc/x.conf", Content: "x"}} }, false},
-		// A device in the office: an IPv4 address or range, with its name (E-419).
+		// A device in the office: an IPv4 address, a range or its full name,
+		// named by a person (E-419, E-424).
 		{"office", func(a *cellv1.App) {
 			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "192.168.1.20", Port: 445, Purpose: "Office file server"}, {Address: "10.1.0.0/16", Purpose: "Office network"}}
 		}, true},
 		{"office-unnamed", func(a *cellv1.App) { a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "192.168.1.20", Port: 445}} }, false},
-		{"office-host", func(a *cellv1.App) {
-			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas.local", Port: 445, Purpose: "NAS"}}
+		{"office-name", func(a *cellv1.App) {
+			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas.office.lan", Port: 445, Purpose: "NAS"}}
+		}, true},
+		{"office-no-dot", func(a *cellv1.App) {
+			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas", Port: 445, Purpose: "NAS"}}
 		}, false},
-		{"office-ipv6", func(a *cellv1.App) {
-			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "fd00::1", Port: 445, Purpose: "NAS"}}
+		{"office-upper", func(a *cellv1.App) {
+			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "NAS.office.lan", Port: 445, Purpose: "NAS"}}
 		}, false},
 	}
 	for _, c := range cases {

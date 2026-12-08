@@ -58,7 +58,7 @@ spec:
                         description: |-
                           BackchannelLogout is where the identity tells the app that a
                           person's session ended (OpenID Connect Back-Channel Logout 1.0):
-                          signed out elsewhere, locked or signed out by an admin (E-421).
+                          signed out elsewhere, locked or signed out by an admin (E-427).
                         properties:
                           path:
                             description: |-
@@ -821,9 +821,11 @@ spec:
                         address:
                           description: |-
                             Address is a device in the company's own network, such as a NAS at
-                            192.168.1.20, or a range of them from its first address, such as
-                            192.168.1.0/24 (IPv4). Office says what stays closed.
-                          pattern: ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$
+                            192.168.1.20, a range of them from its first address, such as
+                            192.168.1.0/24 (IPv4), or the device's full name in the network's
+                            DNS, such as nas.office.lan (E-424). Office says what stays closed.
+                          maxLength: 253
+                          pattern: ^[0-9a-f:.]+(/[0-9]{1,3})?$|^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                           type: string
                         port:
                           format: int32
@@ -951,7 +953,7 @@ spec:
               provisioning:
                 description: |-
                   Provisioning makes the app know the cell's people before they first
-                  sign in (E-421): the platform creates, changes, locks and deletes
+                  sign in (E-427): the platform creates, changes, locks and deletes
                   them in the app. Needs auth oidc.
                 properties:
                   scim:
@@ -2300,6 +2302,32 @@ spec:
               observedGeneration:
                 format: int64
                 type: integer
+              officeNames:
+                description: |-
+                  OfficeNames are what the device names of needs.outbound resolved to
+                  (E-424).
+                items:
+                  description: |-
+                    OfficeName is what a device's name in needs.outbound resolved to
+                    (E-424): the addresses the app reaches it at, or why none.
+                  properties:
+                    addresses:
+                      description: |-
+                        Addresses the app reaches it at: the last lookup's, or the ones
+                        before it when the lookup failed.
+                      items:
+                        type: string
+                      type: array
+                    message:
+                      description: Message says why it reaches none, or old ones.
+                      type: string
+                    name:
+                      type: string
+                  required:
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
               outside:
                 description: |-
                   Outside is where clients outside the cell reach the app's database

@@ -32,6 +32,13 @@ function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
   for (const { address: a } of needs?.outbound ?? []) {
     if (!a) continue;
+    if (a.includes(":")) return `${a} is an IPv6 address: the cell's own network carries IPv4 only, so no app reaches an IPv6 address yet; give the device's IPv4 address or its name`;
+    // A device's name (E-424): the mock's DNS knows names under office.lan.
+    if (/[a-z]/.test(a.split(".").at(-1) ?? "")) {
+      if (a.endsWith(".local")) return `${a} does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it`;
+      if (!a.endsWith(".office.lan")) return `${a} does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network`;
+      continue;
+    }
     if (a.startsWith("169.254.")) return `${a} is link-local, where a cloud machine hands out its keys (169.254.169.254): it stays closed`;
     if (a.startsWith("127.")) return `${a} is the app's own container (loopback), never another device`;
     if (/^10\.4[23]\./.test(a)) return `${a} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs`;
@@ -445,7 +452,19 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET nodes":
       return c.nodes;
     case "GET health":
-      return c.health;
+      return held(c);
+    case "PUT nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      const until = Date.parse(String(body.until));
+      if (!(until > Date.now()) || until - Date.now() > 24 * 3600_000) throw new Refused(400, "until: a time in the next 24 hours");
+      n.planned = { kind: "window", until: new Date(until).toISOString(), by: me.username };
+      return n;
+    }
+    case "DELETE nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      if (n.planned?.kind === "window") n.planned = undefined;
+      return n;
+    }
     case "PATCH nodes/:name": {
       const n = find(c.nodes, b!, "machine");
       if (typeof body.site === "string") n.site = body.site.trim() || undefined;
@@ -1459,4 +1478,19 @@ export function mock(): Plugin {
       });
     },
   };
+}
+
+// held is the cell's health as the operator keeps it with planned work
+// (E-421): a machine's own failures, and the cell's while it is away, wait
+// for the work and never count.
+function held(c: Cell): Cell["health"] {
+  const work = new Set(c.nodes.filter((n) => n.planned).map((n) => n.name));
+  const away = c.nodes.find((n) => n.planned && !n.ready)?.name;
+  const findings = c.health.findings.map((f) => {
+    const own = f.layer === "machine" && work.has(f.component) && f.severity === "fail";
+    const by = own ? f.component : away && f.severity === "fail" && (f.layer === "platform" || f.layer === "kubernetes") ? away : undefined;
+    return by ? { ...f, planned: by, confirmed: false } : f;
+  });
+  const state = findings.some((f) => f.confirmed) ? "degraded" : findings.some((f) => f.planned) ? "planned" : "ok";
+  return { ...c.health, state, since: state === "degraded" ? c.health.since : undefined, findings };
 }

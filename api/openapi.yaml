@@ -234,10 +234,14 @@ paths:
         `{"needs": {"outbound": [{"address": "192.168.1.20", "port": 445,
         "purpose": "Office file server"}]}}` lets the app reach a device in
         the company's own network (E-419); the list replaces the app's whole
-        `needs.outbound`. 400, with the reason, for an address that stays
-        closed whatever a manifest says: outside 10/8, 172.16/12 and
-        192.168/16, loopback, link-local (169.254.169.254), the cell's own
-        network (10.42.0.0/16, 10.43.0.0/16) or one of its machines. An
+        `needs.outbound`. The address may also be the device's full name,
+        such as `nas.office.lan`, looked up in the cell's DNS now and on
+        every pass of the operator (E-424). 400, with the reason, for an
+        address that stays closed whatever a manifest says: outside 10/8,
+        172.16/12 and 192.168/16, loopback, link-local (169.254.169.254),
+        the cell's own network (10.42.0.0/16, 10.43.0.0/16), one of its
+        machines, an IPv6 address (the cell's network carries IPv4 only),
+        and a name that does not resolve or resolves to any of these. An
         install and a deploy's manifest are refused the same way.
       requestBody:
         required: true
@@ -2411,7 +2415,9 @@ paths:
         once a minute; a failure counts (confirmed) once it outlasted its
         grace, so a rollout or a reboot does not degrade the cell. A status
         older than 3 minutes is a finding of its own (health-checks): the
-        operator stopped checking.
+        operator stopped checking. Planned work on a machine (E-421) holds
+        its failures, and the cell's while it is away: they never count,
+        and the state reads planned.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
@@ -2425,10 +2431,11 @@ paths:
       security: []
       description: |
         The cell's state in one word for an outside uptime check, without
-        any detail: ok or degraded, or down (503) when the operator stopped
+        any detail: ok, planned (planned work on a machine holds a failure,
+        E-421) or degraded, or down (503) when the operator stopped
         checking. No answer at all is down as well.
       responses:
-        "200": {description: "ok or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
+        "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
         "503": {description: down., content: {text/plain: {schema: {type: string}}}}
   /v0/nodes:
     get:
@@ -2474,6 +2481,46 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/nodes/{name}/planned:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: planMachine
+      description: |
+        Planned work on a machine until a time at most 24 hours ahead
+        (E-421): an OS upgrade, a hoster's maintenance, a disk swap. Until
+        then the machine's watchdog neither restarts nor reboots it, and
+        its failures (and the cell's while it is away) show as planned work:
+        no incident, no task, no mail. It ends by itself; a failure that
+        outlasts it counts again after its grace, and the incident's mail
+        says the planned work ran out. A new time replaces the old one.
+        Agents read planned work but do not set it: it silences the cell's
+        healing and mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [until]
+              properties:
+                until: {type: string, format: date-time}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: endPlanned
+      description: Ends a machine's planned work now; its watchdog and the cell's health checks look after it again.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/capacity:
     get:
       operationId: capacity
@@ -3786,6 +3833,17 @@ components:
             address: {type: string, description: "The app's sender address; its login's name."}
             sends: {type: boolean, description: "False for a personal app or a copy: their login does not work, so they send nothing as the company."}
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
+        officeNames:
+          type: array
+          description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the IPv4 addresses that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: {type: string, description: "The device's name, such as nas.office.lan."}
+              addresses: {type: array, items: {type: string}, description: "The addresses the app reaches it at now."}
+              message: {type: string, description: "Why it reaches none, or the addresses it had before."}
         spec: {type: object, additionalProperties: true, description: The app manifest (App spec).}
         setup:
           $ref: "#/components/schemas/DeploySetup"
@@ -4403,7 +4461,7 @@ components:
       properties:
         start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
         hours: {type: integer, minimum: 1, maximum: 24, description: "How many hours it stays open; the night the clocks go forward it is an hour shorter, back an hour longer."}
-        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The daily summary's times and a personal app's expiry day are in it too."}
+        timeZone: {type: string, description: "The cell's time zone, where the company is: an IANA name such as Europe/Berlin or America/New_York. Empty until an admin's console sets it; the cell goes by UTC until then. The cell's nightly work and its month follow it too: the mail server's copy at 02:30, the model budget's month; mails and warning channels give times in it with UTC beside them (E-426). The API itself answers every time in UTC."}
         sourceUpdates:
           type: string
           enum: [apply, wait]
@@ -5162,7 +5220,7 @@ components:
       additionalProperties: false
       required: [state, checked, findings]
       properties:
-        state: {type: string, enum: [ok, degraded], description: "degraded once a failure outlasted its grace."}
+        state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-421)."}
         checked: {type: string, format: date-time, description: When the operator last checked; the zero time if it never did.}
         since: {type: string, format: date-time, description: "While degraded: since when, the start of the incident."}
         findings:
@@ -5181,6 +5239,7 @@ components:
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               warned: {type: string, description: "A warning IT is mailed of (E-260): when the mail went out, or why none did; absent until then."}
+              planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object
       additionalProperties: false
@@ -5218,6 +5277,17 @@ components:
             by: {type: string}
             stage: {type: string, enum: [moving, stopping]}
             data: {type: integer, format: int64, description: Bytes the copies of volumes still on it hold.}
+        planned: {$ref: "#/components/schemas/PlannedWork"}
+    PlannedWork:
+      type: object
+      additionalProperties: false
+      description: "Planned work on the machine now (E-421): its watchdog leaves it alone, and its failures count only once it ended."
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [window, packages, shutdown], description: "window: an admin set it (planMachine); packages: a package manager holds its lock (an update, an OS upgrade; for at most 2 hours); shutdown: it shuts down or reboots (for at most 10 minutes)."}
+        since: {type: string, format: date-time, description: "packages and shutdown: since when."}
+        until: {type: string, format: date-time, description: "window: when it ends by itself."}
+        by: {type: string, description: "window: who set it."}
     Room:
       type: object
       additionalProperties: false
@@ -5662,9 +5732,10 @@ components:
         spent:
           type: object
           additionalProperties: false
-          required: [since, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly]
           properties:
-            since: {type: string, format: date-time, description: The start of this month.}
+            since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
+            timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
             all: {type: number}
             agents: {type: object, additionalProperties: {type: number}}
             keys: {type: object, additionalProperties: {type: number}, description: "What each key from outside spent, as the gateway counted it."}

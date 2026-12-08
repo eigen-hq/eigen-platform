@@ -146,6 +146,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			if err := platform.SyncMailDomain(ctx); err != nil {
 				return err
 			}
+			// Its nightly copy is written at night where the company is (E-426).
+			loc, err := cell.Zone(ctx, kube)
+			if err != nil {
+				return err
+			}
+			mail.SetZone(loc)
 			return mail.Setup(ctx)
 		}
 		go keepMail(ctx, log, setup, platform.DrainMail, 30*time.Second)

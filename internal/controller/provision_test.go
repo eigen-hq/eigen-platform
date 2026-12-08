@@ -31,7 +31,7 @@ func (t toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // An app that asks for provisioning gets the cell's people at its SCIM
 // base on its service, with the token of its generated secret; the
-// outcome is its condition Provisioned (E-421).
+// outcome is its condition Provisioned (E-427).
 func TestProvisionApp(t *testing.T) {
 	ctx := context.Background()
 	spec := plainSpec("prov")

@@ -46,7 +46,7 @@ Why a password per device: mail apps never get the person's cell password, becau
 
 ## Backups
 
-The mail server writes a copy of all mailboxes every night (about 02:30 UTC) and the cell uploads it to the backup target an hour later. The target keeps the copies for the retention you set (Guide: Backups: where they go, how long they stay). Backups, section **Mailboxes**, shows when mail was last backed up, how many copies there are and the error of a failed upload. The cell warns the admins when no upload worked for more than 26 hours. The first copy goes up the night after the mail server started. Mail that arrived after the last copy is lost if you restore it, and a restore replaces every mailbox, not one (Guide: Bring data back from a backup). Without a backup target the mail is not backed up.
+The mail server writes a copy of all mailboxes every night at about 02:30 in the cell's time zone and the cell uploads it to the backup target an hour later. When the time zone changes, the copy moves to the new night within about 10 minutes. The target keeps the copies for the retention you set (Guide: Backups: where they go, how long they stay). Backups, section **Mailboxes**, shows when mail was last backed up, how many copies there are and the error of a failed upload. The cell warns the admins when no upload worked for more than 26 hours. The first copy goes up the night after the mail server started. Mail that arrived after the last copy is lost if you restore it, and a restore replaces every mailbox, not one (Guide: Bring data back from a backup). Without a backup target the mail is not backed up.
 
 ## Ask the agents
 

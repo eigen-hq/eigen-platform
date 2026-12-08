@@ -16,7 +16,7 @@ The cell's addresses:
 - Your own assistant (Claude, Claude Code and other MCP clients) connects to `https://mcp.{{domain}}/mcp`
 - The cell's model gateway, for clients outside the cell with a key: `https://models.{{domain}}`
 - The cell's own mail server, for mail apps: `mail.{{domain}}`
-- An uptime check from outside: `https://api.{{domain}}/v0/health/public` answers `ok` or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public.
+- An uptime check from outside: `https://api.{{domain}}/v0/health/public` answers `ok`, `planned` (planned work on a machine) or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public.
 
 The console's pages:
 

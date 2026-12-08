@@ -192,3 +192,15 @@ func TestSetUpNamespace(t *testing.T) {
 		t.Error("a namespace without the mark counts")
 	}
 }
+
+// A command or a file read reaches the app's own pods only, never the
+// platform's next to it (E-420).
+func TestHookPodSkipsPlatform(t *testing.T) {
+	running := corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{
+		{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}
+	db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "wiki-db-1", Labels: map[string]string{"cnpg.io/cluster": "wiki-db", "app.kubernetes.io/managed-by": "cloudnative-pg"}}, Status: running}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(db).WithStatusSubresource(db).Build()
+	if pod, err := hookPod(context.Background(), c, "app-wiki", "app"); err != nil || pod != "" {
+		t.Fatalf("picked %q, %v", pod, err)
+	}
+}

@@ -33,3 +33,13 @@ test("a search finds zones by city, words of their name and letters without acce
   assert.deepEqual(find(all, "munich"), []);
   assert.deepEqual(find(all, "  "), []);
 });
+
+test("stamps from the platform read in the browser's time, UTC beside", async () => {
+  process.env.TZ = "America/New_York";
+  const { localTimes } = await import("../src/lib/time.ts");
+  assert.equal(localTimes("expires 2026-12-10 14:00 UTC, in 2 days"), "expires 2026-12-10 09:00 (14:00 UTC), in 2 days");
+  assert.equal(localTimes("ended at 2026-12-08 01:30 UTC"), "ended at 2026-12-07 20:30 (2026-12-08 01:30 UTC)");
+  assert.equal(localTimes("killed at 2026-12-08T15:04:00Z"), "killed at 2026-12-08T15:04:00Z");
+  process.env.TZ = "UTC";
+  assert.equal(localTimes("ended at 2026-12-08 01:30 UTC"), "ended at 2026-12-08 01:30 UTC");
+});

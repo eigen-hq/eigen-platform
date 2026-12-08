@@ -17,7 +17,7 @@ import (
 // names.yaml runs only in the cell that serves the naming service, which
 // cannot get its own certificate through itself.
 func TestNamesAccountsCoverPlatformHosts(t *testing.T) {
-	line := regexp.MustCompile(`(?m)^\s*accounts=\$\(names_accounts_manifest ([a-z0-9 -]+)\)`).FindStringSubmatch(read(t, "bootstrap.sh"))
+	line := regexp.MustCompile(`(?m)^\s*accounts=\$\(names_accounts_manifest ([a-z0-9 "-]+)\)`).FindStringSubmatch(read(t, "bootstrap.sh"))
 	if line == nil {
 		t.Fatal("bootstrap.sh: no names_accounts_manifest line")
 	}
@@ -61,6 +61,10 @@ func TestNamesAccountsCoverPlatformHosts(t *testing.T) {
 			}
 			for _, h := range hosts {
 				m := host.FindStringSubmatch(h)
+				if h == "*."+domain {
+					// The wildcard's challenge is the cell domain's own (E-422).
+					m = []string{h, `""`}
+				}
 				if m == nil {
 					continue
 				}

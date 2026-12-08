@@ -6,7 +6,7 @@
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deciders, type Change } from "../lib/change";
-  import { healthOf, isDefaultWarning, known, onMachine, told, what, type Health } from "../lib/health";
+  import { healthOf, heldBy, isDefaultWarning, known, onMachine, plannedLine, plannedTag, plannedWords, told, what, type Health } from "../lib/health";
   import { doneLately, hero, isDown, isUp, lastBackup } from "../lib/home";
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
@@ -14,7 +14,7 @@
   import { itemPath } from "../lib/route";
   import { agentFor, asksAgent, task, taskState, type Task } from "../lib/task";
   import { machineName, plural } from "../lib/text";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon, type IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
@@ -112,7 +112,10 @@
   // Confirmed failures first, then the default warnings (E-260).
   let problems = $derived(health?.findings.filter((f) => f.confirmed) ?? []);
   let warnings = $derived(health?.findings.filter((f) => !f.confirmed && isDefaultWarning(f)) ?? []);
-  let top = $derived(hero(apps ?? [], changes, title, problems.length));
+  // Planned work an admin set, or any that holds a failure (E-421); not the
+  // daily update that holds nothing.
+  let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
+  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }));
   let running = $derived(apps?.filter(isUp).length ?? 0);
   let down = $derived(apps?.filter(isDown).length ?? 0);
   let backup = $derived(lastBackup(backups));
@@ -244,16 +247,24 @@
       <span>{plural(apps.length, "app")} on {plural(nodes.length, "machine")}.{admin && busyApps.size ? " A moving ring shows where an agent works right now." : ""}</span>
       <span class="end">{#if admin}<a href="/machines">Add a machine</a>{/if}</span>
     </div>
-    {#if problems.length || warnings.length || healthFailed}
+    {#if problems.length || warnings.length || healthFailed || planned.length}
       <ul class="problems" aria-label="What the platform found under the apps">
         {#if healthFailed}
           <li><Icon name="alert" size={14} stroke={2} /><strong>Cell health</strong><span class="pd">The platform's findings could not be read.</span></li>
         {/if}
+        {#each planned as n (n.name)}
+          {@const held = heldBy(health, n.name)}
+          <li class="planned">
+            <Icon name="clock" size={14} stroke={2} />
+            <strong>{machineName(n.name)}: {plannedWords(n.planned!)}</strong>
+            <span class="pd">{held.length ? `Waiting for it, no alarm: ${held.map((f) => what(f)).join(", ")}` : "No alarm and no mail while it lasts"}</span>
+          </li>
+        {/each}
         {#each problems as f (f.id)}
           <li>
             <Icon name="alert" size={14} stroke={2} />
             <strong>{what(f)}</strong>
-            {#if f.detail}<span class="pd">{f.detail}</span>{/if}
+            {#if f.detail}<span class="pd">{localTimes(f.detail)}</span>{/if}
             {#if known(f)}<small>found <time datetime={f.since}>{ago(f.since)}</time></small>{/if}
           </li>
         {/each}
@@ -261,7 +272,7 @@
           <li>
             <Icon name="alert" size={14} stroke={2} />
             <strong>{what(f, title)}</strong>
-            {#if f.detail}<span class="pd">{f.detail}</span>{/if}
+            {#if f.detail}<span class="pd">{localTimes(f.detail)}</span>{/if}
             {#if known(f)}<small>found <time datetime={f.since}>{ago(f.since)}</time>{told(f) ? `, ${told(f)}` : ""}</small>{/if}
           </li>
         {/each}
@@ -271,12 +282,12 @@
       <div class="map">
         {#each nodes as n (n.name)}
           {@const disk = pct(n.diskUsed, n.disk)}
-          {@const look = !n.ready || (disk ?? 0) >= 85 || onMachine(health, n.name).some((f) => f.confirmed)}
+          {@const look = (!n.ready && !n.planned) || (disk ?? 0) >= 85 || onMachine(health, n.name).some((f) => f.confirmed)}
           <a class="plate" class:look href="/machines">
             <span class="ph">
               <Tile icon="server" size={30} />
               <span class="pn"><strong>{machineName(n.name)}</strong><small>{plural(n.apps.length, "app")}{n.system ? ", runs the cell" : ""}</small></span>
-              {#if !n.ready}<Tag tone="warn">not ready</Tag>{:else if look}<Tag tone="warn">needs a look</Tag>{:else}<span class="ok pulse-ok" aria-label="ready"></span>{/if}
+              {#if n.planned}<Tag>{plannedTag(n.planned)}</Tag>{:else if !n.ready}<Tag tone="warn">not ready</Tag>{:else if look}<Tag tone="warn">needs a look</Tag>{:else}<span class="ok pulse-ok" aria-label="ready"></span>{/if}
             </span>
             <span class="meter">
               <span class="ml"><span><Icon name="disk" size={12} stroke={2} />Disk</span><span class="mono" class:hot={look}>{disk === undefined ? (n.unmeasured ? "not measured" : "n/a") : `${disk}%`}</span></span>
@@ -480,6 +491,15 @@
     background: var(--color-warn-bg);
     color: var(--color-warn-text);
     font-size: 13px;
+  }
+  /* Planned work is no alarm: calm, dashed as it ends by itself (E-421). */
+  .problems li.planned {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    border-left: 3px dashed var(--color-ink);
+  }
+  .problems li.planned strong {
+    color: var(--color-ink);
   }
   .problems .pd {
     flex: 1 1 24ch;

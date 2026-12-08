@@ -19,6 +19,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 func node(name string, server, ready bool, ip string) *corev1.Node {
@@ -284,6 +286,41 @@ func TestPlacement(t *testing.T) {
 	if status, body := h.do("PATCH", "/v0/apps/wiki", "admin", map[string]any{"patch": map[string]any{"placement": map[string]any{"sensitive": true}}, "reason": "HR data"}); status != 202 ||
 		strings.Contains(fmt.Sprint(body), "moves from") {
 		t.Errorf("sensitive, stays on m2: %d %v", status, body)
+	}
+}
+
+// An admin plans work on a machine for at most a day; it shows on the
+// machine and ends now on request, keeping its record (E-421).
+func TestPlannedWork(t *testing.T) {
+	h := newHarness(t, node("m2", false, true, "203.0.113.2"),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-machines"}, Data: map[string]string{"m2": `{"site":"fra"}`}})
+	soon := time.Now().Add(2 * time.Hour).UTC().Truncate(time.Second)
+	for _, c := range []struct {
+		name, who string
+		until     time.Time
+		want      int
+	}{
+		{"m2", "admin", time.Now().Add(-time.Minute), 400},   // over already
+		{"m2", "admin", time.Now().Add(25 * time.Hour), 400}, // past a day
+		{"m2", "agent", soon, 403},                           // it silences the healing: people only
+		{"nope", "admin", soon, 404},
+		{"m2", "admin", soon, 200},
+	} {
+		if status, body := h.do("PUT", "/v0/nodes/"+c.name+"/planned", c.who, map[string]any{"until": c.until}); status != c.want {
+			t.Errorf("%s by %s until %s: status %d, want %d: %v", c.name, c.who, c.until, status, c.want, body)
+		}
+	}
+	_, list := h.do("GET", "/v0/nodes", "viewer", nil)
+	m := list.([]any)[0].(map[string]any)
+	if p, _ := m["planned"].(map[string]any); m["site"] != "fra" || p["kind"] != "window" || p["until"] != soon.Format(time.RFC3339) || p["by"] == "" {
+		t.Fatalf("listed: %v", m)
+	}
+	if status, body := h.do("DELETE", "/v0/nodes/m2/planned", "admin", nil); status != 200 || body.(map[string]any)["planned"] != nil {
+		t.Fatalf("end now: %d %v", status, body)
+	}
+	said, err := cell.ReadMachines(context.Background(), h.kube)
+	if err != nil || said["m2"].Planned == nil || said["m2"].Planned.Until.After(time.Now()) || said["m2"].Site != "fra" {
+		t.Fatalf("recorded: %+v %v", said["m2"], err)
 	}
 }
 

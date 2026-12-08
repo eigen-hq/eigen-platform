@@ -77,6 +77,13 @@ type Result struct {
 	// with one of these stay as they are: their check could not look
 	// (E-260).
 	Keep []string `json:"-"`
+	// Planned names the machine whose planned work explains a failure
+	// (E-421): its own, or the cell's while it is away. A failure it holds
+	// never counts: no incident, no mail.
+	Planned string `json:"planned,omitempty"`
+	// Away: a machine's own failure while an admin's window of planned
+	// work runs on it; the cell's failures wait for it too (hold).
+	Away bool `json:"-"`
 }
 
 const (
@@ -155,11 +162,34 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		checkReady(ctx, rd, "login-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, "auth-tls"),
 		CheckStorage(ctx, rd, cfg),
 	)
+	if cfg.Wildcard {
+		out = append(out, checkReady(ctx, rd, "apps-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, cell.WildcardCert))
+	}
 	if cfg.Storage == "longhorn" {
 		out = append(out, checkVolumes(ctx, rd))
 	}
 	out = append(out, CheckBackupTarget(ctx, rd))
-	return append(out, checkBackups(ctx, rd, now)...)
+	out = append(out, checkBackups(ctx, rd, now)...)
+	hold(out)
+	return out
+}
+
+// hold marks the failures of the cell's own layers as planned work while
+// a machine is away for an admin's window (Away): its services, volumes
+// and pods wait for it. What a machine says of itself holds only its own
+// failures, which checkMachines marked.
+func hold(out []Result) {
+	away := ""
+	for _, r := range out {
+		if r.Away && away == "" {
+			away = r.Planned
+		}
+	}
+	for i, r := range out {
+		if away != "" && r.Severity == Fail && r.Planned == "" && (r.Layer == Kubernetes || r.Layer == Platform) {
+			out[i].Planned = away
+		}
+	}
 }
 
 func failed(id string, l Layer, component string, err error) Result {
@@ -173,6 +203,7 @@ func failed(id string, l Layer, component string, err error) Result {
 // that errs says nothing of the runtime: a long migration, a missing
 // volume or a probe command that does not exist is the app's. A hung
 // runtime nobody acts on shows only to the machine's watchdog.
+// A machine with planned work (E-421) holds its own failures.
 func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err != nil {
@@ -180,6 +211,12 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 	}
 	if len(nodes.Items) == 0 {
 		return []Result{{ID: "machines", Layer: Machine, Severity: Fail, Detail: "no machines"}}
+	}
+	var out []Result
+	said, err := cell.ReadMachines(ctx, rd)
+	if err != nil {
+		// Without the windows the machines' failures count as they are.
+		out = append(out, Result{ID: "planned", Layer: Machine, Severity: Warn, Detail: "reading planned work: " + err.Error()})
 	}
 	var pods corev1.PodList
 	podsErr := rd.List(ctx, &pods)
@@ -238,9 +275,15 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		}
 	}
 
-	var out []Result
 	for _, n := range nodes.Items {
-		out = append(out, checkNode(n, now))
+		planned := ""
+		w := cell.PlannedWork(&n, said[n.Name], now)
+		if w != nil {
+			planned = n.Name
+		}
+		m := holdFor(checkNode(n, now), planned)
+		m.Away = m.Planned != "" && w.Kind == "window"
+		out = append(out, m)
 		r := Result{ID: "runtime/" + n.Name, Layer: Machine, Component: n.Name, Severity: OK, Detail: "pods stop, runtime answers"}
 		switch {
 		case podsErr != nil:
@@ -260,7 +303,7 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 				r.Severity = Warn
 			}
 		}
-		out = append(out, r)
+		out = append(out, holdFor(r, planned))
 		// It only warns: a disk that is really full fails the machine
 		// through the kubelet's DiskPressure.
 		if use, ok := disk[n.Name]; ok {
@@ -273,6 +316,14 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 			Detail: fmt.Sprintf("no machine takes %s", summary(unplaced))})
 	}
 	return out
+}
+
+// holdFor marks r as held by the planned work of machine, when it fails.
+func holdFor(r Result, machine string) Result {
+	if r.Severity == Fail {
+		r.Planned = machine
+	}
+	return r
 }
 
 func checkNode(n corev1.Node, now time.Time) Result {
@@ -572,9 +623,9 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 				detail = "the last backup failed, also when tried again: " + cmp.Or(h.Ended.Status.Message, "no reason given")
 			}
 		case cellv1.BackupNone:
-			detail = "no backup yet, installed " + a.CreationTimestamp.UTC().Format(time.RFC3339)
+			detail = "no backup yet, installed " + a.CreationTimestamp.UTC().Format(cell.Stamp)
 		case cellv1.BackupLate:
-			detail = fmt.Sprintf("the last backup is from %s; the schedule is %s", h.Last.Status.CompletedAt.UTC().Format(time.RFC3339), cmp.Or(a.Spec.Backup.Schedule, "daily"))
+			detail = fmt.Sprintf("the last backup is from %s; the schedule is %s", h.Last.Status.CompletedAt.UTC().Format(cell.Stamp), cmp.Or(a.Spec.Backup.Schedule, "daily"))
 		default:
 			continue
 		}
@@ -624,7 +675,7 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if now.Sub(since) < 26*time.Hour {
 		return nil
 	}
-	detail := "the mailboxes went into no backup since " + since.UTC().Format(time.RFC3339)
+	detail := "the mailboxes went into no backup since " + since.UTC().Format(cell.Stamp)
 	if st.Error != "" {
 		detail += ": " + st.Error
 	}
@@ -633,7 +684,8 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 
 // Status is what the operator keeps of its last check.
 type Status struct {
-	// State is ok, or degraded once a failure outlasted its grace.
+	// State is ok; degraded once a failure outlasted its grace; planned
+	// while planned work holds a failure and none counts (E-421).
 	State   string    `json:"state"`
 	Checked time.Time `json:"checked"`
 	// Since is, while the cell is degraded, when it became so: the start
@@ -656,11 +708,14 @@ type Finding struct {
 const (
 	StateOK       = "ok"
 	StateDegraded = "degraded"
+	StatePlanned  = "planned"
 )
 
 // Track turns a check's results into the status, keeping each finding's
 // start from the status before while its severity stays: a cordoned
-// machine that goes down for its reboot gets its grace.
+// machine that goes down for its reboot gets its grace. A failure planned
+// work held starts afresh once the work ends: a machine back from it gets
+// its grace too (E-421).
 func Track(prev Status, results []Result, now time.Time) Status {
 	since := map[string]time.Time{}
 	// What was open before, and whether IT heard of it: a pause in the
@@ -673,7 +728,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		// A warning degrades nothing: it keeps its start, so its mail
 		// keeps its hour (E-260).
 		if fresh || f.Severity == Warn {
-			since[f.ID+"/"+string(f.Severity)] = f.Since
+			since[sinceKey(f.Result)] = f.Since
 		}
 	}
 	st := Status{State: StateOK, Checked: now, Findings: []Finding{}}
@@ -699,12 +754,15 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if !r.Seen.IsZero() {
 			f.Since = r.Seen
 		}
-		if t, ok := since[r.ID+"/"+string(r.Severity)]; ok {
+		if t, ok := since[sinceKey(r)]; ok {
 			f.Since = t
 		}
-		f.Confirmed = r.Severity == Fail && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
-		if f.Confirmed {
+		f.Confirmed = r.Severity == Fail && r.Planned == "" && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
+		switch {
+		case f.Confirmed:
 			st.State = StateDegraded
+		case r.Severity == Fail && r.Planned != "" && st.State == StateOK:
+			st.State = StatePlanned
 		}
 		st.Findings = append(st.Findings, f)
 	}
@@ -715,6 +773,16 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		}
 	}
 	return st
+}
+
+// sinceKey is what keeps a finding's start: the same check with the same
+// severity, held by planned work or not.
+func sinceKey(r Result) string {
+	k := r.ID + "/" + string(r.Severity)
+	if r.Planned != "" {
+		k += "/planned"
+	}
+	return k
 }
 
 // ConfigMap in the system namespace holds the operator's last Status.

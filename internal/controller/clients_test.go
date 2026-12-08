@@ -61,7 +61,7 @@ func TestAppClients(t *testing.T) {
 	if o, _ := login("office_cli"); fmt.Sprint(o.RedirectURIs) != "[http://127.0.0.1/callback]" || o.BackchannelLogoutURL != "" {
 		t.Errorf("cli %+v", o)
 	}
-	// The identity reaches the app's back channel at its service (E-421).
+	// The identity reaches the app's back channel at its service (E-427).
 	if o, _ := login("office"); o.BackchannelLogoutURL != "http://office.app-office.svc.cluster.local:80/logout/backchannel" || !o.BackchannelSessionRequired {
 		t.Errorf("app %+v", o)
 	}
@@ -131,7 +131,7 @@ func TestClientValidation(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	// A back channel and provisioning need the app's own login (E-421);
+	// A back channel and provisioning need the app's own login (E-427);
 	// provisioning names its token among the generated secrets.
 	login := func(mode string, back bool, scim *cellv1.Provisioning, secrets ...string) cellv1.AppSpec {
 		s := plainSpec("cv")
