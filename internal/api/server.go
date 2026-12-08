@@ -133,8 +133,12 @@ type Identity interface {
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
-	AssistantSignIns(ctx context.Context, username, client string) (int, error)
-	SignOutAssistants(ctx context.Context, username, client string) (int, error)
+	// A person's own assistants, each a client of its own (E-430).
+	RegisterAssistant(ctx context.Context, clientName string, redirects []string) (string, string, error)
+	Assistants(ctx context.Context, username string) ([]keycloak.Assistant, error)
+	SignOutAssistant(ctx context.Context, username, clientID string) error
+	SignOutAssistants(ctx context.Context, username string) (int, error)
+	PruneAssistants(ctx context.Context, before time.Time) (int, error)
 	ListSSO(ctx context.Context) ([]keycloak.SSOClient, error)
 	CreateSSO(ctx context.Context, c keycloak.SSOClient) (string, error)
 	UpdateSSO(ctx context.Context, c keycloak.SSOClient) error
@@ -264,6 +268,9 @@ type Server struct {
 	warnMu  sync.Mutex
 	// warnWaits is set while one warning waits for warnMu.
 	warnWaits atomic.Bool
+	// assistantsPruned is when registration last pruned unused
+	// assistants' clients, in Unix seconds.
+	assistantsPruned atomic.Int64
 	// saved is the model provider an admin saved, told as pending until the
 	// operator tells the settings it wrote (E-211): an agent never reads the
 	// provider before after its switch.
@@ -454,6 +461,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
+		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},
+		{"POST", RegistrationPath, "", s.registerAssistant},
 		{"GET", "/v0/agents", RoleAdmin, s.listAgents},
 		{"PATCH", "/v0/agents/{name}", RoleAdmin, s.updateAgent},
 		{"GET", "/v0/agents/{name}/a2a/.well-known/agent-card.json", "", s.agentCard},

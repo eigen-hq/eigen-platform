@@ -41,7 +41,7 @@
   let assistants = $state<number | undefined>();
   $effect(() => {
     if (!admin) return;
-    api.GET("/v0/me/assistants").then(must).then((a) => (assistants = a.signedIn), () => (assistants = undefined));
+    api.GET("/v0/me/assistants").then(must).then((a) => (assistants = a.length), () => (assistants = undefined));
   });
   let health = $state<Health | null>(null);
   let healthFailed = $state(false);

@@ -104,14 +104,14 @@ func run() error {
 	if err := (&controller.AgentReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Identity: identity, Image: agentImage}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	// The MCP gateway's login client; the identity may still be starting.
+	// What every assistant's client shares (E-430); the identity may still be starting.
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
 		for {
-			err := identity.EnsureAPIClient(ctx, controller.GatewayClient, "MCP gateway", controller.GatewayTokenValidity, true)
+			err := identity.EnsureAssistants(ctx, controller.GatewayClient)
 			if err == nil {
 				return nil
 			}
-			ctrl.Log.Info("waiting to set up the gateway's client", "error", err.Error())
+			ctrl.Log.Info("waiting to set up the assistants' client scope", "error", err.Error())
 			select {
 			case <-ctx.Done():
 				return nil

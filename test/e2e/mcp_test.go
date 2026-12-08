@@ -241,17 +241,18 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 			t.Errorf("protected resource metadata at %s: %v", path, resource)
 		}
 	}
-	// Every client registers as the one public client.
+	// Each client registers a client of its own (E-430); an address the
+	// cell does not know is refused.
 	metadata := "https://" + tc.cfg.Host("auth") + "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm
-	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["http://localhost:4711/callback"]}`))
+	if id := tc.registerAssistant(t, "http://localhost:4711/callback"); !strings.HasPrefix(id, keycloak.AssistantPrefix) {
+		t.Errorf("client registration: %q", id)
+	}
+	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["https://example.com/cb"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var reg struct {
-		ClientID string `json:"client_id"`
-	}
-	if body := readBody(t, resp); resp.StatusCode != http.StatusCreated || json.Unmarshal([]byte(body), &reg) != nil || reg.ClientID != "cell-mcp" {
-		t.Errorf("client registration: HTTP %d %.300s", resp.StatusCode, body)
+	if body := readBody(t, resp); resp.StatusCode != http.StatusBadRequest || !strings.Contains(body, "invalid_redirect_uri") {
+		t.Errorf("registration of an unknown address: HTTP %d %.300s", resp.StatusCode, body)
 	}
 	// The gateway reads the identity's metadata at its public address, which
 	// a pod cannot reach on a cell under .localhost.
@@ -268,6 +269,24 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 	}
 }
 
+// registerAssistant registers an MCP client at the cell (RFC 7591) and
+// returns its client ID.
+func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
+	t.Helper()
+	body, _ := json.Marshal(map[string]any{"client_name": "e2e", "redirect_uris": []string{redirect}})
+	resp, err := tc.hc.Post("https://"+tc.cfg.Host("auth")+"/.well-known/oauth-authorization-server/realms/"+keycloak.Realm+"/client-registration", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reg struct {
+		ClientID string `json:"client_id"`
+	}
+	if data := readBody(t, resp); resp.StatusCode != http.StatusCreated || json.Unmarshal([]byte(data), &reg) != nil {
+		t.Fatalf("client registration: HTTP %d %.300s", resp.StatusCode, data)
+	}
+	return reg.ClientID
+}
+
 // consentForm and consentCode find the identity's consent page and the code
 // it carries (Keycloak's login-oauth-grant.ftl).
 var (
@@ -276,12 +295,13 @@ var (
 )
 
 // gatewayToken signs the account in to the MCP gateway as a person's
-// assistant does (E-140): code with PKCE at the identity, the password
-// form, the consent page the first time, back to a loopback address. The
-// gateway's client takes no password grant. It needs passwordOnly.
+// assistant does (E-430): registration, code with PKCE at the identity, the
+// password form, the consent page, back to a loopback address. An
+// assistant's client takes no password grant. It needs passwordOnly.
 func (a *apiClient) gatewayToken(t *testing.T) string {
 	t.Helper()
-	const client, redirect = "cell-mcp", "http://127.0.0.1/callback"
+	const redirect = "http://127.0.0.1/callback"
+	client := a.tc.registerAssistant(t, redirect)
 	b := a.tc.browser(t)
 	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
 		if req.URL.Hostname() == "127.0.0.1" {

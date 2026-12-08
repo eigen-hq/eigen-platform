@@ -45,12 +45,7 @@ jq -n --rawfile m test/apps/forgejo/manifest.yaml '{manifestYaml: $m}' |
 curl -H 'Authorization: Bearer <access_token>' -X POST https://api.cell.localhost/v0/changes/<name>/approve
 ```
 
-For the MCP gateway you get the token the same way, only with `client_id=cell-mcp`. It lasts five minutes (E-74), so let the MCP client fetch a new one itself, for example Claude Code with a `headersHelper` in `.mcp.json`. The helper reads the app password from a file (written without a line break, `printf %s '<app password>' > ~/.config/cell/app-password`, then `chmod 600`), because Claude Code hides variables with names like `PASSWORD` from a project's helper:
-
-```
-{"mcpServers": {"cell": {"type": "http", "url": "https://mcp.cell.localhost/mcp",
-  "headersHelper": "curl -fsS -d grant_type=password -d client_id=cell-mcp -d username=backup-bot --data-urlencode password@$HOME/.config/cell/app-password -d 'scope=openid profile' https://auth.cell.localhost/realms/cell/protocol/openid-connect/token | jq -c '{Authorization: (\"Bearer \" + .access_token)}'"}}}
-```
+The MCP gateway is for people's own assistants: each registers a client of its own and signs the person in through the browser (E-430, Guide: Connect your own assistant).
 
 ## Reading order
 

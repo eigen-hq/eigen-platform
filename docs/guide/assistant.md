@@ -11,7 +11,7 @@ The AI assistant you already use, in a chat app, your code editor or a terminal,
 
 The cell's MCP address: `https://mcp.{{domain}}/mcp`
 
-The page **Your assistant**, `https://console.{{domain}}/assistant`, has the steps for each assistant with this address, its command or its config file ready to copy, a button that adds the cell in one click where the assistant offers one, and turns green as soon as your assistant signs in. It is in the account menu at the top right, for everyone with an account. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account and agree once.
+The page **Your assistant**, `https://console.{{domain}}/assistant`, has the steps for each assistant with this address, its command or its config file ready to copy, a button that adds the cell in one click where the assistant offers one, and turns green as soon as your assistant signs in. It is in the account menu at the top right, for everyone with an account. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account, then agree once to that assistant. The page names who asks: the platform for a chat app or editor that signs in through its website (ChatGPT, Claude, VS Code, ...), or the name the assistant gave with "on this computer" for one that signs in on your own computer. Agree only to an assistant you just connected yourself.
 
 ## Chat apps
 
@@ -95,7 +95,7 @@ opencode:
 
 ## Another MCP client
 
-Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself. It works when the sign-in comes back to `http://localhost` or `http://127.0.0.1` on any port, as with Goose, Kiro, Cline, LM Studio and the MCP Inspector, or to one of the web callbacks the cell knows: those of ChatGPT, Claude, Mistral Vibe, Perplexity, VS Code and Grok Build.
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and registers by itself, and the cell gives it a sign-in of its own. It works when the sign-in comes back to `http://localhost` or `http://127.0.0.1` on any port, as with Goose, Kiro, Cline, LM Studio and the MCP Inspector, or to one of the web callbacks the cell knows: those of ChatGPT, Claude, Mistral Vibe, Perplexity, VS Code and Grok Build.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
 
@@ -107,7 +107,7 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 
 ## If it does not work
 
-- The sign-in page says "Invalid parameter: redirect_uri": this version of the assistant signs in at an address the cell does not know. Use another assistant meanwhile, and tell your admin which assistant and version it is.
+- The assistant says the cell refused its address ("invalid_redirect_uri"), or the sign-in page says "Invalid parameter: redirect_uri": this version of the assistant signs in at an address the cell does not know. Use another assistant meanwhile, and tell your admin which assistant and version it is.
 - It finds no sign-in or says the server is unreachable: check that the address is exactly `https://mcp.{{domain}}/mcp`.
 - It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.
 - The assistant has no place to add an MCP server: see its plan above; in a company workspace an admin often adds it or allows it first.
@@ -122,7 +122,7 @@ Your role still applies: only admins open tasks and bring in apps today. A perso
 
 ## Sign your assistants out
 
-**Your assistant** shows how many assistants are signed in. **Sign out all assistants** ends every one of their sign-ins; each asks you to sign in again, and what one already holds works for a few minutes more. All assistants share one sign-in client, so the console cannot tell them apart or sign out only one. An assistant cannot sign itself out.
+**Your assistant** lists under **Signed in with your account** each assistant you agreed to, by the name the sign-in page showed, with when you agreed and when it was last active. **Sign out** next to one ends its sign-in, **Sign out all** ends every one; a signed-out assistant asks you to agree again next time, and what it already holds works for a few minutes more. An assistant cannot sign itself out.
 
 ## Details
 
@@ -135,7 +135,7 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Every assistant signs in as the one public client `cell-mcp`: the cell's registration answers it to every client, and the sign-in accepts only loopback and the web callbacks named above.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts only your own computer (loopback) and the web callbacks named above. A client nobody signed in with goes a day after it registered.
 
 ## The other direction
 

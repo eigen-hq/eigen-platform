@@ -3,13 +3,15 @@
   // you use, by kind, and connect it in a few steps with this cell's values
   // to copy, an install link where it has one, its config file to paste,
   // what to do when it fails; watch it sign in, see in plain words what it
-  // may and may not do, and sign them all out. For everyone, a person
-  // without a role too.
+  // may and may not do, and sign each one out (E-430). For everyone, a
+  // person without a role too.
   import { tick } from "svelte";
   import { api, must } from "../lib/api/client";
-  import { clientById, clients, kinds, unsupported, type Client, type File } from "../lib/clients";
+  import type { components } from "../lib/api/schema";
+  import { clientById, clientNamed, clients, kinds, names, unsupported, type Client, type File } from "../lib/clients";
   import { inline, type Inline } from "../lib/prose";
   import { plural } from "../lib/text";
+  import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ClientMark from "../lib/ui/ClientMark.svelte";
   import Code from "../lib/ui/Code.svelte";
@@ -46,14 +48,16 @@
     }
   }
 
-  // Signed in with the person's account: read again while the page is open,
-  // so the step the person just took shows here.
-  let signedIn = $state<number | null>(null);
+  // The assistants the person agreed to, each a client of its own: read
+  // again while the page is open, so the step just taken shows here.
+  type Signed = components["schemas"]["Assistant"];
+  let assistants = $state<Signed[] | null>(null);
+  const signedIn = $derived(assistants?.length ?? 0);
   let note = $state("");
-  let busy = $state(false);
+  let busy = $state("");
   async function load() {
     try {
-      signedIn = must(await api.GET("/v0/me/assistants")).signedIn;
+      assistants = must(await api.GET("/v0/me/assistants"));
     } catch (e) {
       note = e instanceof Error ? e.message : String(e);
     }
@@ -64,17 +68,22 @@
     return () => clearInterval(t);
   });
   let confirming = $state(false);
-  async function signOut() {
-    busy = true;
+  async function signOut(a?: Signed) {
+    busy = a?.id ?? "all";
     try {
-      const n = must(await api.DELETE("/v0/me/assistants")).signedOut;
-      note = n ? "Signed out. Each assistant asks you to sign in again; what it holds works for a few minutes more." : "No assistant was signed in.";
+      if (a) {
+        must(await api.DELETE("/v0/me/assistants/{id}", { params: { path: { id: a.id } } }));
+        note = `${a.name} is signed out. It asks you to agree again next time; what it holds works for a few minutes more.`;
+      } else {
+        const n = must(await api.DELETE("/v0/me/assistants")).signedOut;
+        note = n ? "Signed out. Each assistant asks you to agree again; what one holds works for a few minutes more." : "No assistant was signed in.";
+      }
       confirming = false;
       await load();
     } catch (e) {
-      note = e instanceof Error ? e.message : String(e);
+      note = `Signing out did not work: ${e instanceof Error ? e.message : String(e)}. Try again.`;
     } finally {
-      busy = false;
+      busy = "";
     }
   }
 </script>
@@ -101,10 +110,10 @@
 
 <div class="now" class:on={!!signedIn} role="status" aria-live="polite">
   <span class="dot" aria-hidden="true"></span>
-  {#if signedIn === null}
+  {#if assistants === null}
     <span>Reading</span>
   {:else if signedIn}
-    <span><strong>Connected.</strong> {plural(signedIn, "assistant is", "assistants are")} signed in with your account.</span>
+    <span><strong>Connected.</strong> {names(assistants.map((a) => a.name))} {signedIn === 1 ? "works" : "work"} with your account.</span>
   {:else}
     <span><strong>Not connected yet.</strong> Pick your assistant and follow its steps; this turns green as soon as it signs in.</span>
   {/if}
@@ -188,7 +197,7 @@
           <div>
             <strong>Try it.</strong>
             <p>Ask {current.name} <CopyValue value={current.kind === "chat" ? "What happened on the cell this week?" : "Which apps run on the cell, and are they healthy?"} label="question" /></p>
-            <p class="live" class:on={!!signedIn}><span class="dot" aria-hidden="true"></span>{signedIn ? `${plural(signedIn, "assistant is", "assistants are")} signed in with your account.` : "Waiting for it to sign in"}</p>
+            <p class="live" class:on={!!signedIn}><span class="dot" aria-hidden="true"></span>{assistants?.[0] ? `${assistants[0].name} signed in ${ago(assistants[0].since)}.` : "Waiting for it to sign in"}</p>
           </div>
         </li>
       </ol>
@@ -196,7 +205,7 @@
         <summary><Icon name="help" size={14} />When it does not connect</summary>
         <ul>
           {#if current.trouble}<li>{@render text(inline(current.trouble, []))}</li>{/if}
-          <li>{@render text(inline("The sign-in page says **Invalid parameter: redirect_uri**: this version of the assistant signs in at an address the cell does not know yet. Use another assistant on this page meanwhile, and tell your admin which assistant and version it is.", []))}</li>
+          <li>{@render text(inline("It says the cell refused its address (**invalid_redirect_uri**), or the sign-in page says **Invalid parameter: redirect_uri**: this version of the assistant signs in at an address the cell does not know yet. Use another assistant on this page meanwhile, and tell your admin which assistant and version it is.", []))}</li>
           <li>{@render text(inline(`It finds no sign-in or says the server is unreachable: check that the address is exactly \`${url}\`.`, []))}</li>
           <li>{@render text(inline("It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.", []))}</li>
         </ul>
@@ -235,16 +244,35 @@
 </section>
 
 <section class="sec" aria-labelledby="h-out">
-  <h2 id="h-out">Sign out</h2>
-  <p>All your assistants share one sign-in, so the cell cannot tell them apart. Signing out ends every one of them; each asks you to sign in again, and what one already holds works for a few minutes more.</p>
-  <div class="row">
-    {#if confirming}
-      <Button kind="warn" disabled={busy} onclick={signOut}><Icon name="out" size={14} />Yes, sign out {signedIn ? plural(signedIn, "assistant", "assistants") : "all"}</Button>
-      <Button kind="plain" onclick={() => (confirming = false)}>Cancel</Button>
-    {:else}
-      <Button kind="outline" disabled={busy || !signedIn} onclick={() => (confirming = true)}><Icon name="out" size={14} />Sign out all assistants</Button>
+  <h2 id="h-out">Signed in with your account</h2>
+  <p>Each assistant you agreed to, by the name the sign-in page showed you. Signing one out ends its sign-in: it asks you to agree again next time, and what it holds works for a few minutes more.</p>
+  {#if assistants?.length}
+    <ul class="signed">
+      {#each assistants as a (a.id)}
+        {@const known = clientNamed(a.name)}
+        <li>
+          <ClientMark client={{ logo: known?.logo ?? "" }} size={30} />
+          <div class="who">
+            <strong>{a.name}</strong>
+            <span>Agreed {ago(a.since)}{#if a.lastUsed}, last active {ago(a.lastUsed)}{/if}</span>
+          </div>
+          <Button kind="outline" disabled={!!busy} onclick={() => signOut(a)}><Icon name="out" size={14} />{busy === a.id ? "Signing out" : "Sign out"}</Button>
+        </li>
+      {/each}
+    </ul>
+    {#if assistants.length > 1}
+      <div class="row">
+        {#if confirming}
+          <Button kind="warn" disabled={!!busy} onclick={() => signOut()}><Icon name="out" size={14} />Yes, sign out {plural(signedIn, "assistant", "assistants")}</Button>
+          <Button kind="plain" onclick={() => (confirming = false)}>Cancel</Button>
+        {:else}
+          <Button kind="plain" disabled={!!busy} onclick={() => (confirming = true)}>Sign out all</Button>
+        {/if}
+      </div>
     {/if}
-  </div>
+  {:else if assistants}
+    <p class="hint">None yet. An assistant shows here once you sign in from it and agree.</p>
+  {/if}
   {#if note}<p class="small" role="status">{note}</p>{/if}
 </section>
 
@@ -580,6 +608,37 @@
     display: flex;
     gap: 8px;
     margin-top: 12px;
+  }
+  /* The signed-in assistants: logo, name, when, its own sign-out. */
+  .signed {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  .signed li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+  }
+  .signed li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .who strong {
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .who span {
+    font-size: 13px;
+    color: var(--color-muted);
   }
   @media (max-width: 640px) {
     .kind {

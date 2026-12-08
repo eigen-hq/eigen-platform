@@ -1,0 +1,309 @@
+package keycloak
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// A person's own assistants (E-430). Every assistant that registers gets a
+// public client of its own (code with PKCE, consent asked, no full scope),
+// so a person agrees to each one by name and signs each one out alone, and
+// no assistant passes on another's consent. Their tokens are for the MCP
+// gateway through the client scope they share.
+
+const (
+	// AssistantPrefix starts the clientId of every assistant's client. App
+	// names never start with "cell-", so no app's client looks like one.
+	AssistantPrefix = "cell-assistant-"
+	// AssistantTokenValidity is how long an assistant's access token lasts.
+	// The gateway checks tokens offline (signature and expiry, no
+	// revocation), so this bounds how long a removed access still works
+	// (E-74).
+	AssistantTokenValidity = 5 * time.Minute
+	// assistantScope is the client scope every assistant's client carries.
+	assistantScope = "cell-assistant"
+	// registeredAttr is when an assistant's client registered, in Unix
+	// seconds: an unused one goes a day later (PruneAssistants).
+	registeredAttr = "cell.registered"
+)
+
+// ErrRedirect is a registration whose redirect addresses the cell refuses.
+var ErrRedirect = errors.New("redirect address refused")
+
+// assistantRedirects are the web and app callbacks an assistant may
+// register, each with the name the consent page shows for it (E-423). A
+// sign-in comes back only to such an exact address or to the person's
+// own computer (loopback). A callback made per connection (Copilot
+// Studio, the Gemini app) would need a wildcard on another company's
+// host and stays out.
+var assistantRedirects = map[string]string{
+	"https://claude.ai/api/mcp/auth_callback":                          "Claude",
+	"https://claude.com/api/mcp/auth_callback":                         "Claude",
+	"https://chatgpt.com/connector_platform_oauth_redirect":            "ChatGPT",
+	"https://callback.mistral.ai/v1/integrations_auth/oauth2_callback": "Mistral Vibe",
+	"https://www.perplexity.ai/rest/connections/oauth_callback":        "Perplexity",
+	"https://enterprise.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
+	"https://vscode.dev/redirect":                                      "VS Code",
+	"https://insiders.vscode.dev/redirect":                             "VS Code",
+	"https://www.cursor.com/agents/mcp/oauth/callback":                 "Grok Build",
+	"cursor://anysphere.cursor-mcp/oauth/callback":                     "Grok Build",
+}
+
+// assistantClient checks an assistant's registration and returns the name
+// its consent page shows and the redirect addresses its client keeps. A
+// known callback names its platform; an assistant that comes back only to
+// the person's computer keeps the name it gave, marked so. Loopback is
+// kept as any port and path of its host, which Keycloak matches (RFC 8252).
+func assistantClient(clientName string, redirects []string) (string, []string, error) {
+	if len(redirects) == 0 {
+		return "", nil, fmt.Errorf("%w: the registration names no redirect_uris", ErrRedirect)
+	}
+	var known string
+	var keep []string
+	for _, r := range redirects {
+		if n, ok := assistantRedirects[r]; ok {
+			if known != "" && known != n {
+				return "", nil, fmt.Errorf("%w: the redirect_uris belong to %s and %s", ErrRedirect, known, n)
+			}
+			known = n
+			keep = append(keep, r)
+			continue
+		}
+		u, err := url.Parse(r)
+		if err != nil || u.Scheme != "http" || u.User != nil || u.Fragment != "" || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+			return "", nil, fmt.Errorf("%w: %q is neither this computer (http://localhost or http://127.0.0.1) nor a callback the cell knows", ErrRedirect, r)
+		}
+		keep = append(keep, "http://"+u.Hostname()+"/*")
+	}
+	slices.Sort(keep)
+	keep = slices.Compact(keep)
+	if known != "" {
+		return known, keep, nil
+	}
+	// The page shows the name as text; "${" would make Keycloak read it as
+	// a message key.
+	name := strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == '$' || r == '{' || r == '}' {
+			return -1
+		}
+		return r
+	}, clientName))
+	if name == "" {
+		name = "An assistant"
+	}
+	if r := []rune(name); len(r) > 60 {
+		name = string(r[:60])
+	}
+	return name + " on this computer", keep, nil
+}
+
+// EnsureAssistants sets up what every assistant's client shares: the client
+// scope whose tokens are for the gateway (audience) and the platform, with
+// the person's groups and the access roles ScopeAccess maps to it. The
+// gateway's own client is the audience only: no one signs in with it.
+func (c *Client) EnsureAssistants(ctx context.Context, gateway string) error {
+	if err := c.ensureClient(ctx, map[string]any{
+		"clientId": gateway, "name": "MCP gateway", "publicClient": true, "consentRequired": false,
+		"standardFlowEnabled": false, "directAccessGrantsEnabled": false, "implicitFlowEnabled": false, "serviceAccountsEnabled": false,
+		"fullScopeAllowed": false, "redirectUris": []string{}, "webOrigins": []string{}, "attributes": map[string]string{},
+	}); err != nil {
+		return err
+	}
+	sid, err := c.scopeID(ctx, assistantScope)
+	if err != nil {
+		return err
+	}
+	if sid == "" {
+		if sid, err = c.create(ctx, "client-scopes", map[string]any{"name": assistantScope, "protocol": "openid-connect",
+			"attributes": map[string]string{"include.in.token.scope": "false", "display.on.consent.screen": "true",
+				"consent.screen.text": "Work with the cell in your name, with your rights"}}); err != nil {
+			return err
+		}
+	}
+	return c.ensureMappers(ctx, "client-scopes/"+sid, groupsMapper,
+		audienceMapper("platform audience", PlatformClient), audienceMapper("gateway audience", gateway))
+}
+
+// scopeID returns the id of the client scope name; "" when there is none.
+func (c *Client) scopeID(ctx context.Context, name string) (string, error) {
+	var scopes []role
+	if err := c.do(ctx, http.MethodGet, "client-scopes", nil, &scopes); err != nil {
+		return "", err
+	}
+	if i := slices.IndexFunc(scopes, func(s role) bool { return s.Name == name }); i >= 0 {
+		return scopes[i].ID, nil
+	}
+	return "", nil
+}
+
+// RegisterAssistant creates the client of an assistant that registers
+// (RFC 7591) and returns its clientId and the name a person sees for it.
+// Only the redirect addresses and the name come from the assistant; the
+// rest is fixed. ErrRedirect: an address the cell refuses.
+func (c *Client) RegisterAssistant(ctx context.Context, clientName string, redirects []string) (string, string, error) {
+	name, keep, err := assistantClient(clientName, redirects)
+	if err != nil {
+		return "", "", err
+	}
+	sid, err := c.scopeID(ctx, assistantScope)
+	if err != nil {
+		return "", "", err
+	}
+	if sid == "" {
+		return "", "", fmt.Errorf("client scope %q: %w", assistantScope, ErrNotFound)
+	}
+	clientID := AssistantPrefix + strings.ToLower(rand.Text())
+	id, err := c.create(ctx, "clients", map[string]any{
+		"clientId": clientID, "name": name, "enabled": true, "protocol": "openid-connect", "publicClient": true,
+		"standardFlowEnabled": true, "consentRequired": true, "directAccessGrantsEnabled": false,
+		"implicitFlowEnabled": false, "serviceAccountsEnabled": false, "fullScopeAllowed": false,
+		"redirectUris": keep, "webOrigins": []string{"+"},
+		"attributes": map[string]string{
+			"pkce.code.challenge.method": "S256",
+			"access.token.lifespan":      strconv.Itoa(int(AssistantTokenValidity.Seconds())),
+			registeredAttr:               strconv.FormatInt(time.Now().Unix(), 10),
+		},
+	})
+	if err != nil {
+		return "", "", err
+	}
+	if err := c.do(ctx, http.MethodPut, "clients/"+id+"/default-client-scopes/"+sid, nil, nil); err != nil {
+		return "", "", errors.Join(err, c.deleteGone(ctx, "clients/"+id))
+	}
+	return clientID, name, nil
+}
+
+// assistantRep is an assistant's client as the admin API lists it.
+type assistantRep struct {
+	ID         string            `json:"id"`
+	ClientID   string            `json:"clientId"`
+	Name       string            `json:"name"`
+	Attributes map[string]string `json:"attributes"`
+}
+
+// Assistant is one of a person's assistants: a client they agreed to.
+type Assistant struct {
+	ID       string     `json:"id"`
+	Name     string     `json:"name"`
+	Since    time.Time  `json:"since"`
+	LastUsed *time.Time `json:"lastUsed,omitempty"`
+}
+
+// Assistants are the assistants a person agreed to, the newest first, with
+// when each last renewed its access (its refresh token's last use).
+func (c *Client) Assistants(ctx context.Context, username string) ([]Assistant, error) {
+	u, err := c.user(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	var consents []struct {
+		ClientID string `json:"clientId"`
+		Created  int64  `json:"createdDate"`
+	}
+	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/consents", nil, &consents); err != nil {
+		return nil, err
+	}
+	out := []Assistant{}
+	for _, k := range consents {
+		if !strings.HasPrefix(k.ClientID, AssistantPrefix) {
+			continue
+		}
+		var cs []assistantRep
+		if err := c.do(ctx, http.MethodGet, "clients?clientId="+esc(k.ClientID), nil, &cs); err != nil {
+			return nil, err
+		}
+		i := slices.IndexFunc(cs, func(x assistantRep) bool { return x.ClientID == k.ClientID })
+		if i < 0 {
+			continue
+		}
+		a := Assistant{ID: k.ClientID, Name: cs[i].Name, Since: time.UnixMilli(k.Created).UTC()}
+		var offline []struct {
+			LastAccess int64 `json:"lastAccess"`
+		}
+		if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/offline-sessions/"+cs[i].ID, nil, &offline); err != nil {
+			return nil, err
+		}
+		for _, s := range offline {
+			if t := time.UnixMilli(s.LastAccess).UTC(); a.LastUsed == nil || t.After(*a.LastUsed) {
+				a.LastUsed = &t
+			}
+		}
+		out = append(out, a)
+	}
+	slices.SortFunc(out, func(a, b Assistant) int { return b.Since.Compare(a.Since) })
+	return out, nil
+}
+
+// SignOutAssistant ends a person's sign-in with one assistant: Keycloak
+// drops the consent, the offline tokens and the client's sessions, so it
+// must ask again. The gateway checks tokens offline, so one already given
+// out works until it expires (minutes).
+func (c *Client) SignOutAssistant(ctx context.Context, username, clientID string) error {
+	if !strings.HasPrefix(clientID, AssistantPrefix) {
+		return fmt.Errorf("assistant %q: %w", clientID, ErrNotFound)
+	}
+	u, err := c.user(ctx, username)
+	if err != nil {
+		return err
+	}
+	return c.deleteGone(ctx, "users/"+u.ID+"/consents/"+esc(clientID))
+}
+
+// SignOutAssistants signs a person out of every assistant and returns how
+// many there were.
+func (c *Client) SignOutAssistants(ctx context.Context, username string) (int, error) {
+	as, err := c.Assistants(ctx, username)
+	if err != nil {
+		return 0, err
+	}
+	for _, a := range as {
+		if err := c.SignOutAssistant(ctx, username, a.ID); err != nil {
+			return 0, err
+		}
+	}
+	return len(as), nil
+}
+
+// PruneAssistants deletes the clients of assistants that registered before
+// a time and have no sign-in left, and returns how many went. Registration
+// is open to anyone, so this bounds what it leaves behind.
+func (c *Client) PruneAssistants(ctx context.Context, before time.Time) (int, error) {
+	var cs []assistantRep
+	if err := c.do(ctx, http.MethodGet, "clients?search=true&max=1000&clientId="+esc(AssistantPrefix), nil, &cs); err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, k := range cs {
+		at, err := strconv.ParseInt(k.Attributes[registeredAttr], 10, 64)
+		if !strings.HasPrefix(k.ClientID, AssistantPrefix) || err != nil || !time.Unix(at, 0).Before(before) {
+			continue
+		}
+		used := false
+		for _, kind := range []string{"session-count", "offline-session-count"} {
+			var count struct {
+				Count int `json:"count"`
+			}
+			if err := c.do(ctx, http.MethodGet, "clients/"+k.ID+"/"+kind, nil, &count); err != nil {
+				return n, err
+			}
+			used = used || count.Count > 0
+		}
+		if used {
+			continue
+		}
+		if err := c.deleteGone(ctx, "clients/"+k.ID); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}

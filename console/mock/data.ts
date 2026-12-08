@@ -767,7 +767,7 @@ export function cell(now: number, domain: string): Cell {
         understood: "Explain how to connect Claude Code to this cell.",
         findings: [
           { claim: "The guide's section Connect your own assistant covers Claude Code, with this cell's address.", status: "confirmed", steps: [1, 2] },
-          { claim: "No assistant is signed in with your account yet.", status: "confirmed", steps: [3], quote: '"signedIn": 0' },
+          { claim: "No assistant is signed in with your account yet.", status: "confirmed", steps: [3], quote: '[]' },
         ],
         blocks: [{ id: "guide", component: "Guide", step: 2, read: { operation: "getContextEntry", params: { id: "guide-assistant" }, at: at(50 * MIN - 20_000) } }],
       },
