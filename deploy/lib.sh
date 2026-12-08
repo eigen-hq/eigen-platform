@@ -413,7 +413,8 @@ backup_target_manifest() {
 
 # names_accounts prints the acme-dns accounts of a cell with an address from
 # the naming service (E-55): the accounts in $1 (JSON, may be empty) plus one
-# for each platform host named in the other arguments. cert-manager looks an
+# for each platform host named in the other arguments ("": the cell domain
+# itself, for the wildcard of E-422). cert-manager looks an
 # account up by host; the operator adds the apps' hosts the same way.
 # Credentials come from the environment, not from argv.
 names_accounts() {
@@ -421,7 +422,7 @@ names_accounts() {
 import json, os, sys
 accounts = json.loads(os.environ.get("EXISTING") or "{}")
 for sub in sys.argv[1:]:
-    host = sub + "." + os.environ["CELL_DOMAIN"]
+    host = sub + "." + os.environ["CELL_DOMAIN"] if sub else os.environ["CELL_DOMAIN"]
     accounts.setdefault(host, {"username": os.environ["CELL_NAMES_LABEL"], "password": os.environ["CELL_NAMES_TOKEN"],
                                "fulldomain": host, "subdomain": sub, "allowfrom": []})
 print(json.dumps(accounts, sort_keys=True, separators=(",", ":")))
