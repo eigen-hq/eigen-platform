@@ -76,8 +76,8 @@ type Identity interface {
 	// EnsureAccess limits the app to members of groups, or to its owner
 	// alone (none of both: everyone).
 	EnsureAccess(ctx context.Context, slug string, groups []string, owner string) error
-	// ScopeAccess lets the tokens of client carry the app's access role.
-	ScopeAccess(ctx context.Context, client, slug string) error
+	// ScopeAccess lets every assistant's tokens carry the app's access role.
+	ScopeAccess(ctx context.Context, slug string) error
 }
 
 type AppReconciler struct {
@@ -1128,7 +1128,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		// The gateway opens a restricted app's tools by the access role in
 		// the person's token.
 		if app.Spec.MCP != nil && (len(app.Spec.Access.Groups) > 0 || app.Spec.Owner != "") {
-			if err := r.Identity.ScopeAccess(ctx, GatewayClient, app.Name); err != nil {
+			if err := r.Identity.ScopeAccess(ctx, app.Name); err != nil {
 				return fmt.Errorf("gateway access: %w", err)
 			}
 		}

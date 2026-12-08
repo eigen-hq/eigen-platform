@@ -57,10 +57,11 @@ export class Refused extends Error {
 }
 
 let state: Cell | undefined;
-// Assistants signed in with the person's account (E-140): none at first;
-// one signs in a little after the console first asks, as when the person
+// Assistants signed in with the person's account (E-429): none at first;
+// two show a little after the console first asks, as when the person
 // follows the steps on the Assistant page.
-let assistants = 0;
+type Signed = { id: string; name: string; since: string; lastUsed?: string };
+let assistants: Signed[] = [];
 let connecting: ReturnType<typeof setTimeout> | undefined;
 // An assistant signs in while someone follows its steps, on a page that
 // reads again within seconds: Overview alone still shows none.
@@ -310,19 +311,32 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
   const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e, f && ":id"].filter(Boolean).join("/")}`;
+  if (method === "DELETE" && a === "me" && b === "assistants" && d) {
+    if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
+    assistants = assistants.filter((x) => x.id !== d);
+    return undefined;
+  }
   if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
   switch (key) {
     case "GET whoami":
       return me;
     case "GET me/:name":
-      if (!assistants && !connecting && Date.now() - lastRead < 6_000) connecting = setTimeout(() => ((assistants = 1), (connecting = undefined)), 12_000);
+      if (!assistants.length && !connecting && Date.now() - lastRead < 6_000)
+        connecting = setTimeout(() => {
+          const t = Date.now();
+          assistants = [
+            { id: "cell-assistant-m1", name: "Claude Code (cell) on this computer", since: new Date(t).toISOString(), lastUsed: new Date(t).toISOString() },
+            { id: "cell-assistant-m2", name: "ChatGPT", since: new Date(t - 3 * 86_400_000).toISOString(), lastUsed: new Date(t - 2 * 3_600_000).toISOString() },
+          ];
+          connecting = undefined;
+        }, 12_000);
       lastRead = Date.now();
-      return { signedIn: assistants };
+      return assistants;
     case "GET guide":
       return guide(domain);
     case "DELETE me/:name": {
-      const signedOut = assistants;
-      assistants = 0;
+      const signedOut = assistants.length;
+      assistants = [];
       return { signedOut };
     }
     case "GET agents":

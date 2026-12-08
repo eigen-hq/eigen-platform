@@ -1549,12 +1549,12 @@ func TestGrownUnread(t *testing.T) {
 // --- tokens -----------------------------------------------------------------
 
 // A token counts only if the identity says it is active and it was issued
-// to one of the platform's clients (API, console) or the MCP gateway; the
-// answer is cached briefly.
+// to one of the platform's clients (API, console) or an assistant's own
+// client (E-429); the answer is cached briefly.
 func TestTokens(t *testing.T) {
 	calls := 0
 	groups := []string{"staff", "cell-agents"}
-	issued := map[string]string{"good": "cell-api", "other-app": "forgejo", "gateway": "cell-mcp", "console": "cell-console", "id-token": "cell-console"}
+	issued := map[string]string{"good": "cell-api", "other-app": "forgejo", "gateway": "cell-assistant-x1", "console": "cell-console", "id-token": "cell-console"}
 	exp := time.Date(2026, 11, 19, 13, 0, 0, 0, time.UTC).Unix()
 	introspect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
@@ -1568,7 +1568,7 @@ func TestTokens(t *testing.T) {
 	}))
 	defer introspect.Close()
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
-	tokens := &Tokens{Introspect: introspect.URL, Secret: "s3cret", ClientIDs: []string{"cell-api", "cell-console"}, Assistant: "cell-mcp",
+	tokens := &Tokens{Introspect: introspect.URL, Secret: "s3cret", ClientIDs: []string{"cell-api", "cell-console"},
 		HTTP: introspect.Client(), TTL: 30 * time.Second, Now: func() time.Time { return now }}
 	ctx := context.Background()
 

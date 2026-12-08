@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -26,13 +25,9 @@ const (
 	// GatewayConfig is the ConfigMap (in the system namespace) the MCP
 	// gateway reads its configuration from.
 	GatewayConfig = "cell-mcp"
-	// GatewayClient is the identity's client the gateway's tokens are for.
+	// GatewayClient is the audience of the gateway's tokens: every
+	// assistant's own client puts it in its tokens (E-429).
 	GatewayClient = "cell-mcp"
-	// GatewayTokenValidity is how long a token for the gateway lasts. The
-	// gateway checks tokens offline (signature and expiry, no revocation),
-	// so this bounds how long a stolen token or a removed access still
-	// works (E-74).
-	GatewayTokenValidity = 5 * time.Minute
 	// apiTarget names the platform API among the gateway's targets. No
 	// app is called that: app names never start with "cell-".
 	apiTarget = "cell-api"
@@ -184,17 +179,21 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			}}},
 			"policies": map[string]any{
 				// The login check: every request needs a valid token from
-				// the identity for the gateway's client, whose answer tells
-				// the client where to log in. Clients register as that one
-				// public client (no dynamic registration). The
+				// the identity for the gateway, whose answer tells the
+				// client where to log in. Each assistant registers a client
+				// of its own with the platform API (E-429): the identity's
+				// Ingress sends the registration address the gateway
+				// publishes to the API, so the gateway's one-client answer
+				// (clientId) is never reached; without it the gateway would
+				// publish the identity's own registration instead. The
 				// gateway turns it into the route's jwtAuth, so its claims
 				// fill the username header; a jwtAuth of the route's own
 				// would replace it and let requests without a token through.
 				// The identity is the authorization server the metadata
 				// names, so the issuer a client checks in the login's answer
 				// (RFC 9207) is the identity's own; the gateway serves that
-				// server's metadata and registration on the identity's host
-				// (E-415, agentgateway issues 3635 and 3668).
+				// server's metadata on the identity's host (E-415, agentgateway
+				// issues 3635 and 3668).
 				"mcpAuthentication": map[string]any{
 					"mode":      "strict",
 					"issuer":    issuer,

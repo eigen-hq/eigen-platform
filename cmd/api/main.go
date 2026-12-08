@@ -170,7 +170,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 
 	// The identity side of the API: its login client and the role groups.
 	if err := retry(ctx, log, "identity setup", func() error {
-		if err := identity.EnsureAPIClient(ctx, apiClient, "Platform API", 0, false); err != nil {
+		if err := identity.EnsureAPIClient(ctx, apiClient, "Platform API", 0); err != nil {
 			return err
 		}
 		if err := identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: consoleClient, Title: "Console", LaunchURL: consoleURL,
@@ -212,7 +212,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		return err
 	}
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(authURL) + "/protocol/openid-connect/token/introspect", Secret: secret,
-		ClientIDs: []string{apiClient, consoleClient}, Assistant: cellapi.AssistantClient, HTTP: hc, TTL: 30 * time.Second}
+		ClientIDs: []string{apiClient, consoleClient}, HTTP: hc, TTL: 30 * time.Second}
 	issuer := keycloak.Issuer(authOrigin)
 	login := &cellapi.Login{
 		Issuer:                issuer,

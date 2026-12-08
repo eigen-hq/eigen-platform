@@ -295,31 +295,6 @@ func modelOf(a *cellv1.Agent, cellModel string) string {
 	return cellModel
 }
 
-// AssistantClient is the identity's client a person's own assistant signs
-// in with, through the MCP gateway (E-140).
-const AssistantClient = "cell-mcp"
-
-// getAssistants counts the caller's assistants that are signed in.
-func (s *Server) getAssistants(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	n, err := s.Identity.AssistantSignIns(r.Context(), c.Username, AssistantClient)
-	if err != nil {
-		return identityError(err)
-	}
-	writeJSON(w, http.StatusOK, map[string]int{"signedIn": n})
-	return nil
-}
-
-// signOutAssistants ends the caller's assistants' sign-ins.
-func (s *Server) signOutAssistants(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	affects(r.Context(), "user/"+c.Username)
-	n, err := s.Identity.SignOutAssistants(r.Context(), c.Username, AssistantClient)
-	if err != nil {
-		return identityError(err)
-	}
-	writeJSON(w, http.StatusOK, map[string]int{"signedOut": n})
-	return nil
-}
-
 func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	out := struct {
 		*Caller
