@@ -782,7 +782,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			}
 		}
 	}
-	objs := ingress(app, host, svc, extra, live)
+	// Extra hosts skip the login proxy: they open once the setup is done
+	// (E-440).
+	served := extra
+	if app.Spec.Guarded() {
+		served = nil
+	}
+	objs := ingress(app, host, svc, served, live)
 	if len(moved) > 0 {
 		objs = append(objs, movedRoute(app, svc, moved, addr, live != "")...)
 	} else {
@@ -824,7 +830,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, "certificate: " + msg, err
 		}
 	}
-	app.Status.Hosts = hostStates(extra)
+	app.Status.Hosts = hostStates(served)
 
 	path := app.Spec.Health.Path
 	if path == "" {
@@ -1127,7 +1133,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		}
 		// The gateway opens a restricted app's tools by the access role in
 		// the person's token.
-		if app.Spec.MCP != nil && (len(app.Spec.Access.Groups) > 0 || app.Spec.Owner != "") {
+		if app.Spec.MCP != nil && (len(accessGroups(app)) > 0 || app.Spec.Owner != "") {
 			if err := r.Identity.ScopeAccess(ctx, app.Name); err != nil {
 				return fmt.Errorf("gateway access: %w", err)
 			}

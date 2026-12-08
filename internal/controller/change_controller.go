@@ -3,6 +3,8 @@ package controller
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -715,7 +717,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		var kept corev1.Namespace
 		if err := r.Get(ctx, client.ObjectKey{Name: Namespace(cr.Spec.App)}, &kept); err != nil && !apierrors.IsNotFound(err) {
 			return ctrl.Result{}, err
-		} else if err != nil || !setUp(&kept) {
+		} else if err != nil || !setUp(&kept, &spec) {
 			guardNew(&spec)
 		}
 		annotations := map[string]string{lockKey: holder}
@@ -1132,8 +1134,21 @@ func pinned(cr *cellv1.ChangeRequest, app *cellv1.App) string {
 	return ""
 }
 
-// setUp tells whether the namespace an earlier install left holds an app
-// that no longer waited for its setup (E-420).
-func setUp(ns *corev1.Namespace) bool {
-	return ns.DeletionTimestamp == nil && ns.Labels[cellv1.LabelSetUp] == "true"
+// setUp tells whether the namespace an earlier install left holds the same
+// app, set up (E-440): another app under the name waits for its own setup.
+func setUp(ns *corev1.Namespace, spec *cellv1.AppSpec) bool {
+	return ns.DeletionTimestamp == nil && ns.Labels[cellv1.LabelSetUp] == setUpMark(spec)
+}
+
+// setUpMark names what an app runs: its image or its chart, hashed to fit a
+// label.
+func setUpMark(spec *cellv1.AppSpec) string {
+	what := ""
+	if s := spec.Source; s.Image != nil {
+		what = "image " + s.Image.Repository
+	} else if s.Helm != nil {
+		what = "chart " + s.Helm.Repo + " " + s.Helm.Chart
+	}
+	sum := sha256.Sum256([]byte(what))
+	return hex.EncodeToString(sum[:16])
 }

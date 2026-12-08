@@ -90,7 +90,14 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 	open := map[string]string{}
 	for _, p := range app.Spec.Access.Ports {
 		st, held := hostHolds(p)
-		if !held {
+		switch {
+		case held:
+		case app.Spec.Guarded():
+			// A port skips the login: it opens once the setup is done, and
+			// stays the app's meanwhile (E-440).
+			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once an admin marks the app's setup done"}
+			keep = append(keep, portReservation(p))
+		default:
 			if st, err = r.openPort(ctx, app, cfg, web, p); err != nil {
 				return err
 			}
