@@ -60,7 +60,8 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 // byOperator shows a failure that has a grace as a warning until the
 // operator confirmed it: one look cannot tell a failure that lasts from a
 // rollout or a reboot that ends in a minute, the operator's minute by
-// minute look can. A stopped operator fails the status on its own.
+// minute look can. A stopped operator fails the status on its own. A
+// failure planned work holds is a warning too (E-418).
 func byOperator(results []health.Result, st health.Status) []health.Result {
 	confirmed, open := map[string]bool{}, map[string]bool{}
 	for _, f := range st.Findings {
@@ -71,6 +72,11 @@ func byOperator(results []health.Result, st health.Status) []health.Result {
 	// the operator has it open (E-260).
 	results = slices.DeleteFunc(results, func(r health.Result) bool { return r.Hold && !open[r.ID] })
 	for i, r := range results {
+		if r.Severity == health.Fail && r.Planned != "" {
+			results[i].Severity = health.Warn
+			results[i].Detail += " (planned work on " + r.Planned + ")"
+			continue
+		}
 		if r.Severity == health.Fail && r.Grace > 0 && !confirmed[r.ID] {
 			results[i].Severity = health.Warn
 			results[i].Detail += " (the operator waits whether it lasts)"

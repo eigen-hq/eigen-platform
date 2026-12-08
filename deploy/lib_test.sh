@@ -403,7 +403,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_script()/,/^}/p' "$here/node.sh")
+source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
 n=1000000
 check "the watchdog waits for 3 failed checks" wait "$(watchdog_next $n 2 0 </dev/null)"
 check "then it restarts k3s" restart "$(watchdog_next $n 3 0 </dev/null)"
@@ -426,6 +426,7 @@ systemctl() {
   case $1 in
     is-enabled) [ -z "${OFF:-}" ] ;;
     is-active) [ -z "${DOWN:-}" ] ;;
+    is-system-running) echo "${SYSTEM:-running}" ;;
     *) echo "systemctl $*" >>"$wlog" ;;
   esac
 }
@@ -441,6 +442,8 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
+    *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
+    *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
     *watchdog-mailed*) printf '%s' "${MAILED:-}" ;;
     *livez*) [ -z "${API_DOWN:-}" ] ;;
@@ -560,8 +563,61 @@ check "it leaves k3s alone while node.sh runs" "" "$(did)"
 sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
-unset DOWN WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl curl k3s watch did watchdog_next watchdog_kubectl watchdog_run watchdog_script
+unset DOWN
+# Planned work (E-418): it holds still, says so on its Node, and starts
+# over once the work ended.
+check "no planned work" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
+check "an admin's window" window "$(planned_work "$WATCHDOG_ROOT" $n $((n + 1)))"
+check "a window that ended" "" "$(planned_work "$WATCHDOG_ROOT" $n $n)"
+check "a window that is no number" "" "$(planned_work "$WATCHDOG_ROOT" $n '1e9')"
+mkdir -p "$WATCHDOG_ROOT/var/lib/dpkg" "$WATCHDOG_ROOT/proc" "$WATCHDOG_ROOT/run/systemd/shutdown"
+touch "$WATCHDOG_ROOT/var/lib/dpkg/lock-frontend" "$WATCHDOG_ROOT/var/lib/dpkg/lock"
+ino=$(ls -di "$WATCHDOG_ROOT/var/lib/dpkg/lock-frontend" | awk '{print $1}')
+locked() { printf '1: POSIX  ADVISORY  WRITE 2342 fd:01:%s 0 EOF\n2: FLOCK  ADVISORY  WRITE 911 00:19:%s 0 EOF\n' "$1" "$((ino + 7))" >"$WATCHDOG_ROOT/proc/locks"; }
+locked 4
+check "lock files nobody holds" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
+locked "$ino"
+check "a package manager holds dpkg's lock" packages "$(planned_work "$WATCHDOG_ROOT" $n '')"
+locked "1$ino"
+check "another file's lock" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
+check "a shutdown under way" shutdown "$(SYSTEM=stopping planned_work "$WATCHDOG_ROOT" $n '')"
+echo "USEC=$(((n + 600) * 1000000))" >"$WATCHDOG_ROOT/run/systemd/shutdown/scheduled"
+check "a reboot due in 10 minutes" shutdown "$(planned_work "$WATCHDOG_ROOT" $n '')"
+echo "USEC=$(((n + 7200) * 1000000))" >"$WATCHDOG_ROOT/run/systemd/shutdown/scheduled"
+check "a reboot due in 2 hours is not yet" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
+rm "$WATCHDOG_ROOT/run/systemd/shutdown/scheduled"
+HUNG=1
+locked "$ino"
+t=$n
+watch 1
+check "a package upgrade: no restart, its Node says so" "planned cell.internal/planned=$t packages $t" "$(did)"
+watch 120
+check "it holds still however long the package manager works" "0" "$(grep -vc '^planned cell.internal/planned=[0-9]* packages '"$t"'$' "$wlog")"
+locked 4
+watch 2
+check "then the Node hears it ended, and the count starts over" "planned cell.internal/planned-" "$(did)"
+watch 1
+check "3 failed checks after it, k3s restarts" "systemctl --no-block restart k3s-agent" "$(did)"
+UNTIL=$((n + 300))
+watch 1
+check "an admin's window holds the next step; the operator knows of it" "" "$(did)"
+SERVER_DOWN=1
+watch 3
+check "the window holds while the server does not answer" "window" "$(planned_work "$WATCHDOG_ROOT" $n "$(cat "$WATCHDOG_ROOT/var/lib/cell/watchdog/planned-until")")$(did)"
+unset SERVER_DOWN
+watch 2
+check "once it ended the count starts over" "planned cell.internal/planned-" "$(did)"
+watch 2
+check "and k3s restarts at the third failed check after it" "systemctl --no-block restart k3s-agent" "$(did)"
+unset UNTIL HUNG
+: >"$wlog"
+watchdog_shutdown k3s-agent https://server:6443
+check "a shutdown a person typed is not planned outside a shutdown" "" "$(did)"
+SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
+check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
+check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
+unset WATCHDOG_ROOT MAILED report
+unset -f date hostname sync timeout systemctl curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.

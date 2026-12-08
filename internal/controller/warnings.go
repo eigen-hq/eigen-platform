@@ -98,6 +98,10 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if st.State == health.StateDegraded && !st.Stale() {
 			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's incident since "+st.Since.UTC().Format(time.RFC3339))
 		}
+		// Nor do the apps planned work on a machine takes down (E-418).
+		if st.State == health.StatePlanned {
+			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's planned work")
+		}
 	}
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
 	warned, err := r.mail(ctx, t.Spec.App, cause, "The ops agent", now)

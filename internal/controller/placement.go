@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -39,8 +40,9 @@ const trustedTag = "cell-trusted"
 // machine's Longhorn tags (its site, trustedTag), where an app's volumes
 // keep their copies (keepCopies). The entry of a machine whose Node is
 // gone goes too: a machine that joins under its name later is not trusted
-// for it.
-func (h *HealthChecker) labelMachines(ctx context.Context, cfg cell.Config) error {
+// for it. The end of an admin's window of planned work goes on the Node as
+// an annotation, for the machine's watchdog (E-418).
+func (h *HealthChecker) labelMachines(ctx context.Context, cfg cell.Config, now time.Time) error {
 	said, err := cell.ReadMachines(ctx, h.Reader)
 	if err != nil {
 		return err
@@ -68,8 +70,26 @@ func (h *HealthChecker) labelMachines(ctx context.Context, cfg cell.Config) erro
 				patch[k] = v
 			}
 		}
-		if len(patch) > 0 {
-			raw, err := json.Marshal(map[string]any{"metadata": map[string]any{"labels": patch}})
+		notes := map[string]any{}
+		until := ""
+		if w := m.Planned; w != nil && w.Until.After(now) {
+			until = strconv.FormatInt(w.Until.Unix(), 10)
+		}
+		switch have := n.Annotations[cell.PlannedUntilAnnotation]; {
+		case until == "" && have != "":
+			notes[cell.PlannedUntilAnnotation] = nil
+		case until != "" && have != until:
+			notes[cell.PlannedUntilAnnotation] = until
+		}
+		if len(patch)+len(notes) > 0 {
+			meta := map[string]any{}
+			if len(patch) > 0 {
+				meta["labels"] = patch
+			}
+			if len(notes) > 0 {
+				meta["annotations"] = notes
+			}
+			raw, err := json.Marshal(map[string]any{"metadata": meta})
 			if err == nil {
 				err = h.Patch(ctx, &n, client.RawPatch(types.MergePatchType, raw))
 			}

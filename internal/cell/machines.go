@@ -5,8 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -47,6 +52,80 @@ type Machine struct {
 	Trusted bool `json:"trusted,omitempty"`
 	// Leaving: an admin removes it (E-352), "<unix seconds> <admin>".
 	Leaving string `json:"leaving,omitempty"`
+	// Planned: an admin's window of planned work on it (E-418). It stays
+	// after its end, so the incident that follows can say it ran out.
+	Planned *Window `json:"planned,omitempty"`
+}
+
+// Window is planned work an admin set for a machine: until when, by whom.
+type Window struct {
+	Until time.Time `json:"until"`
+	By    string    `json:"by"`
+}
+
+// MaxPlanned is the longest window: a forgotten one ends by itself.
+const MaxPlanned = 24 * time.Hour
+
+// The annotations on a Node for planned work (E-418). The operator puts the
+// end of an admin's window on the Node for its watchdog (deploy/node.sh),
+// which reads it there: PlannedUntilAnnotation, unix seconds. The watchdog
+// says what it sees itself: PlannedAnnotation, "<checked> <kind> <began>"
+// (unix seconds; kind packages or shutdown), renewed every minute.
+const (
+	PlannedUntilAnnotation = "cell.internal/planned-until"
+	PlannedAnnotation      = "cell.internal/planned"
+)
+
+// Planned work holds the healing only this long: a mark not renewed (a
+// machine that does not come back from its reboot), or a package manager
+// at work for longer (an upgrade left at a prompt), counts no more.
+const (
+	PlannedFresh    = 10 * time.Minute
+	PlannedPackages = 2 * time.Hour
+)
+
+// Work is planned work on a machine now (E-418).
+type Work struct {
+	// Kind: window (an admin set it), packages (a package manager holds
+	// its lock), shutdown (the machine shuts down or reboots).
+	Kind  string    `json:"kind"`
+	Since time.Time `json:"since,omitzero"`
+	Until time.Time `json:"until,omitzero"`
+	By    string    `json:"by,omitempty"`
+}
+
+// PlannedWork is the planned work on node n, which an admin described as
+// m, at now; nil when there is none.
+func PlannedWork(n *corev1.Node, m Machine, now time.Time) *Work {
+	if w := m.Planned; w != nil && w.Until.After(now) {
+		return &Work{Kind: "window", Until: w.Until, By: w.By}
+	}
+	// The machine writes the mark: only its own words in their own shape.
+	parts := strings.Fields(n.Annotations[PlannedAnnotation])
+	if len(parts) != 3 || parts[1] != "packages" && parts[1] != "shutdown" {
+		return nil
+	}
+	checked, err1 := strconv.ParseInt(parts[0], 10, 64)
+	began, err2 := strconv.ParseInt(parts[2], 10, 64)
+	if err1 != nil || err2 != nil || now.Sub(time.Unix(checked, 0)) > PlannedFresh ||
+		parts[1] == "packages" && now.Sub(time.Unix(began, 0)) > PlannedPackages {
+		return nil
+	}
+	return &Work{Kind: parts[1], Since: time.Unix(began, 0).UTC()}
+}
+
+// PutMachine writes what an admin says about machine name.
+func PutMachine(ctx context.Context, c client.Writer, name string, m Machine) error {
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: string(raw)}})
+	if err != nil {
+		return err
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: SystemNamespace, Name: MachinesConfig}}
+	return c.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
 }
 
 // Labels of a machine an admin removes (E-352): the operator sets leaving

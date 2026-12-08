@@ -104,6 +104,30 @@ func TestWarnings(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Name: "down"}, &got); err != nil || !strings.HasPrefix(got.Annotations[WarnedAnnotation], "with the cell's incident") {
 		t.Errorf("app in the incident not marked: %v %v", err, got.Annotations)
 	}
+
+	// Nor do the apps planned work on a machine takes down (E-418).
+	st, err = json.Marshal(health.Status{State: health.StatePlanned, Checked: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cm corev1.ConfigMap
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: health.ConfigMap}, &cm); err != nil {
+		t.Fatal(err)
+	}
+	cm.Data[health.Key] = string(st)
+	if err := c.Update(ctx, &cm); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Create(ctx, task("paused", "Operator", time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	mails = nil
+	if err := run("paused"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Name: "paused"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != "with the cell's planned work" {
+		t.Errorf("app under planned work: %v %v %+v", err, got.Annotations, mails)
+	}
 }
 
 // A change a task proposed (E-109) warns IT of each failure once: while its

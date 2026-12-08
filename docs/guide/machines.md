@@ -23,6 +23,7 @@ A card's tag says:
 - **not ready**: the machine does not answer. Apps on it may be down or waiting. Look at it at the hoster: is it running, can it reach the server.
 - **leaving**: it is being removed.
 - **gone**: you declared it gone.
+- **planned work**, **updating**, **restarting**: planned work on the machine (below). The cell leaves it alone meanwhile, and nothing on it counts as a problem.
 
 A machine that reports no load (its collector sends nothing) says so; it usually means the machine lacks room or cannot reach the server. A line "filling up" says when the disk will pass the limit. Four totals at the right: machines ready, processor, memory and the fullest disk.
 
@@ -68,6 +69,23 @@ If a machine burned, the hoster deleted it or it will not come back, the cell ca
 
 This is why backups matter: without a target and a recent copy, a dead machine loses what only it held. Guide: Bring data back from a backup covers the restore.
 
+## Plan work on a machine
+
+Before you upgrade a machine's system (such as Ubuntu 24.04 to 26.04), let the hoster do maintenance or swap a disk, tell the cell, so it does not take your work for a breakdown:
+
+1. Under Machines, press **Plan work** on the machine's card (admins).
+2. Pick how long: 1, 2, 4 or 8 hours. The card shows until when.
+3. Press **Start planned work**.
+
+The card then says "Planned work until 14:00, set by" and your name, and its tag reads **planned work**. Until then the cell neither restarts nor reboots the machine, and what fails on it (the machine not ready, its containers, and while it is away the cell's own services and storage that wait for it) shows as planned work: no problem on Overview, no task for the ops agent, no mail. Overview names the planned work in its headline and lists what waits for it. **One hour more** extends it, **End now** ends it. It ends by itself, at most 24 hours after you set it, so a forgotten one does not switch the cell's care off for good. If the machine is still not well when it ends, the cell counts the failure again after its usual grace (2 minutes for a machine that does not answer), heals it as usual, and the admins' mail says the planned work ran out. While planned work lasts, an app on the machine that does not answer mails nobody either, and the cell runs no restore test.
+
+Two kinds of planned work the cell sees by itself, without you:
+
+- **updating**: a package update runs on the machine (an automatic security update, or an upgrade you started), seen by the lock the package manager holds. The cell never restarts or reboots the machine during it, as that could break the update; after 2 hours failures count again, and the admins hear of them.
+- **restarting**: the machine shuts down or reboots (one you typed, or one an update scheduled within the next 30 minutes). The cell waits up to 10 minutes for it to come back.
+
+To try an OS upgrade safely: plan work for 2 hours, run the upgrade on the machine (`do-release-upgrade` on Ubuntu), let it reboot, then check the card: the tag goes back to ready, or press **End now** once it is. Scripts use `planMachine` and `endPlanned`; on the server, `cellctl planned <machine> 2h` and `cellctl planned <machine> end` do the same. Agents see planned work in `listNodes` and `cellHealth`, but do not set it: it silences the cell's care, so it stays with a person.
+
 ## What the cell does by itself
 
-A small program runs on every machine and checks the cell's software and the container runtime. When something hangs it restarts the software, and then reboots the machine, at most once an hour and three times a day; every reboot mails the admins. A machine that stays broken beyond that is left to you, and the admins get one mail per incident.
+A small program runs on every machine and checks the cell's software and the container runtime. When something hangs it restarts the software, and then reboots the machine, at most once an hour and three times a day; every reboot mails the admins. A machine that stays broken beyond that is left to you, and the admins get one mail per incident. It does nothing while there is planned work on the machine (above).

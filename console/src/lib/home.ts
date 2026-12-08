@@ -41,13 +41,27 @@ const busy: Partial<Record<App["phase"], string>> = {
 export type Mood = "you" | "busy" | "good";
 
 /** The two lines at the top of Home and where the cell stands; problems counts what the platform found under the apps. */
-export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0): { lines: [string, string]; mood: Mood } {
+/** hero answers "is everything fine?". planned, when set, is planned work
+ * on a machine and what it is in a sentence (E-418): what is down then is
+ * expected. */
+export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }): { lines: [string, string]; mood: Mood } {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const wait = waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
   const fixFor = (a: App) => waiting.some((c) => c.app === a.name);
   const name = (list: App[]) => title(list[0]!.name);
   const down = apps.filter(isDown);
+  // An app the planned work takes down is expected; a problem that counts is not.
+  // Apps on a machine with planned work wait for it; anything else that
+  // needs a person comes first.
+  if (planned && !problems) {
+    const out = apps.filter((a) => planned.apps.includes(a.name) && !isUp(a));
+    const rest = hero(apps.filter((a) => !out.includes(a)), changes, title);
+    if (rest.lines[0] !== "Everything is running." && apps.length) return rest;
+    const on = `planned work on ${planned.machine}`;
+    const first = !out.length ? `Planned work on ${planned.machine}.` : out.length === 1 ? `${name(out)} waits for ${on}.` : `${out.length} apps wait for ${on}.`;
+    return { lines: [first, planned.line], mood: "busy" };
+  }
   if (down.length === 1) return { lines: [`${name(down)} is down.`, fixFor(down[0]!) ? "A fix is waiting for your OK." : "Ops can find out why."], mood: "you" };
   if (down.length > 1) return { lines: [`${down.length} apps are down.`, "Open them to see why."], mood: "you" };
   const stuck = apps.filter((a) => a.phase === "NeedsAttention");

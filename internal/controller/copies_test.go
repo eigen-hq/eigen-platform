@@ -200,7 +200,7 @@ func TestLabelMachines(t *testing.T) {
 		Data: map[string]string{"n1": `{"site":"fra"}`, "old": `{"trusted":true}`}}
 	c := fakeClient(k8s.Scheme(), n1, cm)
 	h := &HealthChecker{Client: c, Reader: c}
-	if err := h.labelMachines(ctx, cell.Config{Storage: "local-path"}); err != nil {
+	if err := h.labelMachines(ctx, cell.Config{Storage: "local-path"}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Get(ctx, client.ObjectKeyFromObject(n1), n1); err != nil {

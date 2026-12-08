@@ -2,6 +2,8 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -120,6 +122,73 @@ func TestHealthCheckerAsksAgent(t *testing.T) {
 	if got := tasks(11*time.Minute, 14*time.Minute); len(got) != 2 {
 		t.Fatalf("a new incident: %+v", got)
 	}
+}
+
+// Planned work on a machine holds its failures (E-418): no incident while
+// the window lasts, its end on the Node for the watchdog; once it ran out
+// with the machine still down, the incident comes back after its grace and
+// its cause says the planned work ran out.
+func TestHealthCheckerPlannedWork(t *testing.T) {
+	ctx := context.Background()
+	t0 := time.Now().Truncate(time.Second)
+	until := t0.Add(30 * time.Minute)
+	window, err := json.Marshal(cell.Machine{Planned: &cell.Window{Until: until, By: "anna"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "slider-1"}, Status: corev1.NodeStatus{
+		Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionFalse}}}}
+	c := fake.NewClientBuilder().WithScheme(healthScheme()).WithObjects(append(healthyCell(), node,
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}, Data: map[string]string{"slider-1": string(window)}})...).
+		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
+			if obj.GetCreationTimestamp().Time.IsZero() {
+				obj.SetCreationTimestamp(metav1.Now())
+			}
+			return c.Create(ctx, obj, opts...)
+		}}).Build()
+	h := &HealthChecker{Client: c, Reader: c}
+	check := func(at time.Duration) (health.Status, []cellv1.Task, corev1.Node) {
+		t.Helper()
+		if err := h.Check(ctx, t0.Add(at)); err != nil {
+			t.Fatal(err)
+		}
+		st, err := health.Load(ctx, c, t0.Add(at))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var l cellv1.TaskList
+		var n corev1.Node
+		if err := errors.Join(c.List(ctx, &l), c.Get(ctx, client.ObjectKey{Name: "slider-1"}, &n)); err != nil {
+			t.Fatal(err)
+		}
+		return st, l.Items, n
+	}
+	for _, at := range []time.Duration{0, 5 * time.Minute, 20 * time.Minute, 29 * time.Minute} {
+		st, tasks, n := check(at)
+		f := findingOf(st, "machine/slider-1")
+		if st.State != health.StatePlanned || f == nil || f.Planned != "slider-1" || f.Confirmed || len(tasks) != 0 ||
+			n.Annotations[cell.PlannedUntilAnnotation] != strconv.FormatInt(until.Unix(), 10) {
+			t.Fatalf("during the window, at %s: %+v %+v %v", at, st, tasks, n.Annotations)
+		}
+	}
+	st, tasks, n := check(31 * time.Minute)
+	if f := findingOf(st, "machine/slider-1"); st.State != health.StateOK || f == nil || f.Confirmed || len(tasks) != 0 || n.Annotations[cell.PlannedUntilAnnotation] != "" {
+		t.Fatalf("its grace after the window: %+v %+v %v", st, tasks, n.Annotations)
+	}
+	st, tasks, _ = check(34 * time.Minute)
+	want := "; the planned work on slider-1 that anna set ran out at " + until.UTC().Format(time.RFC3339)
+	if st.State != health.StateDegraded || len(tasks) != 1 || !strings.Contains(strings.SplitN(tasks[0].Spec.Input, "\n", 2)[0], want) {
+		t.Fatalf("after the window: %+v %+v", st, tasks)
+	}
+}
+
+func findingOf(st health.Status, id string) *health.Finding {
+	for i, f := range st.Findings {
+		if f.ID == id {
+			return &st.Findings[i]
+		}
+	}
+	return nil
 }
 
 // healthyCell is a cell every check passes but those of its machines.
