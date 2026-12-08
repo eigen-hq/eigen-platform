@@ -229,6 +229,13 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A personal app: its owner's alone, removed when nobody opens it (E-189, E-192).
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
+    // The admin's own app with a database, which she opens to her laptop (E-430).
+    app("habits", "Habits", "9e2c41b", { image: { repository: `registry.cell-system/apps/habits` } }, [], {
+      owner: "anna",
+      expiresAt: at(-3 * DAY),
+      lastBackup: null,
+      spec: { title: "Habits", version: "9e2c41b", owner: "anna", source: { image: { repository: `registry.cell-system/apps/habits` } }, needs: { database: { engine: "postgres" } }, access: { subdomain: "habits", auth: { mode: "proxy" } } },
+    }),
     // An own build that prints a setup token, as eigen Office does (E-413),
     // and waits for its setup, as its manifest names no way (E-420).
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], { firstSignIn: { way: "", pending: true } }),

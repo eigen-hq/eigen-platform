@@ -25,6 +25,18 @@ Warning: a personal app has no backups. Removing it, or letting it expire, delet
 
 A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**. It goes at once.
 
+## Open its database on your laptop
+
+When your app has a database, you can look into its data with a program on your own laptop, such as DBeaver, TablePlus or Excel.
+
+1. On the app's page, under Your devices, press **Open to a program**.
+2. Name the program, such as `dbeaver`, and tick "It may change data" only if it should write.
+3. Press **Open**. Pick your program's tab and copy what it shows. Copy the password now: it is never shown again.
+
+Result: the program connects at `cell.mesh.internal` from your devices in the cell's network. No one else's device reaches it, and it never answers on the internet. Press **Close** on its row to take its login away.
+
+Before you start: your laptop joins the cell's network with the Tailscale app, signed in at `mesh.{{domain}}` with your cell account.
+
 ## Make it a company app
 
 When a personal app turns out to be useful for everyone, an admin opens its page and presses **Make it a company app**, looks at what it would get, and installs it. It then runs under its own address, with backups, groups and the rest. The company app starts empty: data is not carried over, so export what matters first. The personal app keeps running until its owner removes it or it expires.
@@ -33,6 +45,7 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 
 - You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
 - A personal app reaches the internet on ports 80 and 443 and on other ports it names, such as 993 to read a mailbox.
+- Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
 
 ## If it does not work
 

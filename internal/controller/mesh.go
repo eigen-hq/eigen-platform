@@ -114,7 +114,7 @@ type meshRule struct {
 // meshRules is the Headscale policy for the cell's address and the ports
 // apps hold open on it: the operator's port Services on that address (an
 // app's own Service gets none, cell-external-ips).
-func meshRules(address string, open []corev1.Service, routed []int32) (string, error) {
+func meshRules(address string, open []corev1.Service, routed []meshPort) (string, error) {
 	members, host := []string{"autogroup:member"}, address+"/32"
 	ports := map[string][]int32{}
 	for _, svc := range open {
@@ -142,13 +142,20 @@ func meshRules(address string, open []corev1.Service, routed []int32) (string, e
 			acls = append(acls, meshRule{Action: "accept", Src: members, Proto: proto, Dst: []string{host + ":" + strings.Join(list, ",")}})
 		}
 	}
-	// The databases the router forwards (E-370), on its own mesh address.
-	if len(routed) > 0 {
-		var list []string
-		for _, n := range routed {
-			list = append(list, strconv.Itoa(int(n)))
+	// The databases the router forwards (E-370), on its own mesh address: a
+	// company app's to every member, a personal app's to its owner's
+	// devices only (E-430).
+	var shared []string
+	for _, p := range routed {
+		port := strconv.Itoa(int(p.port))
+		if p.owner == "" {
+			shared = append(shared, port)
+		} else if user, ok := meshUser(p.owner); ok {
+			acls = append(acls, meshRule{Action: "accept", Src: []string{user}, Proto: "tcp", Dst: []string{"tag:cell:" + port}})
 		}
-		acls = append(acls, meshRule{Action: "accept", Src: members, Proto: "tcp", Dst: []string{"tag:cell:" + strings.Join(list, ",")}})
+	}
+	if len(shared) > 0 {
+		acls = append(acls, meshRule{Action: "accept", Src: members, Proto: "tcp", Dst: []string{"tag:cell:" + strings.Join(shared, ",")}})
 	}
 	b, err := json.MarshalIndent(map[string]any{
 		"tagOwners":     map[string][]string{"tag:cell": {}},
@@ -158,19 +165,40 @@ func meshRules(address string, open []corev1.Service, routed []int32) (string, e
 	return string(b), err
 }
 
+// meshPort is a database port the router forwards; owner names the person
+// whose devices alone reach it (a personal app's, E-430), else every
+// member's do.
+type meshPort struct {
+	port  int32
+	owner string
+}
+
 // meshServe is the router's serve config: each database opened to clients
 // outside the cell (E-370) on its port of the router's mesh address,
 // forwarded to its Service; routed are those ports, sorted.
-func meshServe(databases []corev1.Service) (string, []int32, error) {
+func meshServe(databases []corev1.Service) (string, []meshPort, error) {
 	tcp := map[string]any{}
-	var routed []int32
+	var routed []meshPort
 	for _, svc := range databases {
 		for _, p := range svc.Spec.Ports {
 			tcp[strconv.Itoa(int(p.Port))] = map[string]any{"TCPForward": fmt.Sprintf("%s.%s.svc.cluster.local:%d", svc.Name, svc.Namespace, p.Port)}
-			routed = append(routed, p.Port)
+			routed = append(routed, meshPort{port: p.Port, owner: svc.Annotations[outsideOwner]})
 		}
 	}
-	slices.Sort(routed)
+	slices.SortFunc(routed, func(a, b meshPort) int { return int(a.port - b.port) })
 	b, err := json.Marshal(map[string]any{"TCP": tcp})
-	return string(b), slices.Compact(routed), err
+	return string(b), slices.CompactFunc(routed, func(a, b meshPort) bool { return a.port == b.port }), err
+}
+
+// meshUser is how Headscale's policy names a person: the cell's account
+// name, which it takes from the login's preferred_username, with the one @
+// it asks for. A name with more @ has none: the policy would not load.
+func meshUser(name string) (string, bool) {
+	switch strings.Count(name, "@") {
+	case 0:
+		return name + "@", true
+	case 1:
+		return name, true
+	}
+	return "", false
 }

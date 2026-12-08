@@ -773,10 +773,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const app = find(c.apps, b!, "app");
       const { name, write = false, public: pub = false } = body as { name: string; write?: boolean; public?: boolean };
       if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 30`);
-      const spec = app.spec as { owner?: string; needs?: { database?: { engine?: "postgres" | "mariadb" | "mysql" } } };
+      const spec = app.spec as { owner?: string; copyOf?: unknown; needs?: { database?: { engine?: "postgres" | "mariadb" | "mysql" } } };
       const engine = spec.needs?.database?.engine;
+      if (spec.copyOf) throw new Refused(400, `${app.name} is a copy: its database stays inside the cell, so the original's data never changes through it`);
       if (!engine) throw new Refused(400, `${app.name} has no database`);
-      if (spec.owner) throw new Refused(400, `${app.name} is a personal app or a copy: its database stays inside the cell`);
+      if (spec.owner && spec.owner !== me.username) throw new Refused(403, `${app.name} is ${spec.owner}'s personal app: only its owner opens its database`);
+      if (spec.owner && pub) throw new Refused(400, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that");
       if (engine === "mysql" && name.length > 24) throw new Refused(400, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters");
       if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `${app.name} has a client "${name}": remove it first to make a new one`);
       // As the API: the address is the app's once the operator opened it,
@@ -785,7 +787,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const base = engine === "postgres" ? 5432 : 3306;
       const port = c.databaseClients.find((x) => x.app === app.name)?.outside?.port ?? base + new Set(c.databaseClients.filter((x) => (x.engine === "postgres") === (engine === "postgres")).map((x) => x.app)).size;
       const pubAt = pub || c.databaseClients.some((x) => x.app === app.name && x.public) ? "203.0.113.7" : undefined;
-      const k: S["DatabaseClient"] = { app: app.name, engine, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
+      const k: S["DatabaseClient"] = { app: app.name, engine, name, user: `outside_${name.replaceAll("-", "_")}`, database: app.name.replaceAll("-", "_"), write, public: pub, created: now, by: me.username, owner: spec.owner, outside: { state: "Open", port, mesh: "cell.mesh.internal", public: pubAt } };
       c.databaseClients = [...c.databaseClients.map((x) => (x.app === app.name ? { ...x, outside: k.outside } : x)), k].sort((x, y) => `${x.app}.${x.name}`.localeCompare(`${y.app}.${y.name}`));
       return { ...k, outside: first ? undefined : k.outside, password: crypto.randomUUID().replaceAll("-", "") };
     }

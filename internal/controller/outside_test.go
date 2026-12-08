@@ -324,6 +324,46 @@ func TestDatabaseOutsideMySQL(t *testing.T) {
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-3307"}})
 }
 
+// A personal app's database opens to its owner's devices (E-430): the
+// Service names the owner for the mesh's rule, and a client marked public
+// still never puts it on the cell's address.
+func TestDatabaseOutsidePersonal(t *testing.T) {
+	ctx := context.Background()
+	if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.CredentialsNamespace}}); err != nil && !apierrors.IsAlreadyExists(err) {
+		t.Fatal(err)
+	}
+	spec := plainSpec("notes")
+	spec.Owner = "ada"
+	spec.Access.Auth.Mode = "proxy"
+	spec.Needs.Database = &cellv1.Database{Engine: "postgres"}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	// Removing a personal app waits on what envtest does not run.
+	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
+	ns := "app-notes"
+	var cluster *unstructured.Unstructured
+	eventually(t, func() (err error) { cluster, err = get(ctx, gvkCluster, ns, "db"); return err })
+	setReady(t, cluster)
+	kubelet(t, ns, "notes")
+	setDatabaseClients(t, map[string]string{"notes.laptop": "pw"}, map[string]cell.DatabaseClient{"notes.laptop": {Public: true}})
+	t.Cleanup(func() { setDatabaseClients(t, nil, nil) })
+	var svc corev1.Service
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &svc); err != nil {
+			return err
+		}
+		return holds(svc.Annotations[outsideOwner] == "ada" && len(svc.Spec.ExternalIPs) == 0, "service %v %v", svc.Annotations, svc.Spec.ExternalIPs)
+	})
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: outsideName}, &networkingv1.NetworkPolicy{}); !apierrors.IsNotFound(err) {
+		t.Errorf("a personal database open to the internet: %v", err)
+	}
+	if _, err := get(ctx, gvkDatabaseRole, ns, "outside-laptop"); err != nil {
+		t.Errorf("no login for the owner's client: %v", err)
+	}
+}
+
 // The router forwards each opened database on its port, and the mesh lets
 // devices reach only those ports of it.
 func TestMeshServe(t *testing.T) {
@@ -331,18 +371,26 @@ func TestMeshServe(t *testing.T) {
 		return corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: outsideName, Namespace: ns},
 			Spec: corev1.ServiceSpec{Ports: []corev1.ServicePort{{Port: port}}}}
 	}
-	serve, routed, err := meshServe([]corev1.Service{db("app-b", 5433), db("app-a", 5432)})
+	mine := db("app-c", 5434)
+	mine.Annotations = map[string]string{outsideOwner: "ada"}
+	serve, routed, err := meshServe([]corev1.Service{db("app-b", 5433), db("app-a", 5432), mine})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"TCP":{"5432":{"TCPForward":"cell-outside.app-a.svc.cluster.local:5432"},"5433":{"TCPForward":"cell-outside.app-b.svc.cluster.local:5433"}}}`; serve != want {
+	if want := `{"TCP":{"5432":{"TCPForward":"cell-outside.app-a.svc.cluster.local:5432"},"5433":{"TCPForward":"cell-outside.app-b.svc.cluster.local:5433"},"5434":{"TCPForward":"cell-outside.app-c.svc.cluster.local:5434"}}}`; serve != want {
 		t.Errorf("serve %s", serve)
 	}
 	policy, err := meshRules("10.0.0.5", nil, routed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(policy, `"tag:cell:5432,5433"`) {
+	// A personal app's database: its owner's devices only (E-430).
+	if !strings.Contains(policy, `"tag:cell:5432,5433"`) || !strings.Contains(policy, `"src": [
+        "ada@"
+      ],
+      "proto": "tcp",
+      "dst": [
+        "tag:cell:5434"`) {
 		t.Errorf("policy %s", policy)
 	}
 	if serve, _, _ := meshServe(nil); serve != `{"TCP":{}}` {
