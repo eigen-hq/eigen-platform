@@ -104,7 +104,7 @@ func run() error {
 	if err := (&controller.AgentReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Identity: identity, Image: agentImage}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	// What every assistant's client shares (E-429); the identity may still be starting.
+	// What every assistant's client shares (E-430); the identity may still be starting.
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
 		for {
 			err := identity.EnsureAssistants(ctx, controller.GatewayClient)
@@ -135,6 +135,9 @@ func run() error {
 	}
 	if controller.MySQLImage = os.Getenv("MYSQL_IMAGE"); controller.MySQLImage == "" {
 		return fmt.Errorf("MYSQL_IMAGE is not set")
+	}
+	if controller.PoolerImage = os.Getenv("PGBOUNCER_IMAGE"); controller.PoolerImage == "" {
+		return fmt.Errorf("PGBOUNCER_IMAGE is not set")
 	}
 	rclone := os.Getenv("RCLONE_IMAGE")
 	if rclone == "" {

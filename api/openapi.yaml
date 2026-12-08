@@ -2916,7 +2916,7 @@ paths:
       operationId: getAssistants
       description: >-
         The caller's own assistants (Claude, ChatGPT, Codex, ...): each that registered
-        a client of its own at the cell and that the caller agreed to (E-429), the
+        a client of its own at the cell and that the caller agreed to (E-430), the
         newest first.
       responses:
         default: {$ref: "#/components/responses/Error"}
@@ -2968,7 +2968,7 @@ paths:
       security: []
       description: >-
         OAuth dynamic client registration (RFC 7591) for MCP clients, at the address
-        the gateway's metadata names on the identity's host (E-429). Each registration
+        the gateway's metadata names on the identity's host (E-430). Each registration
         gets a public client of its own (code with PKCE, consent asked); only
         redirect_uris and client_name are read. A redirect address is the person's
         computer (http://localhost or http://127.0.0.1, any port and path) or a
@@ -3687,7 +3687,7 @@ components:
   schemas:
     Assistant:
       type: object
-      description: One of a person's own assistants, a client of its own they agreed to (E-429).
+      description: One of a person's own assistants, a client of its own they agreed to (E-430).
       additionalProperties: false
       required: [id, name, since]
       properties:

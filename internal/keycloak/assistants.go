@@ -14,7 +14,7 @@ import (
 	"unicode"
 )
 
-// A person's own assistants (E-429). Every assistant that registers gets a
+// A person's own assistants (E-430). Every assistant that registers gets a
 // public client of its own (code with PKCE, consent asked, no full scope),
 // so a person agrees to each one by name and signs each one out alone, and
 // no assistant passes on another's consent. Their tokens are for the MCP

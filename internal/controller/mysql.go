@@ -43,6 +43,10 @@ const (
 	// mysqlTLSPath is where the server and the dump jobs find it.
 	mysqlTLSPath = "/etc/mysql/cell-tls"
 	mysqlPort    = 3306
+	// mysqlOutsidePort is the way in for clients outside the cell
+	// (E-429): a relay in the server's pod hands each connection on from
+	// 127.0.0.1, where the server admits only their outside_ logins.
+	mysqlOutsidePort = 3307
 	// dumpStage holds the dump in a backup or restore job; a claim name
 	// never starts with a dot.
 	dumpStage = resticDataRoot + "/.database"
@@ -215,12 +219,15 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 				Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
 				Template: corev1.PodTemplateSpec{
 					ObjectMeta: metav1.ObjectMeta{Labels: pods},
-					Spec: corev1.PodSpec{EnableServiceLinks: ptr(false), Affinity: placement(app), Containers: []corev1.Container{{
+					Spec: corev1.PodSpec{EnableServiceLinks: ptr(false), Affinity: placement(app), Containers: append([]corev1.Container{{
 						Name:  "database",
 						Image: e.image,
 						// Its own certificate, which the platform checks,
 						// instead of one the server makes up at its start.
-						Args: append(slices.Clone(e.args), "--ssl-cert="+mysqlTLSPath+"/"+corev1.TLSCertKey, "--ssl-key="+mysqlTLSPath+"/"+corev1.TLSPrivateKeyKey),
+						// Without names a connection from 127.0.0.1 is never
+						// localhost's, so the outside allow-list holds (E-429);
+						// both images set it, the platform does not rely on that.
+						Args: append(slices.Clone(e.args), "--skip-name-resolve", "--ssl-cert="+mysqlTLSPath+"/"+corev1.TLSCertKey, "--ssl-key="+mysqlTLSPath+"/"+corev1.TLSPrivateKeyKey),
 						Env: append([]corev1.EnvVar{
 							{Name: e.env + "ROOT_PASSWORD", ValueFrom: from(mysqlRoot, "rootPassword")},
 							{Name: e.env + "DATABASE", Value: dbName(app)},
@@ -241,7 +248,7 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 							Requests: corev1.ResourceList{corev1.ResourceMemory: request},
 							Limits:   corev1.ResourceList{corev1.ResourceMemory: limit},
 						},
-					}}, Volumes: []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{
+					}}, outsideRelay()...), Volumes: []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{
 						PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: mysqlName}}}, tlsVolume}},
 				},
 			},
@@ -251,6 +258,27 @@ func mysqlWorkload(app *cellv1.App) []client.Object {
 			Spec:       corev1.ServiceSpec{Selector: pods, Ports: []corev1.ServicePort{{Name: "mysql", Port: mysqlPort, TargetPort: port}}},
 		},
 	}
+}
+
+// outsideRelay is the relay of clients outside the cell (E-429): their
+// connections reach the server from 127.0.0.1, where only their logins
+// exist, and root and the app's login are refused. A connection runs one
+// nc of busybox, the network gate's image; without it the outside port
+// answers nothing.
+func outsideRelay() []corev1.Container {
+	if GateImage == "" {
+		return nil
+	}
+	return []corev1.Container{{
+		Name:      "outside",
+		Image:     GateImage,
+		Command:   []string{"nc", "-lk", "-p", fmt.Sprint(mysqlOutsidePort), "-e", "nc", "127.0.0.1", fmt.Sprint(mysqlPort)},
+		Ports:     []corev1.ContainerPort{{Name: "outside", ContainerPort: mysqlOutsidePort}},
+		Resources: corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("32Mi")}},
+		// The internet may reach it: it needs no right at all.
+		SecurityContext: &corev1.SecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(65534)), AllowPrivilegeEscalation: ptr(false),
+			Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}},
+	}}
 }
 
 var (

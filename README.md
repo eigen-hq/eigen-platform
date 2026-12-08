@@ -45,7 +45,7 @@ jq -n --rawfile m test/apps/forgejo/manifest.yaml '{manifestYaml: $m}' |
 curl -H 'Authorization: Bearer <access_token>' -X POST https://api.cell.localhost/v0/changes/<name>/approve
 ```
 
-The MCP gateway is for people's own assistants: each registers a client of its own and signs the person in through the browser (E-429, Guide: Connect your own assistant).
+The MCP gateway is for people's own assistants: each registers a client of its own and signs the person in through the browser (E-430, Guide: Connect your own assistant).
 
 ## Reading order
 

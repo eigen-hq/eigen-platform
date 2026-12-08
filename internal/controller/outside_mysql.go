@@ -26,7 +26,10 @@ import (
 // Clients outside the cell on an app's MariaDB or MySQL (E-418): no
 // operator runs these servers (E-301), so the cell's operator keeps their
 // outside_ logins equal to the client list, as root over TLS that checks
-// the server's own certificate (E-425).
+// the server's own certificate (E-425). Their logins exist only at
+// 127.0.0.1, where the relay of the outside port connects from, and a
+// locked anonymous login there refuses every other (E-429): root, the
+// app's login, any login an app made.
 
 // MySQLLogin is a login a client outside the cell gets on a MariaDB or
 // MySQL: its password, and whether it changes data or only reads.
@@ -91,10 +94,15 @@ func (r *AppReconciler) syncMySQLOutside(ctx context.Context, app *cellv1.App, c
 	return nil
 }
 
+// outsideHost is where the outside port's relay connects from.
+const outsideHost = "127.0.0.1"
+
 var (
 	mysqlOutsideUser = regexp.MustCompile(`^outside_[a-z0-9_]+$`)
-	mysqlSecret      = regexp.MustCompile(`^[A-Za-z0-9]+$`)
-	mysqlSchema      = regexp.MustCompile(`^[a-z0-9_]+$`)
+	// mysqlHost is a host an earlier login of a client may have.
+	mysqlHost   = regexp.MustCompile(`^[0-9a-z.:%_-]+$`)
+	mysqlSecret = regexp.MustCompile(`^[A-Za-z0-9]+$`)
+	mysqlSchema = regexp.MustCompile(`^[a-z0-9_]+$`)
 )
 
 // syncMySQLLogins is MySQLLogins on the server itself. Every value lands
@@ -124,12 +132,17 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert 
 	db := sql.OpenDB(connector)
 	defer func() { _ = db.Close() }()
 	db.SetMaxOpenConns(1)
-	have, err := column(ctx, db, `SELECT User FROM mysql.user WHERE Host = '%' AND User LIKE 'outside\_%'`)
-	if err != nil {
-		return err
-	}
 	exec := func(stmt string) error {
 		_, err := db.ExecContext(ctx, stmt)
+		return err
+	}
+	// The anonymous login at 127.0.0.1 is the most specific match there for
+	// any name but the clients' own, and it is locked.
+	if err := exec("CREATE USER IF NOT EXISTS ''@'127.0.0.1' ACCOUNT LOCK"); err != nil {
+		return fmt.Errorf("locking the outside port: %w", err)
+	}
+	have, err := column(ctx, db, `SELECT CONCAT(User, '@', Host) FROM mysql.user WHERE User LIKE 'outside\_%'`)
+	if err != nil {
 		return err
 	}
 	// A session keeps the rights and the login it started with on both
@@ -147,12 +160,13 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert 
 		}
 		return nil
 	}
-	for _, user := range have {
-		if _, ok := want[user]; ok || !mysqlOutsideUser.MatchString(user) {
+	for _, login := range have {
+		user, host, _ := strings.Cut(login, "@")
+		if _, ok := want[user]; (ok && host == outsideHost) || !mysqlOutsideUser.MatchString(user) || !mysqlHost.MatchString(host) {
 			continue
 		}
 		// Dropped first, so it cannot log in again.
-		if err := exec(fmt.Sprintf("DROP USER IF EXISTS '%s'@'%%'", user)); err != nil {
+		if err := exec(fmt.Sprintf("DROP USER IF EXISTS '%s'@'%s'", user, host)); err != nil {
 			return err
 		}
 		if err := endSessions(user); err != nil {
@@ -163,7 +177,7 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert 
 	// would match the server's own schema mysql.
 	on := fmt.Sprintf("`%s`.*", strings.ReplaceAll(database, "_", `\_`))
 	for _, user := range slices.Sorted(maps.Keys(want)) {
-		l, who := want[user], fmt.Sprintf("'%s'@'%%'", user)
+		l, who := want[user], fmt.Sprintf("'%s'@'%s'", user, outsideHost)
 		stmts := []string{
 			fmt.Sprintf("CREATE USER IF NOT EXISTS %s IDENTIFIED BY '%s' REQUIRE SSL", who, l.Password),
 			fmt.Sprintf("ALTER USER %s IDENTIFIED BY '%s' REQUIRE SSL", who, l.Password),

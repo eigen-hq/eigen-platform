@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
@@ -27,7 +28,9 @@ import (
 // MariaDB and MySQL one the operator makes as root; read only unless it
 // writes), devices in the mesh through the mesh's router at
 // cell.mesh.internal, and the internet on the cell's address only while a
-// client that connects from there is listed.
+// client that connects from there is listed. The port admits only those
+// logins (E-429): for Postgres CloudNativePG's PgBouncer in front of the
+// server, for MariaDB and MySQL a relay in the server's pod.
 const (
 	// outsideLabel marks the objects that open an app's database: the
 	// Service (value database), a client's Secret and DatabaseRole (value:
@@ -36,7 +39,10 @@ const (
 	// outsideOfLabel names the app that reserved the database's port.
 	outsideOfLabel = "cell.internal/outside-of"
 	outsideName    = "cell-outside"
-	postgresPort   = 5432
+	// outsidePooler is the PgBouncer the Postgres port leads to (E-429).
+	// CloudNativePG names its Deployment and Service after it.
+	outsidePooler = "cell-outside-pool"
+	postgresPort  = 5432
 	// outsidePorts is how many ports from the engine's own (5432, 3306)
 	// the cell tries for its databases.
 	outsidePorts = 100
@@ -89,6 +95,7 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	keep := map[string]bool{}
 	var objs []client.Object
+	var users []string
 	public := false
 	for _, name := range slices.Sorted(maps.Keys(clients)) {
 		c := clients[name]
@@ -102,6 +109,7 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 		}
 		obj, user := "outside-"+name, cell.DatabaseClientUser(name)
 		keep[obj] = true
+		users = append(users, user)
 		m := meta(app, obj)
 		m.Labels[outsideLabel] = name
 		roleLabels := toAny(m.Labels)
@@ -133,9 +141,12 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	m := meta(app, outsideName)
 	m.Labels[outsideLabel] = "database"
-	pods, port, portName := map[string]string{"cnpg.io/cluster": dbCluster, "cnpg.io/instanceRole": "primary"}, int32(postgresPort), "postgres"
+	pods, port, portName := map[string]string{"cnpg.io/poolerName": outsidePooler}, int32(postgresPort), "postgres"
 	if app.MySQL() {
-		pods, port, portName = map[string]string{labelDatabase: app.Name}, mysqlPort, "mysql"
+		pods, port, portName = map[string]string{labelDatabase: app.Name}, mysqlOutsidePort, "mysql"
+	} else {
+		objs = append(objs, outsidePool(app, users))
+		keep[outsidePooler] = true
 	}
 	svc := &corev1.Service{ObjectMeta: m, Spec: corev1.ServiceSpec{
 		Selector: pods,
@@ -173,8 +184,21 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	if err := r.closeOutside(ctx, app, keep); err != nil {
 		return err
 	}
+	// The entry runs: the pooler, or the server's pod with its relay.
+	entry := outsidePooler
+	if app.MySQL() {
+		entry = mysqlName
+	}
+	var d appsv1.Deployment
+	err = r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: entry}, &d)
+	if client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	starting := err != nil || d.Status.ReadyReplicas == 0 || (app.MySQL() && !rolledOut(&d))
 	if len(making) > 0 {
 		st.State, st.Message = cellv1.PortWaiting, "making the logins of "+strings.Join(making, ", ")
+	} else if starting {
+		st.State, st.Message = cellv1.PortWaiting, "starting the entry that admits only the clients' logins"
 	} else if cfg.Address == "" {
 		st.State, st.Message = cellv1.PortInternal, fmt.Sprintf("the cell has no outside address and no mesh: reached inside it at %s.%s:%d", outsideName, Namespace(app.Name), st.Port)
 	} else {
@@ -182,6 +206,37 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	app.Status.Outside = &st
 	return nil
+}
+
+// PoolerImage is CloudNativePG's PgBouncer image, set once at start from
+// PGBOUNCER_IMAGE (pinned by digest, E-76); empty keeps CloudNativePG's.
+var PoolerImage string
+
+// outsidePool is the PgBouncer in front of the app's Postgres for clients
+// outside the cell (E-429): it admits their logins with TLS and refuses
+// every other, the owner and CloudNativePG's own included, before
+// CloudNativePG's rules that admit any login.
+func outsidePool(app *cellv1.App, users []string) *unstructured.Unstructured {
+	var hba []any
+	if len(users) > 0 {
+		list := strings.Join(users, ",")
+		hba = append(hba, "hostssl all "+list+" 0.0.0.0/0 scram-sha-256", "hostssl all "+list+" ::/0 scram-sha-256")
+	}
+	hba = append(hba, "host all all 0.0.0.0/0 reject", "host all all ::/0 reject")
+	// A session per client, as BI tools and psql hold prepared statements.
+	bouncer := map[string]any{"poolMode": "session", "pg_hba": hba}
+	if PoolerImage != "" {
+		bouncer["image"] = PoolerImage
+	}
+	return &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Pooler",
+		"metadata": map[string]any{"name": outsidePooler, "namespace": Namespace(app.Name), "labels": toAny(meta(app, outsidePooler).Labels)},
+		"spec": map[string]any{
+			"cluster": map[string]any{"name": dbCluster}, "instances": int64(1), "type": "rw", "pgbouncer": bouncer,
+			// Where the app keeps its data: the clients' data passes it.
+			"template": map[string]any{"spec": map[string]any{"containers": []any{}, "affinity": map[string]any{"nodeAffinity": nodeAffinity(app)}}},
+		},
+	}}
 }
 
 // outsidePort is the port the app's database holds for its clients: the
@@ -247,6 +302,16 @@ func (r *AppReconciler) closeOutside(ctx context.Context, app *cellv1.App, keep 
 			return err
 		}
 		if err := r.Delete(ctx, s); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	// Only a Postgres has one; an app without clients asks no more.
+	if !keep[outsidePooler] && (keep != nil || (app.Spec.Needs.Database != nil && !app.MySQL())) {
+		pool := &unstructured.Unstructured{}
+		pool.SetGroupVersionKind(gvkPooler)
+		pool.SetNamespace(Namespace(app.Name))
+		pool.SetName(outsidePooler)
+		if err := r.Delete(ctx, pool); client.IgnoreNotFound(err) != nil && !apimeta.IsNoMatchError(err) {
 			return err
 		}
 	}

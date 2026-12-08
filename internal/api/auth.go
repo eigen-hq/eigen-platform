@@ -23,7 +23,7 @@ import (
 // platform's own clients (the API's and those of its first-party clients
 // such as the console), so a token an app got for its users does not work
 // here. A token of an assistant's own client (keycloak.AssistantPrefix,
-// E-429) belongs to a person's own assistant (E-141): it works only for the
+// E-430) belongs to a person's own assistant (E-141): it works only for the
 // operations the contract opens to assistants, never for an agent's account.
 type Tokens struct {
 	// Introspect is the identity's introspection endpoint; the platform's

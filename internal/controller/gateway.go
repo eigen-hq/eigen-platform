@@ -26,7 +26,7 @@ const (
 	// gateway reads its configuration from.
 	GatewayConfig = "cell-mcp"
 	// GatewayClient is the audience of the gateway's tokens: every
-	// assistant's own client puts it in its tokens (E-429).
+	// assistant's own client puts it in its tokens (E-430).
 	GatewayClient = "cell-mcp"
 	// apiTarget names the platform API among the gateway's targets. No
 	// app is called that: app names never start with "cell-".
@@ -181,7 +181,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 				// The login check: every request needs a valid token from
 				// the identity for the gateway, whose answer tells the
 				// client where to log in. Each assistant registers a client
-				// of its own with the platform API (E-429): the identity's
+				// of its own with the platform API (E-430): the identity's
 				// Ingress sends the registration address the gateway
 				// publishes to the API, so the gateway's one-client answer
 				// (clientId) is never reached; without it the gateway would

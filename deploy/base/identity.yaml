@@ -668,7 +668,7 @@ spec:
             backend: {service: {name: keycloak, port: {name: http}}}
           # The realm's OAuth metadata (RFC 8414), served by the MCP
           # gateway (E-415), and the registration it names, where each
-          # assistant gets a client of its own from the platform API (E-429).
+          # assistant gets a client of its own from the platform API (E-430).
           - path: /.well-known/oauth-authorization-server/realms/cell/client-registration
             pathType: Exact
             backend: {service: {name: cell-api, port: {name: http}}}

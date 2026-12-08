@@ -397,7 +397,7 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 }
 
 // ScopeAccess lets every assistant's tokens carry the access role of the
-// app slug (E-429), which they hold no other way (no full scope): the
+// app slug (E-430), which they hold no other way (no full scope): the
 // role is mapped to the client scope all assistants' clients share.
 func (c *Client) ScopeAccess(ctx context.Context, slug string) error {
 	sid, err := c.scopeID(ctx, assistantScope)

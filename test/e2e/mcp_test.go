@@ -241,7 +241,7 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 			t.Errorf("protected resource metadata at %s: %v", path, resource)
 		}
 	}
-	// Each client registers a client of its own (E-429); an address the
+	// Each client registers a client of its own (E-430); an address the
 	// cell does not know is refused.
 	metadata := "https://" + tc.cfg.Host("auth") + "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm
 	if id := tc.registerAssistant(t, "http://localhost:4711/callback"); !strings.HasPrefix(id, keycloak.AssistantPrefix) {
@@ -295,7 +295,7 @@ var (
 )
 
 // gatewayToken signs the account in to the MCP gateway as a person's
-// assistant does (E-429): registration, code with PKCE at the identity, the
+// assistant does (E-430): registration, code with PKCE at the identity, the
 // password form, the consent page, back to a loopback address. An
 // assistant's client takes no password grant. It needs passwordOnly.
 func (a *apiClient) gatewayToken(t *testing.T) string {

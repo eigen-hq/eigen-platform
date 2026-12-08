@@ -1550,7 +1550,7 @@ func TestGrownUnread(t *testing.T) {
 
 // A token counts only if the identity says it is active and it was issued
 // to one of the platform's clients (API, console) or an assistant's own
-// client (E-429); the answer is cached briefly.
+// client (E-430); the answer is cached briefly.
 func TestTokens(t *testing.T) {
 	calls := 0
 	groups := []string{"staff", "cell-agents"}

@@ -3,7 +3,7 @@
   // you use, by kind, and connect it in a few steps with this cell's values
   // to copy, an install link where it has one, its config file to paste,
   // what to do when it fails; watch it sign in, see in plain words what it
-  // may and may not do, and sign each one out (E-429). For everyone, a
+  // may and may not do, and sign each one out (E-430). For everyone, a
   // person without a role too.
   import { tick } from "svelte";
   import { api, must } from "../lib/api/client";

@@ -12,7 +12,7 @@ import (
 
 // RegistrationPath is where an MCP client registers (RFC 7591): the
 // address the gateway's metadata names on the identity's host, which the
-// identity's Ingress sends to the API (E-429).
+// identity's Ingress sends to the API (E-430).
 const RegistrationPath = "/.well-known/oauth-authorization-server/realms/" + keycloak.Realm + "/client-registration"
 
 // registerAssistant gives an assistant that registers a client of its own:

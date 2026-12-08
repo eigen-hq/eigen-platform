@@ -57,7 +57,7 @@ export class Refused extends Error {
 }
 
 let state: Cell | undefined;
-// Assistants signed in with the person's account (E-429): none at first;
+// Assistants signed in with the person's account (E-430): none at first;
 // two show a little after the console first asks, as when the person
 // follows the steps on the Assistant page.
 type Signed = { id: string; name: string; since: string; lastUsed?: string };
