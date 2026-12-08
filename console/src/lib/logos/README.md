@@ -14,6 +14,9 @@ software, and stay under their projects' terms:
 | nextcloud.svg | Nextcloud | nextcloud.com/brand (trademark of Nextcloud GmbH) |
 | bookstack.svg, etherpad.svg, hedgedoc.svg, memos.svg, uptimekuma.svg, vikunja.svg | the project of the name | github.com/homarr-labs/dashboard-icons, `svg/<name>.svg` (the drawings Apache-2.0, the marks their projects'), fetched 2026-12-05 |
 | rspamd.svg | Rspamd | github.com/rspamd/rspamd, `interface/safari-pinned-tab.svg` (Apache-2.0, the mark Rspamd's), fetched 2026-12-07; its two parts filled with the orange and blue of Rspamd's logo |
+| openai.svg, grok.svg | OpenAI (ChatGPT, Codex), Grok (Grok Build) | github.com/homarr-labs/dashboard-icons, `svg/openai.svg` and `svg/grok.svg` (the drawings Apache-2.0, the marks OpenAI's and xAI's), fetched 2026-12-08 |
+| vscode.svg, microsoftcopilot.svg | Visual Studio Code, Microsoft 365 Copilot | github.com/homarr-labs/dashboard-icons, `svg/visual-studio-code.svg` and `svg/microsoft-copilot.svg` (the drawings Apache-2.0, the marks Microsoft's), fetched 2026-12-08 |
+| devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
 
 Changed here: inline `style` attributes and `<style>` class rules became
 presentation attributes (`fill`, `stroke`), and CSS variables without an

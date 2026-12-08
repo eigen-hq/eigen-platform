@@ -12,6 +12,7 @@ import {
   siRuby, siRubyonrails, siRust, siSass, siSentry, siSolid, siSpring, siSqlite, siStripe, siSupabase, siSvelte,
   siSwift, siTailwindcss, siTemporal, siTerraform, siToml, siTypescript, siUbuntu, siVite, siVuedotjs, siWebrtc,
   siYaml, siYarn, siZig,
+  siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
   siAdguard,
   siApache,
   siAuthentik,
@@ -110,6 +111,8 @@ const brands = new Map(
     siRuby, siRubyonrails, siRust, siSass, siSentry, siSolid, siSpring, siSqlite, siStripe, siSupabase, siSvelte,
     siSwift, siTailwindcss, siTemporal, siTerraform, siToml, siTypescript, siUbuntu, siVite, siVuedotjs, siWebrtc,
     siYaml, siYarn, siZig,
+    // People's own assistants (E-423): the rest are files in logos/.
+    siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
   ].map((i) => [i.slug, { path: i.path, hex: i.hex, title: i.title }]),
 );
 
