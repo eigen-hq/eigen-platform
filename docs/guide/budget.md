@@ -32,7 +32,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 
 ## Good to know
 
-- A month runs from the first to the last day, in UTC. A budget saved in mid month counts what was already spent.
+- A month runs from midnight on the first to the end of the last day in the cell's time zone; Guide: Keep apps up to date says where the zone comes from and how to change it. **Budget** names the zone, such as "Since December 1, Berlin time". A budget saved in mid month counts what was already spent.
 - The agents' own amounts together may not be more than the amount for all agents.
 - A department's budget counts the tasks of its people and of its teams. A person in two departments counts toward both.
 - An app's or a key's budget is apart from the agents' budget.

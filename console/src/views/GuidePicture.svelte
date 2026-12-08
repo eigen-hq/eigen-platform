@@ -2,12 +2,19 @@
   // The pictures of the guide's concepts (E-427), drawn by the console with
   // its own tiles and lines, still: "cell", "change", "backup" and "roles".
   // Each page says the same in words for agents and assistants.
+  import { api, must } from "../lib/api/client";
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
   import Tile from "../lib/ui/Tile.svelte";
 
   let { name, compact = false }: { name: string; compact?: boolean } = $props();
   const domain = location.hostname.replace(/^console\./, "");
+  // How long this cell keeps its copies, for whoever may read it.
+  let kept = $state<{ retentionDays: number; keepCopies: number } | null>(null);
+  $effect(() => {
+    if (name !== "backup") return;
+    api.GET("/v0/backup-settings").then(must).then((k) => (kept = k), () => (kept = null)); // not theirs to read: the words stay general
+  });
 
   const roles = ["Admin", "Manager", "Auditor", "Viewer", "No role"];
   const can: { what: string; who: number[] }[] = [
@@ -30,13 +37,13 @@
   {#if name === "backup"}
     <div class="chain" role="img" aria-label="Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.">
       {@render node("apps", "Your apps", "files, databases, buckets")}
-      <span class="arrow"><em>every day</em></span>
+      <span class="arrow"><em>on a schedule</em></span>
       {@render node("lock", "Locked", "with the cell's own key")}
       <span class="arrow"></span>
       {@render node("backups", "Backup target", "outside the cell")}
     </div>
     <div class="back" aria-hidden="true"><Icon name="restore" size={14} /><span>Bring back an earlier copy when you need it</span></div>
-    <figcaption>Every copy stays 30 days, and the newest 3 of each app stay however old they are.</figcaption>
+    <figcaption>{#if kept}In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.{:else}Copies stay as long as the cell's retention says, and each app's newest stay however old they are.{/if}</figcaption>
   {:else if name === "change"}
     <div class="chain" role="img" aria-label="A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.">
       {@render node("draft", "Proposed", "by an agent or a person")}
@@ -359,6 +366,21 @@
     }
     .split {
       grid-template-columns: 1fr;
+    }
+    /* On a phone the roles stand upright above their columns. */
+    .matrix {
+      min-width: 0;
+    }
+    .mrow {
+      grid-template-columns: minmax(0, 1fr) repeat(5, 30px);
+      gap: 4px;
+      font-size: 12.5px;
+    }
+    .head span[role="columnheader"] {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      justify-self: center;
+      font-size: 11.5px;
     }
   }
 </style>

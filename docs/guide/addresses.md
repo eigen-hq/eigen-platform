@@ -20,4 +20,4 @@ The addresses of this cell, ready to copy.
 
 ## Details
 
-The uptime check answers `ok` or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public. Uptime services such as UptimeRobot can watch it (Guide: Get warnings by mail or chat).
+The uptime check answers `ok`, `planned` (planned work on a machine) or `degraded` with HTTP 200, and `down` with HTTP 503 when the cell stopped checking itself; no answer is down as well. It says nothing more, so it can stay public. Uptime services such as UptimeRobot can watch it (Guide: Get warnings by mail or chat).

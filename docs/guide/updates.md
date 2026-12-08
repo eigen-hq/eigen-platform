@@ -53,7 +53,7 @@ Result: a new update puts back the settings the update replaced, with a backup f
 
 ## If it does not work
 
-- A city finds nothing under **Where your company is**: type the nearest large city in the same time zone (Munich and Seattle find nothing).
+- A city finds nothing under **Where your company is**: type the nearest large city in the same time zone.
 - "The registry has no image for version ...": nothing changed. Look up the exact tag on the app's release page (`v2.21.1` or `2.21.1`) and try again.
 - "The registry did not answer for version ...": nothing changed. Try again in a minute.
 - The drawer names the machines an image needs: none of the cell's machines can run that version.
@@ -64,11 +64,11 @@ Result: a new update puts back the settings the update replaced, with a backup f
 ## Details
 
 - Window: 01:00 for 4 hours on a new cell; 1 to 24 hours from a whole hour, following daylight saving. The cell checks every 5 minutes whether an app is due. Its time zone comes from the first admin's browser; one that reports UTC leaves it unset until an admin picks one.
+- Times are kept in UTC and shown in each reader's own time. Console pages use your browser's time, with UTC beside a time in a warning or a log entry. Mails and warning channels use the cell's time zone with UTC beside it, such as "2026-12-19 03:12 EST (08:12 UTC)"; the warning before a personal app is removed names the day there.
 - Catalog updates need an app that runs with no change under way, is no chart app, and has a newer version of the same image. If the backup first fails, nothing changes.
 - An update by hand is fixed to the image of that version when you ask (Guide: Decide what waits for you). Further containers (a worker, a scheduler) keep theirs. A chart app's version is its chart version. A manager may approve an update of an app open only to their departments.
 - Repository: a release is a version tag such as `v1.4.0`, never a pre-release or an older one. **Every new commit** needs an app that follows a branch and takes each commit within 5 minutes. Only people switch this, not agents. Apps from an archive, a Compose file or a manifest update by a new deploy (Guide: Bring your own app).
 - **New builds of company apps** under **Updates** sets this for every company app; an app's own **New builds** wins. A build that applies itself runs at any time of day and changes only the version, digest and tag; more access, outbound ports, more storage or a new company app wait for an admin. Personal apps take new builds without one.
 - An agent's update applies itself only when it changes the version, digests, title or resources (an app with data: only title or resources; a chart app: nothing), and not when the app's settings read the version or its image is not pinned. After one fails, the next for that app waits for a person. Admins can make an agent ask first (Guide: Control what the agents may do).
 - A rollback after an update by the update rule or from a repository puts the backup back. After an agent's update it puts the earlier settings back and keeps the data; the change names the backup, and a person decides on restoring it.
-- Restarts, restores and installs have no undo; remove an app to undo its install (Guide: Remove an app).
-- The daily mail needs Guide: Set up the cell's mail.
+- Restarts, restores and installs have no undo; removing an app undoes its install (Guide: Remove an app).

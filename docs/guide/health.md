@@ -19,14 +19,15 @@ The cell watches itself, so you do not have to. Overview, the console's front pa
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.
 
-Tip: to find out why, ask in the ask box, for example "why did the wiki restart?". The ops agent reads the findings, the app's logs and the changes around that time, and says what it checked, ruled out and proposes.
+Tip: to find out why, ask in the ask box, for example "why did the wiki restart?". The ops agent reads the findings, logs and changes, and says what it checked, ruled out and proposes.
 
 ## What the cell checks
 
-Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. **Your cell** shows two kinds of finding, each with the reason, since when and who was told:
+Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. **Your cell** shows each finding with the reason, since when and who was told:
 
 - A problem: a failure confirmed under the apps, such as a machine that is not ready.
-- A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup. The cell raises these on its own, with no setup.
+- A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup.
+- Planned work on a machine, with a clock: failures it explains are no problem and mail nobody until it ends (Guide: Plan work on a machine).
 
 One stretch of trouble is one incident: one task for the ops agent and one mail to the admins (Guide: Get warnings by mail or chat). An agent fixes by itself what the platform can undo, such as a restart or a narrow update; the rest waits for you.
 
@@ -46,8 +47,9 @@ One stretch of trouble is one incident: one task for the ops agent and one mail 
 ## Details
 
 - Overview also shows **Set a backup target** while the cell has none, and **Add a machine** for admins. A moving ring on an app's logo shows an agent working on that app. **Done lately** lists finished changes and backups, newest first.
+- A planned-work line says what the work is and what waits for it. Until the work ends, the headline names it instead of trouble.
 - Problems are named, for example, Machine, Containers on a machine, Disk fills up, Services in a namespace, Pods without a machine, Certificate issuer, Login database, Platform database, Login certificate, Storage, Volumes, Metrics store, and Health checks (the cell stopped checking for 3 minutes).
-- Warnings: an app killed for memory in the last 10 minutes; a crash loop with 3 or more restarts; an app at 90 percent of its memory limit for 5 minutes; a certificate with a sixth of its life left; a disk 65 percent full, 10 points before the storage stops placing data; an app without a working backup, a backup target whose hourly check failed, a failed restore test, a mailbox backup not uploaded for 26 hours; mail on a blocklist, a missing DNS record, an MTA-STS policy naming other servers. Each warning clears at a lower level than the one that raises it.
+- Warnings, raised with no setup: an app killed for memory in the last 10 minutes; a crash loop with 3 or more restarts; an app at 90 percent of its memory limit for 5 minutes; a certificate with a sixth of its life left; a disk 65 percent full, 10 points before the storage stops placing data; an app without a working backup, a backup target whose hourly check failed, a failed restore test, a mailbox backup not uploaded for 26 hours; mail on a blocklist, a missing DNS record, an MTA-STS policy naming other servers. Each warning clears at a lower level than the one that raises it.
 - An incident opens no new task if one opened within the hour. Viewers and an agent working on one app see a finding without its detail, which could name other apps.
-- Each machine repairs itself: a small program restarts the cell's software when it or the container runtime hangs, and then reboots the machine, at most once an hour and three times a day. Every reboot mails the admins. A machine still broken after that is left to you, with one mail per incident.
+- Each machine repairs itself: a small program restarts the cell's software when it or the container runtime hangs, and then reboots the machine, at most once an hour and three times a day. Every reboot mails the admins. A machine still broken after that is left to you, with one mail per incident. It does nothing while there is planned work on the machine.
 - **What shifted** lists reach that moved by 1 point, or other figures by a quarter and at least 50 ms, one error an hour, 64 MiB of memory or 50 millicores of processor. It keeps 30 days, leaves out personal apps and sends no warning. Agents use `cellHealth` and `trends`.

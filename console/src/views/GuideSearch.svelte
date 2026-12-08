@@ -66,7 +66,7 @@
     {#if !q.trim()}<p class="hint">Start here</p>{/if}
     {#if hits.length}
       <ul id="guide-hits" role="listbox" aria-label="Pages">
-        {#each hits as h, i (h.section.slug + (h.id ?? ""))}
+        {#each hits as h, i (i)}
           <li role="option" id="hit-{i}" aria-selected={i === active} data-i={i}>
             <a href={href(h)} class:on={i === active} onclick={(e) => { e.preventDefault(); onpick(href(h)); }} onmousemove={() => (active = i)}>
               <Tile icon={h.section.icon as IconName} size={32} />

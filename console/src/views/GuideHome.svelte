@@ -58,7 +58,7 @@
         <p class="count" aria-live="polite"><strong>{count}</strong> of {path.length} done</p>
       </div>
       <ol class="track" style:--n={path.length}>
-        {#each path as p, i (p.section.slug)}
+        {#each path as p, i (i)}
           {@const ok = done[p.section.slug]}
           <li class:ok>
             <a href="/guide/{p.section.slug}">
@@ -76,12 +76,12 @@
     <section aria-labelledby="how-h">
       <h2 id="how-h">How it works</h2>
       <p class="lead">The ideas behind the cell, in plain words and pictures.</p>
-      <ul class="links">{#each concepts as s (s.slug)}{@render row(s)}{/each}</ul>
+      <ul class="links">{#each concepts as s, i (i)}{@render row(s)}{/each}</ul>
     </section>
     <section aria-labelledby="common-h">
       <h2 id="common-h">{admin ? "Common tasks" : "For you"}</h2>
       <p class="lead">What people come back for. Every page is in the menu.</p>
-      <ul class="links">{#each common as s (s.slug)}{@render row(s)}{/each}</ul>
+      <ul class="links">{#each common as s, i (i)}{@render row(s)}{/each}</ul>
     </section>
   </div>
 

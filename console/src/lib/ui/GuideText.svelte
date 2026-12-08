@@ -82,7 +82,7 @@
       {@const path = stops(b.items)}
       {#if path}
         <ol class="path">
-          {#each path as s, k (s.slug)}
+          {#each path as s, k (k)}
             <li class:done={ticks[s.slug]}>
               <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} stroke={2.4} />{:else}{(b.start ?? 1) + k}{/if}</span>
               <a href="/guide/{s.slug}">
@@ -105,13 +105,13 @@
 <div class="guide" class:compact>
   {#each chunks as c, i (i)}
     {#if c.kind === "details"}
-      <details class="depth" id={c.id}>
+      <details class="depth" id={compact ? undefined : c.id}>
         <summary><Icon name="right" size={14} stroke={2} /><span>Details</span><small>For technical readers, scripts and agents</small></summary>
         <div class="part">{@render blocks(c.blocks)}</div>
       </details>
     {:else if c.kind === "trouble"}
-      <section class="trouble" aria-labelledby="h-{c.id}">
-        <svelte:element this={compact ? "h3" : "h2"} id={c.id}><span id="h-{c.id}">If it does not work</span></svelte:element>
+      <section class="trouble">
+        <svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>If it does not work</svelte:element>
         {#each c.blocks as b, j (j)}
           {#if b.t === "ul"}
             <ul class="problems">
@@ -136,7 +136,7 @@
       </section>
     {:else}
       <section class="part">
-        {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={c.id}>{c.heading}</svelte:element>{/if}
+        {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>{c.heading}</svelte:element>{/if}
         {@render blocks(c.blocks)}
       </section>
     {/if}
@@ -161,10 +161,21 @@
     gap: 0.8em;
   }
   h2,
+  h3,
+  .depth {
+    scroll-margin-top: 90px;
+  }
+  h2,
   h3 {
     margin: 0 0 2px;
-    scroll-margin-top: 90px;
     color: var(--color-ink);
+  }
+  @media (max-width: 980px) {
+    h2,
+    h3,
+    .depth {
+      scroll-margin-top: 140px;
+    }
   }
   h2 {
     font-size: 19px;

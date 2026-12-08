@@ -2,7 +2,7 @@
 title: "Choose where an app runs"
 summary: "Keep an app in one place or on machines you trust, move it, or keep a second copy of its data."
 area: Machines and health
-order: 5
+order: 6
 icon: server
 page: /machines
 ---

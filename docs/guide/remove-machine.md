@@ -2,7 +2,7 @@
 title: "Remove a machine"
 summary: "Take a machine out of the cell without losing data, or tell the cell one is gone for good."
 area: Machines and health
-order: 4
+order: 5
 icon: trash
 page: /machines
 ---

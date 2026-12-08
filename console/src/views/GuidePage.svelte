@@ -198,7 +198,7 @@
     align-items: center;
     gap: 10px;
   }
-  .now:empty {
+  .now:not(:has(*)) {
     display: none;
   }
   .ask {

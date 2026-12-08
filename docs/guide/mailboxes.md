@@ -37,7 +37,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. When no admin has a mailbox, the console says it reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target. A restore brings back all of them, not one (Guide: Bring data back from a backup).
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one (Guide: Bring data back from a backup).
 
 ## If it does not work
 
@@ -51,12 +51,12 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 
 ## Details
 
-- Check the ports from another computer, not the server: `nc -vz mail.{{domain}} 25` says succeeded or open (repeat for 465), and `openssl s_client -connect mail.{{domain}}:993 -quiet` shows the greeting. Organization also lists them under "Services from outside" (IMAP 993, SMTP 465).
+- Check the ports from another computer, not the server: `nc -vz mail.{{domain}} 25` says succeeded or open (repeat for 465), and `openssl s_client -connect mail.{{domain}}:993 -quiet` shows the greeting. Organization also lists them under "Services from outside".
 - The mailbox's drawer shows the exact server and ports. The server stays `mail.{{domain}}` also on your own mail domain.
 - A username must be lowercase letters, digits, dots, underscores and hyphens. Reserved for the mail server: `postmaster`, `abuse`, `admin`, `administrator`, `hostmaster`, `webmaster`, `cell` and a few more.
-- Mail apps never get the cell password: most speak only passwords, and the cell's sign-in with its second factor would not work in them. **No mail app yet** means no password exists. An admin cannot read a mail password later; make a new one.
+- Mail apps never get the cell password: the cell's sign-in with its second factor would not work in them. **No mail app yet** means no password exists.
 - Resetting a person's second factor also ends their mail passwords. Passwords end within seconds, retried every 30 seconds while the mail server is busy; meanwhile **System mail** says "The mail passwords of <names> are not revoked yet".
 - Mail stays on the cell; nothing is forwarded outside, except that `abuse@` also reaches admins without a mailbox at their outside address (a strict receiver may file it as spam). `postmaster@` never leaves the cell: certificate authorities mail it to verify the domain.
 - An app that sends mail has its own account, never listed among mailboxes, and never with a person's address (Guide: Use your own mail domain).
-- Mailboxes are copied every night (about 02:30 UTC), from the night after the mail server started, and uploaded to the backup target an hour later. Backups, section **Mailboxes**, shows the last upload or its error; the admins are warned after 26 hours without one. Without a backup target, mail is not backed up.
+- Mailboxes are copied every night at about 02:30 in the cell's time zone, from the night after the mail server started, and uploaded an hour later. When the zone changes, the copy moves within about 10 minutes. Backups, section **Mailboxes**, shows the last upload or its error; the admins are warned after 26 hours without one.
 - Agents read the mail settings and records with `getMail` but do not change mailboxes. Scripts use `createMailbox`, `createMailPassword`, `removeMailPassword` and `removeMailbox`, and `listMailboxes` to read.

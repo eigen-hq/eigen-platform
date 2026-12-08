@@ -50,5 +50,5 @@ As the model, the tool asks for `default` (the cell's model), a provider's model
 - The cell keeps only a hash of the key.
 - The gateway answers over HTTPS. Most tools send the key as a bearer token (`Authorization: Bearer <key>`); an Anthropic client takes it as its auth token. A call without a valid key gets `401`.
 - **Tokens per hour** applies to each key on its own; without it there is no limit. A request that empties the allowance finishes; the next ones get "too many requests" until the hour refills it.
-- A key at its budget is refused until next month (UTC) or a higher budget. It can overshoot by about one minute of use, because the cell reads the gateway's counts once a minute. Its spend does not count toward the budget of all agents.
+- A key at its budget is refused until next month (in the cell's time zone) or a higher budget. It can overshoot by about one minute of use, because the cell reads the gateway's counts once a minute. Its spend does not count toward the budget of all agents.
 - The token list under **Models** shows a key's input and output tokens since the gateway last started.

@@ -28,24 +28,32 @@ In the ask box on Overview, `https://console.{{domain}}/`, write what you need, 
 
 ## Sign in to the new app as its admin
 
-Many apps print a setup token or a first password when they start, and give admin rights to whoever enters it first.
+The cell takes over the way the app hands its first admin in. The app's page tells admins, and the owner of a personal app, how to sign in.
 
 1. Open the app's page from Apps.
-2. Press **Show** to read the value the app printed, or **Copy** to copy it.
-3. Open the app and enter it where it asks.
+2. Press **Show** to read the value it names, or **Copy** to copy it.
+3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
 
-Note: only admins see this value. The cell's agents and assistants never get it.
+## Finish the app's setup
+
+An app that makes its first visitor its admin, or ships a default password, waits for its setup. Until then only the cell's admins can open it, so nobody else can claim it.
+
+1. On the app's page, under "Finish setting up", open the app.
+2. Become its admin in the app.
+3. Press **Setup done**.
+
+Result: everyone the app's access names can open it (Guide: Choose who can open an app). Your click approves it as a change in the change log.
 
 ## Good to know
 
 - An app named like an earlier app that left data behind takes that data over. The change says so and counts as high risk, so look at it before you accept it.
-- An app that is not in the catalog comes in as described in Guide: Bring your own app.
 
 ## If it does not work
 
 - The tile shows a red message: read it and press **Try again**.
 - The address is taken: another app or deploy already uses the catalog app's name or address. Remove or rename that one first.
 - The app cannot be placed: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
+- The app's page says why it could not get a sign-in value, such as a file that is not there or a setup command that failed: press **Ask the agent**.
 
 ## Details
 
@@ -54,5 +62,5 @@ Note: only admins see this value. The cell's agents and assistants never get it.
 - Only admins install, change and remove apps. Viewers and managers see an app's state; the inside of an app (containers, logs, events) is for admins. Every change of an app is kept in the change log (Guide: Decide what waits for you).
 - An agent installs a catalog app by itself only when an admin asked for it, choosing at most its address. The daily summary mail to the admins lists it. It does not install by itself when an earlier app of that name left data behind: then it waits for an admin.
 - Your own assistant (Guide: Connect your own assistant) can start a deploy the same way. A company app still waits for an admin in the console. A password or key the app needs is only ever entered by a person in the console.
-- The app's page shows what the app printed, hidden, with the app's own words about it one press deeper. You do not need to read any log.
+- How an app hands over its first admin: your cell account, where the cell's admins are the app's admins (BookStack, Forgejo) or the app has no admin of its own; a login with a password the cell made at install (Nextcloud, Memos); a token or password the app printed as it started, wrote to a file, or its installer stored, which the cell reads and keeps, also after a restart; the app's own setup, where the first person who opens it becomes its admin; or the app's well-known default password. Each value is hidden until you press **Show**, and the app's own words about it are one press deeper. The cell's agents and assistants never get these values.
 - Installs under way show above the list on Apps until they end. One that failed in the last day stays there so you can read why.
