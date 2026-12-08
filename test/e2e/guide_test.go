@@ -31,9 +31,10 @@ func TestGuideAnswers(t *testing.T) {
 	if body, _ := field(section, "body").(string); field(section, "owner") != "platform" || field(section, "mine") != false || !strings.Contains(body, "claude mcp add --transport http cell "+mcp) {
 		t.Fatalf("the guide's section on assistants: %v", section)
 	}
-	// The entry of each section, by its file name.
+	// The entry of each page, by its file name, found by its title's words.
+	titles := map[string]string{"assistant": "connect+assistant", "people": "add+person", "restore": "restore+data", "machines": "add+machine"}
 	entry := func(slug string) string {
-		for _, e := range admin.do(t, http.MethodGet, "/v0/context?q=guide+"+slug, nil, http.StatusOK).([]any) {
+		for _, e := range admin.do(t, http.MethodGet, "/v0/context?limit=20&q=guide+"+titles[slug], nil, http.StatusOK).([]any) {
 			if field(e, "kind") == "guide" && field(e, "externalId") == slug {
 				return field(e, "id").(string)
 			}

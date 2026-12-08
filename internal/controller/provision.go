@@ -21,7 +21,7 @@ import (
 )
 
 // condProvisioned says whether the app knows the cell's people as the
-// identity has them (E-427).
+// identity has them (E-428).
 const condProvisioned = "Provisioned"
 
 // provisionEvery is how often the people are pushed. Short: a desktop
@@ -37,7 +37,7 @@ type ProvisionPeople interface {
 }
 
 // Provisioner keeps the people of every app that asks for it
-// (spec.provisioning, E-427) as the identity has them: each pass reads the
+// (spec.provisioning, E-428) as the identity has them: each pass reads the
 // identity once, then per running company app what the app has, and
 // changes only what differs. The identity is the truth: a person the app
 // lacks is created, a changed address or name written, a locked person or

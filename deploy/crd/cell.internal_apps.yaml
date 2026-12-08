@@ -58,7 +58,7 @@ spec:
                         description: |-
                           BackchannelLogout is where the identity tells the app that a
                           person's session ended (OpenID Connect Back-Channel Logout 1.0):
-                          signed out elsewhere, locked or signed out by an admin (E-427).
+                          signed out elsewhere, locked or signed out by an admin (E-428).
                         properties:
                           path:
                             description: |-
@@ -953,7 +953,7 @@ spec:
               provisioning:
                 description: |-
                   Provisioning makes the app know the cell's people before they first
-                  sign in (E-427): the platform creates, changes, locks and deletes
+                  sign in (E-428): the platform creates, changes, locks and deletes
                   them in the app. Needs auth oidc.
                 properties:
                   scim:

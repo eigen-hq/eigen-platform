@@ -1,5 +1,5 @@
 // Package scim pushes people to an app's SCIM 2.0 Users endpoint (RFC 7643,
-// RFC 7644, E-427): the one place the platform speaks the protocol.
+// RFC 7644, E-428): the one place the platform speaks the protocol.
 package scim
 
 import (

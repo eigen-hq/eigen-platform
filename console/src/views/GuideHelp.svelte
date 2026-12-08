@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Help right where the question comes up (E-412): a quiet button on a
-  // page or section that opens the matching task of the guide in place,
-  // with its state, its steps and the ask box with that task as context.
-  import { readGuide, type Section } from "../lib/guide";
+  // Help right where the question comes up (E-412, E-427): a quiet button
+  // on a page or section that opens the matching page of the guide in
+  // place, with its state, its steps and the ask box with it as context.
+  import type { Section } from "../lib/guide";
+  import { readGuide } from "../lib/guidestate";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import GuideSection from "./GuideSection.svelte";
@@ -10,11 +11,14 @@
   let { slug, here = "", admin = false, label = "How it works" }: { slug: string; here?: string; admin?: boolean; label?: string } = $props();
   let open = $state(false);
   let section = $state<Section | null>(null);
+  let more = $state<Section[]>([]);
   let failed = $state("");
   async function show() {
     open = true;
     try {
-      section = (await readGuide()).sections.find((s) => s.slug === slug) ?? null;
+      const g = await readGuide();
+      section = g.sections.find((s) => s.slug === slug) ?? null;
+      more = g.sections.filter((s) => s.area === section?.area && s.slug !== slug);
       failed = section ? "" : `The guide has no section ${slug}.`;
     } catch (e) {
       failed = e instanceof Error ? e.message : String(e);
@@ -27,7 +31,7 @@
 {#if open}
   <Drawer title={section?.title ?? "The guide"} subtitle={section?.summary ?? ""} onclose={() => (open = false)}>
     {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
-    {#if section}<GuideSection {section} {here} {admin} compact head={false} />{/if}
+    {#if section}<GuideSection {section} {here} {admin} {more} head={false} />{/if}
   </Drawer>
 {/if}
 

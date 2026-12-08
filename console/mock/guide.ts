@@ -7,7 +7,7 @@ import type { components } from "../src/lib/api/schema";
 
 type Guide = components["schemas"]["Guide"];
 const dir = fileURLToPath(new URL("../../docs/guide/", import.meta.url));
-const areas = ["Get started", "People and sign-in", "Apps", "Data and backups", "Machines and health", "Mail", "Models and AI", "Agents and changes"];
+const areas = ["Get started", "How it works", "People and sign-in", "Apps", "Data and backups", "Machines and health", "Mail", "AI models", "Agents and changes", "Reference"];
 
 // ponytail: one key: value per line, as the guide writes them; not YAML.
 export function guide(domain: string): Guide {
@@ -18,8 +18,8 @@ export function guide(domain: string): Guide {
       const text = readFileSync(dir + f, "utf8").replaceAll("{{domain}}", domain);
       const [, front = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
       const fields = Object.fromEntries(front.split("\n").map((l) => l.split(/:\s(.*)/s).map((v) => v.trim().replace(/^"(.*)"$/, "$1"))));
-      return { slug: f.replace(/\.md$/, ""), title: fields.title ?? f, summary: fields.summary ?? "", area: fields.area ?? areas[0]!, icon: fields.icon ?? "draft", ...(fields.page ? { page: fields.page } : {}), body: body.trim() };
+      return { slug: f.replace(/\.md$/, ""), title: fields.title ?? f, summary: fields.summary ?? "", area: fields.area ?? areas[0]!, order: Number(fields.order ?? 99), icon: fields.icon ?? "draft", ...(fields.page ? { page: fields.page } : {}), ...(fields.picture ? { picture: fields.picture } : {}), body: body.trim() };
     })
-    .sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
+    .sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area) || a.order - b.order);
   return { areas, sections };
 }

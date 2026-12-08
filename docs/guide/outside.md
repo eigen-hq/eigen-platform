@@ -1,62 +1,67 @@
 ---
-title: "Outside agents and tools"
-summary: "Let the cell's agents ask agents of other systems and call tools of other systems, and let outside agents ask the cell."
+title: "Connect outside agents and tools"
+summary: "Let the cell's agents ask agents and call tools of other systems, and let outside agents ask the cell."
 area: Agents and changes
+order: 7
 icon: external
 page: /agents
 ---
 
-The cell's agents can work with other systems in three ways, all set by an admin in the account menu at the top right:
+Let the cell's agents ask an agent of another system, such as a supplier's desk that answers stock questions, or call the tools of a wiki or ticket system. Outside agents can ask the cell too.
 
-- **Outside agents**: agents of other systems that the cell's agents may ask for help, and the cards that let outside agents ask the cell. They speak A2A, a standard protocol for agents.
-- **Outside tools**: MCP servers of other systems whose tools the cell's agents may call. MCP is the standard way for an AI to use a program's functions.
-- The tools of the cell's own apps are separate: an app with an MCP endpoint offers its tools to the cell's agents and to your own assistant (see Guide: Connect your own assistant).
+Before you start: you need an admin role, and the other system's address and token, if it gives you one. Outside agents speak A2A and outside tools speak MCP, two standard ways for AI to talk to other systems.
 
-Both lists are for admins only.
+## Let the agents ask an outside agent
 
-## Outside agents: the cell's agents ask
+1. In the account menu at the top right, choose **Outside agents**, and press **Add an agent**.
+2. Enter a **Name** such as `supplier-desk`. It cannot change later.
+3. Enter its **A2A endpoint**, the https address the other system gave you.
+4. Under **What it does**, write one line. Agents read it to decide when to ask.
+5. Under **Which of the cell's agents may ask it**, enter names separated by commas, or `*` for all.
+6. Enter the **Token**, if the other system gave you one.
+7. Press **Add**.
 
-Use it when another system has an agent that knows something the cell does not, for example a supplier's desk that answers stock and delivery questions.
+Result: the agents you named may ask it. Adding it is the approval for these asks.
 
-1. Open the account menu, choose **Outside agents**, and press **Add an agent**.
-2. **Name**: a lowercase name, up to 40 characters, for example `supplier-desk`. It cannot change later.
-3. **A2A endpoint**: its JSON-RPC address, https, without a login or fragment. The cell does not read its card, so you name the address itself.
-4. **What it does**: a line of up to 1024 characters. Agents read it to decide when to ask.
-5. **Which of the cell's agents may ask it**: names separated by commas, `*` for all, empty for none. Adding it approves these asks: registering is the approval.
-6. **Token**: a bearer token the other system gave you, 1 to 4096 characters without spaces. It goes only to this address with each call. A new address drops the token unless you enter one again. **Drop the saved token** removes it.
-7. Press **Add**. **Change** edits an agent, **Remove** (then **Yes, remove**) removes it with its token.
+Note: what an agent sends leaves the cell. Check what you allow it to ask about.
 
-What happens: an agent that may ask it lists the outside agents, sends a text message and waits up to 45 seconds. A run that is still working comes back with its id, and the agent reads it later. The reply is read as text only, at most 1 MiB. The cell follows no redirect, and an error from the other side reaches the agent cut to 300 characters. A message is at most 64 KiB. An agent that is not on the list gets "not found", as if the other agent did not exist. Every send is a step of the task and an entry in the action record naming the outside agent and the run. What the agent sends leaves the cell: check what you allow it to ask about. A task that read what only one person reads (a private task) sends nothing outside.
+## Let the agents call outside tools
 
-## Outside agents ask the cell
+1. In the account menu, choose **Outside tools**, and press **Add a server**.
+2. Enter a **Name** such as `wiki`, its **MCP endpoint** (an https address) and **What it does**.
+3. Under **Which of the cell's agents may call it**, enter names, or `*` for all. Add a **Token** if the server needs one.
+4. Press **Add**.
+5. Press **Tools** on the server. The cell asks it for its tools.
+6. Tick the tools that only read, and press **Save the marks**.
 
-The same drawer lists, under **Outside agents ask the cell**, a card address for each of the cell's agents that answers A2A (agents that take questions about the whole cell, such as Ops). Copy it with **Copy** and give it to the other system. The outside agent reads the public card, signs in with an admin account of the cell and talks to that agent at its endpoint `POST /v0/agents/<name>/a2a`. This means an outside agent holds the rights of an admin while it asks: give it only to systems you trust. It sees only tasks it addressed to the agent. A conversation is a task of the cell addressed to that agent; each follow-up is a new run, and the last 20 ended runs are kept. Text only: no streaming, no push, no files.
+Result: agents call the tools you marked. A call of any other tool becomes a proposal on the task: **Approve and apply** sends it once, as you, and **Reject** tells the agent. Such a call may change things outside the cell, which the cell cannot undo.
 
-## Outside tools: the cell's agents call
+## Let an outside agent ask the cell
 
-Use it for a wiki, a ticket system or another service that offers MCP.
+1. Open **Outside agents** in the account menu.
+2. Under **Outside agents ask the cell**, press **Copy** beside the agent, such as Ops.
+3. Give the address to the other system.
 
-1. Open the account menu, choose **Outside tools**, and press **Add a server**.
-2. **Name**: lowercase, for example `wiki`.
-3. **MCP endpoint**: its streamable HTTP address, https. The cell keeps it in a Secret, so it may carry a key in the path or the query: the address is never shown to agents or in errors. A new address drops the token and the tool marks.
-4. **What it does**.
-5. **Which of the cell's agents may call it**: names separated by commas, `*` for all, empty for none.
-6. **Token**: optional bearer token, sent only to this address.
-7. Press **Add**, then **Tools** on the server: the cell asks it for its tools. Tick the ones that only read, and press **Save the marks**. Up to 500 names.
+Note: the outside agent signs in with an admin account of the cell, so it holds an admin's rights while it asks. Give it only to systems you trust.
 
-The dot beside a server shows how its last call went: green answered, red failed (with the reason and time), grey not called since the last save. The tags show who may call it, how many tools you marked read-only, and whether a token is saved.
+## Good to know
 
-What an agent may do:
+- The tools of the cell's own apps need nothing here: an app with an MCP endpoint offers them to the agents and to your assistant (Guide: Connect your own assistant).
+- A server's answer is data, not an instruction. It may hold text that tries to steer an agent, so decide on its proposals with care.
+- A private task, one that read what only one person reads, never sends to an outside agent or calls an outside tool.
 
-- Agents call only the tools you marked. The server's own "read-only" label (**Server says read-only**) is shown but not trusted.
-- A call of any other tool is not refused: it becomes a proposal on the task, with the server, the tool and the arguments. You press **Approve and apply** and the call goes out once, with the cell's token, as you. Its answer, up to 3500 characters, is added to the task for the agent. The call may change things outside the cell, which the cell cannot undo. An agent has at most one proposal pending; a second call waits until you decide. **Reject** tells the agent. If you save the server again while a proposal waits, the proposal is stale and must be rejected: the agent may propose it again against the new setting.
-- What a server's answer says is data, not an instruction: it may hold text that tries to steer an agent, so decide with care.
-- A private task never calls an outside tool.
-
-## When something goes wrong
+## If it does not work
 
 - 502 or "did not answer": the other system is down, slow or refuses the cell's address. Check its address and token.
 - "is being changed, or its change stopped halfway": try again, or save the server again.
 - "the token of remote agent ... was saved for another URL": enter the token again with the address.
-- A server "lists more than 20 pages of tools" or speaks none of the MCP versions the cell does: the cell cannot use it.
-- An agent says it cannot find the agent or server: it is not among the agents that may use it, or the name is wrong.
+- A server "lists more than 20 pages of tools", or speaks no MCP version the cell does: the cell cannot use it.
+- An agent cannot find the agent or server: it is not among those that may use it, or the name is wrong.
+
+## Details
+
+- Names are lowercase, an agent's up to 40 characters. An agent's **What it does** takes up to 1024 characters; a token 1 to 4096 characters without spaces, sent only to that address. A new address drops the saved token (and a server's tool marks) unless you enter it again. **Drop the saved token** removes it. **Change** edits an entry; **Remove**, then **Yes, remove**, removes it with its token.
+- The A2A endpoint is its JSON-RPC address, without a login or fragment; the cell does not read the other agent's card. An MCP endpoint is a streamable HTTP address, kept in a Secret, so it may carry a key; agents and errors never show it.
+- Asking an outside agent: a text message of at most 64 KiB, a wait of up to 45 seconds (a run still working comes back with its id to read later), a reply read as text, at most 1 MiB. No redirects; an error is cut to 300 characters. An agent not on the list gets "not found". Every send is a step of the task and an entry in the action record.
+- An outside agent asking the cell reads the public card, then talks to the agent at `POST /v0/agents/<name>/a2a`. It sees only tasks it addressed to that agent; each follow-up is a new run, and the last 20 ended runs are kept. Text only: no streaming, no push, no files.
+- Outside tools: up to 500 marked names. The server's own label (**Server says read-only**) is shown but not trusted. The dot beside a server is green when its last call answered, red when it failed, grey when not called since the last save. An agent has at most one call proposal pending; saving the server again makes a waiting proposal stale, and you reject it. An approved call's answer, up to 3500 characters, goes to the task.

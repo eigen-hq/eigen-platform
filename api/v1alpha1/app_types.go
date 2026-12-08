@@ -108,12 +108,12 @@ type AppSpec struct {
 	// app's docs say: the platform takes it over and shows it to admins.
 	FirstSignIn *FirstSignIn `json:"firstSignIn,omitempty"`
 	// Provisioning makes the app know the cell's people before they first
-	// sign in (E-427): the platform creates, changes, locks and deletes
+	// sign in (E-428): the platform creates, changes, locks and deletes
 	// them in the app. Needs auth oidc.
 	Provisioning *Provisioning `json:"provisioning,omitempty"`
 }
 
-// Provisioning is how the platform keeps the app's people (E-427).
+// Provisioning is how the platform keeps the app's people (E-428).
 type Provisioning struct {
 	// SCIM pushes the people who may use the app to its SCIM 2.0 Users
 	// endpoint (RFC 7644): externalId is the identity's subject (the sub
@@ -931,7 +931,7 @@ type Auth struct {
 	SecretKeys SecretKeys `json:"secretKeys,omitempty"`
 	// BackchannelLogout is where the identity tells the app that a
 	// person's session ended (OpenID Connect Back-Channel Logout 1.0):
-	// signed out elsewhere, locked or signed out by an admin (E-427).
+	// signed out elsewhere, locked or signed out by an admin (E-428).
 	BackchannelLogout *BackchannelLogout `json:"backchannelLogout,omitempty"`
 }
 

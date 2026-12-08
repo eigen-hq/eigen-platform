@@ -138,7 +138,7 @@ type OIDC struct {
 	// app's own client on people's devices (E-331) for its app.
 	Audience string
 	// BackchannelLogoutURL is where the identity posts a logout token when
-	// a session of the client ends (E-427); empty: none. SessionRequired:
+	// a session of the client ends (E-428); empty: none. SessionRequired:
 	// the token carries the session's sid.
 	BackchannelLogoutURL       string
 	BackchannelSessionRequired bool

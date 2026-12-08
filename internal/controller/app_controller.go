@@ -1049,7 +1049,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			}
 		}
 		// The identity posts logout tokens to the app's service inside the
-		// cell (E-427): one address whatever names the app has, no
+		// cell (E-428): one address whatever names the app has, no
 		// certificate to trust.
 		var backchannel string
 		sessionRequired := false
