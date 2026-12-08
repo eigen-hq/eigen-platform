@@ -283,7 +283,29 @@ export function cell(now: number, domain: string): Cell {
 
   const changes = [
     // eigen Office: one install waits for its look, one rolled back (its deploy failed).
-    change("office-r5t8-r0", "office", "install", "WaitingForApproval", 19 * MIN, { reason: "Deploy office-r5t8", approval: { required: true, at: null }, mayDecide: true, risk: "medium" }),
+    change("office-r5t8-r0", "office", "install", "WaitingForApproval", 19 * MIN, {
+      reason: "Deploy office-r5t8",
+      approval: { required: true, at: null },
+      mayDecide: true,
+      risk: "medium",
+      // What the packer's manifest gives it, as the deploy page lists it.
+      patch: {
+        version: "0.9.2",
+        access: { subdomain: "office", port: 8080, auth: { mode: "oidc" } },
+        needs: {
+          database: { engine: "postgres", size: "10Gi" },
+          volumes: [{ name: "documents", size: "20Gi", mountPath: "/data" }],
+          secrets: ["jwt"],
+          cache: { memory: "256Mi" },
+          outbound: [
+            { port: 993, purpose: "IMAP of the company's mail provider" },
+            { port: 587, purpose: "Mail delivery" },
+            { address: "nas.office.lan", port: 445, purpose: "Office file server" },
+          ],
+        },
+        mcp: { path: "/mcp" },
+      },
+    }),
     change("office-f4k2-r0", "office", "install", "RolledBack", 41 * MIN, { reason: "Deploy office-f4k2", approval: { required: true, decision: "Approved", by: "anna", at: at(39 * MIN) } }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },

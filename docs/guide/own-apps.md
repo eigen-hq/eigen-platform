@@ -21,7 +21,7 @@ Before you start: you need an admin role and one of these: the app's name, a lin
 ## Check it and install
 
 1. If the page asks for values only you know, such as an API key or a mail password, enter them and press **Save credentials**. They go straight into the cell, and nobody reads them back.
-2. Look at what the app gets: a database, a cache, a bucket, how people sign in, ports, folders that survive restarts, settings. Press **Adjust** to change it with switches. Nobody writes YAML.
+2. Look at what the app gets, the same list an approval slip shows: how people sign in, who may open it, its database, folders and keys, and what it reaches on the internet and in your network. What widens its reach comes first, in orange; open a line for its address and ports. Press **Adjust** to change it with switches. Nobody writes YAML.
 3. Press the install button with the app's name. For a company app, this is the approval.
 
 Result: the cell installs the app and checks that it answers on its address.
