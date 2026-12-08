@@ -90,6 +90,10 @@ spec:
         mountPath: /var/www/html
     secrets:
       - admin
+  firstSignIn:
+    way: password
+    secret: admin
+    login: admin
   access:
     subdomain: cloud
     port: 80

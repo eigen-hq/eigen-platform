@@ -96,6 +96,9 @@ spec:
     bucket: true
     secrets:
       - jwt
+  # No admin of its own: everyone signs in with their cell account (E-420).
+  firstSignIn:
+    way: cell
   access:
     subdomain: tasks
     port: 3456

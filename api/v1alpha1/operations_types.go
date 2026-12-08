@@ -495,6 +495,20 @@ func (a *App) Postgres() bool {
 	return a.Spec.Needs.Database != nil && a.Spec.Needs.Database.Engine == "postgres"
 }
 
+// Claimable tells whether a visitor could make themselves the app's first
+// admin (E-420): it lets the first person in, has a well-known password,
+// or does not say.
+func (s *AppSpec) Claimable() bool {
+	f := s.FirstSignIn
+	return f == nil || f.Way == "" || f.Way == "wizard" || f.Way == "default"
+}
+
+// Guarded tells whether only the cell's admins reach the app until an admin
+// marks its setup done (E-420).
+func (s *AppSpec) Guarded() bool {
+	return s.FirstSignIn != nil && s.FirstSignIn.Pending && s.Owner == ""
+}
+
 // Block tells whether the app is a database of the cell on its own
 // (E-372): no workload, apps bind it by name (needs.sharedDatabase).
 func (a *App) Block() bool {

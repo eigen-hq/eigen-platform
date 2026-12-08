@@ -47,6 +47,8 @@ func plainSpec(subdomain string) cellv1.AppSpec {
 		Access:  cellv1.Access{Subdomain: subdomain, Port: 80, Auth: cellv1.Auth{Mode: "none"}},
 		Health:  cellv1.Health{TimeoutSeconds: 60},
 		Backup:  cellv1.BackupPolicy{Schedule: "none"},
+		// No admin to claim: it does not wait for its setup (E-420).
+		FirstSignIn: &cellv1.FirstSignIn{Way: "cell"},
 	}
 }
 
