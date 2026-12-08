@@ -1,0 +1,78 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// signInView is how a person gets into an app the first time (E-420).
+type signInView struct {
+	// Way is the manifest's; "" when it does not say.
+	Way string `json:"way"`
+	// Pending: only the cell's admins reach the app until an admin marks
+	// its setup done.
+	Pending bool               `json:"pending"`
+	Values  []cell.SignInValue `json:"values"`
+	Problem string             `json:"problem,omitempty"`
+}
+
+// firstSignIn is what the operator took over of the app's first sign-in
+// (E-420): a password, a token it printed, a file's or a chart's value.
+// For people only, an admin or the owner of a personal app: an agent, an
+// assistant (no x-assistant) and support never read it.
+func (s *Server) firstSignIn(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	admin := c.Role == RoleAdmin && !forViewer(c)
+	if withholds(c) || agentOf(r.Context()) != nil || !admin && (app.Spec.Owner == "" || app.Spec.Owner != c.Username) {
+		return errorf(http.StatusForbidden, "only an admin or the app's owner reads how to sign in to app %s the first time", app.Name)
+	}
+	out := signInView{Pending: app.Spec.Guarded(), Values: []cell.SignInValue{}}
+	if f := app.Spec.FirstSignIn; f != nil {
+		out.Way = f.Way
+	}
+	var sec corev1.Secret
+	switch err := s.Kube.Get(r.Context(), client.ObjectKey{Namespace: "app-" + app.Name, Name: cell.SignInSecret}, &sec); {
+	case apierrors.IsNotFound(err):
+	case err != nil:
+		return err
+	default:
+		var st cell.SignIn
+		if err := json.Unmarshal(sec.Data[cell.SignInKey], &st); err != nil {
+			return fmt.Errorf("secret %s of app %s: %w", cell.SignInSecret, app.Name, err)
+		}
+		out.Values, out.Problem = append(out.Values, st.Values...), st.Problem
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// finishSetup lifts the guard of an app that waited for its setup (E-420):
+// its groups apply from then on. It widens who reaches the app, so it is
+// an admin's change, recorded in the change log like any other.
+func (s *Server) finishSetup(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	if !app.Spec.Guarded() {
+		return errorf(http.StatusConflict, "app %s does not wait for its setup", app.Name)
+	}
+	patch := []byte(`{"firstSignIn":{"pending":null}}`)
+	if _, err := checkPatch(app, patch); err != nil {
+		return err
+	}
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "low",
+		Reason: "setup done: open the app to the people its access names", Patch: &apiextensionsv1.JSON{Raw: patch}})
+}

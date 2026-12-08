@@ -104,6 +104,37 @@ func TestWarnings(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Name: "down"}, &got); err != nil || !strings.HasPrefix(got.Annotations[WarnedAnnotation], "with the cell's incident") {
 		t.Errorf("app in the incident not marked: %v %v", err, got.Annotations)
 	}
+
+	// Nor does an app on a machine whose planned work holds a failure; an
+	// app elsewhere still does (E-421).
+	st, err = json.Marshal(health.Status{State: health.StatePlanned, Checked: now, Findings: []health.Finding{{Result: health.Result{
+		ID: "machine/slider-1", Layer: health.Machine, Component: "slider-1", Severity: health.Fail, Planned: "slider-1"}, Since: now}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cm corev1.ConfigMap
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: health.ConfigMap}, &cm); err != nil {
+		t.Fatal(err)
+	}
+	cm.Data[health.Key] = string(st)
+	if err := c.Update(ctx, &cm); err != nil {
+		t.Fatal(err)
+	}
+	mails = nil
+	if err := errors.Join(c.Create(ctx, task("elsewhere", "Operator", time.Minute)), run("elsewhere")); err != nil {
+		t.Fatal(err)
+	}
+	if len(mails) != 1 {
+		t.Errorf("an app on no machine with planned work: %+v", mails)
+	}
+	mails = nil
+	if err := errors.Join(c.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "wiki-0"}, Spec: corev1.PodSpec{NodeName: "slider-1"}}),
+		c.Create(ctx, task("paused", "Operator", time.Minute)), run("paused")); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Name: "paused"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != "with the cell's planned work" {
+		t.Errorf("app under planned work: %v %v %+v", err, got.Annotations, mails)
+	}
 }
 
 // A change a task proposed (E-109) warns IT of each failure once: while its

@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -12,10 +11,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -301,14 +298,5 @@ func (s *Server) setLeaving(ctx context.Context, name, leaving string) error {
 	}
 	m := said[name]
 	m.Leaving = leaving
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: string(raw)}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}}
-	return s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
+	return cell.PutMachine(ctx, s.Kube, name, m)
 }

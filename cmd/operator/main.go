@@ -84,6 +84,13 @@ func run() error {
 		}
 		r.Mail = &stalwart.Client{URL: url, Password: pw, HTTP: &http.Client{Timeout: 20 * time.Second}}
 	}
+	// What apps hand their first admin (E-420).
+	if r.Run, err = controller.PodRun(mgr.GetConfig()); err != nil {
+		return err
+	}
+	if r.Logs, err = controller.PodLogs(mgr.GetConfig()); err != nil {
+		return err
+	}
 	if err := r.SetupWithManager(mgr); err != nil {
 		return err
 	}

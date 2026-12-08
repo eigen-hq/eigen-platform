@@ -82,10 +82,11 @@ rules:
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
-  # The key an app writes to the context index with (E-239).
+  # The key an app writes to the context index with (E-239), and what
+  # the operator took over of its first sign-in, for people (E-420).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-context]
+    resourceNames: [cell-context, cell-first-sign-in]
     verbs: [get]
 ---
 # Which machines the cell's own services run on.

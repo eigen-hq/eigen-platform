@@ -45,6 +45,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="has(self.source.helm) || has(self.source.image) || (has(self.needs) && has(self.needs.database))",message="an app without helm or image is a database of the cell on its own (E-372, E-418): it needs a database, PostgreSQL, MariaDB or MySQL"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
 // +kubebuilder:validation:XValidation:rule="!has(self.contextCheck) || (has(self.needs) && has(self.needs.context) && self.needs.context && self.access.auth.mode != 'none')",message="contextCheck needs needs.context and a login with the cell's accounts (auth oidc or proxy)"
+// +kubebuilder:validation:XValidation:rule="!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs) && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)",message="firstSignIn.secret names one of needs.secrets"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
 	// person who may reach it. Set at install, never changed.
@@ -102,6 +103,61 @@ type AppSpec struct {
 	// page shows them with the address to type in; the server stays here.
 	// +kubebuilder:validation:MaxItems=8
 	Downloads []Download `json:"downloads,omitempty"`
+	// FirstSignIn is how the app's first admin gets in (E-420), as the
+	// app's docs say: the platform takes it over and shows it to admins.
+	FirstSignIn *FirstSignIn `json:"firstSignIn,omitempty"`
+}
+
+// FirstSignIn is how an app hands over its first admin login (E-420). The
+// packer or the catalog writes it from the app's docs: the platform adapts
+// to the app, the app never changes for it.
+// +kubebuilder:validation:XValidation:rule="!(has(self.way) && self.way in ['password', 'command']) || has(self.secret)",message="ways password and command name the generated secret (needs.secrets) that holds the password"
+// +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'file') == has(self.path)",message="way file, and only it, names the path of the file"
+// +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'command') == has(self.command)",message="way command, and only it, names the command"
+// +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'default') == has(self.password)",message="way default, and only it, names the app's default password; a generated one comes from secret"
+type FirstSignIn struct {
+	// Way the app hands over its first admin login. cell: people sign in
+	// with their cell account and its admins come from the cell (cell-admins
+	// get its admin role), or it has none. password: the platform's
+	// generated password (secret) with login, given to the app through env
+	// or values. log: it prints a token or password when it starts. file:
+	// it writes one to a file in its container (path). secret: its chart
+	// writes one into a Kubernetes Secret. command: a command makes the
+	// admin once the app first runs (command, with the password of secret
+	// wired in by the manifest). wizard: the first person who opens it
+	// becomes its admin. default: it comes with a well-known login and
+	// password. Empty: not known, taken as wizard.
+	// +kubebuilder:validation:Enum=cell;password;log;file;secret;command;wizard;default
+	Way string `json:"way,omitempty"`
+	// Login is the first admin's login as the app knows it, shown with the
+	// password. May use {{ .firstSignIn.login }} and {{ .firstSignIn.email }}.
+	// +kubebuilder:validation:MaxLength=200
+	Login string `json:"login,omitempty"`
+	// Secret names the generated secret of needs.secrets that holds the
+	// password (ways password and command).
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9]{0,39}$`
+	Secret string `json:"secret,omitempty"`
+	// Password is the app's well-known default password (way default).
+	// +kubebuilder:validation:MaxLength=200
+	Password string `json:"password,omitempty"`
+	// Container holds the file or runs the command; default: the app's
+	// own container (app).
+	// +kubebuilder:validation:MaxLength=63
+	Container string `json:"container,omitempty"`
+	// Path of the file the app writes its first password to (way file).
+	// +kubebuilder:validation:MaxLength=1024
+	// +kubebuilder:validation:Pattern=`^/`
+	Path string `json:"path,omitempty"`
+	// Command makes the first admin (way command): run once, without a
+	// shell unless it starts one, after the app first passed its health
+	// check. It finds the password where the manifest's env put it.
+	// +kubebuilder:validation:MaxItems=32
+	Command []string `json:"command,omitempty"`
+	// Pending keeps the app to the cell's admins until an admin marks its
+	// setup done, which takes it away. The platform sets it when it
+	// installs a company app whose first admin a visitor could claim
+	// (ways wizard and default, or none given).
+	Pending bool `json:"pending,omitempty"`
 }
 
 // Download is one app of the vendor's for people's devices.

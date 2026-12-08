@@ -198,6 +198,15 @@ type appView struct {
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
+	// FirstSignIn is how its first admin gets in (E-420), without values.
+	FirstSignIn signInSummary `json:"firstSignIn"`
+}
+
+// signInSummary is the way an app hands over its first admin login, and
+// whether it waits for its setup (E-420).
+type signInSummary struct {
+	Way     string `json:"way"`
+	Pending bool   `json:"pending"`
 }
 
 type lastBackup struct {
@@ -237,6 +246,10 @@ func viewApp(a *cellv1.App) (appView, error) {
 	if e := a.Status.ExpiresAt; e != nil {
 		v.ExpiresAt = &e.Time
 	}
+	if f := a.Spec.FirstSignIn; f != nil {
+		v.FirstSignIn.Way = f.Way
+	}
+	v.FirstSignIn.Pending = a.Spec.Guarded()
 	raw, err := json.Marshal(a.Spec)
 	v.Spec, v.Setup = raw, cellv1.SetupOf(&a.Spec)
 	return v, err
@@ -1509,6 +1522,9 @@ func (s *Server) restartApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 type accessView struct {
 	Groups []string `json:"groups"`
 	Reason string   `json:"reason,omitempty"`
+	// Pending: only the cell's admins reach the app until an admin marks
+	// its setup done; groups apply then (E-420).
+	Pending bool `json:"pending,omitempty"`
 }
 
 func (s *Server) getAccess(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -1520,7 +1536,7 @@ func (s *Server) getAccess(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if groups == nil {
 		groups = []string{}
 	}
-	writeJSON(w, http.StatusOK, accessView{Groups: groups})
+	writeJSON(w, http.StatusOK, accessView{Groups: groups, Pending: a.Spec.Guarded()})
 	return nil
 }
 

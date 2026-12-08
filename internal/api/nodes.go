@@ -77,6 +77,8 @@ type nodeView struct {
 	Arch string `json:"arch"`
 	// Leaving: an admin removes it (E-352).
 	Leaving *leaving `json:"leaving,omitempty"`
+	// Planned: planned work on it now (E-421).
+	Planned *cell.Work `json:"planned,omitempty"`
 }
 
 // leaving is how far the removal of a machine got: moving its apps and
@@ -130,6 +132,7 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	out := []nodeView{}
 	byName := map[string]*nodeView{}
+	now := time.Now()
 	for i := range nodes.Items {
 		out = append(out, viewNode(&nodes.Items[i]))
 	}
@@ -137,6 +140,7 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		v := &out[i]
 		byName[v.Name] = v
 		v.Site, v.Trusted = said[v.Name].Site, said[v.Name].Trusted
+		v.Planned = cell.PlannedWork(&nodes.Items[i], said[v.Name], now)
 		v.Apps = append(v.Apps, on[v.Name]...)
 		v.System = slices.Contains(on[v.Name], "")
 		v.Apps = slices.DeleteFunc(v.Apps, func(a string) bool { return a == "" })
@@ -165,7 +169,7 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		byName[n.Name].Leaving = l
 	}
 	s.nodeUsage(r, byName)
-	markUnmeasured(out, time.Now())
+	markUnmeasured(out, now)
 	for i := range out {
 		slices.Sort(out[i].Apps)
 	}
@@ -279,20 +283,68 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 			return errorf(http.StatusConflict, "%s runs on %s and could not stay: %s. Change where %s runs first", name, node.Name, why(&app.Spec, m), name)
 		}
 	}
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: string(raw)}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}}
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := cell.PutMachine(ctx, s.Kube, name, m); err != nil {
 		return err
 	}
 	v := viewNode(&node)
-	v.Site, v.Trusted = m.Site, m.Trusted
+	v.Site, v.Trusted, v.Planned = m.Site, m.Trusted, cell.PlannedWork(&node, m, time.Now())
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// planMachine sets planned work on a machine (E-421): until a time at most
+// a day ahead, by the admin who set it. The machine's watchdog and the
+// cell's health checks leave the machine alone until then.
+func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req struct {
+		Until time.Time `json:"until"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	now := time.Now()
+	if !req.Until.After(now) || req.Until.Sub(now) > cell.MaxPlanned {
+		return errorf(http.StatusBadRequest, "until: a time in the next 24 hours; planned work ends by itself so a forgotten one does not switch the healing off for good")
+	}
+	until := req.Until.UTC().Truncate(time.Second)
+	actionDetail(r.Context(), "until "+until.Format(time.RFC3339))
+	return s.setPlanned(w, r, &cell.Window{Until: until, By: c.Username})
+}
+
+// endPlanned ends a machine's planned work now; its record stays, so an
+// incident that follows says when it ended.
+func (s *Server) endPlanned(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	return s.setPlanned(w, r, nil)
+}
+
+// setPlanned puts window on the machine of the request, nil to end the
+// one it has now.
+func (s *Server) setPlanned(w http.ResponseWriter, r *http.Request, window *cell.Window) error {
+	ctx := r.Context()
+	name := r.PathValue("name")
+	var node corev1.Node
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
+		return errorf(http.StatusNotFound, "no machine %q", name)
+	} else if err != nil {
+		return err
+	}
+	said, err := cell.ReadMachines(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	m := said[name]
+	now := time.Now()
+	switch {
+	case window != nil:
+		m.Planned = window
+	case m.Planned != nil && m.Planned.Until.After(now):
+		m.Planned.Until = now.UTC().Truncate(time.Second)
+	}
+	if err := cell.PutMachine(ctx, s.Kube, name, m); err != nil {
+		return err
+	}
+	v := viewNode(&node)
+	v.Site, v.Trusted, v.Planned = m.Site, m.Trusted, cell.PlannedWork(&node, m, now)
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

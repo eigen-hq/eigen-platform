@@ -224,6 +224,9 @@ spec:
               provider: openidConnect
               existingSecret: "{{ .auth.secretName }}"
               autoDiscoverUrl: "{{ .auth.discoveryUrl }}"
+              # The cell's admins are Forgejo's admins (E-420).
+              groupClaimName: groups
+              adminGroup: cell-admins
           additionalConfigFromEnvs:
             - name: FORGEJO__DATABASE__PASSWD
               valueFrom:
@@ -283,6 +286,9 @@ spec:
       engine: postgres
       size: 2Gi
     bucket: true
+  # The cell's admins are Forgejo's admins, by the token's groups (E-420).
+  firstSignIn:
+    way: cell
   access:
     subdomain: git
     port: 3000

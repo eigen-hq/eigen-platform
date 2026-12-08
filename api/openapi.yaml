@@ -1806,25 +1806,41 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
-  /v0/apps/{name}/printed-values:
+  /v0/apps/{name}/first-sign-in:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
-      operationId: printedValues
-      description: "Values the app's containers printed for people when they started (E-413), such as a setup token or the first admin's password, found by rule in the start of each log (256 KiB) of the app's own pods, the run before a restart too. For an admin or the owner of a personal app; agents, assistants and support read these lines withheld. Empty when the app printed none, or its pods no longer hold the log."
+      operationId: firstSignIn
+      description: "How a person gets into the app the first time (E-420), with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default. Kept in the app's namespace, so a restart or a rotated log loses nothing. For an admin or the owner of a personal app; agents, assistants and support never read it (an agent reads the app's lines withheld)."
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: Each value once, with the lines around it.
+          description: The way, whether the app waits for its setup, each value once, and what failed.
           content:
             application/json:
               schema:
                 type: object
-                required: [values]
+                additionalProperties: false
+                required: [way, pending, values]
                 properties:
-                  values: {type: array, items: {$ref: "#/components/schemas/PrintedValue"}}
+                  way: {$ref: "#/components/schemas/SignInWay"}
+                  pending: {type: boolean, description: "Only the cell's admins reach the app until an admin marks its setup done."}
+                  values: {type: array, items: {$ref: "#/components/schemas/SignInValue"}}
+                  problem: {type: string, description: "What failed in taking it over (a file not there, a setup command that failed), why, and what to do next."}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/first-sign-in/done:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: finishSetup
+      description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change, which an admin approves."
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/events:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -2399,7 +2415,9 @@ paths:
         once a minute; a failure counts (confirmed) once it outlasted its
         grace, so a rollout or a reboot does not degrade the cell. A status
         older than 3 minutes is a finding of its own (health-checks): the
-        operator stopped checking.
+        operator stopped checking. Planned work on a machine (E-421) holds
+        its failures, and the cell's while it is away: they never count,
+        and the state reads planned.
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
@@ -2413,10 +2431,11 @@ paths:
       security: []
       description: |
         The cell's state in one word for an outside uptime check, without
-        any detail: ok or degraded, or down (503) when the operator stopped
+        any detail: ok, planned (planned work on a machine holds a failure,
+        E-421) or degraded, or down (503) when the operator stopped
         checking. No answer at all is down as well.
       responses:
-        "200": {description: "ok or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
+        "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
         "503": {description: down., content: {text/plain: {schema: {type: string}}}}
   /v0/nodes:
     get:
@@ -2462,6 +2481,46 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/nodes/{name}/planned:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: planMachine
+      description: |
+        Planned work on a machine until a time at most 24 hours ahead
+        (E-421): an OS upgrade, a hoster's maintenance, a disk swap. Until
+        then the machine's watchdog neither restarts nor reboots it, and
+        its failures (and the cell's while it is away) show as planned work:
+        no incident, no task, no mail. It ends by itself; a failure that
+        outlasts it counts again after its grace, and the incident's mail
+        says the planned work ran out. A new time replaces the old one.
+        Agents read planned work but do not set it: it silences the cell's
+        healing and mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [until]
+              properties:
+                until: {type: string, format: date-time}
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: endPlanned
+      description: Ends a machine's planned work now; its watchdog and the cell's health checks look after it again.
+      responses:
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The machine., content: {application/json: {schema: {$ref: "#/components/schemas/Node"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/capacity:
     get:
       operationId: capacity
@@ -3662,7 +3721,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, formerDomains, spec]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, formerDomains, spec, firstSignIn]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -3789,6 +3848,18 @@ components:
         setup:
           $ref: "#/components/schemas/DeploySetup"
           description: "The manifest in the words of a deploy's start (E-255): what PUT /v0/apps/{name}/setup changes. Absent for viewers."
+        firstSignIn:
+          type: object
+          additionalProperties: false
+          description: "How the app's first admin gets in (E-420), without any value: those are for people only, at GET /v0/apps/{name}/first-sign-in."
+          required: [way, pending]
+          properties:
+            way: {$ref: "#/components/schemas/SignInWay"}
+            pending: {type: boolean, description: "Only the cell's admins reach the app until an admin marks its setup done (POST /v0/apps/{name}/first-sign-in/done); its groups apply then."}
+    SignInWay:
+      type: string
+      enum: ["", cell, password, log, file, secret, command, wizard, default]
+      description: "How the app hands over its first admin login (manifest firstSignIn.way): cell (sign in with the cell account; its admins come from the cell), password (a login and a password the platform made), log (it prints a token or password as it starts), file (it writes one to a file), secret (its chart writes one into a Secret), command (the platform made the admin with a command), wizard (the first person who opens it becomes its admin), default (a well-known login and password, to change at once). Empty: the manifest does not say."
     DomainState:
       type: object
       additionalProperties: false
@@ -3875,6 +3946,7 @@ components:
       properties:
         groups: {type: array, items: {type: string}}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        pending: {type: boolean, readOnly: true, description: "Only the cell's admins reach the app until an admin marks its setup done (E-420); groups apply then."}
     CheckResult:
       type: object
       additionalProperties: false
@@ -4659,16 +4731,18 @@ components:
               cpuLimit: {type: number, description: "Cores the container may use at most; more is throttled."}
               memoryRequest: {type: integer, format: int64, description: "Bytes the spec reserves on the machine."}
               memoryLimit: {type: integer, format: int64, description: "Bytes the container may use at most; more ends it (OOMKilled)."}
-    PrintedValue:
+    SignInValue:
       type: object
-      description: A value an app printed for people when it started (E-413).
-      required: [label, value, context, pod, container]
+      additionalProperties: false
+      description: A value a person signs in with the first time (E-420).
+      required: [label, value, context, source]
       properties:
-        label: {type: string, description: "What the app calls the value, such as Setup token."}
+        label: {type: string, description: "What the app calls the value, such as Setup token or Password."}
         value: {type: string}
-        context: {type: string, description: "The lines around it: the app's own words on what the value is for."}
-        pod: {type: string}
-        container: {type: string}
+        context: {type: string, description: "For a printed value, the lines around it: the app's own words on what it is for."}
+        login: {type: string, description: "The login that goes with it, where the app names one."}
+        source: {type: string, enum: [password, log, file, secret, command, default]}
+        where: {type: string, description: "Where it came from: a pod and container, a file, a Secret and key."}
     AppEvent:
       type: object
       additionalProperties: false
@@ -5146,7 +5220,7 @@ components:
       additionalProperties: false
       required: [state, checked, findings]
       properties:
-        state: {type: string, enum: [ok, degraded], description: "degraded once a failure outlasted its grace."}
+        state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-421)."}
         checked: {type: string, format: date-time, description: When the operator last checked; the zero time if it never did.}
         since: {type: string, format: date-time, description: "While degraded: since when, the start of the incident."}
         findings:
@@ -5165,6 +5239,7 @@ components:
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               warned: {type: string, description: "A warning IT is mailed of (E-260): when the mail went out, or why none did; absent until then."}
+              planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object
       additionalProperties: false
@@ -5202,6 +5277,17 @@ components:
             by: {type: string}
             stage: {type: string, enum: [moving, stopping]}
             data: {type: integer, format: int64, description: Bytes the copies of volumes still on it hold.}
+        planned: {$ref: "#/components/schemas/PlannedWork"}
+    PlannedWork:
+      type: object
+      additionalProperties: false
+      description: "Planned work on the machine now (E-421): its watchdog leaves it alone, and its failures count only once it ended."
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [window, packages, shutdown], description: "window: an admin set it (planMachine); packages: a package manager holds its lock (an update, an OS upgrade; for at most 2 hours); shutdown: it shuts down or reboots (for at most 10 minutes)."}
+        since: {type: string, format: date-time, description: "packages and shutdown: since when."}
+        until: {type: string, format: date-time, description: "window: when it ends by itself."}
+        by: {type: string, description: "window: who set it."}
     Room:
       type: object
       additionalProperties: false

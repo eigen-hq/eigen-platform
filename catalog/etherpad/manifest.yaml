@@ -59,6 +59,9 @@ spec:
     database:
       engine: postgres
       size: 2Gi
+  # No admin of its own: everyone signs in with the cell's login (E-420).
+  firstSignIn:
+    way: cell
   access:
     subdomain: pad
     port: 9001

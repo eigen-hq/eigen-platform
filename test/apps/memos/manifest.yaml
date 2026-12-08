@@ -22,6 +22,8 @@ spec:
       - name: data
         size: 1Gi
         mountPath: /var/opt/memos
+  firstSignIn:
+    way: cell
   access:
     subdomain: memos
     port: 5230

@@ -100,6 +100,9 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 	if retained {
 		l[cellv1.LabelRetained] = "true"
 	}
+	if !app.Spec.Guarded() {
+		l[cellv1.LabelSetUp] = "true"
+	}
 	// The restore test finds its copy's data by it, to delete it (E-275).
 	if t := app.Labels[cellv1.LabelRestoreTest]; t != "" {
 		l[cellv1.LabelRestoreTest] = t
@@ -148,7 +151,7 @@ func network(app *cellv1.App, machines ...netip.Addr) []client.Object {
 	identity := platform("keycloak")
 	public := networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
 		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}
-	if app.Spec.Access.Auth.Mode == "proxy" {
+	if proxied(app) {
 		// The login proxy redeems the sign-in at the identity inside the cell.
 		objs = append(objs, &networkingv1.NetworkPolicy{
 			ObjectMeta: meta(app, loginProxy),
@@ -1003,6 +1006,32 @@ func certificate(app *cellv1.App, name string, hosts []string) *unstructured.Uns
 	}}
 }
 
+// onWildcard serves the app's hosts with the cell's wildcard certificate
+// (E-422): no certificate of its own, and its routes name no Secret, so the
+// ingress answers with its default one, the wildcard. An own domain keeps
+// its certificate.
+func onWildcard(app *cellv1.App, objs []client.Object) []client.Object {
+	own := app.Name + "-tls"
+	return slices.DeleteFunc(objs, func(o client.Object) bool {
+		switch o := o.(type) {
+		case *networkingv1.Ingress:
+			for i := range o.Spec.TLS {
+				if o.Spec.TLS[i].SecretName == own {
+					o.Spec.TLS[i].SecretName = ""
+				}
+			}
+		case *unstructured.Unstructured:
+			switch o.GetKind() {
+			case "Certificate":
+				return o.GetName() == own
+			case "IngressRouteTCP":
+				o.Object["spec"].(map[string]any)["tls"] = map[string]any{}
+			}
+		}
+		return false
+	})
+}
+
 // extraHost is a host of access.hosts as the routes serve it.
 type extraHost struct {
 	cellv1.Host
@@ -1093,11 +1122,38 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 		}})
 	}
 	ing.Annotations = map[string]string{}
-	if app.Spec.Access.Auth.Mode != "proxy" {
+	if !proxied(app) {
 		return objs
 	}
 	ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] = Namespace(app.Name) + "-" + authMiddle + "@kubernetescrd"
 	return objs
+}
+
+// proxied tells whether the login proxy stands in front of the app: it
+// signs people in with it (auth proxy), or it waits for its setup (E-420).
+func proxied(app *cellv1.App) bool {
+	return app.Spec.Access.Auth.Mode == "proxy" || app.Spec.Guarded()
+}
+
+// setupClient is the login client of the proxy in front of an app with a
+// login of its own (or none) while it waits for its setup (E-420).
+func setupClient(app *cellv1.App) string { return cell.SetupClient(app.Name) }
+
+// proxyClient is the login client the app's login proxy signs in with.
+func proxyClient(app *cellv1.App) string {
+	if app.Spec.Access.Auth.Mode == "proxy" {
+		return app.Name
+	}
+	return setupClient(app)
+}
+
+// accessGroups are the groups that reach the app through the cell login:
+// the cell's admins alone while it waits for its setup (E-420).
+func accessGroups(app *cellv1.App) []string {
+	if app.Spec.Guarded() {
+		return []string{cell.AdminGroup}
+	}
+	return app.Spec.Access.Groups
 }
 
 // loginProxyObjects put an oauth2-proxy in front of a proxy app (E-207):
@@ -1115,7 +1171,7 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 	issuer := keycloak.Issuer("https://" + authHost)
 	inside := "http://keycloak." + cell.SystemNamespace + ".svc.cluster.local:8080/realms/" + keycloak.Realm + "/protocol/openid-connect/"
 	args := []string{
-		"--provider=keycloak-oidc", "--client-id=" + app.Name,
+		"--provider=keycloak-oidc", "--client-id=" + proxyClient(app),
 		"--whitelist-domain=" + host,
 		"--oidc-issuer-url=" + issuer, "--skip-oidc-discovery", "--login-url=" + issuer + "/protocol/openid-connect/auth",
 		"--redeem-url=" + inside + "token", "--oidc-jwks-url=" + inside + "certs",
@@ -1129,8 +1185,8 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 	if domain != "" {
 		args = append(args, "--whitelist-domain="+domain)
 	}
-	if len(app.Spec.Access.Groups) > 0 || app.Spec.Owner != "" {
-		args = append(args, "--allowed-role="+app.Name+":access")
+	if len(accessGroups(app)) > 0 || app.Spec.Owner != "" {
+		args = append(args, "--allowed-role="+proxyClient(app)+":access")
 	}
 	callback := func(host string) networkingv1.IngressRule {
 		return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{

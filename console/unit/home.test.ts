@@ -8,6 +8,14 @@ const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc"
 const change = (app: string, phase = "WaitingForApproval") => ({ app, phase }) as never;
 const title = (n: string) => n[0]!.toUpperCase() + n.slice(1);
 
+test("planned work explains what waits on its machine, nothing else (E-421)", () => {
+  const planned = { machine: "m3", apps: ["notes"], line: "Until 14:00, set by anna." };
+  assert.deepEqual(hero([app("notes", "NeedsAttention"), app("wiki")], [], title, 0, planned), { lines: ["Notes waits for planned work on m3.", "Until 14:00, set by anna."], mood: "busy" });
+  assert.deepEqual(hero([app("wiki")], [], title, 0, planned).lines[0], "Planned work on m3.");
+  assert.deepEqual(hero([app("notes", "NeedsAttention"), app("wiki", "NeedsAttention")], [], title, 0, planned).lines[0], "Wiki is down.");
+  assert.deepEqual(hero([app("wiki")], [], title, 1, planned).lines[0], "The cell has a problem.");
+});
+
 test("the headline names a down app and whether a fix waits", () => {
   assert.deepEqual(hero([app("notes", "NeedsAttention"), app("wiki")], [change("notes")], title), { lines: ["Notes is down.", "A fix is waiting for your OK."], mood: "you" });
   assert.deepEqual(hero([app("notes", "NeedsAttention")], [], title).lines, ["Notes is down.", "Ops can find out why."]);

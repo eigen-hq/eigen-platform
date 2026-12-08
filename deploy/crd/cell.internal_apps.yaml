@@ -536,6 +536,92 @@ spec:
                   type: object
                 maxItems: 8
                 type: array
+              firstSignIn:
+                description: |-
+                  FirstSignIn is how the app's first admin gets in (E-420), as the
+                  app's docs say: the platform takes it over and shows it to admins.
+                properties:
+                  command:
+                    description: |-
+                      Command makes the first admin (way command): run once, without a
+                      shell unless it starts one, after the app first passed its health
+                      check. It finds the password where the manifest's env put it.
+                    items:
+                      type: string
+                    maxItems: 32
+                    type: array
+                  container:
+                    description: |-
+                      Container holds the file or runs the command; default: the app's
+                      own container (app).
+                    maxLength: 63
+                    type: string
+                  login:
+                    description: |-
+                      Login is the first admin's login as the app knows it, shown with the
+                      password. May use {{ .firstSignIn.login }} and {{ .firstSignIn.email }}.
+                    maxLength: 200
+                    type: string
+                  password:
+                    description: Password is the app's well-known default password
+                      (way default).
+                    maxLength: 200
+                    type: string
+                  path:
+                    description: Path of the file the app writes its first password
+                      to (way file).
+                    maxLength: 1024
+                    pattern: ^/
+                    type: string
+                  pending:
+                    description: |-
+                      Pending keeps the app to the cell's admins until an admin marks its
+                      setup done, which takes it away. The platform sets it when it
+                      installs a company app whose first admin a visitor could claim
+                      (ways wizard and default, or none given).
+                    type: boolean
+                  secret:
+                    description: |-
+                      Secret names the generated secret of needs.secrets that holds the
+                      password (ways password and command).
+                    pattern: ^[a-z][a-z0-9]{0,39}$
+                    type: string
+                  way:
+                    description: |-
+                      Way the app hands over its first admin login. cell: people sign in
+                      with their cell account and its admins come from the cell (cell-admins
+                      get its admin role), or it has none. password: the platform's
+                      generated password (secret) with login, given to the app through env
+                      or values. log: it prints a token or password when it starts. file:
+                      it writes one to a file in its container (path). secret: its chart
+                      writes one into a Kubernetes Secret. command: a command makes the
+                      admin once the app first runs (command, with the password of secret
+                      wired in by the manifest). wizard: the first person who opens it
+                      becomes its admin. default: it comes with a well-known login and
+                      password. Empty: not known, taken as wizard.
+                    enum:
+                    - cell
+                    - password
+                    - log
+                    - file
+                    - secret
+                    - command
+                    - wizard
+                    - default
+                    type: string
+                type: object
+                x-kubernetes-validations:
+                - message: ways password and command name the generated secret (needs.secrets)
+                    that holds the password
+                  rule: '!(has(self.way) && self.way in [''password'', ''command''])
+                    || has(self.secret)'
+                - message: way file, and only it, names the path of the file
+                  rule: (has(self.way) && self.way == 'file') == has(self.path)
+                - message: way command, and only it, names the command
+                  rule: (has(self.way) && self.way == 'command') == has(self.command)
+                - message: way default, and only it, names the app's default password;
+                    a generated one comes from secret
+                  rule: (has(self.way) && self.way == 'default') == has(self.password)
               health:
                 properties:
                   path:
@@ -1865,6 +1951,9 @@ spec:
                 accounts (auth oidc or proxy)
               rule: '!has(self.contextCheck) || (has(self.needs) && has(self.needs.context)
                 && self.needs.context && self.access.auth.mode != ''none'')'
+            - message: firstSignIn.secret names one of needs.secrets
+              rule: '!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs)
+                && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)'
           status:
             properties:
               archives:

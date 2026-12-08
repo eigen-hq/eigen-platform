@@ -415,14 +415,36 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.events[b!] ?? [];
     case "GET apps/:name/pods":
       return c.pods[b!] ?? [];
-    case "GET apps/:name/printed-values":
-      // An own build that prints a setup token, as eigen Office does (E-413).
-      return {
-        values:
-          b === "reports"
-            ? [{ label: "Setup token", value: "q7Rk2mZx9LwT3vPb8NcY4hJd", pod: "reports-6bd79dbcb7-sfxwl", container: "reports", context: [" reports has no instance admin yet. Sign in at", "", "   https://reports.example.com", "", " reports asks every account for the setup token below until someone", " enters it. Whoever does becomes the admin of this instance.", "", "   Setup token: q7Rk2mZx9LwT3vPb8NcY4hJd", "", " (Shown until an instance admin exists. Keep it private.)"].join("\n") }]
-            : [],
+    case "GET apps/:name/first-sign-in": {
+      // What the platform took over of each app's first sign-in (E-420).
+      const a = find(c.apps, b!, "app");
+      return { way: a.firstSignIn.way, pending: a.firstSignIn.pending, values: c.signIns[a.name]?.values ?? [], ...(c.signIns[a.name]?.problem ? { problem: c.signIns[a.name]!.problem } : {}) };
+    }
+    case "POST apps/:name/first-sign-in/done": {
+      const a = find(c.apps, b!, "app");
+      if (!a.firstSignIn.pending) throw new Refused(409, `app ${a.name} does not wait for its setup`);
+      const ch = {
+        ...c.changes[0],
+        name: `${a.name}-update-mock-${c.changes.length}`,
+        app: a.name,
+        action: "update" as const,
+        requester: { kind: "Human" as const, name: me.username },
+        reason: "setup done: open the app to the people its access names",
+        risk: "low",
+        patch: { firstSignIn: { pending: null } } as never,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval" as const,
+        revision: "",
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        finishedAt: null,
+        task: undefined,
+        mayDecide: true,
       };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
     case "GET apps/:name/logs":
       return Array.from({ length: 40 }, (_, i) => logLine(b!, Date.now() - (40 - i) * 7000, i, query.get("previous") === "true")).join("\n");
     case "GET apps/:name/usage":
@@ -430,7 +452,19 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET nodes":
       return c.nodes;
     case "GET health":
-      return c.health;
+      return held(c);
+    case "PUT nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      const until = Date.parse(String(body.until));
+      if (!(until > Date.now()) || until - Date.now() > 24 * 3600_000) throw new Refused(400, "until: a time in the next 24 hours");
+      n.planned = { kind: "window", until: new Date(until).toISOString(), by: me.username };
+      return n;
+    }
+    case "DELETE nodes/:name/planned": {
+      const n = find(c.nodes, b!, "machine");
+      if (n.planned?.kind === "window") n.planned = undefined;
+      return n;
+    }
     case "PATCH nodes/:name": {
       const n = find(c.nodes, b!, "machine");
       if (typeof body.site === "string") n.site = body.site.trim() || undefined;
@@ -1123,6 +1157,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.phase = approved ? "Succeeded" : "Rejected";
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
+      const guarded = c.apps.find((a) => a.name === change.app && a.firstSignIn.pending);
+      if (approved && guarded && (change.patch as { firstSignIn?: { pending: null } } | null)?.firstSignIn) guarded.firstSignIn = { ...guarded.firstSignIn, pending: false };
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
         const app: S["App"] = { ...c.apps[0]!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };
@@ -1442,4 +1478,19 @@ export function mock(): Plugin {
       });
     },
   };
+}
+
+// held is the cell's health as the operator keeps it with planned work
+// (E-421): a machine's own failures, and the cell's while it is away, wait
+// for the work and never count.
+function held(c: Cell): Cell["health"] {
+  const work = new Set(c.nodes.filter((n) => n.planned).map((n) => n.name));
+  const away = c.nodes.find((n) => n.planned && !n.ready)?.name;
+  const findings = c.health.findings.map((f) => {
+    const own = f.layer === "machine" && work.has(f.component) && f.severity === "fail";
+    const by = own ? f.component : away && f.severity === "fail" && (f.layer === "platform" || f.layer === "kubernetes") ? away : undefined;
+    return by ? { ...f, planned: by, confirmed: false } : f;
+  });
+  const state = findings.some((f) => f.confirmed) ? "degraded" : findings.some((f) => f.planned) ? "planned" : "ok";
+  return { ...c.health, state, since: state === "degraded" ? c.health.since : undefined, findings };
 }

@@ -82,6 +82,11 @@ spec:
         mountPath: /var/opt/memos
     secrets:
       - admin
+  # Its admin signs in with the generated password (E-420).
+  firstSignIn:
+    way: password
+    secret: admin
+    login: admin
   access:
     subdomain: notes
     port: 5230

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
@@ -17,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // When a backup hook runs and how it went (E-402).
@@ -50,6 +52,66 @@ func PodExec(cfg *rest.Config) (Exec, error) {
 		}
 		return ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: io.Discard, Stderr: io.Discard})
 	}, nil
+}
+
+// Run runs command in container of pod and returns at most limit bytes of
+// what it wrote to its output (E-420).
+type Run func(ctx context.Context, ns, pod, container string, command []string, limit int64) ([]byte, error)
+
+// Logs returns the start of the log of container in pod, at most limit
+// bytes; of its run before the last restart when previous (E-420).
+type Logs func(ctx context.Context, ns, pod, container string, previous bool, limit int64) ([]byte, error)
+
+// PodRun is Run through the Kubernetes API, as PodExec.
+func PodRun(cfg *rest.Config) (Run, error) {
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, ns, pod, container string, command []string, limit int64) ([]byte, error) {
+		req := cs.CoreV1().RESTClient().Post().Resource("pods").Namespace(ns).Name(pod).SubResource("exec").
+			VersionedParams(&corev1.PodExecOptions{Container: container, Command: command, Stdout: true, Stderr: true}, scheme.ParameterCodec)
+		ex, err := remotecommand.NewSPDYExecutor(cfg, "POST", req.URL())
+		if err != nil {
+			return nil, err
+		}
+		out := &capped{left: limit}
+		err = ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: out, Stderr: io.Discard})
+		return out.buf, err
+	}, nil
+}
+
+// PodLogs is Logs through the Kubernetes API (pods/log). A container that
+// has not started, or had no run before, has no log: nil, no error.
+func PodLogs(cfg *rest.Config) (Logs, error) {
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, ns, pod, container string, previous bool, limit int64) ([]byte, error) {
+		stream, err := cs.CoreV1().Pods(ns).GetLogs(pod, &corev1.PodLogOptions{Container: container, Previous: previous, LimitBytes: &limit}).Stream(ctx)
+		if apierrors.IsBadRequest(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = stream.Close() }()
+		return io.ReadAll(io.LimitReader(stream, limit))
+	}, nil
+}
+
+// capped keeps the first left bytes written to it and drops the rest.
+type capped struct {
+	buf  []byte
+	left int64
+}
+
+func (c *capped) Write(p []byte) (int, error) {
+	n := min(int64(len(p)), c.left)
+	c.buf = append(c.buf, p[:n]...)
+	c.left -= n
+	return len(p), nil
 }
 
 // hasHooks tells whether the app has hooks that run when.
@@ -121,7 +183,9 @@ func hookPod(ctx context.Context, c client.Reader, ns, container string) (string
 		return "", err
 	}
 	for _, p := range pods.Items {
-		if p.DeletionTimestamp != nil || p.Status.Phase != corev1.PodRunning {
+		// Only the app's own pods: never the platform's database, cache,
+		// backup or login proxy next to it.
+		if p.DeletionTimestamp != nil || p.Status.Phase != corev1.PodRunning || cell.PlatformPod(p.Labels) {
 			continue
 		}
 		for _, st := range p.Status.ContainerStatuses {

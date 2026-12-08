@@ -53,7 +53,17 @@ In the ask box on Overview (`https://console.{{domain}}/`) write what you need, 
 
 ## Sign in to a new app as its admin
 
-Many apps print a setup token or a first password when they start, and give admin rights to whoever enters it first. You do not need to read any log: the app's page shows what the app printed for you, hidden, with the app's own words about it one press deeper. Press **Show** to read it or **Copy** to copy it, then open the app and enter it where it asks. Only admins see it; the cell's agents and assistants never get it.
+Every app hands its first admin a way in, and the cell takes it over for you: the app's page shows admins (and the owner of a personal app) how to sign in to it. Depending on the app it says:
+
+- Sign in with your cell account. The cell's admins are the app's admins (BookStack, Forgejo), or the app has no admin of its own.
+- Sign in as a login with a password the cell made when it installed the app (Nextcloud, Memos).
+- Enter the token or password the app printed as it started, wrote to a file, or that its installer stored. The cell reads it for you and keeps it, also after a restart.
+- Open it and follow its setup: the first person who opens it becomes its admin.
+- Sign in with the app's well-known default password, and change it in the app at once.
+
+Each value is hidden until you press **Show**; **Copy** copies it, and the app's own words about it are one press deeper. If the cell could not get the value (a file that is not there, a setup command that failed), the page says why and offers **Ask the agent**. The cell's agents and assistants never get these values.
+
+An app that makes its first visitor its admin, or ships a default password, waits for its setup: until then only the cell's admins can open it, so nobody else can claim it. Its page walks you through it under "Finish setting up": open the app, become its admin, then press **Setup done**. From then on everyone the app's access names can open it (see Guide: Who can open an app and how people sign in). Setup done is a change, recorded in the change log; your click approves it.
 
 ## Remove an app
 
