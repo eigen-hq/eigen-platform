@@ -397,7 +397,7 @@ func (s ChangeRequestSpec) BuildOnly(app *App) string {
 // port 25: mail an app sends straight to the internet speaks for the cell's
 // address, and spam lands it on block lists for everyone. A new or moved
 // address in the company's own network reaches what others keep there
-// (E-417). A spec it cannot read is for an admin.
+// (E-418). A spec it cannot read is for an admin.
 func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	var cur AppSpec
 	if app != nil {

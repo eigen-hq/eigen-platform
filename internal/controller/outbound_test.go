@@ -127,7 +127,7 @@ func TestOpensOutboundCase(t *testing.T) {
 // A device in the company's network is a rule of its own, never the
 // internet; a range opens without the cell's machines and network; what
 // stays closed is refused in words; the owner of a personal app waits
-// for an admin for every new or moved address (E-417).
+// for an admin for every new or moved address (E-418).
 func TestOfficeReach(t *testing.T) {
 	machine := netip.MustParseAddr("192.168.1.10")
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
@@ -210,7 +210,7 @@ func TestOfficeReach(t *testing.T) {
 }
 
 // The cluster takes the policy a range renders: each except lies strictly
-// inside its range (E-417).
+// inside its range (E-418).
 func TestOfficePolicyValid(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
 		{Address: "192.168.1.0/24", Purpose: "Office network"}, {Address: "10.0.0.0/8", Port: 636, Purpose: "Office directory"}, {Address: "192.168.1.20", Port: 445, Purpose: "NAS"},

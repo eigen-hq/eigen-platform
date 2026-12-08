@@ -121,7 +121,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // (all but its database's) reach out only to its namespace, DNS, the
 // ingress (the cell's hosts resolve to it), public addresses on 80, 443
 // and the ports it declares (port 0: all of them), the devices in the
-// company's network it names, never the cell's machines (E-417), and,
+// company's network it names, never the cell's machines (E-418), and,
 // with a bucket, the object storage's S3 port (E-191, A-24, E-303,
 // E-381). A company app reaches besides what its needs name in the cell:
 // the identity when it signs in by OIDC, the mail server, the model
@@ -335,7 +335,7 @@ func outboundPorts(app *cellv1.App) []networkingv1.NetworkPolicyPort {
 }
 
 // officeEgress opens the devices in the company's own network an app
-// names (E-417), each a rule of its own, without the cell's machines and
+// names (E-418), each a rule of its own, without the cell's machines and
 // network inside a range. ponytail: an entry Office refuses (a machine
 // that joined at the device's address) is left out silently; the API
 // refused it when it was written.

@@ -845,7 +845,7 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 }
 
 // officeFree refuses, in words, an address of spec's needs.outbound that
-// stays closed whatever a manifest says (E-417): outside the company's
+// stays closed whatever a manifest says (E-418): outside the company's
 // network, the cell's own network or one of its machines.
 func (s *Server) officeFree(ctx context.Context, spec *cellv1.AppSpec) error {
 	if !slices.ContainsFunc(spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {

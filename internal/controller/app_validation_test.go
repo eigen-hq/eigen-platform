@@ -38,7 +38,7 @@ func TestAppFieldValidation(t *testing.T) {
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "data"}}
 		}, false},
 		{"file-relative", func(a *cellv1.App) { a.Spec.Source.Image.Files = []cellv1.File{{Path: "etc/x.conf", Content: "x"}} }, false},
-		// A device in the office: an IPv4 address or range, with its name (E-417).
+		// A device in the office: an IPv4 address or range, with its name (E-418).
 		{"office", func(a *cellv1.App) {
 			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "192.168.1.20", Port: 445, Purpose: "Office file server"}, {Address: "10.1.0.0/16", Purpose: "Office network"}}
 		}, true},

@@ -26,7 +26,7 @@ const me = { ...people[role], role };
 // "obtained" long ago, so the client neither logs in nor treats it as new.
 const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "", expires: 8.64e15, obtained: 0 }));`;
 
-// What the API refuses of a device in the company's network (E-417), in
+// What the API refuses of a device in the company's network (E-418), in
 // its words, for the addresses people try most.
 function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;

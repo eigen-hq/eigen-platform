@@ -300,7 +300,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
   if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
   // An app reaches only these besides 80 and 443 (E-381, E-386), and the
-  // devices in the company's network it names (E-417). Port 25, and port 0
+  // devices in the company's network it names (E-418). Port 25, and port 0
   // with it, sends mail in the cell's name (E-384).
   const rows = reachRows(Array.isArray(needs.outbound) ? (needs.outbound.map(obj) as Outbound[]) : []);
   for (const r of rows) {

@@ -467,7 +467,7 @@ type Needs struct {
 	// public addresses only. Port 0 is every port and protocol, ping
 	// included, for a monitor that checks what people add. An entry with
 	// an address reaches a device in the company's own network instead
-	// (E-417). An admin approves them for a company app; a personal app's
+	// (E-418). An admin approves them for a company app; a personal app's
 	// owner decides, but port 25, port 0 and an address wait for an admin
 	// (E-384).
 	// +kubebuilder:validation:MaxItems=16
@@ -476,7 +476,7 @@ type Needs struct {
 }
 
 // Outbound is a port the app reaches on the internet (E-381), or with an
-// address on a device in the company's own network (E-417); port 0 is
+// address on a device in the company's own network (E-418); port 0 is
 // every port and protocol (E-386).
 //
 // +kubebuilder:validation:XValidation:rule="!has(self.address) || has(self.purpose)",message="purpose: name what the app reaches at the address, such as Office file server"
@@ -508,7 +508,7 @@ var (
 )
 
 // MachineAddresses are the IPv4 addresses of the cell's machines, which no app
-// reaches (E-417).
+// reaches (E-418).
 func MachineAddresses(nodes []corev1.Node) []netip.Addr {
 	var out []netip.Addr
 	for _, n := range nodes {
@@ -522,7 +522,7 @@ func MachineAddresses(nodes []corev1.Node) []netip.Addr {
 	return slices.Compact(out)
 }
 
-// Office reads o's address (E-417): the range it opens, and why it stays
+// Office reads o's address (E-418): the range it opens, and why it stays
 // closed whatever a manifest says, "" when it may open. machines are the
 // addresses of the cell's machines. A range that holds them or the cell's
 // network opens without them.

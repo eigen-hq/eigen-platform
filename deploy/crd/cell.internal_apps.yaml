@@ -700,13 +700,13 @@ spec:
                       public addresses only. Port 0 is every port and protocol, ping
                       included, for a monitor that checks what people add. An entry with
                       an address reaches a device in the company's own network instead
-                      (E-417). An admin approves them for a company app; a personal app's
+                      (E-418). An admin approves them for a company app; a personal app's
                       owner decides, but port 25, port 0 and an address wait for an admin
                       (E-384).
                     items:
                       description: |-
                         Outbound is a port the app reaches on the internet (E-381), or with an
-                        address on a device in the company's own network (E-417); port 0 is
+                        address on a device in the company's own network (E-418); port 0 is
                         every port and protocol (E-386).
                       properties:
                         address:
