@@ -27,6 +27,7 @@
   import Knowledge from "./views/Knowledge.svelte";
   import Machines from "./views/Machines.svelte";
   import Organization from "./views/Organization.svelte";
+  import { adoptZone } from "./views/UpdateWindow.svelte";
 
   const cell = location.hostname.replace(/^console\./, "");
 
@@ -84,6 +85,11 @@
     count();
     const t = setInterval(count, 30000);
     return () => clearInterval(t);
+  });
+
+  // The cell takes the first admin's time zone without asking (E-416).
+  $effect(() => {
+    if (screen.kind === "ready" && admin) adoptZone();
   });
 
   type Tab = { href: string; label: string; icon: IconName; count?: number; live?: boolean };

@@ -10,9 +10,13 @@ Every update in the cell is a change with the same steps: a backup first, the up
 
 ## The update window
 
-Under Apps at `https://console.{{domain}}/apps`, the section **Updates** shows the window in your own time ("Apps that update by themselves take the catalog's new versions between ... and ..., your time"). A new cell opens it at 01:00 UTC for 4 hours. The cell tries one update a night for each app.
+Under Apps at `https://console.{{domain}}/apps`, the section **Updates** shows the window in the cell's time zone, where the company is ("Apps update at night, 01:00 to 05:00 Berlin time"), and in your own time too when your browser is in another zone ("19:00 to 23:00 your time"). A new cell opens it at 01:00 for 4 hours, local time. The cell tries one update a night for each app. The window follows daylight saving: the night the clocks go forward it is an hour shorter, the night they go back an hour longer.
 
-To move it, press **Change** (**When apps update**). Pick **Starts at, your time** (a whole hour) and **For how many hours** (1 to 24), then press **Save**. Pick hours when nobody needs the apps: an app is away for a minute or two while it updates. The cell looks every 5 minutes whether an app is due. A half-hour time zone sees the window rounded to the hour. The window follows UTC, so it moves by an hour with daylight saving.
+The cell takes its time zone from the browser of the first admin who opens the console, without asking. A browser that reports UTC (some servers and privacy browsers do) leaves it unset, and the cell goes by UTC until another admin's browser sets it or an admin picks one.
+
+To change it, press **Change** (**When apps update**). Under **Where your company is**, type a city or the zone's name ("New York", "Sydney", "Central European") and pick the row; each row shows the time there now, and the one your browser is in says **Your browser**. Enter picks the first row found. A city that is no zone name (Munich, Seattle) finds nothing: type the nearest large city in the same time zone. Then pick **Starts at** (a whole hour, in the company's time) and **For how many hours** (1 to 24); the line below says what the window will be. Press **Save**. Pick hours when nobody needs the apps: an app is away for a minute or two while it updates. The cell looks every 5 minutes whether an app is due.
+
+The daily summary to IT lists when each change ran in the cell's time zone, and the warning before a personal app is removed names the day there. Times on the console's pages are in your own browser's time.
 
 ## Which apps update by themselves
 
