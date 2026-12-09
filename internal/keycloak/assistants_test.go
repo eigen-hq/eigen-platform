@@ -49,6 +49,9 @@ func TestAssistantClient(t *testing.T) {
 		{"file:///etc/passwd"},
 		{"/relative/cb"},
 		{"https://cl\u0430ude.ai/cb"},
+		{"https://claude.ai*"},
+		{"https://claude.ai/cb*"},
+		{"myapp://callback*"},
 		{"https://a123456789a123456789a123456789a123456789.example/cb", "https://b123456789a123456789a123456789a123456789.example/cb", "https://c123456789a123456789a123456789a123456789.example/cb"},
 	} {
 		if _, _, err := assistantClient("x", redirects); !errors.Is(err, ErrRedirect) {
