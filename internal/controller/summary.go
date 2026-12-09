@@ -54,8 +54,11 @@ func (s *Summary) Start(ctx context.Context) error {
 
 // Summarize sends the summary if one is due at now.
 func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
+	// From the API server: the first pass runs as the operator starts,
+	// before any controller has asked the cache for ChangeRequests, and the
+	// cache refuses a kind it does not watch yet (E-70).
 	var changes cellv1.ChangeRequestList
-	if err := s.Client.List(ctx, &changes); err != nil {
+	if err := s.Reader.List(ctx, &changes); err != nil {
 		return err
 	}
 	var due []cellv1.ChangeRequest
