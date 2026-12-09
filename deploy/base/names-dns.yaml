@@ -1,0 +1,133 @@
+# The naming service's own DNS server (E-443): Knot DNS answers for
+# NAMES_ZONE on the cell's address, port 53, and takes the naming service's
+# signed updates (RFC 2136) and zone transfers. Authoritative only: it never
+# resolves other names, so it is no open resolver; rate limiting keeps it
+# from amplifying forged queries. The zone lives in the volume; bootstrap
+# seeds it once with its SOA and its nameserver ns1.<zone>.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-names-dns
+  namespace: cell-system
+data:
+  knot.conf: |
+    server:
+        rundir: /rundir
+        listen: [ 0.0.0.0@5353, ::@5353 ]
+    database:
+        storage: /storage
+    log:
+      - target: stdout
+        any: info
+    # The key the naming service signs with, written from its Secret at start.
+    include: /rundir/key.conf
+    acl:
+      - id: names
+        key: names
+        action: [update, transfer]
+    mod-rrl:
+      - id: default
+        rate-limit: 200
+        slip: 2
+    template:
+      - id: default
+        storage: /storage
+        file: "%s.zone"
+        global-module: mod-rrl/default
+    zone:
+      - domain: ${CELL_NAMES_ZONE}
+        acl: names
+  seed.zone: |
+    $ORIGIN ${CELL_NAMES_ZONE}.
+    $TTL 300
+    @    SOA ns1 hostmaster 1 3600 600 1209600 300
+    @    NS  ns1
+    ns1  A   ${CELL_NAMES_NS_IP}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cell-names-dns
+  namespace: cell-system
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cell-names-dns
+  namespace: cell-system
+spec:
+  replicas: 1
+  # One server owns the volume and port 53 at a time.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cell-names-dns
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cell-names-dns
+    spec:
+      # On the first machine, whose address the zone names as its nameserver.
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 53
+        runAsGroup: 53
+        fsGroup: 53
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: seed
+          image: cznic/knot:${KNOT_VERSION}
+          command: [sh, -c, 'test -f "/storage/$ZONE.zone" || cp /config/seed.zone "/storage/$ZONE.zone"']
+          env:
+            - {name: ZONE, value: "${CELL_NAMES_ZONE}"}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: storage, mountPath: /storage}
+      containers:
+        - name: knot
+          image: cznic/knot:${KNOT_VERSION}
+          command: [sh, -c, 'printf "key:\n  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n" "$KEY" > /rundir/key.conf && exec knotd -c /config/knot.conf']
+          env:
+            - name: KEY
+              valueFrom: {secretKeyRef: {name: names, key: NAMES_DNS_SECRET}}
+          # Port 53 of the cell's address; inside, a port no root needs.
+          ports:
+            - {name: dns-udp, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: "${CELL_INGRESS_IP}"}
+            - {name: dns-tcp, containerPort: 5353, protocol: TCP, hostPort: 53, hostIP: "${CELL_INGRESS_IP}"}
+          readinessProbe:
+            tcpSocket: {port: dns-tcp}
+            periodSeconds: 10
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: storage, mountPath: /storage}
+            - {name: rundir, mountPath: /rundir}
+      volumes:
+        - name: config
+          configMap: {name: cell-names-dns}
+        - name: storage
+          persistentVolumeClaim: {claimName: cell-names-dns}
+        - name: rundir
+          emptyDir: {}
+---
+# The naming service writes over TCP inside the cell.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-names-dns
+  namespace: cell-system
+spec:
+  selector:
+    app.kubernetes.io/name: cell-names-dns
+  ports:
+    - {name: dns-tcp, port: 53, targetPort: dns-tcp, protocol: TCP}

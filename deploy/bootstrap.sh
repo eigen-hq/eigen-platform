@@ -34,11 +34,10 @@
 #   CELL_NAMES_URL, CELL_NAMES_LABEL, CELL_NAMES_TOKEN  from the cell's
 #                      registration (install.sh does it, CELL_NAME)
 #   CELL_DNS01_RESOLVERS  resolvers for the DNS-01 check (default 1.1.1.1:53,9.9.9.9:53)
-#   CELL_NAMES_ZONE, CELL_NAMES_DNS_SERVER, CELL_NAMES_DNS_KEY
-#                      run the naming service in this cell (only the cell that
-#                      serves others) for a zone on any DNS server that takes
-#                      signed dynamic updates (RFC 2136, E-439): its primary
-#                      as host:port, the TSIG key as [algorithm:]name:secret
+#   CELL_NAMES_ZONE    run the naming service in this cell (only the cell that
+#                      serves others) for this zone, with its own DNS server
+#                      on port 53 of the cell's address (E-443): the zone's
+#                      registrar delegates it to ns1.<zone> at that address
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -54,7 +53,7 @@ source "$here/versions.env"
 export BRIDGE_IMAGE=${BRIDGE_IMAGE:-}
 case $CELL_DOMAIN in *.localhost | localhost) [ -n "$BRIDGE_IMAGE" ] || die "BRIDGE_IMAGE must be set for *.localhost cells" ;; esac
 export CELL_JOIN_SERVER=${CELL_JOIN_SERVER:-}
-export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION GARAGE_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION BUSYBOX_VERSION
+export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION BUSYBOX_VERSION
 export CELL_TLS=${CELL_TLS:-selfsigned}
 export CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-}
 export CELL_ACME_SERVER=${CELL_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
@@ -493,18 +492,21 @@ kubectl -n cell-system rollout status deployment/cell-api --timeout=5m >/dev/nul
 names_zone=${CELL_NAMES_ZONE:-$(secret_value cell-system names NAMES_ZONE)}
 if [ -n "$names_zone" ]; then
   step "Naming service"
-  names_server=${CELL_NAMES_DNS_SERVER:-$(secret_value cell-system names NAMES_DNS_SERVER)}
-  names_key=${CELL_NAMES_DNS_KEY:-$(secret_value cell-system names NAMES_DNS_KEY)}
-  [ -n "$names_server" ] && [ -n "$names_key" ] ||
-    die "the naming service needs CELL_NAMES_DNS_SERVER (the zone's primary DNS server, host:port) and CELL_NAMES_DNS_KEY (its TSIG key, [algorithm:]name:secret)"
+  # Its own DNS server writes the zone (E-443); the key between them is
+  # made here once.
+  names_tsig=$(secret_value cell-system names NAMES_DNS_SECRET)
+  [ -n "$names_tsig" ] || names_tsig=$(rand)$(rand)
   names_keys=$(secret_value cell-system names NAMES_KEYS)
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
-  changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER="$names_server" NAMES_DNS_KEY="$names_key" \
+  changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
+    NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" | kubectl apply -f -)
+  CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} apply names-dns.yaml
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac
+  kubectl -n cell-system rollout status deployment/cell-names-dns --timeout=5m >/dev/null
   kubectl -n cell-system rollout status deployment/cell-names --timeout=5m >/dev/null
 fi
 
