@@ -149,6 +149,19 @@ type fetchError struct {
 
 func (e *fetchError) Error() string { return e.msg }
 
+// documentClient is the one every document read shares. A client's
+// document is read only now and then, so it keeps no connection open: one
+// per read would stay open as long as the server holding it likes, and any
+// caller names a new server with each sign-in.
+var documentClient = &http.Client{
+	Timeout:       10 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	Transport: &http.Transport{
+		DialContext:       (&net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}).DialContext,
+		DisableKeepAlives: true, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second,
+	},
+}
+
 // fetchDocument reads a document by the draft's rules: GET, JSON, 200 only,
 // no redirect, 5 KB at most, and only from a public address, so nobody can
 // make the cell read inside its own network.
@@ -156,18 +169,12 @@ func (s *Server) fetchDocument(ctx context.Context, address string) ([]byte, err
 	if s.FetchDocument != nil {
 		return s.FetchDocument(ctx, address)
 	}
-	dialer := &net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}
-	hc := &http.Client{
-		Timeout:       10 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport:     &http.Transport{DialContext: dialer.DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second},
-	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return nil, &fetchError{msg: err.Error()}
 	}
 	req.Header.Set("Accept", "application/json")
-	resp, err := hc.Do(req)
+	resp, err := documentClient.Do(req)
 	if err != nil {
 		var refused *addressError
 		if errors.As(err, &refused) {
