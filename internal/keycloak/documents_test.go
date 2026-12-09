@@ -25,6 +25,8 @@ func TestParseDocument(t *testing.T) {
 		{"https://x.example/c", `{"client_id":"https://x.example/c","redirect_uris":["https://x.example/cb"],"token_endpoint_auth_methods_supported":["private_key_jwt","none"]}`, "x.example", []string{"https://x.example/cb"}},
 		// A document on a shared host names where the sign-in returns.
 		{"https://raw.example/u/doc.json", `{"client_id":"https://raw.example/u/doc.json","client_name":"Claude","redirect_uris":["https://evil.example/cb"]}`, "Claude (raw.example, signs in at evil.example)", []string{"https://evil.example/cb"}},
+		// A right-to-left override in the name would show the host reversed.
+		{"https://ia.edualc.example/c", `{"client_id":"https://ia.edualc.example/c","client_name":"Claude \u202e","redirect_uris":["https://ia.edualc.example/cb"]}`, "Claude (ia.edualc.example)", []string{"https://ia.edualc.example/cb"}},
 	} {
 		d, err := ParseDocument(tc.address, []byte(tc.body))
 		if err != nil || d.URL != tc.address || d.Name != tc.name || !slices.Equal(d.Redirects, tc.keep) {

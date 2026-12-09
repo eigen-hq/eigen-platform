@@ -120,10 +120,12 @@ func redirectsOf(redirects []string) (keep, hosts []string, local bool, err erro
 }
 
 // assistantName is a name an assistant gives, as the consent page shows it:
-// "${" would make Keycloak read it as a message key.
+// "${" would make Keycloak read it as a message key, and a format character
+// (a right-to-left override, a zero-width one) could reverse or hide the host
+// the page shows next to it.
 func assistantName(name string) string {
 	name = strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || r == '$' || r == '{' || r == '}' {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '$' || r == '{' || r == '}' {
 			return -1
 		}
 		return r
