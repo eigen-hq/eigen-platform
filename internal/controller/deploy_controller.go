@@ -1814,20 +1814,14 @@ func (r *DeployReconciler) ready(ctx context.Context, d *cellv1.Deploy, cr *cell
 func (r *DeployReconciler) probe(ctx context.Context, app *cellv1.App) (string, error) {
 	host := strings.TrimPrefix(app.Status.URL, "https://")
 	path := cmp.Or(app.Spec.Health.Path, "/")
-	svc := app.Name
-	var err error
-	if app.Spec.Access.Service != "" {
-		data := map[string]any{
-			"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": Namespace(app.Name)},
-			"access": map[string]any{"host": host, "url": app.Status.URL},
-		}
-		svc, err = cell.Render(app.Spec.Access.Service, data)
-	}
+	url, err := serviceURL(app, map[string]any{
+		"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": Namespace(app.Name)},
+		"access": map[string]any{"host": host, "url": app.Status.URL},
+	}, path)
 	if err == nil && host == "" {
 		err = errors.New("the app has no address yet")
 	}
 	if err == nil {
-		url := fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), app.Spec.Access.Port, path)
 		if r.Answer != nil {
 			err = r.Answer(ctx, url, host)
 		} else {
