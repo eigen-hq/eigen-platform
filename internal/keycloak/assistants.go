@@ -88,7 +88,11 @@ func redirectsOf(redirects []string) (keep, hosts []string, local bool, err erro
 	for _, r := range redirects {
 		u, err := url.Parse(r)
 		switch {
-		case err != nil || u.User != nil || u.Fragment != "" || u.Opaque != "" || u.Host == "":
+		case err != nil || u.User != nil || u.Fragment != "" || u.Opaque != "" || u.Host == "",
+			// Keycloak reads a trailing "*" as any address that starts
+			// so: "https://claude.ai*" would let the code go to
+			// claude.ai.attacker.example, while the page says claude.ai.
+			strings.ContainsRune(r, '*'):
 		case strings.ContainsFunc(u.Host, func(r rune) bool { return r > unicode.MaxASCII }):
 			// A host in other letters can look like a known one (a
 			// Cyrillic "a" in claude.ai); its punycode form shows what it is.
