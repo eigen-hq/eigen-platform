@@ -51,7 +51,7 @@ Result: the name shows "Live" and "Leads to" that address. Under **Addresses** t
 - "Waiting for DNS" with an address under "DNS answers now": the record points elsewhere, for example at your old host or at a proxy in front of your domain. Set it to the value on the page.
 - "The AAAA record ... points at ...": set it to the IPv6 address the page shows, or remove it.
 - "Getting a certificate" for minutes, then "Certificate not issued" with a reason: the cell's own check before it asks Let's Encrypt fails, often because a proxy or a CDN sits in front of the name, or port 80 is closed while 443 is open. The page shows the reason after 3 minutes.
-- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. Its own words are under "Let's Encrypt's own words". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
+- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. The message as it came is under "The raw message". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
 - "Not possible here": this cell cannot serve a domain of your own. The message says why, for example that the cell is not reachable from the internet.
 - The name is refused: another app uses it, it is under the cell's domain, or the cell cannot get a certificate for it.
 

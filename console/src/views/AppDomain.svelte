@@ -208,7 +208,7 @@
               {:else if k === "issuing" || k === "failing"}
                 <p class="why" class:bad={!!st?.message}>{st?.message ? `${st.message}.` : `DNS points ${n.name} at the cell. Let's Encrypt is issuing its certificate; this takes a minute.`}</p>
                 {#if st?.detail}
-                  <details class="raw"><summary>Let's Encrypt's own words</summary><code class="mono">{st.detail}</code></details>
+                  <details class="raw"><summary>The raw message</summary><code class="mono">{st.detail}</code></details>
                 {/if}
               {:else if k === "live"}
                 <p class="why">
@@ -222,7 +222,11 @@
               {:else if k === "blocked"}
                 <p class="why bad">{st?.message}.</p>
               {:else}
-                <p class="why">The change is approved; the cell takes {n.name} up within a minute.</p>
+                <p class="why">
+                  {n.host && app.firstSignIn.pending
+                    ? `${n.name} leads to ${hostAddr(n.host)} once an admin marks ${title}'s setup done, as the address itself.`
+                    : `The change is approved; the cell takes ${n.name} up within a minute.`}
+                </p>
               {/if}
 
               {#if stuck(st)}

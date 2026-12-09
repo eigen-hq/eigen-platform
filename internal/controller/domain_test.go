@@ -456,7 +456,7 @@ func TestHostDomain(t *testing.T) {
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-chat", Name: "chat"}, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
 		t.Fatalf("workload before the certificate: %v", err)
 	}
-	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-chat", Name: appCert(app)}, Type: corev1.SecretTypeTLS,
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-chat", Name: appCert(app), Annotations: map[string]string{"cert-manager.io/certificate-name": appCert(app)}}, Type: corev1.SecretTypeTLS,
 		Data: map[string][]byte{corev1.TLSCertKey: []byte("one"), corev1.TLSPrivateKeyKey: []byte("key")}}
 	if err := k8s.Create(ctx, sec); err != nil {
 		t.Fatal(err)

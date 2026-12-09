@@ -219,11 +219,14 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	if err != nil || !ok {
 		st.State = cellv1.DomainIssuing
 		conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
-		if st.Detail = failedIssuing(conds); st.Detail == "" && err == nil {
-			st.Detail, err = ch.reason(ctx, name)
-		}
-		if st.Detail != "" {
+		if st.Detail = failedIssuing(conds); st.Detail != "" {
 			st.Message = issueProblem(name, st.Detail)
+		} else if err == nil {
+			// Let's Encrypt was not asked yet: the cell's own check holds
+			// the name up.
+			if st.Detail, err = ch.reason(ctx, name); st.Detail != "" {
+				st.Message = selfCheckProblem(name)
+			}
 		}
 		return st, err
 	}
@@ -246,6 +249,12 @@ func issueProblem(name, detail string) string {
 		return "a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself"
 	}
 	return "Let's Encrypt did not issue the certificate yet; the cell tries again by itself"
+}
+
+// selfCheckProblem says what to do when cert-manager's own check of name,
+// before it asks Let's Encrypt, keeps failing (E-442).
+func selfCheckProblem(name string) string {
+	return "the cell cannot reach itself at " + name + " on port 80, so it has not asked Let's Encrypt yet: a proxy or CDN in front of the name, or a firewall that lets port 443 through but not port 80, usually holds it up; point the name straight at the cell and open port 80; the cell tries again by itself"
 }
 
 // aliasRoute forwards people from the app's aliases to its address, path
@@ -362,14 +371,22 @@ func (r *AppReconciler) ensureAppCert(ctx context.Context, app *cellv1.App, cfg 
 }
 
 // dropAppCert deletes that certificate and its Secret once the app ends
-// TLS no longer itself.
+// TLS no longer itself; a Secret of that name cert-manager did not write
+// for it stays.
 func (r *AppReconciler) dropAppCert(ctx context.Context, app *cellv1.App) error {
 	app.Status.Certificate = nil
 	ns := Namespace(app.Name)
 	if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, appCert(app))); err != nil && !apimeta.IsNoMatchError(err) {
 		return err
 	}
-	return client.IgnoreNotFound(r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: appCert(app)}}))
+	var sec corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: appCert(app)}, &sec); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if sec.Annotations["cert-manager.io/certificate-name"] != appCert(app) {
+		return nil
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, &sec))
 }
 
 // nativeClient is the client ID of one of the app's own clients (E-331):
