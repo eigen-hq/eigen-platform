@@ -143,14 +143,32 @@ export function cell(now: number, domain: string): Cell {
       },
     }),
     app("meet", "Meet", "1.9.4", meetSource, [], {
-      // TURN over TLS rides port 443 on a name of its own (E-228).
+      // TURN over TLS rides port 443 on a name of its own (E-228), soon on
+      // the company's own (E-442); the app ends TLS on its ports itself.
       spec: {
         title: "Meet",
         version: "1.9.4",
         source: meetSource,
-        access: { subdomain: "meet", auth: { mode: "oidc" }, ports: meetPorts, hosts: [{ name: "turn", subdomain: "meet-turn", kind: "tcp", port: 5349 }] },
+        needs: { certificate: true },
+        access: {
+          subdomain: "meet",
+          auth: { mode: "oidc" },
+          ports: meetPorts,
+          hosts: [
+            { name: "turn", subdomain: "meet-turn", kind: "tcp", port: 5349, domain: "turn.example.com" },
+            { name: "whip", subdomain: "meet-whip", kind: "http", port: 8080 },
+          ],
+        },
       },
-      hosts: [{ name: "turn", address: `meet-turn.${domain}:443` }],
+      hosts: [
+        {
+          name: "turn",
+          address: `meet-turn.${domain}:443`,
+          domain: { name: "turn.example.com", state: "Waiting", message: "DNS has no record for turn.example.com yet", record: { type: "A", name: "turn.example.com", value: "203.0.113.7" } },
+        },
+        { name: "whip", address: `https://meet-whip.${domain}` },
+      ],
+      certificate: { secretName: "meet-cert", names: [`meet.${domain}`], ready: true },
       ports: [
         { name: "media", state: "Open", address: "203.0.113.7" },
         { name: "rtc-tcp", state: "Open", address: "203.0.113.7" },

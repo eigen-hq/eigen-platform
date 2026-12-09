@@ -174,27 +174,28 @@ type appView struct {
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
-	Digest         string                `json:"digest,omitempty"`
-	RunningVersion string                `json:"runningVersion,omitempty"`
-	Phase          string                `json:"phase"`
-	URL            string                `json:"url,omitempty"`
-	Owner          string                `json:"owner,omitempty"`
-	CopyOf         *cellv1.CopyOf        `json:"copyOf,omitempty"`
-	ExpiresAt      *time.Time            `json:"expiresAt,omitempty"`
-	Groups         []string              `json:"groups"`
-	LastBackup     *lastBackup           `json:"lastBackup"`
-	RestoreTest    *cellv1.RestoreTest   `json:"restoreTest,omitempty"`
-	Conditions     []condition           `json:"conditions"`
-	Ports          []cellv1.PortStatus   `json:"ports"`
-	Hosts          []cellv1.HostStatus   `json:"hosts"`
-	Domain         *cellv1.DomainStatus  `json:"domain,omitempty"`
-	Aliases        []cellv1.DomainStatus `json:"aliases"`
-	Clients        []cellv1.ClientStatus `json:"clients"`
-	Downloads      []cellv1.Download     `json:"downloads"`
-	Data           *cellv1.DataStatus    `json:"data,omitempty"`
-	Mail           *cellv1.MailStatus    `json:"mail,omitempty"`
-	OfficeNames    []cellv1.OfficeName   `json:"officeNames,omitempty"`
-	Spec           json.RawMessage       `json:"spec"`
+	Digest         string                    `json:"digest,omitempty"`
+	RunningVersion string                    `json:"runningVersion,omitempty"`
+	Phase          string                    `json:"phase"`
+	URL            string                    `json:"url,omitempty"`
+	Owner          string                    `json:"owner,omitempty"`
+	CopyOf         *cellv1.CopyOf            `json:"copyOf,omitempty"`
+	ExpiresAt      *time.Time                `json:"expiresAt,omitempty"`
+	Groups         []string                  `json:"groups"`
+	LastBackup     *lastBackup               `json:"lastBackup"`
+	RestoreTest    *cellv1.RestoreTest       `json:"restoreTest,omitempty"`
+	Conditions     []condition               `json:"conditions"`
+	Ports          []cellv1.PortStatus       `json:"ports"`
+	Hosts          []cellv1.HostStatus       `json:"hosts"`
+	Domain         *cellv1.DomainStatus      `json:"domain,omitempty"`
+	Aliases        []cellv1.DomainStatus     `json:"aliases"`
+	Certificate    *cellv1.CertificateStatus `json:"certificate,omitempty"`
+	Clients        []cellv1.ClientStatus     `json:"clients"`
+	Downloads      []cellv1.Download         `json:"downloads"`
+	Data           *cellv1.DataStatus        `json:"data,omitempty"`
+	Mail           *cellv1.MailStatus        `json:"mail,omitempty"`
+	OfficeNames    []cellv1.OfficeName       `json:"officeNames,omitempty"`
+	Spec           json.RawMessage           `json:"spec"`
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
@@ -226,6 +227,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.Hosts = append(v.Hosts, a.Status.Hosts...)
 		v.Domain = a.Status.Domain
 		v.Aliases = append(v.Aliases, a.Status.Aliases...)
+		v.Certificate = a.Status.Certificate
 		v.Clients = append(v.Clients, a.Status.Clients...)
 	}
 	if v.Groups == nil {

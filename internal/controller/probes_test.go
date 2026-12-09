@@ -19,7 +19,7 @@ func TestContainerProbes(t *testing.T) {
 		Containers: []cellv1.Container{{Name: "worker", Probes: &cellv1.Probes{Live: &cellv1.Probe{Command: []string{"worker", "ping"}, PeriodSeconds: 30}}}, {Name: "cron"}}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Version: "1", Access: cellv1.Access{Port: 8080}}}
 	var pod []string
-	for _, o := range imageWorkload(app, src, "", "", nil) {
+	for _, o := range imageWorkload(app, src, "", nil, nil) {
 		if d, ok := o.(*appsv1.Deployment); ok {
 			for _, c := range d.Spec.Template.Spec.Containers {
 				pod = append(pod, c.Name)

@@ -203,6 +203,16 @@ spec:
                         subdomain; on a tcp host the TLS ends at the cell's ingress (port 443)
                         and the app gets the plain TCP stream, for any protocol over TLS.
                       properties:
+                        domain:
+                          description: |-
+                            Domain is a name of the company's own for this host (E-442): once
+                            DNS points it at the cell and its certificate is issued, it leads to
+                            the host as its subdomain does, and templates read it as
+                            {{ .access.hosts.<name> }}. Not the app's domain or an alias: those
+                            take 443 for the web.
+                          maxLength: 240
+                          pattern: ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                          type: string
                         kind:
                           default: http
                           enum:
@@ -363,6 +373,11 @@ spec:
                 - message: the domain is the app's address, not one of its aliases
                   rule: '!has(self.domain) || !has(self.aliases) || !(self.domain
                     in self.aliases)'
+                - message: a host's own name is none of the app's other own names
+                  rule: '!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain)
+                    || h.domain != self.domain) && (!has(self.aliases) || !(h.domain
+                    in self.aliases)) && self.hosts.exists_one(g, has(g.domain) &&
+                    g.domain == h.domain)))'
               architectures:
                 description: |-
                   Architectures are the CPU architectures the app's images run on; its
@@ -714,6 +729,15 @@ spec:
                         pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                         x-kubernetes-int-or-string: true
                     type: object
+                  certificate:
+                    description: |-
+                      Certificate gives the app a certificate for its names, for TLS it
+                      ends itself on its ports (E-442): its cell name and its live own
+                      names. Templates read {{ .certificate.secretName }} (tls.crt and
+                      tls.key) and {{ .certificate.version }}; an image app finds the files
+                      at {{ .certificate.certFile }} and {{ .certificate.keyFile }}. Its pods
+                      restart when the certificate is renewed or its names change.
+                    type: boolean
                   context:
                     description: |-
                       Context gives the app a key to write what it holds (documents,
@@ -2110,6 +2134,32 @@ spec:
                   - since
                   type: object
                 type: array
+              certificate:
+                description: |-
+                  Certificate is the app's certificate for its own TLS
+                  (needs.certificate, E-442).
+                properties:
+                  message:
+                    type: string
+                  names:
+                    description: |-
+                      Names are the names it is for: the cell name, then the live own
+                      names.
+                    items:
+                      type: string
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  ready:
+                    description: Ready once its Secret holds a certificate for these
+                      names.
+                    type: boolean
+                  secretName:
+                    type: string
+                required:
+                - names
+                - ready
+                - secretName
+                type: object
               clients:
                 description: |-
                   Clients are the login clients of the app's own clients (E-331), as
@@ -2313,6 +2363,69 @@ spec:
                   properties:
                     address:
                       type: string
+                    domain:
+                      description: Domain says how far the host's own name is (E-442).
+                      properties:
+                        answers:
+                          description: |-
+                            Answers are the addresses DNS answers for the name now, while it
+                            waits for DNS; none while it has no record.
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        detail:
+                          description: Detail is the certificate authority's own words,
+                            while it fails.
+                          type: string
+                        message:
+                          description: Message says in plain words what holds the
+                            name up and what to do.
+                          type: string
+                        name:
+                          type: string
+                        record:
+                          description: |-
+                            Record is the DNS record to set at the domain's provider; empty on a
+                            cell that cannot serve the domain.
+                          properties:
+                            name:
+                              type: string
+                            type:
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - name
+                          - type
+                          - value
+                          type: object
+                        record6:
+                          description: |-
+                            Record6 is the AAAA record for the cell's IPv6 address, to set
+                            beside Record; empty while the cell has none (E-435).
+                          properties:
+                            name:
+                              type: string
+                            type:
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - name
+                          - type
+                          - value
+                          type: object
+                        state:
+                          enum:
+                          - Waiting
+                          - Issuing
+                          - Live
+                          type: string
+                      required:
+                      - name
+                      - state
+                      type: object
                     name:
                       type: string
                   required:

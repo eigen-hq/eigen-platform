@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -344,9 +345,10 @@ func TestDomainAliases(t *testing.T) {
 // Let's Encrypt's own words become what to do.
 func TestIssueProblem(t *testing.T) {
 	for detail, want := range map[string]string{
-		`acme: urn:ietf:params:acme:error:rateLimited: too many certificates (50) already issued`:                    "limit of new certificates",
-		`acme: urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem)`: "on port 80",
-		`acme: urn:ietf:params:acme:error:caa: CAA record for example.com prevents issuance`:                         "CAA record",
+		`acme: urn:ietf:params:acme:error:rateLimited: too many certificates (50) already issued`:                                                                                                                                   "limit of new certificates",
+		`acme: urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem)`:                                                                                                                "on port 80",
+		`acme: urn:ietf:params:acme:error:caa: CAA record for example.com prevents issuance`:                                                                                                                                        "CAA record",
+		`acme: urn:ietf:params:acme:error:rejectedIdentifier: Error creating new order :: Cannot issue for "a.example.com": The ACME server refuses to issue a certificate for this domain name, because it is forbidden by policy`: "policy forbids",
 		`something else`: "did not issue the certificate yet",
 	} {
 		if got := issueProblem("a.example.com", detail); !strings.Contains(got, want) {
@@ -407,5 +409,190 @@ func TestPortDualStack(t *testing.T) {
 		if !slices.Equal(svc.Spec.ExternalIPs, c.addresses) || (svc.Spec.IPFamilyPolicy != nil) != c.dual {
 			t.Errorf("%v: %v %v", c.addresses, svc.Spec.ExternalIPs, svc.Spec.IPFamilyPolicy)
 		}
+	}
+}
+
+// A host's own name (E-442) leads to the host once DNS points it at the
+// cell and its certificate is issued: an http host on the app's Ingress, a
+// tcp host on a TCP route of its own, which names its certificate. An app
+// that ends TLS itself gets a certificate for its address and its live
+// own names, mounted into its containers; it restarts when that is renewed.
+func TestHostDomain(t *testing.T) {
+	ctx := context.Background()
+	spec := plainSpec("chat")
+	spec.Access.Hosts = []cellv1.Host{
+		{Name: "turn", Subdomain: "chat-turn", Kind: "tcp", Port: 5349, Domain: "turn.example.com"},
+		{Name: "api", Subdomain: "chat-api", Domain: "api.example.com"},
+	}
+	spec.Needs.Certificate = true
+	spec.Source.Image.Env = []corev1.EnvVar{{Name: "TURN", Value: "{{ .access.hosts.turn }}"}, {Name: "CERT", Value: "{{ .certificate.certFile }}"}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "chat"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	healthy.Store("chat", true)
+	dns.Store("turn.example.com", []string{"192.0.2.10"})
+	dns.Store("api.example.com", []string{"192.0.2.10"})
+	cert := func(name string, names string) *unstructured.Unstructured {
+		t.Helper()
+		var c *unstructured.Unstructured
+		eventually(t, func() (err error) {
+			if c, err = get(ctx, gvkCertificate, "app-chat", name); err != nil {
+				return err
+			}
+			if got, _, _ := unstructured.NestedStringSlice(c.Object, "spec", "dnsNames"); fmt.Sprint(got) != names {
+				return fmt.Errorf("%s for %v, want %s", name, got, names)
+			}
+			return nil
+		})
+		return c
+	}
+	// Until its own names are live, the app's certificate holds its address.
+	cert(appCert(app), "[chat.cell.localhost]")
+	setReady(t, cert(domainCert(app, "turn.example.com"), "[turn.example.com]"))
+	setReady(t, cert(domainCert(app, "api.example.com"), "[api.example.com]"))
+	own := cert(appCert(app), "[chat.cell.localhost api.example.com turn.example.com]")
+	// The app waits for the certificate's Secret, as for any building block.
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-chat", Name: "chat"}, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
+		t.Fatalf("workload before the certificate: %v", err)
+	}
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-chat", Name: appCert(app)}, Type: corev1.SecretTypeTLS,
+		Data: map[string][]byte{corev1.TLSCertKey: []byte("one"), corev1.TLSPrivateKeyKey: []byte("key")}}
+	if err := k8s.Create(ctx, sec); err != nil {
+		t.Fatal(err)
+	}
+	setReady(t, own)
+	d := kubelet(t, "app-chat", "chat")
+	setReady(t, cert("chat-tls", "[chat.cell.localhost chat-turn.cell.localhost chat-api.cell.localhost]"))
+	version := d.Spec.Template.Annotations[cellv1.AnnotationCertificateVersion]
+	if c := d.Spec.Template.Spec.Containers[0]; version == "" ||
+		!slices.Contains(c.Env, corev1.EnvVar{Name: "TURN", Value: "turn.example.com"}) || !slices.Contains(c.Env, corev1.EnvVar{Name: "CERT", Value: "/etc/cell/tls/tls.crt"}) ||
+		!slices.ContainsFunc(c.VolumeMounts, func(m corev1.VolumeMount) bool { return m.MountPath == certDir && m.ReadOnly }) {
+		t.Errorf("workload: version %q, container %+v", version, c)
+	}
+
+	// The tcp host's own name: a route of its own with its certificate.
+	var route *unstructured.Unstructured
+	eventually(t, func() (err error) {
+		route, err = get(ctx, gvkRouteTCP, "app-chat", hostRoutes+"-turn")
+		return err
+	})
+	routes, _, _ := unstructured.NestedSlice(route.Object, "spec", "routes")
+	secret, _, _ := unstructured.NestedString(route.Object, "spec", "tls", "secretName")
+	if fmt.Sprint(routes) != "[map[match:HostSNI(`turn.example.com`) services:[map[name:chat port:5349]]]]" || secret != domainCert(app, "turn.example.com") {
+		t.Errorf("own tcp route %v, %s", routes, secret)
+	}
+	// The http host's own name: a rule beside its subdomain's.
+	var ing networkingv1.Ingress
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-chat", Name: "chat"}, &ing); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(ing.Spec.Rules, func(r networkingv1.IngressRule) bool { return r.Host == "api.example.com" }) ||
+		!slices.ContainsFunc(ing.Spec.TLS, func(t networkingv1.IngressTLS) bool {
+			return fmt.Sprint(t.Hosts) == "[api.example.com]" && t.SecretName == domainCert(app, "api.example.com")
+		}) {
+		t.Errorf("ingress %+v", ing.Spec)
+	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		var got []string
+		for _, h := range app.Status.Hosts {
+			if h.Domain == nil {
+				return fmt.Errorf("host %s without its own name", h.Name)
+			}
+			got = append(got, h.Address+" "+string(h.Domain.State))
+		}
+		if c := app.Status.Certificate; c == nil || !c.Ready || fmt.Sprint(got) != "[turn.example.com:443 Live https://api.example.com Live]" {
+			return fmt.Errorf("hosts %v, certificate %+v", got, c)
+		}
+		return nil
+	})
+
+	// Renewed, the certificate restarts the app.
+	sec.Data[corev1.TLSCertKey] = []byte("two")
+	if err := k8s.Update(ctx, sec); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		// Each try nudges the operator, as cert-manager's status writes
+		// do: it may read the Secret before its cache has the new one.
+		c, err := get(ctx, gvkCertificate, "app-chat", appCert(app))
+		if err != nil {
+			return err
+		}
+		c.SetAnnotations(map[string]string{"nudge": time.Now().String()})
+		if err := k8s.Update(ctx, c); err != nil {
+			return err
+		}
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
+			return err
+		}
+		if v := d.Spec.Template.Annotations[cellv1.AnnotationCertificateVersion]; v == version {
+			return fmt.Errorf("version still %s", v)
+		}
+		return nil
+	})
+
+	// Without them, the own route, the app's certificate and its Secret go.
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		app.Spec.Needs.Certificate = false
+		app.Spec.Access.Hosts[0].Domain = ""
+		app.Spec.Source.Image.Env = app.Spec.Source.Image.Env[:1]
+		return k8s.Update(ctx, app)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gone(t, own, sec)
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
+			return err
+		}
+		if env := d.Spec.Template.Spec.Containers[0].Env; env[0].Value != "chat-turn.cell.localhost" || slices.ContainsFunc(env, func(e corev1.EnvVar) bool { return e.Name == "CERT" }) {
+			return fmt.Errorf("env %+v", d.Spec.Template.Spec.Containers[0].Env)
+		}
+		return nil
+	})
+	kubelet(t, "app-chat", "chat")
+	gone(t, route)
+	if err := k8s.Delete(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A name cert-manager's own check holds up says why only on its challenge
+// (E-442): once that has waited a while, the name shows its reason.
+func TestChallengeReason(t *testing.T) {
+	ctx := context.Background()
+	if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-chal"}}); err != nil {
+		t.Fatal(err)
+	}
+	ch := &unstructured.Unstructured{}
+	ch.SetGroupVersionKind(gvkChallenge)
+	ch.SetNamespace("app-chal")
+	ch.SetName("c1")
+	ch.Object["spec"] = map[string]any{"dnsName": "stuck.example.com"}
+	if err := k8s.Create(ctx, ch); err != nil {
+		t.Fatal(err)
+	}
+	ch.Object["status"] = map[string]any{"reason": "Waiting for HTTP-01 challenge propagation: wrong status code '404', expected '200'"}
+	if err := k8s.Status().Update(ctx, ch); err != nil {
+		t.Fatal(err)
+	}
+	c := &challenges{r: &AppReconciler{Client: k8s}, ns: "app-chal"}
+	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || got != "" {
+		t.Errorf("a fresh challenge: %q, %v", got, err)
+	}
+	later := func() time.Time { return time.Now().Add(stuckAfter + time.Minute) }
+	c = &challenges{r: &AppReconciler{Client: k8s, Now: later}, ns: "app-chal"}
+	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || !strings.Contains(got, "404") {
+		t.Errorf("a stuck challenge: %q, %v", got, err)
+	}
+	if got, _ := c.reason(ctx, "other.example.com"); got != "" {
+		t.Errorf("another name: %q", got)
 	}
 }

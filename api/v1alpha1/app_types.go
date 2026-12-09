@@ -527,6 +527,13 @@ type Needs struct {
 	// server's shared secret for time-limited credentials, coturn's
 	// use-auth-secret).
 	Turn bool `json:"turn,omitempty"`
+	// Certificate gives the app a certificate for its names, for TLS it
+	// ends itself on its ports (E-442): its cell name and its live own
+	// names. Templates read {{ .certificate.secretName }} (tls.crt and
+	// tls.key) and {{ .certificate.version }}; an image app finds the files
+	// at {{ .certificate.certFile }} and {{ .certificate.keyFile }}. Its pods
+	// restart when the certificate is renewed or its names change.
+	Certificate bool `json:"certificate,omitempty"`
 	// Bucket gives the app an S3 bucket of its own in the cell's object
 	// storage (E-300), with a key that reaches only that bucket; templates
 	// see {{ .bucket.url }} (the S3 endpoint, path-style), {{ .bucket.host }},
@@ -882,6 +889,7 @@ type Volume struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || size(self.hosts) == 0 || self.auth.mode != 'proxy'",message="an app behind the cell login (auth proxy) serves only its subdomain: another host would skip the login"
 // +kubebuilder:validation:XValidation:rule="!has(self.clients) || size(self.clients) == 0 || self.auth.mode == 'oidc'",message="own clients need the app's own login (auth oidc): the app checks their tokens, the cell login takes none"
 // +kubebuilder:validation:XValidation:rule="!has(self.domain) || !has(self.aliases) || !(self.domain in self.aliases)",message="the domain is the app's address, not one of its aliases"
+// +kubebuilder:validation:XValidation:rule="!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain) || h.domain != self.domain) && (!has(self.aliases) || !(h.domain in self.aliases)) && self.hosts.exists_one(g, has(g.domain) && g.domain == h.domain)))",message="a host's own name is none of the app's other own names"
 type Access struct {
 	// Subdomain of the cell domain the app is reachable at.
 	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
@@ -984,6 +992,14 @@ type Host struct {
 	// {{ .app.name }} and {{ .app.namespace }}, no other placeholder.
 	// +kubebuilder:validation:MaxLength=253
 	Service string `json:"service,omitempty"`
+	// Domain is a name of the company's own for this host (E-442): once
+	// DNS points it at the cell and its certificate is issued, it leads to
+	// the host as its subdomain does, and templates read it as
+	// {{ .access.hosts.<name> }}. Not the app's domain or an alias: those
+	// take 443 for the web.
+	// +kubebuilder:validation:MaxLength=240
+	// +kubebuilder:validation:Pattern=`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`
+	Domain string `json:"domain,omitempty"`
 }
 
 // Port is one port of the cell's address that leads to the app. The rules
@@ -1150,6 +1166,9 @@ type AppStatus struct {
 	// Aliases say how far each alias is (E-441): Live once it forwards
 	// people.
 	Aliases []DomainStatus `json:"aliases,omitempty"`
+	// Certificate is the app's certificate for its own TLS
+	// (needs.certificate, E-442).
+	Certificate *CertificateStatus `json:"certificate,omitempty"`
 	// Clients are the login clients of the app's own clients (E-331), as
 	// the identity has them.
 	// +listType=map
@@ -1242,6 +1261,20 @@ type OutsideStatus struct {
 type HostStatus struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
+	// Domain says how far the host's own name is (E-442).
+	Domain *DomainStatus `json:"domain,omitempty"`
+}
+
+// CertificateStatus is the app's certificate for its own TLS (E-442).
+type CertificateStatus struct {
+	SecretName string `json:"secretName"`
+	// Names are the names it is for: the cell name, then the live own
+	// names.
+	// +listType=atomic
+	Names []string `json:"names"`
+	// Ready once its Secret holds a certificate for these names.
+	Ready   bool   `json:"ready"`
+	Message string `json:"message,omitempty"`
 }
 
 // How far an app's own domain is (E-330).

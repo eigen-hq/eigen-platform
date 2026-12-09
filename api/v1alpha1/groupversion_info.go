@@ -77,4 +77,8 @@ var (
 	// credential anew; the API treats a pod with it as one that may print
 	// credentials.
 	AnnotationCredentialsVersion = GroupVersion.Group + "/credentials-version"
+	// AnnotationCertificateVersion on an app's pod template carries the
+	// version of the certificate it ends TLS with (needs.certificate,
+	// E-442), so its pods restart when it is renewed.
+	AnnotationCertificateVersion = GroupVersion.Group + "/certificate-version"
 )

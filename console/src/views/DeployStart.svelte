@@ -138,13 +138,13 @@
         {#if !app}<p class="lead small">{brings}</p>{/if}
         {#each BLOCKS as b (b.key)}
           {@const x = draft.blocks[b.key]}
-          {@const off = personal && b.key === "models"}
+          {@const off = personal && !!b.personal}
           {@const m = blockMark(b.key)}
           <div class="row-b" class:on={x.use && !off}>
             <span class="glyph">{#if m}<Mark mark={m} size={16} />{:else}<Icon name={b.icon} size={16} />{/if}</span>
             <span class="what">
               <strong>{b.title}{#if b.key === "database" && x.use && !off}{" "}<span class="dim">{ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}</strong>
-              <small>{off ? "Personal apps use no models of their own." : x.use ? `The app reads it from ${[x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(" and ")}.` : b.text}</small>
+              <small>{off ? b.personal : x.use ? `The app reads it from ${[x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(" and ")}.` : b.text}</small>
             </span>
             {#if x.use && !off}<button type="button" class="edit" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
             <button type="button" class="flip" role="switch" aria-checked={x.use && !off} aria-label={b.title} disabled={off} onclick={() => (x.use = !x.use)}><span class="knob" aria-hidden="true"></span></button>

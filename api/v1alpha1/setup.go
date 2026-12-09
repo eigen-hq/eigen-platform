@@ -46,6 +46,12 @@ type DeploySetup struct {
 	// key (default OPENAI_API_KEY).
 	// +optional
 	Models *SetupBlock `json:"models,omitempty"`
+	// Certificate is a certificate for the app's names, for TLS it ends
+	// itself on its ports (E-442): Env gets the certificate file's path
+	// (default TLS_CERT_FILE), KeyEnv the key file's (default
+	// TLS_KEY_FILE).
+	// +optional
+	Certificate *SetupBlock `json:"certificate,omitempty"`
 	// Login is how people sign in: proxy (the cell's login in front of the
 	// app), oidc (the app signs people in with the cell's accounts) or none
 	// (open; the app has a login of its own or none).
@@ -164,6 +170,8 @@ const (
 	DefaultTurnKeyEnv  = "TURN_SECRET"
 	DefaultModelsEnv   = "OPENAI_BASE_URL"
 	DefaultModelsKey   = "OPENAI_API_KEY"
+	DefaultCertEnv     = "TLS_CERT_FILE"
+	DefaultCertKeyEnv  = "TLS_KEY_FILE"
 )
 
 // secretRef reads key of the Secret a template names.
@@ -209,6 +217,11 @@ func blockEnv(block string, b *SetupBlock) []corev1.EnvVar {
 		return []corev1.EnvVar{
 			{Name: or(b.Env, DefaultModelsEnv), Value: "{{ .models.openaiUrl }}"},
 			secretRef(or(b.KeyEnv, DefaultModelsKey), "{{ .models.secretName }}", "apiKey"),
+		}
+	case "certificate":
+		return []corev1.EnvVar{
+			{Name: or(b.Env, DefaultCertEnv), Value: "{{ .certificate.certFile }}"},
+			{Name: or(b.KeyEnv, DefaultCertKeyEnv), Value: "{{ .certificate.keyFile }}"},
 		}
 	}
 	return nil
@@ -271,6 +284,7 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 		}
 	})
 	wire("turn", s.Turn, func(on bool) { spec.Needs.Turn = on })
+	wire("certificate", s.Certificate, func(on bool) { spec.Needs.Certificate = on })
 	wire("models", s.Models, func(on bool) {
 		if !on {
 			spec.Needs.Models = ""
@@ -385,12 +399,13 @@ func hostName(sub string, hosts []Host) string {
 // settings and secrets.
 func SetupOf(spec *AppSpec) *DeploySetup {
 	s := &DeploySetup{
-		Database: &SetupBlock{Use: spec.Needs.Database != nil},
-		Cache:    &SetupBlock{Use: spec.Needs.Cache != nil},
-		Bucket:   &SetupBlock{Use: spec.Needs.Bucket},
-		Turn:     &SetupBlock{Use: spec.Needs.Turn},
-		Models:   &SetupBlock{Use: spec.Needs.Models != ""},
-		Login:    spec.Access.Auth.Mode,
+		Database:    &SetupBlock{Use: spec.Needs.Database != nil},
+		Cache:       &SetupBlock{Use: spec.Needs.Cache != nil},
+		Bucket:      &SetupBlock{Use: spec.Needs.Bucket},
+		Turn:        &SetupBlock{Use: spec.Needs.Turn},
+		Certificate: &SetupBlock{Use: spec.Needs.Certificate},
+		Models:      &SetupBlock{Use: spec.Needs.Models != ""},
+		Login:       spec.Access.Auth.Mode,
 	}
 	if db := spec.Needs.Database; db != nil {
 		s.Database.Engine = db.Engine
