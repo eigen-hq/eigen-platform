@@ -76,3 +76,11 @@ func TestPublicAddr(t *testing.T) {
 		}
 	}
 }
+
+// A document read leaves no connection open: any caller names a new server
+// with each sign-in, and an idle one would stay as long as that server likes.
+func TestDocumentClientKeepsNoConnection(t *testing.T) {
+	if tr, ok := documentClient.Transport.(*http.Transport); !ok || !tr.DisableKeepAlives || tr.Proxy != nil {
+		t.Errorf("%+v", documentClient.Transport)
+	}
+}
