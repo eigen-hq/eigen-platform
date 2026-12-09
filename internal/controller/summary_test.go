@@ -8,6 +8,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -65,5 +66,23 @@ func TestSummary(t *testing.T) {
 	}
 	if err := s.Summarize(ctx, now.Add(48*time.Hour)); err != nil || len(bodies) != 1 {
 		t.Errorf("listed again: %v %v", err, bodies)
+	}
+}
+
+// The summary's first pass runs as the operator starts, before any
+// controller has asked the operator's cache for ChangeRequests: it reads
+// them from the API server, not from that cache.
+func TestSummaryBeforeTheCache(t *testing.T) {
+	ca, err := cache.New(restCfg, cache.Options{Scheme: k8s.Scheme(), ReaderFailOnMissingInformer: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cached, err := client.New(restCfg, client.Options{Scheme: k8s.Scheme(), Cache: &client.CacheOptions{Reader: ca}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Summary{Client: cached, Reader: k8s, Recipients: func(context.Context) ([]string, error) { return nil, nil }}
+	if err := s.Summarize(context.Background(), time.Now()); err != nil {
+		t.Error(err)
 	}
 }
