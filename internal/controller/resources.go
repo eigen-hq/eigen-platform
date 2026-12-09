@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -548,10 +549,10 @@ func digestSuffix(app *cellv1.App) string {
 
 // imageWorkload is the Deployment, Service, volumes and files of an image app.
 // bridgeImage, if set, adds the loopback bridge of local cells (see bridge.go).
-// credentials is the version of the app's credentials Secret: pods start
-// again when it changes. routed are the service ports the app's published
-// routes still reach.
-func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credentials string, routed []int32) []client.Object {
+// restart are annotations of its pods whose change starts them again: the
+// version of its credentials, of its certificate. routed are the service
+// ports the app's published routes still reach.
+func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, restart map[string]string, routed []int32) []client.Object {
 	var objs []client.Object
 	tag := src.Tag
 	if tag == "" {
@@ -571,6 +572,11 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 	volumes := []corev1.Volume{{Name: caConfigMap, VolumeSource: corev1.VolumeSource{
 		ConfigMap: &corev1.ConfigMapVolumeSource{LocalObjectReference: corev1.LocalObjectReference{Name: caConfigMap}},
 	}}}
+	// The certificate the app ends TLS with itself (E-442).
+	if app.Spec.Needs.Certificate {
+		mounts = append(mounts, corev1.VolumeMount{Name: "cell-cert", MountPath: certDir, ReadOnly: true})
+		volumes = append(volumes, corev1.Volume{Name: "cell-cert", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: appCert(app)}}})
+	}
 
 	var appMounts, fileMounts []corev1.VolumeMount
 	for _, v := range app.Spec.Needs.Volumes {
@@ -675,9 +681,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage, credent
 	}
 	selector := map[string]string{cellv1.LabelApp: app.Name}
 	annotations := map[string]string{cellv1.GroupVersion.Group + "/files-hash": hex.EncodeToString(hash.Sum(nil))[:16]}
-	if credentials != "" {
-		annotations[cellv1.AnnotationCredentialsVersion] = credentials
-	}
+	maps.Copy(annotations, restart)
 	objs = append(objs,
 		&appsv1.Deployment{
 			ObjectMeta: meta(app, app.Name),
@@ -895,7 +899,7 @@ func nodeAffinity(app *cellv1.App) map[string]any {
 // OCI chart and version). Any source change therefore renames the source,
 // which changes the HelmRelease spec: readiness for the HelmRelease's
 // current generation then always means "deployed from the current source".
-func helmWorkload(app *cellv1.App, src cellv1.HelmSource, credentials string) ([]client.Object, error) {
+func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]string) ([]client.Object, error) {
 	ns := Namespace(app.Name)
 	m := func(apiVersion, kind, name string, spec map[string]any) *unstructured.Unstructured {
 		return &unstructured.Unstructured{Object: map[string]any{
@@ -949,14 +953,16 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, credentials string) ([
 			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
 		})
 	}
-	// Its pods restart when people enter a credential anew, as an image
-	// app's do.
-	if credentials != "" {
+	// Its pods restart when people enter a credential anew or its
+	// certificate is renewed, as an image app's do.
+	if len(restart) > 0 {
 		for _, kind := range []string{"Deployment", "StatefulSet", "DaemonSet"} {
-			patches = append(patches, map[string]any{
-				"target": map[string]any{"kind": kind},
-				"patch":  fmt.Sprintf("apiVersion: apps/v1\nkind: %s\nmetadata:\n  name: any\nspec:\n  template:\n    metadata:\n      annotations:\n        %s: %q\n", kind, cellv1.AnnotationCredentialsVersion, credentials),
-			})
+			patch, err := json.Marshal(map[string]any{"apiVersion": "apps/v1", "kind": kind, "metadata": map[string]any{"name": "any"},
+				"spec": map[string]any{"template": map[string]any{"metadata": map[string]any{"annotations": restart}}}})
+			if err != nil {
+				return nil, err
+			}
+			patches = append(patches, map[string]any{"target": map[string]any{"kind": kind}, "patch": string(patch)})
 		}
 	}
 	release["postRenderers"] = []any{map[string]any{"kustomize": map[string]any{"patches": patches}}}
@@ -1040,7 +1046,10 @@ func onWildcard(app *cellv1.App, objs []client.Object) []client.Object {
 			case "Certificate":
 				return o.GetName() == own
 			case "IngressRouteTCP":
-				o.Object["spec"].(map[string]any)["tls"] = map[string]any{}
+				// A host's own name keeps its certificate (E-442).
+				if o.GetName() == hostRoutes {
+					o.Object["spec"].(map[string]any)["tls"] = map[string]any{}
+				}
 			}
 		}
 		return false
@@ -1054,6 +1063,8 @@ type extraHost struct {
 	// PortName names the TCP port of a service the app makes, when it has
 	// a name.
 	PortName string
+	// Own is the host's own name once it is live (E-442).
+	Own string
 }
 
 // extraHosts resolves the app's hosts of access.hosts: their names, kinds,
@@ -1100,6 +1111,7 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 	}
 	names := []string{host}
 	var routes []any
+	var ownRoutes []client.Object
 	for _, h := range extra {
 		names = append(names, h.FQDN)
 		if h.Kind == "tcp" {
@@ -1107,18 +1119,42 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 			if h.PortName != "" {
 				port = h.PortName
 			}
-			routes = append(routes, map[string]any{
-				"match":    "HostSNI(`" + h.FQDN + "`)",
-				"services": []any{map[string]any{"name": h.Service, "port": port}},
-			})
+			route := func(name string) map[string]any {
+				return map[string]any{
+					"match":    "HostSNI(`" + name + "`)",
+					"services": []any{map[string]any{"name": h.Service, "port": port}},
+				}
+			}
+			routes = append(routes, route(h.FQDN))
+			// A host's own name has a route of its own: a TCP route names
+			// one certificate, and Traefik picks it by the name (E-442).
+			if h.Own != "" {
+				ownRoutes = append(ownRoutes, &unstructured.Unstructured{Object: map[string]any{
+					"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRouteTCP",
+					"metadata": map[string]any{"name": hostRoutes + "-" + h.Name, "namespace": Namespace(app.Name), "labels": toAny(labels(app))},
+					"spec": map[string]any{
+						"entryPoints": []any{"websecure"},
+						"routes":      []any{route(h.Own)},
+						"tls":         map[string]any{"secretName": domainCert(app, h.Own)},
+					},
+				}})
+			}
 			continue
 		}
-		r := rule(h.FQDN, "/", h.Service, h.Port)
-		if h.PortName != "" {
-			r.HTTP.Paths[0].Backend.Service.Port = networkingv1.ServiceBackendPort{Name: h.PortName}
+		for _, name := range []string{h.FQDN, h.Own} {
+			if name == "" {
+				continue
+			}
+			r := rule(name, "/", h.Service, h.Port)
+			if h.PortName != "" {
+				r.HTTP.Paths[0].Backend.Service.Port = networkingv1.ServiceBackendPort{Name: h.PortName}
+			}
+			ing.Spec.Rules = append(ing.Spec.Rules, r)
 		}
-		ing.Spec.Rules = append(ing.Spec.Rules, r)
 		ing.Spec.TLS[0].Hosts = append(ing.Spec.TLS[0].Hosts, h.FQDN)
+		if h.Own != "" {
+			ing.Spec.TLS = append(ing.Spec.TLS, networkingv1.IngressTLS{Hosts: []string{h.Own}, SecretName: domainCert(app, h.Own)})
+		}
 	}
 	if domain != "" {
 		ing.Spec.Rules = append(ing.Spec.Rules, rule(domain, "/", svc, app.Spec.Access.Port))
@@ -1136,6 +1172,7 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 			},
 		}})
 	}
+	objs = append(objs, ownRoutes...)
 	ing.Annotations = map[string]string{}
 	if !proxied(app) {
 		return objs

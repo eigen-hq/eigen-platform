@@ -4096,7 +4096,7 @@ components:
               message: {type: string}
         hosts:
           type: array
-          description: "Where each host of access.hosts is served (E-228): https://<host> for an http host, <host>:443 for a tcp host. A host the operator has not served yet is absent."
+          description: "Where each host of access.hosts is served (E-228): https://<host> for an http host, <host>:443 for a tcp host; its own name (access.hosts[].domain, E-442) once that is Live, its cell subdomain until then. A host the operator has not served yet is absent."
           items:
             type: object
             additionalProperties: false
@@ -4104,6 +4104,9 @@ components:
             properties:
               name: {type: string}
               address: {type: string}
+              domain:
+                allOf: [{$ref: "#/components/schemas/DomainState"}]
+                description: "The host's own name, as domain is (E-442): Live once it leads to the host. Absent without one."
         clients:
           type: array
           description: "The login clients of the app's own clients on people's devices (access.clients, E-331): public, code with PKCE, their tokens meant for the app; who may sign in follows the app's groups. Empty until the operator wrote them for the app's current spec."
@@ -4126,6 +4129,16 @@ components:
         domain:
           allOf: [{$ref: "#/components/schemas/DomainState"}]
           description: "The app's own domain (access.domain, E-330), Live as the app's address (url). Absent without one, or until the operator has seen the app's current spec."
+        certificate:
+          type: object
+          additionalProperties: false
+          description: "The certificate for an app that ends TLS itself on its ports (needs.certificate, E-442), mounted into its containers at /etc/cell/tls (tls.crt, tls.key); the app restarts when it is renewed. Absent while the app asks for none."
+          required: [secretName, names, ready]
+          properties:
+            secretName: {type: string}
+            names: {type: array, items: {type: string}, description: "The names it is valid for: the app's address on the cell, then its own names that are Live."}
+            ready: {type: boolean}
+            message: {type: string, description: "Why it is not issued yet, in plain words."}
         data:
           type: object
           additionalProperties: false
@@ -4364,6 +4377,7 @@ components:
         bucket: {$ref: "#/components/schemas/SetupBlock"}
         turn: {$ref: "#/components/schemas/SetupBlock"}
         models: {$ref: "#/components/schemas/SetupBlock"}
+        certificate: {$ref: "#/components/schemas/SetupBlock"}
         login: {type: string, enum: [proxy, oidc, none], description: "proxy: the cell's login in front; oidc: the app signs people in with the cell's accounts; none: open."}
         ports:
           type: array
@@ -4429,8 +4443,8 @@ components:
       properties:
         use: {type: boolean}
         engine: {type: string, enum: [postgres, mariadb, mysql], description: "database: the engine, postgres by default."}
-        env: {type: string, maxLength: 63, description: "The variable the app reads it from: DATABASE_URL, REDIS_URL, AWS_ENDPOINT_URL (bucket; its name goes to S3_BUCKET, the key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY), TURN_ICE_SERVERS or OPENAI_BASE_URL by default."}
-        keyEnv: {type: string, maxLength: 63, description: "turn and models: the variable for the secret or key (TURN_SECRET, OPENAI_API_KEY by default)."}
+        env: {type: string, maxLength: 63, description: "The variable the app reads it from: DATABASE_URL, REDIS_URL, AWS_ENDPOINT_URL (bucket; its name goes to S3_BUCKET, the key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY), TURN_ICE_SERVERS, OPENAI_BASE_URL or TLS_CERT_FILE (certificate: the path of the certificate file) by default."}
+        keyEnv: {type: string, maxLength: 63, description: "turn, models and certificate: the variable for the secret, key or key file (TURN_SECRET, OPENAI_API_KEY, TLS_KEY_FILE by default)."}
     DeployFiles:
       type: object
       additionalProperties: false

@@ -42,7 +42,25 @@ func TestHostValidation(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	ok := withHosts("oidc", cellv1.Host{Name: "call", Subdomain: "call"}, cellv1.Host{Name: "turn", Subdomain: "relay", Kind: "tcp", Port: 5349})
+	// A host's own name (E-442) is neither the app's domain nor an alias,
+	// nor another host's.
+	appsName := withHosts("none", cellv1.Host{Name: "a", Subdomain: "call", Domain: "x.example.com"})
+	appsName.Access.Domain = "x.example.com"
+	aliased := withHosts("none", cellv1.Host{Name: "a", Subdomain: "call", Domain: "x.example.com"})
+	aliased.Access.Aliases = []string{"x.example.com"}
+	for name, spec := range map[string]cellv1.AppSpec{
+		"apps-name": appsName,
+		"alias":     aliased,
+		"twice":     withHosts("none", cellv1.Host{Name: "a", Subdomain: "call", Domain: "x.example.com"}, cellv1.Host{Name: "b", Subdomain: "relay", Domain: "x.example.com"}),
+	} {
+		if err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "hv"}, Spec: spec}, client.DryRunAll); !apierrors.IsInvalid(err) {
+			t.Errorf("own name %s: %v", name, err)
+		}
+	}
+	if d := withHosts("none", cellv1.Host{Name: "a", Subdomain: "call", Domain: "x.example.com"}).Access.Domains(); fmt.Sprint(d) != "[x.example.com]" {
+		t.Errorf("domains %v", d)
+	}
+	ok := withHosts("oidc", cellv1.Host{Name: "call", Subdomain: "call", Domain: "call.example.com"}, cellv1.Host{Name: "turn", Subdomain: "relay", Kind: "tcp", Port: 5349})
 	if err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "hv"}, Spec: ok}, client.DryRunAll); err != nil {
 		t.Error(err)
 	}
@@ -146,7 +164,7 @@ func TestAppHosts(t *testing.T) {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(office), &a); err != nil {
 			return err
 		}
-		if fmt.Sprint(a.Status.Hosts) != "[{call https://call.cell.localhost} {turn relay.cell.localhost:443}]" {
+		if fmt.Sprint(a.Status.Hosts) != "[{call https://call.cell.localhost <nil>} {turn relay.cell.localhost:443 <nil>}]" {
 			return fmt.Errorf("status hosts %+v", a.Status.Hosts)
 		}
 		return nil

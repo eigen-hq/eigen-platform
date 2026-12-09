@@ -7,7 +7,7 @@
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
-  import { again, given, made, type Deploy } from "../lib/deploy";
+  import { again, andList, given, made, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -829,7 +829,11 @@
         {@const web = h.address.startsWith("https://")}
         <li class="port ok">
           <span class="plug"><Tag mono>{web ? "HTTPS" : "TLS"}</Tag></span>
-          <span class="txt">{h.name}<small>{web ? "A web address of its own" : "Any protocol over TLS, on port 443"}</small></span>
+          <span class="txt"
+            >{h.name}<small
+              >{web ? "A web address of its own" : "Any protocol over TLS, on port 443"}{h.domain && h.domain.state !== "Live" ? `. ${h.domain.name} takes over once it is live (see Domains).` : ""}</small
+            ></span
+          >
           <span class="where">
             <button class="addr" onclick={() => copy(h.address)} aria-label="Copy {h.address}">
               {h.address}<Icon name={copied === h.address ? "check" : "copy"} size={12} stroke={2} />
@@ -908,8 +912,10 @@
             <span class="txt">{r.name}<small>{r.description || leadsTo(r)}</small></span>
             <span class="where">
               {#if r.address && !r.closing}
-                <button class="addr" onclick={() => copy(`${r.address}:${r.port}`)} aria-label="Copy {r.address}:{r.port}">
-                  {r.address}:{r.port}<Icon name={copied === `${r.address}:${r.port}` ? "check" : "copy"} size={12} stroke={2} />
+                <!-- By name first: it outlives a move to another address (E-442). -->
+                {@const at = `${host || r.address}:${r.port}`}
+                <button class="addr" onclick={() => copy(at)} aria-label="Copy {at}" title={host ? `Also ${r.address}:${r.port}` : undefined}>
+                  {at}<Icon name={copied === at ? "check" : "copy"} size={12} stroke={2} />
                 </button>
               {/if}
               <Tag tone={portTone(r)}>{portWord(r)}</Tag>
@@ -920,6 +926,15 @@
           </li>
         {/each}
       </ul>
+      {#if app.certificate}
+        {@const c = app.certificate}
+        <p class="quiet-note tip cert">
+          <Icon name="shield" size={13} stroke={2} />
+          {c.ready
+            ? `${title} encrypts its own connections with a certificate for ${andList(c.names)}, renewed by itself.`
+            : `${title} waits for the certificate it encrypts its own connections with${c.message ? `: ${c.message}` : ""}.`}
+        </p>
+      {/if}
       {#if rows.some((r) => r.state === "Open")}
         <p class="quiet-note tip">A firewall your provider runs in front of the machine must let open ports through as well.</p>
       {/if}
@@ -1693,6 +1708,11 @@
   }
   .quiet-note.tip {
     margin: 10px 0 0;
+  }
+  .quiet-note.cert {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
   }
   .line {
     display: flex;

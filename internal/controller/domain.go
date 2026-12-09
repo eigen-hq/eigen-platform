@@ -1,9 +1,11 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -12,6 +14,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -44,47 +47,123 @@ func ownNames(app *cellv1.App, cfg cell.Config) []string {
 	return names
 }
 
-// ensureDomains serves the app's own names (E-330, E-441): its domain,
-// which is the app's address once live, and its aliases, which forward
-// people once live. The names never hold the app up: the cell address
-// serves on whatever DNS does.
-func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (live string, aliases []string, err error) {
+// ownServed are the app's own names as far as they are served.
+type ownServed struct {
+	// live is the domain once it is the app's address; aliases are the
+	// aliases that forward people.
+	live    string
+	aliases []string
+	// hosts are its hosts' own names (E-442) by the host's name.
+	hosts map[string]*cellv1.DomainStatus
+}
+
+// names are the own names that are live, the domain first.
+func (s ownServed) names() []string {
+	var names []string
+	if s.live != "" {
+		names = append(names, s.live)
+	}
+	names = append(names, s.aliases...)
+	for _, h := range slices.Sorted(maps.Keys(s.hosts)) {
+		if st := s.hosts[h]; st.State == cellv1.DomainLive {
+			names = append(names, st.Name)
+		}
+	}
+	return names
+}
+
+// ensureDomains serves the app's own names (E-330, E-441, E-442): its
+// domain, which is the app's address once live, its aliases, which forward
+// people once live, and its hosts' own names, which lead to their host. A
+// host's own name waits like the host while the app waits for its setup
+// (E-440). The names never hold the app up: the cell address serves on
+// whatever DNS does.
+func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (out ownServed, err error) {
 	app.Status.Domain, app.Status.Aliases = nil, nil
+	ch := &challenges{r: r, ns: Namespace(app.Name)}
 	var want []string
 	if d := app.Spec.Access.Domain; d != "" {
-		if app.Status.Domain, err = r.serveName(ctx, app, cfg, d); err != nil {
-			return "", nil, err
+		if app.Status.Domain, err = r.serveName(ctx, app, cfg, d, ch); err != nil {
+			return ownServed{}, err
 		}
 		if app.Status.Domain.State == cellv1.DomainLive {
-			live = d
+			out.live = d
 		}
 		want = append(want, domainCert(app, d))
 	}
 	for _, d := range app.Spec.Access.Aliases {
-		st, err := r.serveName(ctx, app, cfg, d)
+		st, err := r.serveName(ctx, app, cfg, d, ch)
 		if err != nil {
-			return "", nil, err
+			return ownServed{}, err
 		}
 		app.Status.Aliases = append(app.Status.Aliases, *st)
 		if st.State == cellv1.DomainLive {
-			aliases = append(aliases, d)
+			out.aliases = append(out.aliases, d)
 		}
 		want = append(want, domainCert(app, d))
+	}
+	out.hosts = map[string]*cellv1.DomainStatus{}
+	for _, h := range app.Spec.Access.Hosts {
+		if h.Domain == "" || app.Spec.Guarded() {
+			continue
+		}
+		st, err := r.serveName(ctx, app, cfg, h.Domain, ch)
+		if err != nil {
+			return ownServed{}, err
+		}
+		out.hosts[h.Name] = st
+		want = append(want, domainCert(app, h.Domain))
 	}
 	// The certificates of names the app no longer has go.
 	var certs unstructured.UnstructuredList
 	certs.SetGroupVersionKind(gvkCertificate.GroupVersion().WithKind(gvkCertificate.Kind + "List"))
 	if err := r.List(ctx, &certs, client.InNamespace(Namespace(app.Name)), client.HasLabels{ownDomain}); err != nil {
-		return "", nil, err
+		return ownServed{}, err
 	}
 	for i := range certs.Items {
 		if !slices.Contains(want, certs.Items[i].GetName()) {
 			if err := r.deleteOwn(ctx, &certs.Items[i]); err != nil {
-				return "", nil, err
+				return ownServed{}, err
 			}
 		}
 	}
-	return live, aliases, nil
+	return out, nil
+}
+
+// challenges are cert-manager's ACME challenges of an app's namespace,
+// read once per reconcile and only when a name is stuck: before Let's
+// Encrypt checks a name, cert-manager checks it from inside the cell, and
+// only the challenge says why that fails.
+type challenges struct {
+	r      *AppReconciler
+	ns     string
+	items  []unstructured.Unstructured
+	loaded bool
+}
+
+// stuckAfter is how long a challenge may wait before its reason shows: a
+// new route takes some seconds to serve it.
+const stuckAfter = 3 * time.Minute
+
+// reason is why the challenge of name has waited for longer than
+// stuckAfter, "" when none has.
+func (c *challenges) reason(ctx context.Context, name string) (string, error) {
+	if !c.loaded {
+		var list unstructured.UnstructuredList
+		list.SetGroupVersionKind(gvkChallenge.GroupVersion().WithKind(gvkChallenge.Kind + "List"))
+		if err := apiReader(c.r.Reader, c.r).List(ctx, &list, client.InNamespace(c.ns)); err != nil && !apimeta.IsNoMatchError(err) {
+			return "", err
+		}
+		c.items, c.loaded = list.Items, true
+	}
+	for _, ch := range c.items {
+		dns, _, _ := unstructured.NestedString(ch.Object, "spec", "dnsName")
+		why, _, _ := unstructured.NestedString(ch.Object, "status", "reason")
+		if dns == name && why != "" && c.r.now().Sub(ch.GetCreationTimestamp().Time) > stuckAfter {
+			return why, nil
+		}
+	}
+	return "", nil
 }
 
 // dropDomains deletes the certificates of the app's own names and their
@@ -111,7 +190,7 @@ func (r *AppReconciler) dropDomains(ctx context.Context, app *cellv1.App) error 
 // DNS points it at the cell, as every failed validation counts against
 // Let's Encrypt's limits; once asked for, a lookup that fails moves
 // nothing.
-func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell.Config, name string) (*cellv1.DomainStatus, error) {
+func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell.Config, name string, ch *challenges) (*cellv1.DomainStatus, error) {
 	st := &cellv1.DomainStatus{Name: name, State: cellv1.DomainWaiting, Message: cfg.DomainProblem(name)}
 	if st.Message != "" {
 		return st, nil
@@ -142,6 +221,12 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 		conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
 		if st.Detail = failedIssuing(conds); st.Detail != "" {
 			st.Message = issueProblem(name, st.Detail)
+		} else if err == nil {
+			// Let's Encrypt was not asked yet: the cell's own check holds
+			// the name up.
+			if st.Detail, err = ch.reason(ctx, name); st.Detail != "" {
+				st.Message = selfCheckProblem(name)
+			}
 		}
 		return st, err
 	}
@@ -158,10 +243,18 @@ func issueProblem(name, detail string) string {
 		return "Let's Encrypt's limit of new certificates for this domain is used up for now; the cell tries again by itself, within a week at most"
 	case strings.Contains(d, "connection") || strings.Contains(d, "timeout") || strings.Contains(d, "unauthorized") || strings.Contains(d, "invalid response") || strings.Contains(d, "404"):
 		return "Let's Encrypt could not reach the cell at " + name + " on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself"
+	case strings.Contains(d, "rejectedidentifier") || strings.Contains(d, "forbidden by policy"):
+		return "Let's Encrypt does not issue certificates for " + name + ": its policy forbids this name; use another name"
 	case strings.Contains(d, "caa"):
 		return "a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself"
 	}
 	return "Let's Encrypt did not issue the certificate yet; the cell tries again by itself"
+}
+
+// selfCheckProblem says what to do when cert-manager's own check of name,
+// before it asks Let's Encrypt, keeps failing (E-442).
+func selfCheckProblem(name string) string {
+	return "the cell cannot reach itself at " + name + " on port 80, so it has not asked Let's Encrypt yet: a proxy or CDN in front of the name, or a firewall that lets port 443 through but not port 80, usually holds it up; point the name straight at the cell and open port 80; the cell tries again by itself"
 }
 
 // aliasRoute forwards people from the app's aliases to its address, path
@@ -235,6 +328,65 @@ func (r *AppReconciler) pointsHere(ctx context.Context, name string, cfg cell.Co
 		return name + " points at " + strings.Join(addrs, ", ") + ", not at the cell: set its record to " + cfg.PublicAddress, addrs
 	}
 	return "", nil
+}
+
+// appCert names the certificate, and its Secret, the app ends TLS with
+// itself on its ports (E-442).
+func appCert(app *cellv1.App) string { return app.Name + "-cert" }
+
+// certDir is where an image app finds that certificate's files.
+const certDir = "/etc/cell/tls"
+
+// ensureAppCert keeps the certificate of names for TLS the app ends itself
+// (needs.certificate, E-442): its cell name and its live own names, which
+// DNS already points at the cell. Only the first one holds the app up: on
+// a renewal or a change of names it goes on with the one it has, and its
+// pods restart once the new one is there.
+func (r *AppReconciler) ensureAppCert(ctx context.Context, app *cellv1.App, cfg cell.Config, names []string) (map[string]any, string, error) {
+	if err := ensureACMEAccount(ctx, r.Client, cfg, names[0]); err != nil {
+		return nil, "", err
+	}
+	published, err := r.apply(ctx, certificate(app, appCert(app), names))
+	if err != nil {
+		return nil, "", err
+	}
+	ok, msg, err := readyCondition(findKind(published, "Certificate"))
+	if err != nil {
+		return nil, "", err
+	}
+	app.Status.Certificate = &cellv1.CertificateStatus{SecretName: appCert(app), Names: names, Ready: ok}
+	if !ok {
+		app.Status.Certificate.Message = msg
+	}
+	var sec corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: appCert(app)}, &sec); client.IgnoreNotFound(err) != nil {
+		return nil, "", err
+	}
+	if len(sec.Data[corev1.TLSCertKey]) == 0 {
+		return nil, "certificate for its own TLS: " + cmp.Or(msg, "being issued"), nil
+	}
+	h := sha256.Sum256(sec.Data[corev1.TLSCertKey])
+	return map[string]any{"secretName": appCert(app), "version": hex.EncodeToString(h[:8]),
+		"certFile": certDir + "/" + corev1.TLSCertKey, "keyFile": certDir + "/" + corev1.TLSPrivateKeyKey}, "", nil
+}
+
+// dropAppCert deletes that certificate and its Secret once the app ends
+// TLS no longer itself; a Secret of that name cert-manager did not write
+// for it stays.
+func (r *AppReconciler) dropAppCert(ctx context.Context, app *cellv1.App) error {
+	app.Status.Certificate = nil
+	ns := Namespace(app.Name)
+	if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, appCert(app))); err != nil && !apimeta.IsNoMatchError(err) {
+		return err
+	}
+	var sec corev1.Secret
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: appCert(app)}, &sec); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if sec.Annotations["cert-manager.io/certificate-name"] != appCert(app) {
+		return nil
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, &sec))
 }
 
 // nativeClient is the client ID of one of the app's own clients (E-331):

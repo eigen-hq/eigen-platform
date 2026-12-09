@@ -892,14 +892,20 @@ func ServiceName(tmpl, app string) (string, error) {
 	return b.String(), nil
 }
 
-// Domains are the app's own names (E-441): its domain, if it has one, then
-// its aliases.
+// Domains are the app's own names (E-441, E-442): its domain, if it has
+// one, its aliases and its hosts' own names.
 func (a Access) Domains() []string {
 	var names []string
 	if a.Domain != "" {
 		names = append(names, a.Domain)
 	}
-	return append(names, a.Aliases...)
+	names = append(names, a.Aliases...)
+	for _, h := range a.Hosts {
+		if h.Domain != "" {
+			names = append(names, h.Domain)
+		}
+	}
+	return names
 }
 
 // Subdomains are the app's subdomain and those of its extra hosts.
@@ -920,7 +926,8 @@ func OpensPorts(app string, before, after Access) bool {
 	hosts := func(a Access) []Host {
 		hs := make([]Host, 0, len(a.Hosts))
 		for _, h := range a.Hosts {
-			h.Name, h.Kind, h.Port = "", cmp.Or(h.Kind, "http"), cmp.Or(h.Port, a.Port)
+			// An own name leads to the same host: it opens nothing more.
+			h.Name, h.Domain, h.Kind, h.Port = "", "", cmp.Or(h.Kind, "http"), cmp.Or(h.Port, a.Port)
 			if svc, err := ServiceName(cmp.Or(h.Service, a.Service), app); err == nil {
 				h.Service = svc
 			}

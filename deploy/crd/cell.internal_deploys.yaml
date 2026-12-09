@@ -296,6 +296,34 @@ spec:
                         required:
                         - use
                         type: object
+                      certificate:
+                        description: |-
+                          Certificate is a certificate for the app's names, for TLS it ends
+                          itself on its ports (E-442): Env gets the certificate file's path
+                          (default TLS_CERT_FILE), KeyEnv the key file's (default
+                          TLS_KEY_FILE).
+                        properties:
+                          engine:
+                            description: 'Engine of the database block: postgres (default),
+                              mariadb or mysql.'
+                            enum:
+                            - postgres
+                            - mariadb
+                            - mysql
+                            type: string
+                          env:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          keyEnv:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          use:
+                            type: boolean
+                        required:
+                        - use
+                        type: object
                       database:
                         description: |-
                           Database is a database of the app's own, PostgreSQL unless Engine

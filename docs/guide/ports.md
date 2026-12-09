@@ -14,7 +14,7 @@ Browsers reach an app on its web address, `https://<name>.{{domain}}`. Some apps
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
 2. Look at **Ports**: "only the web address", or how many ports besides it.
 
-Each row shows the protocol (TCP or UDP), the port, what it is for and its state. An Open row shows the address to give clients, `<cell address>:<port>`, with a copy button.
+Each row shows the protocol (TCP or UDP), the port, what it is for and its state. An Open row shows the address to give clients by name, `<the app's address>:<port>`, with a copy button; hold the pointer on it to see the cell's IP address. A name keeps working when the cell moves to another address, and any of the app's own domains works the same way.
 
 ## Open a port
 
@@ -29,6 +29,12 @@ Result: after the approval the row turns Open. Give clients the address and port
 ## Calls
 
 Video and voice calls need a helper when people sit behind strict networks: a TURN server. The cell runs one for all its apps, and you do nothing per call. To give an app calls, switch on "Calls" in its setup: when you deploy it, or with **Change its setup** on a running app. An app's manifest can also declare it.
+
+## Encryption on its ports
+
+Some apps encrypt their own connections on their ports, such as a mail, chat or database server. They need a certificate that people's devices trust for the name they type. Switch on "Encryption on its ports" in the app's setup: when you deploy it, or with **Change its setup** on a running app. The app reads where its certificate and key are from `TLS_CERT_FILE` and `TLS_KEY_FILE`; press **Change** there if it reads other variables.
+
+Result: under **Ports** a line says which names the certificate is valid for: the app's address on the cell and every domain of your own that is live. The cell renews it by itself and restarts the app then. Until the first one is issued, the app waits and the line says why.
 
 ## What to open in the firewall
 
@@ -57,6 +63,7 @@ Do not open 6443, 5001 or 51820 to the internet: they are for the cell's machine
 - A port has a name, suggested such as `udp-7882`: at most 15 characters, lowercase letters, digits and dashes. **Service** picks the service of a chart app with several. A change that only closes a port or describes it again follows the app's usual approval.
 - At most 16 ports per app, no ranges. The drawer's list is the whole list and a change replaces it, so the console takes no second port change while one waits. A port is reserved once per cell and protocol.
 - An app cannot take the ports of the cell's own services (TCP 25, 80, 443, 465, 993 and 3478; UDP 3478, 41478 and 49152 to 49407) or of the machines (30000 to 32767, SSH, the cluster). Ports a manifest declares are checked before anyone approves them.
-- An app that needs an extra name instead of a port (a second web name, a TLS stream) gets up to 4 under **Addresses**, each with a certificate and approved by an admin. An app behind the cell's sign-in has none.
+- An app that needs an extra name instead of a port (a second web name, a TLS stream) gets up to 4 under **Addresses**, each with a certificate and approved by an admin. An app behind the cell's sign-in has none. Each can have a name of your own (Guide: Put an app on your own domains).
+- The app's certificate is mounted read-only at `/etc/cell/tls` (`tls.crt` and `tls.key`). A personal app has none.
 - The TURN server answers at `turn.{{domain}}` on 443 (TLS), on 3478, and relays on UDP 49152 to 49407. It relays only to peers on the internet and to the cell's own address, never to the cell's other machines or private networks, and has no TCP relay. Each app gets a key of its own that dies with the app, and hands its people short-lived credentials. Keep no unencrypted UDP service on the cell's address: the provider's firewall no longer shields it from relayed callers.
 - Behind a router that forwards ports one to one, the cell announces its public address for calls and on a port's row.

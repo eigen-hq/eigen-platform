@@ -181,7 +181,7 @@ func TestDigestFollowsTheVersion(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Version: "1", Digests: map[string]cellv1.Digest{"1": d1, "2": d2}}}
 	app.Name = "x"
 	image := func() string {
-		objs := imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil)
+		objs := imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil)
 		for _, o := range objs {
 			if d, ok := o.(*appsv1.Deployment); ok {
 				return d.Spec.Template.Spec.Containers[0].Image
@@ -221,7 +221,7 @@ func TestExtraContainers(t *testing.T) {
 		}}
 	var dep *appsv1.Deployment
 	var svc *corev1.Service
-	for _, o := range imageWorkload(app, src, "", "", nil) {
+	for _, o := range imageWorkload(app, src, "", nil, nil) {
 		switch o := o.(type) {
 		case *appsv1.Deployment:
 			dep = o
@@ -258,7 +258,7 @@ func TestExtraContainers(t *testing.T) {
 	}
 
 	app.Spec.Architectures = []cellv1.Architecture{"amd64", "arm64"}
-	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil) {
+	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil) {
 		if d, ok := o.(*appsv1.Deployment); ok && (required(d.Spec.Template.Spec) != nil || d.Spec.Template.Spec.HostAliases != nil) {
 			t.Errorf("two architectures or no containers still constrain the pod: %+v", d.Spec.Template.Spec)
 		}
@@ -267,7 +267,7 @@ func TestExtraContainers(t *testing.T) {
 	// Entered credentials reach every container, and no env of the
 	// manifest replaces one; a new version rolls the pod (E-199).
 	app.Spec.Needs.Credentials = []cellv1.Credential{{Name: "A"}}
-	for _, o := range imageWorkload(app, src, "", "7", nil) {
+	for _, o := range imageWorkload(app, src, "", map[string]string{cellv1.AnnotationCredentialsVersion: "7"}, nil) {
 		d, ok := o.(*appsv1.Deployment)
 		if !ok {
 			continue
@@ -363,7 +363,7 @@ func TestPlacementByIntent(t *testing.T) {
 func TestHelmArchitecture(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Architectures: []cellv1.Architecture{"amd64"}}}
 	app.Name = "x"
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, "7")
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,10 +383,10 @@ func TestHelmArchitecture(t *testing.T) {
 		t.Errorf("deployment patch: %s", p)
 	}
 	// A credential entered anew restarts the chart's pods.
-	if p := patches[5].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: Deployment") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
+	if p := patches[5].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"Deployment"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch: %s", p)
 	}
-	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, "kind: DaemonSet") || !strings.Contains(p, `cell.internal/credentials-version: "7"`) {
+	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"DaemonSet"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch of a DaemonSet: %s", p)
 	}
 }
@@ -396,7 +396,7 @@ func TestHelmArchitecture(t *testing.T) {
 func TestHelmCronJobPlacement(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Placement: cellv1.Placement{Sensitive: true}}}
 	app.Name = "x"
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, "")
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -597,7 +597,7 @@ func TestServicePortsKeepRouted(t *testing.T) {
 func TestPlacement(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	app.Name = "x"
-	for _, o := range slices.Concat(imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil), loginProxyObjects(app, "x.example", "", "auth.example")) {
+	for _, o := range slices.Concat(imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil), loginProxyObjects(app, "x.example", "", "auth.example")) {
 		d, ok := o.(*appsv1.Deployment)
 		if !ok {
 			continue
@@ -648,7 +648,7 @@ func TestCopyResources(t *testing.T) {
 	if plugins := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: "s", BackupID: "b"}, "", "u").Object["spec"].(map[string]any)["plugins"]; plugins != nil {
 		t.Errorf("a copy's database archives: %v", plugins)
 	}
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, "7")
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})
 	if err != nil || objs[3].(*unstructured.Unstructured).Object["spec"].(map[string]any)["releaseName"] != "notes" {
 		t.Errorf("release: %v %v", err, objs[3])
 	}
@@ -696,7 +696,7 @@ func TestCopyResources(t *testing.T) {
 func TestVolumesWritableByImageUser(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}}}
 	app.Name = "x"
-	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil) {
+	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil) {
 		if d, ok := o.(*appsv1.Deployment); ok {
 			sc := d.Spec.Template.Spec.SecurityContext
 			if sc == nil || sc.FSGroup == nil || sc.FSGroupChangePolicy == nil || *sc.FSGroupChangePolicy != corev1.FSGroupChangeOnRootMismatch {
@@ -716,7 +716,7 @@ func TestNetworkGate(t *testing.T) {
 	t.Cleanup(func() { GateImage = was })
 	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}}}
 	app.Name = "x"
-	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", "", nil) {
+	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil) {
 		d, ok := o.(*appsv1.Deployment)
 		if !ok {
 			continue

@@ -3,7 +3,8 @@
   // state, one of them the app's address, the others forwarding to it. A
   // name opens to the DNS record to set, what DNS answers now and what to
   // do; a name that waits for the admin's record opens by itself. The cell
-  // address stays as a fallback.
+  // address stays as a fallback. A host of the app (access.hosts) can have
+  // one of its own too (E-442): it leads to that host, not to the app.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { obj, open, type Change } from "../lib/change";
@@ -28,15 +29,22 @@
   const cellHost = $derived(`${String(access.subdomain ?? app.name)}.${cellDomain}`);
   const main = $derived(String(access.domain ?? ""));
   const aliases = $derived((access.aliases as string[] | undefined) ?? []);
+  type Host = { name: string; subdomain: string; kind?: string; domain?: string };
+  const hosts = $derived((access.hosts as Host[] | undefined) ?? []);
+  const hostAddr = (h: Host) => `${h.subdomain}.${cellDomain}`;
+  const free = $derived(hosts.filter((h) => !h.domain));
   const addr = $derived(app.url?.replace(/^https:\/\//, "") ?? cellHost);
   const editable = $derived(admin && !app.owner && !app.copyOf);
-  const pending = $derived(changes.some((c) => open(c) && c.action === "update" && ("domain" in obj(obj(c.patch).access) || "aliases" in obj(obj(c.patch).access))));
+  const pending = $derived(changes.some((c) => open(c) && c.action === "update" && ["domain", "aliases", "hosts"].some((k) => k in obj(obj(c.patch).access))));
 
   // Each name as the spec has it, with its state once the operator saw it.
-  type Name = { name: string; main: boolean; st?: State };
+  type Name = { name: string; main: boolean; host?: Host; st?: State };
   const names = $derived<Name[]>([
     ...(main ? [{ name: main, main: true, st: app.domain?.name === main ? app.domain : undefined }] : []),
     ...aliases.map((n) => ({ name: n, main: false, st: app.aliases.find((a) => a.name === n) })),
+    ...hosts
+      .filter((h) => h.domain)
+      .map((h) => ({ name: h.domain!, main: false, host: h, st: app.hosts.find((s) => s.name === h.name && s.domain?.name === h.domain)?.domain })),
   ]);
   // A certificate whose issuing failed says so: the admin has to look.
   const kind = (st?: State) =>
@@ -60,6 +68,8 @@
   const at = (st?: State) => (!st ? -1 : st.state === "Live" ? 3 : st.state === "Issuing" ? 1 : st.record ? 0 : -1);
 
   let adding = $state<string | null>(null);
+  // Where the names being added lead: the app, or one of its hosts.
+  let target = $state("");
   let sure = $state("");
   let busy = $state(false);
   let error = $state("");
@@ -72,10 +82,10 @@
       ? `${n} is not a domain name. Type one like shop.example.org.`
       : n.endsWith(`.${cellDomain}`)
         ? `${n} is a name of the cell's own domain. ${title} already has ${cellHost}.`
-        : main === n || aliases.includes(n)
+        : names.some((x) => x.name === n)
           ? `${title} already has ${n}.`
           : "";
-  const wrong = $derived(typed.map(problem).find(Boolean) ?? "");
+  const wrong = $derived(typed.map(problem).find(Boolean) ?? (target && typed.length > 1 ? "A host takes one name of your own." : ""));
 
   async function send(patch: Record<string, unknown>, reason: string) {
     if (busy) return;
@@ -95,15 +105,24 @@
     e.preventDefault();
     if (!typed.length || wrong) return;
     const list = typed.join(", ");
+    const h = hosts.find((x) => x.name === target);
+    if (h) send({ hosts: hosts.map((x) => (x === h ? { ...x, domain: typed[0] } : x)) }, `lead ${typed[0]} to ${hostAddr(h)} of ${title}, from the console`);
     // The first name an app gets is its address.
-    if (!main && !aliases.length) send({ domain: typed[0], aliases: typed.slice(1) }, `put ${title} on ${list}, from the console`);
+    else if (!main && !aliases.length) send({ domain: typed[0], aliases: typed.slice(1) }, `put ${title} on ${list}, from the console`);
     else send({ aliases: [...aliases, ...typed] }, `add ${list} to ${title}, from the console`);
   }
   const makeMain = (n: string) =>
     send({ domain: n, aliases: [...(main ? [main] : []), ...aliases.filter((a) => a !== n)] }, `make ${n} the address of ${title}, from the console`);
   const backToCell = () => send({ domain: null, aliases: [main, ...aliases] }, `make ${cellHost} the address of ${title} again, from the console`);
   const remove = (n: Name) =>
-    send(n.main ? { domain: null } : { aliases: aliases.filter((a) => a !== n.name) }, `remove ${n.name} from ${title}, from the console`);
+    send(
+      n.main
+        ? { domain: null }
+        : n.host
+          ? { hosts: hosts.map((x) => (x === n.host ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "domain")) : x)) }
+          : { aliases: aliases.filter((a) => a !== n.name) },
+      `remove ${n.name} from ${title}, from the console`,
+    );
 
   // A name that is stuck goes to the agent with the platform's own words;
   // the agent reads Let's Encrypt's from the app, as data, not in its task.
@@ -136,7 +155,7 @@
           {#if pending}
             <span class="muted">A domain change is on its way.</span>
           {:else if adding === null}
-            <button class="go" onclick={() => ((adding = ""), (error = ""))}>{names.length ? "Add a domain" : "Use your own domain"}<Icon name="plus" size={13} stroke={2.2} /></button>
+            <button class="go" onclick={() => ((adding = ""), (target = ""), (error = ""))}>{names.length ? "Add a domain" : "Use your own domain"}<Icon name="plus" size={13} stroke={2.2} /></button>
           {/if}
         </span>
       {/if}
@@ -151,7 +170,9 @@
         <li class="name-row" class:open={isOpen(n)}>
           <button class="head" aria-expanded={isOpen(n)} aria-controls="d-{n.name}" onclick={() => (toggled[n.name] = !isOpen(n))}>
             <span class="name" class:live={k === "live"}><Icon name={n.main ? "globe" : "arrow"} size={n.main ? 16 : 14} />{n.name}</span>
-            {#if n.main}<span class="role main">Main address</span>{:else}<span class="role">Forwards to {addr}</span>{/if}
+            {#if n.main}<span class="role main">Main address</span>
+            {:else if n.host}<span class="role">Leads to {hostAddr(n.host)}{n.host.kind === "tcp" ? ", TLS on port 443" : ""}</span>
+            {:else}<span class="role">Forwards to {addr}</span>{/if}
             <Tag tone={tone[k]}>{word[k]}</Tag>
             <Icon name={isOpen(n) ? "up" : "down"} size={14} stroke={2} />
           </button>
@@ -187,14 +208,25 @@
               {:else if k === "issuing" || k === "failing"}
                 <p class="why" class:bad={!!st?.message}>{st?.message ? `${st.message}.` : `DNS points ${n.name} at the cell. Let's Encrypt is issuing its certificate; this takes a minute.`}</p>
                 {#if st?.detail}
-                  <details class="raw"><summary>Let's Encrypt's own words</summary><code class="mono">{st.detail}</code></details>
+                  <details class="raw"><summary>The raw message</summary><code class="mono">{st.detail}</code></details>
                 {/if}
               {:else if k === "live"}
-                <p class="why">{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.</p>
+                <p class="why">
+                  {n.main
+                    ? `Links, sign-ins and ${title}'s own settings use ${n.name}.`
+                    : n.host
+                      ? `Leads to ${hostAddr(n.host)} as its own name, and ${title}'s settings use it there.`
+                      : `Forwards people to ${addr}, path and query kept.`}
+                  Keep the DNS {records.length > 1 ? "records" : "record"} set.
+                </p>
               {:else if k === "blocked"}
                 <p class="why bad">{st?.message}.</p>
               {:else}
-                <p class="why">The change is approved; the cell takes {n.name} up within a minute.</p>
+                <p class="why">
+                  {n.host && app.firstSignIn.pending
+                    ? `${n.name} leads to ${hostAddr(n.host)} once an admin marks ${title}'s setup done, as the address itself.`
+                    : `The change is approved; the cell takes ${n.name} up within a minute.`}
+                </p>
               {/if}
 
               {#if stuck(st)}
@@ -218,7 +250,7 @@
                     <Button kind="warn" size="sm" onclick={() => remove(n)}>Yes, remove {n.name}</Button>
                     <Button kind="plain" size="sm" onclick={() => (sure = "")}>Cancel</Button>
                   {:else}
-                    {#if !n.main}
+                    {#if !n.main && !n.host}
                       {#if k === "live"}
                         <Button kind="outline" size="sm" onclick={() => makeMain(n.name)}>Make main address</Button>
                       {:else}
@@ -256,6 +288,15 @@
           {names.length ? "More domains of your own" : "A domain of your own"}
           <input bind:value={adding} {@attach (el) => el.focus()} placeholder="shop.example.org, www.shop.example.org" autocomplete="off" spellcheck="false" aria-invalid={!!wrong} aria-describedby="domain-hint" />
         </label>
+        {#if free.length}
+          <label class="field">
+            Leads to
+            <select class="input" bind:value={target}>
+              <option value="">{title}, at {addr}</option>
+              {#each free as h (h.name)}<option value={h.name}>{hostAddr(h)}{h.kind === "tcp" ? ", TLS on port 443" : ""}</option>{/each}
+            </select>
+          </label>
+        {/if}
         {#if typed.length > 1 || (typed[0] && typed[0] !== (adding ?? "").trim())}
           <ul class="parsed" aria-label="Names to add">
             {#each typed as t, i (t)}
@@ -265,6 +306,7 @@
         {/if}
         <p class="hint" id="domain-hint">
           {#if wrong}<span class="bad">{wrong}</span>
+          {:else if target}It leads to {hostAddr(hosts.find((h) => h.name === target)!)} once DNS points it at the cell; the subdomain keeps working.
           {:else if !names.length}Separate several with spaces or commas. The first becomes {title}'s address; the others forward to it. Next you set one DNS record per name.
           {:else}Separate several with spaces or commas. They forward people to {addr}; once live, you can make one the main address.{/if}
         </p>

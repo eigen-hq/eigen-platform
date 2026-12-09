@@ -35,7 +35,7 @@ var clusterWide = map[string][]string{
 		"/namespaces:get,create,patch,delete", "/nodes:get,list,watch,patch,delete",
 		"/pods:list", "/events:list", "apps/daemonsets:list", "storage.k8s.io/storageclasses:list",
 		"snapshot.storage.k8s.io/volumesnapshotclasses:list", "longhorn.io/volumes:get,list,patch", "longhorn.io/replicas:list,delete", "longhorn.io/nodes:get,list,patch",
-		"cert-manager.io/clusterissuers:get", "cert-manager.io/certificates:get,list,watch",
+		"cert-manager.io/clusterissuers:get", "cert-manager.io/certificates:get,list,watch", "acme.cert-manager.io/challenges:get,list",
 		"rbac.authorization.k8s.io/rolebindings:create,patch",
 		"rbac.authorization.k8s.io/clusterroles#admin:bind",
 		"rbac.authorization.k8s.io/clusterroles#cell-operator-app:bind",

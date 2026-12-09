@@ -163,3 +163,21 @@ func TestSetupMerged(t *testing.T) {
 		t.Error("a missing side")
 	}
 }
+
+// The certificate block (E-442) hands the app the paths of its certificate
+// and key; switched off, both variables go with it.
+func TestSetupCertificate(t *testing.T) {
+	spec := AppSpec{Source: Source{Image: &ImageSource{Repository: "x"}}, Access: Access{Auth: Auth{Mode: "none"}}}
+	(&DeploySetup{Certificate: &SetupBlock{Use: true}}).Apply(&spec)
+	if e := spec.Source.Image.Env; !spec.Needs.Certificate || len(e) != 2 ||
+		e[0] != (corev1.EnvVar{Name: DefaultCertEnv, Value: "{{ .certificate.certFile }}"}) || e[1] != (corev1.EnvVar{Name: DefaultCertKeyEnv, Value: "{{ .certificate.keyFile }}"}) {
+		t.Errorf("needs %+v, env %+v", spec.Needs, e)
+	}
+	if !SetupOf(&spec).Certificate.Use {
+		t.Error("setup lost the certificate")
+	}
+	(&DeploySetup{Certificate: &SetupBlock{Use: false}}).Apply(&spec)
+	if spec.Needs.Certificate || len(spec.Source.Image.Env) != 0 {
+		t.Errorf("needs %+v, env %+v", spec.Needs, spec.Source.Image.Env)
+	}
+}

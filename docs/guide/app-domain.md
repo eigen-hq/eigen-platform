@@ -35,12 +35,23 @@ The section shows how many names the app has and how many are live, waiting for 
 
 Every change waits for approval like any change. While one waits, the page says "A domain change is on its way."
 
+## Give an address of the app a name of your own
+
+Some apps have more addresses than their web address, listed under **Addresses**: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example `turn.example.com`.
+
+1. Under **Domains** press **Add a domain** and type the name.
+2. Under **Leads to**, choose the address instead of the app. Press **Add this domain** and approve the change.
+3. Set the DNS record the row shows, as for any name.
+
+Result: the name shows "Live" and "Leads to" that address. Under **Addresses** the app shows your name, and the app's settings use it. The cell's name for the address keeps working. Such a name cannot become the main address; remove it like any name.
+
 ## If it does not work
 
 - "Waiting for DNS" with "DNS answers now: nothing yet": the record is not set, or DNS has not spread yet. Wait a few minutes, as DNS takes longer at some providers.
 - "Waiting for DNS" with an address under "DNS answers now": the record points elsewhere, for example at your old host or at a proxy in front of your domain. Set it to the value on the page.
 - "The AAAA record ... points at ...": set it to the IPv6 address the page shows, or remove it.
-- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. Its own words are under "Let's Encrypt's own words". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
+- "Getting a certificate" for minutes, then "Certificate not issued" with a reason: the cell's own check before it asks Let's Encrypt fails, often because a proxy or a CDN sits in front of the name, or port 80 is closed while 443 is open. The page shows the reason after 3 minutes.
+- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. The message as it came is under "The raw message". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
 - "Not possible here": this cell cannot serve a domain of your own. The message says why, for example that the cell is not reachable from the internet.
 - The name is refused: another app uses it, it is under the cell's domain, or the cell cannot get a certificate for it.
 
@@ -52,4 +63,5 @@ Every change waits for approval like any change. While one waits, the page says 
 - Until the main address is live, the app works on its cell address, and the other names forward there. Sign-ins return only to the main address and the cell address.
 - The other names forward with a temporary redirect, not a permanent one: browsers keep a permanent redirect for good, and you can make any name the main address later.
 - Cells whose address comes from the cell's naming service serve domains of their own too: Let's Encrypt checks the name on port 80, so the cell must be reachable from the internet.
-- Only admins change the domains. Agents can propose it with `updateApp` and `access.domain` and `access.aliases`, and it waits for approval.
+- An app that encrypts its own ports gets a certificate for its main address and every live name (Guide: Open a port for an app).
+- Only admins change the domains. Agents can propose it with `updateApp` and `access.domain`, `access.aliases` and `access.hosts[].domain`, and it waits for approval.

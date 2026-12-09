@@ -175,17 +175,27 @@ export const fileKind = (text: string): "manifest" | "compose" => {
 // switches, sign-in, ways in, storage, settings and secrets. The page edits
 // a draft; only what differs from what the platform found goes to the API.
 export type Setup = components["schemas"]["DeploySetup"];
-export type BlockKey = "database" | "cache" | "bucket" | "turn" | "models";
+export type BlockKey = "database" | "cache" | "bucket" | "turn" | "models" | "certificate";
 export type Engine = NonNullable<NonNullable<Setup["database"]>["engine"]>;
 export type Login = NonNullable<Setup["login"]>;
 
 /** The building blocks in a person's words, with the variables the app reads them from by default. */
-export const BLOCKS: { key: BlockKey; title: string; text: string; env: string; keyEnv?: string; icon: IconName }[] = [
+/** personal: why a personal app goes without it. */
+export const BLOCKS: { key: BlockKey; title: string; text: string; env: string; keyEnv?: string; icon: IconName; personal?: string }[] = [
   { key: "database", title: "Database", text: "A database of its own: PostgreSQL, MariaDB or MySQL.", env: "DATABASE_URL", icon: "database" },
   { key: "cache", title: "Cache", text: "A Redis-compatible cache of its own.", env: "REDIS_URL", icon: "bolt" },
   { key: "bucket", title: "Bucket", text: "An S3 bucket of its own; its name goes to S3_BUCKET, its key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.", env: "AWS_ENDPOINT_URL", icon: "box" },
   { key: "turn", title: "Calls", text: "The cell's TURN server, so audio and video get through firewalls.", env: "TURN_ICE_SERVERS", keyEnv: "TURN_SECRET", icon: "phone" },
-  { key: "models", title: "AI models", text: "The cell's models through an OpenAI-compatible API, with a key of its own.", env: "OPENAI_BASE_URL", keyEnv: "OPENAI_API_KEY", icon: "spark" },
+  { key: "models", title: "AI models", text: "The cell's models through an OpenAI-compatible API, with a key of its own.", env: "OPENAI_BASE_URL", keyEnv: "OPENAI_API_KEY", icon: "spark", personal: "Personal apps use no models of their own." },
+  {
+    key: "certificate",
+    title: "Encryption on its ports",
+    text: "A certificate for its names, for apps that encrypt their own connections (mail, chat, databases); renewed by itself.",
+    env: "TLS_CERT_FILE",
+    keyEnv: "TLS_KEY_FILE",
+    icon: "shield",
+    personal: "Personal apps open no ports of their own.",
+  },
 ];
 
 export const ENGINES: readonly (readonly [Engine, string])[] = [
@@ -275,7 +285,7 @@ export function draftProblems(d: Draft, personal: boolean): string[] {
 export function setupFrom(found: Setup | undefined, d: Draft, personal: boolean): Setup | undefined {
   const out: Setup = {};
   for (const b of BLOCKS) {
-    if (personal && b.key === "models") continue;
+    if (personal && b.personal) continue;
     const x = d.blocks[b.key];
     const was = !!found?.[b.key]?.use;
     const named = x.use && (x.env !== b.env || (b.keyEnv ?? "") !== x.keyEnv);
@@ -378,7 +388,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
     const was = !!found?.[b.key]?.use;
-    if (personal && b.key === "models") continue;
+    if (personal && b.personal) continue;
     const engine = b.key === "database" ? ENGINES.find(([k]) => k === d.engine)?.[1] : "";
     const changed = b.key === "database" && d.engine !== (found?.database?.engine || "postgres");
     if (x.use) out.push({ icon: b.icon, text: engine ? `${b.title}, ${engine}` : b.title, detail: [x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(", "), mark: was && !changed ? "" : "+" });

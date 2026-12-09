@@ -59,6 +59,7 @@ const (
 
 var (
 	gvkCertificate  = schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}
+	gvkChallenge    = schema.GroupVersionKind{Group: "acme.cert-manager.io", Version: "v1", Kind: "Challenge"}
 	gvkCluster      = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}
 	gvkDatabaseRole = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "DatabaseRole"}
 	gvkPooler       = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Pooler"}
@@ -552,9 +553,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
 		return false, "", err
 	}
-	live, aliases, err := r.ensureDomains(ctx, app, cfg)
+	served, err := r.ensureDomains(ctx, app, cfg)
 	if err != nil {
 		return false, "", err
+	}
+	live, aliases := served.live, served.aliases
+	// A host's own name, once live, is the host's name (E-442).
+	for i, h := range extra {
+		if st := served.hosts[h.Name]; st != nil && st.State == cellv1.DomainLive {
+			extra[i].Own = st.Name
+		}
 	}
 	// The app's address: its own domain once that is served, else the
 	// cell's. Apps that build links from it restart once when it moves.
@@ -615,6 +623,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		data["turn"] = turn
 	} else if err := r.dropTurn(ctx, ns, app, r); err != nil {
+		return false, "", err
+	}
+	if app.Spec.Needs.Certificate {
+		c, wait, err := r.ensureAppCert(ctx, app, cfg, append([]string{host}, served.names()...))
+		if err != nil || wait != "" {
+			return false, wait, err
+		}
+		data["certificate"] = c
+	} else if err := r.dropAppCert(ctx, app); err != nil {
 		return false, "", err
 	}
 	if app.Spec.Needs.Mail {
@@ -784,11 +801,11 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	// Extra hosts skip the login proxy: they open once the setup is done
 	// (E-440).
-	served := extra
+	open := extra
 	if app.Spec.Guarded() {
-		served = nil
+		open = nil
 	}
-	objs := ingress(app, host, svc, served, live)
+	objs := ingress(app, host, svc, open, live)
 	if len(aliases) > 0 {
 		objs = append(objs, aliasRoute(app, svc, aliases, addr)...)
 	} else {
@@ -814,10 +831,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err != nil {
 		return false, "", err
 	}
-	if findKind(published, "IngressRouteTCP") == nil {
-		// The last tcp host went: its route goes.
-		if err := r.deleteOwn(ctx, obj(gvkRouteTCP, ns, hostRoutes)); err != nil {
-			return false, "", err
+	// A tcp host, or a host's own name, that went: its route goes.
+	for _, rt := range ownTCP.Items {
+		name := rt.GetName()
+		if (name == hostRoutes || strings.HasPrefix(name, hostRoutes+"-")) && !slices.ContainsFunc(published, func(o *unstructured.Unstructured) bool {
+			return o.GetKind() == "IngressRouteTCP" && o.GetName() == name
+		}) {
+			if err := r.deleteOwn(ctx, &rt); err != nil {
+				return false, "", err
+			}
 		}
 	}
 	// The routes left any earlier host: let it go.
@@ -830,7 +852,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, "certificate: " + msg, err
 		}
 	}
-	app.Status.Hosts = hostStates(served)
+	app.Status.Hosts = hostStates(open, served.hosts)
 
 	path := app.Spec.Health.Path
 	if path == "" {
@@ -1204,9 +1226,15 @@ func (r *AppReconciler) loginCurrent(app *cellv1.App, launch string) bool {
 
 func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg cell.Config, data map[string]any) (bool, string, error) {
 	src := app.Spec.Source
-	credentials := ""
-	if c, ok := data["credentials"].(map[string]any); ok {
-		credentials, _ = c["version"].(string)
+	// Pods restart when people enter a credential anew, and when the
+	// certificate the app ends TLS with is renewed (E-442).
+	restart := map[string]string{}
+	for key, annotation := range map[string]string{"credentials": cellv1.AnnotationCredentialsVersion, "certificate": cellv1.AnnotationCertificateVersion} {
+		if c, ok := data[key].(map[string]any); ok {
+			if v, _ := c["version"].(string); v != "" {
+				restart[annotation] = v
+			}
+		}
 	}
 	if src.Image != nil {
 		img, err := cell.Render(*src.Image, data)
@@ -1221,7 +1249,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		if err != nil {
 			return false, "", err
 		}
-		applied, err := r.apply(ctx, imageWorkload(app, img, bridge, credentials, routed)...)
+		applied, err := r.apply(ctx, imageWorkload(app, img, bridge, restart, routed)...)
 		if err != nil {
 			return false, "", err
 		}
@@ -1239,7 +1267,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	if err != nil {
 		return false, err.Error(), nil
 	}
-	objs, err := helmWorkload(app, helm, credentials)
+	objs, err := helmWorkload(app, helm, restart)
 	if err != nil {
 		return false, err.Error(), nil
 	}
@@ -1517,23 +1545,25 @@ func obj(gvk schema.GroupVersionKind, ns, name string) client.Object {
 }
 
 // hostStates are the addresses the app's extra hosts serve.
-func hostStates(extra []extraHost) []cellv1.HostStatus {
+func hostStates(extra []extraHost, own map[string]*cellv1.DomainStatus) []cellv1.HostStatus {
 	var states []cellv1.HostStatus
 	for _, h := range extra {
-		addr := "https://" + h.FQDN
+		name := cmp.Or(h.Own, h.FQDN)
+		addr := "https://" + name
 		if h.Kind == "tcp" {
-			addr = h.FQDN + ":443"
+			addr = name + ":443"
 		}
-		states = append(states, cellv1.HostStatus{Name: h.Name, Address: addr})
+		states = append(states, cellv1.HostStatus{Name: h.Name, Address: addr, Domain: own[h.Name]})
 	}
 	return states
 }
 
-// hostNames maps each extra host's name to its host, for templates.
+// hostNames maps each extra host's name to its host, for templates: its
+// own name once that is live (E-442).
 func hostNames(extra []extraHost) map[string]any {
 	m := map[string]any{}
 	for _, h := range extra {
-		m[h.Name] = h.FQDN
+		m[h.Name] = cmp.Or(h.Own, h.FQDN)
 	}
 	return m
 }
@@ -1693,8 +1723,17 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	if err := r.dropDomains(ctx, app); err != nil && !apimeta.IsNoMatchError(err) {
 		return ctrl.Result{}, err
 	}
-	if err := r.deleteOwn(ctx, obj(gvkRouteTCP, ns, hostRoutes)); err != nil && !apimeta.IsNoMatchError(err) {
+	if err := r.dropAppCert(ctx, app); err != nil {
 		return ctrl.Result{}, err
+	}
+	routes := []client.Object{obj(gvkRouteTCP, ns, hostRoutes)}
+	for _, h := range app.Spec.Access.Hosts {
+		routes = append(routes, obj(gvkRouteTCP, ns, hostRoutes+"-"+h.Name))
+	}
+	for _, o := range routes {
+		if err := r.deleteOwn(ctx, o); err != nil && !apimeta.IsNoMatchError(err) {
+			return ctrl.Result{}, err
+		}
 	}
 	// Flux uninstalls the chart before the HelmRelease disappears. Until then
 	// the app keeps running and must not be reported as removed.
