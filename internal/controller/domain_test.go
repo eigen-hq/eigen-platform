@@ -28,17 +28,17 @@ import (
 // both names from the start; the cell address stays the first route.
 func TestAppDomain(t *testing.T) {
 	ctx := context.Background()
-	spec := plainSpec("wiki")
+	spec := plainSpec("lexicon")
 	spec.Access.Auth = cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}}
 	spec.Access.Domain = "wiki.example.com"
 	spec.Source.Image.Env = []corev1.EnvVar{{Name: "BASE", Value: "{{ .access.url }}"}, {Name: "CELL", Value: "{{ .access.cellHost }}"}}
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: spec}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "lexicon"}, Spec: spec}
 	if err := k8s.Create(ctx, app); err != nil {
 		t.Fatal(err)
 	}
-	healthy.Store("wiki", true)
-	kubelet(t, "app-wiki", "wiki")
-	issued(t, "wiki", "wiki.cell.localhost")
+	healthy.Store("lexicon", true)
+	kubelet(t, "app-lexicon", "lexicon")
+	issued(t, "lexicon", "lexicon.cell.localhost")
 	domain := func(want string) *cellv1.App {
 		t.Helper()
 		var a cellv1.App
@@ -61,7 +61,7 @@ func TestAppDomain(t *testing.T) {
 		t.Helper()
 		eventually(t, func() error {
 			var d appsv1.Deployment
-			if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-wiki", Name: "wiki"}, &d); err != nil {
+			if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-lexicon", Name: "lexicon"}, &d); err != nil {
 				return err
 			}
 			if got := fmt.Sprint(d.Spec.Template.Spec.Containers[0].Env[:2]); got != want {
@@ -71,29 +71,40 @@ func TestAppDomain(t *testing.T) {
 		})
 	}
 	domain(`wiki.example.com Waiting "DNS has no record for wiki.example.com yet" true`)
-	env("[{BASE https://wiki.cell.localhost nil} {CELL wiki.cell.localhost nil}]")
+	env("[{BASE https://lexicon.cell.localhost nil} {CELL lexicon.cell.localhost nil}]")
 	// A record that points elsewhere: the page says what DNS answers now.
 	dns.Store("wiki.example.com", []string{"198.51.100.1"})
 	a := domain(`wiki.example.com Waiting "wiki.example.com points at 198.51.100.1, not at the cell: set its record to 192.0.2.10" true`)
 	if fmt.Sprint(a.Status.Domain.Answers) != "[198.51.100.1]" {
 		t.Errorf("answers %v", a.Status.Domain.Answers)
 	}
-	if _, err := get(ctx, gvkCertificate, "app-wiki", domainCert(app, "wiki.example.com")); !apierrors.IsNotFound(err) {
+	if _, err := get(ctx, gvkCertificate, "app-lexicon", domainCert(app, "wiki.example.com")); !apierrors.IsNotFound(err) {
 		t.Errorf("a certificate before DNS points: %v", err)
 	}
 	ident.mu.Lock()
-	o := ident.oidc["wiki"]
+	o := ident.oidc["lexicon"]
 	ident.mu.Unlock()
 	// Nothing has proven the name leads here: no sign-in returns to it.
-	if fmt.Sprintf("%v %v %v", o.RedirectURIs, o.Origins, o.LaunchURL) != "[https://wiki.cell.localhost/cb] [https://wiki.cell.localhost] https://wiki.cell.localhost" {
+	if fmt.Sprintf("%v %v %v", o.RedirectURIs, o.Origins, o.LaunchURL) != "[https://lexicon.cell.localhost/cb] [https://lexicon.cell.localhost] https://lexicon.cell.localhost" {
 		t.Errorf("login %+v", o)
 	}
 
-	// DNS points the name at the cell's public address.
+	// DNS points the name at the cell's public address. A healthy app is
+	// looked at again every 30 seconds; the test does not wait that long.
 	dns.Store("wiki.example.com", []string{"192.0.2.10"})
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		var a cellv1.App
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), &a); err != nil {
+			return err
+		}
+		a.Annotations = map[string]string{"touch": "dns"}
+		return k8s.Update(ctx, &a)
+	}); err != nil {
+		t.Fatal(err)
+	}
 	var cert *unstructured.Unstructured
 	eventually(t, func() (err error) {
-		cert, err = get(ctx, gvkCertificate, "app-wiki", domainCert(app, "wiki.example.com"))
+		cert, err = get(ctx, gvkCertificate, "app-lexicon", domainCert(app, "wiki.example.com"))
 		return err
 	})
 	if names, _, _ := unstructured.NestedStringSlice(cert.Object, "spec", "dnsNames"); fmt.Sprint(names) != "[wiki.example.com]" {
@@ -105,8 +116,8 @@ func TestAppDomain(t *testing.T) {
 	setReady(t, cert)
 	a = domain(`wiki.example.com Live "" true`)
 	// The app restarts once with the domain as its base URL.
-	env("[{BASE https://wiki.example.com nil} {CELL wiki.cell.localhost nil}]")
-	kubelet(t, "app-wiki", "wiki")
+	env("[{BASE https://wiki.example.com nil} {CELL lexicon.cell.localhost nil}]")
+	kubelet(t, "app-lexicon", "lexicon")
 	eventually(t, func() error {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), a); err != nil {
 			return err
@@ -118,7 +129,7 @@ func TestAppDomain(t *testing.T) {
 	})
 	var ing networkingv1.Ingress
 	eventually(t, func() error {
-		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-wiki", Name: "wiki"}, &ing); err != nil {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-lexicon", Name: "lexicon"}, &ing); err != nil {
 			return err
 		}
 		if len(ing.Spec.Rules) != 2 {
@@ -126,7 +137,7 @@ func TestAppDomain(t *testing.T) {
 		}
 		return nil
 	})
-	if ing.Spec.Rules[0].Host != "wiki.cell.localhost" || ing.Spec.Rules[1].Host != "wiki.example.com" {
+	if ing.Spec.Rules[0].Host != "lexicon.cell.localhost" || ing.Spec.Rules[1].Host != "wiki.example.com" {
 		t.Errorf("rules %+v", ing.Spec.Rules)
 	}
 	if !slices.ContainsFunc(ing.Spec.TLS, func(t networkingv1.IngressTLS) bool {
@@ -137,8 +148,8 @@ func TestAppDomain(t *testing.T) {
 	eventually(t, func() error {
 		ident.mu.Lock()
 		defer ident.mu.Unlock()
-		o := ident.oidc["wiki"]
-		if got := fmt.Sprintf("%v %v %v", o.RedirectURIs, o.Origins, o.LaunchURL); got != "[https://wiki.cell.localhost/cb https://wiki.example.com/cb] [https://wiki.cell.localhost https://wiki.example.com] https://wiki.example.com" {
+		o := ident.oidc["lexicon"]
+		if got := fmt.Sprintf("%v %v %v", o.RedirectURIs, o.Origins, o.LaunchURL); got != "[https://lexicon.cell.localhost/cb https://wiki.example.com/cb] [https://lexicon.cell.localhost https://wiki.example.com] https://wiki.example.com" {
 			return fmt.Errorf("login %s", got)
 		}
 		return nil
@@ -159,10 +170,10 @@ func TestAppDomain(t *testing.T) {
 		t.Fatal(err)
 	}
 	gone(t, cert)
-	env("[{BASE https://wiki.cell.localhost nil} {CELL wiki.cell.localhost nil}]")
-	kubelet(t, "app-wiki", "wiki")
+	env("[{BASE https://lexicon.cell.localhost nil} {CELL lexicon.cell.localhost nil}]")
+	kubelet(t, "app-lexicon", "lexicon")
 	eventually(t, func() error {
-		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-wiki", Name: "wiki"}, &ing); err != nil {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-lexicon", Name: "lexicon"}, &ing); err != nil {
 			return err
 		}
 		if len(ing.Spec.Rules) != 1 {

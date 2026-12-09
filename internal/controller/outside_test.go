@@ -332,22 +332,22 @@ func TestDatabaseOutsidePersonal(t *testing.T) {
 	if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.CredentialsNamespace}}); err != nil && !apierrors.IsAlreadyExists(err) {
 		t.Fatal(err)
 	}
-	spec := plainSpec("notes")
+	spec := plainSpec("jotter")
 	spec.Owner = "ada"
 	spec.Access.Auth.Mode = "proxy"
 	spec.Needs.Database = &cellv1.Database{Engine: "postgres"}
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: spec}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "jotter"}, Spec: spec}
 	if err := k8s.Create(ctx, app); err != nil {
 		t.Fatal(err)
 	}
 	// Removing a personal app waits on what envtest does not run.
 	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
-	ns := "app-notes"
+	ns := "app-jotter"
 	var cluster *unstructured.Unstructured
 	eventually(t, func() (err error) { cluster, err = get(ctx, gvkCluster, ns, "db"); return err })
 	setReady(t, cluster)
-	kubelet(t, ns, "notes")
-	setDatabaseClients(t, map[string]string{"notes.laptop": "pw"}, map[string]cell.DatabaseClient{"notes.laptop": {Public: true}})
+	kubelet(t, ns, "jotter")
+	setDatabaseClients(t, map[string]string{"jotter.laptop": "pw"}, map[string]cell.DatabaseClient{"jotter.laptop": {Public: true}})
 	t.Cleanup(func() { setDatabaseClients(t, nil, nil) })
 	var svc corev1.Service
 	eventually(t, func() error {
