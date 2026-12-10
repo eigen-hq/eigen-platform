@@ -153,7 +153,9 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	fail(w, http.StatusConflict, "no free label found, try again")
 }
 
-// move points a cell's names at its addresses now.
+// move points a cell's names at its addresses now: each cell calls it once
+// a day (E-449). A cell the zone does not hold is one the zone lost, as only
+// a registered label has a token: it gets its names again.
 func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 	label := r.PathValue("label")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -183,8 +185,8 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(owned) == 0 {
-		fail(w, http.StatusNotFound, "no such cell")
-		return
+		s.log().Info("back in the zone", "label", label)
+		owned = []string{label, "*." + label}
 	}
 	if err := s.point(r.Context(), label, addr, addr6, owned); err != nil {
 		s.internal(w, err)

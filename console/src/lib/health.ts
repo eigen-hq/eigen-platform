@@ -18,6 +18,9 @@ const names: Record<string, string> = {
   "health-checks": "Health checks",
   metrics: "Metrics store",
   certificates: "Certificates",
+  "names-address": "The naming service does not take the cell's address",
+  "backup/mail": "The mailboxes have no working backup",
+  "backup/names": "The naming service's addresses have no working backup",
 };
 
 /** What a finding is about, in words; viewers get no detail, so the name
@@ -33,13 +36,13 @@ export function what(f: Finding, title: (app: string) => string = (a) => a): str
   if (kind === "restarts") return `${who} restarts again and again`;
   if (kind === "memory") return `${who} near its memory limit`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
-  if (kind === "backup") return `${who} has no working backup`;
+  if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
   return names[f.id] ?? f.id;
 }
 
 /** The default warnings IT hears of by mail (E-260, E-262). */
-const defaults = ["oom", "restarts", "memory", "cert", "disk", "backup", "backup-target"];
+const defaults = ["oom", "restarts", "memory", "cert", "disk", "backup", "backup-target", "names-address"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
 /** Whether IT was mailed of a warning, in words, or "". */

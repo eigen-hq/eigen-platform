@@ -253,6 +253,9 @@ func run() error {
 	if err := mgr.Add(&controller.NamesBackup{Client: mgr.GetClient(), ResticImage: restic, KnotImage: knot}); err != nil {
 		return err
 	}
+	if err := mgr.Add(&controller.NamesAddress{Client: mgr.GetClient(), HTTP: &http.Client{Timeout: 30 * time.Second}}); err != nil {
+		return err
+	}
 	if err := mgr.Add(&controller.ModelRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
 		return err
 	}
