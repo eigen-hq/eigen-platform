@@ -110,14 +110,14 @@ export type Looked = { task: Task; text: string; why: string; at: string; state:
 /**
  * What agents looked into without anyone asking (E-460), newest first: the
  * tasks the platform opened that ended within a day, or whose warning is
- * still there. One whose change waits for a person is that change's row,
+ * still there. One whose change or to-do waits for a person is that row,
  * and one that asks or works has a row of its own.
  */
 export function looked(tasks: Task[], changes: Change[], findings: Finding[], apps: App[], title: (app: string) => string, now = Date.now()): Looked[] {
   const out: Looked[] = [];
   for (const t of tasks) {
     if (t.kind !== "diagnose" || t.requester.kind !== "Operator" || (t.phase !== "Succeeded" && t.phase !== "Failed")) continue;
-    if (changes.some((c) => c.task === t.name && open(c))) continue;
+    if (changes.some((c) => c.task === t.name && open(c)) || t.todos.some((d) => d.state === "open")) continue;
     const here = findings.some((f) => f.task === t.name);
     const at = t.finishedAt ?? t.createdAt;
     if (!here && now - Date.parse(at) > 86400_000) continue;

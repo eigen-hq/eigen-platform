@@ -330,6 +330,28 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     return undefined;
   }
   if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
+  if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
+    const task = find(c.tasks, b!, "task");
+    const d = task.todos.find((x) => String(x.id) === e);
+    if (!d || d.state !== "open") throw new Refused(409, `to-do ${e} does not wait any more`);
+    Object.assign(d, { state: body.outcome, by: me.username, at: now, note: body.reason ?? "", checkAt: undefined });
+    task.phase = "Running";
+    task.startedAt = now;
+    task.finishedAt = null;
+    task.reply = { by: me.username, at: now, text: body.outcome === "done" ? `${me.username} says to-do ${d.id} is done: ${d.title}.` : `${me.username} will not do to-do ${d.id}: ${d.title}.` };
+    tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+    // The agent looks, and closes it.
+    if (body.outcome === "done")
+      setTimeout(() => {
+        Object.assign(d, { state: "closed", by: "ops", note: "outline.example.com leads to the cell; the certificate renewed.", at: new Date().toISOString() });
+        task.phase = "Succeeded";
+        task.finishedAt = new Date().toISOString();
+        c.health.findings = c.health.findings.filter((f) => f.task !== task.name);
+        task.answer = { ...task.answer, summary: "**outline.example.com** leads to the cell again and its certificate renewed. Nothing is left to do." };
+        tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+      }, 6000);
+    return d;
+  }
   switch (key) {
     case "GET whoami":
       return me;
@@ -1263,6 +1285,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         answer: null,
         reply: null,
         proposal: null,
+        todos: [],
         stopped: null,
         steps: [{ at: now, call: "GET /v0/apps" }],
         attempt: 0,
@@ -1318,6 +1341,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
       return task;
     }
+    case "GET todos":
+      return c.tasks.flatMap((t) => t.todos.filter((d) => d.state === "open" || d.state === "done"));
     case "POST tasks/:name/stop": {
       const task = find(c.tasks, b!, "task");
       // As the API: the tasks it asked for stop with it, down to the last (E-170).

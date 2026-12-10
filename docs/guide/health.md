@@ -29,7 +29,7 @@ Every minute the cell checks what runs under the apps: the machines, its own ser
 - A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup.
 - Planned work on a machine, with a clock: failures it explains are no problem and mail nobody until it ends (Guide: Plan work on a machine).
 
-Every problem and every warning goes to the ops agent as one task per cause, without anyone asking. It finds the cause, fixes what the platform can undo, such as a memory limit that is too low, and says what is left for you. Nobody is mailed about what it solved; you get one mail when it needs you (Guide: Get warnings by mail or chat).
+Every problem and every warning goes to the ops agent as one task per cause, without anyone asking. It finds the cause, fixes what the platform can undo, such as a memory limit that is too low, and leaves what only you can do as a to-do with the way there (Guide: Ask the agents). Nobody is mailed about what it solved; you get one mail when it needs you (Guide: Get warnings by mail or chat).
 
 ## What shifted
 
