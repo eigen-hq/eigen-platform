@@ -25,7 +25,9 @@ data:
   knot.conf: |
     server:
         rundir: /rundir
-        listen: [ 0.0.0.0@5353, ::@5353 ]
+        # IPv6 on a port of its own: kubectl merges a container's ports by
+        # their number, so two entries for one port break the next apply.
+        listen: [ 0.0.0.0@5353, ::@5354 ]
     database:
         storage: /storage
     log:
