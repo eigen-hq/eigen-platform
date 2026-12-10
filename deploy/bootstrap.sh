@@ -240,6 +240,8 @@ ensure_secret cell-system identity-db-credentials kubernetes.io/basic-auth \
 # of the platform's own client (E-77), each created once.
 ensure_secret cell-system identity-admin Opaque password="$(rand)"
 ensure_secret cell-system identity-platform Opaque token="$(rand)"
+# The MCP gateway's client exchanges a person's token for an app's (E-445).
+ensure_secret cell-system cell-mcp-client Opaque client-secret="$(rand)"
 # The login pages and mails in the console's look; server-side apply keeps
 # the font out of the size-limited last-applied annotation.
 theme=("$BASE_DIR"/identity-theme/*)

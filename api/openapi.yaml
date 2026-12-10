@@ -112,6 +112,7 @@ paths:
     get:
       operationId: whoami
       x-assistant: true
+      description: "Who the caller is: their account, role and groups."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -474,6 +475,7 @@ paths:
     get:
       operationId: getAccess
       x-assistant: true
+      description: "Who may use the app: the groups it is open to."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2013,6 +2015,7 @@ paths:
     get:
       operationId: listTasks
       x-assistant: true
+      description: "The agents' tasks, newest first; app narrows them to one app's."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
@@ -2050,6 +2053,7 @@ paths:
     get:
       operationId: getTask
       x-assistant: true
+      description: "An agent's task with the changes proposed in it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3102,6 +3106,26 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/me/apps:
+    get:
+      operationId: listMyApps
+      x-assistant: true
+      description: >-
+        The apps the caller may open, each with its address. Those whose sign-in lets
+        them in, reachable and not being removed, by title (E-445): for a launcher in the
+        office or an assistant that tells a person where their tools are. Open to
+        everyone signed in.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The apps the caller may open.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/MyApp"}
+        "401": {$ref: "#/components/responses/Error"}
   /v0/me/assistants:
     get:
       operationId: getAssistants
@@ -3954,6 +3978,25 @@ components:
       description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
   schemas:
+    MyApp:
+      type: object
+      description: An app a person may open (E-445).
+      additionalProperties: false
+      required: [name, title, url]
+      properties:
+        name: {type: string}
+        title: {type: string, description: "The app's title; its name when it has none."}
+        url: {type: string, description: Where the person opens it.}
+    PlatformOperation:
+      type: object
+      description: "An operation of this API an app calls for the person signed in to it (E-445), as its manifest names it in access.platformApi."
+      additionalProperties: false
+      required: [operation, method, path, says]
+      properties:
+        operation: {type: string, description: The operationId.}
+        method: {type: string, description: Empty when the contract has no such operation.}
+        path: {type: string}
+        says: {type: string, description: "The first sentence of the operation's description."}
     Assistant:
       type: object
       description: One of a person's own assistants, a client of its own they agreed to (E-430).
@@ -3992,8 +4035,9 @@ components:
         groups: {type: array, items: {type: string}}
         via:
           type: string
-          enum: [assistant]
-          description: The person's own assistant makes the call (E-141).
+          enum: [assistant, app]
+          description: "The person's own assistant makes the call (E-141), or an app for the person signed in to it (E-445)."
+        app: {type: string, description: "For via app: the app whose client exchanged the person's token."}
         agent:
           type: object
           description: |
@@ -4061,7 +4105,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -4233,6 +4277,10 @@ components:
           properties:
             way: {$ref: "#/components/schemas/SignInWay"}
             pending: {type: boolean, description: "Only the cell's admins reach the app until an admin marks its setup done (POST /v0/apps/{name}/first-sign-in/done); its groups apply then."}
+        platformApi:
+          type: array
+          items: {$ref: "#/components/schemas/PlatformOperation"}
+          description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
     SignInWay:
       type: string
       enum: ["", cell, password, log, file, secret, command, wizard, default]
@@ -4723,7 +4771,7 @@ components:
     ChangeRequest:
       type: object
       additionalProperties: false
-      required: [name, app, action, requester, reason, risk, patch, approval, phase, createdAt, startedAt, finishedAt, mayDecide, checks, checkedFrom]
+      required: [name, app, action, requester, reason, risk, patch, approval, phase, createdAt, startedAt, finishedAt, mayDecide, checks, checkedFrom, platformApi]
       properties:
         name: {type: string}
         app: {type: string}
@@ -4799,6 +4847,10 @@ components:
             checks:
               type: array
               items: {$ref: "#/components/schemas/CheckResult"}
+        platformApi:
+          type: array
+          items: {$ref: "#/components/schemas/PlatformOperation"}
+          description: "The operations the change's manifest lets the app call for people (E-445); empty when it names none."
     Backup:
       type: object
       additionalProperties: false

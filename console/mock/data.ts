@@ -113,8 +113,12 @@ export function cell(now: number, domain: string): Cell {
     firstSignIn: { way: "", pending: false },
     without: [],
     credentials: [],
+    platformApi: [],
     ...more,
   });
+  // What an app may ask the platform for the person signed in to it (E-445), as the API words it.
+  const myApps: S["PlatformOperation"] = { operation: "listMyApps", method: "GET", path: "/v0/me/apps", says: "The apps the caller may open, each with its address." };
+  const whoami: S["PlatformOperation"] = { operation: "whoami", method: "GET", path: "/v0/whoami", says: "Who the caller is: their account, role and groups." };
 
   // Ports besides the web address (E-214), one of each state; forgejo's
   // ssh port is declared but not yet handled by the operator.
@@ -225,7 +229,8 @@ export function cell(now: number, domain: string): Cell {
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       firstSignIn: { way: "file", pending: false },
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
-      spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com" } },
+      spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
+      platformApi: [myApps, whoami],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
@@ -360,6 +365,7 @@ export function cell(now: number, domain: string): Cell {
       ...(phase === "WaitingForApproval" && action !== "install" ? { revision: `${a}-uid/1` } : {}),
       checkedFrom: null,
       rollback: action === "update" ? { kind: "restore", loses: ["database", "volume:data"] } : { kind: "none" },
+      platformApi: [],
       ...more,
     };
   };
@@ -372,9 +378,10 @@ export function cell(now: number, domain: string): Cell {
       mayDecide: true,
       risk: "medium",
       // What the packer's manifest gives it, as the deploy page lists it.
+      platformApi: [myApps],
       patch: {
         version: "0.9.2",
-        access: { subdomain: "office", port: 8080, auth: { mode: "oidc" } },
+        access: { subdomain: "office", port: 8080, auth: { mode: "oidc" }, platformApi: ["listMyApps"] },
         needs: {
           database: { engine: "postgres", size: "10Gi" },
           volumes: [{ name: "documents", size: "20Gi", mountPath: "/data" }],

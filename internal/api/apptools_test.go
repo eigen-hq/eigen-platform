@@ -173,3 +173,18 @@ func TestAppToolsRefused(t *testing.T) {
 		t.Errorf("%d refused calls reached the gateway", len(*reqs))
 	}
 }
+
+// An app with its own login refuses a call without a token of the person;
+// the agent learns why and what the person can do instead (E-445).
+func TestAppToolsTokenCheckingApp(t *testing.T) {
+	h, _, _ := toolsHarness(t, true)
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(gw.Close)
+	h.server.AppTools = gw.URL
+	code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil)
+	if e, _ := field(body, "error").(string); code != 502 || !strings.Contains(e, "checks a token of the person") || !strings.Contains(e, "own assistant") {
+		t.Errorf("refusal: %d %v", code, body)
+	}
+}

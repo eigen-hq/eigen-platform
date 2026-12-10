@@ -349,6 +349,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 			if username, ok := strings.CutPrefix(token, "support:"); ok {
 				return &Caller{Username: username, ID: "uid-" + username, Role: RoleNone, Groups: []string{GroupSupport}}, nil
 			}
+			// app:<name>: a token app <name>'s client exchanged for the admin (E-445).
+			if app, ok := strings.CutPrefix(token, "app:"); ok {
+				return &Caller{Username: "admin-user", ID: "uid-admin-user", Role: RoleAdmin, Groups: []string{GroupAdmins}, Via: ViaApp, App: app}, nil
+			}
 			if username, ok := strings.CutPrefix(token, "account:"); ok {
 				return &Caller{Username: username, Role: RoleAgent, Groups: []string{GroupAgents}}, nil
 			}
@@ -1556,7 +1560,8 @@ func TestGrownUnread(t *testing.T) {
 func TestTokens(t *testing.T) {
 	calls := 0
 	groups := []string{"staff", "cell-agents"}
-	issued := map[string]string{"good": "cell-api", "other-app": "forgejo", "gateway": "cell-assistant-x1", "console": "cell-console", "id-token": "cell-console"}
+	issued := map[string]string{"good": "cell-api", "other-app": "forgejo", "gateway": "cell-assistant-x1", "console": "cell-console", "id-token": "cell-console", "no-azp": "",
+		"app-sign-in": "forgejo", "wrong-aud": "forgejo"}
 	exp := time.Date(2026, 11, 19, 13, 0, 0, 0, time.UTC).Unix()
 	introspect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
@@ -1566,7 +1571,19 @@ func TestTokens(t *testing.T) {
 		}
 		azp, ok := issued[r.PostFormValue("token")]
 		typ := map[bool]string{true: "ID", false: "Bearer"}[r.PostFormValue("token") == "id-token"]
-		_ = json.NewEncoder(w).Encode(map[string]any{"active": ok, "typ": typ, "sub": "u1", "preferred_username": "alice", "groups": groups, "azp": azp, "exp": exp})
+		tok := r.PostFormValue("token")
+		aud := any([]string{"cell-platform", "account"})
+		scope := "profile email"
+		switch tok {
+		case "other-app", "wrong-aud":
+			scope += " cell-platform-api"
+		case "console":
+			aud = "cell-platform" // one audience comes as a string
+		}
+		if tok == "wrong-aud" {
+			aud = []string{"forgejo"}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": ok, "typ": typ, "sub": "u1", "preferred_username": "alice", "groups": groups, "azp": azp, "exp": exp, "aud": aud, "scope": scope})
 	}))
 	defer introspect.Close()
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
@@ -1588,8 +1605,21 @@ func TestTokens(t *testing.T) {
 	if c, err := tokens.Check(ctx, "good"); err != nil || calls != 2 || !c.Checked.Equal(now) {
 		t.Errorf("after the TTL: %v, %d introspections, checked %v", err, calls, c)
 	}
-	if _, err := tokens.Check(ctx, "other-app"); err == nil || !strings.Contains(err.Error(), `from "forgejo"`) {
-		t.Errorf("token of another app: %v", err)
+	// An app's token (E-445) is never an agent's account's either, and
+	// one without a client is no one's.
+	if _, err := tokens.Check(ctx, "other-app"); err == nil || !strings.Contains(err.Error(), "agent's account") {
+		t.Errorf("token of an app for an agent's account: %v", err)
+	}
+	if _, err := tokens.Check(ctx, "no-azp"); err == nil || !strings.Contains(err.Error(), "no client") {
+		t.Errorf("token without azp: %v", err)
+	}
+	// An app's own sign-in is no exchanged token, and a token for another
+	// audience is no token for the platform.
+	if _, err := tokens.Check(ctx, "app-sign-in"); err == nil || !strings.Contains(err.Error(), "not exchanged") {
+		t.Errorf("app's sign-in token: %v", err)
+	}
+	if _, err := tokens.Check(ctx, "wrong-aud"); err == nil || !strings.Contains(err.Error(), "not meant for cell-platform") {
+		t.Errorf("token with the wrong aud: %v", err)
 	}
 	// A token for the MCP gateway is an assistant's (E-141), never an
 	// agent's account's.
@@ -1599,6 +1629,9 @@ func TestTokens(t *testing.T) {
 	groups = []string{"staff"}
 	if c, err := tokens.Check(ctx, "gateway"); err != nil || c.Via != ViaAssistant || c.Username != "alice" {
 		t.Errorf("token of the MCP gateway for a person: %+v %v", c, err)
+	}
+	if c, err := tokens.Check(ctx, "other-app"); err != nil || c.Via != ViaApp || c.App != "forgejo" || c.Username != "alice" {
+		t.Errorf("token of an app for a person: %+v %v", c, err)
 	}
 	if c, err := tokens.Check(ctx, "console"); err != nil || c.Username != "alice" || c.Via != "" {
 		t.Errorf("console token: %+v %v", c, err)

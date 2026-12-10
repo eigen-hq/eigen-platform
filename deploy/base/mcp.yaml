@@ -45,6 +45,10 @@ spec:
             - name: config
               mountPath: /config
               readOnly: true
+            # The secret of the gateway's client (E-445).
+            - name: client
+              mountPath: /secrets
+              readOnly: true
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 256Mi}
@@ -59,6 +63,10 @@ spec:
         - name: config
           configMap:
             name: cell-mcp
+        - name: client
+          secret:
+            secretName: cell-mcp-client
+            items: [{key: client-secret, path: client-secret}]
 ---
 apiVersion: v1
 kind: Service

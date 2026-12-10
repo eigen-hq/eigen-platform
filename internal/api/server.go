@@ -69,8 +69,11 @@ type Caller struct {
 	Username string   `json:"username"`
 	Role     string   `json:"role"`
 	Groups   []string `json:"groups"`
-	// Via is ViaAssistant for a call of the person's own assistant.
+	// Via is ViaAssistant for a call of the person's own assistant, ViaApp
+	// for one of an app for the person signed in to it.
 	Via string `json:"via,omitempty"`
+	// App is the app whose client the token is from, for ViaApp (E-445).
+	App string `json:"app,omitempty"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
 	// For is the role of the person an agent's task works for, when that
@@ -84,6 +87,10 @@ type Caller struct {
 // ViaAssistant marks a call a person's assistant makes through the MCP
 // gateway (E-141).
 const ViaAssistant = "assistant"
+
+// ViaApp marks a call an app makes for the person signed in to it, with a
+// token its own client exchanged (E-445).
+const ViaApp = "app"
 
 // ViaA2A marks what an outside agent sends through A2A (E-99): its words,
 // not the person's whose token it holds.
@@ -475,6 +482,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
+		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
 		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},
@@ -574,6 +582,12 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			if c.Via == ViaAssistant && !forAssistants(rt) {
 				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "an assistant may not call %s %s: do it in the console", rt.method, rt.path))
 				return
+			}
+			if c.Via == ViaApp {
+				if err := s.appMay(r.Context(), c.App, rt); err != nil {
+					s.refuse(rt, w, r, c, err)
+					return
+				}
 			}
 			if c.Role == RoleAgent {
 				ctx, err := s.withAgent(r.Context(), c)

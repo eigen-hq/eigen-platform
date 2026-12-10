@@ -312,7 +312,18 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.cache) out.push({ icon: "disk", text: "Keeps a cache of its own" });
   if (needs.bucket) out.push({ icon: "disk", text: "Keeps files in a bucket of its own (S3), backed up with the app" });
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
-  if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
+  if (m.mcp && mode === "oidc")
+    out.push({ icon: "spark", text: "Offers its tools to people's own assistants, which use them as the person: the MCP gateway hands it a signed token of that person" });
+  else if (m.mcp) out.push({ icon: "spark", text: "Offers its tools to the agents of people who may use it" });
+  // What it asks the platform for the person signed in to it, in the
+  // contract's words, as the API reads the manifest (E-445).
+  const ops = c.platformApi ?? [];
+  if (ops.length)
+    out.push({
+      icon: "building",
+      text: `Asks the platform for the person signed in to it, with only their rights: ${ops.map((o) => (o.says || o.operation).replace(/\.$/, "")).join("; ")}`,
+      detail: ops.map((o) => [o.operation, o.method ? `${o.method} ${o.path}` : "No such operation"] as [string, string]),
+    });
   // Where its images run, read at the registry (E-360, E-417).
   const archs = Array.isArray(m.architectures) ? m.architectures : [];
   if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +35,11 @@ const (
 	// apiContract is the ConfigMap key of the API contract the gateway
 	// turns into the API's tools.
 	apiContract = "api.yaml"
+	// GatewaySecret holds the secret of the gateway's client (key
+	// client-secret), with which it exchanges a person's token (E-445);
+	// the gateway reads it as a file.
+	GatewaySecret     = "cell-mcp-client"
+	gatewaySecretFile = "/secrets/client-secret"
 )
 
 // GatewayReconciler writes the configuration of the MCP gateway
@@ -42,6 +48,11 @@ const (
 // changes.
 type GatewayReconciler struct {
 	client.Client
+	// Identity lets the gateway's client exchange tokens for the apps
+	// with their own login (E-445).
+	Identity interface {
+		GatewayAudiences(ctx context.Context, gateway string, apps []string) error
+	}
 	// SystemCAs are the public roots of the operator image. The gateway
 	// trusts them and the cell CA when it reads the identity's metadata
 	// at the identity's public address.
@@ -74,7 +85,21 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 		apiContract:           contract,
 		"ca-certificates.crt": trustBundle(r.SystemCAs, cellCA),
 	})
-	return ctrl.Result{}, r.Apply(ctx, cm, client.FieldOwner(fieldOwner), client.ForceOwnership)
+	if err := r.Apply(ctx, cm, client.FieldOwner(fieldOwner), client.ForceOwnership); err != nil {
+		return ctrl.Result{}, err
+	}
+	// After the configuration: the gateway's client may not be there yet
+	// while the identity starts, and the other tools need not wait for it.
+	var exchange []string
+	for i := range apps.Items {
+		if exchanged(&apps.Items[i]) {
+			exchange = append(exchange, apps.Items[i].Name)
+		}
+	}
+	if err := r.Identity.GatewayAudiences(ctx, GatewayClient, exchange); err != nil {
+		return ctrl.Result{}, fmt.Errorf("gateway audiences: %w", err)
+	}
+	return ctrl.Result{}, nil
 }
 
 func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -120,12 +145,33 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			"mcp":      map[string]any{"host": app.Status.MCPEndpoint},
 			"policies": map[string]any{"requestHeaderModifier": map[string]any{"remove": []string{"authorization"}}},
 		}
-		targets = append(targets, target)
+		// The API's listener names the person in the username header: it
+		// holds no token of theirs to exchange, so an app that checks a
+		// token refuses the agents (E-445).
 		agents = append(agents, map[string]any{
 			"gateways": []string{"agents"},
 			"matches":  []any{map[string]any{"path": map[string]any{"exact": "/apps/" + app.Name + "/mcp"}}},
 			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional", "targets": []any{target}}}},
 		})
+		if exchanged(&app) {
+			// An app with its own login is reachable past the cell's sign-in,
+			// so it cannot trust the username header (E-445). It gets a
+			// token of the person instead: the gateway's client exchanges
+			// the checked one (RFC 8693) for one whose aud is the app's
+			// client alone and whose azp is the gateway's.
+			target = map[string]any{
+				"name": app.Name,
+				"mcp":  map[string]any{"host": app.Status.MCPEndpoint},
+				"policies": map[string]any{"backendAuth": map[string]any{"oauthTokenExchange": map[string]any{
+					"host":         keycloakHost,
+					"path":         "/realms/" + keycloak.Realm + "/protocol/openid-connect/token",
+					"clientAuth":   map[string]any{"clientId": GatewayClient, "clientSecret": map[string]any{"file": gatewaySecretFile}, "method": "clientSecretBasic"},
+					"audiences":    []string{app.Name},
+					"subjectToken": map[string]any{"source": map[string]any{"expression": "jwt.rawToken.unredacted()"}},
+				}}},
+			}
+		}
+		targets = append(targets, target)
 		rule := "mcp.tool.target == " + strconv.Quote(app.Name) + " && " + notAgent
 		// An app open to some accounts: theirs carry its access role,
 		// through a group, a parent department or as the owner.
@@ -157,7 +203,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		remove = append(remove, strings.ToLower(h))
 	}
 	issuer := keycloak.Issuer("https://" + cfg.Host("auth"))
-	jwks := map[string]any{"url": "http://keycloak." + cell.SystemNamespace + ".svc.cluster.local:8080/realms/" + keycloak.Realm + "/protocol/openid-connect/certs"}
+	jwks := map[string]any{"url": "http://" + keycloakHost + "/realms/" + keycloak.Realm + "/protocol/openid-connect/certs"}
 	conf := map[string]any{
 		"gateways": map[string]any{"default": map[string]any{"port": 3000}, "agents": map[string]any{"port": cell.AppToolsPort}},
 		"routes": append([]any{map[string]any{
@@ -219,6 +265,16 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	}
 	out, err := yaml.Marshal(conf)
 	return string(out), err
+}
+
+// keycloakHost is the identity inside the cell. Its tokens name the public
+// issuer whichever address they are asked at.
+const keycloakHost = "keycloak." + cell.SystemNamespace + ".svc.cluster.local:8080"
+
+// exchanged tells whether the gateway sends an app's tools a token of the
+// person (E-445): an app with MCP tools and a login of its own.
+func exchanged(app *cellv1.App) bool {
+	return app.Spec.MCP != nil && app.Status.MCPEndpoint != "" && app.DeletionTimestamp.IsZero() && app.Spec.Access.Auth.Mode == "oidc"
 }
 
 // assistantContract is the API contract cut down to the operations it

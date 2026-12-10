@@ -256,6 +256,20 @@ spec:
                     x-kubernetes-list-map-keys:
                     - name
                     x-kubernetes-list-type: map
+                  platformApi:
+                    description: |-
+                      PlatformAPI are the platform API's operations (their operationId,
+                      such as listMyApps) the app calls for the person signed in to it
+                      (E-445): its own client exchanges the person's token for one of the
+                      platform (OAuth 2.0 token exchange) and calls the API with only that
+                      person's rights. The API refuses every operation not named here.
+                      Only operations open to a person's own assistant (x-assistant).
+                    items:
+                      pattern: ^[a-zA-Z][a-zA-Z0-9]{0,63}$
+                      type: string
+                    maxItems: 32
+                    type: array
+                    x-kubernetes-list-type: set
                   port:
                     format: int32
                     type: integer
@@ -373,6 +387,10 @@ spec:
                 - message: the domain is the app's address, not one of its aliases
                   rule: '!has(self.domain) || !has(self.aliases) || !(self.domain
                     in self.aliases)'
+                - message: 'platformApi needs the app''s own login (auth oidc): the
+                    app exchanges its person''s token for one of the platform'
+                  rule: '!has(self.platformApi) || size(self.platformApi) == 0 ||
+                    self.auth.mode == ''oidc'''
                 - message: a host's own name is none of the app's other own names
                   rule: '!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain)
                     || h.domain != self.domain) && (!has(self.aliases) || !(h.domain
