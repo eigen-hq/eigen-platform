@@ -1,6 +1,7 @@
 // Agent tasks in plain words.
 import type { components } from "./api/schema";
 import { rollingBack, tally, watched, type Change } from "./change.ts";
+import { what } from "./finding.ts";
 
 export type Task = components["schemas"]["Task"];
 export type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
@@ -37,6 +38,8 @@ export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
 export function task(t: Task, title: string): string {
   switch (t.kind) {
     case "diagnose":
+      // Named after the warning that opened it (E-460).
+      if (t.finding) return what({ id: t.finding, layer: t.app ? "app" : "platform", component: t.app }, () => title);
       return `Find out what is wrong with ${t.app ? title : "the cell"}`;
     case "package":
       return `Package ${title} from a Compose file`;

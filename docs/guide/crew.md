@@ -61,7 +61,7 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 - Each row shows the tasks an agent runs and has done, and its limits, such as "up to 3 at once", its own model, and "asks before updates and restarts".
 - **Model** takes `provider/model` of a provider set under **Models**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
-- Configuration, installs, removals and restores always wait for a person, whatever **Ask first** says.
+- Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever **Ask first** says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.
 - Ops has every tool agents may use. Packer reads the catalog, installs, reads the deploy's files and manifest, logs, events and notes, and the web.
 - What no agent may do also includes making keys and budgets from outside, the order and limits of models, and removing a provider. An agent may propose who may open an app as part of an update, and that waits for you.

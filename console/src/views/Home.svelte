@@ -1,13 +1,14 @@
 <script lang="ts">
   // The cell at a glance: one sentence on where it stands, the ask box,
-  // what agents do and what waits for a yes, the machines with their apps,
+  // what waits for a yes, what agents do and what they looked into by
+  // themselves, the machines with their apps,
   // four numbers, what shifted lately and what was done lately. Everything comes from the API;
   // each part links to the view that holds the details.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deciders, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, known, onMachine, plannedLine, plannedTag, plannedWords, told, what, type Health } from "../lib/health";
-  import { doneLately, hero, isDown, isUp, lastBackup } from "../lib/home";
+  import { doneLately, hero, isDown, isUp, lastBackup, looked } from "../lib/home";
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
@@ -112,20 +113,22 @@
   const byName = $derived(new Map((apps ?? []).map((a) => [a.name, a])));
   const who = (c: Change) => (c.requester.kind === "Agent" ? `${c.requester.name.replace(/^./, (x) => x.toUpperCase())} agent` : c.requester.kind === "Operator" ? "Operator" : c.requester.name);
   let waiting = $derived(changes.filter((c) => c.phase === "WaitingForApproval").sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
-  // Confirmed failures first, then the default warnings (E-260).
+  // Confirmed failures first, then the default warnings (E-260). One an
+  // agent has shows as its task's row alone (E-460).
   let problems = $derived(health?.findings.filter((f) => f.confirmed) ?? []);
-  let warnings = $derived(health?.findings.filter((f) => !f.confirmed && isDefaultWarning(f)) ?? []);
+  let warnings = $derived(health?.findings.filter((f) => !f.confirmed && isDefaultWarning(f) && !tasks.some((t) => t.name === f.task)) ?? []);
+  let looks = $derived(looked(tasks, changes, health?.findings ?? [], apps ?? [], title));
+  // Agents' questions to an admin (E-99).
+  let asking = $derived(tasks.filter((t) => t.phase === "WaitingForInput" && !asksAgent(t, tasks)).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt)));
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
-  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }));
+  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length));
   let running = $derived(apps?.filter(isUp).length ?? 0);
   let down = $derived(apps?.filter(isDown).length ?? 0);
   let backup = $derived(lastBackup(backups));
   // A child that asked its parent's agent is still that agent's work (E-170).
   let working = $derived(tasks.filter((t) => t.phase === "Pending" || t.phase === "Running" || asksAgent(t, tasks)).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
-  // Agents' questions to an admin (E-99).
-  let asking = $derived(tasks.filter((t) => t.phase === "WaitingForInput" && !asksAgent(t, tasks)).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt)));
   // Apps an agent works on right now: their tile gets the moving ring.
   // What the operator confirmed under the apps (E-212): a failure that
   // outlasted its grace.
@@ -188,7 +191,7 @@
     <section class="sec" aria-labelledby="h-agents">
       <div class="sec-head">
         <h2 id="h-agents">{admin ? "Agents" : "Waiting for a decision"}</h2>
-        <span>{admin ? `${working.length} working, ${waiting.length + asking.length} waiting for you` : `${waiting.length} for ${deciders(waiting)}`}</span>
+        <span>{admin ? [`${waiting.length + asking.length} waiting for you`, `${working.length} working`, ...(looks.length ? [`${looks.length} looked into`] : [])].join(", ") : `${waiting.length} for ${deciders(waiting)}`}</span>
         <span class="end">{#if admin}<a href="/agents">All tasks</a>{/if}<a href="/changes">All changes</a></span>
       </div>
       <ul class="list">
@@ -228,7 +231,7 @@
                 {#if t.app}<Logo app={byName.get(t.app) ?? { name: t.app }} title={title(t.app)} busy />{:else}<Tile icon="cell" size={36} />{/if}
                 <span class="txt">
                   <strong>{task(t, title(t.app ?? ""))}</strong>
-                  <small>Asked by {t.requester.name} {ago(t.createdAt)}</small>
+                  <small>{t.requester.kind === "Operator" ? "Found by the cell's checks" : `Asked by ${t.requester.name}`} {ago(t.createdAt)}</small>
                   <span class="bar flow" aria-hidden="true"></span>
                   {#if last}<span class="now"><span class="mono">{clock(last.at)}</span>{last.call}</span>{/if}
                 </span>
@@ -237,7 +240,18 @@
             </a>
           </li>
         {/each}
-        {#if admin && !waiting.length && !working.length && !asking.length}
+        {#each looks.slice(0, 5) as l (l.task.name)}
+          <li>
+            <a class="look row" href={itemPath("/agents", l.task.name)}>
+              <span class="st {l.state}"><Icon name={l.state === "solved" ? "check" : "alert"} size={14} stroke={2.2} /></span>
+              {#if l.task.app}<Logo app={byName.get(l.task.app) ?? { name: l.task.app }} title={title(l.task.app)} size={24} />{:else}<Tile icon="cell" size={24} />{/if}
+              <span class="lt"><strong>{l.text}</strong><small>{l.why}</small></span>
+              <span class="lw">{l.state === "solved" ? "Solved" : l.state === "open" ? "Still there" : "Could not finish"}<time datetime={l.at}>{ago(l.at)}</time></span>
+              <Icon name="right" size={14} stroke={2} />
+            </a>
+          </li>
+        {/each}
+        {#if admin && !waiting.length && !working.length && !asking.length && !looks.length}
           <li class="empty">No agent is at work and nothing waits for you. Hand off a task above, or ask Ops about one app from its page.</li>
         {/if}
       </ul>
@@ -485,6 +499,56 @@
   }
   .now .mono {
     color: var(--color-agent-ink);
+  }
+  /* What an agent looked into by itself: done, so nothing moves. */
+  .look {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 22px;
+    color: var(--color-muted);
+  }
+  .st {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-ok-tile);
+    color: var(--color-ok);
+  }
+  .st.open,
+  .st.failed {
+    background: var(--color-warn-bg);
+    color: var(--color-warn-text);
+  }
+  .lt strong,
+  .lt small {
+    display: block;
+  }
+  .lt strong {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .lt small {
+    margin-top: 1px;
+    font-size: 13px;
+    color: var(--color-text);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .lw {
+    font-size: 12.5px;
+    text-align: right;
+    color: var(--color-text);
+  }
+  .lw time {
+    display: block;
+    color: var(--color-muted);
   }
   .problems {
     list-style: none;
@@ -785,6 +849,15 @@
       gap: 14px;
     }
     .task > :global(svg) {
+      display: none;
+    }
+    .look {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+      padding: 14px 18px;
+    }
+    .look > :global(:nth-child(2)),
+    .look > :global(svg) {
       display: none;
     }
   }

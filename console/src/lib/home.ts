@@ -2,8 +2,11 @@
 // people can open each app, and when the cell last backed up.
 import type { components } from "./api/schema";
 import { ended, headline, open } from "./change.ts";
+import type { Finding } from "./finding.ts";
 import { appStatus, authMode, tagTone } from "./phase.ts";
+import { plain } from "./prose.ts";
 import { itemPath } from "./route.ts";
+import { task, type Task } from "./task.ts";
 
 type App = components["schemas"]["App"];
 type Change = components["schemas"]["ChangeRequest"];
@@ -43,11 +46,13 @@ export type Mood = "you" | "busy" | "good";
 /** The two lines at the top of Home and where the cell stands; problems counts what the platform found under the apps. */
 /** hero answers "is everything fine?". planned, when set, is planned work
  * on a machine and what it is in a sentence (E-421): what is down then is
- * expected. */
-export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }): { lines: [string, string]; mood: Mood } {
+ * expected. others counts what else waits for the person, such as an
+ * agent's question. */
+export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0): { lines: [string, string]; mood: Mood } {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const wait = waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
+  const needs = waiting.length + others;
+  const wait = others ? `${plural(needs, "thing waits", "things wait")} for you.` : waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
   const fixFor = (a: App) => waiting.some((c) => c.app === a.name);
   const name = (list: App[]) => title(list[0]!.name);
   const down = apps.filter(isDown);
@@ -56,7 +61,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   // needs a person comes first.
   if (planned && !problems) {
     const out = apps.filter((a) => planned.apps.includes(a.name) && !isUp(a));
-    const rest = hero(apps.filter((a) => !out.includes(a)), changes, title);
+    const rest = hero(apps.filter((a) => !out.includes(a)), changes, title, 0, undefined, others);
     if (rest.lines[0] !== "Everything is running." && apps.length) return rest;
     const on = `planned work on ${planned.machine}`;
     const first = !out.length ? `Planned work on ${planned.machine}.` : out.length === 1 ? `${name(out)} waits for ${on}.` : `${out.length} apps wait for ${on}.`;
@@ -75,17 +80,17 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   const moving = apps.filter((a) => busy[a.phase]);
   if (moving.length) {
     const first = moving.length === 1 ? `${name(moving)} ${busy[moving[0]!.phase]}.` : `${moving.length} apps are changing.`;
-    return { lines: [first, wait || "The platform is on it."], mood: waiting.length ? "you" : "busy" };
+    return { lines: [first, wait || "The platform is on it."], mood: needs ? "you" : "busy" };
   }
   // Ready but failing its health check: the platform waits out the timeout
   // before it acts.
   const silent = apps.filter((a) => !isUp(a));
   if (silent.length) {
     const first = silent.length === 1 ? `${name(silent)} does not answer.` : `${silent.length} apps do not answer.`;
-    return { lines: [first, wait || "The platform keeps checking and acts if this goes on."], mood: waiting.length ? "you" : "busy" };
+    return { lines: [first, wait || "The platform keeps checking and acts if this goes on."], mood: needs ? "you" : "busy" };
   }
   if (problems) return { lines: [problems === 1 ? "The cell has a problem." : `The cell has ${problems} problems.`, wait || "See Your cell below."], mood: "you" };
-  if (waiting.length) return { lines: ["Everything is running.", wait], mood: "you" };
+  if (needs) return { lines: ["Everything is running.", wait], mood: "you" };
   if (!apps.length) return { lines: ["The cell is ready.", "Add the first app."], mood: "good" };
   return { lines: ["Everything is running.", "Nothing waits for you."], mood: "good" };
 }
@@ -99,10 +104,41 @@ export function lastBackup(backups: Backup[]): { at: string; ok: boolean } | nul
   return ended[0] ?? null;
 }
 
+/** What the agent made of something the platform found, once it ended. */
+export type Looked = { task: Task; text: string; why: string; at: string; state: "solved" | "open" | "failed" };
+
+/**
+ * What agents looked into without anyone asking (E-460), newest first: the
+ * tasks the platform opened that ended within a day, or whose warning is
+ * still there. One whose change waits for a person is that change's row,
+ * and one that asks or works has a row of its own.
+ */
+export function looked(tasks: Task[], changes: Change[], findings: Finding[], apps: App[], title: (app: string) => string, now = Date.now()): Looked[] {
+  const out: Looked[] = [];
+  for (const t of tasks) {
+    if (t.kind !== "diagnose" || t.requester.kind !== "Operator" || (t.phase !== "Succeeded" && t.phase !== "Failed")) continue;
+    if (changes.some((c) => c.task === t.name && open(c))) continue;
+    const here = findings.some((f) => f.task === t.name);
+    const at = t.finishedAt ?? t.createdAt;
+    if (!here && now - Date.parse(at) > 86400_000) continue;
+    const app = apps.find((a) => a.name === t.app);
+    const still = here || (!t.finding && !!app && !isUp(app));
+    out.push({
+      task: t,
+      text: t.finding ? task(t, t.app && title(t.app)) : `${t.app ? title(t.app) : "The cell"} needed a look`,
+      why: plain(t.answer?.summary ?? t.result).split("\n")[0] ?? "",
+      at,
+      state: t.phase === "Failed" ? "failed" : still ? "open" : "solved",
+    });
+  }
+  return out.sort((x, y) => y.at.localeCompare(x.at));
+}
+
 /** One line of "Done lately"; key names the resource, so two at the same time stay apart. */
 export type Done = { key: string; at: string; text: string; href: string; by: "agent" | "person" | "operator"; who: string; app?: string; tag?: { label: string; tone: "ok" | "warn" | "neutral" } };
 
-/** Finished changes and backups, newest first, at most eight. */
+/** Finished changes and backups, newest first, at most eight. A night's
+ * backups that went well are one line: they would fill the list. */
 export function doneLately(changes: Change[], backups: Backup[], title: (app: string) => string, who: (c: Change) => string): Done[] {
   const fromChanges = changes
     .filter((c) => !open(c))
@@ -119,8 +155,24 @@ export function doneLately(changes: Change[], backups: Backup[], title: (app: st
         tag: e.tone === "ok" ? undefined : { label: e.label, tone: tagTone(e.tone) },
       };
     });
+  const nights = new Map<string, Backup[]>();
+  for (const b of backups) {
+    if (b.phase !== "Completed" || b.reason !== "scheduled") continue;
+    const day = (b.completedAt ?? b.createdAt).slice(0, 10);
+    nights.set(day, [...(nights.get(day) ?? []), b]);
+  }
+  const many = [...nights].filter(([, l]) => l.length > 1);
+  const grouped = new Set(many.flatMap(([, l]) => l));
+  const fromNights = many.map(([day, l]): Done => ({
+    key: `night/${day}`,
+    at: l.map((b) => b.completedAt ?? b.createdAt).sort().at(-1)!,
+    text: `Backed up ${l.length} apps`,
+    href: "/backups",
+    by: "operator",
+    who: "Operator",
+  }));
   const fromBackups = backups
-    .filter((b) => b.phase === "Completed" || b.phase === "Failed")
+    .filter((b) => (b.phase === "Completed" || b.phase === "Failed") && !grouped.has(b))
     .map((b): Done => ({
       key: `backup/${b.name}`,
       at: b.completedAt ?? b.createdAt,
@@ -131,5 +183,5 @@ export function doneLately(changes: Change[], backups: Backup[], title: (app: st
       app: b.app,
       tag: b.phase === "Failed" ? { label: "Failed", tone: "warn" } : undefined,
     }));
-  return [...fromChanges, ...fromBackups].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 8);
+  return [...fromChanges, ...fromNights, ...fromBackups].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 8);
 }
