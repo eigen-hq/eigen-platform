@@ -2,7 +2,8 @@
 // under a zone on any DNS server that takes signed dynamic updates (RFC 2136,
 // E-439). Configuration from the environment: NAMES_ZONE, NAMES_DNS_SERVER
 // (the zone's primary, host:port), NAMES_DNS_KEY (TSIG key,
-// [algorithm:]name:secret), NAMES_KEYS (registration keys, comma separated),
+// [algorithm:]name:secret), NAMES_NAMESERVERS (the zone's nameservers, E-443:
+// "ns1=IPv4[,IPv6] ns2=..."), NAMES_KEYS (registration keys, comma separated),
 // NAMES_SECRET (signs the cells' tokens).
 package main
 
@@ -52,6 +53,30 @@ func main() {
 		defer cancel()
 		_ = srv.Shutdown(shut)
 	}()
+	// The zone's own nameservers, at the machines' current addresses (E-443);
+	// tried until the DNS server takes them, as it may start after us.
+	if spec := os.Getenv("NAMES_NAMESERVERS"); spec != "" {
+		ns, err := names.ParseNameservers(spec)
+		if err != nil {
+			log.Error("NAMES_NAMESERVERS", "error", err)
+			os.Exit(1)
+		}
+		go func() {
+			for {
+				err := s.Nameservers(ctx, ns)
+				if err == nil {
+					log.Info("nameservers set", "nameservers", spec)
+					return
+				}
+				log.Error("setting the nameservers", "error", err)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(10 * time.Second):
+				}
+			}
+		}()
+	}
 	log.Info("naming service", "zone", zone)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "error", err)

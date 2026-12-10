@@ -239,6 +239,13 @@ func run() error {
 	if err := mgr.Add(&controller.MailBackup{Client: mgr.GetClient(), ResticImage: restic}); err != nil {
 		return err
 	}
+	knot := os.Getenv("KNOT_IMAGE")
+	if knot == "" {
+		return fmt.Errorf("KNOT_IMAGE is not set")
+	}
+	if err := mgr.Add(&controller.NamesBackup{Client: mgr.GetClient(), ResticImage: restic, KnotImage: knot}); err != nil {
+		return err
+	}
 	if err := mgr.Add(&controller.ModelRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
 		return err
 	}

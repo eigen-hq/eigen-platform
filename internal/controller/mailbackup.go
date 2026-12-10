@@ -165,24 +165,7 @@ func (m *MailBackup) saveStatus(ctx context.Context, cm *corev1.ConfigMap, st ce
 // ensureSecret writes the upload's credentials: the target's restic
 // password and the mail server's key at the gateway.
 func (m *MailBackup) ensureSecret(ctx context.Context, t *backupTarget) error {
-	want := map[string][]byte{"RESTIC_PASSWORD": []byte(t.Password), "AWS_ACCESS_KEY_ID": []byte(mailBackupKey),
-		"AWS_SECRET_ACCESS_KEY": []byte(t.appSecret(mailBackupKey)), "AWS_DEFAULT_REGION": []byte(gatewayRegion)}
-	var s corev1.Secret
-	err := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: mailBackupSecret}, &s)
-	if apierrors.IsNotFound(err) {
-		return m.Client.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailBackupSecret},
-			Type: corev1.SecretTypeOpaque, Data: want})
-	}
-	if err != nil {
-		return err
-	}
-	for k, v := range want {
-		if string(s.Data[k]) != string(v) {
-			s.Data = want
-			return m.Client.Update(ctx, &s)
-		}
-	}
-	return nil
+	return ensureBackupSecret(ctx, m.Client, mailBackupSecret, mailBackupKey, t)
 }
 
 func mailBackupJobName(run time.Time) string {

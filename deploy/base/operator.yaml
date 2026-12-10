@@ -223,7 +223,7 @@ rules:
     verbs: [get, list, watch, create]
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-models, backup-target, backup-target-request, mail-backup]
+    resourceNames: [cell-models, backup-target, backup-target-request, mail-backup, names-backup]
     verbs: [update, delete]
   # The apps' TURN secrets: one key per app (E-257).
   - apiGroups: [""]
@@ -553,6 +553,9 @@ spec:
               value: "${OPERATOR_IMAGE}"
             - name: RESTIC_IMAGE
               value: restic/restic:${RESTIC_VERSION}
+            # The naming service's zone copies (E-443): transfer and load.
+            - name: KNOT_IMAGE
+              value: cznic/knot:${KNOT_VERSION}
             # Lists a database archive before a restore stops its app.
             - name: BARMAN_IMAGE
               value: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v${BARMAN_PLUGIN_VERSION}

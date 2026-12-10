@@ -35,9 +35,10 @@
 #                      registration (install.sh does it, CELL_NAME)
 #   CELL_DNS01_RESOLVERS  resolvers for the DNS-01 check (default 1.1.1.1:53,9.9.9.9:53)
 #   CELL_NAMES_ZONE    run the naming service in this cell (only the cell that
-#                      serves others) for this zone, with its own DNS server
-#                      on port 53 of the cell's address (E-443): the zone's
-#                      registrar delegates it to ns1.<zone> at that address
+#                      serves others) for this zone, with its own DNS servers
+#                      on port 53 (E-443): ns1 on this machine, ns2 on a
+#                      second machine with a public address; the zone's
+#                      registrar delegates it to them with glue records
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -500,14 +501,36 @@ if [ -n "$names_zone" ]; then
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
+  # ns1 on this machine; ns2 on the first other machine whose own address
+  # is public, so the zone stays reachable while one machine is down.
+  ns1_ip=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} ns1_ip6=${CELL_INGRESS_IP6#none}
+  ns2_node="" ns2_ip="" ns2_ip6=""
+  while IFS='|' read -r node ip ip6; do
+    ip=${ip%% *} ip6=${ip6%% *}
+    if [ -n "$ip" ] && ! private_ip "$ip" && [[ ! $ip =~ ^(100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|169\.254\.) ]]; then
+      ns2_node=$node ns2_ip=$ip ns2_ip6=${ip6#none}
+      break
+    fi
+  done < <(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{range .items[*]}{.metadata.name}|{.status.addresses[?(@.type=="InternalIP")].address}|{.metadata.annotations.cell\.internal/addresses6}{"\n"}{end}')
+  names_ns="ns1=$ns1_ip${ns1_ip6:+,$ns1_ip6}${ns2_ip:+ ns2=$ns2_ip${ns2_ip6:+,$ns2_ip6}}"
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
-    NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" \
+    NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" | kubectl apply -f -)
-  CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} apply names-dns.yaml
+  export CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=$ns1_ip
+  # The secondary first: the primary notifies it once its Service exists.
+  if [ -n "$ns2_node" ]; then
+    NAMES_DNS=cell-names-dns-2 NAMES_DNS_ROLE=secondary NAMES_DNS_NODE="kubernetes.io/hostname: $ns2_node" NAMES_DNS_PEER="" \
+      NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") apply names-dns.yaml
+  else
+    kubectl -n cell-system delete deployment,service,pvc cell-names-dns-2 --ignore-not-found >/dev/null
+  fi
+  NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER=$ns2_ip \
+    NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") apply names-dns.yaml
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac
-  kubectl -n cell-system rollout status deployment/cell-names-dns --timeout=5m >/dev/null
-  kubectl -n cell-system rollout status deployment/cell-names --timeout=5m >/dev/null
+  for d in cell-names-dns ${ns2_node:+cell-names-dns-2} cell-names; do
+    kubectl -n cell-system rollout status "deployment/$d" --timeout=5m >/dev/null
+  done
 fi
 
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then

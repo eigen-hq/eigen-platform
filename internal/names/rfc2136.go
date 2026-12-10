@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -85,8 +86,30 @@ func (d *RFC2136) Set(ctx context.Context, _, name, typ string, values []string,
 	}
 	m := new(dns.Msg)
 	m.SetUpdate(dns.Fqdn(d.Zone))
-	m.RemoveRRset([]dns.RR{&dns.ANY{Hdr: dns.RR_Header{Name: d.fqdn(name), Rrtype: t}}})
-	m.Insert(rrs)
+	if name != "" {
+		m.RemoveRRset([]dns.RR{&dns.ANY{Hdr: dns.RR_Header{Name: d.fqdn(name), Rrtype: t}}})
+		m.Insert(rrs)
+	} else {
+		// A server keeps the apex's NS set when the set is deleted (RFC 2136
+		// 3.4.2.3) and its last NS record: add the new records first, then
+		// remove the old ones that are not among them, one by one.
+		old, err := d.Get(ctx, name, typ)
+		if err != nil {
+			return err
+		}
+		m.Insert(rrs)
+		var gone []dns.RR
+		for _, v := range old {
+			rr, err := dns.NewRR(fmt.Sprintf("%s %d IN %s %s", d.fqdn(name), ttl, typ, v))
+			if err != nil {
+				return fmt.Errorf("record %s %s %s: %w", name, typ, v, err)
+			}
+			if !slices.ContainsFunc(rrs, func(n dns.RR) bool { return dns.IsDuplicate(n, rr) }) {
+				gone = append(gone, rr)
+			}
+		}
+		m.Remove(gone)
+	}
 	_, err = d.exchange(ctx, m)
 	return err
 }
@@ -162,7 +185,13 @@ func (d *RFC2136) exchange(ctx context.Context, m *dns.Msg) (*dns.Msg, error) {
 	return r, nil
 }
 
-func (d *RFC2136) fqdn(name string) string { return dns.CanonicalName(name + "." + d.Zone) }
+// fqdn is the name below the zone; "" is the zone's apex.
+func (d *RFC2136) fqdn(name string) string {
+	if name == "" {
+		return dns.CanonicalName(d.Zone)
+	}
+	return dns.CanonicalName(name + "." + d.Zone)
+}
 
 func (d *RFC2136) timeout() time.Duration {
 	if d.Timeout == 0 {

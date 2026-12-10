@@ -12,6 +12,7 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/cel-go v0.29.2
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/miekg/dns v1.1.74
 	github.com/nicholas-fedor/shoutrrr v0.25.1
 	github.com/spf13/viper v1.19.0
 	github.com/zricethezav/gitleaks/v8 v8.30.1
@@ -73,7 +74,6 @@ require (
 	github.com/magiconair/properties v1.8.9 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/miekg/dns v1.1.74 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/moby/spdystream v0.5.1 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect

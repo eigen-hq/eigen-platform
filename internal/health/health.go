@@ -16,6 +16,7 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	storagev1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -645,7 +646,42 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 				Detail: "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message})
 		}
 	}
-	return append(out, checkMailBackup(ctx, rd, now)...)
+	out = append(out, checkMailBackup(ctx, rd, now)...)
+	return append(out, checkNamesBackup(ctx, rd, now)...)
+}
+
+// checkNamesBackup warns when the naming service's zone went into no backup
+// for more than a day (E-443). Its Jobs are the state: none while the cell
+// runs no naming service or has no backup target.
+func checkNamesBackup(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	var jobs batchv1.JobList
+	if err := rd.List(ctx, &jobs, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.NamesBackupJob}); err != nil {
+		return []Result{{ID: "backup/names", Layer: Platform, Component: "names", Severity: Warn, Detail: "reading the naming service's backups: " + err.Error()}}
+	}
+	// Since the first copy, the copy that worked last.
+	var since, first time.Time
+	failed := ""
+	for _, j := range jobs.Items {
+		if first.IsZero() || j.CreationTimestamp.Time.Before(first) {
+			first = j.CreationTimestamp.Time
+		}
+		if j.Status.Succeeded > 0 && j.Status.CompletionTime != nil && j.Status.CompletionTime.After(since) {
+			since = j.Status.CompletionTime.Time
+		} else if j.Status.Failed > 0 {
+			failed = j.Name
+		}
+	}
+	if since.IsZero() {
+		since = first
+	}
+	if len(jobs.Items) == 0 || now.Sub(since) < 26*time.Hour {
+		return nil
+	}
+	detail := "the naming service's zone went into no backup since " + since.UTC().Format(cell.Stamp)
+	if failed != "" {
+		detail += "; Job " + failed + " in cell-system says why"
+	}
+	return []Result{{ID: "backup/names", Layer: Platform, Component: "names", Severity: Warn, Detail: detail, Notify: true}}
 }
 
 // checkMailBackup warns when the mailboxes went into no backup for more
