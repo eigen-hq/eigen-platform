@@ -163,6 +163,13 @@ fi
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
 # service it does not use.
 ! dpkg -s rpcbind >/dev/null 2>&1 || systemctl -q mask --now rpcbind.socket rpcbind.service
+# The apps' call servers (LiveKit, E-448) ask for 5 MB of UDP receive buffer,
+# so a burst of media loses no packets; Ubuntu 24.04 allows 208 KB. A higher
+# limit stays.
+if [ "$(sysctl -n net.core.rmem_max)" -lt 5000000 ]; then
+  echo 'net.core.rmem_max = 5000000' >/etc/sysctl.d/90-cell-udp.conf
+  sysctl -q -p /etc/sysctl.d/90-cell-udp.conf
+fi
 if [ "$CELL_STORAGE" = longhorn ]; then
   # Longhorn needs iSCSI; multipathd must not grab its block devices.
   systemctl enable --now iscsid >/dev/null 2>&1
