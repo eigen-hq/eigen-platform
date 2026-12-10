@@ -33,7 +33,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 - When you install such an app, the install lists **Reads and sends mail for the people who use it, in their own mailboxes on the cell**. It waits for an admin's approval, also when an agent installs it.
 - The app opens only the mailbox of the person signed in, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app.
 - Open a mailbox to see under **Apps of the cell** which apps reach it. The app's own page shows the same under **People's mail**.
-- Lock a person, remove them or remove their mailbox, and the app loses the mailbox within 5 minutes, when the person's sign-in token runs out.
+- Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can bring a removed mailbox back, empty; the platform takes it away again within a quarter of an hour.
 
 ## When someone leaves
 
@@ -66,7 +66,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 - The mailbox's drawer shows the exact server and ports. The server stays `mail.{{domain}}` also on your own mail domain.
 - A username must be lowercase letters, digits, dots, underscores and hyphens. Reserved for the mail server: `postmaster`, `abuse`, `admin`, `administrator`, `hostmaster`, `webmaster`, `cell` and a few more.
 - Mail apps never get the cell password: the cell's sign-in with its second factor would not work in them. **No mail app yet** means no password exists and no app of the cell reaches the mailbox.
-- An app of the cell logs in to the mailbox with the person's own sign-in token (OAUTHBEARER), which carries the mail scope only for people with a mailbox. After the cell restarts, this login may take up to 10 minutes to work again; mail passwords work at once.
+- An app of the cell logs in to the mailbox with the person's own sign-in token (OAUTHBEARER), which carries the mail scope only for people with a mailbox. After the cell restarts, this login works again about a minute after sign-in does; mail passwords work at once.
 - Resetting a person's second factor also ends their mail passwords. Passwords end within seconds, retried every 30 seconds while the mail server is busy; meanwhile **System mail** says "The mail passwords of <names> are not revoked yet".
 - Mail stays on the cell; nothing is forwarded outside, except that `abuse@` also reaches admins without a mailbox at their outside address (a strict receiver may file it as spam). `postmaster@` never leaves the cell: certificate authorities mail it to verify the domain.
 - An app that sends mail has its own account, never listed among mailboxes, and never with a person's address (Guide: Use your own mail domain).
