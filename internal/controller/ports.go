@@ -88,7 +88,7 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 	var states []cellv1.PortStatus
 	var keep []string
 	open := map[string]string{}
-	for _, p := range app.Spec.Access.Ports {
+	for _, p := range portsOf(app) {
 		st, held := hostHolds(p)
 		switch {
 		case held:
@@ -297,7 +297,7 @@ func (r *AppReconciler) closeChanged(ctx context.Context, app *cellv1.App, cfg c
 	// on the new workload before it opens the port again.
 	changing := app.Spec.Access.Auth.Mode != "none" && app.Status.WorkloadGeneration != app.Generation
 	keep, held, hostStates := map[string]string{}, []string{}, map[string]cellv1.PortStatus{}
-	for _, p := range app.Spec.Access.Ports {
+	for _, p := range portsOf(app) {
 		if st, ok := hostHolds(p); ok {
 			hostStates[p.Name] = st
 			continue
@@ -321,7 +321,7 @@ func (r *AppReconciler) closeChanged(ctx context.Context, app *cellv1.App, cfg c
 	// The status follows: a closed port waits for the change to run.
 	was := app.Status.Ports
 	app.Status.Ports = nil
-	for _, p := range app.Spec.Access.Ports {
+	for _, p := range portsOf(app) {
 		st, ok := hostStates[p.Name]
 		if !ok {
 			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once the app runs its change"}

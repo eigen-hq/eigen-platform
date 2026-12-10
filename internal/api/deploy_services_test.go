@@ -43,13 +43,13 @@ func TestAppServices(t *testing.T) {
 		{"a build keeps out the optional services, the helpers with them", "dockerfile", "Dockerfile", built, map[string]string{
 			"slider": "app", "postgres": "cell/database", "caddy": "cell/entrance",
 			"livekit": "out", "rembg": "out", "rspamd": "out", "rspamd-dns": "out/rspamd", "rspamd-redis": "out/rspamd",
-		}, "livekit"},
+		}, ""},
 		{"a published image matches the service of another Compose file", "compose", "deploy/docker-compose.yml",
 			`{"source":{"image":{"repository":"ghcr.io/eigen-hq/eigen-office","containers":[{"name":"rspamd","repository":"rspamd/rspamd","tag":"4.2.3"},{"name":"rspamd-dns"}]}},"needs":{"database":{"engine":"postgres"}}}`,
 			map[string]string{
 				"slider": "app", "postgres": "cell/database", "caddy": "cell/entrance", "rspamd": "app", "rspamd-dns": "app",
 				"livekit": "out", "rembg": "out", "rspamd-redis": "out",
-			}, "livekit"},
+			}, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -101,9 +101,9 @@ func TestAppServices(t *testing.T) {
 		svc("rembg", "", "rembg"), svc("rspamd", "rspamd/rspamd:4.2.3", "", "rspamd-redis"), svc("rspamd-redis", "redis:8.8.4-alpine", ""),
 		svc("caddy", "caddy:2.10-alpine", "", "web", "api"),
 	}}}
-	want := "web:app api:app collab:app postgres:cell/database valkey:cell/cache minio:cell/bucket mail:app livekit:out rembg:out rspamd:out rspamd-redis:out/rspamd caddy:cell/entrance "
+	want := "web:app api:app collab:app postgres:cell/database valkey:cell/cache minio:cell/bucket mail:app livekit:cell/sfu rembg:out rspamd:out rspamd-redis:out/rspamd caddy:cell/entrance "
 	got := ""
-	for _, s := range appServices(m, json.RawMessage(`{"source":{"image":{"repository":"ghcr.io/eigen-hq/office-web","tag":"2.4.0","containers":[{"name":"api","repository":"ghcr.io/eigen-hq/office-api","tag":"2.4.0"},{"name":"collab","repository":"ghcr.io/eigen-hq/office-collab","tag":"2.4.0"},{"name":"mail","repository":"stalwartlabs/stalwart","tag":"v0.13"}]}},"needs":{"database":{"engine":"postgres"},"cache":{},"bucket":true,"turn":true}}`)) {
+	for _, s := range appServices(m, json.RawMessage(`{"source":{"image":{"repository":"ghcr.io/eigen-hq/office-web","tag":"2.4.0","containers":[{"name":"api","repository":"ghcr.io/eigen-hq/office-api","tag":"2.4.0"},{"name":"collab","repository":"ghcr.io/eigen-hq/office-collab","tag":"2.4.0"},{"name":"mail","repository":"stalwartlabs/stalwart","tag":"v0.13"}]}},"needs":{"database":{"engine":"postgres"},"cache":{},"bucket":true,"turn":true,"sfu":{}}}`)) {
 		got += s.Name + ":" + s.Runs
 		if s.By+s.Of != "" {
 			got += "/" + s.By + s.Of

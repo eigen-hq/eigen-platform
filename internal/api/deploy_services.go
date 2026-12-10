@@ -51,6 +51,7 @@ var cellKinds = []cellKind{
 	{"bucket", words(`minio|seaweedfs|garage`), func(s *cellv1.AppSpec) bool { return s.Needs.Bucket }},
 	{"mail", words(`stalwart|postfix|mailserver|mailu|maddy|mailpit|mailhog|opensmtpd|exim`), func(s *cellv1.AppSpec) bool { return s.Needs.Mail }},
 	{"turn", words(`coturn|eturnal|stunner`), func(s *cellv1.AppSpec) bool { return s.Needs.Turn }},
+	{"sfu", words(`livekit|livekit-server`), func(s *cellv1.AppSpec) bool { return s.Needs.SFU != nil }},
 	{"models", words(`ollama|vllm|localai|llama-cpp|llamacpp`), func(s *cellv1.AppSpec) bool { return len(s.Needs.Models) > 0 }},
 	{"login", words(`keycloak|authentik|zitadel|dex|authelia|oauth2-proxy`), func(s *cellv1.AppSpec) bool { return s.Access.Auth.Mode != "none" }},
 	// The cell's entrance takes every address and its HTTPS.
@@ -62,7 +63,7 @@ var products = []struct {
 	re             *regexp.Regexp
 	loses, blocked string
 }{
-	{words(`livekit|livekit-server|jvb|jitsi-videobridge|janus|janus-gateway`), "Calls run straight between the browsers instead, which holds up for a few people at a time.", "The cell cannot run a call server of an app's own yet."},
+	{words(`jvb|jitsi-videobridge|janus|janus-gateway`), "Calls run straight between the browsers instead, which holds up for a few people at a time.", "The cell's call server is LiveKit; this app's calls need another one."},
 	{words(`rspamd|spamassassin`), "Incoming mail is not checked for spam.", ""},
 	{words(`rembg`), "Pictures cannot have their background removed.", ""},
 	{words(`clamav|clamd`), "Files and mail are not checked for viruses.", ""},

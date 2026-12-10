@@ -309,23 +309,8 @@ func (r *AppReconciler) ensureBucketBlock(ctx context.Context) (string, string, 
 		return "", "", err
 	}
 	exists := err == nil
-	healthy, failed := cur.Annotations[annHealthyImage], cur.Annotations[annFailedImage]
-	running := ""
-	if exists && len(cur.Spec.Template.Spec.Containers) > 0 {
-		running = cur.Spec.Template.Spec.Containers[0].Image
-	}
-	if exists && rolledOut(&cur) {
-		healthy = running
-	}
-	if exists && running != healthy && progressFailed(&cur) {
-		failed = running
-		ctrl.LoggerFrom(ctx).Info("object storage: the rollout failed, back to the last image that ran", "failed", running, "back to", healthy)
-	}
-	want := BucketImage
-	if want == failed && healthy != "" {
-		want = healthy
-	}
-	if exists && running != want && rolledOut(&cur) {
+	want, healthy, failed := blockImage(ctx, &cur, exists, BucketImage, "object storage")
+	if exists && cur.Spec.Template.Spec.Containers[0].Image != want && rolledOut(&cur) {
 		if err := r.buckets().Snapshot(ctx, tok); err != nil {
 			return "", "", fmt.Errorf("snapshot before the update: %w", err)
 		}

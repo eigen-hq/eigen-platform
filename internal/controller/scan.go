@@ -170,8 +170,10 @@ var (
 	// callServer is the image of a server for calls: an SFU (LiveKit,
 	// Jitsi's videobridge, Janus) or a TURN server (coturn, eturnal,
 	// STUNner). The browsers of an app with calls need TURN to reach each
-	// other across networks: the cell's (E-252) serves them.
+	// other across networks: the cell's (E-252) serves them. LiveKit is
+	// also the call server the cell runs for an app itself (sfu, E-448).
 	callServer = regexp.MustCompile(`(?i)(^|/)(livekit-server|coturn|eturnal|stunner|jvb|janus-gateway)(:|@|$)`)
+	liveKit    = regexp.MustCompile(`(?i)(^|/)livekit-server(:|@|$)`)
 	imageNeed  = compileNeeds()
 	depNeed    = compileDeps()
 	prismaPG   = regexp.MustCompile(`provider\s*=\s*"(postgresql|postgres|mysql|mongodb)"`)
@@ -437,6 +439,9 @@ func (s *scanner) imageNeeds(image string) {
 	}
 	if callServer.MatchString(image) {
 		s.needs["turn"] = true
+	}
+	if liveKit.MatchString(image) {
+		s.needs["sfu"] = true
 	}
 }
 

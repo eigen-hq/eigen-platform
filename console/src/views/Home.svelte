@@ -18,6 +18,8 @@
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon, type IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import Mark from "../lib/ui/Mark.svelte";
+  import { mark } from "../lib/logos";
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import Composer from "./Composer.svelte";
@@ -106,6 +108,7 @@
   });
 
   const title = (app: string) => titles.get(app) ?? app;
+  const livekit = mark(["livekit"]);
   const byName = $derived(new Map((apps ?? []).map((a) => [a.name, a])));
   const who = (c: Change) => (c.requester.kind === "Agent" ? `${c.requester.name.replace(/^./, (x) => x.toUpperCase())} agent` : c.requester.kind === "Operator" ? "Operator" : c.requester.name);
   let waiting = $derived(changes.filter((c) => c.phase === "WaitingForApproval").sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
@@ -307,6 +310,15 @@
             {:else}
               <span class="none">No app runs here yet.</span>
             {/if}
+            {#each n.calls as name (name)}
+              {@const a = byName.get(name)}
+              <!-- A building block the cell runs for an app (E-448). -->
+              <span class="block" class:off={!a?.sfu?.ready}>
+                {#if livekit}<Mark mark={livekit} size={14} />{/if}
+                <span>Call server<small>for {title(name)}</small></span>
+                <span class={a?.sfu?.ready ? "ok" : "dot-warn"} aria-label={a?.sfu?.ready ? "answers" : "not answering"}></span>
+              </span>
+            {/each}
             <span class="pf mono">{n.address}</span>
           </a>
         {:else}
@@ -637,6 +649,29 @@
   .none {
     color: var(--color-muted);
     font-size: 13px;
+  }
+  /* A building block on the machine: the call server of an app. */
+  .block {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: 100%;
+    padding: 5px 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-chip);
+    font-size: 12.5px;
+    color: var(--color-ink);
+  }
+  .block small {
+    margin-left: 5px;
+    color: var(--color-muted);
+  }
+  .block .dot-warn {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-warn);
   }
   .pf {
     margin-top: auto;

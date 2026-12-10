@@ -4262,6 +4262,24 @@ components:
           required: [host]
           properties:
             host: {type: string, description: "The mail server's name, mail.<cell domain>."}
+        sfu:
+          type: object
+          additionalProperties: false
+          description: "The app's call server (needs.sfu, E-448): a LiveKit of its own that the cell runs. Absent while it declares none."
+          required: [url, ready]
+          properties:
+            url: {type: string, description: "The wss address browsers connect to."}
+            ready: {type: boolean, description: "It answers its health check."}
+            image: {type: string, description: "The server's image that runs."}
+            tcpPort: {type: integer, description: "Its media port over TCP on the cell's address."}
+            udpPort: {type: integer, description: "Its media port over UDP on the cell's address."}
+            address: {type: string, description: "Where callers reach the media ports: the cell's public address."}
+            reach:
+              type: string
+              enum: [Internet, Router, Network, Cell]
+              description: "How far callers get, from the cell's address: Internet (a public address), Router (a router in front forwards it, and must forward the media ports too), Network (a private address: callers in the company's network and the mesh only), Cell (no outside address: nobody)."
+            message: {type: string, description: "The reach in plain words, with what to do."}
+            webhook: {type: string, description: "Where its room and participant events go, inside the cell; absent without needs.sfu.webhookPath."}
         officeNames:
           type: array
           description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the addresses (IPv4, and IPv6 on a cell that runs it, E-432) that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
@@ -5716,7 +5734,7 @@ components:
     Node:
       type: object
       additionalProperties: false
-      required: [name, role, ready, since, address, cpu, memory, disk, apps, system, os, version, joined, arch]
+      required: [name, role, ready, since, address, cpu, memory, disk, apps, calls, system, os, version, joined, arch]
       properties:
         name: {type: string}
         role: {type: string, enum: [server, agent], description: "server: runs the cell's control plane; agent: runs apps."}
@@ -5733,6 +5751,7 @@ components:
         diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}
+        calls: {type: array, items: {type: string}, description: "Apps whose call server (needs.sfu, E-448) runs on the machine."}
         system: {type: boolean, description: The cell's own services run here.}
         os: {type: string}
         version: {type: string, description: Kubernetes version of the machine.}

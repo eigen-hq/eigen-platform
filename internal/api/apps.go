@@ -202,6 +202,7 @@ type appView struct {
 	OfficeNames []cellv1.OfficeName     `json:"officeNames,omitempty"`
 	Spec        json.RawMessage         `json:"spec"`
 	Mailboxes   *cellv1.MailboxesStatus `json:"mailboxes,omitempty"`
+	SFU         *cellv1.SFUStatus       `json:"sfu,omitempty"`
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
@@ -264,6 +265,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	v.Without = append([]cellv1.Without{}, a.Status.Without...)
 	v.Credentials = credentialsOf(a)
 	v.Mailboxes = a.Status.Mailboxes
+	v.SFU = a.Status.SFU
 	v.OfficeNames = a.Status.OfficeNames
 	if e := a.Status.ExpiresAt; e != nil {
 		v.ExpiresAt = &e.Time
@@ -2317,7 +2319,8 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		// decides.
 		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
-			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access)
+			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) &&
+			!cellv1.AddsSFU(&a.Spec, spec)
 	}, scope, nil
 }
 

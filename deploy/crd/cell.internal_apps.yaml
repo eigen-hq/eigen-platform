@@ -978,6 +978,29 @@ spec:
                       type: string
                     maxItems: 16
                     type: array
+                  sfu:
+                    description: |-
+                      SFU gives the app a call server of its own (LiveKit, E-448) for calls
+                      beyond what browsers carry among themselves: its signaling at
+                      wss://sfu-<app>.<cell domain>, a TCP and a UDP media port on the
+                      cell's address, the cell's TURN server for callers behind strict
+                      networks, and room and participant events posted to the app.
+                      Templates see {{ .sfu.url }} (the wss address browsers connect to),
+                      {{ .sfu.apiUrl }} (the server API inside the cell),
+                      {{ .sfu.secretName }} (keys "apiKey" and "apiSecret", which sign the
+                      app's access tokens and reach only its own server), {{ .sfu.tcpPort }}
+                      and {{ .sfu.udpPort }}. Company apps only: its ports open to the
+                      internet.
+                    properties:
+                      webhookPath:
+                        description: |-
+                          WebhookPath is where on the app's web service the call server posts
+                          its room and participant events (LiveKit's webhook, signed with the
+                          app's API key); none without it.
+                        maxLength: 200
+                        pattern: ^/[^\s#?]*$
+                        type: string
+                    type: object
                   sharedDatabase:
                     description: |-
                       SharedDatabase names a database of the cell on its own (E-372), an
@@ -2113,6 +2136,10 @@ spec:
                 through the cell login; start it for the company'
               rule: '!has(self.owner) || !has(self.access.ports) || size(self.access.ports)
                 == 0'
+            - message: 'a personal app or a copy has no call server: its media ports
+                open to the internet; start it for the company'
+              rule: '!(has(self.owner) || has(self.copyOf)) || !has(self.needs) ||
+                !has(self.needs.sfu)'
             - message: 'a personal app or a copy has no domain of its own: it stays
                 on the cell''s address'
               rule: '!(has(self.owner) || has(self.copyOf)) || (!has(self.access.domain)
@@ -2706,6 +2733,42 @@ spec:
                 - at
                 - backup
                 - passed
+                type: object
+              sfu:
+                description: |-
+                  SFU is where callers reach the app's call server (E-448); set
+                  while it declares needs.sfu.
+                properties:
+                  address:
+                    type: string
+                  image:
+                    description: Image is the server's image that runs.
+                    type: string
+                  message:
+                    type: string
+                  reach:
+                    description: 'Reach: Internet, Router, Network or Cell; Message
+                      says it for people.'
+                    type: string
+                  ready:
+                    description: Ready once the server answers its health check.
+                    type: boolean
+                  tcpPort:
+                    description: TCPPort and UDPPort are its media ports on Address.
+                    format: int32
+                    type: integer
+                  udpPort:
+                    format: int32
+                    type: integer
+                  url:
+                    description: URL is the wss address browsers connect to.
+                    type: string
+                  webhook:
+                    description: Webhook is where its events go; empty without needs.sfu.webhookPath.
+                    type: string
+                required:
+                - ready
+                - url
                 type: object
               url:
                 type: string

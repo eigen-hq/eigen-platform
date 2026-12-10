@@ -65,7 +65,9 @@ type nodeView struct {
 	// machines report: the machine's collector sends nothing (E-87).
 	Unmeasured bool `json:"unmeasured,omitempty"`
 	// Apps with a pod on the machine; System: the cell's own services run there.
-	Apps    []string  `json:"apps"`
+	Apps []string `json:"apps"`
+	// Calls are the apps whose call server runs on the machine (E-448).
+	Calls   []string  `json:"calls"`
 	System  bool      `json:"system"`
 	OS      string    `json:"os"`
 	Version string    `json:"version"`
@@ -95,7 +97,7 @@ type leaving struct {
 }
 
 func viewNode(n *corev1.Node) nodeView {
-	v := nodeView{Name: n.Name, Role: "agent", CPU: n.Status.Capacity.Cpu().Value(), Memory: n.Status.Capacity.Memory().Value(),
+	v := nodeView{Name: n.Name, Role: "agent", Calls: []string{}, CPU: n.Status.Capacity.Cpu().Value(), Memory: n.Status.Capacity.Memory().Value(),
 		Disk: n.Status.Capacity.StorageEphemeral().Value(), Apps: []string{},
 		OS: n.Status.NodeInfo.OSImage, Version: n.Status.NodeInfo.KubeletVersion, Joined: n.CreationTimestamp.UTC(),
 		Arch: n.Labels[corev1.LabelArchStable]}
@@ -128,10 +130,11 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := s.Kube.List(ctx, &nodes); err != nil {
 		return err
 	}
-	on, err := s.running(ctx)
+	pods, err := s.cellPods(ctx)
 	if err != nil {
 		return err
 	}
+	on, calls := placed(pods)
 	said, err := cell.ReadMachines(ctx, s.Kube)
 	if err != nil {
 		return err
@@ -148,6 +151,8 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		v.Site, v.Trusted = said[v.Name].Site, said[v.Name].Trusted
 		v.Planned = cell.PlannedWork(&nodes.Items[i], said[v.Name], now)
 		v.Apps = append(v.Apps, on[v.Name]...)
+		v.Calls = append(v.Calls, calls[v.Name]...)
+		slices.Sort(v.Calls)
 		v.System = slices.Contains(on[v.Name], "")
 		v.Apps = slices.DeleteFunc(v.Apps, func(a string) bool { return a == "" })
 	}
@@ -220,7 +225,15 @@ func (s *Server) running(ctx context.Context) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	on := map[string][]string{}
+	on, _ := placed(pods)
+	return on, nil
+}
+
+// placed maps each machine to the apps with a pod on it ("" for the
+// cell's own services) and to the apps whose call server runs there
+// (E-448).
+func placed(pods []corev1.Pod) (on, calls map[string][]string) {
+	on, calls = map[string][]string{}, map[string][]string{}
 	for _, p := range pods {
 		if p.Spec.NodeName == "" {
 			continue
@@ -232,8 +245,11 @@ func (s *Server) running(ctx context.Context) (map[string][]string, error) {
 		if !slices.Contains(on[p.Spec.NodeName], app) {
 			on[p.Spec.NodeName] = append(on[p.Spec.NodeName], app)
 		}
+		if ok && p.Labels["app.kubernetes.io/name"] == "cell-sfu" && !slices.Contains(calls[p.Spec.NodeName], app) {
+			calls[p.Spec.NodeName] = append(calls[p.Spec.NodeName], app)
+		}
 	}
-	return on, nil
+	return on, calls
 }
 
 // describeMachine sets what an admin says about a machine (E-350): its

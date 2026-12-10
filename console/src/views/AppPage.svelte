@@ -24,6 +24,8 @@
   import EventList from "../lib/ui/EventList.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
+  import Mark from "../lib/ui/Mark.svelte";
+  import { mark } from "../lib/logos";
   import Segmented from "../lib/ui/Segmented.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Spans from "../lib/ui/Spans.svelte";
@@ -295,6 +297,15 @@ import AppActsFor from "./AppActsFor.svelte";
   // People's own mailboxes the app reads and sends from (E-446).
   const wantsMailboxes = $derived(obj(obj(app.spec).needs).mailboxes === true);
   const mailboxesWait = $derived(app.conditions.find((c) => c.status === "False" && c.message?.startsWith("mailboxes: "))?.message?.slice(11) ?? "");
+  // The app's call server (E-448): a LiveKit of its own the cell runs.
+  const sfu = $derived(app.sfu);
+  const wantsCalls = $derived(obj(obj(app.spec).needs).sfu !== undefined);
+  const callPorts = $derived(app.ports.filter((p) => p.name === "sfu-tcp" || p.name === "sfu-udp"));
+  // Callers get through: the server answers, its ports are open, and the
+  // cell's address is one the internet reaches.
+  const callsReach = $derived(!!sfu?.ready && sfu.reach === "Internet" && callPorts.length === 2 && callPorts.every((p) => p.state === "Open"));
+  const callWait = $derived(app.conditions.find((c) => c.status === "False" && c.message?.startsWith("call server"))?.message ?? "");
+  const livekit = mark(["livekit"]);
   const copyOn = $derived(obj(app.spec).secondCopy === true);
   const copyAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).secondCopy === "boolean"));
   const size = $derived(data ? data.size.replace(/^([\d.]+)([KMGTP])i$/, "$1 $2B") : "");
@@ -711,7 +722,9 @@ import AppActsFor from "./AppActsFor.svelte";
           { text: `Why does ${title} fail?`, icon: "pulse" as const },
           { text: `Read the logs of ${title}`, icon: "logs" as const },
         ]
-      : [{ text: `Is ${title} close to its limits?`, icon: "cpu" as const }],
+      : wantsCalls && !callsReach
+        ? [{ text: `Why can callers not reach the calls of ${title}?`, icon: "phone" as const }]
+        : [{ text: `Is ${title} close to its limits?`, icon: "cpu" as const }],
   );
   const backupWord = (b: Backup) => (b.phase === "Completed" ? "Done" : b.phase === "Failed" ? "Failed" : b.phase === "Running" ? "Running" : "Queued");
 </script>
@@ -996,13 +1009,33 @@ import AppActsFor from "./AppActsFor.svelte";
   </section>
 {/if}
 
-{#if wantsTurn}
+{#if wantsTurn || wantsCalls}
   <section class="sec" aria-labelledby="h-calls">
     <div class="sec-head">
       <h2 id="h-calls">Calls</h2>
-      <span>{turnWithout ? `Optional: ${title} runs without a relay until the cell can give it` : `${title} relays calls through the cell's TURN server, so people on different networks reach each other`}</span>
+      <span>{wantsCalls ? `${title} has a call server of its own, which the cell runs, updates and repairs` : turnWithout ? `Optional: ${title} runs without a relay until the cell can give it` : `${title} relays calls through the cell's TURN server, so people on different networks reach each other`}</span>
     </div>
+    {#if wantsCalls}
+    <div class="callmap" class:warn={!callsReach} aria-label="How a call reaches {title}">
+      <span class="cnode">
+        <span class="cicon"><Icon name="users" size={18} stroke={2} /></span>
+        <span class="cname">Callers<small>{sfu?.reach === "Internet" ? "from anywhere" : sfu?.reach === "Router" ? "once the router forwards" : sfu?.reach === "Network" ? "in your network only" : sfu?.reach === "Cell" ? "none yet" : "browsers and phones"}</small></span>
+      </span>
+      <span class="cline" class:cut={sfu && sfu.reach !== "Internet"}><small>{sfu?.tcpPort ? `TCP ${sfu.tcpPort} · UDP ${sfu.udpPort}` : "media"}</small></span>
+      <span class="cnode hub">
+        <span class="cicon">{#if livekit}<Mark mark={livekit} size={20} title="LiveKit" />{:else}<Icon name="phone" size={18} stroke={2} />{/if}</span>
+        <span class="cname">Call server<small>LiveKit{sfu?.image ? ` ${sfu.image.split("@")[0]?.split(":").pop()}` : ""}</small></span>
+        <Tag tone={sfu?.ready ? "ok" : "warn"}>{sfu?.ready ? "Answers" : "Starting"}</Tag>
+      </span>
+      <span class="cline"><small>{sfu?.webhook ? "tokens · events" : "tokens"}</small></span>
+      <span class="cnode">
+        <Logo {app} title={title} size={30} />
+        <span class="cname">{title}<small>decides who joins</small></span>
+      </span>
+    </div>
+    {/if}
     <ul class="list ports">
+      {#if wantsTurn}
       <li class="port need" class:ok={!turnWithout && !turnWait} class:warn={!!turnWait}>
         <span class="plug"><Icon name="phone" size={16} stroke={2} /></span>
         {#if turnWithout}
@@ -1019,7 +1052,61 @@ import AppActsFor from "./AppActsFor.svelte";
           <span class="where"><Tag tone="ok">Relayed</Tag></span>
         {/if}
       </li>
+      {/if}
+      {#if wantsCalls}
+      {#if sfu}
+        <li class="port" class:ok={sfu.ready} class:warn={!sfu.ready}>
+          <span class="plug"><Tag mono>WSS</Tag></span>
+          <span class="txt">Signaling<small>Browsers join here with a token {title} signs</small></span>
+          <span class="where">
+            <button class="addr" onclick={() => copy(sfu.url)} aria-label="Copy {sfu.url}">{sfu.url.replace("wss://", "")}<Icon name={copied === sfu.url ? "check" : "copy"} size={12} stroke={2} /></button>
+          </span>
+          {#if !sfu.ready && callWait}<p class="why">{callWait}</p>{/if}
+        </li>
+      {/if}
+      {#each callPorts as p (p.name)}
+        {@const n = p.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort}
+        {@const pr = p.name === "sfu-udp" ? "UDP" : "TCP"}
+        <li class="port {p.state === 'Open' ? 'ok' : 'warn'}">
+          <span class="plug"><Tag mono>{pr}</Tag><b class="num">{n}</b></span>
+          <span class="txt">Media over {pr}<small>{pr === "UDP" ? "Audio and video, the fast way" : "For networks that let no UDP through"}</small></span>
+          <span class="where">
+            {#if p.address}
+              {@const at = `${p.address}:${n}`}
+              <button class="addr" onclick={() => copy(at)} aria-label="Copy {at}">{at}<Icon name={copied === at ? "check" : "copy"} size={12} stroke={2} /></button>
+            {/if}
+            <Tag tone={p.state === "Open" ? "ok" : "warn"}>{p.state}</Tag>
+          </span>
+          {#if p.state !== "Open" && p.message}<p class="why">{p.message}</p>{/if}
+        </li>
+      {:else}
+        {#if !sfu}
+          <li class="port warn">
+            <span class="plug"><Icon name="phone" size={16} stroke={2} /></span>
+            <span class="txt">Setting up the call server<small>{callWait || `The cell starts it once ${title} runs.`}</small></span>
+            <span class="where"><Tag tone="warn">Waiting</Tag></span>
+          </li>
+        {/if}
+      {/each}
+      {/if}
     </ul>
+    {#if sfu?.message}
+      <p class="callnote" class:warn={sfu.reach !== "Internet"}>
+        <Icon name={sfu.reach === "Internet" ? "globe" : "alert"} size={14} stroke={2} />
+        <span>{sfu.message}</span>
+      </p>
+    {/if}
+    {#if sfu}
+      <details class="raw calls-raw">
+        <summary>For the app's maintainers</summary>
+        <dl>
+          <dt>API</dt><dd>http://cell-sfu.app-{app.name}.svc.cluster.local:7880, inside the cell</dd>
+          <dt>Key</dt><dd>Secret cell-sfu in app-{app.name}, keys apiKey and apiSecret</dd>
+          <dt>Events</dt><dd>{sfu.webhook || "none: the manifest names no needs.sfu.webhookPath"}</dd>
+          {#if sfu.image}<dt>Image</dt><dd>{sfu.image}</dd>{/if}
+        </dl>
+      </details>
+    {/if}
   </section>
 {/if}
 
@@ -1203,7 +1290,7 @@ import AppActsFor from "./AppActsFor.svelte";
     {:else if app.owner}
       <p class="empty plain">A personal app opens no ports: only its owner reaches it, through the cell's login. Make it a company app to open one.</p>
     {:else}
-      <p class="empty plain">{title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.</p>
+      <p class="empty plain">{wantsCalls ? `Besides its call server's ports, ${title} is reached on its web address only.` : `${title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.`}</p>
     {/if}
   </section>
 {/if}
@@ -2064,6 +2151,102 @@ import AppActsFor from "./AppActsFor.svelte";
     margin: 0;
     font-size: 12.5px;
     color: var(--color-muted);
+  }
+  /* How a call reaches the app: callers, the call server, the app. */
+  .callmap {
+    display: grid;
+    grid-template-columns: auto minmax(110px, 1fr) auto minmax(70px, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    margin: 0 0 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card, 12px);
+    background: var(--color-surface);
+  }
+  .cnode {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .cnode.hub {
+    padding: 8px 12px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+  }
+  .cicon {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-control);
+    background: var(--color-bg, transparent);
+    color: var(--color-ink);
+  }
+  .cname {
+    display: grid;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .cname small {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .cline {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    height: 28px;
+    border-bottom: 2px solid var(--color-ok);
+  }
+  .cline small {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .callmap.warn .cline.cut {
+    border-bottom: 2px dashed var(--color-warn-edge);
+  }
+  .callnote {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  .callnote.warn {
+    color: var(--color-warn-text);
+  }
+  .calls-raw {
+    margin-top: 10px;
+  }
+  @media (max-width: 900px) {
+    .callmap {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .cline {
+      height: 22px;
+      width: 0;
+      justify-self: start;
+      margin-left: 14px;
+      border-bottom: 0;
+      border-left: 2px solid var(--color-ok);
+    }
+    .callmap.warn .cline.cut {
+      border-bottom: 0;
+      border-left: 2px dashed var(--color-warn-edge);
+    }
+    .cline small {
+      position: absolute;
+      left: 12px;
+      top: 3px;
+    }
   }
   /* A port: its number on the cell's address, where it leads, how it stands. */
   .port {

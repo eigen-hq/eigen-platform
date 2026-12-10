@@ -41,6 +41,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP, access groups, model access or writing to the context index"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
+// +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sfu)",message="a personal app or a copy has no call server: its media ports open to the internet; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || (!has(self.access.domain) && (!has(self.access.aliases) || size(self.access.aliases) == 0))",message="a personal app or a copy has no domain of its own: it stays on the cell's address"
 // +kubebuilder:validation:XValidation:rule="has(self.source.helm) || has(self.source.image) || (has(self.needs) && has(self.needs.database))",message="an app without helm or image is a database of the cell on its own (E-372, E-418): it needs a database, PostgreSQL, MariaDB or MySQL"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
@@ -537,6 +538,18 @@ type Needs struct {
 	// server's shared secret for time-limited credentials, coturn's
 	// use-auth-secret).
 	Turn bool `json:"turn,omitempty"`
+	// SFU gives the app a call server of its own (LiveKit, E-448) for calls
+	// beyond what browsers carry among themselves: its signaling at
+	// wss://sfu-<app>.<cell domain>, a TCP and a UDP media port on the
+	// cell's address, the cell's TURN server for callers behind strict
+	// networks, and room and participant events posted to the app.
+	// Templates see {{ .sfu.url }} (the wss address browsers connect to),
+	// {{ .sfu.apiUrl }} (the server API inside the cell),
+	// {{ .sfu.secretName }} (keys "apiKey" and "apiSecret", which sign the
+	// app's access tokens and reach only its own server), {{ .sfu.tcpPort }}
+	// and {{ .sfu.udpPort }}. Company apps only: its ports open to the
+	// internet.
+	SFU *SFU `json:"sfu,omitempty"`
 	// Certificate gives the app a certificate for its names, for TLS it
 	// ends itself on its ports (E-442): its cell name and its live own
 	// names. Templates read {{ .certificate.secretName }} (tls.crt and
@@ -915,6 +928,16 @@ type Credential struct {
 
 // Cache holds its data in memory only: it starts empty after every restart
 // and is never backed up, fit for a cache or a job queue the app refills.
+// SFU is the app's call server (E-448).
+type SFU struct {
+	// WebhookPath is where on the app's web service the call server posts
+	// its room and participant events (LiveKit's webhook, signed with the
+	// app's API key); none without it.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[^\s#?]*$`
+	WebhookPath string `json:"webhookPath,omitempty"`
+}
+
 type Cache struct {
 	// Memory the cache holds at most; beyond it writes fail (nothing is
 	// evicted, so a job queue loses nothing silently).
@@ -1262,6 +1285,9 @@ type AppStatus struct {
 	// Mailboxes is where the app reaches people's mailboxes (E-446); set
 	// once the cell's mail server takes the app's tokens.
 	Mailboxes *MailboxesStatus `json:"mailboxes,omitempty"`
+	// SFU is where callers reach the app's call server (E-448); set
+	// while it declares needs.sfu.
+	SFU *SFUStatus `json:"sfu,omitempty"`
 	// OfficeNames are what the device names of needs.outbound resolved to
 	// (E-424).
 	// +listType=atomic
@@ -1311,6 +1337,39 @@ type MailboxesStatus struct {
 	// Host is the server's name, mail.<cell domain>, which the cell's DNS
 	// answers inside the cell with the server itself.
 	Host string `json:"host"`
+}
+
+// How far callers reach an app's call server (E-448): Reach.
+const (
+	// ReachInternet: the media ports are on an address of the internet.
+	ReachInternet = "Internet"
+	// ReachRouter: a router in front forwards the cell's public address;
+	// it must forward the media ports too.
+	ReachRouter = "Router"
+	// ReachNetwork: the cell's address is inside a private network:
+	// callers there and in the mesh get through, nobody on the internet.
+	ReachNetwork = "Network"
+	// ReachCell: the cell has no outside address: no caller gets through.
+	ReachCell = "Cell"
+)
+
+// SFUStatus is the app's call server (E-448).
+type SFUStatus struct {
+	// URL is the wss address browsers connect to.
+	URL string `json:"url"`
+	// Ready once the server answers its health check.
+	Ready bool `json:"ready"`
+	// Image is the server's image that runs.
+	Image string `json:"image,omitempty"`
+	// TCPPort and UDPPort are its media ports on Address.
+	TCPPort int32  `json:"tcpPort,omitempty"`
+	UDPPort int32  `json:"udpPort,omitempty"`
+	Address string `json:"address,omitempty"`
+	// Reach: Internet, Router, Network or Cell; Message says it for people.
+	Reach   string `json:"reach,omitempty"`
+	Message string `json:"message,omitempty"`
+	// Webhook is where its events go; empty without needs.sfu.webhookPath.
+	Webhook string `json:"webhook,omitempty"`
 }
 
 // DataStatus is the size of an app's volumes and their copies.
