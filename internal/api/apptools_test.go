@@ -188,3 +188,15 @@ func TestAppToolsTokenCheckingApp(t *testing.T) {
 		t.Errorf("refusal: %d %v", code, body)
 	}
 }
+
+func (f *fakeIdentity) SetMailboxes(_ context.Context, ids []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.mailboxes = []string{}
+	for _, u := range f.users {
+		if slices.Contains(ids, u.UID) {
+			f.mailboxes = append(f.mailboxes, u.Username)
+		}
+	}
+	return nil
+}

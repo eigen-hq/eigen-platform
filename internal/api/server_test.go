@@ -59,6 +59,8 @@ type fakeIdentity struct {
 	policy  keycloak.LoginPolicy
 	// access holds who passes which app's login, as {username, app}.
 	access map[[2]string]bool
+	// mailboxes are who holds the mailbox role (E-446).
+	mailboxes []string
 	// made counts the accounts made, for their fixed ids.
 	made int
 	// ssoClients are the outside services that sign in with the cell.

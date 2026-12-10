@@ -108,13 +108,7 @@ const (
 // are the ones they may sign in to. It changes only what is missing.
 func (c *Client) EnsureSupportGate(ctx context.Context, group string, clients []string) error {
 	// The realm role the flow's condition asks for, given to the group.
-	var r role
-	err := c.do(ctx, http.MethodGet, "roles/"+supportRole, nil, &r)
-	if notFound(err) {
-		if _, err = c.create(ctx, "roles", map[string]string{"name": supportRole, "description": "Support from outside: signs in only to the console and the API (E-392)"}); err == nil {
-			err = c.do(ctx, http.MethodGet, "roles/"+supportRole, nil, &r)
-		}
-	}
+	r, err := c.realmRole(ctx, supportRole, "Support from outside: signs in only to the console and the API (E-392)")
 	if err != nil {
 		return err
 	}

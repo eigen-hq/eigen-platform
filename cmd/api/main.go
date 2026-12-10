@@ -135,11 +135,25 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
 	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log, RateLimits: true}
+	db, err := store.Open(ctx, dbURI)
+	if err != nil {
+		return fmt.Errorf("platform database: %w", err)
+	}
+	defer db.Close()
+	cellCfg := cell.Config{Domain: domain}
+	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
+	authOrigin := "https://" + cellCfg.Host("auth")
+	consoleURL := "https://" + cellCfg.Host("console") + "/"
+	authURL := env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
+	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL}
+
 	// The own mail server (E-120): the API sets it up and keeps it so; its
 	// certificate comes later and renews in place.
 	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, Domain: domain,
-			Host: "mail." + domain, HTTP: hc}
+			Host: "mail." + domain, HTTP: hc,
+			// People's own tokens open their mailboxes in apps (E-446).
+			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience}
 		platform.Mailboxes = mail
 		setup := func(ctx context.Context) error {
 			// The mail domain may be the company's own (E-340).
@@ -152,21 +166,18 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 				return err
 			}
 			mail.SetZone(loc)
-			return mail.Setup(ctx)
+			if err := mail.Setup(ctx); err != nil {
+				return err
+			}
+			// Apps reach exactly the mailboxes there are (E-446); a failure
+			// retries on the short interval, after the server's own setup.
+			if err := platform.SyncMailboxes(ctx, identity); err != nil {
+				return fmt.Errorf("mailbox role: %w", err)
+			}
+			return nil
 		}
 		go keepMail(ctx, log, setup, platform.DrainMail, 30*time.Second)
 	}
-	db, err := store.Open(ctx, dbURI)
-	if err != nil {
-		return fmt.Errorf("platform database: %w", err)
-	}
-	defer db.Close()
-	cellCfg := cell.Config{Domain: domain}
-	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
-	authOrigin := "https://" + cellCfg.Host("auth")
-	consoleURL := "https://" + cellCfg.Host("console") + "/"
-	authURL := env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
-	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL}
 
 	// The identity side of the API: its login client and the role groups.
 	if err := retry(ctx, log, "identity setup", func() error {
