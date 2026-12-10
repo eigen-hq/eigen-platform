@@ -2091,8 +2091,8 @@ spec:
                 to the context index
               rule: '!has(self.owner) || (has(self.source.image) && !has(self.mcp)
                 && (!has(self.access.groups) || size(self.access.groups) == 0) &&
-                !has(self.needs.models) && !has(self.needs.context) && self.access.auth.mode
-                == ''proxy'')'
+                !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context)
+                && self.access.auth.mode == ''proxy'')'
             - message: 'a personal app''s bucket stays inside the cell: opening it
                 to the internet needs an admin''s approval'
               rule: '!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic'

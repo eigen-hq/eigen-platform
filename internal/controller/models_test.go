@@ -500,7 +500,9 @@ func TestModelsConfigPinsApps(t *testing.T) {
 			} `json:"models"`
 			VirtualModels []struct {
 				Name    string
-				Routing struct{ Failover struct{ Targets []struct{ Model string } } }
+				Routing struct {
+					Failover struct{ Targets []struct{ Model string } }
+				}
 			} `json:"virtualModels"`
 		} `json:"llm"`
 	}

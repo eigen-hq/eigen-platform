@@ -2201,6 +2201,10 @@ import AppActsFor from "./AppActsFor.svelte";
     }
     .need .where {
       grid-column: 2;
+      justify-self: start;
+      flex-wrap: wrap;
+    }
+  }
   /* A model the app calls: what answers its name and what it used. */
   .ai .use {
     font-size: 12.5px;
