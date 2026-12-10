@@ -4255,6 +4255,13 @@ components:
               optional: {type: boolean, description: "The app runs without it."}
               without: {type: string, description: "What people go without while it is not set."}
               set: {type: boolean}
+        mailboxes:
+          type: object
+          additionalProperties: false
+          description: "Where the app reaches the mailboxes of the people who sign in to it (needs.mailboxes, E-446): IMAP on 993 and SMTP on 465, implicit TLS, with the person's own token. Absent while it declares none or the cell has no mail server of its own; a condition with a message starting \"mailboxes: \" says why."
+          required: [host]
+          properties:
+            host: {type: string, description: "The mail server's name, mail.<cell domain>."}
         officeNames:
           type: array
           description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the addresses (IPv4, and IPv6 on a cell that runs it, E-432) that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
@@ -5003,7 +5010,7 @@ components:
     Mailbox:
       type: object
       additionalProperties: false
-      required: [name, address, description, created, used, passwords, person]
+      required: [name, address, description, created, used, passwords, person, apps]
       properties:
         name: {type: string, description: "The person's username."}
         address: {type: string, description: "Also the login of mail clients."}
@@ -5012,6 +5019,16 @@ components:
         used: {type: integer, description: "Bytes of mail."}
         passwords: {type: array, items: {$ref: "#/components/schemas/MailPassword"}}
         person: {type: string, enum: [active, locked, removed], description: "removed: the person is gone, the mail is left; also when a later person or a renamed account took over the username."}
+        apps:
+          type: array
+          description: "The apps that reach this mailbox as its person (needs.mailboxes, E-446): the ones the person may sign in to. None for a removed person."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title]
+            properties:
+              name: {type: string}
+              title: {type: string}
     MailPassword:
       type: object
       additionalProperties: false

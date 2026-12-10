@@ -46,6 +46,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
 // +kubebuilder:validation:XValidation:rule="!has(self.contextCheck) || (has(self.needs) && has(self.needs.context) && self.needs.context && self.access.auth.mode != 'none')",message="contextCheck needs needs.context and a login with the cell's accounts (auth oidc or proxy)"
 // +kubebuilder:validation:XValidation:rule="!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs) && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)",message="firstSignIn.secret names one of needs.secrets"
+// +kubebuilder:validation:XValidation:rule="!has(self.needs) || !has(self.needs.mailboxes) || !self.needs.mailboxes || (self.access.auth.mode == 'oidc' && !has(self.copyOf))",message="needs.mailboxes needs the app's own login with the cell's accounts (auth oidc), and a copy reaches no one's mailbox"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
@@ -575,6 +576,17 @@ type Needs struct {
 	// +listType=set
 	// +kubebuilder:validation:items:Enum=mail;turn
 	Optional []string `json:"optional,omitempty"`
+	// Mailboxes lets the app read and send mail in the mailboxes of the
+	// people who sign in to it (E-446): it logs in to the cell's mail
+	// server as the person, by SASL OAUTHBEARER (RFC 7628) or XOAUTH2 with
+	// the person's access token from the app's own login client. Templates
+	// see {{ .mailboxes.imapHost }} and {{ .mailboxes.imapPort }} (993),
+	// {{ .mailboxes.smtpHost }} and {{ .mailboxes.smtpPort }} (465), both
+	// implicit TLS, {{ .mailboxes.domain }} (the mail domain: a person's
+	// address is <username>@<domain>) and {{ .mailboxes.scope }}, the
+	// token's scope. Company apps that sign in by OIDC only; an admin
+	// approves it.
+	Mailboxes bool `json:"mailboxes,omitempty"`
 	// Outbound are the ports an app reaches on the internet besides 80
 	// and 443 (E-381, E-386), such as an outside mail server's IMAP 993:
 	// public addresses only. Port 0 is every port and protocol, ping
@@ -1247,6 +1259,9 @@ type AppStatus struct {
 	// Without are the optional needs the app runs without now (E-444).
 	// +listType=atomic
 	Without []Without `json:"without,omitempty"`
+	// Mailboxes is where the app reaches people's mailboxes (E-446); set
+	// once the cell's mail server takes the app's tokens.
+	Mailboxes *MailboxesStatus `json:"mailboxes,omitempty"`
 	// OfficeNames are what the device names of needs.outbound resolved to
 	// (E-424).
 	// +listType=atomic
@@ -1288,6 +1303,14 @@ type MailStatus struct {
 	// Relay is the admin's mail server the app's mail goes out through;
 	// empty while the cell's own server delivers it.
 	Relay string `json:"relay,omitempty"`
+}
+
+// MailboxesStatus is the server an app reaches people's mailboxes on
+// (E-446): IMAP on 993 and SMTP submission on 465, implicit TLS.
+type MailboxesStatus struct {
+	// Host is the server's name, mail.<cell domain>, which the cell's DNS
+	// answers inside the cell with the server itself.
+	Host string `json:"host"`
 }
 
 // DataStatus is the size of an app's volumes and their copies.

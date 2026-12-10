@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -80,6 +82,8 @@ type mailboxView struct {
 	// Person is active or locked, or removed: the person is gone, the mail
 	// is left.
 	Person string `json:"person"`
+	// Apps are the apps that reach the mailbox as its person (E-446).
+	Apps []mailboxApp `json:"apps"`
 }
 
 func mailboxError(err error) error {
@@ -182,9 +186,10 @@ func (s *Server) listMailboxes(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	out := mailboxesView{Domain: o.domain, Host: o.host(), IMAPPort: imapPort, SMTPPort: smtpPort, Mailboxes: []mailboxView{}, AdminMail: admins}
 	for _, m := range list {
-		v := mailboxView{Mailbox: m, Person: "removed"}
+		v := mailboxView{Mailbox: m, Person: "removed", Apps: []mailboxApp{}}
 		if u, ok := owner(users, owners, m); ok {
 			v.Person = map[bool]string{true: "active", false: "locked"}[u.Active]
+			v.Apps = s.mailboxApps(r.Context(), m.Name)
 		}
 		out.Mailboxes = append(out.Mailboxes, v)
 	}
@@ -424,7 +429,8 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		}
 		return err
 	}
-	writeJSON(w, http.StatusCreated, mailboxView{Mailbox: m, Person: "active"})
+	s.syncMailboxes(ctx)
+	writeJSON(w, http.StatusCreated, mailboxView{Mailbox: m, Person: "active", Apps: s.mailboxApps(ctx, name)})
 	return nil
 }
 
@@ -440,8 +446,84 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 	if err := mb.Remove(r.Context(), name); err != nil {
 		return mailboxError(err)
 	}
+	s.syncMailboxes(r.Context())
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// SyncMailboxes gives the identity's mailbox role to exactly the people a
+// mailbox was made for (E-446), active or locked (a locked account gets
+// no token): the apps that reach people's mailboxes reach theirs, and no
+// token opens a mailbox its person does not own, nor makes one (the
+// server makes the account of a token it takes). The setup pass runs it
+// with the identity before the server holds it.
+func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
+	if s.Mailboxes == nil {
+		return nil
+	}
+	if o, err := s.ownMail(ctx); err != nil || o == nil {
+		return err
+	}
+	boxes, err := s.Mailboxes.List(ctx)
+	if err != nil {
+		return err
+	}
+	users, err := id.ListUsers(ctx)
+	if err != nil {
+		return err
+	}
+	owners, err := s.mailboxOwners(ctx)
+	if err != nil {
+		return err
+	}
+	ids := []string{}
+	for _, m := range boxes {
+		if u, ok := owner(users, owners, m); ok {
+			ids = append(ids, u.UID)
+		}
+	}
+	return id.SetMailboxes(ctx, ids)
+}
+
+// syncMailboxes runs SyncMailboxes after a mailbox came or went; the setup
+// pass tries again within 10 minutes.
+func (s *Server) syncMailboxes(ctx context.Context) {
+	if err := s.SyncMailboxes(ctx, s.Identity); err != nil {
+		s.log().Error("mailbox role not synced", "error", err)
+	}
+}
+
+// mailboxApp is an app that reaches a person's mailbox (E-446).
+type mailboxApp struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+}
+
+// mailboxApps are the apps that reach the mailbox of the person name: the
+// ones with needs.mailboxes they may sign in to. An unreadable list or
+// access reads as none and is logged. ponytail: a few identity calls per
+// mailbox and app; one read per app if cells grow past a few dozen people.
+func (s *Server) mailboxApps(ctx context.Context, name string) []mailboxApp {
+	out := []mailboxApp{}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		s.log().Error("apps that reach mailboxes", "error", err)
+		return out
+	}
+	for _, a := range apps.Items {
+		if !a.Spec.Needs.Mailboxes || a.DeletionTimestamp != nil {
+			continue
+		}
+		ok, err := s.Identity.CheckAccess(ctx, a.Name, name)
+		if err != nil {
+			s.log().Error("whether an app reaches a mailbox", "app", a.Name, "mailbox", name, "error", err)
+		}
+		if !ok {
+			continue
+		}
+		out = append(out, mailboxApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name)})
+	}
+	return out
 }
 
 func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *Caller) error {

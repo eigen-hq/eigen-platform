@@ -15,6 +15,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
@@ -193,3 +194,31 @@ func (r *AppReconciler) dropMail(ctx context.Context, app *cellv1.App) error {
 	}
 	return client.IgnoreNotFound(r.Delete(ctx, sec))
 }
+
+// ensureMailboxes returns what templates see as .mailboxes (E-446): the
+// cell's mail server at its own name, whose certificate holds it and which
+// the cell's DNS answers inside app namespaces with the server. The app
+// logs people in with their tokens of its login client, whose scope the
+// login sets up (keycloak.OIDC.Mailboxes).
+func (r *AppReconciler) ensureMailboxes(ctx context.Context, app *cellv1.App, cfg cell.Config) (map[string]any, string, error) {
+	domain, err := r.mailDomain(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	if domain == "" {
+		app.Status.Mailboxes = nil
+		return nil, fmt.Sprintf("This cell has no mail server of its own (a cell its installer set up without one, such as behind NAT), so %s reaches no one's mailbox on the cell. People add their mail account in %s by hand, with the server and password their mail provider gives them.",
+			cmp.Or(app.Spec.Title, app.Name), cmp.Or(app.Spec.Title, app.Name)), nil
+	}
+	host := cfg.Host("mail")
+	app.Status.Mailboxes = &cellv1.MailboxesStatus{Host: host}
+	return map[string]any{"imapHost": host, "imapPort": fmt.Sprint(imapsPort), "smtpHost": host, "smtpPort": fmt.Sprint(submissionsPort),
+		"domain": domain, "scope": keycloak.MailScope}, "", nil
+}
+
+// The mail server's ports for people's mail apps: IMAP and SMTP
+// submission, both implicit TLS (E-120).
+const (
+	imapsPort       = 993
+	submissionsPort = 465
+)

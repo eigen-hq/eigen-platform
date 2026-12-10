@@ -292,6 +292,9 @@ import AppActsFor from "./AppActsFor.svelte";
   const goesWithout = $derived(
     app.without.map((w) => ({ key: w.need + (w.name ?? ""), href: w.need === "credential" ? "#h-keys" : w.need === "mail" ? "#h-mail" : "#h-calls", text: w.message.split(": ")[0] })),
   );
+  // People's own mailboxes the app reads and sends from (E-446).
+  const wantsMailboxes = $derived(obj(obj(app.spec).needs).mailboxes === true);
+  const mailboxesWait = $derived(app.conditions.find((c) => c.status === "False" && c.message?.startsWith("mailboxes: "))?.message?.slice(11) ?? "");
   const copyOn = $derived(obj(app.spec).secondCopy === true);
   const copyAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).secondCopy === "boolean"));
   const size = $derived(data ? data.size.replace(/^([\d.]+)([KMGTP])i$/, "$1 $2B") : "");
@@ -701,7 +704,9 @@ import AppActsFor from "./AppActsFor.svelte";
   const count = $derived(pods?.reduce((n, p) => n + p.containers.length, 0) ?? 0);
   // What an admin may want to ask Ops about this app right now.
   const asks = $derived(
-    trouble.length || !isUp(app)
+    wantsMailboxes && mailboxesWait
+      ? [{ text: `Why can't ${title} reach people's mailboxes?`, icon: "mail" as const }]
+      : trouble.length || !isUp(app)
       ? [
           { text: `Why does ${title} fail?`, icon: "pulse" as const },
           { text: `Read the logs of ${title}`, icon: "logs" as const },
@@ -1106,6 +1111,44 @@ import AppActsFor from "./AppActsFor.svelte";
       {/if}
     </ul>
     {#if aiView?.failed}<p class="quiet-note tip">Its usage is not readable now: {aiView.failed}</p>{/if}
+  </section>
+{/if}
+
+{#if wantsMailboxes}
+  <section class="sec" aria-labelledby="h-mailboxes">
+    <div class="sec-head">
+      <h2 id="h-mailboxes">People's mail</h2>
+      <span>{title} reads and sends mail for the people who use it</span>
+    </div>
+    <ul class="list ports">
+      <li class="port" class:ok={!!app.mailboxes} class:warn={!app.mailboxes}>
+        <span class="plug"><Icon name="mail" size={16} stroke={2} /></span>
+        {#if app.mailboxes}
+          <span class="txt">
+            Each person's own mailbox is there when they sign in
+            <small class="wrap">No mail password to make or paste. {title} opens only the mailbox of the person signed in, and only while their account is active and they have a mailbox on the cell.</small>
+          </span>
+          <span class="where"><Tag tone="ok">Connected</Tag></span>
+        {:else}
+          <span class="txt">
+            {mailboxesWait ? "Reaches no mailbox" : "Connecting to the cell's mail server"}
+            <small class="wrap">{mailboxesWait || `${title} starts once the cell's mail server takes its sign-ins.`}</small>
+          </span>
+          <span class="where"><Tag tone="warn">Waiting</Tag></span>
+        {/if}
+        {#if app.mailboxes}
+          <details class="raw">
+            <summary>Connection</summary>
+            <dl>
+              <dt>IMAP</dt><dd>{app.mailboxes.host}:993, TLS</dd>
+              <dt>SMTP</dt><dd>{app.mailboxes.host}:465, TLS</dd>
+              <dt>Sign-in</dt><dd>OAUTHBEARER or XOAUTH2 with the person's token from {title}'s own login</dd>
+              <dt>Scope</dt><dd>urn:ietf:params:oauth:scope:mail</dd>
+            </dl>
+          </details>
+        {/if}
+      </li>
+    </ul>
   </section>
 {/if}
 
@@ -1952,6 +1995,9 @@ import AppActsFor from "./AppActsFor.svelte";
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .txt small.wrap {
+    white-space: normal;
   }
   .empty.plain {
     padding: 0;

@@ -281,7 +281,7 @@ export const withChange = (changes: Change[], c: Change): Change[] => [c, ...cha
  * An install says it all; an update only what it touches. warn marks what
  * reaches past the cell's sign-in.
  */
-export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mic"; text: string; warn?: boolean; detail?: [string, string][] }[] {
+export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mic" | "mail"; text: string; warn?: boolean; detail?: [string, string][] }[] {
   const m = obj(c.replace ?? c.patch);
   const install = c.action === "install";
   if (!install && c.action !== "update") return [];
@@ -331,6 +331,8 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
       text: `Asks the platform for the person signed in to it, with only their rights: ${ops.map((o) => (o.says || o.operation).replace(/\.$/, "")).join("; ")}`,
       detail: ops.map((o) => [o.operation, o.method ? `${o.method} ${o.path}` : "No such operation"] as [string, string]),
     });
+  // It reads and sends mail as each person who signs in (E-446).
+  if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
   // Where its images run, read at the registry (E-360, E-417).
   const archs = Array.isArray(m.architectures) ? m.architectures : [];
   if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });

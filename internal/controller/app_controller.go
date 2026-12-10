@@ -657,6 +657,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropMail(ctx, app); err != nil {
 		return false, "", err
 	}
+	if app.Spec.Needs.Mailboxes {
+		mb, wait, err := r.ensureMailboxes(ctx, app, cfg)
+		if err != nil || wait != "" {
+			return false, "mailboxes: " + wait, err
+		}
+		data["mailboxes"] = mb
+	} else {
+		app.Status.Mailboxes = nil
+	}
 	volumes := map[string]any{}
 	for _, v := range app.Spec.Needs.Volumes {
 		volumes[v.Name] = map[string]any{"claim": v.Name}
@@ -1115,6 +1124,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			ClientSecret: clientSecret, RedirectURIs: redirects,
 			BackchannelLogoutURL: backchannel, BackchannelSessionRequired: sessionRequired,
 			PlatformAPI: len(app.Spec.Access.PlatformAPI) > 0,
+			Mailboxes:   app.Spec.Needs.Mailboxes,
 		}); err != nil {
 			return err
 		}
