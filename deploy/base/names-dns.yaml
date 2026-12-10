@@ -1,15 +1,25 @@
-# The naming service's own DNS server (E-443): Knot DNS answers for
-# NAMES_ZONE on the cell's address, port 53, and takes the naming service's
-# signed updates (RFC 2136) and zone transfers. Authoritative only: it never
-# resolves other names, so it is no open resolver; rate limiting keeps it
-# from amplifying forged queries. The zone lives in the volume; bootstrap
-# seeds it once with its SOA and its nameserver ns1.<zone>.
+# The naming service's own DNS servers (E-443): Knot DNS answers for
+# NAMES_ZONE on port 53 of a machine's public addresses. The primary
+# (cell-names-dns, ns1 on the first machine) takes the naming service's
+# signed updates (RFC 2136) and zone transfers; a secondary
+# (cell-names-dns-2, ns2 on a second machine with a public address) copies
+# the zone by zone transfer and is told of every change at once (NOTIFY), so
+# a certificate check that asks it sees new records too. Both sign with the
+# naming service's key, so neither depends on the other's pod address.
+# Authoritative only: they never resolve other names, so neither is an open
+# resolver; rate limiting keeps them from amplifying forged queries.
+# bootstrap renders this file once per server: NAMES_DNS (name), NAMES_DNS_ROLE
+# (primary or secondary), NAMES_DNS_NODE (its machine), NAMES_DNS_PORTS (port
+# 53 on each of the machine's public addresses), NAMES_DNS_PEER (the
+# secondary's address on the primary, so it restarts to notify a new one).
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-names-dns
   namespace: cell-system
 data:
+  # The key, the servers and the zone are written at start into
+  # /rundir/run.conf (see the container's command).
   knot.conf: |
     server:
         rundir: /rundir
@@ -19,12 +29,6 @@ data:
     log:
       - target: stdout
         any: info
-    # The key the naming service signs with, written from its Secret at start.
-    include: /rundir/key.conf
-    acl:
-      - id: names
-        key: names
-        action: [update, transfer]
     mod-rrl:
       - id: default
         rate-limit: 200
@@ -33,47 +37,83 @@ data:
       - id: default
         storage: /storage
         file: "%s.zone"
+        # The clock's time: a zone loaded anew from its seed or a backup still
+        # gets a serial above the one the secondary holds.
+        serial-policy: unixtime
         global-module: mod-rrl/default
-    zone:
-      - domain: ${CELL_NAMES_ZONE}
-        acl: names
+    include: /rundir/run.conf
+  # The zone's start on the primary; the naming service sets the
+  # nameservers' records at every start (E-443).
   seed.zone: |
     $ORIGIN ${CELL_NAMES_ZONE}.
     $TTL 300
     @    SOA ns1 hostmaster 1 3600 600 1209600 300
     @    NS  ns1
     ns1  A   ${CELL_NAMES_NS_IP}
+  run.sh: |
+    set -eu
+    {
+      printf 'key:\n  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n' "$KEY"
+      printf 'acl:\n  - id: names\n    key: names\n    action: [update, transfer, notify]\n'
+      if [ "$ROLE" = primary ]; then
+        notify=""
+        # The secondary's Service, when it existed as this pod started.
+        if [ -n "${CELL_NAMES_DNS_2_SERVICE_HOST:-}" ]; then
+          printf 'remote:\n  - id: ns2\n    address: %s@53\n    key: names\n' "$CELL_NAMES_DNS_2_SERVICE_HOST"
+          notify='    notify: ns2\n'
+        fi
+        printf "zone:\n  - domain: %s\n    acl: names\n$notify" "$ZONE"
+      else
+        printf 'remote:\n  - id: primary\n    address: %s@53\n    key: names\n' "$CELL_NAMES_DNS_SERVICE_HOST"
+        printf 'zone:\n  - domain: %s\n    master: primary\n    acl: names\n' "$ZONE"
+      fi
+    } > /rundir/run.conf
+    exec knotd -c /config/knot.conf
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: cell-names-dns
+  name: ${NAMES_DNS}
   namespace: cell-system
 spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests: {storage: 1Gi}
 ---
+# The naming service writes over TCP; NOTIFY goes over UDP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${NAMES_DNS}
+  namespace: cell-system
+spec:
+  selector:
+    app.kubernetes.io/name: ${NAMES_DNS}
+  ports:
+    - {name: dns-tcp, port: 53, targetPort: dns-tcp, protocol: TCP}
+    - {name: dns-udp, port: 53, targetPort: dns-udp, protocol: UDP}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: cell-names-dns
+  name: ${NAMES_DNS}
   namespace: cell-system
 spec:
   replicas: 1
-  # One server owns the volume and port 53 at a time.
+  # One server owns the volume and port 53 of its machine at a time.
   strategy: {type: Recreate}
   selector:
     matchLabels:
-      app.kubernetes.io/name: cell-names-dns
+      app.kubernetes.io/name: ${NAMES_DNS}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: cell-names-dns
+        app.kubernetes.io/name: ${NAMES_DNS}
+      annotations:
+        cell.internal/peer: "${NAMES_DNS_PEER}"
     spec:
-      # On the first machine, whose address the zone names as its nameserver.
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: "true"
+      # The machine whose addresses the zone names for this server.
+      nodeSelector: {${NAMES_DNS_NODE}}
       securityContext:
         runAsNonRoot: true
         runAsUser: 53
@@ -83,9 +123,10 @@ spec:
       initContainers:
         - name: seed
           image: cznic/knot:${KNOT_VERSION}
-          command: [sh, -c, 'test -f "/storage/$ZONE.zone" || cp /config/seed.zone "/storage/$ZONE.zone"']
+          command: [sh, -c, '[ "$ROLE" = secondary ] || test -f "/storage/$ZONE.zone" || cp /config/seed.zone "/storage/$ZONE.zone"']
           env:
             - {name: ZONE, value: "${CELL_NAMES_ZONE}"}
+            - {name: ROLE, value: "${NAMES_DNS_ROLE}"}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: config, mountPath: /config, readOnly: true}
@@ -93,14 +134,14 @@ spec:
       containers:
         - name: knot
           image: cznic/knot:${KNOT_VERSION}
-          command: [sh, -c, 'printf "key:\n  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n" "$KEY" > /rundir/key.conf && exec knotd -c /config/knot.conf']
+          command: [sh, /config/run.sh]
           env:
+            - {name: ZONE, value: "${CELL_NAMES_ZONE}"}
+            - {name: ROLE, value: "${NAMES_DNS_ROLE}"}
             - name: KEY
               valueFrom: {secretKeyRef: {name: names, key: NAMES_DNS_SECRET}}
-          # Port 53 of the cell's address; inside, a port no root needs.
-          ports:
-            - {name: dns-udp, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: "${CELL_INGRESS_IP}"}
-            - {name: dns-tcp, containerPort: 5353, protocol: TCP, hostPort: 53, hostIP: "${CELL_INGRESS_IP}"}
+          # Port 53 of the machine's addresses; inside, a port no root needs.
+          ports: [${NAMES_DNS_PORTS}]
           readinessProbe:
             tcpSocket: {port: dns-tcp}
             periodSeconds: 10
@@ -112,22 +153,14 @@ spec:
             - {name: config, mountPath: /config, readOnly: true}
             - {name: storage, mountPath: /storage}
             - {name: rundir, mountPath: /rundir}
+            # Knot builds its configuration database in a temporary directory.
+            - {name: tmp, mountPath: /tmp}
       volumes:
         - name: config
           configMap: {name: cell-names-dns}
         - name: storage
-          persistentVolumeClaim: {claimName: cell-names-dns}
+          persistentVolumeClaim: {claimName: ${NAMES_DNS}}
         - name: rundir
           emptyDir: {}
----
-# The naming service writes over TCP inside the cell.
-apiVersion: v1
-kind: Service
-metadata:
-  name: cell-names-dns
-  namespace: cell-system
-spec:
-  selector:
-    app.kubernetes.io/name: cell-names-dns
-  ports:
-    - {name: dns-tcp, port: 53, targetPort: dns-tcp, protocol: TCP}
+        - name: tmp
+          emptyDir: {}

@@ -361,3 +361,42 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
+
+// Nameserver is one of the zone's own DNS servers and its addresses (E-443).
+type Nameserver struct {
+	Name, Addr, Addr6 string
+}
+
+// ParseNameservers reads "ns1=IPv4[,IPv6] ns2=..." as bootstrap writes it,
+// the machines' current public addresses.
+func ParseNameservers(spec string) ([]Nameserver, error) {
+	var out []Nameserver
+	for _, f := range strings.Fields(spec) {
+		name, addrs, ok := strings.Cut(f, "=")
+		ip4, ip6, _ := strings.Cut(addrs, ",")
+		a4, err4 := netip.ParseAddr(ip4)
+		a6, err6 := netip.ParseAddr(ip6)
+		if !ok || !subRe.MatchString(name) || err4 != nil || !a4.Is4() || (ip6 != "" && (err6 != nil || !a6.Is6() || a6.Is4In6())) {
+			return nil, fmt.Errorf("nameserver %q is not name=IPv4[,IPv6]", f)
+		}
+		out = append(out, Nameserver{Name: name, Addr: ip4, Addr6: ip6})
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no nameserver in %q", spec)
+	}
+	return out, nil
+}
+
+// Nameservers points each nameserver's name at its addresses and makes them
+// the zone's NS set, so the records follow the machines at every start. The
+// registrar's copy of these addresses (glue) is the zone owner's to set.
+func (s *Server) Nameservers(ctx context.Context, ns []Nameserver) error {
+	var set []string
+	for _, n := range ns {
+		if err := s.point(ctx, n.Name, n.Addr, n.Addr6, []string{n.Name}); err != nil {
+			return err
+		}
+		set = append(set, n.Name+"."+strings.TrimSuffix(s.Zone, ".")+".")
+	}
+	return s.DNS.Set(ctx, "", "", "NS", set, addressTTL)
+}

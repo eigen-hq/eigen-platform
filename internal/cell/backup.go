@@ -235,3 +235,15 @@ func rcloneSection(conf, name string) map[string]string {
 	}
 	return out
 }
+
+// NamesDNS is the naming service's primary DNS server (E-443), a Deployment
+// and Service in SystemNamespace of the cell that runs the service.
+const NamesDNS = "cell-names-dns"
+
+// NamesBackupJob labels the Jobs that copy its zone into the backup target;
+// they are the backup's state, which the health check reads.
+const NamesBackupJob = "names-backup"
+
+// NamesBackupKey is the naming service's name at the backup gateway: its
+// copies live at <root>/apps/cell-names (no app can take a cell- name).
+const NamesBackupKey = "cell-names"

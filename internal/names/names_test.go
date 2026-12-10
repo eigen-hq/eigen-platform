@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -248,4 +249,29 @@ func TestStalledBody(t *testing.T) {
 	}
 	pw.CloseWithError(io.ErrUnexpectedEOF)
 	<-stalled
+}
+
+func TestNameservers(t *testing.T) {
+	if _, err := ParseNameservers("ns1=2001:db8::1"); err == nil {
+		t.Error("an IPv6 address as the IPv4 one was taken")
+	}
+	if _, err := ParseNameservers("ns1=192.0.2.1,192.0.2.2"); err == nil {
+		t.Error("an IPv4 address as the IPv6 one was taken")
+	}
+	if _, err := ParseNameservers(" "); err == nil {
+		t.Error("no nameserver was taken")
+	}
+	ns, err := ParseNameservers("ns1=192.0.2.1,2001:db8::1 ns2=198.51.100.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := fakeDNS{"ns2 AAAA": {"2001:db8::9"}}
+	s := &Server{Zone: "cells.test", DNS: d}
+	if err := s.Nameservers(context.Background(), ns); err != nil {
+		t.Fatal(err)
+	}
+	want := fakeDNS{" NS": {"ns1.cells.test.", "ns2.cells.test."}, "ns1 A": {"192.0.2.1"}, "ns1 AAAA": {"2001:db8::1"}, "ns2 A": {"198.51.100.2"}}
+	if !maps.EqualFunc(d, want, slices.Equal) {
+		t.Errorf("records: %v, want %v", d, want)
+	}
 }

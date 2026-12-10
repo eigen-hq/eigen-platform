@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -149,6 +150,40 @@ func TestMailBackupWarning(t *testing.T) {
 	}
 	if rs := checkMailBackup(context.Background(), fake.NewClientBuilder().WithObjects(server).Build(), now); len(rs) != 0 {
 		t.Errorf("no target: %+v", rs)
+	}
+}
+
+// The naming service's zone warns once no copy worked for more than a day,
+// counted from the first copy; its Jobs are the state (E-443).
+func TestNamesBackupWarning(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	job := func(name string, age time.Duration, ok bool) *batchv1.Job {
+		j := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name,
+			Labels: map[string]string{"app.kubernetes.io/name": cell.NamesBackupJob}, CreationTimestamp: metav1.NewTime(now.Add(-age))}}
+		if ok {
+			j.Status.Succeeded, j.Status.CompletionTime = 1, &metav1.Time{Time: now.Add(-age + time.Minute)}
+		} else {
+			j.Status.Failed = 1
+		}
+		return j
+	}
+	check := func(jobs ...client.Object) []Result {
+		return checkNamesBackup(context.Background(), fake.NewClientBuilder().WithObjects(jobs...).Build(), now)
+	}
+	if rs := check(); len(rs) != 0 {
+		t.Errorf("no naming service or no target: %+v", rs)
+	}
+	if rs := check(job("a", 10*time.Hour, false)); len(rs) != 0 {
+		t.Errorf("first day: %+v", rs)
+	}
+	if rs := check(job("a", 30*time.Hour, false), job("b", time.Hour, false)); len(rs) != 1 || !rs[0].Notify || !strings.Contains(rs[0].Detail, "Job") {
+		t.Errorf("never copied: %+v", rs)
+	}
+	if rs := check(job("a", 30*time.Hour, true), job("b", 2*time.Hour, true), job("c", time.Hour, false)); len(rs) != 0 {
+		t.Errorf("copied today: %+v", rs)
+	}
+	if rs := check(job("a", 50*time.Hour, true), job("b", 25*time.Hour, false)); len(rs) != 1 || rs[0].ID != "backup/names" {
+		t.Errorf("no copy for two days: %+v", rs)
 	}
 }
 
