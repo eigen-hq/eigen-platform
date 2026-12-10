@@ -170,14 +170,16 @@ fi
 
 
 # An address from the naming service (E-55): registered once, kept in
-# /etc/cell/names.env (root only); every run points it at this machine.
+# /etc/cell/names.env (root only); every run points it at this cell.
 names=/etc/cell/names.env
+# The operator sends the same each day (internal/controller/namesaddress.go).
+names_at="\"address\":\"${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}"
 if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
   : "${CELL_NAMES_URL:?CELL_NAME needs CELL_NAMES_URL}" "${CELL_NAMES_KEY:?CELL_NAME needs CELL_NAMES_KEY (a registration key)}"
   [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "CELL_NAME: lowercase letters, digits and inner dashes"
   step "Cell address $CELL_NAME from $CELL_NAMES_URL"
   reg=$(curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$CELL_NAME\",\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
+    -d "{\"name\":\"$CELL_NAME\",$names_at}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
   mkdir -p /etc/cell
   # The answer becomes a file that later runs source as root: only checked
   # values, quoted.
@@ -198,7 +200,7 @@ if [ -f "$names" ]; then
   export CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_TOKEN CELL_DOMAIN=$CELL_NAMES_DOMAIN CELL_TLS=names
   step "Cell address $CELL_DOMAIN"
   curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
-    -d "{\"address\":\"$CELL_INGRESS_IP\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
+    -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
