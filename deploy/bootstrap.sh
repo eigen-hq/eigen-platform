@@ -41,9 +41,14 @@
 #                      on port 53 (E-443): ns1 on this machine, ns2 on a
 #                      second machine with a public address; the zone's
 #                      registrar delegates it to them with glue records
+#   CELL_NAMES_COPIES  outside DNS servers that hold a copy of that zone, so
+#                      it answers while this cell is down (E-452): their host
+#                      names (they join the zone's nameservers) and the
+#                      addresses to tell of a change, separated by spaces;
+#                      kept until set anew, empty for none
 #   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
 #                      spaces) it takes away from their cells for good
-#                      (E-453); kept by later runs, "none" for none
+#                      (E-453); kept until set anew, empty for none
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -527,9 +532,7 @@ if [ -n "$names_zone" ]; then
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
-  # Labels taken away from their cells (E-453); "none" gives them back.
-  names_blocked=${CELL_NAMES_BLOCKED:-$(secret_value cell-system names NAMES_BLOCKED)}
-  [ "$names_blocked" != none ] || names_blocked=""
+  names_blocked=${CELL_NAMES_BLOCKED-$(secret_value cell-system names NAMES_BLOCKED)}
   # ns1 on this machine; ns2 on the first other machine whose own address
   # is public, so the zone stays reachable while one machine is down.
   ns1_ip=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} ns1_ip6=${CELL_INGRESS_IP6#none}
@@ -545,18 +548,23 @@ if [ -n "$names_zone" ]; then
     fi
   done < <(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{range .items[*]}{.metadata.name}|{.status.addresses[?(@.type=="InternalIP")].address}|{.metadata.annotations.cell\.internal/addresses6}{"\n"}{end}')
   names_ns="ns1=$ns1_ip${ns1_ip6:+,$ns1_ip6}${ns2_ip:+ ns2=$ns2_ip${ns2_ip6:+,$ns2_ip6}}"
+  names_copies=${CELL_NAMES_COPIES-$(secret_value cell-system names NAMES_COPIES)}
+  names_copy_ips=""
+  for c in $names_copies; do
+    case $c in *:* | *.*[0-9]) names_copy_ips+="${names_copy_ips:+ }$c" ;; *) names_ns+=" $c" ;; esac
+  done
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
-    NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" \
+    NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" NAMES_COPIES="$names_copies" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" | kubectl apply -f -)
   export CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=$ns1_ip
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then
-    NAMES_DNS=cell-names-dns-2 NAMES_DNS_ROLE=secondary NAMES_DNS_NODE="kubernetes.io/hostname: $ns2_node" NAMES_DNS_PEER="" \
+    NAMES_DNS=cell-names-dns-2 NAMES_DNS_ROLE=secondary NAMES_DNS_NODE="kubernetes.io/hostname: $ns2_node" NAMES_DNS_PEER="" NAMES_DNS_COPIES="" \
       NAMES_DNS_KEY='{name: names-xfr, key: NAMES_DNS_XFR}' NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") apply names-dns.yaml
   else
     kubectl -n cell-system delete deployment,service,pvc cell-names-dns-2 --ignore-not-found >/dev/null
   fi
-  NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER=$ns2_ip \
+  NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER=$ns2_ip NAMES_DNS_COPIES=$names_copy_ips \
     NAMES_DNS_KEY='{name: names, key: NAMES_DNS_SECRET}' NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") apply names-dns.yaml
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac

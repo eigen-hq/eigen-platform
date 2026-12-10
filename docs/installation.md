@@ -171,7 +171,7 @@ You can run the installation again at any time; it changes only what is missing.
 | 3478/UDP, 3478/TCP | Internet | The cell's TURN server: calls in apps that declare `needs.turn` get through NATs (E-252) |
 | 49152-49407/UDP | Internet | The TURN server's relay ports |
 | 41478/UDP | Internet | Mesh: direct connections between devices and cell |
-| 53/UDP, 53/TCP | Internet | Only on the cell that runs the naming service for others (`CELL_NAMES_ZONE`): its DNS servers answer for the zone, on the first machine and on a second machine with a public address (E-443) |
+| 53/UDP, 53/TCP | Internet | Only on the cell that runs the naming service for others (`CELL_NAMES_ZONE`): its DNS servers answer for the zone, on the first machine and on a second machine with a public address (E-443), and outside copies fetch the zone there (E-452) |
 | The ports above over IPv6 | Internet | Once the server has an IPv6 address: the same ports to it. A provider's firewall rule for "any IPv6" covers it |
 | 25/TCP outbound | The cell to the internet | The cell's own mail server delivers mail; many providers open it only on request |
 | 25/TCP | Internet | Only for mailboxes: other mail servers deliver mail to the cell |

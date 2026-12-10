@@ -356,7 +356,12 @@ func TestNameservers(t *testing.T) {
 	if _, err := ParseNameservers(" "); err == nil {
 		t.Error("no nameserver was taken")
 	}
-	ns, err := ParseNameservers("ns1=192.0.2.1,2001:db8::1 ns2=198.51.100.2")
+	for _, bad := range []string{"ns3", "192.0.2.9", "ns1.example.net.", "-a.example.net"} {
+		if _, err := ParseNameservers(bad); err == nil {
+			t.Errorf("%q was taken as an outside nameserver", bad)
+		}
+	}
+	ns, err := ParseNameservers("ns1=192.0.2.1,2001:db8::1 ns2=198.51.100.2 ns5.copies.example")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,7 +370,7 @@ func TestNameservers(t *testing.T) {
 	if err := s.Nameservers(context.Background(), ns); err != nil {
 		t.Fatal(err)
 	}
-	want := fakeDNS{" NS": {"ns1.cells.test.", "ns2.cells.test."}, "ns1 A": {"192.0.2.1"}, "ns1 AAAA": {"2001:db8::1"}, "ns2 A": {"198.51.100.2"}}
+	want := fakeDNS{" NS": {"ns1.cells.test.", "ns2.cells.test.", "ns5.copies.example."}, "ns1 A": {"192.0.2.1"}, "ns1 AAAA": {"2001:db8::1"}, "ns2 A": {"198.51.100.2"}}
 	if !maps.EqualFunc(d, want, slices.Equal) {
 		t.Errorf("records: %v, want %v", d, want)
 	}
