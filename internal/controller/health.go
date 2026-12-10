@@ -390,6 +390,14 @@ func headline(r health.Result) string {
 	if r.Layer != health.App {
 		who = "Namespace " + who
 	}
+	switch r.ID {
+	case "backup/mail":
+		return "The mailboxes have no working backup"
+	case "backup/names":
+		return "The naming service's addresses have no working backup"
+	case "names-address":
+		return "The naming service does not take the cell's address"
+	}
 	switch kind {
 	case "oom":
 		return who + " ran out of memory"

@@ -184,6 +184,23 @@ func TestCells(t *testing.T) {
 	}
 }
 
+// A cell the zone lost gets its names again when it tells its address, with
+// its own token only (E-449).
+func TestLostCell(t *testing.T) {
+	dns := fakeDNS{}
+	s := &Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns}
+	move := func(token string) int {
+		code, _ := call(t, s.Handler(), "PUT", "/v0/cells/lost-abc123", map[string]string{"Authorization": "Bearer " + token}, map[string]string{"address": "10.0.0.5"})
+		return code
+	}
+	if code := move(s.Token("other-abc123")); code != 401 || len(dns) != 0 {
+		t.Errorf("another cell's token: %d %v", code, dns)
+	}
+	if code := move(s.Token("lost-abc123")); code != 200 || !maps.EqualFunc(dns, fakeDNS{"lost-abc123 A": {"10.0.0.5"}, "*.lost-abc123 A": {"10.0.0.5"}}, slices.Equal) {
+		t.Errorf("a lost cell: %d %v", code, dns)
+	}
+}
+
 // A move while a challenge reads the cell's address must win: the host ends
 // on the new address.
 func TestMoveDuringChallenge(t *testing.T) {
