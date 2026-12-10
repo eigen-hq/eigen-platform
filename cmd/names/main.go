@@ -5,7 +5,7 @@
 // [algorithm:]name:secret), NAMES_NAMESERVERS (the zone's nameservers, E-443:
 // "ns1=IPv4[,IPv6] ns2=..."), NAMES_KEYS (registration keys, comma separated),
 // NAMES_SECRET (signs the cells' tokens), NAMES_BLOCKED (labels taken away
-// from their cells, E-452, separated by spaces).
+// from their cells, E-453, separated by spaces).
 package main
 
 import (

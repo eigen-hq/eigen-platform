@@ -202,7 +202,7 @@ func TestLostCell(t *testing.T) {
 // Cells silent for 30 days lose their names and get them again when they are
 // back; a blocked one loses them at once and for good. The markers stay, so
 // no copy of the zone brings the names back. While nobody gets through, no
-// cell counts as gone (E-452).
+// cell counts as gone (E-453).
 func TestSweep(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)

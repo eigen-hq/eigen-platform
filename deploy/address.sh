@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Follows the cell's addresses when they change by themselves (E-452): the
+# Follows the cell's addresses when they change by themselves (E-453): the
 # machine's own IPv4 or IPv6 address (a new lease, another prefix), or, for
 # a cell with its name from the naming service, the router's address in
 # front of it. cell-address.timer (install.sh) runs it every 3 minutes on

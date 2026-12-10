@@ -43,7 +43,7 @@
 #                      registrar delegates it to them with glue records
 #   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
 #                      spaces) it takes away from their cells for good
-#                      (E-452); kept by later runs, "none" for none
+#                      (E-453); kept by later runs, "none" for none
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -527,7 +527,7 @@ if [ -n "$names_zone" ]; then
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
-  # Labels taken away from their cells (E-452); "none" gives them back.
+  # Labels taken away from their cells (E-453); "none" gives them back.
   names_blocked=${CELL_NAMES_BLOCKED:-$(secret_value cell-system names NAMES_BLOCKED)}
   [ "$names_blocked" != none ] || names_blocked=""
   # ns1 on this machine; ns2 on the first other machine whose own address

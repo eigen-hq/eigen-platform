@@ -6,7 +6,7 @@
 //
 // The service keeps no state of its own: a cell's token is an HMAC of its
 // label, and the zone says which labels exist and when each cell last told
-// its address (E-452).
+// its address (E-453).
 package names
 
 import (
@@ -121,7 +121,7 @@ func (s *Server) authorized(w http.ResponseWriter, label, token string) bool {
 }
 
 // seen answers the caller's own address, which a cell behind a router does
-// not know (E-452). The ingress puts it in X-Real-Ip (E-436).
+// not know (E-453). The ingress puts it in X-Real-Ip (E-436).
 func seen(w http.ResponseWriter, r *http.Request) {
 	ip, err := netip.ParseAddr(r.Header.Get("X-Real-Ip"))
 	if err != nil {
@@ -262,7 +262,7 @@ func (s *Server) now() time.Time {
 }
 
 // Sweep takes the names of the cells that are gone (silent for GoneAfter)
-// and of the blocked ones out of the zone (E-452). A cell that comes back
+// and of the blocked ones out of the zone (E-453). A cell that comes back
 // after it was gone gets its names again with its next call.
 func (s *Server) Sweep(ctx context.Context) error {
 	s.mu.Lock()

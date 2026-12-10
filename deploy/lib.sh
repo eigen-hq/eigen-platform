@@ -232,7 +232,7 @@ seen_ip4() {
 held_addrs() { awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); print a[1]}'; }
 
 # moved_addresses prints the settings with which install.sh takes the cell's
-# new addresses (E-452), nothing while those of its last run hold: $1 the
+# new addresses (E-453), nothing while those of its last run hold: $1 the
 # file that run left in /etc/cell/addresses, $2 and $3 the machine's IPv4
 # and IPv6 address now, $4 the one the internet sees it at, stdin held_addrs.
 # An address follows only if the last run used the one it found itself, so

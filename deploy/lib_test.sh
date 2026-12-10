@@ -117,7 +117,7 @@ check "the relay guard says ip6 for IPv6" "ip6 saddr 2001:db8::5" "$(relay_guard
 check "the cell's IPv6 address" 2001:db8:1::10 "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth0 proto ra metric 100")"
 check "no IPv6 default route, no address" "" "$(public_ip6 <<<"$v6" 3</dev/null)"
 check "only the default route's interface" "" "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth1 proto ra")"
-# The cell's addresses follow the machine's (E-452): only those the last
+# The cell's addresses follow the machine's (E-453): only those the last
 # run found itself, and the machine's own only once it lost them.
 check "the addresses a machine holds for good" "2001:db8:1::10 fd00:1::10" "$(held_addrs <<<"$v6" | grep -v '^fd4[234]:' | sort -u | xargs)"
 moved() { # <last run, key=value ...> <IPv4 now> <IPv6 now> <seen now> <held>

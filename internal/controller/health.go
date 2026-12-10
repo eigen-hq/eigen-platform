@@ -52,7 +52,7 @@ const (
 	// WatchdogAnnotation is what the watchdog did on its own:
 	// "<unix seconds> reboot <problem>", or "... stop <problem>" when it
 	// stopped at its limits; "... address <IPv4> <IPv6 or none>" comes from
-	// deploy/address.sh on a cell with a domain of its own (E-452). Its reports wait on the machine, and it sets
+	// deploy/address.sh on a cell with a domain of its own (E-453). Its reports wait on the machine, and it sets
 	// the next one once WatchdogMailedAnnotation equals this one.
 	WatchdogAnnotation = "cell.internal/watchdog"
 	// WatchdogMailedAnnotation is the watchdog's report IT was mailed.

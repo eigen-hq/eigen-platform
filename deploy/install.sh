@@ -16,7 +16,7 @@
 # the machine's stable one from the internet's space, found anew on every
 # run, so an update takes a new one; "none" for none, E-435). All other
 # settings as in bootstrap.sh and node.sh. An address this script found
-# itself follows when it changes later (address.sh, E-452).
+# itself follows when it changes later (address.sh, E-453).
 #
 # The platform image comes from ghcr.io (E-216): a release names it with its
 # digest in IMAGE, a clone uses the image of its commit. OPERATOR_IMAGE
@@ -309,7 +309,7 @@ apply node-update.yaml
 # checks: under the release an update goes back to, nobody mails what it did
 # (E-212).
 systemctl enable --now -q cell-watchdog.timer || note "could not turn on the watchdog: the next update tries again"
-# From now on the cell's addresses follow the machine's (E-452): what this
+# From now on the cell's addresses follow the machine's (E-453): what this
 # run used, and what it found.
 printf '%s\n' "node=$CELL_NODE_IP" "ip4=$CELL_INGRESS_IP" "ip6=$CELL_INGRESS_IP6" "public=${CELL_PUBLIC_IP:-}" \
   "found4=$found4" "found6=$found6" "foundpublic=$foundpublic" >/etc/cell/addresses
