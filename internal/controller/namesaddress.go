@@ -115,6 +115,14 @@ func (n *NamesAddress) send(ctx context.Context, cfg cell.Config) error {
 	if resp.StatusCode == http.StatusOK {
 		return nil
 	}
-	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 500))
-	return fmt.Errorf("the naming service answered %s: %s", resp.Status, bytes.TrimSpace(answer))
+	// Admins and agents read this in the warning: only the service's own
+	// error, quoted, never what else a server on the way answers.
+	said := fmt.Sprintf("the naming service answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+	var answer struct {
+		Error string `json:"error"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&answer); err != nil || answer.Error == "" {
+		return errors.New(said)
+	}
+	return fmt.Errorf("%s: %.200q", said, answer.Error)
 }

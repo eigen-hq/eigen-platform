@@ -14,7 +14,9 @@
 #                      (E-435; install.sh finds it; empty: none)
 #   CELL_PUBLIC_IP     where devices reach CELL_INGRESS_IP, when a router in
 #                      front of it forwards (1:1 NAT); apps announce it for
-#                      their own ports (E-214) and the mesh relay; default CELL_INGRESS_IP
+#                      their own ports (E-214) and the mesh relay, and a name
+#                      from the naming service points to it (E-449); default
+#                      CELL_INGRESS_IP
 #   CELL_STORAGE       local-path (default) | longhorn
 #   CELL_JOIN_SERVER   address more machines join the cell on (optional; without
 #                      it, the cell takes no more machines, as the local one)

@@ -122,4 +122,13 @@ func TestNamesAddress(t *testing.T) {
 	}
 	points("192.0.2.6", "")
 	run(0, false, "once it worked")
+
+	secret.Data["token"] = []byte("wrong")
+	if err := c.Update(ctx, secret); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(24 * time.Hour)
+	if st := run(1, true, "a wrong token"); st["error"] != `the naming service answered 401 Unauthorized: "wrong token for this cell"` {
+		t.Errorf("status after a refusal: %v", st)
+	}
 }

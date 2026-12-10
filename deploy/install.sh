@@ -12,7 +12,7 @@
 # address other machines join on, in the network the machines share
 # (default: CELL_INGRESS_IP; with a private network, its address there,
 # E-57). CELL_PUBLIC_IP (bootstrap.sh): a router's address that forwards
-# the apps' ports here. CELL_INGRESS_IP6 is the cell's IPv6 address (default:
+# the apps' ports here; a name from the naming service points to it. CELL_INGRESS_IP6 is the cell's IPv6 address (default:
 # the machine's stable one from the internet's space, found anew on every
 # run, so an update takes a new one; "none" for none, E-435). All other
 # settings as in bootstrap.sh and node.sh.
