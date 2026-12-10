@@ -96,6 +96,8 @@ class App(http.server.BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         if url.path == "/health":
             return self.send(200, "ok")
+        if url.path == "/mcp":
+            return self.send(405, {"error": "no stream here"}, Allow="POST")
         if url.path != "/callback":
             q = {"response_type": "code", "client_id": E["CLIENT_ID"], "redirect_uri": CALLBACK, "scope": "openid profile", "state": "e2e"}
             return self.send(302, "sign in", Location=E["AUTHORIZE_URL"] + "?" + urllib.parse.urlencode(q))
