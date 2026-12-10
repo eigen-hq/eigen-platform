@@ -1252,6 +1252,10 @@
   let boxBusy = $state(false);
   let addingBox = $state(false);
   let boxPerson = $state("");
+  // Apps that reach people's mailboxes (E-444), and the app of a mailbox's
+  // list entry, for its logo.
+  const mailboxApps = $derived(apps.filter((a) => obj(obj(a.spec).needs).mailboxes === true));
+  const appOf = (x: { name: string }) => apps.find((a) => a.name === x.name) ?? { name: x.name };
   let boxOpen = $state<string | null>(null);
   let box = $derived(boxes?.mailboxes.find((m) => m.name === boxOpen));
   let passwordFor = $state("");
@@ -1679,6 +1683,9 @@
           <p class="line"><Tile icon="globe" tone={own ? "ok" : "neutral"} size={28} /><span>Addresses end in <Tag mono>@{boxes.domain}</Tag>{own ? ", the company's own domain." : ", the cell's domain. The company's own domain can take its place: Mail domain."}</span></p>
         {/if}
         <p class="line"><Tile icon="mail" tone={boxes.mailboxes.length ? "ok" : "neutral"} size={28} /><span>Mail apps sign in at <Tag mono>{boxes.host}</Tag> with the address and a mail password made here: IMAP on port {boxes.imapPort}, SMTP on port {boxes.smtpPort}, both with TLS.</span></p>
+        {#if mailboxApps.length}
+          <p class="line"><Tile icon="mail" tone="ok" size={28} /><span>{mailboxApps.map(title).join(", ")} {mailboxApps.length === 1 ? "opens" : "open"} the mailbox of whoever signs in, with no mail password: each person's own, nobody else's.</span></p>
+        {/if}
         {#each [{ at: "postmaster", to: boxes.adminMail.postmaster, why: "where other mail servers report problems; it stays on the cell, since certificate authorities send domain checks there", fix: "Give an admin a mailbox here." }, { at: "abuse", to: boxes.adminMail.abuse, why: "where others report spam and attacks", fix: `Give an admin a mailbox here, or a mail address outside ${boxes.domain}.` }] as l (l.at)}
           {#if l.to.length}
             <p class="line"><Tile icon="users" tone="ok" size={28} /><span>Mail to {l.at}@{boxes.domain}, {l.why}, goes to the admins: {#each l.to as a (a)}<Tag mono>{a}</Tag> {/each}</span></p>
@@ -1695,7 +1702,8 @@
               <span class="who"><strong>{m.description || m.name}</strong><small class="mono">{m.address}</small></span>
               <span class="in">
                 {#if m.person === "locked"}<Tag tone="warn">Locked</Tag>{:else if m.person === "removed"}<Tag tone="warn">Person removed</Tag>{/if}
-                <Tag>{m.passwords.length ? plural(m.passwords.length, "mail app") : "No mail app yet"}</Tag>
+                {#if m.apps.length}<span class="reach" title="{m.apps.map((a) => a.title).join(', ')} reach this mailbox">{#each m.apps as a (a.name)}<Logo app={appOf(a)} title={a.title} size={20} />{/each}</span>{/if}
+                <Tag>{m.passwords.length ? plural(m.passwords.length, "mail password") : m.apps.length ? "No mail password" : "No mail app yet"}</Tag>
                 <Tag>{bytes(m.used)}</Tag>
               </span>
               <span class="acts"><Button kind="plain" size="sm" onclick={() => openBox(m.name)}>Open</Button></span>
@@ -2263,6 +2271,26 @@
           </div>
         </div>
       {/if}
+      <section class="help" aria-labelledby="h-mailbox-apps">
+        <h3 id="h-mailbox-apps">Apps of the cell</h3>
+        <ul>
+          {#each m.apps as a (a.name)}
+            <li><span class="app"><Logo app={appOf(a)} title={a.title} size={28} /><span><strong>{a.title}</strong><small>reads and sends mail here as {m.description || m.name}, with their own sign-in: no mail password</small></span></span><Button kind="plain" size="sm" href={itemPath("/apps", a.name)}>Open</Button></li>
+          {:else}
+            <li><span><small>None: no app of the cell reaches this mailbox. An app does once it declares people's mailboxes, an admin installs it, and {m.description || m.name} may open it.</small></span></li>
+          {/each}
+        </ul>
+      </section>
+      <section class="help" aria-labelledby="h-mail-passwords">
+        <h3 id="h-mail-passwords">Mail passwords</h3>
+        <ul>
+          {#each m.passwords as p (p.id)}
+            <li><span><strong>{p.description}</strong><small>password made {new Date(p.created).toLocaleDateString()}</small></span><Button kind="outline" size="sm" disabled={boxBusy} onclick={() => removeMailPassword(p.id)}>Remove</Button></li>
+          {:else}
+            <li><span><small>{m.apps.length ? "None: other mail apps, such as on a phone, need one each." : "None yet: mail arrives, but no mail app can read it."}</small></span></li>
+          {/each}
+        </ul>
+      </section>
       {#if m.person === "active"}
         <form class="form" onsubmit={addMailPassword}>
           <label class="field">New mail password<input bind:value={passwordFor} required maxlength="100" placeholder="where it is used, e.g. Phone" autocomplete="off" /><small>one for each device, so one can go without the others</small></label>
@@ -2271,16 +2299,6 @@
       {:else}
         <p class="hint">{m.person === "locked" ? `${m.description || m.name} is locked: no mail password until an admin unlocks them.` : "The person is removed. Their mail stays here until the mailbox is removed."}</p>
       {/if}
-      <section class="help" aria-labelledby="h-mail-passwords">
-        <h3 id="h-mail-passwords">Mail apps</h3>
-        <ul>
-          {#each m.passwords as p (p.id)}
-            <li><span><strong>{p.description}</strong><small>password made {new Date(p.created).toLocaleDateString()}</small></span><Button kind="outline" size="sm" disabled={boxBusy} onclick={() => removeMailPassword(p.id)}>Remove</Button></li>
-          {:else}
-            <li><span><small>None yet: mail arrives, but no mail app can read it.</small></span></li>
-          {/each}
-        </ul>
-      </section>
       <section class="help" aria-labelledby="h-mailbox-remove">
         <h3 id="h-mailbox-remove">Remove the mailbox</h3>
         {#if removingBox}
@@ -2695,6 +2713,15 @@
   .help li > span {
     flex: 1;
     min-width: 0;
+  }
+  .help li > span.app {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .reach {
+    display: inline-flex;
+    gap: 4px;
   }
   .help strong,
   .help small {

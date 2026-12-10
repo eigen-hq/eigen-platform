@@ -196,6 +196,9 @@ spec:
             - name: tls
               mountPath: /etc/stalwart-tls
               readOnly: true
+            - name: cell-ca
+              mountPath: /cell-ca
+              readOnly: true
           resources:
             requests: {cpu: 50m, memory: 256Mi}
             limits: {memory: 1Gi}
@@ -228,6 +231,12 @@ spec:
             secretName: mail-tls
             defaultMode: 0440
             optional: true
+        # On a cell with its own CA, the gate adds it to the roots the server
+        # trusts the identity's address with (E-444).
+        - name: cell-ca
+          configMap:
+            name: cell-ca
+            optional: true
 ---
 apiVersion: v1
 kind: Service
@@ -244,13 +253,22 @@ spec:
     - name: apps
       port: 2525
       targetPort: apps
+    # Apps reach people's mailboxes at mail.<domain>, which the cell's DNS
+    # answers with this Service inside app namespaces (E-444).
+    - name: submissions
+      port: 465
+      targetPort: submissions
+    - name: imaps
+      port: 993
+      targetPort: imaps
     - name: manage
       port: 8080
       targetPort: manage
 ---
 # Anyone reaches the public ports; only cell-system reaches the plain
 # submission port, which sends without a login; every namespace the apps'
-# port, which sends only after an app's own login; and only the platform
+# port, which sends only after an app's own login, and the public ports
+# at the Service (E-444); and only the platform
 # API and the operator the management API, which also takes people's mail
 # passwords, in recovery mode too (E-215, E-341).
 apiVersion: networking.k8s.io/v1
@@ -277,11 +295,14 @@ spec:
               kubernetes.io/metadata.name: cell-system
       ports:
         - port: 587
-    # Apps send only after the login of their own (E-341).
+    # Apps send only after the login of their own (E-341); apps that
+    # reach people's mailboxes log in as the person (E-444).
     - from:
         - namespaceSelector: {}
       ports:
         - port: 2525
+        - port: 465
+        - port: 993
     # The operator makes the apps' logins (E-341).
     - from:
         - namespaceSelector:

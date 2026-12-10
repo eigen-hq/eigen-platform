@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -1092,5 +1093,80 @@ func TestAdminMail(t *testing.T) {
 	}
 	if code, body := h.do("GET", "/v0/mailboxes", "admin", nil); code != 200 || fmt.Sprint(field(body, "adminMail")) != "map[abuse:[alice@example.org bob@outside.test] postmaster:[alice@example.org]]" {
 		t.Errorf("list: %d %v", code, field(body, "adminMail"))
+	}
+}
+
+// The mailbox role follows the mailboxes made for their people, at once
+// and on each pass, and a mailbox lists the apps that reach it as its
+// person: the ones with needs.mailboxes the person may sign in to (E-444).
+func TestMailboxApps(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
+		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}
+	if err := h.server.Kube.Create(ctx, cm); err != nil {
+		t.Fatal(err)
+	}
+	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
+	office, wiki := installed("office", "oidc"), installed("wiki", "oidc")
+	office.Spec.Title, office.Spec.Needs.Mailboxes = "Office", true
+	for _, a := range []*cellv1.App{office, wiki} {
+		if err := h.server.Kube.Create(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := h.server.Identity.(*fakeIdentity)
+	for _, u := range []string{"alice", "bob"} {
+		h.do("POST", "/v0/users", "admin", map[string]any{"username": u, "name": "Name of " + u})
+	}
+	f.mu.Lock()
+	f.access = map[[2]string]bool{{"alice", "office"}: true, {"alice", "wiki"}: true}
+	f.mu.Unlock()
+	holders := func() []string {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		return slices.Sorted(slices.Values(f.mailboxes))
+	}
+	apps := func(v any) []string {
+		out := []string{}
+		list, _ := field(v, "apps").([]any)
+		for _, a := range list {
+			out = append(out, fmt.Sprint(field(a, "name"), ":", field(a, "title")))
+		}
+		return out
+	}
+
+	code, body := h.do("POST", "/v0/users/alice/mailbox", "admin", nil)
+	if code != 201 || !slices.Equal(apps(body), []string{"office:Office"}) || !slices.Equal(holders(), []string{"alice"}) {
+		t.Fatalf("alice's mailbox: %d %v, role holders %v", code, body, holders())
+	}
+	if code, body := h.do("POST", "/v0/users/bob/mailbox", "admin", nil); code != 201 || len(apps(body)) != 0 || !slices.Equal(holders(), []string{"alice", "bob"}) {
+		t.Fatalf("bob's mailbox: %d %v, role holders %v", code, body, holders())
+	}
+	_, body = h.do("GET", "/v0/mailboxes", "admin", nil)
+	boxes, _ := field(body, "mailboxes").([]any)
+	reach := map[string][]string{}
+	for _, b := range boxes {
+		reach[fmt.Sprint(field(b, "name"))] = apps(b)
+	}
+	if len(boxes) != 2 || !slices.Equal(reach["alice"], []string{"office:Office"}) || len(reach["bob"]) != 0 {
+		t.Errorf("list: %v", boxes)
+	}
+
+	// Another account under alice's username is not the mailbox's person:
+	// no role, and no app reaches the mailbox for it.
+	f.mu.Lock()
+	u := f.users["alice"]
+	u.UID = "someone-else"
+	f.users["alice"] = u
+	f.mu.Unlock()
+	if err := h.server.SyncMailboxes(ctx, f); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(holders(), []string{"bob"}) {
+		t.Errorf("role holders %v, want bob only", holders())
+	}
+	if code, _ := h.do("DELETE", "/v0/users/bob/mailbox", "admin", nil); code != 204 || len(holders()) != 0 {
+		t.Errorf("after bob's mailbox went: %d, role holders %v", code, holders())
 	}
 }

@@ -22,6 +22,24 @@ func TestCopySpecDropsDomains(t *testing.T) {
 	}
 }
 
+// A copy reaches no one's mailbox, and an install that reaches people's
+// mailboxes waits for a person, an agent's too (E-444).
+func TestMailboxesNeedAPerson(t *testing.T) {
+	a := &App{Spec: AppSpec{Needs: Needs{Mailboxes: true}}}
+	if a.CopySpec("office-1", "-copy", "copy").Needs.Mailboxes {
+		t.Error("a copy keeps needs.mailboxes")
+	}
+	install := func(patch string) ChangeRequestSpec {
+		return ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
+	}
+	if install(`{"needs":{"mailboxes":true}}`).AppliesItself() {
+		t.Error("an install with mailboxes applies itself")
+	}
+	if !install(`{"needs":{"mail":true}}`).AppliesItself() {
+		t.Error("an install without mailboxes waits")
+	}
+}
+
 // A port reaches past the departments when it opens or moves, also onto the
 // pods of another service it inherits; closing or redescribing one does not.
 func TestOpensPorts(t *testing.T) {

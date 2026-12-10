@@ -818,6 +818,19 @@ spec:
                       "username" and "password"). The login goes with the app or when this
                       is unset. A personal app or a copy gets a login that sends nothing.
                     type: boolean
+                  mailboxes:
+                    description: |-
+                      Mailboxes lets the app read and send mail in the mailboxes of the
+                      people who sign in to it (E-444): it logs in to the cell's mail
+                      server as the person, by SASL OAUTHBEARER (RFC 7628) or XOAUTH2 with
+                      the person's access token from the app's own login client. Templates
+                      see {{ .mailboxes.imapHost }} and {{ .mailboxes.imapPort }} (993),
+                      {{ .mailboxes.smtpHost }} and {{ .mailboxes.smtpPort }} (465), both
+                      implicit TLS, {{ .mailboxes.domain }} (the mail domain: a person's
+                      address is <username>@<domain>) and {{ .mailboxes.scope }}, the
+                      token's scope. Company apps that sign in by OIDC only; an admin
+                      approves it.
+                    type: boolean
                   models:
                     description: |-
                       Models names the model the app asks the cell's model gateway for,
@@ -2038,6 +2051,10 @@ spec:
             - message: firstSignIn.secret names one of needs.secrets
               rule: '!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs)
                 && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)'
+            - message: needs.mailboxes needs the app's own login with the cell's accounts
+                (auth oidc), and a copy reaches no one's mailbox
+              rule: '!has(self.needs) || !has(self.needs.mailboxes) || !self.needs.mailboxes
+                || (self.access.auth.mode == ''oidc'' && !has(self.copyOf))'
             - message: provisioning needs the app's own login (auth oidc) and names
                 its token in one of needs.secrets
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''
@@ -2469,6 +2486,19 @@ spec:
                 required:
                 - address
                 - sends
+                type: object
+              mailboxes:
+                description: |-
+                  Mailboxes is where the app reaches people's mailboxes (E-444); set
+                  once the cell's mail server takes the app's tokens.
+                properties:
+                  host:
+                    description: |-
+                      Host is the server's name, mail.<cell domain>, which the cell's DNS
+                      answers inside the cell with the server itself.
+                    type: string
+                required:
+                - host
                 type: object
               mcpEndpoint:
                 description: |-

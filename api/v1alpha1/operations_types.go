@@ -332,7 +332,9 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	case "restart":
 		return s.Patch == nil
 	case "install":
-		return s.Patch != nil
+		// An app that reaches people's mailboxes waits for a person (E-444).
+		var spec AppSpec
+		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes
 	case "update":
 		// A check that fails after the app was healthy rolls the data back
 		// over what people wrote since: a person decides on that.
@@ -535,15 +537,16 @@ func (a *App) Backed() bool {
 
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
-// ports, hosts, domains, MCP endpoint, second copy and public bucket. An app
-// on a shared database has no copy (E-372).
+// ports, hosts, domains, MCP endpoint, second copy, public bucket and
+// people's mailboxes (E-444). An app on a shared database has no copy
+// (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
 	spec.CopyOf = &CopyOf{App: a.Name, Backup: backup}
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients = nil, nil, "", nil, nil
-	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic = nil, false, false
+	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes = nil, false, false, false
 	return *spec
 }
 

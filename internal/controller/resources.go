@@ -130,8 +130,8 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // with a bucket, the object storage's S3 port (E-191, A-24, E-303,
 // E-381). A company app reaches besides what its needs name in the cell:
 // the identity when it signs in by OIDC, the mail server, the model
-// gateway, the API for its context, the database it shares and the TURN
-// ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
+// gateway, the API for its context, the database it shares, people's
+// mailboxes (E-444) and the TURN ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
 // DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
 // (its cell DNS sends it there); its backup jobs the gateway.
 func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
@@ -308,6 +308,11 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 	}
 	if len(to) > 0 {
 		out = append(out, networkingv1.NetworkPolicyEgressRule{To: to})
+	}
+	if n.Mailboxes && !n.Mail {
+		// People's mailboxes, at the server's own name (E-444).
+		out = append(out, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("mail")},
+			Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(imapsPort))}, {Port: ptr(intstr.FromInt32(submissionsPort))}}})
 	}
 	if n.SharedDatabase != "" {
 		// The shared database's server, PostgreSQL or MariaDB and MySQL

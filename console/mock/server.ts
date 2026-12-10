@@ -1110,7 +1110,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `no person "${b}"`);
       if (c.mailboxes.mailboxes.some((m) => m.name === b)) throw new Refused(409, "the mailbox exists already");
-      const m = { name: b!, address: `${b}@${c.mailboxes.domain}`, description: u.name, created: now, used: 0, person: "active" as const, passwords: [] };
+      const m = { name: b!, address: `${b}@${c.mailboxes.domain}`, description: u.name, created: now, used: 0, person: "active" as const, passwords: [],
+        apps: c.apps.filter((a) => (a.spec as { needs?: { mailboxes?: boolean } }).needs?.mailboxes).map((a) => ({ name: a.name, title: a.title })) };
       c.mailboxes.mailboxes = [...c.mailboxes.mailboxes, m].sort((x, y) => x.name.localeCompare(y.name));
       return m;
     }

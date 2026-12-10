@@ -173,3 +173,10 @@ func TestAppToolsRefused(t *testing.T) {
 		t.Errorf("%d refused calls reached the gateway", len(*reqs))
 	}
 }
+
+func (f *fakeIdentity) SetMailboxes(_ context.Context, names []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.mailboxes = slices.Clone(names)
+	return nil
+}

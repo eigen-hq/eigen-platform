@@ -183,7 +183,7 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "password", pending: false },
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
       // Office devices by name (E-424): one resolves, one did not at the
       // last look and keeps its last address.
       officeNames: [
@@ -192,6 +192,8 @@ export function cell(now: number, domain: string): Cell {
       ],
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
+      // Its mail app opens each person's own mailbox (E-444).
+      mailboxes: { host: `mail.${domain}` },
       // Its copies in two sites (E-350).
       data: { size: "40Gi", volumes: 3, copied: 3, secondCopy: "On", machines: ["m2", "m3"] },
       domain: { name: "files.example.com", state: "Live", record: { type: "A", name: "files.example.com", value: "203.0.113.7" }, record6: { type: "AAAA", name: "files.example.com", value: "2001:db8:1::17" } },
@@ -343,6 +345,8 @@ export function cell(now: number, domain: string): Cell {
         version: "0.9.2",
         access: { subdomain: "office", port: 8080, auth: { mode: "oidc" } },
         needs: {
+          // Its mail app opens each person's own mailbox (E-444).
+          mailboxes: true,
           database: { engine: "postgres", size: "10Gi" },
           volumes: [{ name: "documents", size: "20Gi", mountPath: "/data" }],
           secrets: ["jwt"],
@@ -1412,9 +1416,9 @@ export function cell(now: number, domain: string): Cell {
       imapPort: 993,
       smtpPort: 465,
       mailboxes: [
-        { name: "anna", address: `anna@${domain}`, description: "Anna Weber", created: at(60 * DAY), used: 412 * 1024 ** 2, person: "active", passwords: [{ id: "1", description: "Phone", created: at(60 * DAY) }, { id: "2", description: "Laptop", created: at(12 * DAY) }] },
-        { name: "mira", address: `mira@${domain}`, description: "Mira Schulz", created: at(2 * DAY), used: 0, person: "active", passwords: [] },
-        { name: "tom", address: `tom@${domain}`, description: "Tom Brandt", created: at(90 * DAY), used: 1.7 * GB, person: "locked", passwords: [] },
+        { name: "anna", address: `anna@${domain}`, description: "Anna Weber", created: at(60 * DAY), used: 412 * 1024 ** 2, person: "active", apps: [{ name: "nextcloud", title: "Nextcloud" }], passwords: [{ id: "1", description: "Phone", created: at(60 * DAY) }, { id: "2", description: "Laptop", created: at(12 * DAY) }] },
+        { name: "mira", address: `mira@${domain}`, description: "Mira Schulz", created: at(2 * DAY), used: 0, person: "active", apps: [{ name: "nextcloud", title: "Nextcloud" }], passwords: [] },
+        { name: "tom", address: `tom@${domain}`, description: "Tom Brandt", created: at(90 * DAY), used: 1.7 * GB, person: "locked", apps: [], passwords: [] },
       ],
       adminMail: { postmaster: [`anna@${domain}`], abuse: [`anna@${domain}`, "jonas@example.com"] },
     },
