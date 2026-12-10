@@ -31,8 +31,11 @@ func TestGatewayConfig(t *testing.T) {
 	leaving.DeletionTimestamp = &metav1.Time{Time: time.Now()}
 	plain := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}}
 	plain.Status.MCPEndpoint = "http://plain.app-plain.svc.cluster.local:80/mcp" // left over, the manifest dropped mcp
+	// An app with its own login gets a token of the person (E-445).
+	notes := mcpApp("notes", "http://notes.app-notes.svc.cluster.local:5230/mcp")
+	notes.Spec.Access.Auth.Mode = "oidc"
 	apps := []cellv1.App{
-		mcpApp("notes", "http://notes.app-notes.svc.cluster.local:5230/mcp"),
+		notes,
 		mcpApp("journal", "http://journal.app-journal.svc.cluster.local:5230/mcp", "team", hostile),
 		mcpApp("pending", ""), // not up yet
 		leaving, plain,
@@ -60,7 +63,19 @@ func TestGatewayConfig(t *testing.T) {
 						} `json:"openapi"`
 						Pol struct {
 							BackendAuth struct {
-								Passthrough *struct{}
+								Passthrough        *struct{}
+								OAuthTokenExchange *struct {
+									Host, Path string
+									ClientAuth struct {
+										ClientID     string
+										ClientSecret struct{ File string }
+										Method       string
+									}
+									Audiences    []string
+									SubjectToken struct {
+										Source struct{ Expression string }
+									}
+								} `json:"oauthTokenExchange"`
 							}
 							RequestHeaderModifier struct{ Remove []string }
 						} `json:"policies"`
@@ -116,6 +131,10 @@ func TestGatewayConfig(t *testing.T) {
 			r.Backends[0].MCP.StatefulMode != "stateless" || r.Backends[0].MCP.PrefixMode != "conditional" {
 			t.Errorf("route for %s: %+v", app, r)
 		}
+		// The API's listener holds no token to exchange: the app gets none.
+		if pol := r.Backends[0].MCP.Targets[0].Pol; pol.BackendAuth.OAuthTokenExchange != nil || !slices.Equal(pol.RequestHeaderModifier.Remove, []string{"authorization"}) {
+			t.Errorf("agents' target %s: %+v", app, pol)
+		}
 	}
 	route := conf.Routes[0]
 	backend := route.Backends[0].MCP
@@ -125,6 +144,21 @@ func TestGatewayConfig(t *testing.T) {
 		// Only the API gets the person's token back.
 		if (tg.Pol.BackendAuth.Passthrough != nil) != (tg.Name == "cell-api") {
 			t.Errorf("target %s passes the token: %v", tg.Name, tg.Pol.BackendAuth.Passthrough != nil)
+		}
+		// notes checks a token of its own: the gateway's client exchanges
+		// the person's for one whose aud is notes alone (E-445).
+		if tg.Name == "notes" {
+			ex := tg.Pol.BackendAuth.OAuthTokenExchange
+			if ex == nil || ex.Host != "keycloak.cell-system.svc.cluster.local:8080" || ex.Path != "/realms/cell/protocol/openid-connect/token" ||
+				ex.ClientAuth.ClientID != "cell-mcp" || ex.ClientAuth.ClientSecret.File != "/secrets/client-secret" || ex.ClientAuth.Method != "clientSecretBasic" ||
+				!slices.Equal(ex.Audiences, []string{"notes"}) || ex.SubjectToken.Source.Expression != "jwt.rawToken.unredacted()" ||
+				tg.Pol.RequestHeaderModifier.Remove != nil {
+				t.Errorf("target notes: %+v", tg.Pol)
+			}
+			continue
+		}
+		if tg.Pol.BackendAuth.OAuthTokenExchange != nil {
+			t.Errorf("target %s exchanges the token", tg.Name)
 		}
 		if tg.Name != "cell-api" && !slices.Equal(tg.Pol.RequestHeaderModifier.Remove, []string{"authorization"}) {
 			t.Errorf("target %s keeps the token: %+v", tg.Name, tg.Pol)

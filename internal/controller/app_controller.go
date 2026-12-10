@@ -1059,11 +1059,20 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			return fmt.Errorf("secret %s/%s lacks keys %s and %s", ns, oidcSecret, idKey, secretKey)
 		}
 		authorize, tokenURL, userinfo := keycloak.Endpoints(issuer)
-		data["auth"] = map[string]any{
+		auth := map[string]any{
 			"issuer": issuer, "discoveryUrl": issuer + "/.well-known/openid-configuration",
 			"authorizeUrl": authorize, "tokenUrl": tokenURL, "userinfoUrl": userinfo,
 			"clientId": clientID, "secretName": oidcSecret,
+			// The azp of the tokens the MCP gateway sends the app's tools
+			// (E-445): the app pins it.
+			"gatewayClientId": GatewayClient,
 		}
+		if len(app.Spec.Access.PlatformAPI) > 0 {
+			// What the app's client exchanges a person's token at and for,
+			// and where it calls the platform with it (E-445).
+			auth["platformApi"] = map[string]any{"url": "https://" + cfg.Host("api"), "audience": keycloak.PlatformClient, "scope": keycloak.PlatformScope}
+		}
+		data["auth"] = auth
 		clients := map[string]any{}
 		for _, c := range app.Spec.Access.Clients {
 			clients[c.Name] = map[string]any{"clientId": nativeClient(app, c.Name)}
@@ -1093,6 +1102,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			Slug: app.Name, Title: app.Spec.Title, LaunchURL: "https://" + launch, Origins: origins(hosts),
 			ClientSecret: clientSecret, RedirectURIs: redirects,
 			BackchannelLogoutURL: backchannel, BackchannelSessionRequired: sessionRequired,
+			PlatformAPI: len(app.Spec.Access.PlatformAPI) > 0,
 		}); err != nil {
 			return err
 		}

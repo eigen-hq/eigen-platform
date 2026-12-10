@@ -42,6 +42,21 @@ func (c *Client) clientID(ctx context.Context, clientID string) (string, error) 
 	return "", nil
 }
 
+const (
+	// exchangeAttr switches on standard token exchange (RFC 8693) for a
+	// confidential client: it may exchange a token that names it in aud,
+	// or one it holds, for one of the audiences its scopes add (E-445).
+	exchangeAttr = "standard.token.exchange.enabled"
+	// PlatformScope is the optional client scope of an app that calls the
+	// platform API for the person signed in to it (E-445): requested in a
+	// token exchange, it adds PlatformClient to aud. Optional, so the
+	// app's own sign-ins never carry it.
+	PlatformScope = "cell-platform-api"
+	// gatewayAudience starts the name of each mapper on the gateway's
+	// client that adds an app's client to its exchanged tokens.
+	gatewayAudience = "app "
+)
+
 // mapper puts a claim into a client's tokens.
 func mapper(name, kind string, config map[string]string) map[string]any {
 	return map[string]any{"name": name, "protocol": "openid-connect", "protocolMapper": kind, "config": config}
@@ -148,6 +163,10 @@ type OIDC struct {
 	// the token carries the session's sid.
 	BackchannelLogoutURL       string
 	BackchannelSessionRequired bool
+	// PlatformAPI: the app calls the platform API for the person signed
+	// in to it (E-445). Its client may exchange the person's token for one
+	// of the platform, through the optional scope PlatformScope.
+	PlatformAPI bool
 }
 
 // EnsureOIDC creates or updates the login client of an app. Its issuer is
@@ -172,6 +191,7 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 	// would stay.
 	attrs["backchannel.logout.url"] = o.BackchannelLogoutURL
 	attrs["backchannel.logout.session.required"] = strconv.FormatBool(o.BackchannelSessionRequired)
+	attrs[exchangeAttr] = strconv.FormatBool(o.PlatformAPI && !o.Public)
 	rep := map[string]any{
 		"clientId": o.Slug, "name": o.Title, "rootUrl": o.LaunchURL, "baseUrl": o.LaunchURL,
 		"publicClient": o.Public, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
@@ -199,7 +219,78 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 		// assistant's do not (RegisterAssistant).
 		rep["fullScopeAllowed"] = false
 	}
-	return c.ensureClient(ctx, rep, mappers...)
+	if err := c.ensureClient(ctx, rep, mappers...); err != nil {
+		return err
+	}
+	return c.platformScope(ctx, o.Slug, o.PlatformAPI && !o.Public)
+}
+
+// platformScope adds the optional scope PlatformScope to a client, or
+// takes it away.
+func (c *Client) platformScope(ctx context.Context, slug string, on bool) error {
+	sid, err := c.scopeID(ctx, PlatformScope)
+	if err != nil || sid == "" && !on {
+		return err
+	}
+	if sid == "" {
+		if sid, err = c.create(ctx, "client-scopes", map[string]any{"name": PlatformScope, "protocol": "openid-connect",
+			"attributes": map[string]string{"include.in.token.scope": "true", "display.on.consent.screen": "false"}}); err != nil {
+			return err
+		}
+		if err := c.ensureMappers(ctx, "client-scopes/"+sid, audienceMapper("platform audience", PlatformClient)); err != nil {
+			return err
+		}
+	}
+	id, err := c.clientID(ctx, slug)
+	if err != nil {
+		return err
+	}
+	if on {
+		return c.do(ctx, http.MethodPut, "clients/"+id+"/optional-client-scopes/"+sid, nil, nil)
+	}
+	var has []role
+	if err := c.do(ctx, http.MethodGet, "clients/"+id+"/optional-client-scopes", nil, &has); err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(has, func(r role) bool { return r.ID == sid }) {
+		return nil
+	}
+	return c.deleteGone(ctx, "clients/"+id+"/optional-client-scopes/"+sid)
+}
+
+// GatewayAudiences sets the apps whose clients the gateway's tokens may
+// be exchanged for (E-445): those with their own login and MCP tools. A
+// standard token exchange only narrows the audiences the requester's
+// scopes add, so the gateway's client carries one audience mapper per
+// app; the exchange asks for one app's, and the token names that app alone.
+func (c *Client) GatewayAudiences(ctx context.Context, gateway string, apps []string) error {
+	id, err := c.clientID(ctx, gateway)
+	if err != nil {
+		return err
+	}
+	if id == "" {
+		return fmt.Errorf("client %q: %w", gateway, ErrNotFound)
+	}
+	base := "clients/" + id
+	var ms []map[string]any
+	for _, a := range apps {
+		ms = append(ms, audienceMapper(gatewayAudience+a, a))
+	}
+	if err := c.ensureMappers(ctx, base, ms...); err != nil {
+		return err
+	}
+	var existing []role
+	if err := c.do(ctx, http.MethodGet, base+"/protocol-mappers/models", nil, &existing); err != nil {
+		return err
+	}
+	for _, e := range existing {
+		if app, ok := strings.CutPrefix(e.Name, gatewayAudience); ok && !slices.Contains(apps, app) {
+			if err := c.deleteGone(ctx, base+"/protocol-mappers/models/"+e.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // EnsureAPIClient registers a public client whose tokens the platform

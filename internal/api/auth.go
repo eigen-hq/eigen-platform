@@ -25,6 +25,9 @@ import (
 // here. A token of an assistant's own client (keycloak.IsAssistant, E-430,
 // E-438) belongs to a person's own assistant (E-141): it works only for the
 // operations the contract opens to assistants, never for an agent's account.
+// Any other client with the platform among its audiences is an app's own
+// that exchanged a person's token (E-445): the router lets it call only the
+// operations the app's manifest names.
 type Tokens struct {
 	// Introspect is the identity's introspection endpoint; the platform's
 	// client (keycloak.PlatformClient) asks it with Secret.
@@ -50,6 +53,18 @@ func (t *Tokens) now() time.Time {
 		return t.Now()
 	}
 	return time.Now()
+}
+
+// audience is a token's aud: one string or a list.
+type audience []string
+
+func (a *audience) UnmarshalJSON(b []byte) error {
+	var one string
+	if json.Unmarshal(b, &one) == nil {
+		*a = audience{one}
+		return nil
+	}
+	return json.Unmarshal(b, (*[]string)(a))
 }
 
 // Check returns the caller a token belongs to.
@@ -87,6 +102,8 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		Groups   []string `json:"groups"`
 		Client   string   `json:"azp"`
 		Exp      int64    `json:"exp"`
+		Aud      audience `json:"aud"`
+		Scope    string   `json:"scope"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("introspection: %w", err)
@@ -101,19 +118,30 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	if info.Username == "" || info.Sub == "" {
 		return nil, errors.New("token lacks preferred_username or sub")
 	}
-	var via string
+	// Keycloak introspects only tokens meant for the introspecting client;
+	// checked here too, as an app's exchanged token rests on it (E-445).
+	if !slices.Contains(info.Aud, keycloak.PlatformClient) {
+		return nil, fmt.Errorf("token is not meant for %s", keycloak.PlatformClient)
+	}
+	var via, app string
 	switch {
 	case slices.Contains(t.ClientIDs, info.Client):
 	case keycloak.IsAssistant(info.Client):
 		via = ViaAssistant
+	case info.Client != "" && slices.Contains(strings.Fields(info.Scope), keycloak.PlatformScope):
+		// An app's own client that exchanged a person's token with the
+		// platform's scope; its own sign-ins never carry it.
+		via, app = ViaApp, info.Client
+	case info.Client != "":
+		return nil, fmt.Errorf("token is from %q, which is neither the platform's client nor an assistant's, and was not exchanged with scope %s", info.Client, keycloak.PlatformScope)
 	default:
-		return nil, fmt.Errorf("token is from %q, not from %v", info.Client, t.ClientIDs)
+		return nil, errors.New("token names no client (azp)")
 	}
 	exp := time.Unix(info.Exp, 0)
 	if via != "" && slices.Contains(info.Groups, cell.AgentGroup) {
-		return nil, errors.New("an agent's account has no assistant: it calls the API with a token of its own")
+		return nil, errors.New("an agent's account calls the API with a token of its own, not through an assistant or an app")
 	}
-	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, Checked: now}
+	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Checked: now}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}

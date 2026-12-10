@@ -35,6 +35,7 @@
   import { marksOf } from "../lib/audit";
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
+import AppActsFor from "./AppActsFor.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
   import ContainerPanel from "./ContainerPanel.svelte";
@@ -837,6 +838,7 @@
   <AppDomain {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
 {/if}
 <AppClients {app} />
+<AppActsFor {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
 
 {#if app.hosts.length}
   <section class="sec" aria-labelledby="h-hosts">

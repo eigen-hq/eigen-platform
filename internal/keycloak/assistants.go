@@ -146,12 +146,16 @@ func IsAssistant(clientID string) bool {
 // EnsureAssistants sets up what every assistant's client shares: the client
 // scope whose tokens are for the gateway (audience) and the platform, with
 // the person's groups, and the scope of the access roles ScopeAccess maps.
-// The gateway's own client is the audience only: no one signs in with it.
-func (c *Client) EnsureAssistants(ctx context.Context, gateway string) error {
+// The gateway's own client is their audience, and no one signs in with it:
+// it only exchanges a person's token for one of the app a tool belongs to
+// (E-445), so it is confidential with secret, and its tokens last as long
+// as an assistant's.
+func (c *Client) EnsureAssistants(ctx context.Context, gateway, secret string) error {
 	if err := c.ensureClient(ctx, map[string]any{
-		"clientId": gateway, "name": "MCP gateway", "publicClient": true, "consentRequired": false,
+		"clientId": gateway, "name": "MCP gateway", "publicClient": false, "secret": secret, "consentRequired": false,
 		"standardFlowEnabled": false, "directAccessGrantsEnabled": false, "implicitFlowEnabled": false, "serviceAccountsEnabled": false,
-		"fullScopeAllowed": false, "redirectUris": []string{}, "webOrigins": []string{}, "attributes": map[string]string{},
+		"fullScopeAllowed": false, "redirectUris": []string{}, "webOrigins": []string{},
+		"attributes": map[string]string{exchangeAttr: "true", "access.token.lifespan": strconv.Itoa(int(AssistantTokenValidity.Seconds()))},
 	}); err != nil {
 		return err
 	}

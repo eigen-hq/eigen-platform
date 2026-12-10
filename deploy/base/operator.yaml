@@ -617,6 +617,13 @@ spec:
                 secretKeyRef:
                   name: identity-platform
                   key: token
+            # The secret of the MCP gateway's client, which exchanges a
+            # person's token for one of an app (E-445).
+            - name: GATEWAY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cell-mcp-client
+                  key: client-secret
           ports:
             - name: health
               containerPort: 8081

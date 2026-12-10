@@ -23,9 +23,10 @@ import (
 // the agents' tools (E-96), the only calls an agent makes in a task (E-97);
 // the id names any call in the action record.
 type operation struct {
-	ID        string `json:"operationId"`
-	Agent     bool   `json:"x-agent"`
-	Assistant bool   `json:"x-assistant"`
+	ID          string `json:"operationId"`
+	Description string `json:"description"`
+	Agent       bool   `json:"x-agent"`
+	Assistant   bool   `json:"x-assistant"`
 }
 
 // forAssistants tells whether the contract opens an operation to a

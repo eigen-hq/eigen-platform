@@ -97,8 +97,9 @@ spec:
 | `access.domain` | A name of the company's own the app is reached at besides its cell address (E-330): `wiki.example.com`, or an apex like `example.com`. Not under the cell's domain (that is a subdomain), not for personal apps and copies, once per cell. The operator asks for its certificate once DNS points the name at the cell's public address (`status.domain` shows the record and how far it is: `Waiting`, `Issuing`, `Live`); from then on it is the app's address (`.access.host`, `.access.url`, `status.url`) and the cell address stays. Sign-ins return to both names. Needs a cell reachable from the internet, also one of the naming service (E-441); not a self-signed one |
 | `access.aliases` | The app's other names of the company's own (E-441), at most 100, not the domain itself, each once per cell: each forwards people to the app's address, path and query kept (a temporary redirect, 302 or 307 by method: any of them may become the address, and browsers keep a permanent redirect for good), with its own certificate, once DNS points it at the cell. No sign-in returns to them. `status.aliases` says how far each is |
 | `access.clients` | The app's own clients on people's devices (E-331), at most 4: `name` (lowercase letters and digits, at most 15) and `redirectUris`, where the client receives the sign-in: a path on the app's names (`/app/callback`, on its cell address and its own domain), a loopback address with any port (`http://127.0.0.1/callback`), or a scheme of the client's own (`com.example.office:/callback`); no other site, no wildcards. Each gets a public login client `<app>_<name>` (code with PKCE, no secret) whose tokens carry the app's client ID as audience; who may sign in follows `access.groups`. Only with `auth.mode: oidc`. `status.clients` lists each client ID and the issuer |
+| `access.platformApi` | Operations of the platform API (their `operationId`, such as `listMyApps`) the app calls for the person signed in to it, at most 32 (E-445). `auth.mode: oidc` only, and only operations open to a person's own assistant (`x-assistant` in `api/openapi.yaml`); an install naming any other is refused. The app's client exchanges the person's token for one of the platform (see Acting for a person); the API refuses it every operation not named here, and the person's rights still apply. An admin approves the list with the install, and the app's page shows it in plain words |
 | `health` | `path` (default `/`) and `timeoutSeconds` (default 300), see Status. Also the deadline within which an update must become healthy. An app that passes its own check and waits only for the login proxy gets 10 minutes more (E-75) |
-| `mcp` | `path` of the MCP endpoint of the app (Streamable HTTP on `access.port`). Once the app has been healthy, the MCP gateway of the cell offers its tools, with the app name in front (`notes_memo_list_memos`), only to accounts that may use the app (`access.groups`). The status shows the internal address (`mcpEndpoint`) |
+| `mcp` | `path` of the MCP endpoint of the app (Streamable HTTP on `access.port`). Once the app has been healthy, the MCP gateway of the cell offers its tools, with the app name in front (`notes_memo_list_memos`), only to accounts that may use the app (`access.groups`). The status shows the internal address (`mcpEndpoint`). An app with `auth.mode: oidc` gets a token of the person as `Authorization: Bearer` on every call from a person's own assistant (see Acting for a person); an app behind the login proxy gets the person in `X-Auth-Request-Preferred-Username` |
 | `backup.schedule` | `none`, `hourly`, `daily` (default), `weekly`. Apps with a database or volumes are backed up, the first time right after installation. Retention is the cell's, 30 days at first (E-174) |
 | `backup.hooks` | Up to 8 commands the platform runs in a running pod of the app around each backup (E-402): `name`, `when` (`before` or `after`), `container` (the app's container to run in), `command` (no shell unless it starts one), `onError` (`fail`, default: the backup fails and the hooks after it do not run; `continue`: the error is kept on the backup), `timeoutSeconds` (1 to 300, default 60). Before hooks run first, in order: an app's own export written to a volume, its maintenance mode. After hooks run whenever a started backup ends, also one that failed or was cancelled, and again after a restore once the app runs (within 10 minutes), as the data comes back as the before hooks left it. A hook whose container runs in no pod is skipped. The result per hook is on the backup (`status.hooks`), without the command's output. A hook may run twice (an operator restart), so it must be safe to repeat. A change of the hooks always waits for a person: they run code |
 | `backup.keepDays`, `backup.keepCopies` | The app's own retention where it keeps more than the cell's (E-268): days a copy stays, 7 to 365, and how many of its newest completed copies stay however old, 1 to 100. The cell keeps 30 days and the 3 newest at first; an app cannot keep less, as the cell's retention is an admin's |
@@ -122,6 +123,40 @@ Not implemented yet and therefore not in the schema: `update` (O-09), MCP server
 
 `ldap` is planned but will be implemented only when an app needs it.
 
+## Acting for a person
+
+Both directions use OAuth 2.0 token exchange (RFC 8693) at the identity's token endpoint (`{{ .auth.tokenUrl }}`), Keycloak's standard token exchange (E-445). Every app is treated the same.
+
+**Tools for a person's assistant (`mcp` with `auth.mode: oidc`).** The MCP gateway checks the token of the person's assistant, then its own client `cell-mcp` exchanges it for one meant for the app alone and sends that as `Authorization: Bearer`. The app checks it against the realm's keys (`{{ .auth.discoveryUrl }}`) and acts as that person:
+
+| Claim | Value |
+|---|---|
+| `iss` | `{{ .auth.issuer }}` (`https://auth.<cell domain>/realms/cell`) |
+| `aud` | the app's client ID (`{{ .auth.clientId }}`, the app's name), and nothing else |
+| `azp` | `cell-mcp` (`{{ .auth.gatewayClientId }}`): pin it, or any client's token with the app in `aud` would pass |
+| `sub` | the person's account ID, the `sub` of their sign-in to the app |
+| `typ` | `Bearer` (refuse ID, refresh and logout tokens) |
+| `exp` | five minutes after it was issued |
+
+`preferred_username`, `email` and `name` come along. The gateway also sets `X-Auth-Request-Preferred-Username`, which an app reachable on its own address must not trust. The cell's agents call app tools through the platform API without a token of the person: an app that checks one refuses them, and the agent tells the person to use their own assistant or the app.
+
+**Calls to the platform (`access.platformApi`).** The app's client exchanges the token of the person signed in to it (its own access token, or one the gateway sent it) for one of the platform, and calls the API with it:
+
+```
+POST {{ .auth.tokenUrl }}
+Authorization: Basic <client ID:client secret of the app>
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+subject_token=<the person's access token>
+subject_token_type=urn:ietf:params:oauth:token-type:access_token
+audience=cell-platform
+scope=cell-platform-api
+
+GET {{ .auth.platformApi.url }}/v0/me/apps
+Authorization: Bearer <the exchanged access_token>
+```
+
+The answer's token has `aud` `cell-platform` and `azp` the app's client. The API refuses (403, with the reason) every operation the manifest does not name, every token of an agent's account, and the token of an app without its own login. The person's rights apply on top: an operation for admins answers 403 to anyone else.
+
 ## Placeholders
 
 Strings in `source`, `access.service`, `access.ports[].service` and `access.hosts[].service` are Go templates. A placeholder that does not exist for the app (for example `.database.host` without a database) is an error and appears in the status. Passwords are never available as placeholders, only secret names.
@@ -134,6 +169,8 @@ Strings in `source`, `access.service`, `access.ports[].service` and `access.host
 | `.database.host`, `.port`, `.name`, `.user`, `.secretName`, `.scheme` | Database (`.scheme` is `postgresql`, or `mysql` for MariaDB and MySQL); the secret has `username` and `password` (MariaDB and MySQL: Secret `cell-mysql`; the root password, which only the platform's dump uses, is in `cell-mysql-root`). Port 5432 for Postgres, 3306 for MariaDB and MySQL |
 | `.auth.issuer`, `.auth.discoveryUrl`, `.auth.clientId`, `.auth.secretName` | OIDC values; the secret has the keys from `secretKeys` |
 | `.auth.authorizeUrl`, `.auth.tokenUrl`, `.auth.userinfoUrl` | The identity's OAuth 2.0 endpoints, for apps that take them one by one instead of discovering them (Memos, HedgeDoc) |
+| `.auth.gatewayClientId` | The MCP gateway's client ID (`cell-mcp`), the `azp` of the tokens the gateway sends the app's tools; an app pins it (E-445) |
+| `.auth.platformApi.url`, `.audience`, `.scope` | With `access.platformApi`: the platform API's address (`https://api.<cell domain>`), and the `audience` (`cell-platform`) and `scope` (`cell-platform-api`) the app's client asks for in its token exchange (E-445) |
 | `.clients.<name>.clientId` | The client ID of one of the app's own clients (`access.clients`), for an app that tells its clients where to sign in |
 | `.volumes.<name>.claim` | Name of the PersistentVolumeClaim |
 | `.secrets.<name>` | Name of the generated secret |

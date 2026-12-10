@@ -175,6 +175,12 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 	if err != nil {
 		return nil, errorf(http.StatusBadGateway, "app %s: %v", app.Name, err)
 	}
+	if (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden) && app.Spec.Access.Auth.Mode == "oidc" {
+		// An app with its own login checks a token of the person, which the
+		// gateway has only from their own assistant (E-445).
+		return nil, errorf(http.StatusBadGateway, "app %s refused the call (%d): it checks a token of the person, and an agent holds none of %s's. "+
+			"Tell %s to ask their own assistant (Claude, ChatGPT, ...) connected to the cell, or to do it in the app itself", app.Name, res.StatusCode, person, person)
+	}
 	if res.StatusCode/100 != 2 {
 		return nil, errorf(http.StatusBadGateway, "app %s answered %d: %.200s", app.Name, res.StatusCode, data)
 	}

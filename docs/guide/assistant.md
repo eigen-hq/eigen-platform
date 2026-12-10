@@ -123,11 +123,11 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 
 ## What it may do, and what stays with you
 
-It acts with your rights, never more. It reads the cell, its apps, machines, backups and changes as you may; searches what people shared with you and this guide; uses the tools of every app with an MCP endpoint that you may open; and, for admins, asks the cell's agents for work and brings in apps.
+It acts with your rights, never more. It reads the cell, its apps, machines, backups and changes as you may; searches what people shared with you and this guide; uses the tools of every app with an MCP endpoint that you may open, an app with its own sign-in getting a signed token of you so it checks who you are itself (Guide: See what an app does in people's names); and, for admins, asks the cell's agents for work and brings in apps.
 
 Your assistant never approves or declines a change, never enters a password or a key, and never changes a setting: every other operation answers that you do it in the console. A change it starts waits for a person: a task it opened never lets an agent's change apply itself, so the agent's proposal waits under **Changes** at `https://console.{{domain}}/changes` or on the task under Agents; an app it brings in for the company waits for an admin's approval on the deploy's page, and the secrets the app needs are entered there by a person. A personal app it starts for you runs at once, as one you start in the console. The change log and the audit log record what it did as yours, marked as done through your assistant.
 
-Your role still applies: only admins open tasks and bring in apps today. A person without a role reads only `whoami` and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
+Your role still applies: only admins open tasks and bring in apps today. A person without a role reads only `whoami`, the apps they may open (`listMyApps`) and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
 
 ## Sign your assistants out
 
@@ -137,7 +137,7 @@ Your role still applies: only admins open tasks and bring in apps today. A perso
 
 The operations of the platform API it may call (its tools are named `cell-api_` followed by the operation):
 
-- Read the cell: `whoami`, `cellHealth`, `listNodes`, `listApps`, `getApp`, `getAccess`, `listChanges`, `getChange`.
+- Read the cell: `whoami`, `listMyApps` (the apps you may open), `cellHealth`, `listNodes`, `listApps`, `getApp`, `getAccess`, `listChanges`, `getChange`.
 - Read backups and settings: `listBackups`, `getBackupTarget`, `getBackupSettings`, `getUpdateSettings`.
 - Read the catalog: `listCatalog`, `getCatalogEntry`.
 - Search and read what people shared, and this guide: `searchContext`, `getContextEntry`.

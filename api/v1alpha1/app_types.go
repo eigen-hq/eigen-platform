@@ -907,6 +907,7 @@ type Volume struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || size(self.hosts) == 0 || self.auth.mode != 'proxy'",message="an app behind the cell login (auth proxy) serves only its subdomain: another host would skip the login"
 // +kubebuilder:validation:XValidation:rule="!has(self.clients) || size(self.clients) == 0 || self.auth.mode == 'oidc'",message="own clients need the app's own login (auth oidc): the app checks their tokens, the cell login takes none"
 // +kubebuilder:validation:XValidation:rule="!has(self.domain) || !has(self.aliases) || !(self.domain in self.aliases)",message="the domain is the app's address, not one of its aliases"
+// +kubebuilder:validation:XValidation:rule="!has(self.platformApi) || size(self.platformApi) == 0 || self.auth.mode == 'oidc'",message="platformApi needs the app's own login (auth oidc): the app exchanges its person's token for one of the platform"
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain) || h.domain != self.domain) && (!has(self.aliases) || !(h.domain in self.aliases)) && self.hosts.exists_one(g, has(g.domain) && g.domain == h.domain)))",message="a host's own name is none of the app's other own names"
 type Access struct {
 	// Subdomain of the cell domain the app is reachable at.
@@ -966,6 +967,16 @@ type Access struct {
 	// +listMapKey=name
 	// +kubebuilder:validation:MaxItems=4
 	Clients []Client `json:"clients,omitempty"`
+	// PlatformAPI are the platform API's operations (their operationId,
+	// such as listMyApps) the app calls for the person signed in to it
+	// (E-445): its own client exchanges the person's token for one of the
+	// platform (OAuth 2.0 token exchange) and calls the API with only that
+	// person's rights. The API refuses every operation not named here.
+	// Only operations open to a person's own assistant (x-assistant).
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=32
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z][a-zA-Z0-9]{0,63}$`
+	PlatformAPI []string `json:"platformApi,omitempty"`
 }
 
 // Client is one of an app's own clients on people's devices.

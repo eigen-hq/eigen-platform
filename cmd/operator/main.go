@@ -56,6 +56,10 @@ func run() error {
 	if secret == "" {
 		return fmt.Errorf("CELL_PLATFORM_SECRET is not set")
 	}
+	gatewaySecret := os.Getenv("GATEWAY_CLIENT_SECRET")
+	if gatewaySecret == "" {
+		return fmt.Errorf("GATEWAY_CLIENT_SECRET is not set")
+	}
 	if controller.LoginProxyImage = os.Getenv("OAUTH2_PROXY_IMAGE"); controller.LoginProxyImage == "" {
 		return fmt.Errorf("OAUTH2_PROXY_IMAGE is not set")
 	}
@@ -107,7 +111,7 @@ func run() error {
 	// What every assistant's client shares (E-430); the identity may still be starting.
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
 		for {
-			err := identity.EnsureAssistants(ctx, controller.GatewayClient)
+			err := identity.EnsureAssistants(ctx, controller.GatewayClient, gatewaySecret)
 			if err == nil {
 				return nil
 			}
@@ -173,7 +177,7 @@ func run() error {
 	if err := (&controller.DeployReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := (&controller.GatewayReconciler{Client: mgr.GetClient(), SystemCAs: systemCAs}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.GatewayReconciler{Client: mgr.GetClient(), Identity: identity, SystemCAs: systemCAs}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	admins := func(ctx context.Context) ([]string, error) {

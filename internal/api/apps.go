@@ -206,6 +206,9 @@ type appView struct {
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
 	// FirstSignIn is how its first admin gets in (E-420), without values.
 	FirstSignIn signInSummary `json:"firstSignIn"`
+	// PlatformAPI are the operations the app calls for the person signed
+	// in to it (E-445), in the contract's words.
+	PlatformAPI []platformOp `json:"platformApi"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -230,7 +233,7 @@ type lastBackup struct {
 
 func viewApp(a *cellv1.App) (appView, error) {
 	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
-		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{},
+		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{}, PlatformAPI: platformOps(a.Spec.Access.PlatformAPI),
 		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, Aliases: []cellv1.DomainStatus{},
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...)}
 	// Port and host states follow names: until the operator has seen this
@@ -860,6 +863,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 	}
+	if err := checkPlatformAPI(&spec); err != nil {
+		return err
+	}
 	// The cluster checks the app against its schema and rules without
 	// creating it (the API's account may only do dry runs on apps), so a
 	// wrong manifest is refused now, not after its approval.
@@ -1113,6 +1119,9 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 		if req.Reason, err = s.placementFits(r.Context(), app, spec, req.Reason); err != nil {
 			return err
 		}
+	}
+	if err := checkPlatformAPI(spec); err != nil {
+		return err
 	}
 	// The cluster checks the changed app first (its ports, ...), so a
 	// change it would refuse is refused before anyone approves it.
@@ -2005,6 +2014,9 @@ type changeView struct {
 	// Tried is how the same task's change of the app's copy went (E-319):
 	// the agent tried it there first.
 	Tried *triedView `json:"tried,omitempty"`
+	// PlatformAPI are the operations the manifest lets the app call for
+	// people (E-445), in the contract's words; empty when it names none.
+	PlatformAPI []platformOp `json:"platformApi"`
 }
 
 type triedView struct {
@@ -2139,6 +2151,11 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	if cr.Spec.Replace != nil {
 		v.Replace = cr.Spec.Replace.Raw
 	}
+	m := v.Patch
+	if v.Replace != nil {
+		m = v.Replace
+	}
+	v.PlatformAPI = platformOpsOf(m)
 	return v
 }
 
