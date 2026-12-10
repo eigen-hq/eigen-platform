@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -122,5 +124,78 @@ func TestSpeak(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("refused texts reached the voice")
+	}
+}
+
+// Apps read aloud through the OpenAI speech API with the cell's voice
+// (E-446): WAV only, a voice of the cell's by its name, else by language;
+// a format the voice cannot give is refused in the OpenAI error shape.
+func TestVoice(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	voices := make(chan string, 10)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			var ev struct {
+				Data struct{ Voice struct{ Name string } }
+			}
+			line, _ := bufio.NewReader(conn).ReadBytes('\n')
+			_ = json.Unmarshal(line, &ev)
+			voices <- ev.Data.Voice.Name
+			format := map[string]any{"rate": 22050, "width": 2, "channels": 1}
+			wyoming(conn, "audio-start", format, nil)
+			wyoming(conn, "audio-chunk", format, []byte("pcm!"))
+			wyoming(conn, "audio-stop", nil, nil)
+			_ = conn.Close()
+		}
+	}()
+	srv := httptest.NewServer(Voice(ln.Addr().String()))
+	t.Cleanup(srv.Close)
+	speak := func(body string) (int, string, []byte) {
+		res, err := http.Post(srv.URL+"/v1/audio/speech", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		data, _ := io.ReadAll(res.Body)
+		return res.StatusCode, res.Header.Get("Content-Type"), data
+	}
+
+	// What the OpenAI SDK sends: a voice of OpenAI's picks by language.
+	code, kind, wav := speak(`{"model":"text-to-speech","input":"Das Backup ist fertig und die App läuft.","voice":"alloy","instructions":"calm"}`)
+	if code != 200 || kind != "audio/wav" || string(wav[:4]) != "RIFF" || string(wav[44:]) != "pcm!" {
+		t.Fatalf("speech: %d %s %q", code, kind, wav)
+	}
+	if v := <-voices; v != voiceGerman {
+		t.Errorf("german text read by %s", v)
+	}
+	if code, _, _ := speak(`{"model":"text-to-speech","input":"Hallo.","voice":"en_US-ljspeech-high","response_format":"wav"}`); code != 200 {
+		t.Errorf("a voice by its name: %d", code)
+	}
+	if v := <-voices; v != voiceEnglish {
+		t.Errorf("asked for the English voice, got %s", v)
+	}
+	for body, want := range map[string]string{
+		`{"model":"text-to-speech","input":"Hi.","response_format":"mp3"}`: "wav only",
+		`{"model":"text-to-speech","input":"Hi.","speed":1.5}`:             "speed 1 only",
+		`{"model":"text-to-speech","input":"  "}`:                          "input is empty",
+	} {
+		code, _, data := speak(body)
+		var e struct {
+			Error struct{ Message, Type string }
+		}
+		if code != 400 || json.Unmarshal(data, &e) != nil || !strings.Contains(e.Error.Message, want) || e.Error.Type != "invalid_request_error" {
+			t.Errorf("%s: %d %s", body, code, data)
+		}
+	}
+	if res, err := http.Get(srv.URL + "/v1/audio/speech"); err != nil || res.StatusCode != 405 {
+		t.Errorf("GET: %v %v", res, err)
 	}
 }

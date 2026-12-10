@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -62,7 +63,7 @@ func TestTranscribe(t *testing.T) {
 	if code != 200 || !reflect.DeepEqual(out, want) {
 		t.Fatalf("transcribe: %d %v", code, out)
 	}
-	if len(seen) != 1 || seen[0] != (got{"opus frames", "speech.webm", speechModel, "verbose_json"}) {
+	if len(seen) != 1 || seen[0] != (got{"opus frames", "speech.webm", cell.SpeechModelName, "verbose_json"}) {
 		t.Fatalf("the speech server got %+v", seen)
 	}
 	status = http.StatusInternalServerError

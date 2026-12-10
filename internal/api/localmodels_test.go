@@ -22,8 +22,8 @@ import (
 // who asks for it (E-230).
 func TestCellModels(t *testing.T) {
 	h := newHarness(t,
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: "cell-qwen"}}},
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: "default"}}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default", Model: "cell-qwen"}}}}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "local"}, Spec: cellv1.AgentSpec{Model: "cell-qwen"}},
 	)
 	body := map[string]any{"file": "https://huggingface.co/o/r/resolve/abc/q.gguf", "memory": "6Gi"}

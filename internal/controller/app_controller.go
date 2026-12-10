@@ -604,12 +604,24 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		// the values for a rollback (E-199).
 		return false, "", err
 	}
-	if app.Spec.Needs.Models != "" {
+	if app.Spec.Needs.ModelKey() {
 		// The gateway admits the key once the models reconcile has read it.
 		if _, err := r.ensureSecret(ctx, ns, cell.AppModelsSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppModelsKey: token()}); err != nil {
 			return false, "", err
 		}
-		data["models"] = map[string]any{"url": cell.ModelsURL, "openaiUrl": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret, "model": app.Spec.Needs.Models}
+	}
+	if len(app.Spec.Needs.Models) > 0 {
+		// The names stay when an admin points one at another model: the
+		// app runs on unchanged (E-446).
+		names := map[string]string{}
+		for _, m := range app.Spec.Needs.Models {
+			names[m.Name] = cell.AppModelName(app.Name, m.Name)
+		}
+		data["models"] = map[string]any{"url": cell.ModelsURL, "openaiUrl": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret, "names": names}
+	}
+	if app.Spec.Needs.Speech {
+		data["speech"] = map[string]any{"url": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret,
+			"transcriptionModel": cell.TranscriptionModel, "speechModel": cell.SpeechModel}
 	}
 	if app.Spec.Needs.Context {
 		// The API reads the key from here at each write (E-239).

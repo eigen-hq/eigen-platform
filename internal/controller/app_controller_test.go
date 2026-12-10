@@ -391,7 +391,7 @@ func TestImageAppLifecycle(t *testing.T) {
 					{Name: "DB_HOST", Value: "{{ .database.host }}"},
 					{Name: "ISSUER", Value: "{{ .auth.issuer }}"},
 					{Name: "LLM_URL", Value: "{{ .models.openaiUrl }}"},
-					{Name: "LLM_MODEL", Value: "{{ .models.model }}"},
+					{Name: "LLM_MODEL", Value: "{{ .models.names.default }}"},
 					{Name: "INDEX_URL", Value: "{{ .context.url }}"},
 					{Name: "INDEX_KEY", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 						LocalObjectReference: corev1.LocalObjectReference{Name: "{{ .context.secretName }}"}, Key: "key"}}},
@@ -406,7 +406,7 @@ func TestImageAppLifecycle(t *testing.T) {
 				Database: &cellv1.Database{Engine: "postgres"},
 				Volumes:  []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "/data"}},
 				Secrets:  []string{"admin"},
-				Models:   "cell-qwen",
+				Models:   []cellv1.AppModel{{Name: "default", Model: "cell-qwen"}},
 				Context:  true,
 			},
 			Access: cellv1.Access{Subdomain: "notes", Port: 8080, Auth: cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}}},
@@ -441,7 +441,7 @@ func TestImageAppLifecycle(t *testing.T) {
 	if env["DB_HOST"].Value != "db-rw.app-notes.svc.cluster.local" ||
 		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" ||
 		env["ADMIN_PASSWORD"].ValueFrom.SecretKeyRef.Name != "secret-admin" ||
-		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "cell-qwen" ||
+		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "notes/default" ||
 		env["LLM_KEY"].ValueFrom.SecretKeyRef.Name != "cell-models" ||
 		env["INDEX_URL"].Value != "http://cell-api.cell-system.svc.cluster.local/v0/apps/notes/documents" || env["INDEX_KEY"].ValueFrom.SecretKeyRef.Name != "cell-context" {
 		t.Errorf("placeholders not filled: %+v", env)

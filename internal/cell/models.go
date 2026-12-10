@@ -80,6 +80,22 @@ const (
 	DefaultModel = "claude-opus-5-5"
 )
 
+// AppModelName is the gateway's name of an app's model (E-446): its own
+// for each app, so two apps' "fast" are apart and none takes "default".
+func AppModelName(app, name string) string { return app + "/" + name }
+
+// The gateway's names of the cell's speech model and voice for apps
+// (E-446), and the voice's OpenAI-compatible adapter in the API: only the
+// gateway reaches its port.
+const (
+	TranscriptionModel = "speech-to-text"
+	SpeechModel        = "text-to-speech"
+	VoiceURL           = "http://cell-api.cell-system.svc.cluster.local:8081/v1"
+	VoicePort          = 8081
+	// SpeechModelName is the model the speech server loads (E-162).
+	SpeechModelName = "parakeet-tdt-0.6b-v3"
+)
+
 // ModelPrefix and a Model's name name the StatefulSet and the Service of
 // its copies in the system namespace (E-230).
 const ModelPrefix = "cell-model-"

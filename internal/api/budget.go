@@ -578,7 +578,7 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	for name, v := range b.Apps {
-		if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name && a.Spec.Needs.Models != "" }) && before.Apps[name] != v {
+		if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name && len(a.Spec.Needs.Models) > 0 }) && before.Apps[name] != v {
 			return errorf(http.StatusBadRequest, "apps.%s: the cell has no app of the name that calls models (needs.models)", name)
 		}
 	}

@@ -1,0 +1,49 @@
+---
+title: "Choose the models an app uses"
+summary: "See which AI models an app calls and what it used, switch one without touching the app, and know where its dictation goes."
+area: AI models
+order: 5
+icon: spark
+page: /apps
+---
+
+An app that uses AI calls models of the cell with a key of its own. It may call several: a strong one for hard work, a fast and cheap one for quick work such as a title or sorting mail. Each has a name of the app's, such as `default` or `fast`, and you decide which model answers it.
+
+Before you start: you need an admin role to switch a model. Everyone who may open the app sees which models it uses.
+
+## See what an app uses
+
+1. Open Apps, `https://console.{{domain}}/apps`, and open the app.
+2. Under **AI**, each name the app calls is one row: which model answers it, with the maker's logo, and what it used since the model gateway last started (tokens in and out, calls).
+3. **Dictation and reading aloud** shows when the app uses the cell's speech model and voice: how many recordings it had written down and how many texts it had read aloud.
+
+Result: you see at a glance what the app costs in AI and where its requests go.
+
+## Switch a model
+
+1. On the app's page, under **AI**, press **Change model** beside the name.
+2. Pick the model: the cell's model, a provider's own model, a model the cell runs itself, or **Another model of a provider**, which you type as provider and model, such as `anthropic/claude-haiku-4-5`.
+3. Press **Switch**.
+
+Result: a change of the app, which may wait for approval like any other. Once it runs, the app's next request goes to the new model. The app keeps sending the same name, so it does not restart.
+
+## Good to know
+
+- The first name also answers any name the app sends that it did not declare, so software with a model name of its own still works.
+- Under Organization, `https://console.{{domain}}/organization`, **Models** lists the usage of every agent, app and key from outside; each opens to its models.
+- Dictation and reading aloud run in the cell: recordings and text reach no provider. The speech model finds the language by itself; the voice reads German and English.
+- An app's budget covers all of its models (see Guide: Set budgets for AI). The speech model and the voice cost nothing and need no price.
+
+## If it does not work
+
+- The app's AI fails after a switch: the model you picked may not exist at that provider. Switch back, or check the model's name at the provider.
+- The app's AI stops with "unauthorized": it reached its budget (see Guide: Set budgets for AI).
+- **Change model** is missing: a change of its models is on its way. Open it under Changes, or wait until it ran.
+- Usage reads "No calls since the gateway started": the gateway counts from its last start, which every provider change brings.
+
+## Details
+
+- The app declares its models in its manifest, `needs.models`, each with its own name and, if its makers suggest one, a model. `needs.speech` adds the speech model and voice. Both share one key.
+- The gateway knows each name as `<app>/<name>`; a template hands the app that name, so two apps may both have a `fast` that answers differently.
+- Usage counts per model that answered, so two names on the same model count together.
+- Agents read an app (`getApp`) and may propose the switch as a change of the app; you approve it.

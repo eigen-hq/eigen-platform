@@ -1679,8 +1679,9 @@ paths:
       operationId: getModelsUsage
       description: |
         Tokens each agent and app used through the model gateway, since the
-        gateway last started. Accounts: cell-agent-<name> for each agent of
-        the cell, app-<name> for an app.
+        gateway last started, over its models and per model with its answered
+        requests. Accounts: cell-agent-<name> for each agent of the cell,
+        app-<name> for an app, client-<name> for a key from outside.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6033,7 +6034,7 @@ components:
         storage: {type: string}
         ready: {type: integer, format: int32, description: The copies that answer.}
         waiting: {type: string, description: "Why a copy does not run, such as no machine having the memory it asks for."}
-        apps: {type: array, items: {type: string}, description: The apps whose needs.models names it.}
+        apps: {type: array, items: {type: string}, description: The apps that call it under one of their names in needs.models.}
         agents: {type: array, items: {type: string}, description: The agents that run on it.}
         room: {type: string, description: "While a copy waits for memory: what a copy needs and the most a machine has free (E-281)."}
     ModelRoom:
@@ -6220,11 +6221,24 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [account, inputTokens, outputTokens]
+            required: [account, inputTokens, outputTokens, models]
             properties:
               account: {type: string}
               inputTokens: {type: integer, format: int64}
               outputTokens: {type: integer, format: int64}
+              models:
+                type: array
+                description: Per model, sorted by name (E-446).
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [model, operation, requests, inputTokens, outputTokens]
+                  properties:
+                    model: {type: string, description: "The model that answered, by the provider's name; the cell's speech model is parakeet-tdt-0.6b-v3, its voice text-to-speech."}
+                    operation: {type: string, description: "What it did: chat, embeddings, transcription or speech. The speech model and the voice count requests, no tokens."}
+                    requests: {type: integer, format: int64, description: Answered requests; failed ones count nothing.}
+                    inputTokens: {type: integer, format: int64}
+                    outputTokens: {type: integer, format: int64}
     ModelsRequest:
       type: object
       additionalProperties: false

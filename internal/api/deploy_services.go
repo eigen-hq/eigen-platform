@@ -51,7 +51,7 @@ var cellKinds = []cellKind{
 	{"bucket", words(`minio|seaweedfs|garage`), func(s *cellv1.AppSpec) bool { return s.Needs.Bucket }},
 	{"mail", words(`stalwart|postfix|mailserver|mailu|maddy|mailpit|mailhog|opensmtpd|exim`), func(s *cellv1.AppSpec) bool { return s.Needs.Mail }},
 	{"turn", words(`coturn|eturnal|stunner`), func(s *cellv1.AppSpec) bool { return s.Needs.Turn }},
-	{"models", words(`ollama|vllm|localai|llama-cpp|llamacpp`), func(s *cellv1.AppSpec) bool { return s.Needs.Models != "" }},
+	{"models", words(`ollama|vllm|localai|llama-cpp|llamacpp`), func(s *cellv1.AppSpec) bool { return len(s.Needs.Models) > 0 }},
 	{"login", words(`keycloak|authentik|zitadel|dex|authelia|oauth2-proxy`), func(s *cellv1.AppSpec) bool { return s.Access.Auth.Mode != "none" }},
 	// The cell's entrance takes every address and its HTTPS.
 	{"entrance", words(`caddy|traefik|nginx|nginx-proxy|haproxy|envoy|certbot|acme-companion`), func(*cellv1.AppSpec) bool { return true }},

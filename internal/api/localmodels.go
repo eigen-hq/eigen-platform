@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
@@ -62,7 +63,7 @@ func (s *Server) listLocalModels(w http.ResponseWriter, r *http.Request, _ *Call
 			v.Room = roomFor(machines, models.Items[i].Spec.Resources.Requests.Memory().Value())
 		}
 		for _, a := range apps.Items {
-			if a.Spec.Needs.Models == v.Model {
+			if slices.ContainsFunc(a.Spec.Needs.Models, func(m cellv1.AppModel) bool { return m.Target() == v.Model }) {
 				v.Apps = append(v.Apps, a.Name)
 			}
 		}

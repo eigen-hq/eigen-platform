@@ -311,7 +311,13 @@ func TestModelsUsageAndLimit(t *testing.T) {
 		t.Errorf("agent reads usage: %d", code)
 	}
 	code, body := h.do("GET", "/v0/models/usage", "admin", nil)
-	want := `[{"account":"app-wiki","inputTokens":40,"outputTokens":7},{"account":"cell-agent","inputTokens":120,"outputTokens":21}]`
+	// Per model with its answered requests; a failed one counts nothing, and
+	// the speech model and the voice count requests alone (E-446).
+	want := `[{"account":"app-wiki","inputTokens":40,"models":[` +
+		`{"inputTokens":40,"model":"claude-opus-5-5","operation":"chat","outputTokens":7,"requests":1},` +
+		`{"inputTokens":0,"model":"parakeet-tdt-0.6b-v3","operation":"transcription","outputTokens":0,"requests":4},` +
+		`{"inputTokens":0,"model":"text-to-speech","operation":"speech","outputTokens":0,"requests":2}],"outputTokens":7},` +
+		`{"account":"cell-agent","inputTokens":120,"models":[{"inputTokens":120,"model":"claude-opus-5-5","operation":"chat","outputTokens":21,"requests":3}],"outputTokens":21}]`
 	if got, _ := json.Marshal(field(body, "accounts")); code != 200 || string(got) != want {
 		t.Errorf("usage: %d %s", code, got)
 	}

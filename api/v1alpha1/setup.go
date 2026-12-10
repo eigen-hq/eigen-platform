@@ -291,9 +291,9 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 	wire("certificate", s.Certificate, func(on bool) { spec.Needs.Certificate = on })
 	wire("models", s.Models, func(on bool) {
 		if !on {
-			spec.Needs.Models = ""
-		} else if spec.Needs.Models == "" {
-			spec.Needs.Models = "default"
+			spec.Needs.Models = nil
+		} else if len(spec.Needs.Models) == 0 {
+			spec.Needs.Models = []AppModel{{Name: "default"}}
 		}
 	})
 	if s.Login != "" {
@@ -411,7 +411,7 @@ func SetupOf(spec *AppSpec) *DeploySetup {
 		Bucket:      &SetupBlock{Use: spec.Needs.Bucket},
 		Turn:        &SetupBlock{Use: spec.Needs.Turn},
 		Certificate: &SetupBlock{Use: spec.Needs.Certificate},
-		Models:      &SetupBlock{Use: spec.Needs.Models != ""},
+		Models:      &SetupBlock{Use: len(spec.Needs.Models) > 0},
 		Login:       spec.Access.Auth.Mode,
 	}
 	if db := spec.Needs.Database; db != nil {

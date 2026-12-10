@@ -184,3 +184,63 @@ func wave(rate, width, channels int, pcm []byte) []byte {
 	le.PutUint32(h[40:], uint32(len(pcm)))
 	return append(h, pcm...)
 }
+
+// Voice answers the OpenAI speech API, POST /v1/audio/speech, with the
+// cell's voice at the Wyoming address addr (E-446). Apps reach it through
+// the model gateway, which checks their key and counts the call; only the
+// gateway reaches its port.
+func Voice(addr string) http.Handler {
+	if addr == "" {
+		addr = cell.TTSAddr
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/audio/speech", func(w http.ResponseWriter, r *http.Request) {
+		wav, err := openAISpeech(r, addr)
+		if err != nil {
+			// The OpenAI error shape, which the apps' SDKs read.
+			writeJSON(w, err.Status, map[string]any{"error": map[string]string{"message": err.Msg, "type": "invalid_request_error"}})
+			return
+		}
+		w.Header().Set("Content-Type", "audio/wav")
+		_, _ = w.Write(wav)
+	})
+	return mux
+}
+
+// openAISpeech reads an OpenAI speech request aloud. The voice is one of
+// the cell's by its name, else the one for the text's language; the sound
+// is WAV, the one format the voice gives, so another is refused instead
+// of mislabeled.
+func openAISpeech(r *http.Request, addr string) ([]byte, *Error) {
+	var in struct {
+		Input          string   `json:"input"`
+		Voice          any      `json:"voice"`
+		ResponseFormat string   `json:"response_format"`
+		Speed          *float64 `json:"speed"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
+		return nil, errorf(http.StatusBadRequest, "request body: %v", err)
+	}
+	text := strings.TrimSpace(in.Input)
+	switch {
+	case text == "":
+		return nil, errorf(http.StatusBadRequest, "input is empty")
+	case utf8.RuneCountInString(text) > maxSpeech:
+		return nil, errorf(http.StatusRequestEntityTooLarge, "input has more than %d characters", maxSpeech)
+	case in.ResponseFormat != "" && in.ResponseFormat != "wav":
+		return nil, errorf(http.StatusBadRequest, "response_format %q: the cell's voice gives wav only", in.ResponseFormat)
+	case in.Speed != nil && *in.Speed != 1:
+		return nil, errorf(http.StatusBadRequest, "speed: the cell's voice reads at speed 1 only")
+	}
+	voice := voiceFor(text)
+	if v, ok := in.Voice.(string); ok && (v == voiceGerman || v == voiceEnglish) {
+		voice = v
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), speakFor)
+	defer cancel()
+	wav, err := synthesize(ctx, addr, text, voice)
+	if err != nil {
+		return nil, errorf(http.StatusBadGateway, "the voice: %v", err)
+	}
+	return wav, nil
+}

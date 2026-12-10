@@ -125,7 +125,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	stoppedApps := strings.Fields(outside.Annotations[cell.ModelAppsStopped])
 	var wait ctrl.Result
 	for _, app := range apps.Items {
-		if app.Spec.Needs.Models == "" || app.DeletionTimestamp != nil || slices.Contains(stoppedApps, app.Name) {
+		if !app.Spec.Needs.ModelKey() || app.DeletionTimestamp != nil || slices.Contains(stoppedApps, app.Name) {
 			continue
 		}
 		var s corev1.Secret
@@ -142,7 +142,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		if wait.RequeueAfter == 0 {
 			wait.RequeueAfter = time.Minute
 		}
-		keys = append(keys, modelsKey{account: Namespace(app.Name), key: s.Data[cell.AppModelsKey], model: app.Spec.Needs.Models})
+		keys = append(keys, modelsKey{account: Namespace(app.Name), key: s.Data[cell.AppModelsKey], app: app.Name, models: app.Spec.Needs.Models, speech: app.Spec.Needs.Speech})
 	}
 	// A key at its budget is left out, so the gateway refuses it (E-232).
 	stopped := strings.Fields(outside.Annotations[cell.ModelKeysStopped])
@@ -241,13 +241,42 @@ func (r *ModelsReconciler) rollGateway(ctx context.Context, route string) (bool,
 const nowhere = "http://127.0.0.1:1/v1"
 
 // modelsKey is a key to the gateway, the account it counts for and, for
-// an app, the model it declared.
+// an app, its name, the models it declared and whether it speaks.
 type modelsKey struct {
 	account string
 	key     []byte
 	// hash stands in for key where only it is kept: sha256:<hex>.
-	hash  string
-	model string
+	hash   string
+	app    string
+	models []cellv1.AppModel
+	speech bool
+}
+
+// appModel renders how the gateway reaches the model an app declared:
+// default for the first provider's, cell-<name> for one the cell runs,
+// <provider>/<model> or a model of the first hosted provider by its name.
+// ok is false for a name no provider set can answer.
+func appModel(target string, m cell.Models, routes map[string]map[string]any, hosted *cell.ModelProvider) (kind any, params map[string]any, ok bool) {
+	provider, model, qualified := strings.Cut(target, "/")
+	switch {
+	case strings.HasPrefix(target, cell.LocalModelPrefix):
+		if params = maps.Clone(routes[target]); params == nil {
+			params = map[string]any{"baseUrl": nowhere}
+		}
+		return cellModels, params, true
+	case target == cell.ModelAlias && len(m.Providers) > 0:
+		kind, params = gatewayProvider(m.Providers[0], routes)
+		params["model"] = m.Providers[0].Model
+	case qualified && m.Provider(provider) != nil && m.Provider(provider).Provider != cell.ProviderCell:
+		kind, params = gatewayProvider(*m.Provider(provider), routes)
+		params["model"] = model
+	case !qualified && target != cell.ModelAlias && hosted != nil:
+		kind, params = gatewayProvider(*hosted, routes)
+		params["model"] = target
+	default:
+		return nil, nil, false
+	}
+	return kind, params, true
 }
 
 // Failover between providers (E-280): a provider whose answers fail
@@ -259,15 +288,26 @@ const (
 	pauseFor            = "1m"
 )
 
-// gatewayProvider renders how the gateway reaches p: its provider type and
+// An OpenAI-compatible server is reached through Chat Completions alone,
+// which every such server has (E-446): the gateway's openAI provider turns
+// the Anthropic Messages API into the Responses API, which llama.cpp
+// answers in a shape the gateway cannot read (an empty 200, checked
+// against v1.7.0). The cell's models serve no embeddings; a hosted
+// provider may.
+var (
+	cellModels   = map[string]any{"custom": map[string]any{"formats": []any{map[string]any{"type": "completions"}}}}
+	hostedOpenAI = map[string]any{"custom": map[string]any{"formats": []any{map[string]any{"type": "completions"}, map[string]any{"type": "embeddings"}}}}
+)
+
+// gatewayProvider renders how the gateway reaches p: its provider and
 // params, without a model but for the cell's own. The one place that
 // knows a provider's API (guardrail 9).
-func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (string, map[string]any) {
+func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (any, map[string]any) {
 	if p.Provider == cell.ProviderCell {
 		if r := routes[p.Model]; r != nil {
-			return "openAI", maps.Clone(r)
+			return cellModels, maps.Clone(r)
 		}
-		return "openAI", map[string]any{"model": cell.OpenModel, "baseUrl": cell.OpenModelURL}
+		return cellModels, map[string]any{"model": cell.OpenModel, "baseUrl": cell.OpenModelURL}
 	}
 	params := map[string]any{}
 	if p.APIKey != "" {
@@ -279,7 +319,7 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (st
 		if p.BaseURL != "" {
 			params["baseUrl"] = p.BaseURL
 		}
-		return "openAI", params
+		return hostedOpenAI, params
 	}
 	if p.BaseURL != "" {
 		params["baseUrl"] = p.BaseURL + "/v1"
@@ -330,7 +370,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	for _, name := range own {
 		route := cell.LocalModelPrefix + name
 		routes[route] = map[string]any{"model": route, "baseUrl": cell.ModelURL(name)}
-		models = append(models, map[string]any{"name": route, "provider": "openAI", "params": routes[route]})
+		models = append(models, map[string]any{"name": route, "provider": cellModels, "params": routes[route]})
 	}
 	// The open model by its name, only while a provider names it and once
 	// it answers: until then the name fails, and an agent on it waits. A
@@ -338,7 +378,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	for _, p := range m.Providers {
 		if p.Provider == cell.ProviderCell && routes[cell.OpenModel] == nil && openAnswers {
 			routes[cell.OpenModel] = map[string]any{"model": cell.OpenModel, "baseUrl": cell.OpenModelURL}
-			models = append(models, map[string]any{"name": cell.OpenModel, "provider": "openAI", "params": routes[cell.OpenModel]})
+			models = append(models, map[string]any{"name": cell.OpenModel, "provider": cellModels, "params": routes[cell.OpenModel]})
 		}
 	}
 	// Any other name of the cell's own fails in the gateway, so a model
@@ -346,7 +386,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	// gets an answer from another model. The gateway takes the most
 	// specific name, before list order. Only a call takes it: the model
 	// list (a GET) leaves out what nobody can use.
-	models = append(models, map[string]any{"name": cell.LocalModelPrefix + "*", "provider": "openAI", "params": map[string]any{"baseUrl": nowhere},
+	models = append(models, map[string]any{"name": cell.LocalModelPrefix + "*", "provider": cellModels, "params": map[string]any{"baseUrl": nowhere},
 		"authorization": map[string]any{"rules": []any{map[string]any{"allow": `request.method == "POST"`}}}})
 	// hosted is the first provider of the internet: names of no provider
 	// go there.
@@ -379,45 +419,72 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 			"transformation": map[string]any{"model": fmt.Sprintf("llmRequest.model.regexReplace(%q, \"\")", "^"+p.Name+"/")},
 			"authorization":  agents})
 	}
-	// An app gets the model it declared for any other name it asks for:
-	// software that sends a name of its own still works, and its key
-	// reaches no other hosted model (E-230). The gateway takes the first
-	// entry of a name the key may use.
+	// An app reaches each model it declared under its own name for it
+	// (E-446), and the first one under any other name: software that sends
+	// a name of its own still works, and its key reaches no other hosted
+	// model (E-230). The gateway takes the most specific name first, then
+	// the first entry of a name the key may use.
+	speech := map[string]map[string]any{
+		cell.TranscriptionModel: {"model": cell.SpeechModelName, "baseUrl": cell.SpeechURL + "/v1"},
+		cell.SpeechModel:        {"model": cell.SpeechModel, "baseUrl": cell.VoiceURL},
+	}
+	paths := map[string]string{cell.TranscriptionModel: "/v1/audio/transcriptions", cell.SpeechModel: "/v1/audio/speech"}
+	// The cell's speech model and voice, only for apps that declared speech
+	// (E-446): what is said stays in the cell. An app's audio goes there by
+	// its path whatever model it names, before its first model's catch-all.
+	var speakers []string
 	for _, a := range accounts {
-		if a.model == "" || len(a.key) == 0 {
+		if a.speech && len(a.key) > 0 {
+			speakers = append(speakers, fmt.Sprintf("%q", a.account))
+		}
+	}
+	if len(speakers) > 0 {
+		them := "apiKey.account in [" + strings.Join(speakers, ", ") + "]"
+		for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
+			models = append(models,
+				map[string]any{"name": name, "provider": "openAI", "params": speech[name], "authorization": map[string]any{"rules": []any{map[string]any{"allow": them}}}},
+				map[string]any{"name": "*", "provider": "openAI", "params": speech[name], "authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s && request.path == %q", them, paths[name])}}}})
+		}
+	}
+	var appVirtual []any
+	for _, a := range accounts {
+		if len(a.key) == 0 {
 			continue
 		}
-		var kind string
-		var params map[string]any
-		provider, model, qualified := strings.Cut(a.model, "/")
-		switch {
-		case strings.HasPrefix(a.model, cell.LocalModelPrefix):
-			kind, params = "openAI", routes[a.model]
-			if params == nil {
-				params = map[string]any{"baseUrl": nowhere}
+		own := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q", a.account)}}}
+		for i, am := range a.models {
+			kind, params, ok := appModel(am.Target(), m, routes, hosted)
+			if !ok {
+				continue
 			}
-		case a.model == cell.ModelAlias && len(m.Providers) > 0:
-			kind, params = gatewayProvider(m.Providers[0], routes)
-			params["model"] = m.Providers[0].Model
-		case qualified && m.Provider(provider) != nil && m.Provider(provider).Provider != cell.ProviderCell:
-			kind, params = gatewayProvider(*m.Provider(provider), routes)
-			params["model"] = model
-		case !qualified && a.model != cell.ModelAlias && hosted != nil:
-			kind, params = gatewayProvider(*hosted, routes)
-			params["model"] = a.model
-		default:
-			continue
+			e := map[string]any{"name": cell.AppModelName(a.app, am.Name), "provider": kind, "params": params, "authorization": own}
+			if !strings.HasPrefix(am.Target(), cell.LocalModelPrefix) {
+				e["promptCaching"] = map[string]any{}
+			}
+			if am.Target() == cell.ModelAlias {
+				// The cell's model fails over as for everyone (E-280): a
+				// virtual model of the app's name, which reaches nothing
+				// any key does not reach as default.
+				appVirtual = append(appVirtual, map[string]any{"name": e["name"], "routing": map[string]any{"failover": map[string]any{"targets": targets}}})
+			} else {
+				models = append(models, e)
+			}
+			if i == 0 {
+				first := maps.Clone(e)
+				first["name"] = "*"
+				models = append(models, first)
+			}
 		}
-		e := map[string]any{"name": "*", "provider": kind, "params": params,
-			"authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q", a.account)}}}}
-		if !strings.HasPrefix(a.model, cell.LocalModelPrefix) {
-			e["promptCaching"] = map[string]any{}
-		}
-		models = append(models, e)
 	}
 	if hosted != nil {
 		kind, params := gatewayProvider(*hosted, routes)
 		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": map[string]any{}, "authorization": agents})
+	}
+	// Any other key asking for the speech names fails in the gateway
+	// instead of falling through to a hosted provider with the recording.
+	for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
+		models = append(models, map[string]any{"name": name, "provider": "openAI", "params": map[string]any{"baseUrl": nowhere},
+			"authorization": map[string]any{"rules": []any{map[string]any{"allow": `request.method == "POST"`}}}})
 	}
 	llm := map[string]any{
 		"port":     3000,
@@ -427,7 +494,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	// The cell's model, failing over in the providers' order; one
 	// provider alone is never paused.
 	if len(targets) > 0 {
-		llm["virtualModels"] = []any{map[string]any{"name": cell.ModelAlias, "routing": map[string]any{"failover": map[string]any{"targets": targets}}}}
+		llm["virtualModels"] = append([]any{map[string]any{"name": cell.ModelAlias, "routing": map[string]any{"failover": map[string]any{"targets": targets}}}}, appVirtual...)
 	}
 	return yaml.Marshal(map[string]any{
 		// Token usage per account, read by the API (GET /v0/models/usage).

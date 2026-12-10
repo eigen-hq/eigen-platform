@@ -23,16 +23,16 @@ import (
 // last one counts in full, as the gateway started again.
 func TestKeysGrown(t *testing.T) {
 	last := map[series]sums{
-		{"client-a", "m"}:       {100, 10},
-		{"client-b", "m"}:       {500, 50},
-		{"cell-agent-ops", "m"}: {1, 1},
+		{"client-a", "m"}:       {input: 100, output: 10},
+		{"client-b", "m"}:       {input: 500, output: 50},
+		{"cell-agent-ops", "m"}: {input: 1, output: 1},
 	}
 	now := map[series]sums{
-		{"client-a", "m"}:       {150, 10}, // grew
-		{"client-b", "m"}:       {20, 2},   // restarted
-		{"client-c", "x"}:       {7, 0},    // new
-		{"client-d", "m"}:       {0, 0},    // nothing yet
-		{"cell-agent-ops", "m"}: {9, 9},    // agents report themselves
+		{"client-a", "m"}:       {input: 150, output: 10}, // grew
+		{"client-b", "m"}:       {input: 20, output: 2},   // restarted
+		{"client-c", "x"}:       {input: 7, output: 0},    // new
+		{"client-d", "m"}:       {input: 0, output: 0},    // nothing yet
+		{"cell-agent-ops", "m"}: {input: 9, output: 9},    // agents report themselves
 	}
 	want := []store.GatewayUsage{
 		{Account: "client-a", Model: "m", Input: 50},
@@ -173,7 +173,7 @@ func TestAppBudget(t *testing.T) {
 	keys := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}}
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}
 	h := newHarness(t, keys, budget,
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: "default"}}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}})
 	h.server.ModelsMetrics = gw.URL
 	h.server.Usage = &store.Memory{}
