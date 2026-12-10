@@ -64,4 +64,4 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - A message sent while the agent works waits in a queue, at most 8, and goes in before its next step. A task takes at most 200 steps in a run and 2000 items over all; then start a new task from its summary.
 - On a task shown as "Part of" another, the parent's agent answers its questions, and a question for you shows on the parent. Only the person a private task works for can reply to it.
 - After **Stop**, later calls of the agent are refused, a call already being served finishes, and the answer the model was writing still costs its tokens.
-- The operator opens a task by itself when an app needs attention, and one for each incident of the cell's health. Agents answer how-to questions from this guide.
+- The operator opens a task by itself when an app needs attention, for each incident of the cell's health and for each warning. Overview lists what came of them for a day, or as long as the warning lasts. Agents answer how-to questions from this guide.

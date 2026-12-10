@@ -108,7 +108,7 @@
       <legend>Ask first</legend>
       <label><input type="checkbox" bind:checked={form.askUpdate} disabled={busy} /> Updates</label>
       <label><input type="checkbox" bind:checked={form.askRestart} disabled={busy} /> Restarts</label>
-      <small>A restart, or an update of only the version, tag, digest, title or resources, can apply itself when an admin asked for it. Ticked, it waits for a person. Configuration, installs, removals and restores always wait.</small>
+      <small>What the cell can undo applies itself when an admin or the cell asked for the task: restarts, resources, safe settings, a new version of an app without data. Ticked, it waits for a person. A new version of an app with data, access, removals and restores always wait.</small>
     </fieldset>
     <fieldset class="field asks">
       <legend>Takes</legend>

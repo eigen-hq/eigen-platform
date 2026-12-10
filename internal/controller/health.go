@@ -104,13 +104,7 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	if st.State == health.StateDegraded {
 		err = errors.Join(err, h.askAgent(ctx, st))
 	}
-	// The warnings go out last and within a minute in all, so a mail
-	// server that hangs holds up neither the status nor the healing. A
-	// mail goes out before the status records it (E-82): a record that
-	// fails mails again, a mail that failed is tried again.
-	wctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	marked, warnErr := h.warn(wctx, &st, cfg, now)
+	marked, warnErr := h.handOver(ctx, &st, now)
 	err = errors.Join(err, warnErr)
 	if marked {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
@@ -254,7 +248,8 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		return err
 	}
 	for _, t := range tasks.Items {
-		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" &&
+		// A warning's task (E-460) is about something else.
+		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" && t.Annotations[cellv1.AnnotationFinding] == "" &&
 			!t.CreationTimestamp.Time.Before(st.Since.Add(-time.Hour)) {
 			return nil
 		}
@@ -286,90 +281,125 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		"The findings of the cell's health checks then (cellHealth has them as they are now):\n"+strings.Join(detail, "\n"), "")
 }
 
-// warn tells IT of each warning that asks for it (E-260), once per
-// incident as the finding's Warned records it, once the warning lasted its
-// grace, and nothing found more than an hour before (E-82). A warning of an
-// app's containers (a kill, a loop, memory) goes to the ops agent: it opens
-// one diagnose task for the app, whose mail (E-82) is the incident's one,
-// or joins the diagnose task the app has from the last hour. Any other
-// warning (a disk, a certificate, the cell's own services) it mails itself.
-func (h *HealthChecker) warn(ctx context.Context, st *health.Status, cfg cell.Config, now time.Time) (bool, error) {
+// handOver hands each warning no rule solves to the ops agent once it
+// lasted its grace (E-260, E-460): one diagnose task per cause, whose mail
+// (WarningReconciler) is the only one. A warning of an app joins the app's
+// current incident; one of the cell joins the task the same cause (causeOf)
+// had within the day. While the cell is degraded the incident's task covers
+// its layers: a warning of theirs that outlasts it is handed over then. It
+// says whether it changed st.
+func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
 	var tasks *cellv1.TaskList
 	var errs []error
 	marked := false
-	list := func() error {
-		if tasks != nil {
-			return nil
-		}
-		tasks = &cellv1.TaskList{}
-		return h.List(ctx, tasks)
-	}
 	for i := range st.Findings {
 		f := &st.Findings[i]
-		// What became of the mail of the task a warning joined.
-		if name, ok := strings.CutPrefix(f.Warned, joined); ok && !strings.Contains(name, ": ") {
-			if err := list(); err != nil {
+		if f.Task != "" && f.Warned != "" || f.Task == "" && (!f.Notify || now.Sub(f.Since) < f.Grace) {
+			continue
+		}
+		if tasks == nil {
+			tasks = &cellv1.TaskList{}
+			if err := h.List(ctx, tasks); err != nil {
 				return marked, errors.Join(append(errs, err)...)
 			}
+		}
+		if f.Task != "" {
+			// What became of its task's mail.
 			for _, t := range tasks.Items {
-				if mark := t.Annotations[WarnedAnnotation]; t.Name == name && mark != "" {
-					f.Warned, marked = f.Warned+": "+mark, true
+				if t.Name == f.Task && t.Annotations[WarnedAnnotation] != "" {
+					f.Warned, marked = t.Annotations[WarnedAnnotation], true
 				}
 			}
 			continue
 		}
-		if !f.Notify || f.Warned != "" || now.Sub(f.Since) < f.Grace || now.Sub(f.Since) > f.Grace+warnFor {
+		if f.Layer != health.App && st.State == health.StateDegraded {
 			continue
 		}
-		// What the app's containers show, and a backup that failed again,
-		// goes to its diagnose task (E-265); the rest is mailed as it is.
-		if kind, _, _ := strings.Cut(f.ID, "/"); f.Layer == health.App && (kind == "oom" || kind == "restarts" || kind == "memory" || kind == "backup") {
-			if err := list(); err != nil {
-				return marked, errors.Join(append(errs, err)...)
-			}
-			at := map[string]string{WarningAnnotation: f.ID, WarningAtAnnotation: now.UTC().Format(time.RFC3339)}
-			task, cause, err := h.incidentOf(ctx, tasks, *f, now)
-			if err != nil {
-				errs = append(errs, err)
-				continue
-			}
-			if task == nil {
-				task = diagnoseTask(f.Component, cause, headline(f.Result)+": "+f.Detail, "")
-				maps.Copy(task.Annotations, at)
-				if err := createTask(ctx, h.Client, task); err != nil {
-					errs = append(errs, err)
-					continue
+		// A backup that fails while the target itself does is the target's
+		// failure: it joins that task, once there is one.
+		if causeOf(f.ID) == "backup" {
+			if j := slices.IndexFunc(st.Findings, func(g health.Finding) bool { return g.ID == "backup-target" && g.Notify }); j >= 0 {
+				if t := st.Findings[j].Task; t != "" {
+					f.Task, marked = t, true
 				}
-				// A second warning of the app in this check joins it.
-				task.CreationTimestamp = metav1.NewTime(now)
-				tasks.Items = append(tasks.Items, *task)
-			} else if err := annotateAll(ctx, h.Client, task, at); err != nil {
-				errs = append(errs, err)
 				continue
 			}
-			f.Warned, marked = joined+task.Name, true
-			continue
 		}
-		warned, err := h.mailWarning(ctx, f.Result, cfg, now)
+		task, err := h.taskOf(ctx, tasks, st, *f, now)
 		if err != nil {
 			errs = append(errs, err)
+			continue
 		}
-		f.Warned, marked = warned, marked || warned != ""
+		f.Task, marked = task, true
 	}
 	return marked, errors.Join(errs...)
 }
 
-// The annotations of a diagnose task a warning of the app's containers
-// opened or joined (E-260): the last such warning and when it joined. The
-// app's own health that fails after is the same outage.
+// taskOf is the diagnose task that takes warning f up: the one it joins, or
+// a new one, which it adds to tasks.
+func (h *HealthChecker) taskOf(ctx context.Context, tasks *cellv1.TaskList, st *health.Status, f health.Finding, now time.Time) (string, error) {
+	var task, fresh *cellv1.Task
+	if f.Layer == health.App {
+		var cause string
+		var outage bool
+		var err error
+		if task, cause, outage, err = h.incidentOf(ctx, tasks, f, now); err != nil {
+			return "", err
+		}
+		fresh = diagnoseTask(f.Component, cause, headline(f.Result)+": "+f.Detail, "")
+		if !outage {
+			fresh.Annotations[cellv1.AnnotationFinding] = f.ID
+		}
+	} else {
+		cause := causeOf(f.ID)
+		for i, t := range tasks.Items {
+			if t.Spec.Requester.Kind == "Operator" && t.Spec.App == "" && causeOf(t.Annotations[cellv1.AnnotationFinding]) == cause && now.Sub(t.CreationTimestamp.Time) <= sameCause {
+				task = &tasks.Items[i]
+			}
+		}
+		var detail []string
+		for _, g := range st.Findings {
+			if g.Notify && causeOf(g.ID) == cause {
+				detail = append(detail, headline(g.Result)+": "+g.Detail)
+			}
+		}
+		fresh = newDiagnose(fmt.Sprintf("diagnose-%s-%d", cause, f.Since.Unix()), "", foundAt(f),
+			strings.Join(detail, "\n")+"\n\ncellHealth has the finding as it is now.", "")
+		fresh.Annotations[cellv1.AnnotationFinding] = f.ID
+	}
+	at := map[string]string{WarningAnnotation: f.ID, WarningAtAnnotation: now.UTC().Format(time.RFC3339)}
+	if task != nil {
+		return task.Name, annotateAll(ctx, h.Client, task, at)
+	}
+	maps.Copy(fresh.Annotations, at)
+	if err := createTask(ctx, h.Client, fresh); err != nil {
+		return "", err
+	}
+	// A second warning of the same cause in this check joins it.
+	fresh.CreationTimestamp = metav1.NewTime(now)
+	tasks.Items = append(tasks.Items, *fresh)
+	return fresh.Name, nil
+}
+
+// sameCause is how long a cause of the cell's warnings keeps its task: one
+// that comes back within the day opens no second one (E-460).
+const sameCause = 24 * time.Hour
+
+// causeOf is what warnings of the cell's layers share a task by, their
+// kind: several DNS records gone, certificates not renewed or disks filling
+// up at once have one cause more often than many.
+func causeOf(id string) string {
+	kind, _, _ := strings.Cut(id, "/")
+	return kind
+}
+
+// The annotations of a diagnose task a warning opened or joined (E-260):
+// the last such warning and when it joined. The app's own health that fails
+// after is the same outage.
 const (
 	WarningAnnotation   = "cell.internal/warning"
 	WarningAtAnnotation = "cell.internal/warning-at"
 )
-
-// joined starts the mark of a warning that went to a diagnose task; once
-// the task's mail is decided, its mark follows after ": ".
-const joined = "with the diagnose task "
 
 // incidentOf is the diagnose task of app's current incident, and the cause
 // a new one gets. While the app's health fails, it is the task the app's
@@ -377,21 +407,27 @@ const joined = "with the diagnose task "
 // two) or any other of the operator from that outage (or 2 minutes
 // before it showed: the checks look in either order), never one of an
 // earlier outage. Otherwise it is diagnoseOf, and the cause the warning's.
-func (h *HealthChecker) incidentOf(ctx context.Context, tasks *cellv1.TaskList, f health.Finding, now time.Time) (*cellv1.Task, string, error) {
+// outage tells the two apart.
+func (h *HealthChecker) incidentOf(ctx context.Context, tasks *cellv1.TaskList, f health.Finding, now time.Time) (task *cellv1.Task, cause string, outage bool, err error) {
 	var a cellv1.App
 	if err := h.Get(ctx, client.ObjectKey{Name: f.Component}, &a); client.IgnoreNotFound(err) != nil {
-		return nil, "", err
+		return nil, "", false, err
 	}
 	if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
 		for i, t := range tasks.Items {
 			if t.Spec.Kind == "diagnose" && t.Spec.App == f.Component && t.Spec.Requester.Kind == "Operator" &&
 				!t.CreationTimestamp.Time.Before(c.LastTransitionTime.Add(-2*time.Minute)) {
-				return &tasks.Items[i], "", nil
+				return &tasks.Items[i], "", true, nil
 			}
 		}
-		return nil, healthCause(c.LastTransitionTime.Time), nil
+		return nil, healthCause(c.LastTransitionTime.Time), true, nil
 	}
-	return diagnoseOf(tasks, f.Component, now), fmt.Sprintf("%s, found %s", headline(f.Result), f.Since.UTC().Format(time.RFC3339)), nil
+	return diagnoseOf(tasks, f.Component, now), foundAt(f), false, nil
+}
+
+// foundAt is the cause of a warning's task.
+func foundAt(f health.Finding) string {
+	return fmt.Sprintf("%s, found %s", headline(f.Result), f.Since.UTC().Format(time.RFC3339))
 }
 
 // diagnoseOf is a diagnose task the operator opened for app within the
@@ -421,6 +457,8 @@ func headline(r health.Result) string {
 		return "The naming service's addresses have no working backup"
 	case "names-address":
 		return "The naming service does not take the cell's address"
+	case "capacity":
+		return "The cell is too full"
 	}
 	switch kind {
 	case "oom":
@@ -436,22 +474,12 @@ func headline(r health.Result) string {
 		return "The disk of machine " + rest + " fills up"
 	case "backup":
 		return who + " has no working backup"
+	case "restore-test":
+		return who + "'s backup did not come back as a working app"
+	case "mail":
+		return "The cell's mail is at risk"
 	case "backup-target":
 		return "The backup target failed its check"
 	}
 	return r.ID
-}
-
-// mailWarning mails the admins a warning. It returns what the finding
-// records: when it went out, or that nobody has an address; "" when the
-// cell has no mail server, so it is tried again.
-func (h *HealthChecker) mailWarning(ctx context.Context, r health.Result, cfg cell.Config, now time.Time) (string, error) {
-	what := headline(r)
-	subject := fmt.Sprintf("%s (%s)", what, cfg.Domain)
-	body := fmt.Sprintf("%s in the cell %s.\n\n%s\n\nOpen the console: https://%s/\n", what, cfg.Domain, r.Detail, cfg.Host("console"))
-	warned, err := tell(ctx, h.Reader, h.Send, h.Recipients, subject, body, now)
-	if err != nil {
-		return "", fmt.Errorf("warning of %s: %w", r.ID, err)
-	}
-	return warned, nil
 }

@@ -443,6 +443,16 @@ export function cell(now: number, domain: string): Cell {
         ],
       },
     }),
+    // An agent's fix that applied itself overnight (E-460).
+    change("bookstack-memory-2m8x", "bookstack", "update", "Succeeded", 6 * HOUR - 2 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "low",
+      reason: "BookStack was ended 31 times at its start for using more than 256 MiB (OOMKilled, step 2). This raises the limit to 512 MiB; m1 has 10 GiB free.",
+      patch: { source: { image: { resources: { limits: { memory: "512Mi" } } } } },
+      approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(6 * HOUR - 2 * MIN) },
+      task: "bookstack-diagnose-9b33d1e0",
+      rollback: { kind: "spec" },
+    }),
     change("paperless-room-6tq1", "paperless", "update", "WaitingForApproval", 12 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       reason: "The volume media of Paperless-ngx is 91% full and grew 2 GB in the last week: at that pace it is full in 4 days. This grows it from 10 GB to 20 GB; m2 has 140 GB free for volumes.",
@@ -559,7 +569,7 @@ export function cell(now: number, domain: string): Cell {
     Array.from({ length: a.name === "outline" ? 9 : 14 }, (_, d): S["Backup"] => ({
       name: `${a.name}-nightly-${d}`,
       app: a.name,
-      reason: "nightly",
+      reason: "scheduled",
       phase: (a.name === "paperless" && d === 2) || (a.name === "memos" && d === 0) ? "Failed" : "Completed",
       message: a.name === "paperless" && d === 2 ? "The target did not answer in time." : a.name === "memos" && d === 0 ? "volumes: restic: unable to create lock in backend: context deadline exceeded" : undefined,
       createdAt: at(5 * HOUR + d * DAY + 4 * MIN),
@@ -796,6 +806,7 @@ export function cell(now: number, domain: string): Cell {
       ],
     }),
     task("diagnose-nextcloud-x4mq", "diagnose", "nextcloud", "Succeeded", 22 * MIN, {
+      finding: "memory/app-nextcloud",
       requester: { kind: "Operator", name: "operator" },
       input: "nextcloud restarted 4 times in 24 hours",
       result: "Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GiB.",
@@ -836,6 +847,56 @@ export function cell(now: number, domain: string): Cell {
       ],
       changes: ["nextcloud-memory-7k2p"],
     }),
+    // What agents looked into by themselves (E-460): solved overnight, still
+    // there, and one at work.
+    task("bookstack-diagnose-9b33d1e0", "diagnose", "bookstack", "Succeeded", 6 * HOUR, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      finding: "restarts/app-bookstack",
+      input: "Cause: BookStack restarts again and again, found 2026-12-11T01:40:00Z\n\nbookstack-5c8b9d7f4-q7wzn/bookstack, 31 restarts",
+      result: "BookStack ran out of memory while it started. I raised its limit to 512 MiB; it has run without a restart since.",
+      answer: {
+        summary: "BookStack ran out of memory while it started, 31 times. I raised its limit from 256 MiB to **512 MiB**; it has run without a restart for 5 hours.",
+        understood: "Find out why BookStack restarts again and again and stop it.",
+        findings: [{ claim: "Each start was ended for using more than its 256 MiB limit.", status: "confirmed", steps: [2], quote: "Reason: OOMKilled" }],
+        receipt: { change: "bookstack-memory-2m8x", outcome: "worked" },
+      },
+      steps: [
+        { at: at(6 * HOUR - 20_000), call: "GET /v0/apps/bookstack" },
+        { at: at(6 * HOUR - 40_000), call: "GET /v0/apps/bookstack/pods" },
+        { at: at(6 * HOUR - 60_000), call: "PATCH /v0/apps/bookstack" },
+      ],
+      changes: ["bookstack-memory-2m8x"],
+    }),
+    task("diagnose-disk-1765411200", "diagnose", "", "Succeeded", 9 * HOUR, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      finding: "disk/m2",
+      input: "Cause: The disk of machine m2 fills up, found 2026-12-10T22:00:00Z\n\nThe disk of machine m2 fills up: 66% of 480 GiB used",
+      result: "The disk of m2 lasts about 30 more days at this pace. Nextcloud's photos take most of it.",
+      answer: {
+        summary: "The disk of m2 lasts about **30 more days** at this pace: Nextcloud's photos grow by 1.4 GiB a day. Nothing is at risk now; add a machine or a larger disk before mid January.",
+        understood: "Find out what fills the disk of m2 and how long the room lasts.",
+        findings: [{ claim: "Nextcloud's volume takes 214 of the 317 GiB used.", status: "confirmed", steps: [1] }],
+      },
+      steps: [{ at: at(9 * HOUR - 20_000), call: "GET /v0/nodes" }, { at: at(9 * HOUR - 40_000), call: "GET /v0/nodes/m2/usage" }],
+    }),
+    task("outline-diagnose-4c1d77e0", "diagnose", "outline", "Succeeded", 3 * DAY, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      finding: "cert/app-outline/outline-tls",
+      input: "Cause: Certificate outline-tls is not renewed, found 2026-12-08T08:00:00Z\n\noutline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it: no valid A records found for outline.example.com",
+      result: "The name outline.example.com has no address any more, so the certificate cannot renew.",
+      answer: {
+        summary: "The name **outline.example.com** has no address any more, so its certificate cannot renew; people lose the app on 19 December. Set its A record to 203.0.113.10 at your domain provider; the cell then renews by itself.",
+        understood: "Find out why the certificate of Outline does not renew.",
+        findings: [{ claim: "The certificate authority finds no address for outline.example.com.", status: "confirmed", steps: [1], quote: "no valid A records found for outline.example.com" }],
+      },
+      steps: [{ at: at(3 * DAY - 20_000), call: "GET /v0/health" }, { at: at(3 * DAY - 40_000), call: "GET /v0/apps/outline" }],
+    }),
+    task("memos-diagnose-77aa10b2", "diagnose", "memos", "Running", 3 * MIN, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      finding: "backup/app-memos",
+      input: "Cause: Memos has no working backup, found 2026-12-11T04:00:00Z\n\nthe last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded",
+      steps: [{ at: at(2 * MIN), call: "GET /v0/apps/memos/backups" }, { at: at(MIN), call: "GET /v0/backup-target" }],
+    }),
     task("ask-week-b2rs", "ask", "", "Succeeded", 7 * HOUR, {
       input: "What changed this week?",
       result: "Five changes ran this week. Four went through; the Vaultwarden update rolled back by itself.",
@@ -853,7 +914,7 @@ export function cell(now: number, domain: string): Cell {
       },
       steps: [
         { at: at(7 * HOUR - 10_000), call: "GET /v0/changes" },
-        { at: at(7 * HOUR - 25_000), call: "GET /v0/apps/vaultwarden" },
+        { at: at(7 * HOUR - 25_000), call: "GET /v0/apps/bookstack" },
         { at: at(7 * HOUR - 40_000), call: "GET /v0/changes/vaultwarden-update-0e4b" },
         { at: at(7 * HOUR - 50_000), call: "GET /v0/changes/forgejo-update-3fd8" },
       ],
@@ -1622,11 +1683,10 @@ export function cell(now: number, domain: string): Cell {
         },
         { id: "workloads/longhorn-system/longhorn-manager", layer: "platform", component: "longhorn-system", severity: "fail", detail: "longhorn-manager 2/3 available", since: at(3 * MIN), confirmed: false },
         // The default warnings (E-260).
-        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used, Longhorn places no volume past 75%; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, warned: at(37 * MIN) },
-        { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, warned: "with the diagnose task nextcloud-diagnose-5e1f0c2a: " + at(20 * MIN) },
-        { id: "restarts/app-vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "vaultwarden-5c8b9d7f4-q7wzn/vaultwarden, 31 restarts", since: at(9 * MIN), confirmed: false, warned: "with the diagnose task vaultwarden-diagnose-9b33d1e0" },
-        { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, warned: at(5 * HOUR) },
-        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, warned: at(3 * DAY) },
+        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used, Longhorn places no volume past 75%; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
+        { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
+        { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, task: "memos-diagnose-77aa10b2" },
+        { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, task: "outline-diagnose-4c1d77e0", warned: at(2 * DAY) },
       ],
     },
     backupGaps: [

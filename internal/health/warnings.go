@@ -253,6 +253,12 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 		}
 		return []Result{{ID: "certificates", Layer: Platform, Component: "cert-manager", Severity: Warn, Detail: err.Error(), Keep: []string{"cert/"}}}
 	}
+	// What holds a renewal up shows only on its challenge (E-442).
+	challenges := &unstructured.UnstructuredList{}
+	challenges.SetGroupVersionKind(schema.GroupVersionKind{Group: "acme.cert-manager.io", Version: "v1", Kind: "ChallengeList"})
+	if err := rd.List(ctx, challenges); err != nil && !meta.IsNoMatchError(err) {
+		return []Result{{ID: "certificates", Layer: Platform, Component: "cert-manager", Severity: Warn, Detail: err.Error(), Keep: []string{"cert/"}}}
+	}
 	var out []Result
 	for _, c := range list.Items {
 		after, _, _ := unstructured.NestedString(c.Object, "status", "notAfter")
@@ -271,10 +277,38 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 		if left <= 0 {
 			detail = fmt.Sprintf("expired %s", end.UTC().Format(cell.Stamp))
 		}
+		if why := notRenewed(c, challenges.Items); why != "" {
+			detail += ": " + why
+		}
 		out = append(out, Result{ID: "cert/" + c.GetNamespace() + "/" + c.GetName(), Layer: layer, Component: component,
 			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true})
 	}
 	return out
+}
+
+// notRenewed is why cert-manager could not renew certificate c, in its own
+// words: the challenge it waits on, or else how its last request ended.
+func notRenewed(c unstructured.Unstructured, challenges []unstructured.Unstructured) string {
+	why := ""
+	conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
+	for _, raw := range conds {
+		if cond, _ := raw.(map[string]any); cond["type"] == "Issuing" {
+			why, _ = cond["message"].(string)
+		}
+	}
+	names, _, _ := unstructured.NestedStringSlice(c.Object, "spec", "dnsNames")
+	for _, ch := range challenges {
+		name, _, _ := unstructured.NestedString(ch.Object, "spec", "dnsName")
+		reason, _, _ := unstructured.NestedString(ch.Object, "status", "reason")
+		if reason != "" && ch.GetNamespace() == c.GetNamespace() && slices.ContainsFunc(names, func(n string) bool { return strings.TrimPrefix(n, "*.") == name }) {
+			why = name + ": " + reason
+		}
+	}
+	r := []rune(strings.Join(strings.Fields(why), " "))
+	if len(r) > 400 {
+		return string(r[:400]) + "..."
+	}
+	return string(r)
 }
 
 func days(d time.Duration) string {

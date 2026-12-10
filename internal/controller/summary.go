@@ -86,12 +86,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "These %d changes ran in the cell %s without a person, as each can be undone (E-95, E-380):\n\n", len(due), cfg.Domain)
 	for _, cr := range due {
-		// The agent wrote the reason: one line, cut short, so it reads as a
-		// note and not as a mail of its own.
-		reason := strings.Join(strings.Fields(cr.Spec.Reason), " ")
-		if r := []rune(reason); len(r) > 200 {
-			reason = string(r[:200]) + "..."
-		}
+		reason := oneLine(cr.Spec.Reason, 200)
 		by := fmt.Sprintf("agent %s (task %s)", cr.Spec.Requester.Name, cr.Spec.Task)
 		switch cr.Spec.Approval.By {
 		case cellv1.PolicyUpdates:
