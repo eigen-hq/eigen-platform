@@ -454,9 +454,10 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 // SyncMailboxes gives the identity's mailbox role to exactly the people a
 // mailbox was made for (E-446), active or locked (a locked account gets
 // no token): the apps that reach people's mailboxes reach theirs, and no
-// token opens a mailbox its person does not own, nor makes one (the
-// server makes the account of a token it takes). The setup pass runs it
-// with the identity before the server holds it.
+// token opens a mailbox its person does not own. The server makes the
+// account of a token it takes, so an app still holding a token brings back
+// the mailbox an admin just removed, empty: that one goes again. The setup
+// pass runs it with the identity before the server holds it.
 func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 	if s.Mailboxes == nil {
 		return nil
@@ -482,7 +483,31 @@ func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 			ids = append(ids, u.UID)
 		}
 	}
-	return id.SetMailboxes(ctx, ids)
+	if err := id.SetMailboxes(ctx, ids); err != nil {
+		return err
+	}
+	sec, _, err := s.heldMail(ctx)
+	if err != nil {
+		return err
+	}
+	revoked, err := revokedOf(sec)
+	if err != nil {
+		return err
+	}
+	for _, m := range boxes {
+		// The platform notes each mailbox it makes, within the minute, and
+		// each removal. One from a restored copy is older than its removal.
+		noted := strings.HasPrefix(owners[m.Name], ownerRecord(m, ""))
+		gone := revoked[m.Name].Before
+		if noted || gone.IsZero() || !m.Created.After(gone) || s.now().Sub(m.Created) < time.Minute {
+			continue
+		}
+		if err := s.Mailboxes.Remove(ctx, m.Name); err != nil && !errors.Is(err, stalwart.ErrNotFound) {
+			return fmt.Errorf("removing again mailbox %s, which an app's token brought back: %w", m.Name, err)
+		}
+		s.log().Info("removed again a mailbox an app's token brought back", "name", m.Name)
+	}
+	return nil
 }
 
 // syncMailboxes runs SyncMailboxes after a mailbox came or went; the setup

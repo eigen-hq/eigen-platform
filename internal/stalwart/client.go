@@ -53,8 +53,6 @@ type Client struct {
 	// restart of the API.
 	setup   sync.Mutex
 	settled bool
-	// reloaded is when the last reload worked.
-	reloaded time.Time
 }
 
 // SetDomain makes d the mail domain; the next Setup moves the server to it.
