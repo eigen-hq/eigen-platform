@@ -2,7 +2,6 @@ package api
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -11,6 +10,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -63,9 +64,26 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	if err != nil {
 		return errorf(http.StatusBadGateway, "the voice: %v", err)
 	}
+	sendWAV(w, wav)
+	return nil
+}
+
+// sendWAV answers with a file of synthesize and closes it.
+func sendWAV(w http.ResponseWriter, wav *os.File) {
+	defer func() { _ = wav.Close() }()
+	size, err := wav.Seek(0, io.SeekEnd)
+	if err == nil {
+		_, err = wav.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		http.Error(w, "the sound: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "audio/wav")
-	_, err = w.Write(wav)
-	return err
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	// A copy that breaks off leaves the answer short of its length, which
+	// the client sees; nobody else is there to tell.
+	_, _ = io.Copy(w, wav)
 }
 
 // voiceFor picks the German voice for German text, else the English one.
@@ -89,8 +107,26 @@ func voiceFor(text string) string {
 
 // synthesize asks a Wyoming server (Piper's protocol) to read text aloud
 // with a voice: one synthesize event out; audio-start, audio-chunk events
-// with raw samples and audio-stop back, or an error event.
-func synthesize(ctx context.Context, addr, text, voice string) ([]byte, error) {
+// with raw samples and audio-stop back, or an error event. The sound goes
+// to a WAV file that is already deleted and lives until it is closed: a long
+// text takes megabytes, and several people listen at the same time.
+func synthesize(ctx context.Context, addr, text, voice string) (_ *os.File, err error) {
+	wav, err := os.CreateTemp("", "speech-*.wav")
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			_ = wav.Close()
+		}
+	}()
+	if err := os.Remove(wav.Name()); err != nil {
+		return nil, err
+	}
+	// The header needs the size; it is written last.
+	if _, err := wav.Seek(wavHeader, io.SeekStart); err != nil {
+		return nil, err
+	}
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -106,7 +142,7 @@ func synthesize(ctx context.Context, addr, text, voice string) ([]byte, error) {
 		return nil, err
 	}
 	in := bufio.NewReader(conn)
-	var pcm bytes.Buffer
+	size := 0
 	var format struct{ Rate, Width, Channels int }
 	for {
 		line, err := in.ReadBytes('\n')
@@ -142,12 +178,13 @@ func synthesize(ctx context.Context, addr, text, voice string) ([]byte, error) {
 				return nil, fmt.Errorf("its %s event: %w", ev.Type, err)
 			}
 		}
-		if pcm.Len()+ev.PayloadLength > maxAudio {
+		if size+ev.PayloadLength > maxAudio {
 			return nil, fmt.Errorf("the sound is larger than %d MiB", maxAudio>>20)
 		}
 		sink := io.Discard
 		if ev.Type == "audio-chunk" {
-			sink = &pcm
+			sink = wav
+			size += ev.PayloadLength
 		}
 		if _, err := io.CopyN(sink, in, int64(ev.PayloadLength)); err != nil {
 			return nil, err
@@ -159,19 +196,26 @@ func synthesize(ctx context.Context, addr, text, voice string) ([]byte, error) {
 			if format.Rate <= 0 || format.Width <= 0 || format.Channels <= 0 {
 				return nil, errors.New("its sound came without a format")
 			}
-			return wave(format.Rate, format.Width, format.Channels, pcm.Bytes()), nil
+			if _, err := wav.WriteAt(waveHeader(format.Rate, format.Width, format.Channels, size), 0); err != nil {
+				return nil, err
+			}
+			return wav, nil
 		case "error":
 			return nil, fmt.Errorf("%s (%s)", data.Text, data.Code)
 		}
 	}
 }
 
-// wave puts raw samples in a WAV file, which every browser plays.
-func wave(rate, width, channels int, pcm []byte) []byte {
-	h := make([]byte, 44, 44+len(pcm))
+// wavHeader is the length of a WAV file's header.
+const wavHeader = 44
+
+// waveHeader makes size bytes of raw samples after it a WAV file, which
+// every browser plays.
+func waveHeader(rate, width, channels, size int) []byte {
+	h := make([]byte, wavHeader)
 	le := binary.LittleEndian
 	copy(h, "RIFF")
-	le.PutUint32(h[4:], uint32(36+len(pcm)))
+	le.PutUint32(h[4:], uint32(36+size))
 	copy(h[8:], "WAVEfmt ")
 	le.PutUint32(h[16:], 16)
 	le.PutUint16(h[20:], 1) // PCM
@@ -181,8 +225,8 @@ func wave(rate, width, channels int, pcm []byte) []byte {
 	le.PutUint16(h[32:], uint16(width*channels))
 	le.PutUint16(h[34:], uint16(8*width))
 	copy(h[36:], "data")
-	le.PutUint32(h[40:], uint32(len(pcm)))
-	return append(h, pcm...)
+	le.PutUint32(h[40:], uint32(size))
+	return h
 }
 
 // Voice answers the OpenAI speech API, POST /v1/audio/speech, with the
@@ -201,8 +245,7 @@ func Voice(addr string) http.Handler {
 			writeJSON(w, err.Status, map[string]any{"error": map[string]string{"message": err.Msg, "type": "invalid_request_error"}})
 			return
 		}
-		w.Header().Set("Content-Type", "audio/wav")
-		_, _ = w.Write(wav)
+		sendWAV(w, wav)
 	})
 	return mux
 }
@@ -211,7 +254,7 @@ func Voice(addr string) http.Handler {
 // the cell's by its name, else the one for the text's language; the sound
 // is WAV, the one format the voice gives, so another is refused instead
 // of mislabeled.
-func openAISpeech(r *http.Request, addr string) ([]byte, *Error) {
+func openAISpeech(r *http.Request, addr string) (*os.File, *Error) {
 	var in struct {
 		Input          string   `json:"input"`
 		Voice          any      `json:"voice"`
