@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"maps"
 	"net/url"
 	"slices"
@@ -286,6 +287,9 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 	return out
 }
 
+// quoted is a quoted part of an error, also one cut off before its end.
+var quoted = regexp.MustCompile(`"(?:[^"\\]|\\.)*(?:"|$)`)
+
 // notRenewed is why cert-manager could not renew certificate c, in its own
 // words: the challenge it waits on, or else how its last request ended.
 func notRenewed(c unstructured.Unstructured, challenges []unstructured.Unstructured) string {
@@ -304,6 +308,10 @@ func notRenewed(c unstructured.Unstructured, challenges []unstructured.Unstructu
 			why = name + ": " + reason
 		}
 	}
+	// What a web server the name points at answered is anyone's text: it
+	// stays out of what an agent reads as the platform's (E-460).
+	why, _, _ = strings.Cut(why, "but got:")
+	why = quoted.ReplaceAllString(why, `"..."`)
 	r := []rune(strings.Join(strings.Fields(why), " "))
 	if len(r) > 400 {
 		return string(r[:400]) + "..."

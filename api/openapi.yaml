@@ -4129,6 +4129,7 @@ components:
           properties:
             app: {type: string}
             backup: {type: string}
+            trial: {type: boolean, description: "An agent made the copy to try a change on, and removes it by itself (E-460)."}
         expiresAt: {type: string, format: date-time, description: "When the cell removes a personal app its owner has not opened; opening it moves the date (E-192)."}
         groups: {type: array, items: {type: string}, description: Groups who may use the app; empty means everyone.}
         lastBackup:
