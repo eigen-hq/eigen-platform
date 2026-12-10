@@ -33,6 +33,9 @@ type DB struct {
 	pool  *pgxpool.Pool
 	mu    sync.Mutex
 	ready bool
+	// Console is the console's address, https://console.<domain>, as an
+	// entry that names another by its page holds it (E-466).
+	Console string
 }
 
 // Open connects lazily: the API starts while the database is still coming
@@ -161,6 +164,26 @@ var migrations = []string{
 	create index task_steps_key on task_steps (task, key) where key <> ''`,
 	// The person a model call worked for, for a department's budget (E-284).
 	`alter table model_usage add column requester text not null default ''`,
+	// What belongs together in the context index (E-466): the keys an entry
+	// goes by and those it names are what the rules compare (linkKeys); a
+	// link is a row of its own and goes with either of its entries.
+	`create table context_keys (
+		entry_id bigint not null references context_entries (id) on delete cascade,
+		key text not null,
+		named boolean not null,
+		primary key (key, named, entry_id));
+	create index context_keys_entry on context_keys (entry_id);
+	create table context_links (
+		from_id bigint not null references context_entries (id) on delete cascade,
+		to_id bigint not null references context_entries (id) on delete cascade,
+		kind text not null check (kind in ('refs', 'address', 'number', 'person', 'page', 'same', 'connected', 'removed')),
+		key text not null default '',
+		author text not null default '',
+		author_id text not null default '',
+		created_at timestamptz not null default now(),
+		primary key (from_id, to_id, kind, key),
+		check (from_id <> to_id));
+	create index context_links_to on context_links (to_id)`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -635,10 +658,13 @@ type Memory struct {
 	notes   []Note
 	actions []Action
 	entries []ContextEntry
+	said    []ContextLink
 	usage   []Usage
 	gateway []GatewayUsage
 	files   []memFile
 	ids     int64
+	// Console is as DB's.
+	Console string
 }
 
 func (m *Memory) Append(_ context.Context, task string, from int, items []json.RawMessage) error {

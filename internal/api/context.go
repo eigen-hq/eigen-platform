@@ -26,6 +26,9 @@ type ContextIndex interface {
 	PutAppEntries(ctx context.Context, app string, es []store.ContextEntry, gone []string) (int64, error)
 	DropAppEntries(ctx context.Context, keep []string) (int64, error)
 	AppEntryIDs(ctx context.Context, app string) ([]string, error)
+	ContextLinks(ctx context.Context, ids []int64) ([]store.ContextLink, error)
+	ConnectContext(ctx context.Context, a, b int64, author, authorID string) error
+	DisconnectContext(ctx context.Context, a, b int64, author, authorID string) error
 }
 
 // Bounds of an entry: a body stays under what one agent tool call hands
@@ -282,6 +285,7 @@ func (s *Server) searchContext(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	// More than asked for: an app's check may leave some out.
 	q.Text, q.App, q.Limit = strings.TrimSpace(text), app, 3*limit
+	q.NoBody = true
 	es, err := ix.ContextEntries(r.Context(), q)
 	if err != nil {
 		return err
@@ -290,7 +294,7 @@ func (s *Server) searchContext(w http.ResponseWriter, r *http.Request, c *Caller
 		es = es[:limit]
 	}
 	for i := range es {
-		es[i].Body, es[i].Mine = "", mine(es[i], c)
+		es[i].Mine = mine(es[i], c)
 	}
 	if err := s.name(r.Context(), es); err != nil {
 		return err
@@ -327,10 +331,30 @@ func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Call
 	if err := s.name(r.Context(), es); err != nil {
 		return err
 	}
+	links, seen, err := s.linked(r.Context(), ix, q, as, []int64{id})
+	if err != nil {
+		return err
+	}
+	out := struct {
+		store.ContextEntry
+		Links     []relation `json:"links"`
+		MoreLinks int        `json:"moreLinks,omitempty"`
+	}{ContextEntry: es[0], Links: relations(links, seen, id)}
+	most := maxLinks
+	if c.Role == RoleAgent || c.Via == ViaAssistant {
+		most = maxAgentLinks
+	}
+	if n := len(out.Links); n > most {
+		out.Links, out.MoreLinks = out.Links[:most], n-most
+	}
+	// A linked entry's title is read as well.
+	for _, l := range out.Links {
+		es = append(es, seen[l.ID])
+	}
 	if err := s.readPrivate(r.Context(), c, es); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, es[0])
+	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 

@@ -1,62 +1,23 @@
 // What the operator found in the layers under the apps (E-212).
 import { api } from "./api/client";
 import type { components } from "./api/schema";
-import { machineName } from "./text";
+import type { Finding } from "./finding";
+
+export { what, type Finding } from "./finding";
 
 export type Health = components["schemas"]["CellHealth"];
-export type Finding = Health["findings"][number];
 
-const names: Record<string, string> = {
-  scheduling: "Pods without a machine",
-  "tls-issuer": "Certificate issuer",
-  "identity-db": "Login database",
-  "platform-db": "Platform database",
-  "login-cert": "Login certificate",
-  storage: "Storage",
-  volumes: "Volumes",
-  "backup-target": "Backup target",
-  "health-checks": "Health checks",
-  metrics: "Metrics store",
-  certificates: "Certificates",
-  "names-address": "The naming service does not take the cell's address",
-  "backup/mail": "The mailboxes have no working backup",
-  "backup/names": "The naming service's addresses have no working backup",
-};
-
-/** What a finding is about, in words; viewers get no detail, so the name
- * carries the meaning. */
-export function what(f: Finding, title: (app: string) => string = (a) => a): string {
-  const [kind, name = ""] = f.id.split("/", 2);
-  const who = f.layer === "app" ? title(f.component) : `Namespace ${name}`;
-  if (kind === "machine") return `Machine ${machineName(name)}`;
-  if (kind === "runtime") return `Containers on ${machineName(name)}`;
-  if (kind === "disk") return `Disk of ${machineName(name)} fills up`;
-  if (kind === "workloads") return `Services in ${name}`;
-  if (kind === "oom") return `${who} ran out of memory`;
-  if (kind === "restarts") return `${who} restarts again and again`;
-  if (kind === "memory") return `${who} near its memory limit`;
-  if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
-  if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
-  if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
-  return names[f.id] ?? f.id;
-}
-
-/** The default warnings IT hears of by mail (E-260, E-262). */
-const defaults = ["oom", "restarts", "memory", "cert", "disk", "backup", "backup-target", "names-address"];
+/** The warnings no rule solves, which go to the ops agent (E-260, E-460). */
+const defaults = ["oom", "restarts", "memory", "cert", "disk", "backup", "backup-target", "names-address", "restore-test", "capacity", "mail"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
-/** Whether IT was mailed of a warning, in words, or "". */
+/** What became of a warning, in words, or "": the ops agent has it, and
+ * whether the admins were mailed. */
 export function told(f: Finding): string {
   const w = f.warned ?? "";
-  if (/^\d{4}-/.test(w)) return "the admins were mailed";
-  if (w.startsWith("nobody")) return "no admin has a mail address";
-  if (w.startsWith("with the diagnose task")) {
-    const mark = w.split(": ").slice(1).join(": ");
-    const mail = /^\d{4}-/.test(mark) ? ", the admins were mailed" : mark.startsWith("nobody") ? ", no admin has a mail address" : mark.startsWith("with the cell's incident") ? ", part of the cell's incident" : "";
-    const quiet = mark.startsWith("with the cell's planned work") ? ", held by planned work: no mail" : mail;
-    return `the ops agent took it up${quiet}`;
-  }
-  return w;
+  if (!f.task) return w;
+  const mail = /^\d{4}-/.test(w) ? ", the admins were mailed" : w.startsWith("nobody: no admin") ? ", no admin has a mail address" : w.startsWith("with the cell's incident") ? ", part of the cell's incident" : w.startsWith("with the cell's planned work") ? ", held by planned work: no mail" : "";
+  return `the ops agent took it up${mail}`;
 }
 
 /** The findings about one machine. */

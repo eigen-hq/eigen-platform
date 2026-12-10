@@ -27,6 +27,7 @@ import (
 	"github.com/getkin/kin-openapi/routers/legacy"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -985,7 +986,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	}
 	setParent("")
 	checks := []any{map[string]any{"kind": "noRestarts", "for": 600}}
-	if by := decided("PATCH", "/v0/apps/notes", map[string]any{"patch": map[string]any{"version": "1.1"}, "checks": checks}); by != "" {
+	if by := decided("PATCH", "/v0/apps/notes", map[string]any{"patch": map[string]any{"version": "1.1"}, "checks": checks}); by != cellv1.PolicyAutonomy {
 		t.Errorf("update with checks: %q", by)
 	}
 	if by := decided("POST", "/v0/apps/notes/restart", map[string]any{"checks": checks}); by != cellv1.PolicyAutonomy {
@@ -1110,18 +1111,53 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		}
 	}
 
-	// A personal app has no backups: only a restart applies itself.
+	// A personal app has no backups, so what could cost its data waits; an
+	// app without data loses none.
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &notes); err != nil {
 		t.Fatal(err)
 	}
 	notes.Spec.Owner = "ada"
+	notes.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
 	if err := h.kube.Update(ctx, &notes); err != nil {
 		t.Fatal(err)
 	}
 	if by := update(map[string]any{"version": "1.3"}); by != "" {
-		t.Errorf("update of a personal app: %q", by)
+		t.Errorf("update of a personal app with data: %q", by)
 	}
-	notes.Spec.Owner = ""
+	more := map[string]any{"source": map[string]any{"image": map[string]any{"resources": map[string]any{"limits": map[string]any{"memory": "2Gi"}}}}}
+	if by := update(more); by != cellv1.PolicyAutonomy {
+		t.Errorf("more memory for a personal app: %q", by)
+	}
+	notes.Spec.Needs.Volumes = nil
+	if err := h.kube.Update(ctx, &notes); err != nil {
+		t.Fatal(err)
+	}
+	if by := update(map[string]any{"version": "1.3"}); by != cellv1.PolicyAutonomy {
+		t.Errorf("update of a personal app without data: %q", by)
+	}
+	// A chart app restarts on its own only while it does not answer.
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {
+		t.Fatal(err)
+	}
+	ops.Spec.AskFirst = nil
+	if err := h.kube.Update(ctx, &ops); err != nil {
+		t.Fatal(err)
+	}
+	image1 := notes.Spec.Source.Image
+	notes.Spec.Owner, notes.Spec.Source = "", cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example", Chart: "notes", Version: "1"}}
+	for _, c := range []struct {
+		ready metav1.ConditionStatus
+		by    string
+	}{{metav1.ConditionTrue, ""}, {metav1.ConditionFalse, cellv1.PolicyAutonomy}} {
+		notes.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: c.ready}}
+		if err := h.kube.Update(ctx, &notes); err != nil {
+			t.Fatal(err)
+		}
+		if by := restart(); by != c.by {
+			t.Errorf("restart of a chart app, ready %s: %q", c.ready, by)
+		}
+	}
+	notes.Spec.Source = cellv1.Source{Image: image1}
 	if err := h.kube.Update(ctx, &notes); err != nil {
 		t.Fatal(err)
 	}

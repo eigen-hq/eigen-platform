@@ -7,6 +7,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -76,8 +77,8 @@ func TestCopyApp(t *testing.T) {
 	}
 }
 
-// An agent tries a change on its app's copy first (E-319): it may ask for
-// the copy (a person decides), changes of the copy apply themselves, also
+// An agent tries a change on its app's copy first (E-319): it makes the copy
+// itself (E-460), changes of the copy apply themselves, also
 // after one failed, and the change it then proposes for the app shows the
 // try. An app that is merely named like a copy stays out of its reach.
 func TestTryOnCopy(t *testing.T) {
@@ -89,15 +90,26 @@ func TestTryOnCopy(t *testing.T) {
 		a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
 		return a
 	}
-	h := newHarness(t, withData(installed("notes", "oidc")), backup)
-	code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{"reason": "try 1.1 first"})
-	if code != 202 || field(body, "app") != "notes-copy" || field(body, "approval", "decision") != nil {
-		t.Fatalf("agent asks for a copy: %d %v", code, body)
+	// Its volumes must fit on the disks: 1 GiB of 4 is free above Longhorn's
+	// line, or none.
+	for free, by := range map[int64]any{2 << 30: cellv1.PolicyAutonomy, 1 << 30: nil} {
+		disk := &unstructured.Unstructured{Object: map[string]any{
+			"spec": map[string]any{"disks": map[string]any{"d": map[string]any{"storageReserved": int64(0)}}},
+			"status": map[string]any{"diskStatus": map[string]any{"d": map[string]any{
+				"storageMaximum": int64(4 << 30), "storageAvailable": free, "storageScheduled": int64(0)}}}}}
+		disk.SetAPIVersion("longhorn.io/v1beta2")
+		disk.SetKind("Node")
+		disk.SetNamespace("longhorn-system")
+		disk.SetName("m1")
+		h := newHarness(t, withData(installed("notes", "oidc")), backup.DeepCopy(), disk)
+		if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{}); code != 202 || field(body, "app") != "notes-copy" || field(body, "approval", "by") != by {
+			t.Errorf("a copy with %d bytes free: %d %v", free, code, field(body, "approval"))
+		}
 	}
 
 	copied := withData(installed("notes-copy", "oidc"))
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "notes", Backup: "notes-new"}
-	h = newHarness(t, withData(installed("notes", "oidc")), copied)
+	h := newHarness(t, withData(installed("notes", "oidc")), copied)
 	update := map[string]any{"patch": map[string]any{"version": "1.1"}, "checks": []any{map[string]any{"kind": "noRestarts", "for": 600}}}
 	tries := 0
 	try := func() string {
@@ -128,7 +140,7 @@ func TestTryOnCopy(t *testing.T) {
 	if code, body := h.do("GET", "/v0/changes/"+second, "agent", nil); code != 200 {
 		t.Errorf("agent reads its try: %d %v", code, body)
 	}
-	code, body = h.do("PATCH", "/v0/apps/notes", "agent", update)
+	code, body := h.do("PATCH", "/v0/apps/notes", "agent", update)
 	if code != 202 || field(body, "approval", "decision") != nil {
 		t.Errorf("the change for the app: %d %v", code, body)
 	}

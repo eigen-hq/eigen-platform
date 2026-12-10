@@ -72,6 +72,11 @@ var (
 	// without it predates the mark. Only "false" lets its agent's changes
 	// apply themselves (E-205).
 	AnnotationAssistant = GroupVersion.Group + "/assistant"
+	// AnnotationFinding on a diagnose task names the warning of the cell's
+	// health checks that opened it while nothing was down (E-460): its mail
+	// waits for what the agent finds, and the console tells it as work
+	// nobody asked for.
+	AnnotationFinding = GroupVersion.Group + "/finding"
 	// AnnotationCredentialsVersion on an app's pod template carries the
 	// version of its credentials, so its pods restart when people enter a
 	// credential anew; the API treats a pod with it as one that may print

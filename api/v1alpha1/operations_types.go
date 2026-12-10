@@ -13,6 +13,7 @@ import (
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -342,9 +343,10 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 		var spec AppSpec
 		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes
 	case "update":
-		// A check that fails after the app was healthy rolls the data back
-		// over what people wrote since: a person decides on that.
-		return s.Patch != nil && len(s.Checks) == 0 && patchWithin(s.Patch.Raw, selfApplying)
+		// Also with checks (E-460): one that fails puts the spec back and
+		// leaves the data, and NeedsPerson holds a change the data may not
+		// survive.
+		return s.Patch != nil && patchWithin(s.Patch.Raw, selfApplying)
 	}
 	return false
 }
@@ -481,21 +483,14 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
 // installed). A copy is the agent's to try a change on (E-319): it holds no
 // one's work, reaches no other app but through its sign-in (E-318) and
-// keeps no backups, so its removal applies itself, and so does an update of the fields any
-// update may patch on its own, with checks too. Its access and source stay
-// a person's to change: it holds its original's data. Making a copy waits
-// for a person.
+// keeps no backups, so its making (E-460) and its removal apply themselves,
+// and so does an update of the fields any update may patch on its own. Its
+// access and source stay a person's to change: it holds its original's data.
 func (s ChangeRequestSpec) AppliesItselfOn(app *App) bool {
 	if app == nil || app.Spec.CopyOf == nil || s.Replace != nil || s.Manifest != nil {
 		return s.AppliesItself()
 	}
-	switch s.Action {
-	case "remove":
-		return true
-	case "update":
-		return s.Patch != nil && patchWithin(s.Patch.Raw, selfApplying)
-	}
-	return s.AppliesItself()
+	return s.Action == "remove" || s.AppliesItself()
 }
 
 // Postgres tells whether the app's database is CloudNativePG's.
@@ -578,13 +573,15 @@ func (a *App) BackupApp() string {
 // app with data: a new version may migrate the data on start, and the old
 // one may not run on it again; and a new version of an app whose templates
 // read the version or digest outside the image tags, which changes its
-// configuration with it. Any change of a chart app waits: a restart may
+// configuration with it. A change of a chart app waits: a restart may
 // drop what one of its workloads keeps only in memory (a queue without
-// persistence), which the platform cannot see. A copy holds no one's work
+// persistence), which the platform cannot see; while the app does not
+// answer nobody uses that, and a restart runs (E-460). A copy holds no one's work
 // (E-319): of all this only a configuration that is not safe counts.
 func (a *App) NeedsPerson(patch *apiextensionsv1.JSON) bool {
 	tries := a.Spec.CopyOf != nil
-	if !tries && (a.Spec.Source.Helm != nil || pullsLatest(a.Spec)) {
+	down := meta.IsStatusConditionFalse(a.Status.Conditions, "Ready")
+	if !tries && (a.Spec.Source.Helm != nil && (patch != nil || !down) || pullsLatest(a.Spec)) {
 		return true
 	}
 	if patch == nil {

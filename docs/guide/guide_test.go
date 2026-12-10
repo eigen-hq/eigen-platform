@@ -141,3 +141,13 @@ func TestReferences(t *testing.T) {
 		t.Errorf("found %d operations, %d pages and %d labels: the patterns no longer match the guide", nOps, nPages, nLabels)
 	}
 }
+
+// The pages a page names are its links in the context index (E-466): the
+// longest title that fits, each once, never itself.
+func TestRefs(t *testing.T) {
+	all := []Section{{Slug: "a", Title: "Back up"}, {Slug: "b", Title: "Back up now"}, {Slug: "c", Title: "Restore"}}
+	s := Section{Slug: "c", Body: "First (Guide: Back up now), then Guide: Back up. See Guide: Back up now or Guide: Restore or Guide: Nothing."}
+	if got := Refs(s, all); !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("refs: %v", got)
+	}
+}

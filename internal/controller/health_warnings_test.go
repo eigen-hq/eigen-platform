@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,10 +17,6 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
-// A default warning reaches IT once per incident (E-260): an app's kill for
-// lack of memory and its memory near the limit through one diagnose task
-// for the ops agent (whose own mail is the incident's, E-82), a certificate
-// nobody renewed through a mail of its own.
 // An app whose backup failed again goes to the ops agent's diagnose task,
 // whose own mail tells IT (E-262, E-265); the checker mails nothing itself.
 func TestBackupWarningGoesToAgent(t *testing.T) {
@@ -60,7 +57,11 @@ func TestBackupWarningGoesToAgent(t *testing.T) {
 	}
 }
 
-func TestDefaultWarningsMailOnce(t *testing.T) {
+// A default warning goes to the ops agent once per incident (E-260, E-460):
+// an app's kill for lack of memory and its memory near the limit as one
+// diagnose task, a certificate nobody renewed as its app's. The checker
+// itself mails nothing.
+func TestDefaultWarningsOpenOneTaskEach(t *testing.T) {
 	ctx := context.Background()
 	t0 := time.Now().UTC().Truncate(time.Second)
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
@@ -76,10 +77,16 @@ func TestDefaultWarningsMailOnce(t *testing.T) {
 	cert.SetKind("Certificate")
 	cert.SetNamespace("app-b")
 	cert.SetName("b-tls")
+	cert.Object["spec"] = map[string]any{"dnsNames": []any{"b.example.com"}}
+	challenge := &unstructured.Unstructured{Object: map[string]any{"spec": map[string]any{"dnsName": "b.example.com"}, "status": map[string]any{"reason": "no such host"}}}
+	challenge.SetAPIVersion("acme.cert-manager.io/v1")
+	challenge.SetKind("Challenge")
+	challenge.SetNamespace("app-b")
+	challenge.SetName("b-tls-1")
 	c := fakeClient(healthScheme(), append(healthyCell(),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()},
-		pod, cert)...)
+		pod, cert, challenge)...)
 	var mails []string
 	used := "524000000"
 	h := &HealthChecker{Client: c, Reader: c,
@@ -97,14 +104,19 @@ func TestDefaultWarningsMailOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(mails) != 1 || !strings.HasPrefix(mails[0], "Certificate b-tls is not renewed (example.com)|") || !strings.Contains(mails[0], "in 10 days") {
-		t.Fatalf("mails: %q", mails)
-	}
 	var tasks cellv1.TaskList
 	if err := c.List(ctx, &tasks); err != nil {
 		t.Fatal(err)
 	}
-	if len(tasks.Items) != 1 || tasks.Items[0].Spec.App != "a" || tasks.Items[0].Annotations[WarningAnnotation] == "" ||
+	slices.SortFunc(tasks.Items, func(a, b cellv1.Task) int { return strings.Compare(a.Spec.App, b.Spec.App) })
+	if len(mails) != 0 || len(tasks.Items) != 2 || tasks.Items[1].Spec.App != "b" || tasks.Items[1].Annotations[cellv1.AnnotationFinding] != "cert/app-b/b-tls" ||
+		!strings.Contains(tasks.Items[1].Spec.Input, "Certificate b-tls is not renewed: b-tls expires") ||
+		!strings.Contains(tasks.Items[1].Spec.Input, "cert-manager has not renewed it: b.example.com: no such host") {
+		t.Fatalf("mails %q, tasks %+v", mails, tasks.Items)
+	}
+	cert1 := tasks.Items[1].Name
+	tasks.Items = tasks.Items[:1]
+	if tasks.Items[0].Spec.App != "a" || tasks.Items[0].Annotations[WarningAnnotation] == "" ||
 		tasks.Items[0].Annotations[WarnedAnnotation] != "" || !strings.HasPrefix(tasks.Items[0].Spec.Input, "Cause: a ran out of memory, found ") ||
 		!strings.Contains(tasks.Items[0].Spec.Input, "a-1/app killed at ") {
 		t.Fatalf("tasks: %+v", tasks.Items)
@@ -114,9 +126,9 @@ func TestDefaultWarningsMailOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range st.Findings {
-		if f.ID == "cert/app-b/b-tls" && f.Warned != t0.Format(time.RFC3339) ||
-			(f.ID == "oom/app-a" || f.ID == "memory/app-a") && f.Warned != joined+tasks.Items[0].Name {
-			t.Errorf("mark of %s: %q", f.ID, f.Warned)
+		if f.ID == "cert/app-b/b-tls" && f.Task != cert1 ||
+			(f.ID == "oom/app-a" || f.ID == "memory/app-a") && f.Task != tasks.Items[0].Name || f.Warned != "" {
+			t.Errorf("task of %s: %q %q", f.ID, f.Task, f.Warned)
 		}
 	}
 	if len(st.Findings) < 3 || !strings.Contains(st.Findings[2].ID+st.Findings[1].ID+st.Findings[0].ID, "memory/app-a") {
@@ -136,7 +148,7 @@ func TestDefaultWarningsMailOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range st.Findings {
-		if f.ID == "oom/app-a" && f.Warned != "with the diagnose task "+tasks.Items[0].Name+": 2026-12-05T12:00:00Z" {
+		if f.ID == "oom/app-a" && f.Warned != "2026-12-05T12:00:00Z" {
 			t.Errorf("the task's mail: %q", f.Warned)
 		}
 	}
@@ -161,10 +173,7 @@ func TestDefaultWarningsMailOnce(t *testing.T) {
 	if err := h.Check(ctx, t0.Add(91*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if len(mails) != 1 {
-		t.Fatalf("mails: %q", mails)
-	}
-	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 2 {
+	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 3 || len(mails) != 0 {
 		t.Fatalf("a new kill opens a new task: %v %d", err, len(tasks.Items))
 	}
 }

@@ -131,7 +131,7 @@
       // A picked suggestion's app holds until the person clears it.
       const about = app ?? chosen?.app;
       const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", ...(about ? { app: about } : {}), input: context ? `${input.trim()}\n\n(${context.note})` : input.trim(), effort, ...(model && { model }), ...sent } }));
-      note = { text: "Ops is on it. Restarts and updates of only version, tag, digest, title or resources can apply themselves when an admin asked; the rest waits for approval.", task: t.name };
+      note = { text: "Ops is on it. What the cell can undo applies itself; the rest waits for approval.", task: t.name };
       input = "";
       chosen = null;
       drop();
@@ -385,10 +385,10 @@
   {:else}
     <Icon name="shield" size={13} stroke={2} />
     {reply
-      ? `${who} goes on from this conversation. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here.`
+      ? `${who} goes on from this conversation. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here.`
       : app
-      ? `Ops reads ${title ?? app}: its state, pods, logs and changes. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here.`
-      : "Ops reads the cell through the platform: apps, machines and changes. Restarts and updates of only version, tag, digest, title or resources can apply themselves for admins; the rest waits for approval. No keys or passwords here."}
+      ? `Ops reads ${title ?? app}: its state, pods, logs and changes. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here.`
+      : "Ops reads the cell through the platform: apps, machines and changes. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here."}
   {/if}
 </p>
 

@@ -10,6 +10,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -38,6 +39,8 @@ const warnFor = time.Hour
 // attention (E-82, E-212): once per diagnose task the operator opens, and for a change a
 // task proposed (E-109) once for each failure of it, through the cell's
 // mail server. Without one set there is no mail; the console shows it all.
+// The task of a warning (E-460) mails only once the agent's work leaves
+// something for a person.
 type WarningReconciler struct {
 	client.Client
 	// Reader reads Secrets uncached (E-70).
@@ -84,6 +87,9 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	now := r.now()
+	if t.Annotations[cellv1.AnnotationFinding] != "" && t.Annotations[WarnedAnnotation] == "" {
+		return r.finding(ctx, &t, now)
+	}
 	if t.Spec.Kind != "diagnose" || t.Spec.Requester.Kind != "Operator" || t.Annotations[WarnedAnnotation] != "" ||
 		now.Sub(t.CreationTimestamp.Time) > warnFor {
 		return ctrl.Result{}, nil
@@ -116,6 +122,121 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, mark(ctx, r, &t, warned)
+}
+
+// stillOpen is how long after a warning opened its task the warning may
+// stay open, with nothing left for a person, before IT hears of it anyway:
+// an agent that took it for harmless may be wrong.
+const stillOpen = 24 * time.Hour
+
+// finding mails IT of a warning's task (E-460) once something needs a
+// person: the agent's work left a question, a decision or an app that went
+// down meanwhile, it failed, no agent ended its work within the hour, or
+// the warning is still open a day later. What the agent solved mails nobody.
+func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now time.Time) (ctrl.Result, error) {
+	again := ctrl.Result{RequeueAfter: time.Minute}
+	age := now.Sub(t.CreationTimestamp.Time)
+	var changes cellv1.ChangeRequestList
+	if err := r.List(ctx, &changes); err != nil {
+		return ctrl.Result{}, err
+	}
+	mine := slices.DeleteFunc(changes.Items, func(cr cellv1.ChangeRequest) bool { return cr.Spec.Task != t.Name })
+	// A change that failed mails IT itself (E-109): that is the one mail.
+	for i := range mine {
+		if mine[i].Annotations[WarnedAnnotation] != "" {
+			return ctrl.Result{}, mark(ctx, r, t, "with change "+mine[i].Name)
+		}
+	}
+	needs := needsPerson(t, mine)
+	switch phase := t.Status.Phase; {
+	case needs != "":
+	case phase == cellv1.RunFailed && t.Status.Stopped == nil:
+		needs = "The agent could not finish its work on it."
+	case phase != cellv1.RunSucceeded && phase != cellv1.RunFailed:
+		down := false
+		if t.Spec.App != "" {
+			var a cellv1.App
+			if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &a); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			}
+			down = apimeta.IsStatusConditionFalse(a.Status.Conditions, condReady)
+		}
+		switch {
+		case down:
+			needs = "The app does not answer now. The agent is looking into it."
+		case age > warnFor:
+			needs = "No agent finished its work on it within an hour."
+		default:
+			return again, nil
+		}
+	default:
+		st, err := health.Load(ctx, r.Reader, now)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if !st.Stale() && !slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Task == t.Name }) {
+			return ctrl.Result{}, mark(ctx, r, t, solved)
+		}
+		if age < stillOpen {
+			// News of a change may wake the task again meanwhile.
+			return again, nil
+		}
+		needs = "It is still there a day later, though the agent left nothing for you to do."
+	}
+	cfg, err := cell.LoadConfig(ctx, r.Reader)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
+	what, _, _ := strings.Cut(cause, ", found ")
+	body := fmt.Sprintf("%s in the cell %s.\n\n%s\n", cause, cfg.Domain, needs)
+	if a := t.Status.Answer; a != nil {
+		body += "\nWhat the agent says: " + oneLine(a.Summary, 400) + "\n"
+	}
+	body += fmt.Sprintf("\nOpen it in the console: https://%s/agents/%s\n", cfg.Host("console"), t.Name)
+	warned, err := tell(ctx, r.Reader, r.Send, r.Recipients, fmt.Sprintf("%s (%s)", what, cfg.Domain), body, now)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("warning of task %s: %w", t.Name, err)
+	}
+	if warned == "" {
+		// No mail server yet. The console shows it.
+		if age > stillOpen {
+			return ctrl.Result{}, nil
+		}
+		return again, nil
+	}
+	return ctrl.Result{}, mark(ctx, r, t, warned)
+}
+
+// solved is the mark of a warning's task whose warning ended with nothing
+// left for a person.
+const solved = "nobody: solved without you"
+
+// needsPerson says what of task t and its changes waits for a person, ""
+// for nothing.
+func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
+	switch {
+	case t.Status.Phase == cellv1.RunWaitingForInput:
+		return "The agent asks you: " + oneLine(t.Status.Result, 400)
+	case t.Status.Proposal != nil && t.Status.Phase != cellv1.RunRunning:
+		return "The agent proposed a setting, which waits for your approval."
+	}
+	for _, cr := range changes {
+		if cr.Status.Phase == cellv1.RunWaitingForApproval {
+			return "The agent proposed a change to " + cr.Spec.App + ", which waits for your approval."
+		}
+	}
+	return ""
+}
+
+// oneLine is text an agent wrote as one line of at most n characters, so it
+// reads as a note and not as a mail of its own.
+func oneLine(text string, n int) string {
+	r := []rune(strings.Join(strings.Fields(text), " "))
+	if len(r) > n {
+		return string(r[:n]) + "..."
+	}
+	return string(r)
 }
 
 // onPlanned tells whether a pod of app runs, or ran, on a machine whose
