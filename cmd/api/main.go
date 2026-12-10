@@ -169,10 +169,10 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			if err := mail.Setup(ctx); err != nil {
 				return err
 			}
-			// Apps reach exactly the mailboxes there are (E-444); the mail
-			// server is set up even when the identity does not answer.
+			// Apps reach exactly the mailboxes there are (E-444); a failure
+			// retries on the short interval, after the server's own setup.
 			if err := platform.SyncMailboxes(ctx, identity); err != nil {
-				log.Error("mailbox role not synced", "error", err)
+				return fmt.Errorf("mailbox role: %w", err)
 			}
 			return nil
 		}

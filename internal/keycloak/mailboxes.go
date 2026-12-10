@@ -86,10 +86,10 @@ func (c *Client) mailboxScope(ctx context.Context, id string, on bool) error {
 	return nil
 }
 
-// SetMailboxes gives the mailbox role to exactly the people named, the
-// usernames of the mailboxes, and takes it from everyone else. A name
-// without an account is left out.
-func (c *Client) SetMailboxes(ctx context.Context, names []string) error {
+// SetMailboxes gives the mailbox role to exactly the accounts of these
+// ids, the people the mailboxes were made for, and takes it from everyone
+// else. An id without an account is left out.
+func (c *Client) SetMailboxes(ctx context.Context, ids []string) error {
 	_, r, err := c.ensureMailScope(ctx)
 	if err != nil {
 		return err
@@ -99,7 +99,7 @@ func (c *Client) SetMailboxes(ctx context.Context, names []string) error {
 		return err
 	}
 	for _, h := range holders {
-		if !slices.Contains(names, h.Username) {
+		if !slices.Contains(ids, h.ID) {
 			if err := c.do(ctx, http.MethodDelete, "users/"+h.ID+"/role-mappings/realm", []role{r}, nil); err != nil && !notFound(err) {
 				return err
 			}
@@ -110,7 +110,7 @@ func (c *Client) SetMailboxes(ctx context.Context, names []string) error {
 		return err
 	}
 	for _, u := range all {
-		if slices.Contains(names, u.Username) && !slices.ContainsFunc(holders, func(h kuser) bool { return h.ID == u.ID }) {
+		if slices.Contains(ids, u.ID) && !slices.ContainsFunc(holders, func(h kuser) bool { return h.ID == u.ID }) {
 			if err := c.do(ctx, http.MethodPost, "users/"+u.ID+"/role-mappings/realm", []role{r}, nil); err != nil {
 				return err
 			}

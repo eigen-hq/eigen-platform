@@ -134,8 +134,9 @@ type Identity interface {
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
-	// SetMailboxes gives the mailbox role to exactly these people (E-444).
-	SetMailboxes(ctx context.Context, names []string) error
+	// SetMailboxes gives the mailbox role to exactly the accounts of these
+	// ids (E-444).
+	SetMailboxes(ctx context.Context, ids []string) error
 	// A person's own assistants, each a client of its own (E-430).
 	RegisterAssistant(ctx context.Context, clientName string, redirects []string) (string, string, error)
 	Assistants(ctx context.Context, username string) ([]keycloak.Assistant, error)

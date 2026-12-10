@@ -174,9 +174,14 @@ func TestAppToolsRefused(t *testing.T) {
 	}
 }
 
-func (f *fakeIdentity) SetMailboxes(_ context.Context, names []string) error {
+func (f *fakeIdentity) SetMailboxes(_ context.Context, ids []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.mailboxes = slices.Clone(names)
+	f.mailboxes = []string{}
+	for _, u := range f.users {
+		if slices.Contains(ids, u.UID) {
+			f.mailboxes = append(f.mailboxes, u.Username)
+		}
+	}
 	return nil
 }

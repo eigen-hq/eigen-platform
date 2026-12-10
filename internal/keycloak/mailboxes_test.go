@@ -127,7 +127,7 @@ func TestMailboxAccess(t *testing.T) {
 	ctx := t.Context()
 
 	for range 2 {
-		if err := c.SetMailboxes(ctx, []string{"anna", "mira", "gone"}); err != nil {
+		if err := c.SetMailboxes(ctx, []string{"u-anna", "u-mira", "u-gone"}); err != nil {
 			t.Fatal(err)
 		}
 	}

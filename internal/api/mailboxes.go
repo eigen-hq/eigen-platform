@@ -476,13 +476,13 @@ func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 	if err != nil {
 		return err
 	}
-	names := []string{}
+	ids := []string{}
 	for _, m := range boxes {
-		if _, ok := owner(users, owners, m); ok {
-			names = append(names, m.Name)
+		if u, ok := owner(users, owners, m); ok {
+			ids = append(ids, u.UID)
 		}
 	}
-	return id.SetMailboxes(ctx, names)
+	return id.SetMailboxes(ctx, ids)
 }
 
 // syncMailboxes runs SyncMailboxes after a mailbox came or went; the setup
