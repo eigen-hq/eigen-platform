@@ -458,9 +458,12 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	if len(speakers) > 0 {
 		them := "apiKey.account in [" + strings.Join(speakers, ", ") + "]"
 		for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
+			// The gateway serves /audio/speech without /v1 too, which the
+			// speech limit does not count: only the full path passes.
+			rule := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s && request.path == %q", them, paths[name])}}}
 			models = append(models,
-				map[string]any{"name": name, "provider": "openAI", "params": speech[name], "authorization": map[string]any{"rules": []any{map[string]any{"allow": them}}}},
-				map[string]any{"name": "*", "provider": "openAI", "params": speech[name], "authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s && request.path == %q", them, paths[name])}}}})
+				map[string]any{"name": name, "provider": "openAI", "params": speech[name], "authorization": rule},
+				map[string]any{"name": "*", "provider": "openAI", "params": speech[name], "authorization": rule})
 		}
 	}
 	var appVirtual []any
