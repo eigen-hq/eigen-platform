@@ -30,7 +30,8 @@ const (
 // server that speaks the standard works), and keeps what the cell's
 // retention says (E-443). A zone that holds no cell's address but has a
 // copy in the target was lost (a new volume, a new cell): the same Job then
-// loads the cells' addresses from the newest copy instead. It runs once the
+// loads the cells' addresses from the newest copy instead, if it is at most
+// 7 days old (an older one may name addresses others hold by now). It runs once the
 // DNS server restarted too, so a lost zone comes back within minutes. The
 // Jobs are the state: the health check reads them.
 type NamesBackup struct {
@@ -179,7 +180,13 @@ if [ "$n" -gt 0 ]; then
   restic backup --host cell-names --tag names --stdin --stdin-filename zone.txt < zone.txt >/dev/null 2>err || fail
   restic forget --host cell-names --keep-within "${KEEP_DAYS}d" --keep-last "$KEEP_COPIES" --prune >/dev/null 2>err || fail
   echo "copied the addresses of the zone's cells ($n records)" > result
-elif restic snapshots --host cell-names --json 2>err | grep -q '"id"'; then
+elif restic snapshots --host cell-names --latest 1 --json > snaps 2>err && grep -q '"id"' snaps; then
+  # An older copy may name addresses others hold by now: not loaded.
+  taken=$(grep -o '"time":"[^"]*' snaps | head -n 1 | cut -c9-27 | tr T ' ')
+  if [ $(( $(date -u +%s) - $(date -u -d "$taken" +%s) )) -gt $((7 * 86400)) ]; then
+    echo "the zone holds no cell, and its newest copy ($taken UTC) is older than 7 days: not loaded" > /dev/termination-log
+    exit 1
+  fi
   restic dump --host cell-names latest /zone.txt > restore.txt 2>err || fail
 else
   echo "nothing to copy: the zone holds no cell yet" > result
@@ -243,6 +250,8 @@ func namesBackupJob(knot, restic string, run time.Time, days, copies int) *batch
 				ObjectMeta: metav1.ObjectMeta{Labels: labels},
 				Spec: corev1.PodSpec{
 					RestartPolicy: corev1.RestartPolicyNever,
+					// The update key stays on the primary's machine (E-443).
+					NodeSelector: map[string]string{"node-role.kubernetes.io/control-plane": "true"},
 					SecurityContext: &corev1.PodSecurityContext{RunAsUser: ptr(int64(53)), RunAsGroup: ptr(int64(53)),
 						RunAsNonRoot: ptr(true), FSGroup: ptr(int64(53)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
 					InitContainers: []corev1.Container{
