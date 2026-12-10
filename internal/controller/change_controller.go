@@ -311,7 +311,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 					return end(cellv1.RunFailed, err.Error())
 				}
 				ok = cellv1.Within(scope, spec.Access.Groups)
-				if ok && cellv1.OpensPorts(app.Name, now.Spec.Access, spec.Access) {
+				if ok && (cellv1.OpensPorts(app.Name, now.Spec.Access, spec.Access) || cellv1.AddsSFU(&now.Spec, &spec)) {
 					return end(cellv1.RunFailed, "the change opens a port or a host of app "+app.Name+", which reaches past the departments of "+cr.Spec.Approval.By+", who approved: propose the change again for an admin")
 				}
 				if ok && cellv1.GrantsPlatformAPI(now.Spec.Access, spec.Access) {

@@ -529,7 +529,11 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// The app's own names are claimed like its hosts once the cell can
 	// serve them (E-330).
 	names := ownNames(app, cfg)
-	if wait, err := r.claimHost(ctx, app, host, extra, names); err != nil || wait != "" {
+	claim := extra
+	if app.Spec.Needs.SFU != nil {
+		claim = append(slices.Clone(extra), extraHost{Host: cellv1.Host{Subdomain: sfuSub(app)}, FQDN: cfg.Host(sfuSub(app))})
+	}
+	if wait, err := r.claimHost(ctx, app, host, claim, names); err != nil || wait != "" {
 		return false, wait, err
 	}
 	cellCA, err := cell.LoadCA(ctx, r, cfg)
@@ -630,13 +634,34 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		data["context"] = map[string]any{"url": cell.AppDocumentsURL(app.Name), "secretName": cell.AppContextSecret}
 	}
-	if app.Spec.Needs.Turn {
+	// The call server hands out credentials of the app's TURN secret too.
+	var turnSecret []byte
+	if app.Spec.Needs.Turn || app.Spec.Needs.SFU != nil {
 		turn, wait, err := r.ensureTurn(ctx, app, cfg)
-		if err != nil || wait != "" {
-			return false, wait, err
+		switch {
+		case err != nil:
+			return false, "", err
+		case wait != "" && app.Spec.Needs.Turn:
+			return false, wait, nil
+		case wait == "":
+			// None while the app runs without the cell's TURN (E-444).
+			secret, _ := turn["secret"].(string)
+			turnSecret = []byte(secret)
+			delete(turn, "secret")
+			if app.Spec.Needs.Turn {
+				data["turn"] = turn
+			}
 		}
-		data["turn"] = turn
 	} else if err := r.dropTurn(ctx, ns, app, r); err != nil {
+		return false, "", err
+	}
+	if app.Spec.Needs.SFU != nil {
+		sfu, err := r.ensureSFUKeys(ctx, app, cfg)
+		if err != nil {
+			return false, "", err
+		}
+		data["sfu"] = sfu
+	} else if err := r.dropSFU(ctx, app); err != nil {
 		return false, "", err
 	}
 	if app.Spec.Needs.Certificate {
@@ -760,6 +785,14 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err != nil {
 		return false, err.Error(), nil
 	}
+	// A call server that does not answer yet holds up nothing else of the
+	// app: it waits once its address and ports stand.
+	callWait := ""
+	if app.Spec.Needs.SFU != nil {
+		if callWait, err = r.ensureSFU(ctx, app, cfg, data, turnSecret); err != nil {
+			return false, "", err
+		}
+	}
 	if err := r.ensurePorts(ctx, app, cfg, svc); err != nil {
 		return false, "", err
 	}
@@ -770,6 +803,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "", err
 	}
 	keep := []string{"host-" + app.Spec.Access.Subdomain}
+	if app.Spec.Needs.SFU != nil {
+		keep = append(keep, "host-"+sfuSub(app))
+	}
 	for _, n := range names {
 		keep = append(keep, "domain-"+n)
 	}
@@ -884,6 +920,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	url := fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, ns, app.Spec.Access.Port, path)
 	if err := r.probe(ctx, url, host); err != nil {
 		return false, "health check: " + err.Error(), nil
+	}
+	if callWait != "" {
+		return false, callWait, nil
 	}
 	app.Status.MCPEndpoint = ""
 	if app.Spec.MCP != nil {
@@ -2080,7 +2119,7 @@ func (r *AppReconciler) ensureTurn(ctx context.Context, app *cellv1.App, cfg cel
 		return nil, "", err
 	}
 	return map[string]any{"host": cfg.PublicAddress, "port": fmt.Sprint(cell.TurnPort), "tlsHost": tlsHost,
-		"iceServers": string(ice), "secretName": cell.TurnSecret}, "", nil
+		"iceServers": string(ice), "secretName": cell.TurnSecret, "secret": string(secret)}, "", nil
 }
 
 // ensureSecret creates a secret with the given data once and returns the

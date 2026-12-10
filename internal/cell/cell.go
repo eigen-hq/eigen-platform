@@ -179,6 +179,9 @@ func (c Config) DomainProblem(name string) string {
 	return ""
 }
 
+// Public tells whether devices on the internet reach PublicAddress.
+func (c Config) Public() bool { return onInternet(c.PublicAddress) }
+
 // onInternet tells whether addr is one the internet routes to.
 func onInternet(addr string) bool {
 	a, err := netip.ParseAddr(addr)

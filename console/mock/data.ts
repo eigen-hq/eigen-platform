@@ -290,6 +290,32 @@ export function cell(now: number, domain: string): Cell {
     }),
     // An own build that prints a setup token, as eigen Office does (E-413),
     // and waits for its setup, as its manifest names no way (E-420).
+    // An own build with calls of many people: a call server of its own
+    // (needs.sfu, E-448), behind a router that has to forward its ports.
+    app("huddle", "Huddle", "2.4.0", { image: { repository: `registry.cell-system/apps/huddle` } }, [], {
+      spec: {
+        title: "Huddle",
+        version: "2.4.0",
+        source: { image: { repository: `registry.cell-system/apps/huddle` } },
+        needs: { turn: true, sfu: { webhookPath: "/api/calls/livekit" } },
+        access: { subdomain: "huddle", auth: { mode: "oidc" } },
+      },
+      ports: [
+        { name: "sfu-tcp", state: "Open", address: "203.0.113.7" },
+        { name: "sfu-udp", state: "Open", address: "203.0.113.7" },
+      ],
+      sfu: {
+        url: `wss://sfu-huddle.${domain}`,
+        ready: true,
+        image: "livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2",
+        tcpPort: 7881,
+        udpPort: 7881,
+        address: "203.0.113.7",
+        reach: "Router",
+        message: "A router forwards 203.0.113.7 to the cell at 10.0.0.11. Forward TCP 7881 and UDP 7881 to 10.0.0.11 too, or callers from the internet do not get through.",
+        webhook: "http://huddle.app-huddle.svc.cluster.local:8080/api/calls/livekit",
+      },
+    }),
     // Its mail, calls and stock photo keys are optional (E-444): on this
     // cell without its own mail server or address it runs without them.
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
@@ -557,6 +583,7 @@ export function cell(now: number, domain: string): Cell {
     memoryUsed: 13 * GB,
     diskUsed: 168 * GB,
     apps: [],
+    calls: [],
     system: false,
     os: "Ubuntu 24.04.3 LTS",
     arch: "amd64",
@@ -568,7 +595,7 @@ export function cell(now: number, domain: string): Cell {
     node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
-    node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["nextcloud", "outline"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
+    node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
     node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
     node("m4", { address: "10.0.0.14", address6: "2001:db8:1::14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),

@@ -927,6 +927,10 @@ func GrantsPlatformAPI(before, after Access) bool {
 	return slices.ContainsFunc(after.PlatformAPI, func(op string) bool { return !slices.Contains(before.PlatformAPI, op) })
 }
 
+// AddsSFU tells whether after starts a call server before lacks: it opens
+// ports on the cell's address (E-448), so an admin decides.
+func AddsSFU(before, after *AppSpec) bool { return before.Needs.SFU == nil && after.Needs.SFU != nil }
+
 // OpensPorts tells whether app's access after holds a port or an extra
 // host (E-228) that access before does not, as it reaches it: one opened or
 // moved, also onto the pods of another service, skips the cell login and

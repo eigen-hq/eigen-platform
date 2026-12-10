@@ -134,6 +134,9 @@ func run() error {
 	if controller.BucketImage = os.Getenv("GARAGE_IMAGE"); controller.BucketImage == "" {
 		return fmt.Errorf("GARAGE_IMAGE is not set")
 	}
+	if controller.SFUImage = os.Getenv("LIVEKIT_IMAGE"); controller.SFUImage == "" {
+		return fmt.Errorf("LIVEKIT_IMAGE is not set")
+	}
 	if controller.MariaDBImage = os.Getenv("MARIADB_IMAGE"); controller.MariaDBImage == "" {
 		return fmt.Errorf("MARIADB_IMAGE is not set")
 	}
