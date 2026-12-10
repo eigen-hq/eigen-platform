@@ -313,6 +313,28 @@ func (r *Registry) PushSource(ctx context.Context, repo, tag, artifactType, medi
 	return repo + "@" + d, nil
 }
 
+// File opens the one file of the artifact of type artifactType under
+// repo:tag, such as the malware index (E-463); ErrPermanent when there is
+// none.
+func (r *Registry) File(ctx context.Context, repo, tag, artifactType string) (io.ReadCloser, error) {
+	res, err := r.do(ctx, http.MethodHead, r.url(repo, "manifests/"+tag), nil, http.Header{"Accept": {MediaImage}})
+	if err != nil {
+		return nil, err
+	}
+	_ = res.Body.Close()
+	if err := status(res, http.StatusOK, repo+":"+tag); err != nil {
+		return nil, err
+	}
+	m, err := r.Manifest(ctx, repo, res.Header.Get("Docker-Content-Digest"))
+	if err != nil {
+		return nil, err
+	}
+	if m.ArtifactType != artifactType || len(m.Layers) != 1 {
+		return nil, fmt.Errorf("%w: %s:%s is no %s", ErrPermanent, repo, tag, artifactType)
+	}
+	return r.Blob(ctx, repo, m.Layers[0])
+}
+
 // Source opens the archive of the artifact ref (repo@digest) names and
 // says which kind of archive it is.
 func (r *Registry) Source(ctx context.Context, ref string) (io.ReadCloser, Descriptor, error) {

@@ -1,6 +1,6 @@
 // Package oci reads what an image is from its registry, over the OCI
 // distribution API: the digest that pins it, the platforms it runs on and
-// the ports it exposes. It never pulls a layer. Every connection goes to a
+// the ports it exposes; only Export pulls layers. Every connection goes to a
 // public address only: a link a person pastes must not reach into the cell
 // or the machine's network; Mirrors names the one way into the cell, the
 // cell's own registry. Registry writes to that registry and walks the
@@ -137,9 +137,8 @@ func ValidDigest(d string) bool {
 	return err == nil && h == strings.ToLower(h)
 }
 
-// Resolve asks the registry for reference s. Errors wrapping ErrPermanent
-// say the image cannot be used; others may pass when asked again.
-func (r *Resolver) Resolve(ctx context.Context, s string) (*Image, error) {
+// open starts a session with the registry of reference s.
+func (r *Resolver) open(s string) (*session, error) {
 	ref, err := parse(strings.TrimSpace(s))
 	if err != nil {
 		return nil, err
@@ -150,6 +149,17 @@ func (r *Resolver) Resolve(ctx context.Context, s string) (*Image, error) {
 	} else if c.client == nil {
 		c.client = SafeClient()
 	}
+	return c, nil
+}
+
+// Resolve asks the registry for reference s. Errors wrapping ErrPermanent
+// say the image cannot be used; others may pass when asked again.
+func (r *Resolver) Resolve(ctx context.Context, s string) (*Image, error) {
+	c, err := r.open(s)
+	if err != nil {
+		return nil, err
+	}
+	ref := c.ref
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	want := ref.digest

@@ -2609,6 +2609,82 @@ spec:
                 required:
                 - host
                 type: object
+              malware:
+                description: Malware is what the nightly check of the app's packages
+                  found (E-463).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  found:
+                    items:
+                      description: |-
+                        MalwareFind is a package known as malicious that an app brings along
+                        (E-463).
+                      properties:
+                        does:
+                          description: Does says in one plain sentence what it does.
+                          type: string
+                        ecosystem:
+                          description: |-
+                            Ecosystem is the registry the package is from: npm, PyPI, RubyGems,
+                            crates.io, NuGet, Go or Maven.
+                          type: string
+                        files:
+                          description: Files of the source, or of the image, that
+                            bring it in.
+                          items:
+                            type: string
+                          type: array
+                        id:
+                          description: ID of the report, as OSV names it (MAL-2026-1).
+                          type: string
+                        image:
+                          description: Image it is in; empty for a find in the source.
+                          type: string
+                        name:
+                          type: string
+                        version:
+                          description: |-
+                            Version the app gets; empty when no file says it, as without a lock
+                            file.
+                          type: string
+                      required:
+                      - does
+                      - ecosystem
+                      - id
+                      - name
+                      type: object
+                    type: array
+                  index:
+                    description: |-
+                      Index is when the cell's copy of the list of malicious packages was
+                      made that the check asked; unset when the cell has none yet.
+                    format: date-time
+                    type: string
+                  packages:
+                    description: Packages checked.
+                    format: int32
+                    type: integer
+                  unread:
+                    items:
+                      description: MalwareUnread is a part of an app the check could
+                        not read.
+                      properties:
+                        what:
+                          description: 'What: source, or an image.'
+                          type: string
+                        why:
+                          type: string
+                      required:
+                      - what
+                      - why
+                      type: object
+                    type: array
+                required:
+                - at
+                - packages
+                type: object
               mcpEndpoint:
                 description: |-
                   MCPEndpoint is where the cell's gateway reaches the app's MCP

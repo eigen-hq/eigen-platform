@@ -593,6 +593,8 @@ spec:
               value: moby/buildkit:${BUILDKIT_VERSION}
             - name: RAILPACK_IMAGE
               value: ghcr.io/railwayapp/railpack-frontend:${RAILPACK_VERSION}
+            - name: OSV_SCANNER_IMAGE
+              value: ghcr.io/google/osv-scanner:${OSV_SCANNER_VERSION}
             - name: SOURCE_IMAGE
               value: "${OPERATOR_IMAGE}"
             - name: REGISTRY_PASSWORD
