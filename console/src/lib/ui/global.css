@@ -109,6 +109,8 @@ a {
   margin-bottom: 12px;
 }
 .sec-head h2 {
+  /* A link to a section lands below the sticky header. */
+  scroll-margin-top: 88px;
   margin: 0;
   font-size: 15px;
   font-weight: 500;

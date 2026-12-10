@@ -44,8 +44,18 @@ An app that makes its first visitor its admin, or ships a default password, wait
 
 Result: everyone the app's access names can open it (Guide: Choose who can open an app). Your click approves it as a change in the change log.
 
+## Enter an app's keys
+
+Some apps use keys of other services, such as a stock photo service's API key. You keep them in the console, not in each app.
+
+1. Open the app's page from Apps. Keys lists each key the app reads, what it is for, and whether it is set.
+2. Press **Enter key**, or **Replace** for one that is set, paste the key and press **Save**.
+
+Result: the app restarts with it within a minute. The key goes straight into the cell: no page and no agent reads it back. To stop using an optional key, press **Replace**, then **Take it away**.
+
 ## Good to know
 
+- Some of what an app uses is optional: mail, a relay for calls, a key. On a cell that cannot give it yet, such as one without a mail server of its own, the app runs without it. Its page says what it runs without, in words, and not as a fault. Once the cell has it, the app gets it by itself, with no reinstall. Mail is in Guide: Set up the cell's mail.
 - An app named like an earlier app that left data behind takes that data over. The change says so and counts as high risk, so look at it before you accept it.
 
 ## If it does not work

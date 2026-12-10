@@ -247,6 +247,8 @@ type DeployCredential struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	Set         bool   `json:"set,omitempty"`
+	// Optional: the app installs without it (E-444).
+	Optional bool `json:"optional,omitempty"`
 }
 
 // DeployBase names what holds the manifest a deploy run again compares

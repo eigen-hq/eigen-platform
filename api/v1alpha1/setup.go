@@ -157,6 +157,10 @@ type SetupSecret struct {
 	// +kubebuilder:validation:MaxLength=200
 	// +optional
 	Description string `json:"description,omitempty"`
+	// Optional: the app runs without it (E-444); left out, an existing
+	// entry keeps what it has.
+	// +optional
+	Optional *bool `json:"optional,omitempty"`
 	// +optional
 	Remove bool `json:"remove,omitempty"`
 }
@@ -335,8 +339,11 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 	}
 	for _, c := range s.Secrets {
 		at := slices.IndexFunc(spec.Needs.Credentials, func(x Credential) bool { return x.Name == c.Name })
-		spec.Needs.Credentials = put(spec.Needs.Credentials, at, Credential{Name: c.Name, Description: c.Description}, c.Remove, func(old Credential) Credential {
+		spec.Needs.Credentials = put(spec.Needs.Credentials, at, Credential{Name: c.Name, Description: c.Description, Optional: c.Optional != nil && *c.Optional}, c.Remove, func(old Credential) Credential {
 			old.Description = c.Description
+			if c.Optional != nil {
+				old.Optional = *c.Optional
+			}
 			return old
 		})
 	}
@@ -430,7 +437,7 @@ func SetupOf(spec *AppSpec) *DeploySetup {
 		}
 	}
 	for _, c := range spec.Needs.Credentials {
-		s.Secrets = append(s.Secrets, SetupSecret{Name: c.Name, Description: c.Description})
+		s.Secrets = append(s.Secrets, SetupSecret{Name: c.Name, Description: c.Description, Optional: &c.Optional})
 	}
 	return s
 }

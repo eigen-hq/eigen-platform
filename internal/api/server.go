@@ -351,6 +351,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/deploys/{name}/credentials", RoleAdmin, s.setDeployCredentials},
 		{"PUT", "/v0/deploys/{name}/manifest", RoleAgent, s.setDeployManifest},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
+		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
 		{"POST", "/v0/users", RoleAdmin, s.createUser},
 		{"DELETE", "/v0/users/{name}", RoleAdmin, s.removeUser},

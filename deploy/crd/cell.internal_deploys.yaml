@@ -456,6 +456,11 @@ spec:
                               maxLength: 63
                               pattern: ^[A-Za-z_][A-Za-z0-9_]*$
                               type: string
+                            optional:
+                              description: |-
+                                Optional: the app runs without it (E-444); left out, an existing
+                                entry keeps what it has.
+                              type: boolean
                             remove:
                               type: boolean
                           required:
@@ -609,6 +614,9 @@ spec:
                       type: string
                     name:
                       type: string
+                    optional:
+                      description: 'Optional: the app installs without it (E-444).'
+                      type: boolean
                     set:
                       type: boolean
                   required:

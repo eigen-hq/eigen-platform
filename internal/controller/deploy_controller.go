@@ -201,7 +201,7 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 	if d.Status.Stage == cellv1.DeployWaitingForYou && d.Spec.Revision > d.Status.Revision && d.Spec.Manifest != nil {
 		var spec cellv1.AppSpec
 		if json.Unmarshal(d.Spec.Manifest.Raw, &spec) == nil {
-			d.Status.Credentials = asked(spec.Needs.Credentials, false)
+			d.Status.Credentials = asked(spec.Needs.Credentials)
 		}
 	}
 	if d.Status.Stage == cellv1.DeployWaitingForYou && slices.ContainsFunc(d.Status.Credentials, func(c cellv1.DeployCredential) bool { return !c.Set }) {
@@ -234,29 +234,37 @@ const credentialsWait = 5 * time.Second
 
 // askCredentials marks which of the deploy's credentials their store holds
 // (E-199) and asks the person for the rest; it says whether one is missing.
+// An optional one is never waited for (E-444).
 func (r *DeployReconciler) askCredentials(ctx context.Context, d *cellv1.Deploy) (bool, error) {
+	missing, err := r.markSet(ctx, d)
+	if err != nil || len(missing) == 0 {
+		return false, err
+	}
+	r.to(d, cellv1.DeployWaitingForYou, "App "+d.Spec.Start.Name+" needs credentials only you know.")
+	d.Status.Question = "Enter the credentials app " + d.Spec.Start.Name + " needs: " + strings.Join(missing, ", ") + "."
+	return true, nil
+}
+
+// markSet marks which of the deploy's credentials their store holds and
+// returns the names of the required ones it lacks.
+func (r *DeployReconciler) markSet(ctx context.Context, d *cellv1.Deploy) ([]string, error) {
 	if len(d.Status.Credentials) == 0 {
-		return false, nil
+		return nil, nil
 	}
 	var store corev1.Secret
 	err := r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(d.Spec.Start.Name, d.Spec.Start.Owner)}, &store)
 	if client.IgnoreNotFound(err) != nil {
-		return false, err
+		return nil, err
 	}
 	var missing []string
 	for i := range d.Status.Credentials {
 		c := &d.Status.Credentials[i]
 		c.Set = len(store.Data[c.Name]) > 0
-		if !c.Set {
+		if !c.Set && !c.Optional {
 			missing = append(missing, c.Name)
 		}
 	}
-	if len(missing) == 0 {
-		return false, nil
-	}
-	r.to(d, cellv1.DeployWaitingForYou, "App "+d.Spec.Start.Name+" needs credentials only you know.")
-	d.Status.Question = "Enter the credentials app " + d.Spec.Start.Name + " needs: " + strings.Join(missing, ", ") + "."
-	return true, nil
+	return missing, nil
 }
 
 // to moves d to a stage with one sentence; a new stage goes in the history.
@@ -832,7 +840,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		return ctrl.Result{}, err
 	}
 	// Credentials only the person knows come before the change (E-199).
-	d.Status.Credentials = asked(spec.Needs.Credentials, false)
+	d.Status.Credentials = asked(spec.Needs.Credentials)
 	if wait, err := r.askCredentials(ctx, d); err != nil || wait {
 		return ctrl.Result{RequeueAfter: credentialsWait}, err
 	}
@@ -1102,12 +1110,12 @@ func compose(d *cellv1.Deploy) bool {
 	return d.Status.Detected != nil && d.Status.Detected.Kind == "compose"
 }
 
-// asked is the deploy status entry for each credential of cs, set or not;
-// nil for none.
-func asked(cs []cellv1.Credential, set bool) []cellv1.DeployCredential {
+// asked is the deploy status entry for each credential of cs, unset until
+// markSet reads the store; nil for none.
+func asked(cs []cellv1.Credential) []cellv1.DeployCredential {
 	var out []cellv1.DeployCredential
 	for _, c := range cs {
-		out = append(out, cellv1.DeployCredential{Name: c.Name, Description: c.Description, Set: set})
+		out = append(out, cellv1.DeployCredential{Name: c.Name, Description: c.Description, Optional: c.Optional})
 	}
 	return out
 }
@@ -1196,7 +1204,7 @@ func (r *DeployReconciler) unchanged(ctx context.Context, d *cellv1.Deploy, why 
 	}
 	// It takes the app's credentials as an install would, so its page can
 	// enter them anew.
-	d.Status.Credentials = asked(app.Spec.Needs.Credentials, false)
+	d.Status.Credentials = asked(app.Spec.Needs.Credentials)
 	if wait, err := r.askCredentials(ctx, d); err != nil || wait {
 		return ctrl.Result{RequeueAfter: credentialsWait}, err
 	}
@@ -1803,8 +1811,12 @@ func (r *DeployReconciler) ready(ctx context.Context, d *cellv1.Deploy, cr *cell
 	}
 	d.Status.AppUID, d.Status.URL = string(app.UID), app.Status.URL
 	// Its page changes what the app reads now, also a credential an earlier
-	// manifest added and the update kept (E-199); the app runs, so each is set.
-	d.Status.Credentials = asked(app.Spec.Needs.Credentials, true)
+	// manifest added and the update kept (E-199); an optional one may be
+	// unset (E-444).
+	d.Status.Credentials = asked(app.Spec.Needs.Credentials)
+	if _, err := r.markSet(ctx, d); err != nil {
+		return ctrl.Result{}, err
+	}
 	r.to(d, cellv1.DeployReady, "App "+app.Name+" runs.")
 	return ctrl.Result{}, nil
 }

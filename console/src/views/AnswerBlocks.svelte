@@ -287,6 +287,13 @@
               <span class="cm">{m.sends ? `Sends as ${m.address}${m.relay ? `, relayed through ${m.relay}` : ", delivered by the cell's mail server"}` : "Sends no mail: a personal app or a copy"}</span>
             </li>
           {/if}
+          {#each g.app.without as w (w.need + (w.name ?? ""))}
+            <li>
+              <Icon name={w.need === "mail" ? "mail" : w.need === "turn" ? "phone" : "key"} size={13} stroke={2.2} />
+              <span class="ct">Runs without</span>
+              <span class="cm">{w.message}</span>
+            </li>
+          {/each}
         </ul>
       {:else if g.kind === "pods"}
         {@const list = g.pods.flatMap((pod) => pod.containers.filter((c) => !b.container || c.name === b.container).map((c) => ({ pod, c })))}

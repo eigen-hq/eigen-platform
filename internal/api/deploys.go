@@ -1434,25 +1434,36 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 		data[name] = []byte(v)
 		names = append(names, name)
 	}
-	patch, err := json.Marshal(map[string]any{"data": data})
-	if err != nil {
-		return err
-	}
-	store := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(st.Name, st.Owner)}}
-	err = s.Kube.Patch(r.Context(), store, client.RawPatch(types.MergePatchType, patch))
-	if apierrors.IsNotFound(err) {
-		store.Data = data
-		if err = s.Kube.Create(r.Context(), store); apierrors.IsAlreadyExists(err) {
-			err = s.Kube.Patch(r.Context(), store, client.RawPatch(types.MergePatchType, patch))
-		}
-	}
-	if err != nil {
+	if err := s.storeCredentials(r.Context(), st.Name, st.Owner, data); err != nil {
 		return err
 	}
 	sort.Strings(names)
 	actionDetail(r.Context(), strings.Join(names, ", "))
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// storeCredentials writes values into the credential store of app and
+// owner (E-199); a nil value takes its name out.
+func (s *Server) storeCredentials(ctx context.Context, app, owner string, data map[string][]byte) error {
+	patch, err := json.Marshal(map[string]any{"data": data})
+	if err != nil {
+		return err
+	}
+	store := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(app, owner)}}
+	err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
+	if apierrors.IsNotFound(err) {
+		store.Data = map[string][]byte{}
+		for k, v := range data {
+			if v != nil {
+				store.Data[k] = v
+			}
+		}
+		if err = s.Kube.Create(ctx, store); apierrors.IsAlreadyExists(err) {
+			err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
+		}
+	}
+	return err
 }
 
 // maxCredential is the most one credential holds: a key or a token, not

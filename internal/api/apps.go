@@ -194,8 +194,13 @@ type appView struct {
 	Downloads      []cellv1.Download         `json:"downloads"`
 	Data           *cellv1.DataStatus        `json:"data,omitempty"`
 	Mail           *cellv1.MailStatus        `json:"mail,omitempty"`
-	OfficeNames    []cellv1.OfficeName       `json:"officeNames,omitempty"`
-	Spec           json.RawMessage           `json:"spec"`
+	// Without are the optional needs it runs without now (E-444).
+	Without []cellv1.Without `json:"without"`
+	// Credentials are the keys it reads, each with whether it is set;
+	// never a value.
+	Credentials []appCredential     `json:"credentials"`
+	OfficeNames []cellv1.OfficeName `json:"officeNames,omitempty"`
+	Spec        json.RawMessage     `json:"spec"`
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
@@ -208,6 +213,14 @@ type appView struct {
 type signInSummary struct {
 	Way     string `json:"way"`
 	Pending bool   `json:"pending"`
+}
+
+type appCredential struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Optional    bool   `json:"optional,omitempty"`
+	Without     string `json:"without,omitempty"`
+	Set         bool   `json:"set"`
 }
 
 type lastBackup struct {
@@ -244,6 +257,8 @@ func viewApp(a *cellv1.App) (appView, error) {
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data
 	v.Mail = a.Status.Mail
+	v.Without = append([]cellv1.Without{}, a.Status.Without...)
+	v.Credentials = credentialsOf(a)
 	v.OfficeNames = a.Status.OfficeNames
 	if e := a.Status.ExpiresAt; e != nil {
 		v.ExpiresAt = &e.Time
@@ -255,6 +270,23 @@ func viewApp(a *cellv1.App) (appView, error) {
 	raw, err := json.Marshal(a.Spec)
 	v.Spec, v.Setup = raw, cellv1.SetupOf(&a.Spec)
 	return v, err
+}
+
+// credentialsOf is what a reads of the keys people enter: an optional one
+// is unset while the app goes without it (E-444), a required one while the
+// app waits for it (E-199).
+func credentialsOf(a *cellv1.App) []appCredential {
+	out := []appCredential{}
+	for _, c := range a.Spec.Needs.Credentials {
+		set := !slices.ContainsFunc(a.Status.Without, func(w cellv1.Without) bool { return w.Need == "credential" && w.Name == c.Name })
+		if !c.Optional {
+			set = !slices.ContainsFunc(a.Status.Conditions, func(k metav1.Condition) bool {
+				return k.Status == metav1.ConditionFalse && strings.HasPrefix(k.Message, "credentials: ") && slices.Contains(strings.Split(strings.TrimSuffix(strings.TrimPrefix(k.Message, "credentials: "), " not entered"), ", "), c.Name)
+			})
+		}
+		out = append(out, appCredential{Name: c.Name, Description: c.Description, Optional: c.Optional, Without: c.Without, Set: set})
+	}
+	return out
 }
 
 func (s *Server) app(ctx context.Context, name string) (*cellv1.App, error) {
@@ -299,6 +331,12 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	for i := range v.Conditions {
 		v.Conditions[i].Message = ""
 	}
+	// What it runs without, by need only: a message can name a person's
+	// address, and the keys are the spec's.
+	for i := range v.Without {
+		v.Without[i].Name, v.Without[i].Message = "", ""
+	}
+	v.Credentials = []appCredential{}
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
@@ -789,8 +827,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if spec.CopyOf != nil {
 		return errorf(http.StatusBadRequest, "copyOf: a copy comes from POST /v0/apps/{name}/copy")
 	}
-	if len(spec.Needs.Credentials) > 0 {
-		return errorf(http.StatusBadRequest, "needs.credentials: people enter them on a deploy (POST /v0/deploys)")
+	// An optional credential is entered on the app's page later (E-444).
+	if slices.ContainsFunc(spec.Needs.Credentials, func(c cellv1.Credential) bool { return !c.Optional }) {
+		return errorf(http.StatusBadRequest, "needs.credentials: people enter required ones on a deploy (POST /v0/deploys); optional ones on the app's page")
 	}
 	if err := s.subdomainFree(r.Context(), name, spec.Access.Subdomains()...); err != nil {
 		return err
@@ -1313,8 +1352,8 @@ func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error)
 	// Only a deploy takes a credential's value (E-199): a new name here
 	// would leave the app waiting for one nobody can enter.
 	for _, n := range spec.Needs.Credentials {
-		if !slices.ContainsFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == n.Name }) {
-			return nil, errorf(http.StatusBadRequest, "needs.credentials: %s is new: people enter new ones on a deploy (POST /v0/deploys)", n.Name)
+		if !n.Optional && !slices.ContainsFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == n.Name }) {
+			return nil, errorf(http.StatusBadRequest, "needs.credentials: %s is new: people enter a new required one on a deploy (POST /v0/deploys); mark it optional to enter it on the app's page", n.Name)
 		}
 	}
 	return &spec, nil

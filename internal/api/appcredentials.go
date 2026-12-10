@@ -1,0 +1,65 @@
+package api
+
+import (
+	"net/http"
+	"slices"
+	"sort"
+	"strings"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+type appCredentialsRequest struct {
+	Values map[string]string `json:"values"`
+}
+
+// setAppCredentials takes values for the credentials a running app reads
+// (E-444), from its page: an optional key it went without, or a new value
+// for any of them. An empty value takes an optional one away. Write-only as
+// on a deploy (E-199); the app restarts with them at its next reconcile.
+func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req appCredentialsRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	switch {
+	case app.DeletionTimestamp != nil:
+		// Its store goes with it, not to a later app of the name.
+		return errorf(http.StatusConflict, "app %s is being removed", app.Name)
+	case app.Spec.CopyOf != nil:
+		return errorf(http.StatusConflict, "app %s is a copy of %s and reads its credentials: enter them there", app.Name, app.Spec.CopyOf.App)
+	case app.Spec.Owner != "" && c.Username != app.Spec.Owner:
+		return errorf(http.StatusForbidden, "app %s is %s's: only they enter its credentials", app.Name, app.Spec.Owner)
+	case len(req.Values) == 0:
+		return errorf(http.StatusBadRequest, "give values")
+	}
+	data := map[string][]byte{}
+	names := make([]string, 0, len(req.Values))
+	for name, v := range req.Values {
+		at := slices.IndexFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == name })
+		switch {
+		case at < 0:
+			return errorf(http.StatusBadRequest, "app %s reads no credential %q", app.Name, name)
+		case v == "" && !app.Spec.Needs.Credentials[at].Optional:
+			return errorf(http.StatusBadRequest, "credential %s: %s needs it, so it cannot be taken away; give 1 to %d bytes", name, app.Name, maxCredential)
+		case len(v) > maxCredential:
+			return errorf(http.StatusBadRequest, "credential %s: give 1 to %d bytes", name, maxCredential)
+		case v == "":
+			data[name] = nil
+		default:
+			data[name] = []byte(v)
+		}
+		names = append(names, name)
+	}
+	if err := s.storeCredentials(r.Context(), app.Name, app.Spec.Owner, data); err != nil {
+		return err
+	}
+	sort.Strings(names)
+	actionDetail(r.Context(), strings.Join(names, ", "))
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}

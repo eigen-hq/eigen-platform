@@ -40,9 +40,6 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 	if err != nil {
 		return nil, "", err
 	}
-	if domain == "" {
-		return nil, "the cell has no mail server of its own, so it gives apps no mail login (E-341)", nil
-	}
 	ns := Namespace(app.Name)
 	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.AppMailSecret, Labels: map[string]string{cellv1.LabelApp: app.Name}}}
 	err = r.Get(ctx, client.ObjectKeyFromObject(sec), sec)
@@ -53,6 +50,31 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 	want := map[string]string{}
 	for k, v := range sec.Data {
 		want[k] = string(v)
+	}
+	// An app whose mail is optional runs without it while the cell cannot
+	// give it a login (E-444): empty values, and the Secret with empty keys.
+	// A login it has stays while the server is there.
+	without := func(why string) (map[string]any, string, error) {
+		if !app.Spec.Needs.IsOptional("mail") || domain != "" && want["passwordId"] != "" {
+			return nil, why, nil
+		}
+		if want["username"] != "" || want["password"] != "" || len(want) != 2 {
+			sec.Type, sec.Data = corev1.SecretTypeOpaque, map[string][]byte{"username": {}, "password": {}}
+			if exists {
+				err = r.Update(ctx, sec)
+			} else {
+				err = r.Create(ctx, sec)
+			}
+			if err != nil {
+				return nil, "", err
+			}
+		}
+		app.Status.Mail = nil
+		app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "mail", Message: "Sends no mail: " + why})
+		return map[string]any{"host": "", "port": "", "from": "", "username": "", "secretName": cell.AppMailSecret}, "", nil
+	}
+	if domain == "" {
+		return without("this cell has no mail server of its own")
 	}
 	if !mailSends(app) {
 		want["username"] = app.Name + "@" + domain
@@ -69,7 +91,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 			}
 			for _, u := range users {
 				if strings.EqualFold(u.Email, addr) {
-					return nil, fmt.Sprintf("%s is %s's address: the app needs another name to send mail", addr, u.Username), nil
+					return without(fmt.Sprintf("%s is %s's address: the app needs another name to send mail", addr, u.Username))
 				}
 			}
 		}
@@ -77,7 +99,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		login, err := r.Mail.AppLogin(ctx, app.Name, want["passwordId"])
 		switch {
 		case errors.Is(err, stalwart.ErrTaken):
-			return nil, fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain), nil
+			return without(fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain))
 		case errors.Is(err, stalwart.ErrNotReady):
 			return nil, err.Error(), nil
 		case err != nil:
