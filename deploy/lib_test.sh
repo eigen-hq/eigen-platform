@@ -117,6 +117,24 @@ check "the relay guard says ip6 for IPv6" "ip6 saddr 2001:db8::5" "$(relay_guard
 check "the cell's IPv6 address" 2001:db8:1::10 "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth0 proto ra metric 100")"
 check "no IPv6 default route, no address" "" "$(public_ip6 <<<"$v6" 3</dev/null)"
 check "only the default route's interface" "" "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth1 proto ra")"
+# The cell's addresses follow the machine's (E-453): only those the last
+# run found itself, and the machine's own only once it lost them.
+check "the addresses a machine holds for good" "2001:db8:1::10 fd00:1::10" "$(held_addrs <<<"$v6" | grep -v '^fd4[234]:' | sort -u | xargs)"
+moved() { # <last run, key=value ...> <IPv4 now> <IPv6 now> <seen now> <held>
+  tr ' ' '\n' <<<"$1" >"$tmp/addresses"
+  tr ' ' '\n' <<<"$5" | moved_addresses "$tmp/addresses" "$2" "$3" "$4" | xargs
+}
+at4="node=10.0.0.5 ip4=10.0.0.5 found4=10.0.0.5" at6="ip6=2001:db8::5 found6=2001:db8::5"
+check "addresses that hold are no move" "" "$(moved "$at4 $at6 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 2001:db8::5 192.0.2.1 "10.0.0.5 2001:db8::5")"
+check "a new IPv4 address, the machines' network too" "CELL_INGRESS_IP=10.0.0.9 CELL_NODE_IP=10.0.0.9" "$(moved "$at4 $at6" 10.0.0.9 2001:db8::5 "" "10.0.0.9 2001:db8::5")"
+check "a private network between the machines stays" "CELL_INGRESS_IP=192.0.2.9" "$(moved "node=10.0.0.5 ip4=192.0.2.5 found4=192.0.2.5" 192.0.2.9 "" "" "192.0.2.9 10.0.0.5")"
+check "another default route is no move" "" "$(moved "$at4" 10.8.0.2 "" "" "10.0.0.5 10.8.0.2")"
+check "an address a person chose stays" "" "$(moved "node=10.0.0.5 ip4=192.0.2.8 found4=10.0.0.5 ip6= found6=2001:db8::5 public=192.0.2.1 foundpublic=192.0.2.2" 10.0.0.9 2001:db8::9 192.0.2.3 "10.0.0.9 2001:db8::9")"
+check "a new IPv6 prefix" "CELL_INGRESS_IP6=2001:db8:9::5" "$(moved "$at4 $at6" 10.0.0.5 2001:db8:9::5 "" "10.0.0.5 2001:db8:9::5")"
+check "a second IPv6 address is no move" "" "$(moved "$at4 $at6" 10.0.0.5 2001:db8::7 "" "10.0.0.5 2001:db8::7 2001:db8::5")"
+check "IPv6 that comes and goes" "CELL_INGRESS_IP6=2001:db8::5 CELL_INGRESS_IP6=none" "$(moved "$at4 ip6= found6=" 10.0.0.5 2001:db8::5 "" 10.0.0.5) $(moved "$at4 $at6" 10.0.0.5 "" "" 10.0.0.5)"
+check "the router's new address" "CELL_PUBLIC_IP=192.0.2.7" "$(moved "$at4 ip6= found6= public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" 192.0.2.7 10.0.0.5)"
+check "no router named, a naming service that does not answer" "|" "$(moved "$at4 public= foundpublic=" 10.0.0.5 "" 192.0.2.7 10.0.0.5)|$(moved "$at4 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" "" 10.0.0.5)"
 # The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
 source <(sed -n '/^kubelet_images()/p' "$here/node.sh")
 gc=$(kubelet_images 2>/dev/null) || true

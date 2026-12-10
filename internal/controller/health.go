@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -51,7 +52,8 @@ const (
 	HealAnnotation = "cell.internal/heal"
 	// WatchdogAnnotation is what the watchdog did on its own:
 	// "<unix seconds> reboot <problem>", or "... stop <problem>" when it
-	// stopped at its limits. Its reports wait on the machine, and it sets
+	// stopped at its limits; "... address <IPv4> <IPv6 or none>" comes from
+	// deploy/address.sh on a cell with a domain of its own (E-453). Its reports wait on the machine, and it sets
 	// the next one once WatchdogMailedAnnotation equals this one.
 	WatchdogAnnotation = "cell.internal/watchdog"
 	// WatchdogMailedAnnotation is the watchdog's report IT was mailed.
@@ -165,7 +167,7 @@ func (h *HealthChecker) machines(ctx context.Context, st health.Status, now time
 			}
 		}
 		if report := n.Annotations[WatchdogAnnotation]; report != "" && report != n.Annotations[WatchdogMailedAnnotation] {
-			if sent, err := h.mailWatchdog(ctx, n.Name, report); err != nil {
+			if sent, err := h.mailWatchdog(ctx, n, report); err != nil {
 				errs = append(errs, err)
 			} else if sent {
 				set[WatchdogMailedAnnotation] = report
@@ -184,10 +186,11 @@ func (h *HealthChecker) machines(ctx context.Context, st health.Status, now time
 }
 
 // mailWatchdog tells the admins what the watchdog of machine did on its
-// own: "<unix seconds> reboot|stop <problem>". It says whether it sent
+// own: "<unix seconds> reboot|stop|address <problem>". It says whether it sent
 // the mail: without a mail server or an admin's address the report waits
 // on the machine until there is one.
-func (h *HealthChecker) mailWatchdog(ctx context.Context, machine, report string) (bool, error) {
+func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report string) (bool, error) {
+	machine := n.Name
 	cfg, err := cell.LoadConfig(ctx, h.Reader)
 	if err != nil {
 		return false, err
@@ -196,6 +199,17 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, machine, report string
 	if parts := strings.SplitN(report, " ", 3); len(parts) == 3 {
 		if unix, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
 			at, kind, problem = time.Unix(unix, 0).UTC().Format(time.RFC3339), parts[1], parts[2]
+		}
+	}
+	// Each machine writes its own report, and this one tells admins where to
+	// point the domain: only the first machine's counts, and only addresses.
+	ip4, ip6, _ := strings.Cut(problem, " ")
+	if kind == "address" {
+		_, first := n.Labels["node-role.kubernetes.io/control-plane"]
+		a4, err4 := netip.ParseAddr(ip4)
+		a6, err6 := netip.ParseAddr(ip6)
+		if !first || err4 != nil || !a4.Is4() || ip6 != "none" && (err6 != nil || !a6.Is6() || a6.Zone() != "") {
+			kind = ""
 		}
 	}
 	var subject, body string
@@ -209,6 +223,16 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, machine, report string
 		body = fmt.Sprintf("The machine %s in the cell %s has a problem since %s: %s.\n\n"+
 			"Its watchdog rebooted it within the last hour or 3 times today, so it does not reboot it now. Look at the machine, or reboot it yourself.\n\n",
 			machine, cfg.Domain, at, problem)
+	case "address":
+		subject = fmt.Sprintf("The cell has a new address: change its DNS records (%s)", cfg.Domain)
+		body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself, but its DNS records are yours to set: "+
+			"until they name the new address, people may not reach the cell. At the DNS provider of the domain, set\n\n*.%s A %s\n", cfg.Domain, at, cfg.Domain, ip4)
+		if ip6 == "none" {
+			body += fmt.Sprintf("\nand remove the AAAA record of *.%s, if there is one: the cell has no IPv6 address now.\n\n", cfg.Domain)
+		} else {
+			body += fmt.Sprintf("*.%s AAAA %s\n\n", cfg.Domain, ip6)
+		}
+		body += "Ask your internet or server provider for a fixed address, so it stays.\n\n"
 	default:
 		subject = fmt.Sprintf("Machine %s needs attention (%s)", machine, cfg.Domain)
 		body = fmt.Sprintf("The watchdog of the machine %s in the cell %s reported: %s\n\n", machine, cfg.Domain, report)

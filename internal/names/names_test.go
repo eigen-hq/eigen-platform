@@ -34,25 +34,22 @@ func (d *slowDNS) Get(ctx context.Context, name, typ string) ([]string, error) {
 	return v, err
 }
 
-var owners = map[string]string{}
-
 func (f fakeDNS) Get(_ context.Context, name, typ string) ([]string, error) {
 	return f[name+" "+typ], nil
 }
-func (f fakeDNS) Set(_ context.Context, cell, name, typ string, v []string, _ int) error {
+func (f fakeDNS) Set(_ context.Context, _, name, typ string, v []string, _ int) error {
 	f[name+" "+typ] = slices.Clone(v)
-	owners[name+" "+typ] = cell
 	return nil
 }
 func (f fakeDNS) Delete(_ context.Context, name, typ string) error {
 	delete(f, name+" "+typ)
 	return nil
 }
-func (f fakeDNS) Owned(_ context.Context, cell, typ string) ([]string, error) {
-	var out []string
-	for k, c := range owners {
-		if n, t, _ := strings.Cut(k, " "); c == cell && t == typ && f[k] != nil {
-			out = append(out, n)
+func (f fakeDNS) All(_ context.Context, typ string) (map[string][]string, error) {
+	out := map[string][]string{}
+	for k, v := range f {
+		if n, t, _ := strings.Cut(k, " "); t == typ {
+			out[n] = v
 		}
 	}
 	return out, nil
@@ -188,7 +185,7 @@ func TestCells(t *testing.T) {
 // its own token only (E-449).
 func TestLostCell(t *testing.T) {
 	dns := fakeDNS{}
-	s := &Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns}
+	s := &Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns, Now: func() time.Time { return time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC) }}
 	move := func(token string) int {
 		code, _ := call(t, s.Handler(), "PUT", "/v0/cells/lost-abc123", map[string]string{"Authorization": "Bearer " + token}, map[string]string{"address": "10.0.0.5"})
 		return code
@@ -196,8 +193,89 @@ func TestLostCell(t *testing.T) {
 	if code := move(s.Token("other-abc123")); code != 401 || len(dns) != 0 {
 		t.Errorf("another cell's token: %d %v", code, dns)
 	}
-	if code := move(s.Token("lost-abc123")); code != 200 || !maps.EqualFunc(dns, fakeDNS{"lost-abc123 A": {"10.0.0.5"}, "*.lost-abc123 A": {"10.0.0.5"}}, slices.Equal) {
+	want := fakeDNS{"lost-abc123 A": {"10.0.0.5"}, "*.lost-abc123 A": {"10.0.0.5"}, "_cell.lost-abc123 TXT": {`"2026-12-11T12:00:00Z"`}}
+	if code := move(s.Token("lost-abc123")); code != 200 || !maps.EqualFunc(dns, want, slices.Equal) {
 		t.Errorf("a lost cell: %d %v", code, dns)
+	}
+}
+
+// Cells silent for 30 days lose their names and get them again when they are
+// back; a blocked one loses them at once and for good. The markers stay, so
+// no copy of the zone brings the names back. While nobody gets through, no
+// cell counts as gone (E-453).
+func TestSweep(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	dns := fakeDNS{"ns1 A": {"192.0.2.1"}, " NS": {"ns1.cells.test."}}
+	s := &Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns, Now: func() time.Time { return now }}
+	tell := func(label string, want int) {
+		t.Helper()
+		if code, body := call(t, s.Handler(), "PUT", "/v0/cells/"+label, map[string]string{"Authorization": "Bearer " + s.Token(label)},
+			map[string]string{"address": "10.0.0.5", "address6": "2001:db8::5"}); code != want {
+			t.Fatalf("%s: %d %v", label, code, body)
+		}
+	}
+	holds := func(why string, want ...string) {
+		t.Helper()
+		if err := s.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for k := range dns {
+			if n, typ, _ := strings.Cut(k, " "); typ == "A" && !strings.HasPrefix(n, "*.") || typ == "AAAA" && dns[n+" A"] == nil || strings.HasPrefix(n, "_acme") {
+				got = append(got, n)
+			}
+		}
+		if slices.Sort(got); !slices.Equal(got, append(want, "ns1")) {
+			t.Errorf("%s: %v, want %v and ns1", why, got, want)
+		}
+	}
+	for _, l := range []string{"away-aaaaaa", "bad-bbbbbb", "here-cccccc"} {
+		tell(l, 200)
+	}
+	if code, _ := call(t, s.Handler(), "POST", "/update", map[string]string{"X-Api-User": "away-aaaaaa", "X-Api-Key": s.Token("away-aaaaaa")},
+		map[string]string{"txt": strings.Repeat("a", 43)}); code != 200 {
+		t.Fatal(code)
+	}
+	now = now.Add(31 * 24 * time.Hour)
+	holds("nobody got through", "_acme-challenge.away-aaaaaa", "away-aaaaaa", "bad-bbbbbb", "here-cccccc")
+	tell("here-cccccc", 200)
+	tell("bad-bbbbbb", 200)
+	holds("one is gone", "bad-bbbbbb", "here-cccccc")
+	if dns["_cell.away-aaaaaa TXT"] == nil {
+		t.Error("the gone cell's marker went too")
+	}
+	tell("away-aaaaaa", 200)
+	holds("it is back", "away-aaaaaa", "bad-bbbbbb", "here-cccccc")
+
+	s.Blocked = []string{"bad-bbbbbb"}
+	holds("one is blocked", "away-aaaaaa", "here-cccccc")
+	tell("bad-bbbbbb", 403)
+	if code, _ := call(t, s.Handler(), "POST", "/update", map[string]string{"X-Api-User": "bad-bbbbbb", "X-Api-Key": s.Token("bad-bbbbbb")},
+		map[string]string{"txt": strings.Repeat("a", 43)}); code != 403 {
+		t.Errorf("a challenge of a blocked cell: %d", code)
+	}
+	if dns["_cell.bad-bbbbbb TXT"] == nil {
+		t.Error("the blocked cell's marker went too")
+	}
+
+	// Without a marker its time starts now.
+	delete(dns, "_cell.away-aaaaaa TXT")
+	holds("no marker", "away-aaaaaa", "here-cccccc")
+	if got := dns["_cell.away-aaaaaa TXT"]; len(got) != 1 || got[0] != `"`+now.Format(time.RFC3339)+`"` {
+		t.Errorf("new marker: %v", got)
+	}
+}
+
+// A cell behind a router asks which address the internet sees it at; only
+// the ingress says so.
+func TestSeenAddress(t *testing.T) {
+	h := (&Server{}).Handler()
+	if code, got := call(t, h, "GET", "/v0/address", map[string]string{"X-Real-Ip": "::ffff:192.0.2.7"}, nil); code != 200 || got["address"] != "192.0.2.7" {
+		t.Errorf("%d %v", code, got)
+	}
+	if code, _ := call(t, h, "GET", "/v0/address", nil, nil); code != 502 {
+		t.Errorf("without the ingress: %d", code)
 	}
 }
 

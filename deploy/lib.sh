@@ -205,6 +205,55 @@ public_ip6() {
   awk -v dev="$dev" '$2 == dev && $0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); if (a[1] ~ /^[23]/) {print a[1]; exit}}'
 }
 
+# route_ip4 prints the machine's IPv4 address, the source of its default
+# route; nothing without one.
+route_ip4() { ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' || true; }
+
+# own_ip6 prints the machine's address for public_ip6, on a cell that runs
+# IPv6 (E-432, E-435): k3s's config says so after the first run.
+own_ip6() {
+  local config=/etc/rancher/k3s/config.yaml
+  if { [ -f "$config" ] && awk '$1 == "node-ip:" && $2 ~ /,/ {f = 1} END {exit !f}' "$config"; } ||
+    { [ ! -f "$config" ] && [ "${CELL_IPV6:-1}" = 1 ]; }; then
+    ip -o -6 addr show scope global | public_ip6 3< <(ip -6 route show default)
+  fi
+}
+
+# seen_ip4 <naming service> prints the public IPv4 address it sees this
+# machine at: the router's in front of it. Nothing when it does not answer.
+seen_ip4() {
+  local seen
+  seen=$(curl -4 -fsS --max-time 10 "$1/v0/address" 2>/dev/null | sed -n 's/.*"address":"\([0-9.]*\)".*/\1/p') || true
+  [ -z "$seen" ] || private_ip "$seen" || echo "$seen"
+}
+
+# held_addrs prints the addresses a machine holds for good (ip -o addr on
+# stdin), one per line: no temporary one and none its network took back.
+held_addrs() { awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); print a[1]}'; }
+
+# moved_addresses prints the settings with which install.sh takes the cell's
+# new addresses (E-453), nothing while those of its last run hold: $1 the
+# file that run left in /etc/cell/addresses, $2 and $3 the machine's IPv4
+# and IPv6 address now, $4 the one the internet sees it at, stdin held_addrs.
+# An address follows only if the last run used the one it found itself, so
+# one a person chose stays, and the machine's own only once it lost it:
+# another default route is no move.
+moved_addresses() {
+  local node="" ip4="" ip6="" public="" found4="" found6="" foundpublic="" key value held
+  while IFS='=' read -r key value; do
+    case $key in node | ip4 | ip6 | public | found4 | found6 | foundpublic) printf -v "$key" %s "$value" ;; esac
+  done <"$1"
+  held=" $(xargs) "
+  if [ -n "$2" ] && [ -n "$ip4" ] && [ "$ip4" = "$found4" ] && [ "$2" != "$ip4" ] && [[ $held != *" $ip4 "* ]]; then
+    echo "CELL_INGRESS_IP=$2"
+    [ "$node" != "$ip4" ] || echo "CELL_NODE_IP=$2"
+  fi
+  if [ "$ip6" = "$found6" ] && [ "$3" != "$ip6" ] && { [ -z "$ip6" ] || [[ $held != *" $ip6 "* ]]; }; then
+    echo "CELL_INGRESS_IP6=${3:-none}"
+  fi
+  if [ -n "$4" ] && [ -n "$public" ] && [ "$public" = "$foundpublic" ] && [ "$4" != "$public" ]; then echo "CELL_PUBLIC_IP=$4"; fi
+}
+
 # mail_address prints the address of the cell's own mail server, from the
 # ingress address $1 and the source $2 its mail leaves with (E-122): the
 # ingress address, when mail leaves from it or from a private address behind

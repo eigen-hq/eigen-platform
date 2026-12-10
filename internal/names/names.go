@@ -4,8 +4,9 @@
 // the service writes for it. It speaks the acme-dns API at /update, which
 // cert-manager's acmeDNS solver uses, so no webhook is needed.
 //
-// The service keeps no state: a cell's token is an HMAC of its label, and
-// whether a label exists is what the DNS says.
+// The service keeps no state of its own: a cell's token is an HMAC of its
+// label, and the zone says which labels exist and when each cell last told
+// its address (E-453).
 package names
 
 import (
@@ -21,8 +22,10 @@ import (
 	"net/http"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 // DNS is the zone's record store. Names are relative to the zone; every
@@ -33,8 +36,8 @@ type DNS interface {
 	// Set replaces a record set, creating it for the cell if needed, and
 	// returns once the DNS has taken it.
 	Set(ctx context.Context, cell, name, typ string, values []string, ttl int) error
-	// Owned lists the names of the cell's record sets of a type.
-	Owned(ctx context.Context, cell, typ string) ([]string, error)
+	// All returns the values of every record set of a type, by name.
+	All(ctx context.Context, typ string) (map[string][]string, error)
 	// Delete removes a record set; one that is not there is no error.
 	Delete(ctx context.Context, name, typ string) error
 }
@@ -45,9 +48,12 @@ type Server struct {
 	Keys []string
 	// Secret signs the cells' tokens.
 	Secret []byte
-	DNS    DNS
-	Rand   io.Reader
-	Log    *slog.Logger
+	// Blocked are labels taken away for good: their tokens count no more.
+	Blocked []string
+	DNS     DNS
+	Rand    io.Reader
+	Now     func() time.Time
+	Log     *slog.Logger
 
 	// ponytail: one lock for all cells (one replica, a few cells); per-cell
 	// locks if writes ever queue.
@@ -70,7 +76,19 @@ var (
 const (
 	addressTTL   = 300
 	challengeTTL = 60
+
+	// GoneAfter is how long a cell keeps its names without telling its
+	// address, which it does once a day: someone else may hold it by now.
+	GoneAfter = 30 * 24 * time.Hour
+	// quietAfter: no cell told its address for this long, so the service
+	// itself was not reachable, which says nothing of the cells.
+	quietAfter = 2 * 24 * time.Hour
 )
+
+// marker is the name of a label's TXT record that says when its cell last
+// told its address. It stays when the names go, so no copy of the zone
+// brings them back (internal/controller/namesbackup.go).
+func marker(label string) string { return "_cell." + label }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -78,6 +96,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v0/cells", s.register)
 	mux.HandleFunc("PUT /v0/cells/{label}", s.move)
 	mux.HandleFunc("POST /update", s.update)
+	mux.HandleFunc("GET /v0/address", seen)
 	return mux
 }
 
@@ -88,8 +107,29 @@ func (s *Server) Token(label string) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-func (s *Server) authorized(label, token string) bool {
-	return labelRe.MatchString(label) && hmac.Equal([]byte(token), []byte(s.Token(label)))
+// authorized answers a call without the label's token, or for a label that
+// is blocked.
+func (s *Server) authorized(w http.ResponseWriter, label, token string) bool {
+	if !labelRe.MatchString(label) || !hmac.Equal([]byte(token), []byte(s.Token(label))) {
+		fail(w, http.StatusUnauthorized, "wrong token for this cell")
+		return false
+	}
+	if slices.Contains(s.Blocked, label) {
+		fail(w, http.StatusForbidden, "this name was taken away from its cell")
+		return false
+	}
+	return true
+}
+
+// seen answers the caller's own address, which a cell behind a router does
+// not know (E-453). The ingress puts it in X-Real-Ip (E-436).
+func seen(w http.ResponseWriter, r *http.Request) {
+	ip, err := netip.ParseAddr(r.Header.Get("X-Real-Ip"))
+	if err != nil {
+		fail(w, http.StatusBadGateway, "the ingress named no address of the caller")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"address": ip.Unmap().String()})
 }
 
 type cellRequest struct {
@@ -136,7 +176,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	for range 5 {
 		label := req.Name + "-" + s.random(6)
-		taken, err := s.DNS.Get(r.Context(), label, "A")
+		taken, err := s.DNS.Get(r.Context(), marker(label), "TXT")
 		if err != nil {
 			s.internal(w, err)
 			return
@@ -144,7 +184,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		if taken != nil {
 			continue
 		}
-		if err := s.point(r.Context(), label, addr, addr6, []string{label, "*." + label}); err != nil {
+		if err := s.tell(r.Context(), label, addr, addr6, []string{label, "*." + label}); err != nil {
 			s.internal(w, err)
 			return
 		}
@@ -156,13 +196,13 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 }
 
 // move points a cell's names at its addresses now: each cell calls it once
-// a day (E-449). A cell the zone does not hold is one the zone lost, as only
-// a registered label has a token: it gets its names again.
+// a day (E-449). A cell without names is one the zone lost or one that was
+// silent for long, as only a registered label has a token: it gets them
+// again.
 func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 	label := r.PathValue("label")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !s.authorized(label, token) {
-		fail(w, http.StatusUnauthorized, "wrong token for this cell")
+	if !s.authorized(w, label, token) {
 		return
 	}
 	var req cellRequest
@@ -181,20 +221,116 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	owned, err := s.DNS.Owned(r.Context(), label, "A")
+	all, err := s.DNS.All(r.Context(), "A")
 	if err != nil {
 		s.internal(w, err)
 		return
 	}
+	owned := namesOf(all, label)
 	if len(owned) == 0 {
 		s.log().Info("back in the zone", "label", label)
 		owned = []string{label, "*." + label}
 	}
-	if err := s.point(r.Context(), label, addr, addr6, owned); err != nil {
+	if err := s.tell(r.Context(), label, addr, addr6, owned); err != nil {
 		s.internal(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, cellResponse{Label: label, Domain: label + "." + s.Zone})
+}
+
+// namesOf are the names in all that belong to a label: itself and every
+// name below it.
+func namesOf(all map[string][]string, label string) []string {
+	var out []string
+	for name := range all {
+		if name == label || strings.HasSuffix(name, "."+label) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// tell points a cell's names at its addresses and then marks it: a marker
+// without names says the cell was taken out, not lost.
+func (s *Server) tell(ctx context.Context, label, addr, addr6 string, names []string) error {
+	if err := s.point(ctx, label, addr, addr6, names); err != nil {
+		return err
+	}
+	return s.mark(ctx, label)
+}
+
+// mark notes that the label's cell told its address now.
+func (s *Server) mark(ctx context.Context, label string) error {
+	return s.DNS.Set(ctx, label, marker(label), "TXT", []string{`"` + s.now().UTC().Format(time.RFC3339) + `"`}, addressTTL)
+}
+
+func (s *Server) now() time.Time {
+	if s.Now == nil {
+		return time.Now()
+	}
+	return s.Now()
+}
+
+// Sweep takes the names of the cells that are gone (silent for GoneAfter)
+// and of the blocked ones out of the zone (E-453). A cell that comes back
+// after it was gone gets its names again with its next call.
+func (s *Server) Sweep(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	records := map[string]map[string][]string{}
+	for _, typ := range []string{"A", "AAAA", "TXT"} {
+		all, err := s.DNS.All(ctx, typ)
+		if err != nil {
+			return err
+		}
+		records[typ] = all
+	}
+	told := map[string]time.Time{}
+	var newest time.Time
+	for name, values := range records["TXT"] {
+		label, ok := strings.CutPrefix(name, marker(""))
+		at, err := time.Parse(time.RFC3339, strings.Trim(strings.Join(values, ""), `"`))
+		if !ok || err != nil {
+			continue
+		}
+		if told[label] = at; at.After(newest) {
+			newest = at
+		}
+	}
+	now := s.now()
+	done := map[string]bool{}
+	for name := range records["A"] {
+		label := name[strings.LastIndex(name, ".")+1:]
+		if done[label] || !labelRe.MatchString(label) {
+			continue
+		}
+		done[label] = true
+		at, marked := told[label]
+		if !marked {
+			// Its time starts now; a blocked label needs the marker too.
+			if err := s.mark(ctx, label); err != nil {
+				return err
+			}
+			at = now
+		}
+		blocked := slices.Contains(s.Blocked, label)
+		if !blocked && (now.Sub(at) < GoneAfter || now.Sub(newest) > quietAfter) {
+			continue
+		}
+		// The A records last: while one is left, a failed sweep comes back.
+		for _, typ := range []string{"TXT", "AAAA", "A"} {
+			for _, n := range namesOf(records[typ], label) {
+				if n == marker(label) {
+					continue
+				}
+				if err := s.DNS.Delete(ctx, n, typ); err != nil {
+					return err
+				}
+			}
+		}
+		s.log().Info("names removed", "label", label, "blocked", blocked, "last", at)
+	}
+	return nil
 }
 
 // point sets the cell's address records: A, and AAAA while it has an
@@ -227,8 +363,7 @@ func (s *Server) point6(ctx context.Context, label, name, addr6 string) error {
 // at once, with their order tracked outside the record set.
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	label := r.Header.Get("X-Api-User")
-	if !s.authorized(label, r.Header.Get("X-Api-Key")) {
-		fail(w, http.StatusUnauthorized, "wrong token for this cell")
+	if !s.authorized(w, label, r.Header.Get("X-Api-Key")) {
 		return
 	}
 	var req struct {

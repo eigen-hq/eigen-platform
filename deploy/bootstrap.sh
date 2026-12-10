@@ -46,6 +46,9 @@
 #                      names (they join the zone's nameservers) and the
 #                      addresses to tell of a change, separated by spaces;
 #                      kept until set anew, empty for none
+#   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
+#                      spaces) it takes away from their cells for good
+#                      (E-453); kept until set anew, empty for none
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -529,6 +532,7 @@ if [ -n "$names_zone" ]; then
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
+  names_blocked=${CELL_NAMES_BLOCKED-$(secret_value cell-system names NAMES_BLOCKED)}
   # ns1 on this machine; ns2 on the first other machine whose own address
   # is public, so the zone stays reachable while one machine is down.
   ns1_ip=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} ns1_ip6=${CELL_INGRESS_IP6#none}
@@ -551,7 +555,7 @@ if [ -n "$names_zone" ]; then
   done
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
     NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" NAMES_COPIES="$names_copies" \
-    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" | kubectl apply -f -)
+    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" | kubectl apply -f -)
   export CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=$ns1_ip
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then
