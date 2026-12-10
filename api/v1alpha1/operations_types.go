@@ -917,6 +917,13 @@ func (a Access) Subdomains() []string {
 	return subs
 }
 
+// GrantsPlatformAPI tells whether access after lets the app call a
+// platform operation for people that access before does not (E-445): that
+// widens what it does in everyone's name, so an admin decides.
+func GrantsPlatformAPI(before, after Access) bool {
+	return slices.ContainsFunc(after.PlatformAPI, func(op string) bool { return !slices.Contains(before.PlatformAPI, op) })
+}
+
 // OpensPorts tells whether app's access after holds a port or an extra
 // host (E-228) that access before does not, as it reaches it: one opened or
 // moved, also onto the pods of another service, skips the cell login and

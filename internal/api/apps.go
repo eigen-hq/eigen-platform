@@ -2314,7 +2314,8 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		// A port or host it opens reaches past the departments: an admin
 		// decides.
 		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
-		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access)
+		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
+			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access)
 	}, scope, nil
 }
 
