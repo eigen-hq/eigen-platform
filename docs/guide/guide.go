@@ -85,3 +85,22 @@ func Sections(domain string) ([]Section, error) {
 	})
 	return out, nil
 }
+
+// Refs are the slugs of the sections s names as Guide: <title>.
+func Refs(s Section, all []Section) []string {
+	refs := []string{}
+	for _, part := range strings.Split(s.Body, "Guide: ")[1:] {
+		// The longest title that fits: one may start with another.
+		var to Section
+		for _, o := range all {
+			if strings.HasPrefix(part, o.Title) && len(o.Title) > len(to.Title) {
+				to = o
+			}
+		}
+		if to.Slug != "" && to.Slug != s.Slug && !slices.Contains(refs, to.Slug) {
+			refs = append(refs, to.Slug)
+		}
+	}
+	slices.Sort(refs)
+	return refs
+}
