@@ -831,6 +831,20 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if slices.ContainsFunc(spec.Needs.Credentials, func(c cellv1.Credential) bool { return !c.Optional }) {
 		return errorf(http.StatusBadRequest, "needs.credentials: people enter required ones on a deploy (POST /v0/deploys); optional ones on the app's page")
 	}
+	// Keys entered for an open deploy of the name are its app's, never one
+	// installed here.
+	if len(spec.Needs.Credentials) > 0 {
+		var list cellv1.DeployList
+		if err := s.Kube.List(r.Context(), &list); err != nil {
+			return err
+		}
+		for _, d := range list.Items {
+			ended := d.Spec.Cancelled || d.Status.Stage == cellv1.DeployCancelled || d.Status.Stage == cellv1.DeployFailed || d.Status.Stage == cellv1.DeployReady
+			if st := d.Spec.Start; st != nil && st.Name == name && st.Owner == "" && !ended {
+				return errorf(http.StatusConflict, "needs.credentials: deploy %s installs %s: finish or cancel it first", d.Name, name)
+			}
+		}
+	}
 	if err := s.subdomainFree(r.Context(), name, spec.Access.Subdomains()...); err != nil {
 		return err
 	}
