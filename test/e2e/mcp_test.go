@@ -4,9 +4,13 @@ package e2e
 
 import (
 	"bytes"
+	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -284,6 +288,11 @@ func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
 	if data := readBody(t, resp); resp.StatusCode != http.StatusCreated || json.Unmarshal([]byte(data), &reg) != nil {
 		t.Fatalf("client registration: HTTP %d %.300s", resp.StatusCode, data)
 	}
+	t.Cleanup(func() {
+		if err := tc.ident.Delete(context.Background(), reg.ClientID); err != nil {
+			t.Errorf("remove client %s: %v", reg.ClientID, err)
+		}
+	})
 	return reg.ClientID
 }
 
@@ -297,12 +306,17 @@ var (
 // gatewayToken signs the account in to the MCP gateway as a person's
 // assistant does (E-430): registration, code with PKCE at the identity, the
 // password form, the consent page, back to a loopback address. An
-// assistant's client takes no password grant. It needs passwordOnly.
+// assistant's client takes no password grant.
 func (a *apiClient) gatewayToken(t *testing.T) string {
+	t.Helper()
+	return a.gatewayTokenIn(t, a.tc.browser(t))
+}
+
+// gatewayTokenIn is gatewayToken in a browser that may be signed in already.
+func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 	t.Helper()
 	const redirect = "http://127.0.0.1/callback"
 	client := a.tc.registerAssistant(t, redirect)
-	b := a.tc.browser(t)
 	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
 		if req.URL.Hostname() == "127.0.0.1" {
 			return http.ErrUseLastResponse
@@ -318,31 +332,7 @@ func (a *apiClient) gatewayToken(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// post sends the form found on the page with fields.
-	post := func(resp *http.Response, form *regexp.Regexp, fields url.Values) *http.Response {
-		t.Helper()
-		page := readBody(t, resp)
-		m := form.FindStringSubmatch(page)
-		if m == nil {
-			t.Fatalf("signing %s in to the gateway: no form at %s (HTTP %d): %.300s", a.username, resp.Request.URL, resp.StatusCode, page)
-		}
-		action, err := resp.Request.URL.Parse(html.UnescapeString(m[1]))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c := consentCode.FindStringSubmatch(page); form == consentForm && c != nil {
-			fields.Set("code", html.UnescapeString(c[1]))
-		}
-		next, err := b.PostForm(action.String(), fields)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return next
-	}
-	resp = post(resp, loginForm, url.Values{"username": {a.username}, "password": {a.password}, "credentialId": {""}})
-	if resp.StatusCode == http.StatusOK {
-		resp = post(resp, consentForm, url.Values{"accept": {"Yes"}})
-	}
+	resp = a.signIn(t, b, resp)
 	resp.Body.Close()
 	back, err := resp.Location()
 	if err != nil || back.Hostname() != "127.0.0.1" || back.Query().Get("code") == "" || back.Query().Get("state") != "e2e" {
@@ -361,6 +351,64 @@ func (a *apiClient) gatewayToken(t *testing.T) string {
 		t.Fatalf("gateway token for %s: HTTP %d %s", a.username, resp.StatusCode, data)
 	}
 	return tok.AccessToken
+}
+
+// totpForm and totpSecret find the page that sets up a second factor and the
+// secret it offers (Keycloak's login-config-totp.ftl).
+var (
+	totpForm   = regexp.MustCompile(`<form action="([^"]+)"[^>]*id="kc-totp-settings-form"`)
+	totpSecret = regexp.MustCompile(`id="totpSecret" name="totpSecret" value="([^"]+)"`)
+)
+
+// signIn goes through the identity's pages as the person does, from the one
+// resp shows until it leaves the identity: the password, a second factor to
+// set up where the cell asks for one, and the consent to an assistant.
+func (a *apiClient) signIn(t *testing.T, b *http.Client, resp *http.Response) *http.Response {
+	t.Helper()
+	for range 5 {
+		if resp.StatusCode/100 == 3 || resp.Request.URL.Host != a.tc.cfg.Host("auth") {
+			return resp
+		}
+		page := readBody(t, resp)
+		var target string
+		fields := url.Values{}
+		if m := loginForm.FindStringSubmatch(page); m != nil {
+			target, fields = m[1], url.Values{"username": {a.username}, "password": {a.password}, "credentialId": {""}}
+		} else if m := totpForm.FindStringSubmatch(page); m != nil {
+			secret := totpSecret.FindStringSubmatch(page)
+			if secret == nil {
+				t.Fatalf("no secret on the second factor's page: %.300s", page)
+			}
+			raw := html.UnescapeString(secret[1])
+			target, fields = m[1], url.Values{"totp": {totp(raw, time.Now())}, "totpSecret": {raw}, "userLabel": {"e2e"}}
+		} else if m := consentForm.FindStringSubmatch(page); m != nil {
+			target = m[1]
+			fields.Set("accept", "Yes")
+			if c := consentCode.FindStringSubmatch(page); c != nil {
+				fields.Set("code", html.UnescapeString(c[1]))
+			}
+		} else {
+			t.Fatalf("signing %s in: no form at %s (HTTP %d): %.300s", a.username, resp.Request.URL.Path, resp.StatusCode, page)
+		}
+		action, err := resp.Request.URL.Parse(html.UnescapeString(target))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp, err = b.PostForm(action.String(), fields); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Fatalf("signing %s in does not end: still at %s", a.username, resp.Request.URL.Path)
+	return nil
+}
+
+// totp is the code an authenticator app shows for a secret (RFC 6238, SHA-1,
+// six digits, 30 seconds).
+func totp(secret string, at time.Time) string {
+	mac := hmac.New(sha1.New, []byte(secret))
+	_ = binary.Write(mac, binary.BigEndian, at.Unix()/30)
+	sum := mac.Sum(nil)
+	return fmt.Sprintf("%06d", binary.BigEndian.Uint32(sum[sum[19]&15:])&0x7fffffff%1000000)
 }
 
 // lifetime is how long a JWT is valid from its issue (exp - iat).

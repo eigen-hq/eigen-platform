@@ -187,6 +187,32 @@ func TestNamesBackupWarning(t *testing.T) {
 	}
 }
 
+// A cell with its name from the naming service warns once that took no
+// address for more than a day, counted from the first try (E-449).
+func TestNamesAddressWarning(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	check := func(since time.Duration, data map[string]string) []Result {
+		return checkNamesAddress(context.Background(), fake.NewClientBuilder().WithObjects(&corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.NamesAddressStatus, CreationTimestamp: metav1.NewTime(now.Add(-since))}, Data: data}).Build(), now)
+	}
+	at := func(age time.Duration) string { return now.Add(-age).Format(time.RFC3339) }
+	if rs := checkNamesAddress(context.Background(), fake.NewClientBuilder().Build(), now); len(rs) != 0 {
+		t.Errorf("never tried: %+v", rs)
+	}
+	if rs := check(90*time.Hour, map[string]string{"at": at(25 * time.Hour), "error": "away"}); len(rs) != 0 {
+		t.Errorf("taken a day ago: %+v", rs)
+	}
+	if rs := check(90*time.Hour, map[string]string{"at": at(27 * time.Hour), "error": "away"}); len(rs) != 1 || !rs[0].Notify || !strings.HasSuffix(rs[0].Detail, "; away") {
+		t.Errorf("not taken for more than a day: %+v", rs)
+	}
+	if rs := check(2*time.Hour, map[string]string{"error": "away"}); len(rs) != 0 {
+		t.Errorf("first day: %+v", rs)
+	}
+	if rs := check(27*time.Hour, map[string]string{"error": "away"}); len(rs) != 1 {
+		t.Errorf("never taken: %+v", rs)
+	}
+}
+
 // A failed hourly check of the target in use warns IT, once it failed
 // again; one of a target the cell moved away from does not (E-262).
 func TestBackupTargetRecheckWarning(t *testing.T) {

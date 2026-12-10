@@ -32,7 +32,7 @@ Result: a change of the app, which may wait for approval like any other. Once it
 - The first name also answers any name the app sends that it did not declare, so software with a model name of its own still works.
 - Under Organization, `https://console.{{domain}}/organization`, **Models** lists the usage of every agent, app and key from outside; each opens to its models.
 - Dictation and reading aloud run in the cell: recordings and text reach no provider. The speech model finds the language by itself; the voice reads German and English.
-- An app's budget covers all of its models (see Guide: Set budgets for AI). The speech model and the voice cost nothing and need no price.
+- An app's budget covers all of its models (see Guide: Set budgets for AI). The speech model and the voice cost nothing and need no price. An app may use them 600 times an hour, so one stuck in a loop does not keep them busy for everyone; after that it waits for the next hour.
 
 ## If it does not work
 

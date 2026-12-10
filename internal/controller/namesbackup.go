@@ -28,12 +28,13 @@ const (
 // NamesBackup copies the naming service's zone into the cell's backup
 // target each day, by a signed zone transfer from its DNS server (so any
 // server that speaks the standard works), and keeps what the cell's
-// retention says (E-443). A zone that holds no cell's address but has a
-// copy in the target was lost (a new volume, a new cell): the same Job then
-// loads the cells' addresses from the newest copy instead, if it is at most
-// 7 days old (an older one may name addresses others hold by now). It runs once the
-// DNS server restarted too, so a lost zone comes back within minutes. The
-// Jobs are the state: the health check reads them.
+// retention says (E-443). No cell ever leaves the zone, so a cell the newest
+// copy holds and the zone does not was lost (a new volume, a new cell): the
+// same Job then loads the lost cells' addresses from that copy instead, if it
+// is at most 7 days old (an older one may name addresses others hold by now).
+// Cells that told their address since (E-449) keep it. It runs once the DNS
+// server restarted too, so a lost zone comes back within minutes. The Jobs
+// are the state: the health check reads them.
 type NamesBackup struct {
 	Client                 client.Client
 	ResticImage, KnotImage string
@@ -170,39 +171,52 @@ awk '!/^;/ && $4 != "TSIG"' /work/axfr > /work/zone.txt
 awk '$4 == "SOA" { found = 1 } END { exit !found }' /work/zone.txt ||
   { echo "the zone transfer of $ZONE returned no zone" > /dev/termination-log; exit 1; }`
 
-// The upload, or, for a zone without cells, the newest copy to load.
+// The upload, or, for a zone that lost cells, their records from the newest
+// copy to load.
+// ponytail: a cell that tells its address between the transfer and the load
+// answers with both addresses until it tells it again the next day.
 const namesUploadScript = `set -eu
 cd /work
 ` + namesCells + `restic cat config >/dev/null 2>&1 || restic init >/dev/null
 fail() { tail -c 1000 err > /dev/termination-log; exit 1; }
-n=$(cells zone.txt | wc -l)
+cells zone.txt > have.txt
+n=$(wc -l < have.txt)
+restic snapshots --host cell-names --latest 1 --json > snaps 2>err || fail
+if grep -q '"id"' snaps; then
+  restic dump --host cell-names latest /zone.txt > copy.txt 2>err || fail
+  cells copy.txt | awk -v z="$ZONE." '
+    { c = substr($1, 1, length($1) - length(z) - 1); sub(/.*[.]/, "", c) }
+    FILENAME == "have.txt" { have[c]; next }
+    !(c in have)' have.txt - > add.txt
+  taken=$(grep -o '"time":"[^"]*' snaps | head -n 1 | cut -c9-27 | tr T ' ')
+  # An older copy may name addresses others hold by now: not loaded.
+  if [ -s add.txt ] && [ $(( $(date -u +%s) - $(date -u -d "$taken" +%s) )) -gt $((7 * 86400)) ]; then
+    if [ "$n" -eq 0 ]; then
+      echo "the zone holds no cell, and its newest copy ($taken UTC) is older than 7 days: not loaded" > /dev/termination-log
+      exit 1
+    fi
+    : > add.txt
+  fi
+  [ ! -s add.txt ] || exit 0
+fi
 if [ "$n" -gt 0 ]; then
   restic backup --host cell-names --tag names --stdin --stdin-filename zone.txt < zone.txt >/dev/null 2>err || fail
   restic forget --host cell-names --keep-within "${KEEP_DAYS}d" --keep-last "$KEEP_COPIES" --prune >/dev/null 2>err || fail
   echo "copied the addresses of the zone's cells ($n records)" > result
-elif restic snapshots --host cell-names --latest 1 --json > snaps 2>err && grep -q '"id"' snaps; then
-  # An older copy may name addresses others hold by now: not loaded.
-  taken=$(grep -o '"time":"[^"]*' snaps | head -n 1 | cut -c9-27 | tr T ' ')
-  if [ $(( $(date -u +%s) - $(date -u -d "$taken" +%s) )) -gt $((7 * 86400)) ]; then
-    echo "the zone holds no cell, and its newest copy ($taken UTC) is older than 7 days: not loaded" > /dev/termination-log
-    exit 1
-  fi
-  restic dump --host cell-names latest /zone.txt > restore.txt 2>err || fail
 else
   echo "nothing to copy: the zone holds no cell yet" > result
 fi`
 
-// The load of a copy into a zone that lost its cells, in updates signed
+// The load of the records into the zone that lost their cells, in updates signed
 // with the naming service's key, as it writes them.
 const namesLoadScript = `set -eu
 cd /work
-` + namesCells + `if [ -s result ]; then cat result > /dev/termination-log; exit 0; fi
-cells restore.txt > add.txt
+if [ -s result ]; then cat result > /dev/termination-log; exit 0; fi
 n=$(wc -l < add.txt)
 { echo "server cell-names-dns.cell-system.svc.cluster.local 53"; echo "zone $ZONE"
   awk '{ print "update add " $0 } NR % 100 == 0 { print "send" } END { if (NR % 100) print "send" }' add.txt; } |
   knsupdate -y "hmac-sha256:names:$KEY" > err 2>&1 || { tail -c 1000 err > /dev/termination-log; exit 1; }
-echo "the zone held no cell: loaded the addresses of the newest copy ($n records)" > /dev/termination-log`
+echo "the zone had lost cells: loaded their addresses from the newest copy ($n records)" > /dev/termination-log`
 
 func namesBackupJobName(run time.Time) string {
 	return cell.NamesBackupJob + "-" + strconv.FormatInt(run.Unix(), 10)

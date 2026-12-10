@@ -498,6 +498,12 @@ func TestModelsConfigPinsApps(t *testing.T) {
 					Rules []struct{ Allow string } `json:"rules"`
 				} `json:"authorization"`
 			} `json:"models"`
+			Policies struct {
+				LocalRateLimit []struct {
+					Type, Key string
+					MaxTokens int `json:"maxTokens"`
+				} `json:"localRateLimit"`
+			} `json:"policies"`
 			VirtualModels []struct {
 				Name    string
 				Routing struct {
@@ -508,6 +514,11 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	}
 	if err := yaml.Unmarshal(raw, &conf); err != nil {
 		t.Fatal(err)
+	}
+	// Speech counts no tokens, so an app's calls for it have a limit of
+	// their own (E-447).
+	if l := conf.LLM.Policies.LocalRateLimit; len(l) != 1 || l[0].Type != "requests" || l[0].Key != speechBucket || l[0].MaxTokens != cell.SpeechPerHour {
+		t.Errorf("speech limit %+v", l)
 	}
 	// An app's name for the cell's model fails over as default does (E-280).
 	virtual := []string{}

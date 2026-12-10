@@ -169,6 +169,9 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if cfg.Storage == "longhorn" {
 		out = append(out, checkVolumes(ctx, rd))
 	}
+	if cfg.TLS == "names" {
+		out = append(out, checkNamesAddress(ctx, rd, now)...)
+	}
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkBackups(ctx, rd, now)...)
 	hold(out)
@@ -682,6 +685,36 @@ func checkNamesBackup(ctx context.Context, rd client.Reader, now time.Time) []Re
 		detail += "; Job " + failed + " in cell-system says why"
 	}
 	return []Result{{ID: "backup/names", Layer: Platform, Component: "names", Severity: Warn, Detail: detail, Notify: true}}
+}
+
+// checkNamesAddress warns when the naming service has not taken the cell's
+// address for more than a day (E-449): once its zone is lost or the cell
+// moves, the cell's names lead nowhere or to another's machine.
+func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	r := Result{ID: "names-address", Layer: Platform, Component: "names", Severity: Warn}
+	var cm corev1.ConfigMap
+	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.NamesAddressStatus}, &cm)
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		r.Detail = "reading what the naming service took: " + err.Error()
+		return []Result{r}
+	}
+	// Since the first try, the address it took last.
+	since, err := time.Parse(time.RFC3339, cm.Data["at"])
+	if err != nil {
+		since = cm.CreationTimestamp.Time
+	}
+	if now.Sub(since) < 26*time.Hour {
+		return nil
+	}
+	r.Notify = true
+	r.Detail = "the naming service did not take the cell's address since " + since.UTC().Format(cell.Stamp) + ": the cell's name may stop leading here"
+	if e := cm.Data["error"]; e != "" {
+		r.Detail += "; " + e
+	}
+	return []Result{r}
 }
 
 // checkMailBackup warns when the mailboxes went into no backup for more

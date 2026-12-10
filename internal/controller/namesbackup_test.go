@@ -2,6 +2,10 @@ package controller
 
 import (
 	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -74,5 +78,61 @@ func TestNamesBackupDue(t *testing.T) {
 	}
 	if started(target, pod(48*time.Hour)) {
 		t.Error("a copy in a cell without the naming service")
+	}
+}
+
+// The cells the zone lost come from the newest copy, also when others told
+// their address before the load (E-449); else the zone is copied.
+func TestNamesUploadScript(t *testing.T) {
+	const soa = "cells.test. 3600 IN SOA ns1.cells.test. x. 1 2 3 4 5\nns1.cells.test. 300 IN A 192.0.2.1\n"
+	a := "*.a-aaaaaa.cells.test. 300 IN A 192.0.2.7\nwiki.a-aaaaaa.cells.test. 300 IN AAAA 2001:db8::7\n"
+	b := "b-bbbbbb.cells.test. 300 IN A 192.0.2.8\n"
+	for name, tc := range map[string]struct {
+		zone, copy, age string
+		load, result    string
+		fails           bool
+	}{
+		"first copy":             {zone: soa + a, result: "copied"},
+		"no cell yet":            {zone: soa, result: "nothing to copy"},
+		"nothing lost":           {zone: soa + a + b, copy: soa + a, age: "1", result: "copied"},
+		"all lost":               {zone: soa, copy: soa + a + b, age: "1", load: a + b},
+		"one told its address":   {zone: soa + "a-aaaaaa.cells.test. 300 IN A 192.0.2.9\n", copy: soa + a + b, age: "1", load: b},
+		"all lost, an old copy":  {zone: soa, copy: soa + a, age: "8", fails: true},
+		"some lost, an old copy": {zone: soa + a, copy: soa + a + b, age: "8", result: "copied"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			for file, body := range map[string]string{"zone.txt": tc.zone, "stored": tc.copy,
+				"restic": `#!/bin/sh
+case $1 in
+snapshots) if [ -s stored ]; then echo '[{"time":"2026-12-09T04:00:00.1Z","id":"x"}]'; else echo '[]'; fi ;;
+dump) cat stored ;;
+esac
+`,
+				// BSD's date knows no -d: the copy is AGE days old.
+				"date": `#!/bin/sh
+case $* in *-d*) echo 0 ;; *) echo $((AGE * 86400)) ;; esac
+`} {
+				if err := os.WriteFile(filepath.Join(dir, file), []byte(body), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cmd := exec.Command("sh", "-c", strings.NewReplacer("/work", dir, "/dev/termination-log", dir+"/log").Replace(namesUploadScript))
+			cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "ZONE=cells.test", "KEEP_DAYS=30", "KEEP_COPIES=7", "AGE=" + tc.age}
+			if out, err := cmd.CombinedOutput(); (err != nil) != tc.fails {
+				t.Fatalf("err %v, output %s", err, out)
+			}
+			if tc.fails {
+				return
+			}
+			result, _ := os.ReadFile(filepath.Join(dir, "result"))
+			if !strings.HasPrefix(string(result), tc.result) || tc.result == "" && len(result) > 0 {
+				t.Errorf("result %q, want %q", result, tc.result)
+			}
+			load, _ := os.ReadFile(filepath.Join(dir, "add.txt"))
+			if string(load) != tc.load {
+				t.Errorf("loads %q, want %q", load, tc.load)
+			}
+		})
 	}
 }

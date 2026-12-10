@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -197,5 +198,50 @@ func TestVoice(t *testing.T) {
 	}
 	if res, err := http.Get(srv.URL + "/v1/audio/speech"); err != nil || res.StatusCode != 405 {
 		t.Errorf("GET: %v %v", res, err)
+	}
+}
+
+// A long text's sound does not pass through memory: the API has little, and
+// several people listen at the same time.
+func TestVoiceMemory(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	const chunks = 32
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, _ = bufio.NewReader(conn).ReadBytes('\n')
+		format := map[string]any{"rate": 22050, "width": 2, "channels": 1}
+		wyoming(conn, "audio-start", format, nil)
+		head := fmt.Sprintf("{\"type\":\"audio-chunk\",\"payload_length\":%d}\n", 1<<20)
+		chunk := make([]byte, 1<<20)
+		for range chunks {
+			_, _ = io.WriteString(conn, head)
+			_, _ = conn.Write(chunk)
+		}
+		wyoming(conn, "audio-stop", nil, nil)
+	}()
+	srv := httptest.NewServer(Voice(ln.Addr().String()))
+	t.Cleanup(srv.Close)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	res, err := http.Post(srv.URL+"/v1/audio/speech", "application/json", strings.NewReader(`{"input":"A long text."}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	n, err := io.Copy(io.Discard, res.Body)
+	runtime.ReadMemStats(&after)
+	if want := int64(44 + chunks<<20); err != nil || n != want {
+		t.Fatalf("got %d bytes (%v), want %d", n, err, want)
+	}
+	if got := after.TotalAlloc - before.TotalAlloc; got > 8<<20 {
+		t.Errorf("%d MiB of sound took %d MiB of memory", chunks, got>>20)
 	}
 }
