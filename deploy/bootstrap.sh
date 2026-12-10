@@ -511,8 +511,9 @@ if [ -n "$names_zone" ]; then
   ns2_node="" ns2_ip="" ns2_ip6=""
   while IFS='|' read -r node ip ip6; do
     ip=${ip%% *} ip6=${ip6%% *}
-    # A machine writes its own addresses: only an address goes on.
-    [[ $ip6 =~ ^[0-9a-fA-F:]+$ ]] || ip6=""
+    # A machine writes its own addresses: only an address goes on. IPv6
+    # only on a cell that runs it (E-435): else nothing answers there.
+    [[ $ip6 =~ ^[0-9a-fA-F:]+$ ]] && [ -n "$CELL_INGRESS_IP6" ] || ip6=""
     if [ -n "$ip" ] && ! private_ip "$ip" && [[ ! $ip =~ ^(100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|169\.254\.) ]]; then
       ns2_node=$node ns2_ip=$ip ns2_ip6=${ip6#none}
       break
