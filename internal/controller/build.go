@@ -40,7 +40,10 @@ type Builder struct {
 	// also BuildKit's frontend for them.
 	Railpack string
 	// Source is the platform image: /source moves sources and images.
-	Source   string
+	Source string
+	// Scanner (OSV-Scanner) lists the packages of a source or an image for
+	// the malware check (E-463).
+	Scanner  string
 	Registry *oci.Registry
 }
 
@@ -238,10 +241,14 @@ func servicesText(s []string) string {
 func fetchJobName(d *cellv1.Deploy) string { return d.Name + "-fetch" }
 func buildJobName(d *cellv1.Deploy) string { return d.Name + "-build" }
 
-// job is a Job of the build namespace for d: no account token, no
-// service links, non-root, and a work folder its containers share.
-func (b *Builder) job(d *cellv1.Deploy, name string, deadline int64, init []corev1.Container, main corev1.Container) *batchv1.Job {
-	l := map[string]string{"app.kubernetes.io/name": "cell-build-job", cellv1.LabelDeploy: d.Name}
+// job is a Job of the build namespace, of deploy if that is not "": no
+// account token, no service links, non-root, and a work folder its
+// containers share.
+func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Container, main corev1.Container) *batchv1.Job {
+	l := map[string]string{"app.kubernetes.io/name": "cell-build-job"}
+	if deploy != "" {
+		l[cellv1.LabelDeploy] = deploy
+	}
 	work := []corev1.VolumeMount{{Name: "work", MountPath: "/work"}}
 	restricted := &corev1.SecurityContext{
 		AllowPrivilegeEscalation: ptr(false),
@@ -319,7 +326,11 @@ func (b *Builder) fetchJob(d *cellv1.Deploy) *batchv1.Job {
 	} else {
 		get = b.source("unpack", "pull", in.Source, "/work/src")
 	}
-	return b.job(d, fetchJobName(d), 600, []corev1.Container{get}, b.source("pack", "pack", "/work/src", "sources/"+d.Name+":"+d.Name, in.Path))
+	return b.job(d.Name, fetchJobName(d), 900, []corev1.Container{get, b.scanSource()}, b.pack(d))
+}
+
+func (b *Builder) pack(d *cellv1.Deploy) corev1.Container {
+	return b.source("pack", "pack", "/work/src", "sources/"+d.Name+":"+d.Name, d.Spec.Input.Path)
 }
 
 // buildJob builds the source's folder into an image of the started app:
@@ -358,7 +369,7 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 		},
 	})
 	push := b.source("push", "push", "/work/out", "apps/"+d.Spec.Start.Name+":"+d.Name)
-	return b.job(d, buildJobName(d), 1800, init, push)
+	return b.job(d.Name, buildJobName(d), 1800, init, push)
 }
 
 // runJob runs job for d once and reports how it ended, as jobResult does.
@@ -417,6 +428,13 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			return r.fail(d, "The fetch reported "+firstLine(msg))
 		}
 		d.Status.Source = &src
+	}
+	// What it brings along, before anything of it is built (E-463).
+	if d.Status.Malware == nil {
+		if _, err := r.checkPackages(ctx, d, 0, nil); err != nil {
+			r.to(d, cellv1.DeployReading, "Checking the packages again: "+err.Error())
+			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
+		}
 	}
 	files, err := sourceFiles(ctx, r.Builder.Registry, d.Status.Source.Artifact, in.Path, readsText)
 	if err != nil {
@@ -704,11 +722,14 @@ func builtVersion(d *cellv1.Deploy, digest string) string {
 	return "sha256-" + strings.TrimPrefix(digest, "sha256:")[:12]
 }
 
-// stopJobs ends a cancelled deploy's fetch and build.
+// stopJobs ends a cancelled deploy's fetch, build and checks.
 func (r *DeployReconciler) stopJobs(ctx context.Context, d *cellv1.Deploy) error {
-	for _, name := range []string{fetchJobName(d), buildJobName(d)} {
-		job := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: buildNamespace}}
-		if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
+	var jobs batchv1.JobList
+	if err := r.List(ctx, &jobs, client.InNamespace(buildNamespace), client.MatchingLabels{cellv1.LabelDeploy: d.Name}); err != nil {
+		return err
+	}
+	for i := range jobs.Items {
+		if err := r.Delete(ctx, &jobs.Items[i], client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 			return err
 		}
 	}

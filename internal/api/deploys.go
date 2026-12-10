@@ -74,6 +74,8 @@ type deployView struct {
 	// Credentials are names, descriptions and whether each is set: never
 	// a value.
 	Credentials []cellv1.DeployCredential `json:"credentials"`
+	// Malware is the check of its packages (E-463), absent before it ran.
+	Malware *malwareView `json:"malware,omitempty"`
 }
 
 type deployInputView struct {
@@ -97,6 +99,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
 		History: d.Status.History, CreatedAt: d.CreationTimestamp.Time, Credentials: d.Status.Credentials,
+		Malware: deployMalware(d),
 	}
 	if st := d.Spec.Start; st != nil {
 		// The starter's account id stays in the cell's record: the API's
@@ -1020,6 +1023,9 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusConflict, "deploy %s failed: %s", d.Name, d.Status.Summary)
 		case d.Status.Stage != cellv1.DeployUnderstood:
 			return errorf(http.StatusConflict, "deploy %s is still being read: start it once it says what it found", d.Name)
+		case len(d.Status.Malware.Open(d.Accepts())) > 0:
+			return errorf(http.StatusConflict, "deploy %s brings %s, known as malicious: have the agent replace it, or an admin decides in the console that it is a false alarm",
+				d.Name, d.Status.Malware.Open(d.Accepts())[0].Name)
 		}
 		if err := s.startFits(r.Context(), d, &req, d.Name); err != nil {
 			return err

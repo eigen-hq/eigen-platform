@@ -289,6 +289,12 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		}
 	}
 
+	if app.CutOff() && hasNamespace {
+		if err := r.fence(ctx, &app); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
 	before := app.Status.DeepCopy()
 	act, err := r.activity(ctx, &app)
 	if err != nil {

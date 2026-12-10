@@ -17,7 +17,7 @@ import (
 // What auditors and managers get past what viewers read. A route stays
 // closed to them unless it is added here and to granted on purpose.
 var grantedRoutes = map[string][]string{
-	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support"},
+	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support", "GET /v0/malware"},
 	RoleManager: {"POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject"},
 }
 
@@ -54,7 +54,8 @@ func TestAuditor(t *testing.T) {
 	for _, rt := range h.server.routes() {
 		// Their own account (/v0/me) is theirs to change, and what they
 		// share like every person (E-147).
-		if rt.method == "GET" || rt.role == "" || strings.HasPrefix(rt.path, "/v0/me/") || strings.HasPrefix(rt.path, "/v0/context") {
+		if rt.method == "GET" || rt.role == "" || strings.HasPrefix(rt.path, "/v0/me/") || strings.HasPrefix(rt.path, "/v0/context") ||
+			rt.path == "/v0/malware/check" { // a question, for which a body fits (E-463)
 			continue
 		}
 		path := strings.NewReplacer("{name}", "notes", "{id}", "1").Replace(rt.path)

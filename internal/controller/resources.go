@@ -184,7 +184,9 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	if company {
 		egress = append(egress, companyEgress(app, platform, cellNet.IPv6)...)
 	}
-	if copied {
+	// A copy, and an app cut off for a malicious package (E-463), reaches its
+	// own database and storage and nothing else.
+	if copied || app.CutOff() {
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
 		// An app may not even start without its identity (Forgejo checks its
 		// sign-in source at start). Its address resolves to Keycloak itself
@@ -210,7 +212,7 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 		})
 	}
 	return append(objs, &networkingv1.NetworkPolicy{
-		ObjectMeta: meta(app, appEgress),
+		ObjectMeta: fenceMeta(app, appEgress),
 		Spec: networkingv1.NetworkPolicySpec{
 			// Every pod of the namespace, also the cache's, which carry no app
 			// label. Only the database's are left out: its operator's instance
@@ -440,17 +442,38 @@ func bucketEgress(app *cellv1.App) []networkingv1.NetworkPolicyEgressRule {
 func ingressPolicy(app *cellv1.App) *networkingv1.NetworkPolicy {
 	from := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
 	for _, ns := range []string{"kube-system", cell.SystemNamespace, "cnpg-system"} {
-		from = append(from, networkingv1.NetworkPolicyPeer{NamespaceSelector: &metav1.LabelSelector{
+		peer := networkingv1.NetworkPolicyPeer{NamespaceSelector: &metav1.LabelSelector{
 			MatchLabels: map[string]string{corev1.LabelMetadataName: ns},
-		}})
+		}}
+		if app.CutOff() {
+			// Cut off (E-463): no visitor and no agent, only the operator's
+			// health check.
+			switch ns {
+			case "kube-system":
+				continue
+			case cell.SystemNamespace:
+				peer.PodSelector = &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "cell-operator"}}
+			}
+		}
+		from = append(from, peer)
 	}
 	return &networkingv1.NetworkPolicy{
-		ObjectMeta: meta(app, appNetwork),
+		ObjectMeta: fenceMeta(app, appNetwork),
 		Spec: networkingv1.NetworkPolicySpec{
 			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
 			Ingress:     []networkingv1.NetworkPolicyIngressRule{{From: from}},
 		},
 	}
+}
+
+// fenceMeta is meta for a network rule: one that cuts the app off says so,
+// so the change that asked for it sees it in place.
+func fenceMeta(app *cellv1.App, name string) metav1.ObjectMeta {
+	m := meta(app, name)
+	if app.CutOff() {
+		m.Annotations = map[string]string{cellv1.AnnotationCutOff: app.Annotations[cellv1.AnnotationCutOff]}
+	}
+	return m
 }
 
 // caBundle holds the cell CA alone (ca.crt) and together with the public

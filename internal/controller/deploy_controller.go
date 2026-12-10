@@ -187,6 +187,27 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		}
 		return res, err
 	}
+	// Nothing is built or runs while the check has a find nobody accepted
+	// (E-463); what the person started goes on from there after.
+	if s := d.Status.Stage; s != "" && s != cellv1.DeployQueued && s != cellv1.DeployReading {
+		if open := openFinds(d); len(open) > 0 {
+			if d.Spec.Start != nil {
+				r.hold(d, open)
+			}
+			res, _, err := r.replace(ctx, d)
+			return res, err
+		}
+		if d.Status.Task == replaceTask(d) {
+			d.Status.Task = "" // not the packer's
+		}
+		if at := d.Status.HeldAt; at != "" {
+			why := "The packages it brings are fine now: it goes on."
+			if m := d.Spec.Malware; m != nil {
+				why = m.By + " let it go on: " + m.Reason
+			}
+			r.to(d, at, why)
+		}
+	}
 	switch d.Status.Stage {
 	case "", cellv1.DeployQueued, cellv1.DeployReading:
 		return r.read(ctx, d)
@@ -276,7 +297,7 @@ func (r *DeployReconciler) to(d *cellv1.Deploy, stage, summary string) {
 		}
 	}
 	if stage != cellv1.DeployWaitingForYou {
-		d.Status.Question = ""
+		d.Status.Question, d.Status.HeldAt = "", ""
 	}
 	d.Status.Stage, d.Status.Summary = stage, summary
 }
@@ -844,6 +865,23 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		return r.fail(d, "The manifest does not make an app: "+err.Error())
 	case err != nil && !apierrors.IsAlreadyExists(err):
 		return ctrl.Result{}, err
+	}
+	// What its images bring along comes before anything of it runs (E-463).
+	// The catalog's are pinned and looked at when they get in: the checker
+	// reads them once they run, without holding up the install.
+	if d.Spec.Input.Kind != "catalog" {
+		if wait, err := r.checkPackages(ctx, d, rev, images(st.Name, &spec)); err != nil || wait != "" {
+			if err != nil {
+				wait = "Checking the packages again: " + err.Error()
+			}
+			// The stage stays: from it the deploy comes back here.
+			r.to(d, d.Status.Stage, wait)
+			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
+		}
+		if open := openFinds(d); len(open) > 0 {
+			r.hold(d, open)
+			return ctrl.Result{}, nil
+		}
 	}
 	// Credentials only the person knows come before the change (E-199).
 	d.Status.Credentials = asked(spec.Needs.Credentials)

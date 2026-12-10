@@ -55,7 +55,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true},
+		"GET /v0/support": true, "GET /v0/malware": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -360,6 +360,12 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/deploys/{name}/updates", RoleAdmin, s.setDeployUpdates},
 		{"PUT", "/v0/deploys/{name}/credentials", RoleAdmin, s.setDeployCredentials},
 		{"PUT", "/v0/deploys/{name}/manifest", RoleAgent, s.setDeployManifest},
+		{"POST", "/v0/deploys/{name}/malware/accept", RoleAdmin, s.acceptDeployMalware},
+		{"POST", "/v0/deploys/{name}/malware/replace", RoleAdmin, s.replaceDeployMalware},
+		{"PUT", "/v0/deploys/{name}/malware/edits", RoleAgent, s.replaceDeployPackages},
+		{"GET", "/v0/malware", RoleAgent, s.getMalware},
+		{"POST", "/v0/malware/check", RoleViewer, s.checkPackages},
+		{"POST", "/v0/apps/{name}/reconnect", RoleAdmin, s.reconnectApp},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},

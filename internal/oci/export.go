@@ -68,15 +68,16 @@ func (r *Resolver) Export(ctx context.Context, s, arch string, w io.Writer, max 
 	if err := json.Unmarshal(body, &m); err != nil || m.Config == nil || !ValidDigest(m.Config.Digest) {
 		return fmt.Errorf("%w: manifest without a config", ErrPermanent)
 	}
-	total := m.Config.Size
-	for _, l := range m.Layers {
+	left := max
+	for _, l := range append([]Descriptor{*m.Config}, m.Layers...) {
 		if !ValidDigest(l.Digest) || l.Size < 0 {
 			return fmt.Errorf("%w: layer %q", ErrPermanent, l.Digest)
 		}
-		total += l.Size
-	}
-	if total > max {
-		return fmt.Errorf("%w: it holds %d MiB, more than the %d MiB the check reads", ErrPermanent, total>>20, max>>20)
+		// Subtracted: the sizes are the registry's word, and a sum may overflow.
+		if l.Size > left {
+			return fmt.Errorf("%w: it holds more than the %d MiB the check reads", ErrPermanent, max>>20)
+		}
+		left -= l.Size
 	}
 	tw := tar.NewWriter(w)
 	name := func(d, ext string) string { return strings.TrimPrefix(d, "sha256:") + ext }

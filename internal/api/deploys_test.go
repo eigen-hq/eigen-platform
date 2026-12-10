@@ -185,6 +185,7 @@ func (f *registryFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.manifests[repo+":"+oci.Digest(body)] = body
 		w.WriteHeader(http.StatusCreated)
 	case strings.Contains(p, "/manifests/") && f.manifests[strings.Replace(p, "/manifests/", ":", 1)] != nil:
+		w.Header().Set("Docker-Content-Digest", oci.Digest(f.manifests[strings.Replace(p, "/manifests/", ":", 1)]))
 		_, _ = w.Write(f.manifests[strings.Replace(p, "/manifests/", ":", 1)])
 	case strings.Contains(p, "/blobs/") && f.blobs[p[strings.LastIndex(p, "/")+1:]] != nil:
 		_, _ = w.Write(f.blobs[p[strings.LastIndex(p, "/")+1:]])

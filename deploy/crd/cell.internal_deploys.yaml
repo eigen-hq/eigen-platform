@@ -148,6 +148,7 @@ spec:
                       deploy again.
                     items:
                       type: string
+                    maxItems: 200
                     minItems: 1
                     type: array
                   at:
@@ -935,6 +936,15 @@ spec:
                     type: string
                   packages:
                     description: Packages checked.
+                    format: int32
+                    type: integer
+                  replaced:
+                    description: Replaced says how the agent's replacement of the
+                      deploy's packages goes.
+                    type: string
+                  revision:
+                    description: Revision of the deploy's manifest whose images it
+                      looked at.
                     format: int32
                     type: integer
                   unread:
