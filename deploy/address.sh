@@ -24,6 +24,11 @@ if [ -f /etc/cell/names.env ]; then
   # shellcheck source=/dev/null
   public=$(source /etc/cell/names.env && seen_ip4 "$CELL_NAMES_URL")
 fi
+old() { sed -n "s/^$1=//p" "$last"; }
+# The service did not answer during the last run: noted once it does.
+if [ -n "$public" ] && [ -z "$(old foundpublic)" ] && [ "$public" = "$(old public)" ]; then
+  sed -i "s/^foundpublic=.*/foundpublic=$public/" "$last"
+fi
 moved=$({ ip -o -4 addr show; ip -o -6 addr show scope global; } | held_addrs | moved_addresses "$last" "$ip4" "$(own_ip6)" "$public")
 if [ -z "$moved" ]; then
   rm -f "$state.seen"
@@ -38,7 +43,6 @@ echo "the cell's address changed:" $moved
 # an address the cell lost, the operator mails them what to set, once per
 # change, like the watchdog's reports (E-212).
 if [ ! -f /etc/cell/names.env ] && [ "$(cat /var/lib/cell/address-told 2>/dev/null)" != "$moved" ]; then
-  old() { sed -n "s/^$1=//p" "$last"; }
   new() { sed -n "s/^$1=//p" <<<"$moved"; }
   new4=$(new CELL_INGRESS_IP) new6=$(new CELL_INGRESS_IP6)
   domain=$(sed -n 's/^CELL_DOMAIN=//p' /etc/cell/install.env)
@@ -52,5 +56,7 @@ if [ ! -f /etc/cell/names.env ] && [ "$(cat /var/lib/cell/address-told 2>/dev/nu
 fi
 touch "$state.tried"
 mapfile -t settings <<<"$moved"
+# The installer does not save this one: a choice, "none" too, stays.
+[[ $moved == *CELL_INGRESS_IP6=* ]] || settings+=("CELL_INGRESS_IP6=$(old ip6 | grep . || echo none)")
 env -u CELL_STEP_DIR -u CELL_STEP_FILE "${settings[@]}" "$here/install.sh" </dev/null
-rm -f "$state.tried" "$state.seen"
+rm -f "$state.tried" "$state.seen" /var/lib/cell/address-told

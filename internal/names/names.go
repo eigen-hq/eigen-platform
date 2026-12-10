@@ -16,7 +16,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -185,7 +184,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		if taken != nil {
 			continue
 		}
-		if err := errors.Join(s.mark(r.Context(), label), s.point(r.Context(), label, addr, addr6, []string{label, "*." + label})); err != nil {
+		if err := s.tell(r.Context(), label, addr, addr6, []string{label, "*." + label}); err != nil {
 			s.internal(w, err)
 			return
 		}
@@ -232,7 +231,7 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 		s.log().Info("back in the zone", "label", label)
 		owned = []string{label, "*." + label}
 	}
-	if err := errors.Join(s.mark(r.Context(), label), s.point(r.Context(), label, addr, addr6, owned)); err != nil {
+	if err := s.tell(r.Context(), label, addr, addr6, owned); err != nil {
 		s.internal(w, err)
 		return
 	}
@@ -249,6 +248,15 @@ func namesOf(all map[string][]string, label string) []string {
 		}
 	}
 	return out
+}
+
+// tell points a cell's names at its addresses and then marks it: a marker
+// without names says the cell was taken out, not lost.
+func (s *Server) tell(ctx context.Context, label, addr, addr6 string, names []string) error {
+	if err := s.point(ctx, label, addr, addr6, names); err != nil {
+		return err
+	}
+	return s.mark(ctx, label)
 }
 
 // mark notes that the label's cell told its address now.

@@ -329,7 +329,22 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	if len(mails) != 2 || !strings.HasPrefix(mails[1], "it@example.com|Machine slider-1 needs a person (example.com)|") {
 		t.Fatalf("stop mail: %q", mails)
 	}
-	// A new address of a cell with a domain of its own (E-453).
+	// A new address of a cell with a domain of its own (E-453): only the
+	// first machine says where the domain should point.
+	const asked = "|The cell has a new address"
+	report(strconv.FormatInt(t0.Unix()-1, 10) + " address 203.0.113.66 none")
+	annotations(6*time.Minute, "slider-1")
+	if len(mails) != 3 || strings.Contains(mails[2], asked) {
+		t.Fatalf("a joined machine's address report: %q", mails)
+	}
+	mails = mails[:2]
+	if err := c.Get(ctx, client.ObjectKey{Name: "slider-1"}, &n1); err != nil {
+		t.Fatal(err)
+	}
+	n1.Labels = map[string]string{"node-role.kubernetes.io/control-plane": "true"}
+	if err := c.Update(ctx, &n1); err != nil {
+		t.Fatal(err)
+	}
 	report(strconv.FormatInt(t0.Unix(), 10) + " address 192.0.2.9 2001:db8::9")
 	annotations(6*time.Minute, "slider-1")
 	report(strconv.FormatInt(t0.Unix()+1, 10) + " address 192.0.2.10 none")
