@@ -6228,7 +6228,7 @@ components:
               outputTokens: {type: integer, format: int64}
               models:
                 type: array
-                description: Per model, sorted by name (E-446).
+                description: Per model, sorted by name (E-447).
                 items:
                   type: object
                   additionalProperties: false

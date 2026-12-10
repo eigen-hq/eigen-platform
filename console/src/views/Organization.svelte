@@ -2620,7 +2620,7 @@
     font-size: 12px;
     color: var(--color-muted);
   }
-  /* An account's models, one click deeper (E-446). */
+  /* An account's models, one click deeper (E-447). */
   .per-model {
     grid-column: 2 / -1;
     font-size: 12.5px;

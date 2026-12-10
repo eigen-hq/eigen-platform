@@ -80,12 +80,12 @@ const (
 	DefaultModel = "claude-opus-5-5"
 )
 
-// AppModelName is the gateway's name of an app's model (E-446): its own
+// AppModelName is the gateway's name of an app's model (E-447): its own
 // for each app, so two apps' "fast" are apart and none takes "default".
 func AppModelName(app, name string) string { return app + "/" + name }
 
 // The gateway's names of the cell's speech model and voice for apps
-// (E-446), and the voice's OpenAI-compatible adapter in the API: only the
+// (E-447), and the voice's OpenAI-compatible adapter in the API: only the
 // gateway reaches its port.
 const (
 	TranscriptionModel = "speech-to-text"

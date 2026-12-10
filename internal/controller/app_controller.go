@@ -612,7 +612,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	if len(app.Spec.Needs.Models) > 0 {
 		// The names stay when an admin points one at another model: the
-		// app runs on unchanged (E-446).
+		// app runs on unchanged (E-447).
 		names := map[string]string{}
 		for _, m := range app.Spec.Needs.Models {
 			names[m.Name] = cell.AppModelName(app.Name, m.Name)

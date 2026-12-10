@@ -186,7 +186,7 @@ func wave(rate, width, channels int, pcm []byte) []byte {
 }
 
 // Voice answers the OpenAI speech API, POST /v1/audio/speech, with the
-// cell's voice at the Wyoming address addr (E-446). Apps reach it through
+// cell's voice at the Wyoming address addr (E-447). Apps reach it through
 // the model gateway, which checks their key and counts the call; only the
 // gateway reaches its port.
 func Voice(addr string) http.Handler {

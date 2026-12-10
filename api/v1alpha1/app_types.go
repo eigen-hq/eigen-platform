@@ -503,7 +503,7 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=16
 	Credentials []Credential `json:"credentials,omitempty"`
 	// Models are the models the app asks the cell's model gateway for, with
-	// one key of its own (E-81, E-230, E-446): each by a name of the app's,
+	// one key of its own (E-81, E-230, E-447): each by a name of the app's,
 	// which an admin points at another model without touching the app.
 	// Templates see {{ .models.url }}, {{ .models.openaiUrl }},
 	// {{ .models.secretName }} and {{ .models.names.<name> }}, the name to
@@ -514,7 +514,7 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=8
 	Models []AppModel `json:"models,omitempty"`
 	// Speech gives the app the cell's speech model and voice through the
-	// model gateway with its models key (E-446), OpenAI-compatible:
+	// model gateway with its models key (E-447), OpenAI-compatible:
 	// POST /v1/audio/transcriptions and POST /v1/audio/speech. Templates see
 	// {{ .speech.url }}, {{ .speech.secretName }},
 	// {{ .speech.transcriptionModel }} and {{ .speech.speechModel }}.
@@ -857,7 +857,7 @@ type OfficeName struct {
 	Message string `json:"message,omitempty"`
 }
 
-// AppModel is one model an app calls (E-446): the app sends its gateway
+// AppModel is one model an app calls (E-447): the app sends its gateway
 // name, {{ .models.names.<name> }}; Model says which model answers.
 type AppModel struct {
 	// Name is the app's own name for it, such as default or fast.

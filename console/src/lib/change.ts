@@ -306,7 +306,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (vols.length) out.push({ icon: "disk", text: `Keeps files on ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}` });
   const creds = Array.isArray(needs.credentials) ? needs.credentials.map(obj) : [];
   if (creds.length) out.push({ icon: "key", text: `Gets keys a person enters: ${creds.map((k) => k.name).join(", ")}` });
-  // Its models by its own names (E-446): what answers each.
+  // Its models by its own names (E-447): what answers each.
   const models = Array.isArray(needs.models) ? needs.models.map(obj) : [];
   if (models.length)
     out.push({

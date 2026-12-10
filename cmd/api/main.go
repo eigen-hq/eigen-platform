@@ -82,7 +82,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	// The voice for apps (E-446): on a port of its own, which only the
+	// The voice for apps (E-447): on a port of its own, which only the
 	// model gateway reaches; it needs no setup.
 	voice, err := net.Listen("tcp", fmt.Sprintf(":%d", cell.VoicePort))
 	if err != nil {

@@ -466,7 +466,7 @@ func TestOpenModel(t *testing.T) {
 // An app reaches each model it declared under its own name for it, and
 // the first one under any other name: software that sends a name of its
 // own still works, and its key reaches no other hosted model (E-230,
-// E-446). The speech model and the voice answer only apps that declared
+// E-447). The speech model and the voice answer only apps that declared
 // speech.
 func TestModelsConfigPinsApps(t *testing.T) {
 	p := cell.Models{Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "m-default", APIKey: "pk"},
@@ -568,7 +568,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	}
 	// OpenAI-compatible servers are reached through Chat Completions, which
 	// every one has: the Responses route reads llama.cpp's answers as empty
-	// (E-446). A hosted one also embeds.
+	// (E-447). A hosted one also embeds.
 	if n := strings.Count(string(raw), "provider: openAI"); n != 6 || strings.Count(string(raw), "- type: embeddings") != 5 {
 		t.Errorf("OpenAI-compatible providers not through Chat Completions:\n%s", raw)
 	}
@@ -588,7 +588,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 }
 
 // completions tells whether a rendered provider reaches its server through
-// Chat Completions, as every OpenAI-compatible one does (E-446).
+// Chat Completions, as every OpenAI-compatible one does (E-447).
 func completions(p any) bool {
 	c, _ := p.(map[string]any)["custom"].(map[string]any)
 	f, _ := c["formats"].([]any)

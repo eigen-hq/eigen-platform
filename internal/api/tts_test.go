@@ -128,7 +128,7 @@ func TestSpeak(t *testing.T) {
 }
 
 // Apps read aloud through the OpenAI speech API with the cell's voice
-// (E-446): WAV only, a voice of the cell's by its name, else by language;
+// (E-447): WAV only, a voice of the cell's by its name, else by language;
 // a format the voice cannot give is refused in the OpenAI error shape.
 func TestVoice(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

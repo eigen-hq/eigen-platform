@@ -289,7 +289,7 @@ const (
 )
 
 // An OpenAI-compatible server is reached through Chat Completions alone,
-// which every such server has (E-446): the gateway's openAI provider turns
+// which every such server has (E-447): the gateway's openAI provider turns
 // the Anthropic Messages API into the Responses API, which llama.cpp
 // answers in a shape the gateway cannot read (an empty 200, checked
 // against v1.7.0). The cell's models serve no embeddings; a hosted
@@ -420,7 +420,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 			"authorization":  agents})
 	}
 	// An app reaches each model it declared under its own name for it
-	// (E-446), and the first one under any other name: software that sends
+	// (E-447), and the first one under any other name: software that sends
 	// a name of its own still works, and its key reaches no other hosted
 	// model (E-230). The gateway takes the most specific name first, then
 	// the first entry of a name the key may use.
@@ -430,7 +430,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	}
 	paths := map[string]string{cell.TranscriptionModel: "/v1/audio/transcriptions", cell.SpeechModel: "/v1/audio/speech"}
 	// The cell's speech model and voice, only for apps that declared speech
-	// (E-446): what is said stays in the cell. An app's audio goes there by
+	// (E-447): what is said stays in the cell. An app's audio goes there by
 	// its path whatever model it names, before its first model's catch-all.
 	var speakers []string
 	for _, a := range accounts {

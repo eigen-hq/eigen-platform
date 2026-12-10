@@ -312,7 +312,7 @@ func TestModelsUsageAndLimit(t *testing.T) {
 	}
 	code, body := h.do("GET", "/v0/models/usage", "admin", nil)
 	// Per model with its answered requests; a failed one counts nothing, and
-	// the speech model and the voice count requests alone (E-446).
+	// the speech model and the voice count requests alone (E-447).
 	want := `[{"account":"app-wiki","inputTokens":40,"models":[` +
 		`{"inputTokens":40,"model":"claude-opus-5-5","operation":"chat","outputTokens":7,"requests":1},` +
 		`{"inputTokens":0,"model":"parakeet-tdt-0.6b-v3","operation":"transcription","outputTokens":0,"requests":4},` +

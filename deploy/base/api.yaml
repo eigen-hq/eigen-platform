@@ -525,7 +525,7 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-            # The voice for apps (E-446): only the model gateway reaches it.
+            # The voice for apps (E-447): only the model gateway reaches it.
             - name: voice
               containerPort: 8081
           readinessProbe:
@@ -563,7 +563,7 @@ spec:
 ---
 # Everyone reaches the API, which checks each caller. Its voice for apps
 # checks none: the model gateway in front of it checks the app's key and
-# counts the call (E-446).
+# counts the call (E-447).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

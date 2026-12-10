@@ -374,7 +374,7 @@ import AppActsFor from "./AppActsFor.svelte";
     asking = false;
   }
   // The models it calls under names of its own, and the cell's speech
-  // (E-446). An admin points a name at another model: a change of the app
+  // (E-447). An admin points a name at another model: a change of the app
   // that restarts nothing, since the app sends the same name.
   const aiModels = $derived.by(() => {
     const list = obj(obj(app.spec).needs).models;

@@ -1,4 +1,4 @@
-// The models an app calls (E-446): what answers each of its names, the
+// The models an app calls (E-447): what answers each of its names, the
 // logo to show and its usage in words.
 import type { components } from "./api/schema";
 

@@ -1,6 +1,6 @@
 # The speech model (E-162): Parakeet TDT 0.6B v3 on the CPU, model baked
 # into the image, so it starts offline. It writes down what a person says
-# to the ask box, and what is said to an app with needs.speech (E-446)
+# to the ask box, and what is said to an app with needs.speech (E-447)
 # through the model gateway; the recording goes to no provider. It speaks
 # the OpenAI transcription API.
 apiVersion: apps/v1
@@ -70,7 +70,7 @@ spec:
       port: 80
       targetPort: http
 ---
-# The API sends people's recordings, the model gateway apps' (E-446),
+# The API sends people's recordings, the model gateway apps' (E-447),
 # after it checked their key.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
