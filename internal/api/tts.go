@@ -105,6 +105,9 @@ func voiceFor(text string) string {
 	return voiceEnglish
 }
 
+// errVoiceBusy ends a text the voice did not finish within speakFor.
+var errVoiceBusy = fmt.Errorf("it did not finish within %d minutes: it reads one text at a time, so long ones hold up the next; try again, or send a shorter text", int(speakFor.Minutes()))
+
 // synthesize asks a Wyoming server (Piper's protocol) to read text aloud
 // with a voice: one synthesize event out; audio-start, audio-chunk events
 // with raw samples and audio-stop back, or an error event. The sound goes
@@ -118,6 +121,9 @@ func synthesize(ctx context.Context, addr, text, voice string) (_ *os.File, err 
 	defer func() {
 		if err != nil {
 			_ = wav.Close()
+		}
+		if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			err = errVoiceBusy
 		}
 	}()
 	if err := os.Remove(wav.Name()); err != nil {
