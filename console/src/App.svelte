@@ -73,7 +73,7 @@
         machines: must(n).length,
         waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length,
         working: t ? must(t).filter((x) => x.phase === "Pending" || x.phase === "Running").length : undefined,
-        asking: t ? must(t).filter((x) => x.phase === "WaitingForInput").length : undefined,
+        asking: t ? must(t).filter((x) => x.phase === "WaitingForInput" || x.todos.some((d) => d.state === "open")).length : undefined,
       };
     } catch {
       counts = {}; // the view on screen says what broke; the tabs just lose their numbers

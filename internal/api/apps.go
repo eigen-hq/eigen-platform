@@ -682,12 +682,20 @@ func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bo
 }
 
 // copyFits tells whether an install's spec is a copy (only copyApp makes
-// one, of the app its task is about) whose volumes and database fit on the
+// one, of the app its task is about) of the app's newest backup, as an
+// older one may hold what people deleted since, whose volumes and database fit on the
 // machines' disks. A chart's volumes show only once it runs: a person
 // decides.
 func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
 	var spec cellv1.AppSpec
 	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil || spec.CopyOf == nil || spec.Source.Helm != nil {
+		return false, nil
+	}
+	backups, err := s.backupsOf(ctx, spec.CopyOf.App)
+	if err != nil {
+		return false, err
+	}
+	if i := slices.IndexFunc(backups, func(b backupView) bool { return b.Phase == string(cellv1.RunCompleted) }); i < 0 || backups[i].Name != spec.CopyOf.Backup {
 		return false, nil
 	}
 	var need int64
@@ -1599,6 +1607,7 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		}
 	}
 	spec := app.CopySpec(req.Backup, "-copy", "copy")
+	spec.CopyOf.Trial = c.Role == RoleAgent
 	if err := s.subdomainFree(r.Context(), name, spec.Access.Subdomains()...); err != nil {
 		return err
 	}

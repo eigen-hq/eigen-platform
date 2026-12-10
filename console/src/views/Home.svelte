@@ -25,6 +25,7 @@
   import Tile from "../lib/ui/Tile.svelte";
   import Composer from "./Composer.svelte";
   import Slip from "./Slip.svelte";
+  import TodoSlip from "./TodoSlip.svelte";
   import Trends from "./Trends.svelte";
 
   type App = components["schemas"]["App"];
@@ -120,10 +121,14 @@
   let looks = $derived(looked(tasks, changes, health?.findings ?? [], apps ?? [], title));
   // Agents' questions to an admin (E-99).
   let asking = $derived(tasks.filter((t) => t.phase === "WaitingForInput" && !asksAgent(t, tasks)).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt)));
+  // What only a person can do for an agent's task (E-461), a private one's
+  // for its person alone.
+  let todos = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.todos.filter((d) => d.state === "open")).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
+  let needs = $derived(waiting.length + todos.length + asking.length);
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
-  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length));
+  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length + todos.length));
   let running = $derived(apps?.filter(isUp).length ?? 0);
   let down = $derived(apps?.filter(isDown).length ?? 0);
   let backup = $derived(lastBackup(backups));
@@ -154,7 +159,8 @@
     const agentsLine = admin && working.length ? `${working.length === 1 ? "One agent is" : `${working.length} agents are`} working` : "";
     const wait = waiting.length ? `${waiting.length === 1 ? "one decision waits" : `${waiting.length} decisions wait`} for ${deciders(waiting)}` : "";
     const ask = admin && asking.length ? `${asking.length === 1 ? "one question waits" : `${asking.length} questions wait`} for your reply` : "";
-    const tail = [agentsLine, wait, ask].filter(Boolean).join(", ");
+    const todo = admin && todos.length ? `${todos.length === 1 ? "one thing is" : `${todos.length} things are`} only yours to do` : "";
+    const tail = [agentsLine, wait, todo, ask].filter(Boolean).join(", ");
     return `${parts.join(", ")}.${tail ? ` ${tail.replace(/^./, (x) => x.toUpperCase())}.` : ""}`;
   });
 
@@ -187,17 +193,20 @@
     </a>
   {/if}
 
-  {#if admin || waiting.length}
-    <section class="sec" aria-labelledby="h-agents">
+  {#if needs}
+    <section class="sec" aria-labelledby="h-needs">
       <div class="sec-head">
-        <h2 id="h-agents">{admin ? "Agents" : "Waiting for a decision"}</h2>
-        <span>{admin ? [`${waiting.length + asking.length} waiting for you`, `${working.length} working`, ...(looks.length ? [`${looks.length} looked into`] : [])].join(", ") : `${waiting.length} for ${deciders(waiting)}`}</span>
-        <span class="end">{#if admin}<a href="/agents">All tasks</a>{/if}<a href="/changes">All changes</a></span>
+        <h2 id="h-needs">{admin ? "Waiting for you" : "Waiting for a decision"}</h2>
+        <span>{admin ? needs : `${waiting.length} for ${deciders(waiting)}`}</span>
+        <span class="end"><a href="/changes">All changes</a></span>
       </div>
       <ul class="list">
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->
           <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>
+        {/each}
+        {#each todos.slice(0, 5) as d (`${d.task}/${d.id}`)}
+          <li><TodoSlip todo={d} title={title(d.app)} app={byName.get(d.app)} ondecided={load} /></li>
         {/each}
         {#each asking.slice(0, 5) as t (t.name)}
           {@const a = agentFor(t)}
@@ -218,6 +227,18 @@
             </a>
           </li>
         {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if admin}
+    <section class="sec" aria-labelledby="h-agents">
+      <div class="sec-head">
+        <h2 id="h-agents">Agents</h2>
+        <span>{[`${working.length} working`, ...(looks.length ? [`${looks.length} looked into`] : [])].join(", ")}</span>
+        <span class="end"><a href="/agents">All tasks</a></span>
+      </div>
+      <ul class="list">
         {#each working.slice(0, 5) as t (t.name)}
           {@const a = agentFor(t)}
           {@const last = t.lastStep}
@@ -251,8 +272,8 @@
             </a>
           </li>
         {/each}
-        {#if admin && !waiting.length && !working.length && !asking.length && !looks.length}
-          <li class="empty">No agent is at work and nothing waits for you. Hand off a task above, or ask Ops about one app from its page.</li>
+        {#if !working.length && !looks.length}
+          <li class="empty">No agent is at work. Hand off a task above, or ask Ops about one app from its page.</li>
         {/if}
       </ul>
     </section>
