@@ -4,14 +4,16 @@
 # signed updates (RFC 2136) and zone transfers; a secondary
 # (cell-names-dns-2, ns2 on a second machine with a public address) copies
 # the zone by zone transfer and is told of every change at once (NOTIFY), so
-# a certificate check that asks it sees new records too. Both sign with the
-# naming service's key, so neither depends on the other's pod address.
+# a certificate check that asks it sees new records too. They sign with a
+# transfer key of their own (Secret names-xfr), so neither depends on the
+# other's pod address and the second machine never holds the update key.
 # Authoritative only: they never resolve other names, so neither is an open
 # resolver; rate limiting keeps them from amplifying forged queries.
 # bootstrap renders this file once per server: NAMES_DNS (name), NAMES_DNS_ROLE
 # (primary or secondary), NAMES_DNS_NODE (its machine), NAMES_DNS_PORTS (port
 # 53 on each of the machine's public addresses), NAMES_DNS_PEER (the
-# secondary's address on the primary, so it restarts to notify a new one).
+# secondary's address on the primary, so it restarts to notify a new one),
+# NAMES_DNS_KEY (where its KEY comes from).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -52,20 +54,25 @@ data:
     ns1  A   ${CELL_NAMES_NS_IP}
   run.sh: |
     set -eu
+    # XFR, the transfer key, is all the secondary holds: it may read the
+    # zone and take notices, never change it (KEY, the update key, stays on
+    # the primary's machine).
     {
-      printf 'key:\n  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n' "$KEY"
-      printf 'acl:\n  - id: names\n    key: names\n    action: [update, transfer, notify]\n'
+      printf 'key:\n  - id: xfr\n    algorithm: hmac-sha256\n    secret: %s\n' "$XFR"
       if [ "$ROLE" = primary ]; then
+        printf '  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n' "$KEY"
+        printf 'acl:\n  - id: names\n    key: names\n    action: [update, transfer]\n  - id: xfr\n    key: xfr\n    action: transfer\n'
         notify=""
         # The secondary's Service, when it existed as this pod started.
         if [ -n "${CELL_NAMES_DNS_2_SERVICE_HOST:-}" ]; then
-          printf 'remote:\n  - id: ns2\n    address: %s@53\n    key: names\n' "$CELL_NAMES_DNS_2_SERVICE_HOST"
+          printf 'remote:\n  - id: ns2\n    address: %s@53\n    key: xfr\n' "$CELL_NAMES_DNS_2_SERVICE_HOST"
           notify='    notify: ns2\n'
         fi
-        printf "zone:\n  - domain: %s\n    acl: names\n$notify" "$ZONE"
+        printf "zone:\n  - domain: %s\n    acl: [names, xfr]\n$notify" "$ZONE"
       else
-        printf 'remote:\n  - id: primary\n    address: %s@53\n    key: names\n' "$CELL_NAMES_DNS_SERVICE_HOST"
-        printf 'zone:\n  - domain: %s\n    master: primary\n    acl: names\n' "$ZONE"
+        printf 'acl:\n  - id: xfr\n    key: xfr\n    action: notify\n'
+        printf 'remote:\n  - id: primary\n    address: %s@53\n    key: xfr\n' "$CELL_NAMES_DNS_SERVICE_HOST"
+        printf 'zone:\n  - domain: %s\n    master: primary\n    acl: xfr\n' "$ZONE"
       fi
     } > /rundir/run.conf
     exec knotd -c /config/knot.conf
@@ -138,8 +145,12 @@ spec:
           env:
             - {name: ZONE, value: "${CELL_NAMES_ZONE}"}
             - {name: ROLE, value: "${NAMES_DNS_ROLE}"}
+            # The update key on the primary; the secondary gets the transfer
+            # key twice, so its machine never sees Secret names.
             - name: KEY
-              valueFrom: {secretKeyRef: {name: names, key: NAMES_DNS_SECRET}}
+              valueFrom: {secretKeyRef: ${NAMES_DNS_KEY}}
+            - name: XFR
+              valueFrom: {secretKeyRef: {name: names-xfr, key: NAMES_DNS_XFR}}
           # Port 53 of the machine's addresses; inside, a port no root needs.
           ports: [${NAMES_DNS_PORTS}]
           readinessProbe:

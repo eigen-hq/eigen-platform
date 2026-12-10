@@ -497,6 +497,10 @@ if [ -n "$names_zone" ]; then
   # made here once.
   names_tsig=$(secret_value cell-system names NAMES_DNS_SECRET)
   [ -n "$names_tsig" ] || names_tsig=$(rand)$(rand)
+  # The secondary's key: it may read the zone, never change it.
+  names_xfr=$(secret_value cell-system names-xfr NAMES_DNS_XFR)
+  [ -n "$names_xfr" ] || names_xfr=$(rand)$(rand)
+  data_manifest cell-system names-xfr NAMES_DNS_XFR="$names_xfr" | kubectl apply -f - >/dev/null
   names_keys=$(secret_value cell-system names NAMES_KEYS)
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
@@ -507,6 +511,8 @@ if [ -n "$names_zone" ]; then
   ns2_node="" ns2_ip="" ns2_ip6=""
   while IFS='|' read -r node ip ip6; do
     ip=${ip%% *} ip6=${ip6%% *}
+    # A machine writes its own addresses: only an address goes on.
+    [[ $ip6 =~ ^[0-9a-fA-F:]+$ ]] || ip6=""
     if [ -n "$ip" ] && ! private_ip "$ip" && [[ ! $ip =~ ^(100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|169\.254\.) ]]; then
       ns2_node=$node ns2_ip=$ip ns2_ip6=${ip6#none}
       break
@@ -520,12 +526,12 @@ if [ -n "$names_zone" ]; then
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then
     NAMES_DNS=cell-names-dns-2 NAMES_DNS_ROLE=secondary NAMES_DNS_NODE="kubernetes.io/hostname: $ns2_node" NAMES_DNS_PEER="" \
-      NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") apply names-dns.yaml
+      NAMES_DNS_KEY='{name: names-xfr, key: NAMES_DNS_XFR}' NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") apply names-dns.yaml
   else
     kubectl -n cell-system delete deployment,service,pvc cell-names-dns-2 --ignore-not-found >/dev/null
   fi
   NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER=$ns2_ip \
-    NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") apply names-dns.yaml
+    NAMES_DNS_KEY='{name: names, key: NAMES_DNS_SECRET}' NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") apply names-dns.yaml
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac
   for d in cell-names-dns ${ns2_node:+cell-names-dns-2} cell-names; do

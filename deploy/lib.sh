@@ -185,6 +185,7 @@ dns_ports() {
   local ip suffix out=""
   for ip in "$1" "${2:-}"; do
     [ -n "$ip" ] || continue
+    [[ $ip =~ ^[0-9a-fA-F.:]+$ ]] || { echo "not an address: $ip" >&2; return 1; }
     suffix=""
     [[ $ip != *:* ]] || suffix=6
     out+="${out:+, }{name: dns-udp$suffix, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: \"$ip\"}"
