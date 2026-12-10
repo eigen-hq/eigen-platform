@@ -69,9 +69,9 @@ iface=$(ip -o -4 addr show | node_iface "$CELL_NODE_IP")
 [ -n "$iface" ] || die "$CELL_NODE_IP is not an address of this machine (CELL_NODE_IP)"
 
 # The cell runs IPv6 from its install on (E-432, E-435), also on a machine
-# without an IPv6 address: k3s cannot add IPv6 to a running cluster, and an
-# office line may get IPv6 any day. Each machine's IPv6 node address is
-# fixed, fd44:: and its IPv4 node address, on its loopback (k3s needs one of
+# without an IPv6 address: k3s takes it on later only with the whole cell
+# stopped, and an office line may get IPv6 any day. Each machine's IPv6 node
+# address is fixed, fd44:: and its IPv4 node address, on its loopback (k3s needs one of
 # each family): it never changes when the machine's own IPv6 address comes,
 # goes or moves to another prefix, so k3s never needs a restart for it. The
 # machines still talk over IPv4 (E-57); pods get addresses of both families

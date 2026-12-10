@@ -45,7 +45,9 @@
 #                      it answers while this cell is down (E-452): their host
 #                      names (they join the zone's nameservers) and the
 #                      addresses to tell of a change, separated by spaces;
-#                      kept until set anew, empty for none
+#                      kept until set anew, empty for none. Their transfer
+#                      key "copies" (hmac-sha256) is in the Secret
+#                      names-copies; it ends when the setting is emptied
 #   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
 #                      spaces) it takes away from their cells for good
 #                      (E-453); kept until set anew, empty for none
@@ -553,6 +555,15 @@ if [ -n "$names_zone" ]; then
   for c in $names_copies; do
     case $c in *:* | *.*[0-9]) names_copy_ips+="${names_copy_ips:+ }$c" ;; *) names_ns+=" $c" ;; esac
   done
+  if [ -n "$names_copies" ]; then
+    names_copies_xfr=$(secret_value cell-system names-copies NAMES_COPIES_XFR)
+    data_manifest cell-system names-copies NAMES_COPIES_XFR="${names_copies_xfr:-$(rand)$(rand)}" | kubectl apply -f - >/dev/null
+  else
+    kubectl -n cell-system delete secret names-copies --ignore-not-found >/dev/null
+  fi
+  # On the server side: it tells a port's UDP and TCP entries apart, where
+  # kubectl's own merge drops one of two that come new (an address over IPv6).
+  names_dns() { render names-dns.yaml | kubectl apply --server-side --force-conflicts -f - >/dev/null; }
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
     NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" NAMES_COPIES="$names_copies" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" | kubectl apply -f -)
@@ -560,12 +571,12 @@ if [ -n "$names_zone" ]; then
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then
     NAMES_DNS=cell-names-dns-2 NAMES_DNS_ROLE=secondary NAMES_DNS_NODE="kubernetes.io/hostname: $ns2_node" NAMES_DNS_PEER="" NAMES_DNS_COPIES="" \
-      NAMES_DNS_KEY='{name: names-xfr, key: NAMES_DNS_XFR}' NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") apply names-dns.yaml
+      NAMES_DNS_KEY='{name: names-xfr, key: NAMES_DNS_XFR}' NAMES_DNS_PORTS=$(dns_ports "$ns2_ip" "$ns2_ip6") names_dns
   else
     kubectl -n cell-system delete deployment,service,pvc cell-names-dns-2 --ignore-not-found >/dev/null
   fi
-  NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER=$ns2_ip NAMES_DNS_COPIES=$names_copy_ips \
-    NAMES_DNS_KEY='{name: names, key: NAMES_DNS_SECRET}' NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") apply names-dns.yaml
+  NAMES_DNS=cell-names-dns NAMES_DNS_ROLE=primary NAMES_DNS_NODE='node-role.kubernetes.io/control-plane: "true"' NAMES_DNS_PEER="$ns2_ip $names_copies" NAMES_DNS_COPIES=$names_copy_ips \
+    NAMES_DNS_KEY='{name: names, key: NAMES_DNS_SECRET}' NAMES_DNS_PORTS=$(dns_ports "$CELL_INGRESS_IP" "$ns1_ip6") names_dns
   apply names.yaml
   case $changed in *unchanged*) ;; *) kubectl -n cell-system rollout restart deployment/cell-names >/dev/null ;; esac
   for d in cell-names-dns ${ns2_node:+cell-names-dns-2} cell-names; do
