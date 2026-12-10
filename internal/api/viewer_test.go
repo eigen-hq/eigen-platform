@@ -47,6 +47,8 @@ func TestViewerRedaction(t *testing.T) {
 	app.Spec.Source.Image.Env = []corev1.EnvVar{{Name: "SMTP_PASSWORD", Value: "hunter2"}}
 	app.Status.Conditions[0].Message = "rendering env SMTP_PASSWORD=hunter2"
 	app.Status.Ports = []cellv1.PortStatus{{Name: "media", State: "Blocked", Message: "service hunter2 is gone"}}
+	app.Status.SFU = &cellv1.SFUStatus{URL: "wss://sfu-notes.cell.test", Ready: true, Reach: cellv1.ReachRouter,
+		Webhook: "http://hunter2.app-notes.svc.cluster.local:80/hook", Image: "livekit:hunter2", Message: "forward to hunter2"}
 	cr := func(name, kind, reason string) *cellv1.ChangeRequest {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name},
 			Spec: cellv1.ChangeRequestSpec{App: "notes", Risk: "low", Reason: reason, Requester: cellv1.Requester{Kind: kind, Name: "x"},
@@ -85,6 +87,9 @@ func TestViewerRedaction(t *testing.T) {
 	}
 	if p := nth(field(body, "ports"), 0); field(p, "state") != "Blocked" || field(p, "message") != nil {
 		t.Errorf("viewer ports %v", field(body, "ports"))
+	}
+	if s := field(body, "sfu"); field(s, "ready") != true || field(s, "reach") != "Router" || field(s, "url") != "wss://sfu-notes.cell.test" {
+		t.Errorf("viewer call server %v", s)
 	}
 	_, body = h.do("GET", "/v0/apps", "viewer", nil)
 	if field(body.([]any)[0], "spec", "source") != nil {

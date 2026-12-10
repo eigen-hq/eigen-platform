@@ -347,6 +347,10 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
+	// Whether calls get through, not where its events go inside the cell.
+	if s := v.SFU; s != nil {
+		v.SFU = &cellv1.SFUStatus{URL: s.URL, Ready: s.Ready, TCPPort: s.TCPPort, UDPPort: s.UDPPort, Address: s.Address, Reach: s.Reach}
+	}
 	v.Spec, err = json.Marshal(map[string]any{"access": a.Spec.Access})
 	return v, err
 }
