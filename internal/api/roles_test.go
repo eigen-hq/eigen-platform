@@ -116,6 +116,10 @@ func TestManagerDecides(t *testing.T) {
 		// A port it opens reaches past the department; closing all opens none.
 		waiting("crm-open-port", "crm", "update", `{"access":{"ports":[{"name":"rtc","port":17882,"protocol":"UDP"}]}}`),
 		waiting("crm-close-ports", "crm", "update", `{"access":{"ports":[]}}`),
+		// Calls to the platform in people's names an admin grants (E-445);
+		// taking them away a manager decides.
+		waiting("crm-platform", "crm", "update", `{"access":{"platformApi":["listMyApps"]}}`),
+		waiting("crm-no-platform", "crm", "update", `{"access":{"platformApi":[]}}`),
 		remove,
 		waiting("shop-install", "shop", "install", `{"title":"Shop"}`),
 		fromDeploy,
@@ -142,7 +146,7 @@ func TestManagerDecides(t *testing.T) {
 			t.Errorf("manager sees %s: %v", name, c)
 		}
 	}
-	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-open-port": false, "crm-case": false,
+	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-no-platform": true, "crm-platform": false, "crm-open-port": false, "crm-case": false,
 		"wiki-update": false, "ledger-update": false, "crm-open": false, "crm-unset": false, "crm-widen": false, "crm-remove": false, "shop-install": false, "crm-done": false, "crm-deploy": false} {
 		if may[name] != want {
 			t.Errorf("manager may decide %s: %v, want %v", name, may[name], want)
@@ -159,7 +163,7 @@ func TestManagerDecides(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/changes/crm-update/approve", "manager:sales-east", nil); code != 403 {
 		t.Errorf("team manager approves: %d", code)
 	}
-	for _, name := range []string{"wiki-update", "ledger-update", "crm-open-port", "crm-case", "crm-open", "crm-unset", "crm-widen", "crm-remove", "shop-install"} {
+	for _, name := range []string{"wiki-update", "ledger-update", "crm-open-port", "crm-platform", "crm-case", "crm-open", "crm-unset", "crm-widen", "crm-remove", "shop-install"} {
 		if code, _ := h.do("POST", "/v0/changes/"+name+"/approve", "manager:sales", nil); code != 403 {
 			t.Errorf("manager approves %s: %d", name, code)
 		}
