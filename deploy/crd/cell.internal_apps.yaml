@@ -763,6 +763,17 @@ spec:
                           maxLength: 63
                           pattern: ^[A-Za-z_][A-Za-z0-9_]*$
                           type: string
+                        optional:
+                          description: |-
+                            Optional: the app runs without it (E-444). It waits for nobody; the
+                            app starts with an empty value and restarts once an admin enters one.
+                          type: boolean
+                        without:
+                          description: |-
+                            Without says what people go without while it is not set, such as
+                            "No stock photos"; status.without shows it.
+                          maxLength: 100
+                          type: string
                       required:
                       - name
                       type: object
@@ -829,6 +840,22 @@ spec:
                     minLength: 1
                     pattern: ^[A-Za-z0-9._:/@-]+$
                     type: string
+                  optional:
+                    description: |-
+                      Optional names needs among mail and turn the app runs without
+                      (E-444): while the cell cannot give one (no mail server of its own,
+                      no address of its own for TURN) the app installs and runs anyway,
+                      its templates see empty strings (secretName still names a Secret,
+                      with empty keys) and status.without says what it goes without. Once
+                      the cell gives it, the app gets it and restarts.
+                    items:
+                      enum:
+                      - mail
+                      - turn
+                      type: string
+                    maxItems: 2
+                    type: array
+                    x-kubernetes-list-type: set
                   outbound:
                     description: |-
                       Outbound are the ports an app reaches on the internet besides 80
@@ -955,6 +982,10 @@ spec:
                 - message: bucketPublic needs bucket
                   rule: '!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket)
                     && self.bucket)'
+                - message: 'optional names a need the app declares: mail: true or
+                    turn: true'
+                  rule: '!has(self.optional) || self.optional.all(o, o == ''mail''
+                    ? has(self.mail) && self.mail : has(self.turn) && self.turn)'
               owner:
                 description: |-
                   Owner makes the app personal (E-189): the identity username of the one
@@ -2599,6 +2630,33 @@ spec:
                 type: string
               version:
                 type: string
+              without:
+                description: Without are the optional needs the app runs without now
+                  (E-444).
+                items:
+                  description: |-
+                    Without is an optional need the app runs without (E-444): mail, turn,
+                    or a credential by its name.
+                  properties:
+                    message:
+                      description: 'Message says it in plain words: what people go
+                        without, and why.'
+                      type: string
+                    name:
+                      description: Name is the credential's.
+                      type: string
+                    need:
+                      enum:
+                      - mail
+                      - turn
+                      - credential
+                      type: string
+                  required:
+                  - message
+                  - need
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
               workloadGeneration:
                 description: |-
                   WorkloadGeneration is the spec generation the operator configured the

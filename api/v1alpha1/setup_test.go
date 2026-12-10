@@ -181,3 +181,22 @@ func TestSetupCertificate(t *testing.T) {
 		t.Errorf("needs %+v, env %+v", spec.Needs, spec.Source.Image.Env)
 	}
 }
+
+// A setup that names a key without saying whether it is optional keeps
+// what the manifest says, so a change of the setup never makes an app wait
+// for a key nobody entered (E-444); the setup round-trips it.
+func TestSetupOptionalSecret(t *testing.T) {
+	spec := AppSpec{Needs: Needs{Credentials: []Credential{{Name: "KEY", Optional: true}}}}
+	(&DeploySetup{Secrets: []SetupSecret{{Name: "KEY", Description: "a key"}}}).Apply(&spec)
+	if c := spec.Needs.Credentials[0]; !c.Optional || c.Description != "a key" {
+		t.Fatalf("kept: %+v", c)
+	}
+	if s := SetupOf(&spec).Secrets[0]; s.Optional == nil || !*s.Optional {
+		t.Fatalf("setup of it: %+v", s)
+	}
+	no := false
+	(&DeploySetup{Secrets: []SetupSecret{{Name: "KEY", Optional: &no}}}).Apply(&spec)
+	if spec.Needs.Credentials[0].Optional {
+		t.Fatal("made required")
+	}
+}

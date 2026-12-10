@@ -591,6 +591,8 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	data["secrets"] = secrets
 	data["firstSignIn"] = signInData(app, cfg.Domain)
+	// What the app goes without is said anew each pass (E-444).
+	app.Status.Without = nil
 	if len(app.Spec.Needs.Credentials) > 0 {
 		version, missing, err := r.ensureCredentials(ctx, app)
 		if err != nil || missing != "" {
@@ -1235,6 +1237,16 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 				restart[annotation] = v
 			}
 		}
+	}
+	// An optional need that arrives or goes restarts it (E-444).
+	if len(app.Spec.Needs.Optional) > 0 {
+		var has []string
+		for _, n := range app.Spec.Needs.Optional {
+			if !slices.ContainsFunc(app.Status.Without, func(w cellv1.Without) bool { return w.Need == n }) {
+				has = append(has, n)
+			}
+		}
+		restart[cellv1.AnnotationNeeds] = "has:" + strings.Join(has, ",")
 	}
 	if src.Image != nil {
 		img, err := cell.Render(*src.Image, data)
@@ -1900,9 +1912,15 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 	data := map[string][]byte{}
 	var absent []string
 	for _, c := range app.Spec.Needs.Credentials {
-		if v := store.Data[c.Name]; len(v) > 0 {
+		switch v := store.Data[c.Name]; {
+		case len(v) > 0:
 			data[c.Name] = v
-		} else {
+		case c.Optional:
+			// The app starts with an empty value (E-444): its env refers
+			// to every key.
+			data[c.Name] = []byte{}
+			app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "credential", Name: c.Name, Message: credentialWithout(c)})
+		default:
 			absent = append(absent, c.Name)
 		}
 	}
@@ -1914,6 +1932,15 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 		return "", "", err
 	}
 	return applied[0].GetResourceVersion(), "", nil
+}
+
+// credentialWithout says what people go without while optional c is not
+// set (E-444).
+func credentialWithout(c cellv1.Credential) string {
+	if c.Without != "" {
+		return c.Without + ": " + c.Name + " is not set"
+	}
+	return c.Name + " is not set"
 }
 
 // dropCopy deletes the operator's copy name of a cell secret for app in ns
@@ -1958,20 +1985,31 @@ func (r *AppReconciler) dropTurn(ctx context.Context, ns string, app *cellv1.App
 // namespace. It returns what templates see as .turn; wait says why the app
 // cannot have it yet.
 func (r *AppReconciler) ensureTurn(ctx context.Context, app *cellv1.App, cfg cell.Config) (turn map[string]any, wait string, err error) {
-	var set corev1.Secret
-	err = r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}, &set)
-	if apierrors.IsNotFound(err) || err == nil && cfg.PublicAddress == "" {
-		return nil, "turn: the cell runs no TURN server (only a cell with an address of its own does)", nil
-	}
-	if err != nil {
-		return nil, "", err
-	}
 	ns := Namespace(app.Name)
 	var own corev1.Secret
 	switch err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: cell.TurnSecret}, &own); {
 	case err == nil && !madeFor(&own, app):
 		return nil, "turn: the app has a Secret " + cell.TurnSecret + " of its own; the cell's TURN secret needs the name", nil
 	case client.IgnoreNotFound(err) != nil:
+		return nil, "", err
+	}
+	var set corev1.Secret
+	err = r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}, &set)
+	if apierrors.IsNotFound(err) || err == nil && cfg.PublicAddress == "" {
+		if !app.Spec.Needs.IsOptional("turn") {
+			return nil, "turn: the cell runs no TURN server (only a cell with an address of its own does)", nil
+		}
+		// The app runs without it (E-444): empty values, and a Secret of
+		// the name with an empty key, so a reference to it still works.
+		if _, err := r.apply(ctx, &corev1.Secret{ObjectMeta: meta(app, cell.TurnSecret), Type: corev1.SecretTypeOpaque,
+			Data: map[string][]byte{cell.TurnKey: {}}}); err != nil {
+			return nil, "", err
+		}
+		app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "turn",
+			Message: "No call relay: this cell runs no TURN server (only a cell with an address of its own does)"})
+		return map[string]any{"host": "", "port": "", "tlsHost": "", "iceServers": "", "secretName": cell.TurnSecret}, "", nil
+	}
+	if err != nil {
 		return nil, "", err
 	}
 	secret := set.Data[app.Name]

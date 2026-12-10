@@ -42,6 +42,7 @@
   import Placement from "./Placement.svelte";
   import DeployStart from "./DeployStart.svelte";
   import FirstSignIn from "./FirstSignIn.svelte";
+  import AppKeys from "./AppKeys.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -277,6 +278,18 @@
   const wantsMail = $derived(obj(obj(app.spec).needs).mail === true);
   // Why it has none yet, as the operator says it ("mail: ...").
   const mailWait = $derived(app.conditions.find((c) => c.status === "False" && c.message?.startsWith("mail: "))?.message?.slice(6) ?? "");
+  // Optional needs it runs without now (E-444): what people go without,
+  // never an error. The operator says each as "What: why".
+  const without = (need: string) => app.without.find((w) => w.need === need);
+  const reason = (w: { message: string }) => w.message.split(": ").slice(1).join(": ");
+  const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const mailWithout = $derived(without("mail"));
+  const wantsTurn = $derived(obj(obj(app.spec).needs).turn === true);
+  const turnWithout = $derived(without("turn"));
+  const turnWait = $derived(app.conditions.find((c) => c.status === "False" && c.message?.startsWith("turn: "))?.message?.slice(6) ?? "");
+  const goesWithout = $derived(
+    app.without.map((w) => ({ key: w.need + (w.name ?? ""), href: w.need === "credential" ? "#h-keys" : w.need === "mail" ? "#h-mail" : "#h-calls", text: w.message.split(": ")[0] })),
+  );
   const copyOn = $derived(obj(app.spec).secondCopy === true);
   const copyAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).secondCopy === "boolean"));
   const size = $derived(data ? data.size.replace(/^([\d.]+)([KMGTP])i$/, "$1 $2B") : "");
@@ -797,6 +810,13 @@
   </div>
 </section>
 
+{#if goesWithout.length}
+  <p class="goes-without">
+    <span class="gw-label">Runs without</span>
+    {#each goesWithout as w (w.key)}<a class="gw" href={w.href}>{w.text}</a>{/each}
+  </p>
+{/if}
+
 {#if waiting.length}
   <section class="sec" aria-labelledby="h-waiting">
     <div class="sec-head">
@@ -849,12 +869,21 @@
   <section class="sec" aria-labelledby="h-mail">
     <div class="sec-head">
       <h2 id="h-mail">Mail</h2>
-      <span>{title} sends mail with a login of its own, never the cell's</span>
+      <span>{mailWithout ? `Optional: ${title} runs without mail until the cell can give it` : `${title} sends mail with a login of its own, never the cell's`}</span>
     </div>
     <ul class="list ports">
-      <li class="port" class:ok={mail?.sends} class:warn={!mail}>
+      <li class="port need" class:ok={mail?.sends} class:warn={!mail && !mailWithout}>
         <span class="plug"><Icon name="mail" size={16} stroke={2} /></span>
-        {#if !mail}
+        {#if mailWithout}
+          <span class="txt">
+            Sends no mail
+            <small>{capital(reason(mailWithout))}. {title} sends on its own once the cell gives it a mail login, no reinstall needed.</small>
+          </span>
+          <span class="where">
+            {#if admin}<a class="go" href="/organization">Set up the cell's mail<Icon name="arrow" size={13} stroke={2.2} /></a>{/if}
+            <Tag>Goes without</Tag>
+          </span>
+        {:else if !mail}
           <span class="txt">{mailWait ? "No mail login yet" : "Getting its mail login"}<small>{mailWait || `${title} starts once the cell's mail server gives it one.`}</small></span>
           <span class="where"><Tag tone="warn">Waiting</Tag></span>
         {:else if mail.sends}
@@ -889,6 +918,35 @@
     </ul>
   </section>
 {/if}
+
+{#if wantsTurn}
+  <section class="sec" aria-labelledby="h-calls">
+    <div class="sec-head">
+      <h2 id="h-calls">Calls</h2>
+      <span>{turnWithout ? `Optional: ${title} runs without a relay until the cell can give it` : `${title} relays calls through the cell's TURN server, so people on different networks reach each other`}</span>
+    </div>
+    <ul class="list ports">
+      <li class="port need" class:ok={!turnWithout && !turnWait} class:warn={!!turnWait}>
+        <span class="plug"><Icon name="phone" size={16} stroke={2} /></span>
+        {#if turnWithout}
+          <span class="txt">
+            Calls go straight between browsers
+            <small>People on different networks may not reach each other: {reason(turnWithout)}. Calls get relayed once the cell has one, no reinstall needed.</small>
+          </span>
+          <span class="where"><Tag>Goes without</Tag></span>
+        {:else if turnWait}
+          <span class="txt">No relay yet<small>{turnWait}</small></span>
+          <span class="where"><Tag tone="warn">Waiting</Tag></span>
+        {:else}
+          <span class="txt">Relayed through the cell<small>Browsers that cannot reach each other directly go through the relay on the cell's address, with keys that expire.</small></span>
+          <span class="where"><Tag tone="ok">Relayed</Tag></span>
+        {/if}
+      </li>
+    </ul>
+  </section>
+{/if}
+
+<AppKeys {app} may={admin && !app.copyOf && (!app.owner || app.owner === me)} onsaved={() => (onchange(), load())} />
 
 {#if rows.length || admin}
   <section class="sec" aria-labelledby="h-ports">
@@ -1969,6 +2027,23 @@
   .port.reach {
     grid-template-columns: 32px minmax(0, 1fr) auto;
   }
+  /* A need of the app: its reason reads in full. */
+  .port.need {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .need .txt small {
+    white-space: normal;
+  }
+  @media (max-width: 560px) {
+    .port.need {
+      grid-template-columns: 24px minmax(0, 1fr);
+    }
+    .need .where {
+      grid-column: 2;
+      justify-self: start;
+      flex-wrap: wrap;
+    }
+  }
   .reach .plug {
     display: inline-grid;
     place-items: center;
@@ -2119,5 +2194,30 @@
   .block-note {
     margin: 0 0 24px;
     color: var(--color-text);
+  }
+  /* What it goes without (E-444): a fact, not a fault, so no warn color. */
+  .goes-without {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 16px 0 0;
+    font-size: 13px;
+  }
+  .gw-label {
+    color: var(--color-muted);
+  }
+  .gw {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 10px;
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-chip);
+    color: var(--color-text);
+  }
+  .gw:hover {
+    border-style: solid;
+    color: var(--color-ink);
   }
 </style>

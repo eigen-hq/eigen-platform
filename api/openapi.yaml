@@ -494,6 +494,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/credentials:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppCredentials
+      description: |
+        Enters values for keys the app reads (needs.credentials, E-444), from
+        its page: an optional key it runs without until now, or a new value
+        for any of them. Each name must be one of the app's credentials; a
+        value is 1 to 8192 bytes, and an empty value takes an optional key
+        away. Stored write-only, never returned: the app shows which are set.
+        The app gets them and restarts within a minute. A personal app's are
+        its owner's alone; a copy reads its original's (409).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/AppCredentialsRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Stored.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/deploys:
     get:
       operationId: listDeploys
@@ -4037,7 +4061,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -4162,6 +4186,30 @@ components:
             address: {type: string, description: "The app's sender address; its login's name."}
             sends: {type: boolean, description: "False for a personal app or a copy: their login does not work, so they send nothing as the company."}
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
+        without:
+          type: array
+          description: "The optional needs the app runs without now (E-444): mail or TURN the cell cannot give it yet, an optional key nobody entered. What people go without, not an error."
+          items:
+            type: object
+            additionalProperties: false
+            required: [need, message]
+            properties:
+              need: {type: string, enum: [mail, turn, credential]}
+              name: {type: string, description: "The credential's name."}
+              message: {type: string, description: "In plain words: what people go without, and why."}
+        credentials:
+          type: array
+          description: "The keys the app reads (needs.credentials), each with whether it is set; never a value (E-199, E-444)."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, set]
+            properties:
+              name: {type: string}
+              description: {type: string}
+              optional: {type: boolean, description: "The app runs without it."}
+              without: {type: string, description: "What people go without while it is not set."}
+              set: {type: boolean}
         officeNames:
           type: array
           description: "What the device names in needs.outbound resolve to (E-424): the operator looks each up in the cell's DNS on every pass and opens the addresses (IPv4, and IPv6 on a cell that runs it, E-432) that pass the same checks as an address of its own. When a lookup fails, the app keeps the addresses it had and message says so."
@@ -4435,6 +4483,7 @@ components:
             properties:
               name: {type: string, maxLength: 63}
               description: {type: string, maxLength: 200}
+              optional: {type: boolean, description: "The app runs without it (E-444); left out, an existing entry keeps what it has."}
               remove: {type: boolean}
     SetupBlock:
       type: object
@@ -4506,6 +4555,15 @@ components:
         follow: {type: string, enum: [commits, releases]}
         since: {type: string, description: "releases: the newest release tag when they were switched on or last taken; absent: the repository had none."}
         apply: {type: string, enum: [apply, wait], description: "Absent: as the cell's update settings say (E-385)."}
+    AppCredentialsRequest:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values:
+          type: object
+          description: "Credential name to value; an empty value takes an optional key away."
+          additionalProperties: {type: string, maxLength: 8192}
     DeployCredentialsRequest:
       type: object
       additionalProperties: false
@@ -4661,6 +4719,7 @@ components:
               name: {type: string}
               description: {type: string}
               set: {type: boolean}
+              optional: {type: boolean, description: "The app installs without it (E-444): never waited for."}
     ChangeRequest:
       type: object
       additionalProperties: false

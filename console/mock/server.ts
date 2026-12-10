@@ -1017,6 +1017,19 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       else deploy.updates = { follow: body.follow as "commits" | "releases", ...(body.follow === "releases" ? { since: "v1.3.0" } : {}), ...(body.apply ? { apply: body.apply as "apply" | "wait" } : {}) };
       return deploy;
     }
+    case "PUT apps/:name/credentials": {
+      const a = find(c.apps, b!, "app");
+      const values = (body.values ?? {}) as Record<string, string>;
+      for (const [k, v] of Object.entries(values)) {
+        const cred = a.credentials.find((x) => x.name === k);
+        if (!cred) throw new Refused(400, `app ${b} reads no credential "${k}"`);
+        if (!v && !cred.optional) throw new Refused(400, `credential ${k}: ${b} needs it, so it cannot be taken away`);
+        cred.set = !!v; // the mock keeps no value, as the platform returns none
+        a.without = a.without.filter((w) => w.name !== k);
+        if (!v) a.without.push({ need: "credential", name: k, message: `${cred.without || k}: ${k} is not set` });
+      }
+      return undefined;
+    }
     case "PUT deploys/:name/credentials": {
       const deploy = find(c.deploys, b!, "deploy");
       if (!deploy.start || deploy.cancelled) throw new Refused(409, `${b} is not started or cancelled.`);
@@ -1026,7 +1039,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         if (!cred) throw new Refused(400, `${k} is none of the deploy's credentials.`);
         cred.set = true; // the mock keeps no value, as the platform returns none
       }
-      if (deploy.stage === "WaitingForYou" && deploy.credentials.every((x) => x.set)) {
+      if (deploy.stage === "WaitingForYou" && deploy.credentials.every((x) => x.set || x.optional)) {
         deploy.stage = "Start";
         delete deploy.question;
         deploy.history.push({ stage: "Start", at: now, note: "Credentials entered." });

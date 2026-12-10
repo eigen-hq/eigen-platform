@@ -111,6 +111,8 @@ export function cell(now: number, domain: string): Cell {
     data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off" },
     spec: { title, version, source, access: { subdomain: name, auth: { mode: "oidc" } } },
     firstSignIn: { way: "", pending: false },
+    without: [],
+    credentials: [],
     ...more,
   });
 
@@ -281,7 +283,38 @@ export function cell(now: number, domain: string): Cell {
     }),
     // An own build that prints a setup token, as eigen Office does (E-413),
     // and waits for its setup, as its manifest names no way (E-420).
-    app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], { firstSignIn: { way: "", pending: true } }),
+    // Its mail, calls and stock photo keys are optional (E-444): on this
+    // cell without its own mail server or address it runs without them.
+    app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
+      firstSignIn: { way: "", pending: true },
+      spec: {
+        title: "Handbook",
+        version: "3f7d2e1",
+        source: { image: { repository: `registry.cell-system/apps/handbook` } },
+        needs: {
+          mail: true,
+          turn: true,
+          optional: ["mail", "turn"],
+          credentials: [
+            { name: "UNSPLASH_ACCESS_KEY", description: "Access key of an Unsplash app, for stock photos in slides", optional: true, without: "No stock photos from Unsplash" },
+            { name: "PEXELS_API_KEY", description: "API key from pexels.com/api, for stock photos in slides", optional: true, without: "No stock photos from Pexels" },
+            { name: "BFL_API_KEY", description: "Black Forest Labs API key, for generated pictures", optional: true, without: "No generated pictures" },
+          ],
+        },
+        access: { subdomain: "handbook", auth: { mode: "oidc" } },
+      },
+      without: [
+        { need: "mail", message: "Sends no mail: this cell has no mail server of its own" },
+        { need: "turn", message: "No call relay: this cell runs no TURN server (only a cell with an address of its own does)" },
+        { need: "credential", name: "UNSPLASH_ACCESS_KEY", message: "No stock photos from Unsplash: UNSPLASH_ACCESS_KEY is not set" },
+        { need: "credential", name: "BFL_API_KEY", message: "No generated pictures: BFL_API_KEY is not set" },
+      ],
+      credentials: [
+        { name: "UNSPLASH_ACCESS_KEY", description: "Access key of an Unsplash app, for stock photos in slides", optional: true, without: "No stock photos from Unsplash", set: false },
+        { name: "PEXELS_API_KEY", description: "API key from pexels.com/api, for stock photos in slides", optional: true, without: "No stock photos from Pexels", set: true },
+        { name: "BFL_API_KEY", description: "Black Forest Labs API key, for generated pictures", optional: true, without: "No generated pictures", set: false },
+      ],
+    }),
   ];
 
   // Image apps run as the digest their version was fixed to (E-417);

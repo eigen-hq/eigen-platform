@@ -473,6 +473,7 @@ type File struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.sharedDatabase) || !has(self.database)",message="an app has a database of its own or shares one, not both"
 // +kubebuilder:validation:XValidation:rule="!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase) && has(self.database))",message="an app does not switch between a database of its own and a shared one; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket) && self.bucket)",message="bucketPublic needs bucket"
+// +kubebuilder:validation:XValidation:rule="!has(self.optional) || self.optional.all(o, o == 'mail' ? has(self.mail) && self.mail : has(self.turn) && self.turn)",message="optional names a need the app declares: mail: true or turn: true"
 type Needs struct {
 	Database *Database `json:"database,omitempty"`
 	// SharedDatabase names a database of the cell on its own (E-372), an
@@ -556,6 +557,16 @@ type Needs struct {
 	// "username" and "password"). The login goes with the app or when this
 	// is unset. A personal app or a copy gets a login that sends nothing.
 	Mail bool `json:"mail,omitempty"`
+	// Optional names needs among mail and turn the app runs without
+	// (E-444): while the cell cannot give one (no mail server of its own,
+	// no address of its own for TURN) the app installs and runs anyway,
+	// its templates see empty strings (secretName still names a Secret,
+	// with empty keys) and status.without says what it goes without. Once
+	// the cell gives it, the app gets it and restarts.
+	// +kubebuilder:validation:MaxItems=2
+	// +listType=set
+	// +kubebuilder:validation:items:Enum=mail;turn
+	Optional []string `json:"optional,omitempty"`
 	// Outbound are the ports an app reaches on the internet besides 80
 	// and 443 (E-381, E-386), such as an outside mail server's IMAP 993:
 	// public addresses only. Port 0 is every port and protocol, ping
@@ -845,6 +856,13 @@ type Credential struct {
 	// Description tells the person what to enter.
 	// +kubebuilder:validation:MaxLength=200
 	Description string `json:"description,omitempty"`
+	// Optional: the app runs without it (E-444). It waits for nobody; the
+	// app starts with an empty value and restarts once an admin enters one.
+	Optional bool `json:"optional,omitempty"`
+	// Without says what people go without while it is not set, such as
+	// "No stock photos"; status.without shows it.
+	// +kubebuilder:validation:MaxLength=100
+	Without string `json:"without,omitempty"`
 }
 
 // Cache holds its data in memory only: it starts empty after every restart
@@ -1179,6 +1197,9 @@ type AppStatus struct {
 	Data *DataStatus `json:"data,omitempty"`
 	// Mail is how the app sends mail (E-341); set once its login is there.
 	Mail *MailStatus `json:"mail,omitempty"`
+	// Without are the optional needs the app runs without now (E-444).
+	// +listType=atomic
+	Without []Without `json:"without,omitempty"`
 	// OfficeNames are what the device names of needs.outbound resolved to
 	// (E-424).
 	// +listType=atomic
@@ -1195,6 +1216,20 @@ const (
 	CopyOn      = "On"      // each volume has a copy on two machines
 	CopyWaiting = "Waiting" // for a second machine the app can run on
 )
+
+// Without is an optional need the app runs without (E-444): mail, turn,
+// or a credential by its name.
+type Without struct {
+	// +kubebuilder:validation:Enum=mail;turn;credential
+	Need string `json:"need"`
+	// Name is the credential's.
+	Name string `json:"name,omitempty"`
+	// Message says it in plain words: what people go without, and why.
+	Message string `json:"message"`
+}
+
+// IsOptional says whether the app runs without need (mail or turn) (E-444).
+func (n *Needs) IsOptional(need string) bool { return slices.Contains(n.Optional, need) }
 
 // MailStatus is how an app that declares mail sends it (E-341).
 type MailStatus struct {

@@ -81,4 +81,8 @@ var (
 	// version of the certificate it ends TLS with (needs.certificate,
 	// E-442), so its pods restart when it is renewed.
 	AnnotationCertificateVersion = GroupVersion.Group + "/certificate-version"
+	// AnnotationNeeds on an app's pod template names the optional needs
+	// it has now (E-444), so it restarts when one arrives or goes, a
+	// chart's pods too.
+	AnnotationNeeds = GroupVersion.Group + "/needs"
 )

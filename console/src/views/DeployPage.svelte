@@ -429,7 +429,7 @@
       <form onsubmit={enter}>
         {#each d.credentials as c (c.name)}
           <label class="field">
-            <span class="cred"><span class="mono">{c.name}</span>{#if c.set}<Tag tone="ok">set</Tag>{/if}</span>
+            <span class="cred"><span class="mono">{c.name}</span>{#if c.set}<Tag tone="ok">set</Tag>{:else if c.optional}<Tag>optional</Tag>{/if}</span>
             {#if c.description}<small>{c.description}</small>{/if}
             <textarea class="cred-value mono" rows="1" autocomplete="off" spellcheck="false" bind:value={values[c.name]} placeholder={c.set ? "set; type to replace it" : ""}></textarea>
           </label>

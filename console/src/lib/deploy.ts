@@ -85,7 +85,7 @@ export const startable = (d: Deploy) => d.stage === "Understood" && !d.start;
 export const takesCredentials = (d: Deploy) => !!d.start && !d.cancelled && d.credentials.length > 0;
 
 /** The credentials the deploy still waits for. */
-export const missing = (d: Deploy) => d.credentials.filter((c) => !c.set);
+export const missing = (d: Deploy) => d.credentials.filter((c) => !c.set && !c.optional);
 
 /**
  * How the deploy runs again (E-195): read anew, with a new version of its
