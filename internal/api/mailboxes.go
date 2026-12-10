@@ -314,6 +314,9 @@ func (s *Server) relockMail(ctx context.Context, sec *corev1.Secret, held []stri
 type mailRevoked struct {
 	Before time.Time `json:"before,omitzero"`
 	IDs    []string  `json:"ids,omitempty"`
+	// Removed is when an admin removed the mailbox last (E-446); a lock
+	// after it moves Before only.
+	Removed time.Time `json:"removed,omitzero"`
 }
 
 // passwordKey names a password across restores: an id the server gives
@@ -440,7 +443,7 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	name := r.PathValue("name")
-	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now() }); err != nil {
+	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
 		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mail passwords of %s end: %v", name, err)
 	}
 	if err := mb.Remove(r.Context(), name); err != nil {
@@ -497,9 +500,10 @@ func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 	for _, m := range boxes {
 		// The platform notes each mailbox it makes, within the minute, and
 		// each removal. One from a restored copy is older than its removal.
+		// The mail server's times are whole seconds.
 		noted := strings.HasPrefix(owners[m.Name], ownerRecord(m, ""))
-		gone := revoked[m.Name].Before
-		if noted || gone.IsZero() || !m.Created.After(gone) || s.now().Sub(m.Created) < time.Minute {
+		gone := revoked[m.Name].Removed.Truncate(time.Second)
+		if noted || gone.IsZero() || m.Created.Before(gone) || s.now().Sub(m.Created) < time.Minute {
 			continue
 		}
 		if err := s.Mailboxes.Remove(ctx, m.Name); err != nil && !errors.Is(err, stalwart.ErrNotFound) {
