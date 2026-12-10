@@ -3,7 +3,9 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // say asks for a text read aloud as the console does and checks the
@@ -198,6 +201,21 @@ func TestVoice(t *testing.T) {
 	}
 	if res, err := http.Get(srv.URL + "/v1/audio/speech"); err != nil || res.StatusCode != 405 {
 		t.Errorf("GET: %v %v", res, err)
+	}
+}
+
+// A voice still busy with other texts when the time is up is named as that,
+// not as a closed connection.
+func TestVoiceBusy(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := synthesize(ctx, ln.Addr().String(), "Hello.", voiceEnglish); !errors.Is(err, errVoiceBusy) {
+		t.Errorf("a voice that does not answer: %v", err)
 	}
 }
 

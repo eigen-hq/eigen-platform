@@ -554,9 +554,9 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{"spare/*", "", spare, agents},
 		// Audio of an app with speech goes to the cell by its path,
 		// whatever model it names.
-		{cell.TranscriptionModel, cell.SpeechModelName, cell.SpeechURL + "/v1", speakers},
+		{cell.TranscriptionModel, cell.SpeechModelName, cell.SpeechURL + "/v1", speakers + ` && request.path == "/v1/audio/transcriptions"`},
 		{"*", cell.SpeechModelName, cell.SpeechURL + "/v1", speakers + ` && request.path == "/v1/audio/transcriptions"`},
-		{cell.SpeechModel, cell.SpeechModel, cell.VoiceURL, speakers},
+		{cell.SpeechModel, cell.SpeechModel, cell.VoiceURL, speakers + ` && request.path == "/v1/audio/speech"`},
 		{"*", cell.SpeechModel, cell.VoiceURL, speakers + ` && request.path == "/v1/audio/speech"`},
 		// wiki/default is a virtual model, below.
 		{"*", "m-default", "", app("wiki")},
