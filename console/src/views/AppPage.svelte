@@ -16,6 +16,7 @@
   import { cores, mb, type Container, type Pod } from "../lib/container";
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
+  import { answeredBy, answering, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
@@ -375,6 +376,75 @@ import AppActsFor from "./AppActsFor.svelte";
     });
     asking = false;
   }
+  // The models it calls under names of its own, and the cell's speech
+  // (E-447). An admin points a name at another model: a change of the app
+  // that restarts nothing, since the app sends the same name.
+  const aiModels = $derived.by(() => {
+    const list = obj(obj(app.spec).needs).models;
+    return (Array.isArray(list) ? list.map(obj) : []) as AiModel[];
+  });
+  const speaks = $derived(obj(obj(app.spec).needs).speech === true);
+  const aiAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "models" in obj(obj(c.patch).needs)));
+  // The model a change on its way gives a name, when it gives another.
+  const aiAskedFor = $derived.by(() => {
+    const list = obj(obj(aiAsked?.patch).needs).models;
+    return new Map(((Array.isArray(list) ? list.map(obj) : []) as AiModel[]).map((m) => [m.name, target(m)]));
+  });
+  let aiView = $state<{ models: components["schemas"]["Models"] | null; cell: components["schemas"]["CellModel"][]; usage: ModelUsage[]; failed?: string } | null>(null);
+  $effect(() => {
+    if (!admin || (!aiModels.length && !speaks)) return;
+    const account = `app-${app.name}`;
+    let gone = false;
+    async function read() {
+      try {
+        const [m, c, u] = await Promise.all([api.GET("/v0/models"), api.GET("/v0/models/cell"), api.GET("/v0/models/usage")]);
+        const v = { models: must(m), cell: must(c), usage: must(u).accounts.find((a) => a.account === account)?.models ?? [] };
+        if (!gone) aiView = v;
+      } catch (e) {
+        if (!gone) aiView = { models: null, cell: [], usage: [], failed: why(e) };
+      }
+    }
+    read();
+    const t = setInterval(read, 60000);
+    return () => {
+      gone = true;
+      clearInterval(t);
+    };
+  });
+  const heard = $derived(aiView?.usage.filter((u) => u.operation === "transcription") ?? []);
+  const spoken = $derived(aiView?.usage.filter((u) => u.operation === "speech") ?? []);
+  // The models an admin may pick: the cell's, each provider's own, and the
+  // models the cell runs; any other model of a provider by its name.
+  const aiChoices = $derived([
+    { value: "default", model: "The cell's model", by: aiView?.models?.model ? `now ${aiView.models.model}` : "" },
+    ...(aiView?.models?.providers.filter((p) => p.provider !== "cell").map((p) => ({ value: `${p.name}/${p.model}`, model: p.model, by: `from ${p.name}` })) ?? []),
+    ...(aiView?.cell.map((m) => ({ value: m.model, model: m.model, by: "runs in the cell" })) ?? []),
+  ]);
+  let aiEditing = $state<{ name: string; pick: string; other: string } | null>(null);
+  function editModel(m: AiModel) {
+    const t = target(m);
+    aiEditing = aiChoices.some((c) => c.value === t) ? { name: m.name, pick: t, other: "" } : { name: m.name, pick: "other", other: t };
+  }
+  async function saveModel(e: SubmitEvent) {
+    e.preventDefault();
+    const d = aiEditing;
+    if (asking || !d) return;
+    const model = (d.pick === "other" ? d.other : d.pick).trim();
+    const was = aiModels.find((m) => m.name === d.name);
+    if (!model || !was || model === target(was)) {
+      aiEditing = null;
+      return;
+    }
+    asking = true;
+    const list = aiModels.map((m) => (m.name === d.name ? { name: m.name, ...(model === "default" ? {} : { model }) } : m));
+    await act(async () => {
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { models: list } }, reason: `Its ${d.name} model is now ${model}, from the console` } }));
+      aiEditing = null;
+      return outcome(c);
+    });
+    asking = false;
+  }
+
   // Updates from the catalog in the cell's update window (E-380): on for
   // catalog apps of an image, a change of the app to turn off or on.
   const autoUpdate = $derived(obj(app.spec).autoUpdate === true);
@@ -954,6 +1024,95 @@ import AppActsFor from "./AppActsFor.svelte";
 {/if}
 
 <AppKeys {app} may={admin && !app.copyOf && (!app.owner || app.owner === me)} onsaved={() => (onchange(), load())} />
+
+{#if aiModels.length || speaks}
+  {@const known = aiView?.models ?? null}
+  <section class="sec" aria-labelledby="h-ai">
+    <div class="sec-head">
+      <h2 id="h-ai">AI</h2>
+      <span>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "dictation and reading aloud" : ""].filter(Boolean).join(", ")}, with a key of its own</span>
+      {#if aiAsked}<span class="end"><a class="muted" href={itemPath("/changes", aiAsked.name)}>A change of its models is on its way</a></span>{/if}
+    </div>
+    <ul class="list ports">
+      {#each aiModels as m, i (m.name)}
+        {@const t = target(m)}
+        {@const used = sum(usageOf(answering(t, known), aiView?.usage ?? []))}
+        <li class="port reach ai">
+          <span class="plug"><Logo keys={modelLogo(answering(t, known))} icon="spark" size={32} title={t} /></span>
+          <span class="txt">
+            {m.name}
+            <small>Answered by {answeredBy(t, known)}{i === 0 && aiModels.length > 1 ? "; also any name it does not declare" : ""}.</small>
+            {#if aiAsked && aiAskedFor.has(m.name) && aiAskedFor.get(m.name) !== t}
+              <a class="asked" href={itemPath("/changes", aiAsked.name)}><Tag>Asked for</Tag>{answeredBy(aiAskedFor.get(m.name) ?? "", known)}</a>
+            {/if}
+          </span>
+          <span class="where">
+            {#if aiView && !aiView.failed}<small class="use">{used.requests ? usageLine(used) : "No calls since the gateway started"}</small>{/if}
+            {#if admin && !aiAsked && aiEditing?.name !== m.name}
+              <button class="go" onclick={() => editModel(m)}>Change model<Icon name="arrow" size={13} stroke={2.2} /></button>
+            {/if}
+          </span>
+          {#if aiEditing?.name === m.name}
+            <form class="form swap" onsubmit={saveModel}>
+              <fieldset class="picks">
+                <legend class="vh">Model for {m.name}</legend>
+                {#each aiChoices as c (c.value)}
+                  <label class="pick" class:on={aiEditing.pick === c.value}>
+                    <input type="radio" name="ai-pick" value={c.value} bind:group={aiEditing.pick} />
+                    <span class:mono={c.value !== "default"}>{c.model}</span><small>{c.by}</small>
+                  </label>
+                {/each}
+                <label class="pick" class:on={aiEditing.pick === "other"}>
+                  <input type="radio" name="ai-pick" value="other" bind:group={aiEditing.pick} />
+                  <span>Another model of a provider</span>
+                </label>
+              </fieldset>
+              {#if aiEditing.pick === "other"}
+                <label class="field">
+                  Provider and model
+                  <input class="mono" bind:value={aiEditing.other} required maxlength="128" placeholder="anthropic/claude-haiku-4-5" autocomplete="off" spellcheck="false" />
+                </label>
+              {/if}
+              <small class="muted">{title} keeps sending the name {m.name}, so it switches without a restart.</small>
+              <span class="row">
+                <Button type="submit" size="sm" disabled={asking}>Switch</Button>
+                <Button kind="plain" size="sm" onclick={() => (aiEditing = null)}>Cancel</Button>
+              </span>
+            </form>
+          {/if}
+          <details class="raw">
+            <summary>For its maintainers</summary>
+            <dl>
+              <dt>Name it sends</dt><dd>{app.name}/{m.name}</dd>
+              <dt>Template</dt><dd>{`{{ .models.names.${m.name} }}`}</dd>
+              <dt>Model</dt><dd>{t}</dd>
+            </dl>
+          </details>
+        </li>
+      {/each}
+      {#if speaks}
+        <li class="port reach ai">
+          <span class="plug"><Icon name="mic" size={16} stroke={2} /></span>
+          <span class="txt">
+            Dictation and reading aloud
+            <small>Writes down what is said and reads text aloud, inside the cell.</small>
+          </span>
+          <span class="where">
+            {#if aiView && !aiView.failed}<small class="use">{heard.length || spoken.length ? [...heard, ...spoken].map(usageLine).join(", ") : "Nothing yet since the gateway started"}</small>{/if}
+          </span>
+          <details class="raw">
+            <summary>For its maintainers</summary>
+            <dl>
+              <dt>Transcription</dt><dd>POST {`{{ .speech.url }}`}/audio/transcriptions, model {`{{ .speech.transcriptionModel }}`}</dd>
+              <dt>Voice</dt><dd>POST {`{{ .speech.url }}`}/audio/speech, model {`{{ .speech.speechModel }}`}, WAV</dd>
+            </dl>
+          </details>
+        </li>
+      {/if}
+    </ul>
+    {#if aiView?.failed}<p class="quiet-note tip">Its usage is not readable now: {aiView.failed}</p>{/if}
+  </section>
+{/if}
 
 {#if wantsMailboxes}
   <section class="sec" aria-labelledby="h-mailboxes">
@@ -2088,6 +2247,43 @@ import AppActsFor from "./AppActsFor.svelte";
     }
     .need .where {
       grid-column: 2;
+      justify-self: start;
+      flex-wrap: wrap;
+    }
+  }
+  /* A model the app calls: what answers its name and what it used. */
+  .ai .use {
+    font-size: 12.5px;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ai .txt small {
+    white-space: normal;
+  }
+  .ai .asked {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--color-text);
+  }
+  .ai .swap {
+    grid-column: 2 / -1;
+    gap: 8px;
+    max-width: 520px;
+  }
+  .swap .pick small {
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .swap .row {
+    display: inline-flex;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .ai .where {
+      grid-column: 2 / -1;
       justify-self: start;
       flex-wrap: wrap;
     }

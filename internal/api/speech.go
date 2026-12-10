@@ -21,9 +21,6 @@ var speechClient = &http.Client{Timeout: 5 * time.Minute}
 // maxRecording caps one recording: far more than the console's five minutes.
 const maxRecording = 25 << 20
 
-// speechModel is the model the speech server loads (E-162).
-const speechModel = "parakeet-tdt-0.6b-v3"
-
 // transcription is what the speech model heard: all of it, and sentence by
 // sentence with its times in seconds from the recording's start.
 type transcription struct {
@@ -65,7 +62,7 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if _, err := part.Write(rec); err != nil {
 		return err
 	}
-	if err := form.WriteField("model", speechModel); err != nil {
+	if err := form.WriteField("model", cell.SpeechModelName); err != nil {
 		return err
 	}
 	// With the sentences and their times, so the console can tell which

@@ -301,7 +301,7 @@ func TestPersonalEgress(t *testing.T) {
 	}
 	app.Spec.Owner = ""
 	app.Spec.Access.Auth.Mode = "oidc"
-	app.Spec.Needs = cellv1.Needs{Mail: true, Models: "default", SharedDatabase: "crm", Turn: true}
+	app.Spec.Needs = cellv1.Needs{Mail: true, Models: []cellv1.AppModel{{Name: "default"}}, SharedDatabase: "crm", Turn: true}
 	objs = network(app, cellv1.Network{})
 	if len(objs) != 3 || objs[1].GetName() != backupClient || objs[2].GetName() != appEgress {
 		t.Fatalf("company app: %d policies", len(objs))

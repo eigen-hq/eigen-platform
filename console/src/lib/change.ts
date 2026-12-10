@@ -281,7 +281,7 @@ export const withChange = (changes: Change[], c: Change): Change[] => [c, ...cha
  * An install says it all; an update only what it touches. warn marks what
  * reaches past the cell's sign-in.
  */
-export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mail"; text: string; warn?: boolean; detail?: [string, string][] }[] {
+export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mic" | "mail"; text: string; warn?: boolean; detail?: [string, string][] }[] {
   const m = obj(c.replace ?? c.patch);
   const install = c.action === "install";
   if (!install && c.action !== "update") return [];
@@ -306,7 +306,14 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (vols.length) out.push({ icon: "disk", text: `Keeps files on ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}` });
   const creds = Array.isArray(needs.credentials) ? needs.credentials.map(obj) : [];
   if (creds.length) out.push({ icon: "key", text: `Gets keys a person enters: ${creds.map((k) => k.name).join(", ")}` });
-  if (typeof needs.models === "string") out.push({ icon: "spark", text: needs.models === "default" ? "Uses the cell's AI model with a key of its own" : `Uses the AI model ${needs.models} with a key of its own` });
+  // Its models by its own names (E-447): what answers each.
+  const models = Array.isArray(needs.models) ? needs.models.map(obj) : [];
+  if (models.length)
+    out.push({
+      icon: "spark",
+      text: `Uses ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "the cell's AI model" : x.model})`).join(", ")} with a key of its own`,
+    });
+  if (needs.speech === true) out.push({ icon: "mic", text: "Uses the cell's speech model and voice: what is said and read stays in the cell" });
   const secrets = Array.isArray(needs.secrets) ? needs.secrets : [];
   if (secrets.length) out.push({ icon: "key", text: `Gets generated passwords of its own: ${secrets.join(", ")}` });
   if (needs.cache) out.push({ icon: "disk", text: "Keeps a cache of its own" });

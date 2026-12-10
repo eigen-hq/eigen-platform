@@ -1790,7 +1790,7 @@ func TestDeploySetup(t *testing.T) {
 	for _, e := range spec.Source.Image.Env {
 		env = append(env, e.Name)
 	}
-	if spec.Needs.Database == nil || spec.Needs.Models != "default" || spec.Access.Auth.Mode != "none" ||
+	if spec.Needs.Database == nil || (len(spec.Needs.Models) != 1 || spec.Needs.Models[0].Target() != "default") || spec.Access.Auth.Mode != "none" ||
 		len(spec.Access.Ports) != 1 || spec.Access.Ports[0].Port != 7000 ||
 		!reflect.DeepEqual(env, []string{"CELL_DATABASE_PASSWORD", "DATABASE_URL", "OPENAI_BASE_URL", "OPENAI_API_KEY", "TZ"}) {
 		t.Errorf("spec needs %+v access %+v env %v", spec.Needs, spec.Access, env)
@@ -1804,7 +1804,7 @@ func TestDeploySetup(t *testing.T) {
 	if err := json.Unmarshal(cr.Spec.Patch.Raw, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Needs.Database == nil || spec.Needs.Models != "" || spec.Access.Auth.Mode != "proxy" || spec.Access.Ports != nil {
+	if spec.Needs.Database == nil || len(spec.Needs.Models) > 0 || spec.Access.Auth.Mode != "proxy" || spec.Access.Ports != nil {
 		t.Errorf("personal needs %+v access %+v", spec.Needs, spec.Access)
 	}
 }

@@ -71,7 +71,7 @@ func keysGrown(last, now map[series]sums) []store.GatewayUsage {
 			continue
 		}
 		if l, ok := last[k]; ok && t.input >= l.input && t.output >= l.output {
-			t = sums{t.input - l.input, t.output - l.output}
+			t = sums{input: t.input - l.input, output: t.output - l.output}
 		}
 		if t.input > 0 || t.output > 0 {
 			out = append(out, store.GatewayUsage{Account: k.account, Model: k.model, Input: t.input, Output: t.output})

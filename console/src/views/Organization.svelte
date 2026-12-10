@@ -20,6 +20,7 @@
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import { modelLogo, modelTitle, usageLine } from "../lib/aimodels";
   import MailRecords from "../lib/ui/MailRecords.svelte";
   import MailStates from "../lib/ui/MailStates.svelte";
   import Tag from "../lib/ui/Tag.svelte";
@@ -1763,6 +1764,16 @@
                 <span class="tin" style:width="{(a.inputTokens / usageMax) * 100}%"></span><span class="tout" style:width="{(a.outputTokens / usageMax) * 100}%"></span>
               </span>
               <small class="mono">{tokens(a.inputTokens)} in, {tokens(a.outputTokens)} out</small>
+              {#if a.models.length}
+                <details class="per-model">
+                  <summary>{a.models.length === 1 ? modelTitle(a.models[0]!) : `${a.models.length} models`}</summary>
+                  <ul aria-label="Per model">
+                    {#each a.models as m (m.model)}
+                      <li><Logo keys={modelLogo(m.model)} icon={m.operation === "transcription" || m.operation === "speech" ? "mic" : "spark"} size={20} title={m.model} /><span class:mono={modelTitle(m) === m.model} title={m.model}>{modelTitle(m)}</span><small>{usageLine(m)}</small></li>
+                    {/each}
+                  </ul>
+                </details>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -2626,6 +2637,50 @@
   .usage small {
     font-size: 12px;
     color: var(--color-muted);
+  }
+  /* An account's models, one click deeper (E-447). */
+  .per-model {
+    grid-column: 2 / -1;
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  .per-model summary {
+    cursor: pointer;
+    width: max-content;
+  }
+  .per-model ul {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 2px;
+    padding: 0;
+    list-style: none;
+  }
+  .usage .per-model li {
+    grid-template-columns: 20px minmax(0, max-content) minmax(0, 1fr);
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .per-model .mono {
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    .usage li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .usage li .bar {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .per-model {
+      grid-column: 1 / -1;
+    }
+    .usage .per-model li {
+      grid-template-columns: 20px minmax(0, 1fr);
+    }
+    .per-model li small {
+      grid-column: 2;
+    }
   }
   .bar.total {
     height: 8px;

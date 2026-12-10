@@ -538,32 +538,56 @@ func (s *Server) gatewayTokens(ctx context.Context) (map[series]sums, error) {
 	return ts, nil
 }
 
-// AccountUsage is the tokens one account used.
+// AccountUsage is the tokens one account used, over its models and per
+// model.
 type AccountUsage struct {
-	Account      string `json:"account"`
+	Account      string       `json:"account"`
+	InputTokens  int64        `json:"inputTokens"`
+	OutputTokens int64        `json:"outputTokens"`
+	Models       []ModelUsage `json:"models"`
+}
+
+// ModelUsage is one account's use of one model: its answered requests and
+// tokens. The operation tells what the model did: chat, embeddings,
+// transcription or speech; the speech model and voice count requests only.
+type ModelUsage struct {
+	Model        string `json:"model"`
+	Operation    string `json:"operation"`
+	Requests     int64  `json:"requests"`
 	InputTokens  int64  `json:"inputTokens"`
 	OutputTokens int64  `json:"outputTokens"`
 }
 
 // series is one account's calls to one model; sums are its input and
-// output tokens.
+// output tokens, its answered requests and what they did.
 type (
 	series struct{ account, model string }
-	sums   struct{ input, output int64 }
+	sums   struct {
+		input, output, requests int64
+		operation               string
+	}
 )
 
 var metricLabel = regexp.MustCompile(`(\w+)="((?:[^"\\]|\\.)*)"`)
 
-// tokenSeries sums the gateway's token histogram per account and model,
-// over routes. The model is the one that answered, else the one asked for.
+// tokenSeries sums the gateway's token histogram and its answered requests
+// per account and model, over routes. The model is the one that answered,
+// else the one asked for.
 func tokenSeries(in io.Reader) (map[series]sums, error) {
-	const name = "agentgateway_gen_ai_client_token_usage_sum{"
+	const (
+		tokens   = "agentgateway_gen_ai_client_token_usage_sum{"
+		requests = "agentgateway_gen_ai_server_request_duration_count{"
+	)
 	out := map[series]sums{}
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
-		line, ok := strings.CutPrefix(sc.Text(), name)
+		line, ok := strings.CutPrefix(sc.Text(), tokens)
+		counted := false
 		if !ok {
+			line, counted = strings.CutPrefix(sc.Text(), requests)
+		}
+		if !ok && !counted {
 			continue
 		}
 		i := strings.LastIndex(line, "} ")
@@ -582,16 +606,24 @@ func tokenSeries(in io.Reader) (map[series]sums, error) {
 		for _, m := range metricLabel.FindAllStringSubmatch(line[:i], -1) {
 			labels[m[1]] = m[2]
 		}
-		// Requests without a known key are refused before they reach a model.
-		if labels["account"] == "" {
+		// Requests without a known key are refused before they reach a model;
+		// a failed one counts nothing.
+		if labels["account"] == "" || (counted && labels["error_type"] != "") {
 			continue
 		}
-		k := series{labels["account"], cmp.Or(labels["gen_ai_response_model"], labels["gen_ai_request_model"])}
+		answered := labels["gen_ai_response_model"]
+		if answered == "unknown" {
+			answered = ""
+		}
+		k := series{labels["account"], cmp.Or(answered, labels["gen_ai_request_model"])}
 		t := out[k]
-		switch labels["gen_ai_token_type"] {
-		case "input":
+		t.operation = cmp.Or(t.operation, labels["gen_ai_operation_name"])
+		switch {
+		case counted:
+			t.requests += int64(v)
+		case labels["gen_ai_token_type"] == "input":
 			t.input += int64(v)
-		case "output":
+		case labels["gen_ai_token_type"] == "output":
 			t.output += int64(v)
 		}
 		out[k] = t
@@ -608,14 +640,16 @@ func perAccount(ts map[series]sums) []AccountUsage {
 	for k, t := range ts {
 		a := by[k.account]
 		if a == nil {
-			a = &AccountUsage{Account: k.account}
+			a = &AccountUsage{Account: k.account, Models: []ModelUsage{}}
 			by[k.account] = a
 		}
 		a.InputTokens += t.input
 		a.OutputTokens += t.output
+		a.Models = append(a.Models, ModelUsage{Model: k.model, Operation: t.operation, Requests: t.requests, InputTokens: t.input, OutputTokens: t.output})
 	}
 	out := make([]AccountUsage, 0, len(by))
 	for _, a := range by {
+		slices.SortFunc(a.Models, func(x, y ModelUsage) int { return strings.Compare(x.Model, y.Model) })
 		out = append(out, *a)
 	}
 	slices.SortFunc(out, func(a, b AccountUsage) int { return strings.Compare(a.Account, b.Account) })

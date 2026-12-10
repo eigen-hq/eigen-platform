@@ -42,7 +42,7 @@ func TestSetupApply(t *testing.T) {
 		Secrets:  []SetupSecret{{Name: "SMTP_PASSWORD", Description: "mail"}},
 	}).Apply(&spec)
 
-	if spec.Needs.Database == nil || spec.Needs.Database.Engine != "postgres" || spec.Needs.Cache != nil || !spec.Needs.Turn || spec.Needs.Models != "" {
+	if spec.Needs.Database == nil || spec.Needs.Database.Engine != "postgres" || spec.Needs.Cache != nil || !spec.Needs.Turn || len(spec.Needs.Models) > 0 {
 		t.Errorf("needs %+v", spec.Needs)
 	}
 	// The manifest's DATABASE_URL stays; the password comes before what

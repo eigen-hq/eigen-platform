@@ -238,7 +238,7 @@ export function cell(now: number, domain: string): Cell {
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", pending: false },
-      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" } }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
       domain: {
         name: "docs.example.com",
         state: "Waiting",
@@ -452,7 +452,7 @@ export function cell(now: number, domain: string): Cell {
       patch: {
         title: "n8n", version: "1.82.1", source: { image: { repository: "n8nio/n8n" } },
         access: { subdomain: "n8n", port: 5678, auth: { mode: "proxy" }, groups: ["finance"] },
-        needs: { database: { engine: "postgres", size: "2Gi" }, volumes: [{ name: "data", size: "5Gi" }], credentials: [{ name: "SMTP_PASSWORD" }], models: "default" },
+        needs: { database: { engine: "postgres", size: "2Gi" }, volumes: [{ name: "data", size: "5Gi" }], credentials: [{ name: "SMTP_PASSWORD" }], models: [{ name: "default" }] },
       },
       approval: { required: true, at: null },
     }),
@@ -1520,7 +1520,19 @@ export function cell(now: number, domain: string): Cell {
       { name: "ci", created: at(9 * DAY), by: "anna", stopped: true },
       { name: "laptop", created: at(5 * DAY), by: "anna", stopped: false },
     ],
-    modelsUsage: { accounts: [{ account: "ops", inputTokens: 412_300, outputTokens: 38_900 }, { account: "packer", inputTokens: 96_100, outputTokens: 21_400 }, { account: "client-laptop", inputTokens: 58_200, outputTokens: 12_700 }] },
+    modelsUsage: {
+      accounts: [
+        { account: "app-paperless", inputTokens: 184_200, outputTokens: 22_900, models: [
+          { model: "claude-haiku-4-5", operation: "chat", requests: 1_204, inputTokens: 142_000, outputTokens: 9_100 },
+          { model: "claude-opus-5-5", operation: "chat", requests: 38, inputTokens: 42_200, outputTokens: 13_800 },
+          { model: "parakeet-tdt-0.6b-v3", operation: "transcription", requests: 57, inputTokens: 0, outputTokens: 0 },
+          { model: "text-to-speech", operation: "speech", requests: 12, inputTokens: 0, outputTokens: 0 },
+        ] },
+        { account: "cell-agent-ops", inputTokens: 412_300, outputTokens: 38_900, models: [{ model: "claude-opus-5-5", operation: "chat", requests: 311, inputTokens: 412_300, outputTokens: 38_900 }] },
+        { account: "cell-agent-packer", inputTokens: 96_100, outputTokens: 21_400, models: [{ model: "claude-opus-5-5", operation: "chat", requests: 74, inputTokens: 80_000, outputTokens: 20_100 }, { model: "cell-qwen", operation: "chat", requests: 22, inputTokens: 16_100, outputTokens: 1_300 }] },
+        { account: "client-laptop", inputTokens: 58_200, outputTokens: 12_700, models: [{ model: "gpt-6-sol", operation: "chat", requests: 40, inputTokens: 58_200, outputTokens: 12_700 }] },
+      ],
+    },
     modelPrices: {
       source: "https://github.com/BerriAI/litellm",
       commit: "07cea9e2d4a1ef5b7bd9c981be824a7133718280",

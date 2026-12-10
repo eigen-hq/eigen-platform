@@ -360,7 +360,7 @@ func (s *DeployStart) Settle(spec *AppSpec) {
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
 		// other names, no models of its own (E-189).
-		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Needs.Models = nil, nil, nil, "", nil, ""
+		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Needs.Models, spec.Needs.Speech = nil, nil, nil, "", nil, nil, false
 		spec.Access.Auth.Mode = "proxy"
 	}
 }

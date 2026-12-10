@@ -38,7 +38,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="has(self.copyOf) == has(oldSelf.copyOf) && (!has(self.copyOf) || self.copyOf == oldSelf.copyOf)",message="copyOf is set once, at install, and never changes"
 // +kubebuilder:validation:XValidation:rule="!has(self.copyOf) || (!has(self.owner) && !has(self.mcp) && (!has(self.secondCopy) || !self.secondCopy) && (!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0) && (!has(self.needs) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic))",message="a copy (copyOf set) is no personal app and has no MCP, second copy, ports, hosts of its own or public bucket"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.placement) || !has(self.placement.sensitive) || !self.placement.sensitive",message="a personal app never runs on trusted machines, so it cannot be sensitive"
-// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && !has(self.needs.models) && !has(self.needs.context) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP, access groups, model access or writing to the context index"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP, access groups, model access or writing to the context index"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || (!has(self.access.domain) && (!has(self.access.aliases) || size(self.access.aliases) == 0))",message="a personal app or a copy has no domain of its own: it stays on the cell's address"
@@ -503,15 +503,23 @@ type Needs struct {
 	// +listMapKey=name
 	// +kubebuilder:validation:MaxItems=16
 	Credentials []Credential `json:"credentials,omitempty"`
-	// Models names the model the app asks the cell's model gateway for,
-	// with a key of its own (E-81, E-230): default for the model of the
-	// cell's provider, cell-<name> for a model the cell runs, or one of the
-	// provider's models by its name. Templates see
-	// {{ .models.url }}, {{ .models.model }} and {{ .models.secretName }}.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=128
-	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._:/@-]+$`
-	Models string `json:"models,omitempty"`
+	// Models are the models the app asks the cell's model gateway for, with
+	// one key of its own (E-81, E-230, E-447): each by a name of the app's,
+	// which an admin points at another model without touching the app.
+	// Templates see {{ .models.url }}, {{ .models.openaiUrl }},
+	// {{ .models.secretName }} and {{ .models.names.<name> }}, the name to
+	// send; any other name gets the first model.
+	// +listType=map
+	// +listMapKey=name
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=8
+	Models []AppModel `json:"models,omitempty"`
+	// Speech gives the app the cell's speech model and voice through the
+	// model gateway with its models key (E-447), OpenAI-compatible:
+	// POST /v1/audio/transcriptions and POST /v1/audio/speech. Templates see
+	// {{ .speech.url }}, {{ .speech.secretName }},
+	// {{ .speech.transcriptionModel }} and {{ .speech.speechModel }}.
+	Speech bool `json:"speech,omitempty"`
 	// Cache gives the app a Valkey (Redis protocol) of its own; templates
 	// see {{ .cache.host }}, {{ .cache.port }} and {{ .cache.secretName }}.
 	Cache *Cache `json:"cache,omitempty"`
@@ -859,6 +867,34 @@ type OfficeName struct {
 	Addresses []string `json:"addresses,omitempty"`
 	// Message says why it reaches none, or old ones.
 	Message string `json:"message,omitempty"`
+}
+
+// AppModel is one model an app calls (E-447): the app sends its gateway
+// name, {{ .models.names.<name> }}; Model says which model answers.
+type AppModel struct {
+	// Name is the app's own name for it, such as default or fast.
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9]{0,39}$`
+	Name string `json:"name"`
+	// Model answers it: default for the cell's model (the default), cell-<name>
+	// for a model the cell runs, <provider>/<model> or a model of the
+	// cell's first hosted provider by its name.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=128
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._:/@-]+$`
+	// +optional
+	Model string `json:"model,omitempty"`
+}
+
+// ModelKey tells whether the app gets a key to the model gateway: for
+// its models or its speech.
+func (n Needs) ModelKey() bool { return len(n.Models) > 0 || n.Speech }
+
+// Target is the model that answers m.
+func (m AppModel) Target() string {
+	if m.Model == "" {
+		return "default"
+	}
+	return m.Model
 }
 
 type Credential struct {

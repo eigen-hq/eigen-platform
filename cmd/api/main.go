@@ -82,6 +82,18 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// The voice for apps (E-447): on a port of its own, which only the
+	// model gateway reaches; it needs no setup.
+	voice, err := net.Listen("tcp", fmt.Sprintf(":%d", cell.VoicePort))
+	if err != nil {
+		return err
+	}
+	go func() {
+		srv := &http.Server{Handler: cellapi.Voice(""), ReadHeaderTimeout: 10 * time.Second}
+		if err := srv.Serve(voice); err != nil {
+			log.Error("the voice for apps stopped", "error", err)
+		}
+	}()
 	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
 }
 

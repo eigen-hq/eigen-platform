@@ -300,7 +300,7 @@ func companyEgress(app *cellv1.App, platform func(string) networkingv1.NetworkPo
 	if n.Mail {
 		to = append(to, platform("mail"))
 	}
-	if n.Models != "" {
+	if n.ModelKey() {
 		to = append(to, platform("cell-models"))
 	}
 	if n.Context {

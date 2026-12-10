@@ -862,15 +862,40 @@ spec:
                     type: boolean
                   models:
                     description: |-
-                      Models names the model the app asks the cell's model gateway for,
-                      with a key of its own (E-81, E-230): default for the model of the
-                      cell's provider, cell-<name> for a model the cell runs, or one of the
-                      provider's models by its name. Templates see
-                      {{ .models.url }}, {{ .models.model }} and {{ .models.secretName }}.
-                    maxLength: 128
-                    minLength: 1
-                    pattern: ^[A-Za-z0-9._:/@-]+$
-                    type: string
+                      Models are the models the app asks the cell's model gateway for, with
+                      one key of its own (E-81, E-230, E-447): each by a name of the app's,
+                      which an admin points at another model without touching the app.
+                      Templates see {{ .models.url }}, {{ .models.openaiUrl }},
+                      {{ .models.secretName }} and {{ .models.names.<name> }}, the name to
+                      send; any other name gets the first model.
+                    items:
+                      description: |-
+                        AppModel is one model an app calls (E-447): the app sends its gateway
+                        name, {{ .models.names.<name> }}; Model says which model answers.
+                      properties:
+                        model:
+                          description: |-
+                            Model answers it: default for the cell's model (the default), cell-<name>
+                            for a model the cell runs, <provider>/<model> or a model of the
+                            cell's first hosted provider by its name.
+                          maxLength: 128
+                          minLength: 1
+                          pattern: ^[A-Za-z0-9._:/@-]+$
+                          type: string
+                        name:
+                          description: Name is the app's own name for it, such as
+                            default or fast.
+                          pattern: ^[a-z][a-z0-9]{0,39}$
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    maxItems: 8
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
                   optional:
                     description: |-
                       Optional names needs among mail and turn the app runs without
@@ -962,6 +987,14 @@ spec:
                       with this app.
                     pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
                     type: string
+                  speech:
+                    description: |-
+                      Speech gives the app the cell's speech model and voice through the
+                      model gateway with its models key (E-447), OpenAI-compatible:
+                      POST /v1/audio/transcriptions and POST /v1/audio/speech. Templates see
+                      {{ .speech.url }}, {{ .speech.secretName }},
+                      {{ .speech.transcriptionModel }} and {{ .speech.speechModel }}.
+                    type: boolean
                   turn:
                     description: |-
                       Turn gives the app the cell's shared TURN server for calls (E-252),
@@ -2071,8 +2104,8 @@ spec:
                 to the context index
               rule: '!has(self.owner) || (has(self.source.image) && !has(self.mcp)
                 && (!has(self.access.groups) || size(self.access.groups) == 0) &&
-                !has(self.needs.models) && !has(self.needs.context) && self.access.auth.mode
-                == ''proxy'')'
+                !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context)
+                && self.access.auth.mode == ''proxy'')'
             - message: 'a personal app''s bucket stays inside the cell: opening it
                 to the internet needs an admin''s approval'
               rule: '!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic'

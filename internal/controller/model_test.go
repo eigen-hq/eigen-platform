@@ -157,8 +157,9 @@ func TestModelsRouteModels(t *testing.T) {
 	c := fakeClient(k8s.Scheme(), gw, set)
 	r := &ModelsReconciler{Client: c}
 	type entry struct {
-		Name, Provider string
-		Params         map[string]string
+		Name     string
+		Provider any
+		Params   map[string]string
 	}
 	models := func() []entry {
 		t.Helper()
@@ -197,10 +198,10 @@ func TestModelsRouteModels(t *testing.T) {
 	for _, e := range m {
 		names = append(names, e.Name)
 	}
-	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", cell.OpenModel, "cell-*", "default:anthropic", "anthropic/*", "*"}) {
+	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", cell.OpenModel, "cell-*", "default:anthropic", "anthropic/*", "*", cell.TranscriptionModel, cell.SpeechModel}) {
 		t.Fatalf("models %v: a model's name comes before the provider's catch-all", names)
 	}
-	if m[1].Provider != "openAI" || m[1].Params["baseUrl"] != "http://cell-model-qwen.cell-system.svc.cluster.local/v1" || m[1].Params["model"] != "cell-qwen" || m[1].Params["apiKey"] != "" {
+	if !completions(m[1].Provider) || m[1].Params["baseUrl"] != "http://cell-model-qwen.cell-system.svc.cluster.local/v1" || m[1].Params["model"] != "cell-qwen" || m[1].Params["apiKey"] != "" {
 		t.Errorf("qwen %+v", m[1])
 	}
 	if m[2].Params["baseUrl"] != cell.ModelURL("qwen3-4b-instruct-2507") {
@@ -219,7 +220,7 @@ func TestModelsRouteModels(t *testing.T) {
 	if err := c.Update(ctx, set); err != nil {
 		t.Fatal(err)
 	}
-	if m := models(); len(m) != 4 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[3].Name != "cell-*" {
+	if m := models(); len(m) != 6 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[3].Name != "cell-*" {
 		t.Errorf("without a provider: %+v", m)
 	}
 }
