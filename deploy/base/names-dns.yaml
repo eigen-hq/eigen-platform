@@ -7,13 +7,18 @@
 # a certificate check that asks it sees new records too. They sign with a
 # transfer key of their own (Secret names-xfr), so neither depends on the
 # other's pod address and the second machine never holds the update key.
+# Outside copies (E-452): any DNS server or provider that copies a zone by
+# signed transfer with the same transfer key is told of every change too
+# (NAMES_DNS_COPIES, its addresses) and answers beside ours, so the cells'
+# addresses outlive these machines.
 # Authoritative only: they never resolve other names, so neither is an open
 # resolver; rate limiting keeps them from amplifying forged queries.
 # bootstrap renders this file once per server: NAMES_DNS (name), NAMES_DNS_ROLE
 # (primary or secondary), NAMES_DNS_NODE (its machine), NAMES_DNS_PORTS (port
 # 53 on each of the machine's public addresses), NAMES_DNS_PEER (the
 # secondary's address on the primary, so it restarts to notify a new one),
-# NAMES_DNS_KEY (where its KEY comes from).
+# NAMES_DNS_KEY (where its KEY comes from), NAMES_DNS_COPIES (the addresses
+# of outside copies to notify, on the primary).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -64,13 +69,16 @@ data:
       if [ "$ROLE" = primary ]; then
         printf '  - id: names\n    algorithm: hmac-sha256\n    secret: %s\n' "$KEY"
         printf 'acl:\n  - id: names\n    key: names\n    action: [update, transfer]\n  - id: xfr\n    key: xfr\n    action: transfer\n'
-        notify=""
-        # The secondary's Service, when it existed as this pod started.
-        if [ -n "${CELL_NAMES_DNS_2_SERVICE_HOST:-}" ]; then
-          printf 'remote:\n  - id: ns2\n    address: %s@53\n    key: xfr\n' "$CELL_NAMES_DNS_2_SERVICE_HOST"
-          notify='    notify: ns2\n'
-        fi
-        printf "zone:\n  - domain: %s\n    acl: [names, xfr]\n$notify" "$ZONE"
+        # Told of every change: the secondary's Service, when it existed as
+        # this pod started, and the outside copies.
+        n=0 notify=""
+        for a in ${CELL_NAMES_DNS_2_SERVICE_HOST:-} $COPIES; do
+          [ "$n" != 0 ] || echo 'remote:'
+          n=$((n + 1)) notify="${notify:+$notify, }copy$n"
+          printf '  - id: copy%s\n    address: %s@53\n    key: xfr\n' "$n" "$a"
+        done
+        printf 'zone:\n  - domain: %s\n    acl: [names, xfr]\n' "$ZONE"
+        [ "$n" = 0 ] || printf '    notify: [%s]\n' "$notify"
       else
         printf 'acl:\n  - id: xfr\n    key: xfr\n    action: notify\n'
         printf 'remote:\n  - id: primary\n    address: %s@53\n    key: xfr\n' "$CELL_NAMES_DNS_SERVICE_HOST"
@@ -147,6 +155,7 @@ spec:
           env:
             - {name: ZONE, value: "${CELL_NAMES_ZONE}"}
             - {name: ROLE, value: "${NAMES_DNS_ROLE}"}
+            - {name: COPIES, value: "${NAMES_DNS_COPIES}"}
             # The update key on the primary; the secondary gets the transfer
             # key twice, so its machine never sees Secret names.
             - name: KEY

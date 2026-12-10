@@ -61,6 +61,8 @@ var (
 	// A host below a cell's domain, as cert-manager names it ("" is the cell
 	// domain itself): one DNS label, like every host of a cell.
 	subRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	// outsideRe is a full host name, as an outside nameserver has.
+	outsideRe = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`)
 	// An ACME DNS-01 key authorization digest: base64url SHA-256.
 	txtRe = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 )
@@ -364,22 +366,29 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// Nameserver is one of the zone's own DNS servers and its addresses (E-443).
+// Nameserver is one of the zone's own DNS servers and its addresses (E-443),
+// or, without an address, an outside one that holds a copy of the zone: its
+// Name is then its full host name.
 type Nameserver struct {
 	Name, Addr, Addr6 string
 }
 
 // ParseNameservers reads "ns1=IPv4[,IPv6] ns2=..." as bootstrap writes it,
-// the machines' current public addresses.
+// the machines' current public addresses; a host name alone is an outside
+// nameserver.
 func ParseNameservers(spec string) ([]Nameserver, error) {
 	var out []Nameserver
 	for _, f := range strings.Fields(spec) {
 		name, addrs, ok := strings.Cut(f, "=")
+		if !ok && outsideRe.MatchString(f) {
+			out = append(out, Nameserver{Name: f})
+			continue
+		}
 		ip4, ip6, _ := strings.Cut(addrs, ",")
 		a4, err4 := netip.ParseAddr(ip4)
 		a6, err6 := netip.ParseAddr(ip6)
 		if !ok || !subRe.MatchString(name) || err4 != nil || !a4.Is4() || (ip6 != "" && (err6 != nil || !a6.Is6() || a6.Is4In6())) {
-			return nil, fmt.Errorf("nameserver %q is not name=IPv4[,IPv6]", f)
+			return nil, fmt.Errorf("nameserver %q is neither name=IPv4[,IPv6] nor a host name", f)
 		}
 		out = append(out, Nameserver{Name: name, Addr: ip4, Addr6: ip6})
 	}
@@ -395,6 +404,10 @@ func ParseNameservers(spec string) ([]Nameserver, error) {
 func (s *Server) Nameservers(ctx context.Context, ns []Nameserver) error {
 	var set []string
 	for _, n := range ns {
+		if n.Addr == "" {
+			set = append(set, n.Name+".")
+			continue
+		}
 		if err := s.point(ctx, n.Name, n.Addr, n.Addr6, []string{n.Name}); err != nil {
 			return err
 		}
