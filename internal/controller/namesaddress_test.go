@@ -30,11 +30,11 @@ func (z zone) Delete(_ context.Context, name, typ string) error {
 	delete(z, name+" "+typ)
 	return nil
 }
-func (z zone) Owned(_ context.Context, label, typ string) ([]string, error) {
-	var out []string
-	for k := range z {
-		if n, t, _ := strings.Cut(k, " "); t == typ && (n == label || strings.HasSuffix(n, "."+label)) {
-			out = append(out, n)
+func (z zone) All(_ context.Context, typ string) (map[string][]string, error) {
+	out := map[string][]string{}
+	for k, v := range z {
+		if n, t, _ := strings.Cut(k, " "); t == typ {
+			out[n] = v
 		}
 	}
 	return out, nil

@@ -87,6 +87,7 @@ func TestNamesUploadScript(t *testing.T) {
 	const soa = "cells.test. 3600 IN SOA ns1.cells.test. x. 1 2 3 4 5\nns1.cells.test. 300 IN A 192.0.2.1\n"
 	a := "*.a-aaaaaa.cells.test. 300 IN A 192.0.2.7\nwiki.a-aaaaaa.cells.test. 300 IN AAAA 2001:db8::7\n"
 	b := "b-bbbbbb.cells.test. 300 IN A 192.0.2.8\n"
+	mark := "_cell.b-bbbbbb.cells.test. 300 IN TXT \"2026-12-09T04:00:00Z\"\n"
 	for name, tc := range map[string]struct {
 		zone, copy, age string
 		load, result    string
@@ -97,6 +98,8 @@ func TestNamesUploadScript(t *testing.T) {
 		"nothing lost":           {zone: soa + a + b, copy: soa + a, age: "1", result: "copied"},
 		"all lost":               {zone: soa, copy: soa + a + b, age: "1", load: a + b},
 		"one told its address":   {zone: soa + "a-aaaaaa.cells.test. 300 IN A 192.0.2.9\n", copy: soa + a + b, age: "1", load: b},
+		"one is gone":            {zone: soa + a + mark, copy: soa + a + b, age: "1", result: "copied"},
+		"lost, with its marker":  {zone: soa + a, copy: soa + a + b + mark, age: "1", load: b + mark},
 		"all lost, an old copy":  {zone: soa, copy: soa + a, age: "8", fails: true},
 		"some lost, an old copy": {zone: soa + a, copy: soa + a + b, age: "8", result: "copied"},
 	} {

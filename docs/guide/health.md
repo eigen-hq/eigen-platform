@@ -40,7 +40,7 @@ One stretch of trouble is one incident: one task for the ops agent and one mail 
 - An app is down or does not answer: open it from Apps, `https://console.{{domain}}/apps`, or ask the ops agent (Guide: Fix an app that has a problem). A failed change leaves the app running as before.
 - A machine shows **not ready**: look at it at your hoster. After 30 minutes you can declare it gone (Guide: Remove a machine).
 - A disk warning: free space or add a machine. The warning names what takes the space: data, images or the rest.
-- "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.
+- "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place, and after 30 days the service takes the name away until the cell gets through again. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.
 - A warning comes back right after it cleared: fix the cause, not the number.
 - "Reconnecting to the cell" stays next to **Live**: the page lost its connection to the cell. Reload.
 - **Cell health** says "The platform's findings could not be read": reload, and if it stays, the cell's own services have a problem.

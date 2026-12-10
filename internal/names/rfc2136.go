@@ -14,7 +14,7 @@ import (
 // RFC2136 is the zone on any DNS server that takes dynamic updates
 // (RFC 2136) signed with a TSIG key (RFC 8945): BIND, Knot, PowerDNS or a
 // hosted DNS that speaks the standard. No provider's own API (E-439).
-// Owned reads the zone by a zone transfer (AXFR, RFC 5936) with the same key,
+// All reads the zone by a zone transfer (AXFR, RFC 5936) with the same key,
 // and a record set belongs to the cell whose label ends its name.
 type RFC2136 struct {
 	// Server is the zone's primary, host:port.
@@ -126,11 +126,10 @@ func (d *RFC2136) Delete(ctx context.Context, name, typ string) error {
 	return err
 }
 
-// Owned lists the cell's record sets of a type: its label and every name
-// below it.
+// All returns the zone's record sets of a type.
 // ponytail: one zone transfer per call; a zone with thousands of cells
 // would want an index of its own.
-func (d *RFC2136) Owned(_ context.Context, cell, typ string) ([]string, error) {
+func (d *RFC2136) All(_ context.Context, typ string) (map[string][]string, error) {
 	t, err := rrType(typ)
 	if err != nil {
 		return nil, err
@@ -148,21 +147,19 @@ func (d *RFC2136) Owned(_ context.Context, cell, typ string) ([]string, error) {
 		return nil, fmt.Errorf("zone transfer of %s: %w", d.Zone, err)
 	}
 	suffix := "." + dns.Fqdn(d.Zone)
-	var names []string
-	seen := map[string]bool{}
+	all := map[string][]string{}
 	for env := range envs {
 		if env.Error != nil {
 			return nil, fmt.Errorf("zone transfer of %s: %w", d.Zone, env.Error)
 		}
 		for _, rr := range env.RR {
-			n := strings.TrimSuffix(strings.ToLower(rr.Header().Name), suffix)
-			if rr.Header().Rrtype == t && (n == cell || strings.HasSuffix(n, "."+cell)) && !seen[n] {
-				seen[n] = true
-				names = append(names, n)
+			if h := rr.Header(); h.Rrtype == t {
+				n := strings.TrimSuffix(strings.ToLower(h.Name), suffix)
+				all[n] = append(all[n], strings.TrimPrefix(rr.String(), h.String()))
 			}
 		}
 	}
-	return names, nil
+	return all, nil
 }
 
 // exchange sends a signed message over TCP and fails on any answer but

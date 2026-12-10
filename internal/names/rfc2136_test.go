@@ -94,8 +94,15 @@ func TestRFC2136(t *testing.T) {
 	if v, err := d.Get(ctx, "missing", "A"); err != nil || v != nil {
 		t.Errorf("a missing record set: %v %v", v, err)
 	}
-	if names, err := d.Owned(ctx, "a-x1y2z3", "A"); err != nil || !slices.Equal(slices.Sorted(slices.Values(names)), []string{"*.a-x1y2z3", "a-x1y2z3", "forgejo.a-x1y2z3"}) {
-		t.Errorf("the cell's names, not another's: %v %v", names, err)
+	all, err := d.All(ctx, "A")
+	if err != nil || !slices.Equal(all["a-x1y2z3"], []string{"10.0.0.9"}) || len(all) != 4 {
+		t.Errorf("every A record: %v %v", all, err)
+	}
+	if names := namesOf(all, "a-x1y2z3"); !slices.Equal(slices.Sorted(slices.Values(names)), []string{"*.a-x1y2z3", "a-x1y2z3", "forgejo.a-x1y2z3"}) {
+		t.Errorf("the cell's names, not another's: %v", names)
+	}
+	if txt, err := d.All(ctx, "TXT"); err != nil || !slices.Equal(txt["_acme-challenge.a-x1y2z3"], []string{`"LHDhK3oGRvkiefQnx7OOczTY5Tic_xZ6HcMOc_gmtoM"`}) {
+		t.Errorf("every TXT record: %v %v", txt, err)
 	}
 	if err := d.Delete(ctx, "forgejo.a-x1y2z3", "A"); err != nil {
 		t.Fatal(err)

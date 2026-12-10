@@ -710,7 +710,7 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 		return nil
 	}
 	r.Notify = true
-	r.Detail = "the naming service did not take the cell's address since " + since.UTC().Format(cell.Stamp) + ": the cell's name may stop leading here"
+	r.Detail = "the naming service did not take the cell's address since " + since.UTC().Format(cell.Stamp) + "; it takes the cell's name away after 30 days"
 	if e := cm.Data["error"]; e != "" {
 		r.Detail += "; " + e
 	}

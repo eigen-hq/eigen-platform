@@ -329,4 +329,14 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	if len(mails) != 2 || !strings.HasPrefix(mails[1], "it@example.com|Machine slider-1 needs a person (example.com)|") {
 		t.Fatalf("stop mail: %q", mails)
 	}
+	// A new address of a cell with a domain of its own (E-452).
+	report(strconv.FormatInt(t0.Unix(), 10) + " address 192.0.2.9 2001:db8::9")
+	annotations(6*time.Minute, "slider-1")
+	report(strconv.FormatInt(t0.Unix()+1, 10) + " address 192.0.2.10 none")
+	annotations(7*time.Minute, "slider-1")
+	if len(mails) != 4 || !strings.HasPrefix(mails[2], "it@example.com|The cell has a new address: change its DNS records (example.com)|") ||
+		!strings.Contains(mails[2], "*.example.com A 192.0.2.9\n*.example.com AAAA 2001:db8::9\n") ||
+		!strings.Contains(mails[3], "*.example.com A 192.0.2.10\n") || !strings.Contains(mails[3], "remove the AAAA record") {
+		t.Fatalf("address mails: %q", mails)
+	}
 }

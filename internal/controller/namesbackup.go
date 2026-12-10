@@ -28,13 +28,13 @@ const (
 // NamesBackup copies the naming service's zone into the cell's backup
 // target each day, by a signed zone transfer from its DNS server (so any
 // server that speaks the standard works), and keeps what the cell's
-// retention says (E-443). No cell ever leaves the zone, so a cell the newest
-// copy holds and the zone does not was lost (a new volume, a new cell): the
-// same Job then loads the lost cells' addresses from that copy instead, if it
-// is at most 7 days old (an older one may name addresses others hold by now).
-// Cells that told their address since (E-449) keep it. It runs once the DNS
-// server restarted too, so a lost zone comes back within minutes. The Jobs
-// are the state: the health check reads them.
+// retention says (E-443). A cell that leaves the zone leaves its marker there
+// (E-452), so a cell the newest copy holds and the zone does not was lost (a
+// new volume, a new cell): the same Job then loads the lost cells' addresses
+// from that copy instead, if it is at most 7 days old (an older one may name
+// addresses others hold by now). Cells that told their address since (E-449)
+// keep it. It runs once the DNS server restarted too, so a lost zone comes
+// back within minutes. The Jobs are the state: the health check reads them.
 type NamesBackup struct {
 	Client                 client.Client
 	ResticImage, KnotImage string
@@ -157,9 +157,11 @@ func ensureBackupSecret(ctx context.Context, c client.Client, name, key string, 
 	return nil
 }
 
-// namesCells prints the cells' address records of a zone transfer (zone.txt
-// in kdig's form): A and AAAA records whose name ends in a cell's label.
-const namesCells = `cells() { awk -v z="$ZONE." '($4 == "A" || $4 == "AAAA") && length($1) > length(z) + 1 && substr($1, length($1) - length(z) + 1) == z && substr($1, 1, length($1) - length(z) - 1) ~ /(^|[.])[a-z0-9-]*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]$/' "$1"; }
+// namesCells prints the cells' records of a zone transfer (zone.txt in
+// kdig's form): A and AAAA records whose name ends in a cell's label, and
+// the marker that says when the cell last told its address. A label with
+// its marker alone is a cell that is gone or blocked, not a lost one (E-452).
+const namesCells = `cells() { awk -v z="$ZONE." '($4 == "A" || $4 == "AAAA" || $4 == "TXT" && $1 ~ /^_cell[.]/) && length($1) > length(z) + 1 && substr($1, length($1) - length(z) + 1) == z && substr($1, 1, length($1) - length(z) - 1) ~ /(^|[.])[a-z0-9-]*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]$/' "$1"; }
 `
 
 // The three steps of a copy. The zone, by a transfer signed with the

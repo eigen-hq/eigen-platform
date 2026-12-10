@@ -4,7 +4,8 @@
 // (the zone's primary, host:port), NAMES_DNS_KEY (TSIG key,
 // [algorithm:]name:secret), NAMES_NAMESERVERS (the zone's nameservers, E-443:
 // "ns1=IPv4[,IPv6] ns2=..."), NAMES_KEYS (registration keys, comma separated),
-// NAMES_SECRET (signs the cells' tokens).
+// NAMES_SECRET (signs the cells' tokens), NAMES_BLOCKED (labels taken away
+// from their cells, E-452, separated by spaces).
 package main
 
 import (
@@ -38,11 +39,12 @@ func main() {
 		os.Exit(1)
 	}
 	s := &names.Server{
-		Zone:   zone,
-		Keys:   strings.Split(need("NAMES_KEYS"), ","),
-		Secret: []byte(need("NAMES_SECRET")),
-		DNS:    &names.RFC2136{Server: need("NAMES_DNS_SERVER"), Zone: zone, Key: key},
-		Log:    log,
+		Zone:    zone,
+		Keys:    strings.Split(need("NAMES_KEYS"), ","),
+		Secret:  []byte(need("NAMES_SECRET")),
+		Blocked: strings.Fields(os.Getenv("NAMES_BLOCKED")),
+		DNS:     &names.RFC2136{Server: need("NAMES_DNS_SERVER"), Zone: zone, Key: key},
+		Log:     log,
 	}
 	srv := &http.Server{Addr: ":8080", Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -77,6 +79,21 @@ func main() {
 			}
 		}()
 	}
+	// The names of cells that are gone or blocked go: now, and every hour.
+	go func() {
+		for {
+			wait := time.Hour
+			if err := s.Sweep(ctx); err != nil {
+				log.Error("removing the names of gone cells", "error", err)
+				wait = time.Minute
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+		}
+	}()
 	log.Info("naming service", "zone", zone)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "error", err)

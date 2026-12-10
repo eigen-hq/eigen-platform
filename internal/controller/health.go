@@ -51,7 +51,8 @@ const (
 	HealAnnotation = "cell.internal/heal"
 	// WatchdogAnnotation is what the watchdog did on its own:
 	// "<unix seconds> reboot <problem>", or "... stop <problem>" when it
-	// stopped at its limits. Its reports wait on the machine, and it sets
+	// stopped at its limits; "... address <IPv4> <IPv6 or none>" comes from
+	// deploy/address.sh on a cell with a domain of its own (E-452). Its reports wait on the machine, and it sets
 	// the next one once WatchdogMailedAnnotation equals this one.
 	WatchdogAnnotation = "cell.internal/watchdog"
 	// WatchdogMailedAnnotation is the watchdog's report IT was mailed.
@@ -184,7 +185,7 @@ func (h *HealthChecker) machines(ctx context.Context, st health.Status, now time
 }
 
 // mailWatchdog tells the admins what the watchdog of machine did on its
-// own: "<unix seconds> reboot|stop <problem>". It says whether it sent
+// own: "<unix seconds> reboot|stop|address <problem>". It says whether it sent
 // the mail: without a mail server or an admin's address the report waits
 // on the machine until there is one.
 func (h *HealthChecker) mailWatchdog(ctx context.Context, machine, report string) (bool, error) {
@@ -209,6 +210,17 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, machine, report string
 		body = fmt.Sprintf("The machine %s in the cell %s has a problem since %s: %s.\n\n"+
 			"Its watchdog rebooted it within the last hour or 3 times today, so it does not reboot it now. Look at the machine, or reboot it yourself.\n\n",
 			machine, cfg.Domain, at, problem)
+	case "address":
+		ip4, ip6, _ := strings.Cut(problem, " ")
+		subject = fmt.Sprintf("The cell has a new address: change its DNS records (%s)", cfg.Domain)
+		body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself, but its DNS records are yours to set: "+
+			"until they name the new address, people may not reach the cell. At the DNS provider of the domain, set\n\n*.%s A %s\n", cfg.Domain, at, cfg.Domain, ip4)
+		if ip6 == "none" {
+			body += fmt.Sprintf("\nand remove the AAAA record of *.%s, if there is one: the cell has no IPv6 address now.\n\n", cfg.Domain)
+		} else {
+			body += fmt.Sprintf("*.%s AAAA %s\n\n", cfg.Domain, ip6)
+		}
+		body += "Ask your internet or server provider for a fixed address, so it stays.\n\n"
 	default:
 		subject = fmt.Sprintf("Machine %s needs attention (%s)", machine, cfg.Domain)
 		body = fmt.Sprintf("The watchdog of the machine %s in the cell %s reported: %s\n\n", machine, cfg.Domain, report)

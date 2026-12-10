@@ -155,6 +155,7 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | The first start fails (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
 | `IPv6 is switched off in this machine's kernel` or `on this machine` | The cell runs IPv6 inside, also without an IPv6 address. Switch it on as the message says, or install with `CELL_IPV6=0`. |
 | `*.cell.example.com AAAA points to ...` or `has an AAAA record, but this machine has no IPv6 address` | Set the AAAA record to the address the message names, or remove it. Let's Encrypt checks over IPv6 first, so a wrong record stops the certificates. |
+| The server got another address (a move, a new lease from the router) | Wait about 10 minutes: the cell notices and takes the new address by itself. With a domain of your own, set the DNS records the mail to the admins names. Follow it with `sudo journalctl -u cell-address`. An address you set yourself (`CELL_INGRESS_IP`, `CELL_PUBLIC_IP`) to something other than what the server finds stays: run the installation again with the new one. If other machines joined the cell, give the first one a fixed address in their network. |
 | Backup key not written down | On the server: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' \| base64 -d` |
 
 You can run the installation again at any time; it changes only what is missing.
@@ -197,7 +198,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
 | `CELL_IPV6` | `0` installs a cell with IPv4 only, for good; only the first installation reads it (E-432, E-435) | `1`: IPv6 too, also before the server has an IPv6 address |
-| `CELL_INGRESS_IP6` | IPv6 address of the cell; `none` for none | the server's stable IPv6 address from the internet, found anew on every run |
+| `CELL_INGRESS_IP6` | IPv6 address of the cell; `none` for none | the server's stable IPv6 address from the internet; the cell follows it within minutes when it changes (E-452) |
 | `CELL_PUBLIC_IP` | Where devices reach the cell, when a router in front of it forwards ports to `CELL_INGRESS_IP` (1:1 NAT); apps announce it for their ports (E-214), and a name from the naming service points to it (E-449) | `CELL_INGRESS_IP` |
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |

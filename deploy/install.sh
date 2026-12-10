@@ -15,7 +15,8 @@
 # the apps' ports here; a name from the naming service points to it. CELL_INGRESS_IP6 is the cell's IPv6 address (default:
 # the machine's stable one from the internet's space, found anew on every
 # run, so an update takes a new one; "none" for none, E-435). All other
-# settings as in bootstrap.sh and node.sh.
+# settings as in bootstrap.sh and node.sh. An address this script found
+# itself follows when it changes later (address.sh, E-452).
 #
 # The platform image comes from ghcr.io (E-216): a release names it with its
 # digest in IMAGE, a clone uses the image of its commit. OPERATOR_IMAGE
@@ -71,7 +72,8 @@ export CELL_DOMAIN CELL_ACME_EMAIL CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_T
 start=$(date +%s)
 
 # The cell's own address (E-53) and the one other machines join on (E-44, E-57).
-export CELL_INGRESS_IP=${CELL_INGRESS_IP:-$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')}
+found4=$(route_ip4)
+export CELL_INGRESS_IP=${CELL_INGRESS_IP:-$found4}
 if [ -z "${CELL_NODE_IP:-}" ] && ! private_ip "$CELL_INGRESS_IP"; then
   # A public address and one private network next to it: the machines talk
   # in the private one.
@@ -79,13 +81,9 @@ if [ -z "${CELL_NODE_IP:-}" ] && ! private_ip "$CELL_INGRESS_IP"; then
   [ "${#private[@]}" -ne 1 ] || CELL_NODE_IP=${private[0]}
 fi
 export CELL_NODE_IP=${CELL_NODE_IP:-$CELL_INGRESS_IP}
-# The cell's IPv6 address, on a cell that runs IPv6 (E-432, E-435): k3s's
-# config says so after the first run.
-k3s_config=/etc/rancher/k3s/config.yaml
-if { [ -f "$k3s_config" ] && awk '$1 == "node-ip:" && $2 ~ /,/ {f = 1} END {exit !f}' "$k3s_config"; } ||
-  { [ ! -f "$k3s_config" ] && [ "${CELL_IPV6:-1}" = 1 ]; }; then
-  [ -n "${CELL_INGRESS_IP6:-}" ] || CELL_INGRESS_IP6=$(ip -o -6 addr show scope global | public_ip6 3< <(ip -6 route show default))
-fi
+# The cell's IPv6 address (E-435).
+found6=$(own_ip6)
+[ -n "${CELL_INGRESS_IP6:-}" ] || CELL_INGRESS_IP6=$found6
 [ "${CELL_INGRESS_IP6:-}" != none ] || CELL_INGRESS_IP6=""
 export CELL_INGRESS_IP6=${CELL_INGRESS_IP6:-}
 
@@ -171,7 +169,7 @@ fi
 
 # An address from the naming service (E-55): registered once, kept in
 # /etc/cell/names.env (root only); every run points it at this cell.
-names=/etc/cell/names.env
+names=/etc/cell/names.env foundpublic=""
 # The operator sends the same each day (internal/controller/namesaddress.go).
 names_at="\"address\":\"${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}"
 if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
@@ -199,6 +197,7 @@ if [ -f "$names" ]; then
   source "$names"
   export CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_TOKEN CELL_DOMAIN=$CELL_NAMES_DOMAIN CELL_TLS=names
   step "Cell address $CELL_DOMAIN"
+  foundpublic=$(seen_ip4 "$CELL_NAMES_URL")
   curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
@@ -310,5 +309,12 @@ apply node-update.yaml
 # checks: under the release an update goes back to, nobody mails what it did
 # (E-212).
 systemctl enable --now -q cell-watchdog.timer || note "could not turn on the watchdog: the next update tries again"
+# From now on the cell's addresses follow the machine's (E-452): what this
+# run used, and what it found.
+printf '%s\n' "node=$CELL_NODE_IP" "ip4=$CELL_INGRESS_IP" "ip6=$CELL_INGRESS_IP6" "public=${CELL_PUBLIC_IP:-}" \
+  "found4=$found4" "found6=$found6" "foundpublic=$foundpublic" >/etc/cell/addresses
+printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\nExecStart="%s/address.sh"\n' "$here" >/etc/systemd/system/cell-address.service
+printf '[Unit]\nDescription=Looks for a new address of the cell, every 3 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitInactiveSec=3min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-address.timer
+{ systemctl daemon-reload && systemctl enable --now -q cell-address.timer; } || note "could not turn on the look for a new address: the next update tries again"
 step_end
 ui '\n'

@@ -41,6 +41,9 @@
 #                      on port 53 (E-443): ns1 on this machine, ns2 on a
 #                      second machine with a public address; the zone's
 #                      registrar delegates it to them with glue records
+#   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
+#                      spaces) it takes away from their cells for good
+#                      (E-452); kept by later runs, "none" for none
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -524,6 +527,9 @@ if [ -n "$names_zone" ]; then
   [ -n "$names_keys" ] || names_keys=$(rand)
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
+  # Labels taken away from their cells (E-452); "none" gives them back.
+  names_blocked=${CELL_NAMES_BLOCKED:-$(secret_value cell-system names NAMES_BLOCKED)}
+  [ "$names_blocked" != none ] || names_blocked=""
   # ns1 on this machine; ns2 on the first other machine whose own address
   # is public, so the zone stays reachable while one machine is down.
   ns1_ip=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} ns1_ip6=${CELL_INGRESS_IP6#none}
@@ -541,7 +547,7 @@ if [ -n "$names_zone" ]; then
   names_ns="ns1=$ns1_ip${ns1_ip6:+,$ns1_ip6}${ns2_ip:+ ns2=$ns2_ip${ns2_ip6:+,$ns2_ip6}}"
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
     NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" \
-    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" | kubectl apply -f -)
+    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" | kubectl apply -f -)
   export CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=$ns1_ip
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then
