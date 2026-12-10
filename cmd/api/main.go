@@ -189,6 +189,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			return nil
 		}
 		go keepMail(ctx, log, setup, platform.DrainMail, 30*time.Second)
+		// People's tokens work again soon after a restart of the cell (E-446).
+		go repeat(ctx, log, "mail server without the identity", mail.ReloadIdentity, 30*time.Second)
 	}
 
 	// The identity side of the API: its login client and the role groups.
@@ -353,18 +355,7 @@ func retry(ctx context.Context, log *slog.Logger, what string, f func() error) e
 // it every 30 seconds (E-215), so a setup that does not answer holds up no
 // revocation.
 func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.Context) error, every time.Duration) {
-	go func() {
-		for {
-			if err := drain(ctx); err != nil {
-				log.Error("mail passwords not revoked", "error", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(every):
-			}
-		}
-	}()
+	go repeat(ctx, log, "mail passwords not revoked", drain, every)
 	for {
 		wait := 10 * time.Minute
 		if err := setup(ctx); err != nil {
@@ -375,6 +366,21 @@ func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.C
 		case <-ctx.Done():
 			return
 		case <-time.After(wait):
+		}
+	}
+}
+
+// repeat runs f now and after every pause until ctx ends and logs its errors
+// as what.
+func repeat(ctx context.Context, log *slog.Logger, what string, f func(context.Context) error, every time.Duration) {
+	for {
+		if err := f(ctx); err != nil {
+			log.Error(what, "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
 		}
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"reflect"
 	"slices"
 	"strings"
@@ -197,19 +199,11 @@ func (c *Client) Setup(ctx context.Context) error {
 		}
 		c.settled = false
 	}
-	// The server reads the identity's metadata when it loads its settings
-	// and gives up after 30 seconds, as after a restart of the cell while
-	// the identity still starts: token logins stay off until the next
-	// load. ponytail: a reload every reloadEvery, a status read of the
-	// directory if the server ever offers one.
-	if c.Issuer != "" && time.Since(c.reloaded) > reloadEvery {
-		c.settled = false
-	}
 	if !c.settled {
 		if err := c.action(ctx, "ReloadSettings"); err != nil {
 			return err
 		}
-		c.settled, c.reloaded = true, time.Now()
+		c.settled = true
 	}
 	// cert-manager renews the files in place.
 	if cert != "" {
@@ -250,10 +244,6 @@ func (c *Client) certificate(ctx context.Context) (string, error) {
 	}
 	return id, err
 }
-
-// reloadEvery is how often Setup reloads the settings while the identity
-// is the server's directory.
-const reloadEvery = 10 * time.Minute
 
 // directoryName names the server's directory of the cell's identity.
 const directoryName = "The cell's identity (E-446)"
@@ -324,4 +314,38 @@ func (c *Client) ensureDirectory(ctx context.Context) error {
 		c.settled = false
 	}
 	return nil
+}
+
+// ReloadIdentity reloads the settings while the server runs without the
+// cell's identity. It reads the identity's metadata only when it loads its
+// settings and gives up after 30 seconds, as when the cell restarts and the
+// identity is the slower one: token logins stay off until the next load.
+// For an address of a domain the server answers with the metadata of the
+// directory that logs its people in, or with its own.
+func (c *Client) ReloadIdentity(ctx context.Context) error {
+	if c.Issuer == "" {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL+"/api/discover/postmaster@"+c.domain(), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return fmt.Errorf("mail server: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("mail server: the identity it uses: %s", resp.Status)
+	}
+	var d struct {
+		Issuer string `json:"issuer"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&d); err != nil {
+		return fmt.Errorf("mail server: the identity it uses: %w", err)
+	}
+	if d.Issuer == c.Issuer {
+		return nil
+	}
+	return c.action(ctx, "ReloadSettings")
 }

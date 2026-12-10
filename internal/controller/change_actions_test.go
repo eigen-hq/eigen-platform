@@ -1212,7 +1212,7 @@ func TestApprovalWithinScope(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "scoped"}, Spec: cellv1.AppSpec{
 		Version: "1.0",
 		Source:  cellv1.Source{Image: &cellv1.ImageSource{Repository: "traefik/whoami"}},
-		Access:  cellv1.Access{Subdomain: "scoped", Port: 80, Groups: []string{"sales"}, Auth: cellv1.Auth{Mode: "proxy"}},
+		Access:  cellv1.Access{Subdomain: "scoped", Port: 80, Groups: []string{"sales"}, Auth: cellv1.Auth{Mode: "oidc"}, PlatformAPI: []string{"whoami"}},
 	}}
 	if err := k8s.Create(ctx, app); err != nil {
 		t.Fatal(err)
@@ -1268,6 +1268,8 @@ func TestApprovalWithinScope(t *testing.T) {
 	refused(approved("scoped-other", "restart", "", app.UID, "finance"), outside)
 	refused(approved("scoped-widen", "update", `{"access":{"groups":["sales","finance"]}}`, app.UID, "sales"), outside)
 	refused(approved("scoped-port", "update", `{"access":{"ports":[{"name":"rtc","port":17882,"protocol":"UDP"}]}}`, app.UID, "sales"), "opens a port or a host of app scoped")
+	// What the app calls of the platform for people widens only by an admin (E-445).
+	refused(approved("scoped-platform", "update", `{"access":{"platformApi":["listMyApps"]}}`, app.UID, "sales"), "lets app scoped call more of the platform for people")
 	update(func(a *cellv1.App) { a.Spec.Version = "1.1" })
 	approved("scoped-in", "restart", "", app.UID, "sales", "sales-east")
 	eventually(t, func() error {

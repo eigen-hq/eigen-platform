@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -1166,7 +1167,38 @@ func TestMailboxApps(t *testing.T) {
 	if !slices.Equal(holders(), []string{"bob"}) {
 		t.Errorf("role holders %v, want bob only", holders())
 	}
+	now := time.Now().Add(5 * time.Second)
+	h.server.Now = func() time.Time { return now }
 	if code, _ := h.do("DELETE", "/v0/users/bob/mailbox", "admin", nil); code != 204 || len(holders()) != 0 {
 		t.Errorf("after bob's mailbox went: %d, role holders %v", code, holders())
 	}
+
+	// The server makes bob's account again for a token an app still holds,
+	// in the second it went: the next passes take it away, also when bob is
+	// locked in between. The mailbox the platform makes for him
+	// after that stays, and so does one no removal is noted for.
+	boxes2 := h.server.Mailboxes.(*fakeMailboxes).boxes
+	boxes2["bob"] = &stalwart.Mailbox{Name: "bob", Created: now.Truncate(time.Second)}
+	boxes2["carol"] = &stalwart.Mailbox{Name: "carol", Created: now.Add(time.Second)}
+	now = now.Add(2 * time.Minute)
+	for _, do := range []string{"lock", "unlock"} {
+		if code, body := h.do("POST", "/v0/users/bob/"+do, "admin", nil); code != 200 {
+			t.Fatalf("%s bob: %d %v", do, code, body)
+		}
+	}
+	sync := func(want ...string) {
+		t.Helper()
+		if err := h.server.SyncMailboxes(ctx, f); err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.Sorted(maps.Keys(boxes2)); !slices.Equal(got, want) {
+			t.Errorf("mailboxes %v, want %v", got, want)
+		}
+	}
+	sync("alice", "carol")
+	if code, body := h.do("POST", "/v0/users/bob/mailbox", "admin", nil); code != 201 {
+		t.Fatalf("bob's new mailbox: %d %v", code, body)
+	}
+	now = now.Add(2 * time.Minute)
+	sync("alice", "bob", "carol")
 }

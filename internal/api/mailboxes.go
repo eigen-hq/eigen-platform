@@ -314,6 +314,9 @@ func (s *Server) relockMail(ctx context.Context, sec *corev1.Secret, held []stri
 type mailRevoked struct {
 	Before time.Time `json:"before,omitzero"`
 	IDs    []string  `json:"ids,omitempty"`
+	// Removed is when an admin removed the mailbox last (E-446); a lock
+	// after it moves Before only.
+	Removed time.Time `json:"removed,omitzero"`
 }
 
 // passwordKey names a password across restores: an id the server gives
@@ -440,7 +443,7 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	name := r.PathValue("name")
-	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now() }); err != nil {
+	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
 		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mail passwords of %s end: %v", name, err)
 	}
 	if err := mb.Remove(r.Context(), name); err != nil {
@@ -454,9 +457,10 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 // SyncMailboxes gives the identity's mailbox role to exactly the people a
 // mailbox was made for (E-446), active or locked (a locked account gets
 // no token): the apps that reach people's mailboxes reach theirs, and no
-// token opens a mailbox its person does not own, nor makes one (the
-// server makes the account of a token it takes). The setup pass runs it
-// with the identity before the server holds it.
+// token opens a mailbox its person does not own. The server makes the
+// account of a token it takes, so an app still holding a token brings back
+// the mailbox an admin just removed, empty: that one goes again. The setup
+// pass runs it with the identity before the server holds it.
 func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 	if s.Mailboxes == nil {
 		return nil
@@ -482,7 +486,32 @@ func (s *Server) SyncMailboxes(ctx context.Context, id Identity) error {
 			ids = append(ids, u.UID)
 		}
 	}
-	return id.SetMailboxes(ctx, ids)
+	if err := id.SetMailboxes(ctx, ids); err != nil {
+		return err
+	}
+	sec, _, err := s.heldMail(ctx)
+	if err != nil {
+		return err
+	}
+	revoked, err := revokedOf(sec)
+	if err != nil {
+		return err
+	}
+	for _, m := range boxes {
+		// The platform notes each mailbox it makes, within the minute, and
+		// each removal. One from a restored copy is older than its removal.
+		// The mail server's times are whole seconds.
+		noted := strings.HasPrefix(owners[m.Name], ownerRecord(m, ""))
+		gone := revoked[m.Name].Removed.Truncate(time.Second)
+		if noted || gone.IsZero() || m.Created.Before(gone) || s.now().Sub(m.Created) < time.Minute {
+			continue
+		}
+		if err := s.Mailboxes.Remove(ctx, m.Name); err != nil && !errors.Is(err, stalwart.ErrNotFound) {
+			return fmt.Errorf("removing again mailbox %s, which an app's token brought back: %w", m.Name, err)
+		}
+		s.log().Info("removed again a mailbox an app's token brought back", "name", m.Name)
+	}
+	return nil
 }
 
 // syncMailboxes runs SyncMailboxes after a mailbox came or went; the setup
