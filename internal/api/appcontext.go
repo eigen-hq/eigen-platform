@@ -23,8 +23,8 @@ import (
 )
 
 // An own app writes what it holds to the context index (E-239), with the
-// key in its Secret cell.AppContextSecret: documents, tickets and people,
-// by its own ids. Its word decides who wrote an entry and who reads it.
+// key in its Secret cell.AppContextSecret: documents, tickets, people
+// and companies, by its own ids. Its word decides who wrote an entry and who reads it.
 type appDocument struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
@@ -59,7 +59,7 @@ const (
 	maxAppID        = 200
 )
 
-var appKinds = []string{"document", "ticket", "person"}
+var appKinds = []string{"document", "ticket", "person", "company"}
 
 func appID(id string) bool {
 	return id != "" && len(id) <= maxAppID && !strings.ContainsFunc(id, func(r rune) bool { return r < 0x20 || r == 0x7f })

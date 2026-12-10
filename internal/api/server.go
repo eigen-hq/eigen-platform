@@ -513,6 +513,9 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/mcp-servers/{name}/tools", RoleAgent, s.listMCPTools},
 		{"POST", "/v0/mcp-servers/{name}/tools/{tool}", RoleAgent, s.callMCPTool},
 		{"GET", "/v0/context", RoleNone, s.searchContext},
+		{"GET", "/v0/context/graph", RoleNone, s.getContextGraph},
+		{"PUT", "/v0/context/{id}/links/{to}", RoleNone, s.connectContextEntries},
+		{"DELETE", "/v0/context/{id}/links/{to}", RoleNone, s.disconnectContextEntries},
 		{"GET", "/v0/guide", RoleNone, s.getGuide},
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},

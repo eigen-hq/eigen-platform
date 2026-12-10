@@ -43,10 +43,12 @@ type ContextEntry struct {
 	// ExternalID is the id the app App gave an entry it wrote itself, empty
 	// for a person's entry (E-239). Only that app changes it.
 	ExternalID string `json:"externalId,omitempty"`
-	// Kind is what an app's entry is: document, ticket or person.
+	// Kind is what an app's entry is: document, ticket, person or company.
 	Kind string `json:"kind,omitempty"`
-	// Refs are the ids of the app's other entries an app's entry names.
-	Refs []string `json:"refs,omitempty"`
+	// Refs are the ids of the app's other entries an app's entry names. They
+	// stay in the index: one may name an entry its reader may not read
+	// (E-466); readers get links instead.
+	Refs []string `json:"-"`
 }
 
 // ReadersAll stands for every person of the cell.
@@ -65,7 +67,8 @@ func Group(name string) string { return "group:" + name }
 // account User owns. Text, if set, must match title or body, words also as
 // prefixes; App, if set, picks one app's entries, Apps, if not nil, only
 // those of the apps it lists ("" is the cell), Owners, if not nil, only
-// those these accounts own. ID picks one entry.
+// those these accounts own. ID picks one entry, IDs, if not nil, only
+// these. NoBody leaves the bodies out.
 type ContextQuery struct {
 	Text       string
 	App        string
@@ -74,6 +77,8 @@ type ContextQuery struct {
 	Principals []string
 	User       string
 	ID         int64
+	IDs        []int64
+	NoBody     bool
 	Limit      int
 }
 
@@ -83,7 +88,9 @@ var ErrNoEntry = errors.New("no such entry")
 // ErrStaleEntry is a change to an entry that changed since it was read.
 var ErrStaleEntry = errors.New("the entry changed since it was read")
 
-const entryCols = "id, title, body, ref, app, owner, owner_id, readers, created_at, updated_at, coalesce(to_char(review_by, 'YYYY-MM-DD'), ''), external_id, kind, refs"
+const entryCols = "id, title, body, " + entryRest
+
+const entryRest = "ref, app, owner, owner_id, readers, created_at, updated_at, coalesce(to_char(review_by, 'YYYY-MM-DD'), ''), external_id, kind, refs"
 
 func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 	var e ContextEntry
@@ -101,7 +108,7 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 	if err := d.migrate(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := d.pool.Query(ctx, "select "+entryCols+`,
+	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+`,
 			case when $1 = '' then '' else ts_headline('simple', body, `+ctxQuery+`, 'MaxFragments=1, MaxWords=30, MinWords=10, StartSel="", StopSel=""') end
 		from context_entries
 		where (readers && $2::text[] or owner_id = $3)
@@ -109,9 +116,10 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 		and ($5 = '' or app = $5)
 		and ($6 = 0 or id = $6)
 		and ($8::text[] is null or owner_id = any($8))
+		and ($9::bigint[] is null or id = any($9))
 		and ($1 = '' or search @@ `+ctxQuery+`)
 		order by case when $1 = '' then 0 else ts_rank(search, `+ctxQuery+`) end desc, id desc
-		limit $7`, q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners)
+		limit $7`, q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners, q.IDs, q.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -120,39 +128,41 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 
 // AddContextEntry adds e as its owner's.
 func (d *DB) AddContextEntry(ctx context.Context, e ContextEntry) (ContextEntry, error) {
-	if err := d.migrate(ctx); err != nil {
-		return ContextEntry{}, err
-	}
-	rows, err := d.pool.Query(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, review_by)
-		values ($1, $2, $3, $4, $5, $6, $7, nullif($8, '')::date) returning `+entryCols+", ''", e.Title, e.Body, e.Ref, e.App, e.Owner, e.OwnerID, e.Readers, e.ReviewBy)
-	if err != nil {
-		return ContextEntry{}, err
-	}
-	return pgx.CollectExactlyOneRow(rows, scanEntry)
+	var out ContextEntry
+	err := d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
+		rows, err := tx.Query(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, review_by)
+			values ($1, $2, $3, $4, $5, $6, $7, nullif($8, '')::date) returning `+entryCols+", ''", e.Title, e.Body, e.Ref, e.App, e.Owner, e.OwnerID, e.Readers, e.ReviewBy)
+		if err != nil {
+			return nil, err
+		}
+		out, err = pgx.CollectExactlyOneRow(rows, scanEntry)
+		return []int64{out.ID}, err
+	})
+	return out, err
 }
 
 // PutAppEntries writes what the app app sends (E-239): es by their
 // ExternalID, new or replacing the app's entry of that id, and deletes the
 // app's entries of the ids in gone; all or nothing.
 func (d *DB) PutAppEntries(ctx context.Context, app string, es []ContextEntry, gone []string) (int64, error) {
-	if err := d.migrate(ctx); err != nil {
-		return 0, err
-	}
 	var n int64
-	err := pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+	err := d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
+		ids := make([]int64, 0, len(es))
 		for _, e := range es {
-			if _, err := tx.Exec(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, external_id, kind, refs)
+			var id int64
+			if err := tx.QueryRow(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, external_id, kind, refs)
 				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::text[], '{}'))
 				on conflict (app, external_id) where external_id <> '' do update set title = excluded.title, body = excluded.body, ref = excluded.ref,
 				owner = excluded.owner, owner_id = excluded.owner_id, readers = excluded.readers, kind = excluded.kind, refs = excluded.refs,
-				updated_at = greatest(now(), context_entries.updated_at + interval '1 microsecond')`,
-				e.Title, e.Body, e.Ref, app, e.Owner, e.OwnerID, e.Readers, e.ExternalID, e.Kind, e.Refs); err != nil {
-				return err
+				updated_at = greatest(now(), context_entries.updated_at + interval '1 microsecond') returning id`,
+				e.Title, e.Body, e.Ref, app, e.Owner, e.OwnerID, e.Readers, e.ExternalID, e.Kind, e.Refs).Scan(&id); err != nil {
+				return nil, err
 			}
+			ids = append(ids, id)
 		}
 		tag, err := tx.Exec(ctx, "delete from context_entries where app = $1 and external_id <> '' and external_id = any($2)", app, gone)
 		n = tag.RowsAffected()
-		return err
+		return ids, err
 	})
 	return n, err
 }
@@ -184,19 +194,20 @@ func (d *DB) DropAppEntries(ctx context.Context, keep []string) (int64, error) {
 // UpdateContextEntry replaces what entry e.ID says and who reads it, if
 // the account e.OwnerID owns it and it was last changed at e.UpdatedAt.
 func (d *DB) UpdateContextEntry(ctx context.Context, e ContextEntry) (ContextEntry, error) {
-	if err := d.migrate(ctx); err != nil {
-		return ContextEntry{}, err
-	}
-	rows, err := d.pool.Query(ctx, `update context_entries set title = $3, body = $4, ref = $5, app = $6, readers = $7, owner = $8, review_by = nullif($11, '')::date,
+	var out ContextEntry
+	err := d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
+		rows, err := tx.Query(ctx, `update context_entries set title = $3, body = $4, ref = $5, app = $6, readers = $7, owner = $8, review_by = nullif($11, '')::date,
 		-- The version moves on, also when the clock repeats or goes back.
 		updated_at = greatest(now(), updated_at + interval '1 microsecond')
 		-- pgx sends microseconds: a finer version ($10 false) is none the database gave.
 		where id = $1 and owner_id = $2 and external_id = '' and updated_at = $9 and $10 returning `+entryCols+", ''",
-		e.ID, e.OwnerID, e.Title, e.Body, e.Ref, e.App, e.Readers, e.Owner, e.UpdatedAt, e.UpdatedAt.Nanosecond()%1000 == 0, e.ReviewBy)
-	if err != nil {
-		return ContextEntry{}, err
-	}
-	out, err := pgx.CollectExactlyOneRow(rows, scanEntry)
+			e.ID, e.OwnerID, e.Title, e.Body, e.Ref, e.App, e.Readers, e.Owner, e.UpdatedAt, e.UpdatedAt.Nanosecond()%1000 == 0, e.ReviewBy)
+		if err != nil {
+			return nil, err
+		}
+		out, err = pgx.CollectExactlyOneRow(rows, scanEntry)
+		return []int64{e.ID}, err
+	})
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
 	}
@@ -236,7 +247,7 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 	out := []ContextEntry{}
 	for _, e := range slices.Backward(m.entries) {
 		seen := e.OwnerID == q.User || slices.ContainsFunc(e.Readers, func(r string) bool { return slices.Contains(q.Principals, r) })
-		if !seen || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) {
+		if !seen || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
 			continue
 		}
 		have := words(e.Title + " " + e.Body)
@@ -246,6 +257,9 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 			continue
 		}
 		e.Readers = slices.Clone(e.Readers)
+		if q.NoBody {
+			e.Body = ""
+		}
 		out = append(out, e)
 		if len(out) == q.Limit {
 			break

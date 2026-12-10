@@ -153,6 +153,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}
 	defer db.Close()
 	cellCfg := cell.Config{Domain: domain}
+	db.Console = "https://" + cellCfg.Host("console")
 	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
 	authOrigin := "https://" + cellCfg.Host("auth")
 	consoleURL := "https://" + cellCfg.Host("console") + "/"
@@ -283,6 +284,16 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
 	go platform.SweepAppEntries(ctx, 10*time.Minute)
+	// What belongs together goes by the rules of this release (E-466).
+	go func() {
+		_ = retry(ctx, log, "the links in the context index", func() error {
+			err := db.RelinkContext(ctx)
+			if err != nil {
+				log.Error("the links in the context index are not made anew", "error", err)
+			}
+			return err
+		})
+	}()
 	// The guide of this release with this cell's addresses (E-406); the
 	// domain changes only with a new install, which starts the API again.
 	go func() {

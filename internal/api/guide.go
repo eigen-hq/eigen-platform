@@ -61,6 +61,7 @@ func (s *Server) WriteGuide(ctx context.Context, domain string) error {
 		if err != nil {
 			return err
 		}
+		e.Refs = guide.Refs(sec, sections)
 		want = append(want, e)
 	}
 	ref, err := s.reference()
@@ -81,7 +82,7 @@ func (s *Server) WriteGuide(ctx context.Context, domain string) error {
 	}
 	var put []store.ContextEntry
 	for _, e := range want {
-		if o, ok := old[e.ExternalID]; !ok || o.Title != e.Title || o.Body != e.Body || o.Kind != e.Kind || o.Owner != e.Owner || !slices.Equal(o.Readers, e.Readers) {
+		if o, ok := old[e.ExternalID]; !ok || o.Title != e.Title || o.Body != e.Body || o.Kind != e.Kind || o.Owner != e.Owner || !slices.Equal(o.Readers, e.Readers) || !slices.Equal(o.Refs, e.Refs) {
 			put = append(put, e)
 		}
 		delete(old, e.ExternalID)
