@@ -172,6 +172,24 @@ func TestAppSFU(t *testing.T) {
 		return nil
 	})
 
+	// A company app's removal keeps its namespace and data; its call
+	// server and route go with it all the same.
+	var meet cellv1.App
+	if err := k8s.Get(ctx, client.ObjectKey{Name: "meet"}, &meet); err != nil {
+		t.Fatal(err)
+	}
+	if err := k8s.Delete(ctx, &meet); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		for _, o := range []client.Object{&appsv1.Deployment{}, &networkingv1.Ingress{}, &corev1.Service{}, &corev1.Secret{}} {
+			if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-meet", Name: sfuName}, o); !apierrors.IsNotFound(err) {
+				return fmt.Errorf("%T of a removed app still there: %v", o, err)
+			}
+		}
+		return nil
+	})
+
 	// No longer needed: the server goes, its ports close.
 	callsPort := port("calls")
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
