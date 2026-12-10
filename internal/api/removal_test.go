@@ -8,6 +8,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -108,6 +109,18 @@ func TestRemoveWithMailbox(t *testing.T) {
 
 	if code, _ := h.do("DELETE", "/v0/users/bob?now=true&mailbox=true", "admin", nil); code != 204 || mail.boxes["bob"] != nil {
 		t.Errorf("deleted at once with the mailbox: %d %v", code, mail.boxes)
+	}
+	// An app's token that outlives bob brings his mailbox back (E-446);
+	// the next pass takes it away. That needs the owners' records.
+	owners := &corev1.ConfigMap{}
+	owners.Namespace, owners.Name = "cell-system", cell.MailboxOwners
+	if err := h.server.Kube.Create(context.Background(), owners); err != nil && !apierrors.IsAlreadyExists(err) {
+		t.Fatal(err)
+	}
+	mail.boxes["bob"] = &stalwart.Mailbox{Name: "bob", Created: now}
+	now = now.Add(2 * time.Minute)
+	if err := h.server.SyncMailboxes(context.Background(), h.server.Identity); err != nil || mail.boxes["bob"] != nil {
+		t.Errorf("bob's mailbox is back: %v %v", mail.boxes["bob"], err)
 	}
 	if code, _ := h.do("DELETE", "/v0/users/alice?mailbox=true", "admin", nil); code != 200 || mail.boxes["alice"] == nil {
 		t.Fatalf("removed: %d, mailbox kept until the deletion: %v", code, mail.boxes)

@@ -257,6 +257,9 @@ func (s *Server) dropMailbox(ctx context.Context, name string) error {
 	if o, err := s.ownMail(ctx); err != nil || o == nil {
 		return err
 	}
+	if err := s.noteRemoved(ctx, name); err != nil {
+		return err
+	}
 	if err := s.Mailboxes.Remove(ctx, name); err != nil && !errors.Is(err, stalwart.ErrNotFound) {
 		return mailboxError(err)
 	}

@@ -437,14 +437,24 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 	return nil
 }
 
+// noteRemoved notes that a mailbox goes, before it does: a restore brings
+// none of its passwords back (E-276), and no app's token the mailbox
+// (SyncMailboxes).
+func (s *Server) noteRemoved(ctx context.Context, name string) error {
+	if err := s.noteRevoked(ctx, name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
+		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mailbox of %s goes: %v", name, err)
+	}
+	return nil
+}
+
 func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	mb, _, err := s.mailServer(r.Context())
 	if err != nil {
 		return err
 	}
 	name := r.PathValue("name")
-	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
-		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mail passwords of %s end: %v", name, err)
+	if err := s.noteRemoved(r.Context(), name); err != nil {
+		return err
 	}
 	if err := mb.Remove(r.Context(), name); err != nil {
 		return mailboxError(err)
