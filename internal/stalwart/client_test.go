@@ -499,11 +499,35 @@ func TestSetupDirectory(t *testing.T) {
 	if got := objects["Directory"][0]["usernameDomain"]; got != "example.com" || reloads != 2 {
 		t.Errorf("after the mail domain moved: usernameDomain %v, %d reloads", got, reloads)
 	}
-	c.reloaded = time.Now().Add(-reloadEvery - time.Second)
-	if err := c.Setup(ctx); err != nil {
-		t.Fatal(err)
+}
+
+// A server that loaded its settings before the identity answered reloads
+// them until it knows the identity, and not once it does.
+func TestReloadIdentity(t *testing.T) {
+	const own, identity = "https://mail.example.org", "https://auth.example.org/realms/cell"
+	issuer, reloads := own, 0
+	jmap := fakeServer(map[string][]map[string]any{}, func() bool {
+		if reloads++; reloads == 2 { // the identity answers from here on
+			issuer = identity
+		}
+		return true
+	})
+	defer jmap.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/discover/postmaster@example.org" {
+			_ = json.NewEncoder(w).Encode(map[string]string{"issuer": issuer})
+			return
+		}
+		jmap.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), Issuer: identity}
+	for range 4 {
+		if err := c.ReloadIdentity(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if reloads != 3 {
-		t.Errorf("%d reloads, want one more after reloadEvery", reloads)
+	if reloads != 2 {
+		t.Errorf("%d reloads, want 2: until the server knows the identity", reloads)
 	}
 }
