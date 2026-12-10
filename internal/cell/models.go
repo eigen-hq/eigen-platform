@@ -92,6 +92,10 @@ const (
 	SpeechModel        = "text-to-speech"
 	VoiceURL           = "http://cell-api.cell-system.svc.cluster.local:8081/v1"
 	VoicePort          = 8081
+	// SpeechPerHour is how many recordings and texts an app may send in an
+	// hour: far more than people dictate and listen to, and an end to an
+	// app stuck in a loop.
+	SpeechPerHour = 600
 	// SpeechModelName is the model the speech server loads (E-162).
 	SpeechModelName = "parakeet-tdt-0.6b-v3"
 )

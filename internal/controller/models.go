@@ -327,6 +327,10 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 	return "anthropic", params
 }
 
+// speechBucket picks the bucket a request counts in for the speech limit
+// (E-447): the account's for audio, else one of the account and second.
+const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`
+
 // modelsConfig renders the gateway's configuration: the name of a model
 // the cell runs goes to its copies (E-230), the alias to the first
 // provider's model and, while that one fails, to the next one's (E-280),
@@ -356,13 +360,26 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 		"mode": "strict",
 		"keys": keys,
 	}}
+	// One bucket per account: a runaway agent or app stops at its own
+	// limit, not at everyone's.
+	limits := []any{}
 	if m.TokensPerHour > 0 {
-		// One bucket per account: a runaway agent or app stops at its own
-		// limit, not at everyone's.
-		policies["localRateLimit"] = []any{map[string]any{
+		limits = append(limits, map[string]any{
 			"type": "tokens", "key": "apiKey.account",
 			"maxTokens": m.TokensPerHour, "tokensPerFill": m.TokensPerHour, "fillInterval": "1h",
-		}}
+		})
+	}
+	if slices.ContainsFunc(accounts, func(a modelsKey) bool { return a.speech }) {
+		// Speech counts no tokens, so its calls are counted. The gateway
+		// applies a limit to every request: any other one gets a bucket
+		// for its second, which it never empties.
+		limits = append(limits, map[string]any{
+			"type": "requests", "key": speechBucket,
+			"maxTokens": cell.SpeechPerHour, "tokensPerFill": cell.SpeechPerHour, "fillInterval": "1h",
+		})
+	}
+	if len(limits) > 0 {
+		policies["localRateLimit"] = limits
 	}
 	models := []any{}
 	// The params of each name of the cell's own that runs.

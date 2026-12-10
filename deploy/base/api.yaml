@@ -544,6 +544,13 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # The sound of a text being read aloud, on disk instead of in memory
+        # (E-447).
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
