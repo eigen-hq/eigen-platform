@@ -30,7 +30,7 @@ A change the platform can undo applies by itself, marked "approved automatically
 - an update of only an app's title or resources, or, for an app that keeps no data, its version. A new version of an app with data waits, since it may change the data so the old one no longer runs on it;
 - a setting the app's own manifest marks as safe, such as a log level, when nothing else changes with it;
 - installing an app from the catalog as it is. Its undo is a removal;
-- a copy of an app that an agent tries a change on first, when the machines have room for it, and the removal of that copy;
+- a copy of an app that an agent tries a change on first, when the machines have room for it, and the removal of that copy (one you made yourself waits for you);
 - the night's update to the catalog's version, and a new build of a company app, when the app or the cell lets them apply themselves (Guide: Keep apps up to date).
 
 This holds only when an admin or the platform asked for the task. A task opened or answered by a person's own assistant never applies a change by itself.

@@ -35,12 +35,13 @@ test("a question counts as waiting for the person", () => {
 test("what agents looked into: one row per cause, for a day or while it lasts (E-460)", () => {
   const now = Date.parse("2026-12-11T08:00:00Z");
   const t = (name: string, more: object) =>
-    ({ name, kind: "diagnose", app: "", requester: { kind: "Operator", name: "cell-operator" }, phase: "Succeeded", createdAt: "2026-12-11T01:00:00Z", finishedAt: "2026-12-11T02:00:00Z", result: "", answer: null, ...more }) as never;
+    ({ name, kind: "diagnose", app: "", requester: { kind: "Operator", name: "cell-operator" }, phase: "Succeeded", createdAt: "2026-12-11T01:00:00Z", finishedAt: "2026-12-11T02:00:00Z", result: "", answer: null, todos: [], ...more }) as never;
   const tasks = [
     t("solved", { app: "wiki", finding: "memory/app-wiki", answer: { summary: "Raised the limit to **1 GiB**.\n\nMore." } }),
     t("lasting", { finding: "disk/m2", finishedAt: "2026-12-07T02:00:00Z" }),
     t("old", { finding: "disk/m1", finishedAt: "2026-12-09T02:00:00Z" }),
     t("decides", { app: "notes", finding: "oom/app-notes" }),
+    t("leaves", { finding: "disk/m3", todos: [{ id: 1, state: "open" }] }),
     t("working", { phase: "Running" }),
     t("asked", { kind: "ask", requester: { kind: "Human", name: "anna" } }),
     t("outage", { app: "chat", finishedAt: "2026-12-11T03:00:00Z", phase: "Failed" }),

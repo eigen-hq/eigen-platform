@@ -477,14 +477,15 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
 // installed). A copy is the agent's to try a change on (E-319): it holds no
 // one's work, reaches no other app but through its sign-in (E-318) and
-// keeps no backups, so its making (E-460) and its removal apply themselves,
-// and so does an update of the fields any update may patch on its own. Its
+// keeps no backups, so its making (E-460) and the removal of one an agent
+// made apply themselves, and so does an update of the fields any update may
+// patch on its own. Its
 // access and source stay a person's to change: it holds its original's data.
 func (s ChangeRequestSpec) AppliesItselfOn(app *App) bool {
 	if app == nil || app.Spec.CopyOf == nil || s.Replace != nil || s.Manifest != nil {
 		return s.AppliesItself()
 	}
-	return s.Action == "remove" || s.AppliesItself()
+	return s.Action == "remove" && app.Spec.CopyOf.Trial || s.AppliesItself()
 }
 
 // Postgres tells whether the app's database is CloudNativePG's.

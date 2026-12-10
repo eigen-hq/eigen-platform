@@ -318,6 +318,8 @@ type taskView struct {
 	// Proposal is a setting the agent proposed, for a person to approve
 	// (E-202).
 	Proposal *proposalView `json:"proposal"`
+	// Todos are what only a person can do for the task (E-461).
+	Todos []todoView `json:"todos"`
 	// Stopped: who stopped the task, while it stays stopped (E-101).
 	Stopped *stopView `json:"stopped"`
 	// StepCount is how many API calls the agent made in the task, over all
@@ -362,7 +364,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding]}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -387,7 +389,7 @@ func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
-		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer = nil, nil, []replyView{}, "", nil
+		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Todos = nil, nil, []replyView{}, "", nil, []todoView{}
 	}
 	return v
 }
@@ -1449,6 +1451,7 @@ func (s *Server) stopOne(ctx context.Context, c *Caller, name string, check func
 		t.Status.Stopped = &cellv1.TaskStop{By: c.Username, At: now}
 		// What people sent while it ran is stopped with it (E-218).
 		t.Status.Queued = nil
+		t.Status.CloseTodos("the task was stopped", c.Username, now.Time)
 		return s.Kube.Status().Update(ctx, t)
 	})
 	return t, err

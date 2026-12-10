@@ -544,6 +544,11 @@ spec:
                     maxLength: 253
                     minLength: 1
                     type: string
+                  trial:
+                    description: |-
+                      Trial says an agent made the copy to try a change on (E-460): it
+                      removes it by itself. One a person made is theirs to remove.
+                    type: boolean
                 required:
                 - app
                 - backup

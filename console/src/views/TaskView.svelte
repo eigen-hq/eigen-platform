@@ -51,6 +51,7 @@
   import ModelRoom from "../lib/ui/ModelRoom.svelte";
   import AnswerBlocks from "./AnswerBlocks.svelte";
   import Composer from "./Composer.svelte";
+  import TodoSlip from "./TodoSlip.svelte";
   import Slip from "./Slip.svelte";
   import Work from "./Work.svelte";
 
@@ -568,6 +569,18 @@
             {#if chooseFailed && !choices.length}<p class="fail" role="alert">{chooseFailed}</p>{/if}
           {/if}
 
+          <!-- What only a person can do for the task (E-461). -->
+          {#each t.todos.filter((d) => d.state === "open" || d.state === "done") as d (d.id)}
+            <TodoSlip todo={d} title={title(t.app)} app={byName.get(t.app)} ondecided={reloadTask} closed={t.replyClosed} embedded />
+          {/each}
+          {#if t.todos.some((d) => d.state === "closed" || d.state === "declined")}
+            <ul class="ended" aria-label="To-dos that ended">
+              {#each t.todos.filter((d) => d.state === "closed" || d.state === "declined") as d (d.id)}
+                <li><Icon name={d.state === "closed" ? "check" : "x"} size={14} stroke={2.2} /><span><strong>{d.title}</strong>{d.state === "closed" ? "" : `, left out by ${d.by}`}{d.note ? `: ${d.note}` : ""}</span></li>
+              {/each}
+            </ul>
+          {/if}
+
           {#if t.proposal}
             {@const p = t.proposal}
             {@const busy = deciding.has(proposalKey(t.name, p))}
@@ -926,6 +939,27 @@
   }
   .dock > .reply:first-child {
     margin-top: 0;
+  }
+  .ended {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--color-text);
+  }
+  .ended li {
+    display: flex;
+    gap: 9px;
+  }
+  .ended li :global(svg) {
+    flex: none;
+    margin-top: 3px;
+  }
+  .ended strong {
+    font-weight: 500;
+    color: var(--color-ink);
   }
   .proposal {
     display: grid;

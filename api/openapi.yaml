@@ -2165,6 +2165,95 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/tasks/{name}/todos/{id}/answer:
+    parameters: [{$ref: "#/components/parameters/task"}, {$ref: "#/components/parameters/todo"}]
+    post:
+      operationId: answerTodo
+      description: |
+        A person says what became of a to-do an agent left for them (E-461):
+        they did it, and the agent checks it and goes on with the task, or
+        they will not do it, and the task goes on without. While the agent
+        works, it hears it before its next model call. 409 when the to-do
+        does not wait any more.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TodoAnswer"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The to-do., content: {application/json: {schema: {$ref: "#/components/schemas/Todo"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/todos:
+    get:
+      operationId: listTodos
+      x-agent: true
+      x-assistant: true
+      description: |
+        What only a person can do for the tasks of the cell's agents, newest
+        first (E-461): renew a domain, open a port on the office router, get
+        a key from another service, each with why, who can do it and the way
+        there. Only those that wait, unless all is set. A to-do ends by
+        itself once the agent or the cell's checks see that it is done; to
+        tell the agent, reply to its task (replyTask) or use the console. A
+        private task's to-dos show only to the person it works for.
+      parameters:
+        - {name: app, in: query, schema: {type: string}, description: Only the to-dos of tasks about this app.}
+        - {name: all, in: query, schema: {type: string, enum: ["true"]}, description: Also the ones that ended.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The to-dos., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Todo"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createTodo
+      x-agent: true
+      description: |
+        Leaves the person something only they can do, outside the platform,
+        in your task: it shows on their Home until it is done. Not for a
+        change (propose it), a question (ask), or a setting you can propose.
+        Say what to do, why, who can do it, and each step with the exact
+        value, so a person without IT knowledge gets there. Never ask for a
+        password or a key in it: name the page where it is entered. Then end
+        with your answer: the platform wakes you when the person did it, or
+        after a while, to check it. At most 3 wait in a task.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TodoRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The to-do., content: {application/json: {schema: {$ref: "#/components/schemas/Todo"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/todos/{id}/check:
+    parameters: [{$ref: "#/components/parameters/todo"}]
+    post:
+      operationId: checkTodo
+      x-agent: true
+      description: |
+        Reports what your check of a to-do of your task showed. Look with
+        your tools first, never take a person's word or a guess for it. done
+        closes it; otherwise it waits for the person again, with your note on
+        what is still missing.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TodoCheck"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The to-do., content: {application/json: {schema: {$ref: "#/components/schemas/Todo"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/items:
     parameters: [{$ref: "#/components/parameters/task"}]
     get:
@@ -4021,6 +4110,12 @@ components:
       in: path
       required: true
       schema: {type: string, maxLength: 253}
+    todo:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+      description: The to-do's number in its task.
     note:
       name: id
       in: path
@@ -4188,6 +4283,7 @@ components:
           properties:
             app: {type: string}
             backup: {type: string}
+            trial: {type: boolean, description: "An agent made the copy to try a change on, and removes it by itself (E-460)."}
         expiresAt: {type: string, format: date-time, description: "When the cell removes a personal app its owner has not opened; opening it moves the date (E-192)."}
         groups: {type: array, items: {type: string}, description: Groups who may use the app; empty means everyone.}
         lastBackup:
@@ -5306,10 +5402,57 @@ components:
         message: {type: string}
         count: {type: integer}
         last: {type: string, format: date-time}
+    Todo:
+      type: object
+      additionalProperties: false
+      description: "Something only a person can do for an agent's task (E-461)."
+      required: [task, id, app, agent, title, why, who, steps, state, createdAt]
+      properties:
+        task: {type: string}
+        id: {type: integer, description: Its number in the task.}
+        app: {type: string, description: "The app the task is about; empty for a task about the cell."}
+        agent: {type: string}
+        title: {type: string}
+        why: {type: string}
+        who: {type: string, description: "Who can do it, such as \"whoever manages your domain\"."}
+        steps: {type: array, items: {type: string}}
+        page: {type: string, description: "A page of the console or its guide that helps, such as /guide/mail-domain."}
+        state: {type: string, enum: [open, done, closed, declined], description: "open: waits for a person; done: a person did it and the agent checks; closed: checked, nothing is left; declined: a person will not do it."}
+        note: {type: string, description: "What the agent's last check showed, why it closed, or why the person declined."}
+        by: {type: string, description: "Who said so last: a person, the agent, or cell-operator for the cell's checks."}
+        at: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+        checkAt: {type: string, format: date-time, description: When the agent looks by itself whether it is done.}
+    TodoRequest:
+      type: object
+      additionalProperties: false
+      required: [title, why, who, steps]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 120, description: "What to do, starting with a verb: Set the address of outline.example.com."}
+        why: {type: string, minLength: 1, maxLength: 600, description: "Why it matters and until when, in plain words."}
+        who: {type: string, minLength: 1, maxLength: 120, description: "Who can do it: whoever manages your domain, whoever has the password of the office router."}
+        steps: {type: array, minItems: 1, maxItems: 8, items: {type: string, minLength: 1, maxLength: 400}, description: "The way there, one action each, with the exact values in backticks."}
+        page: {type: string, maxLength: 200, description: "A page of the console or its guide that helps: /organization, /machines, /guide/mail-domain. No other address."}
+        checkInHours: {type: integer, minimum: 1, maximum: 720, description: "When to look by yourself whether it is done; left out, after a day, then less and less often."}
+    TodoCheck:
+      type: object
+      additionalProperties: false
+      required: [done, note]
+      properties:
+        done: {type: boolean}
+        note: {type: string, minLength: 1, maxLength: 400, description: "What your check showed; when it is not done, what is still missing."}
+        checkInHours: {type: integer, minimum: 1, maximum: 720, description: "When it is not done: when to look again; left out, later than the last time."}
+    TodoAnswer:
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome: {type: string, enum: [done, declined]}
+        reason: {type: string, maxLength: 400, description: "What the agent should know, such as why not."}
     Task:
       type: object
       additionalProperties: false
-      required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, stopped, stepCount, lastStep, attempt]
+      required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, todos, stopped, stepCount, lastStep, attempt]
       properties:
         name: {type: string}
         kind: {type: string, enum: [diagnose, package, ask]}
@@ -5329,6 +5472,7 @@ components:
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167); absent is high."}
         model: {type: string, description: "The model the task asks for (E-280); absent for its agent's."}
         attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the task (E-209)."}
+        todos: {type: array, items: {$ref: "#/components/schemas/Todo"}, description: "What only a person can do for the task (E-461), oldest first, also what ended."}
         finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}

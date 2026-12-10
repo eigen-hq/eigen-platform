@@ -112,15 +112,17 @@
   const busy = (x: Task) => running(x) || toAgent(x);
   // The agent asked the person and waits for the reply (E-99).
   const asking = (x: Task) => x.phase === "WaitingForInput" && !toAgent(x);
+  const todo = (x: Task) => !x.replyClosed && x.todos.some((d) => d.state === "open");
   const newestFirst = (x: Task, y: Task) => y.createdAt.localeCompare(x.createdAt);
   let working = $derived((tasks ?? []).filter(busy).sort(newestFirst));
   // Questions first: they wait for you.
   let finished = $derived(
     (tasks ?? [])
       .filter((x) => !busy(x))
-      .sort((x, y) => Number(asking(y)) - Number(asking(x)) || (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt)),
+      .sort((x, y) => Number(asking(y) || todo(y)) - Number(asking(x) || todo(x)) || (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt)),
   );
   let questions = $derived(finished.filter(asking).length);
+  let left = $derived(finished.filter(todo).length);
   // The kinds an agent takes: an admin may have taken some away (E-224).
   const takes = (a: { kinds: string[]; withoutKinds?: string[] }) => a.kinds.filter((k) => !a.withoutKinds?.includes(k));
   const does = (a: { name: string; kinds: string[]; withoutKinds?: string[] }) => {
@@ -168,7 +170,7 @@
 
   let lede = $derived(
     tasks
-      ? `${working.length ? `${working.length === 1 ? "One task runs" : `${working.length} tasks run`} now` : "No agent is at work"}, ${plural(finished.length, "task")} finished.${questions ? ` ${questions === 1 ? "One question waits" : `${questions} questions wait`} for your reply.` : ""} Restarts and updates of only version, tag, digest, title or resources can apply themselves when an admin asked; every other change waits for approval.`
+      ? `${working.length ? `${working.length === 1 ? "One task runs" : `${working.length} tasks run`} now` : "No agent is at work"}, ${plural(finished.length, "task")} finished.${questions ? ` ${questions === 1 ? "One question waits" : `${questions} questions wait`} for your reply.` : ""}${left ? ` ${left === 1 ? "One task needs" : `${left} tasks need`} you for something only a person can do.` : ""} What the cell can undo applies itself when an admin asked; the rest waits for approval.`
       : "",
   );
 
@@ -267,7 +269,7 @@
               <Tile icon={agentIcon(a.name)} tone="agent" size={26} />
               {#if x.app}<Logo app={byName.get(x.app) ?? { name: x.app }} title={title(x.app)} size={26} />{:else}<Tile icon="cell" size={26} />{/if}
               <span class="dt"><strong>{line(x, title(x.app))}</strong><small>{a.name} agent, asked by {asker(x)}</small></span>
-              {#if x.stopped}<Tag>Stopped</Tag>{:else if x.phase === "Failed"}<Tag tone="warn">Could not finish</Tag>{:else if asking(x)}<Tag tone="agent">Asks you</Tag>{:else}<Tag tone="ok">Done</Tag>{/if}
+              {#if x.stopped}<Tag>Stopped</Tag>{:else if x.phase === "Failed"}<Tag tone="warn">Could not finish</Tag>{:else if asking(x)}<Tag tone="agent">Asks you</Tag>{:else if todo(x)}<Tag tone="agent">Needs you</Tag>{:else}<Tag tone="ok">Done</Tag>{/if}
               <time class="mono" datetime={x.finishedAt ?? x.createdAt}>{ago(x.finishedAt ?? x.createdAt)}</time>
               <Icon name="right" size={14} stroke={2} />
             </a>
