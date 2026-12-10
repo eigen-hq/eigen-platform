@@ -3,10 +3,12 @@ package controller
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -170,5 +172,59 @@ func TestAppMail(t *testing.T) {
 	}
 	if len(mail.removed) != 1 || mail.removed[0] != "wiki" {
 		t.Fatalf("removed: %v", mail.removed)
+	}
+}
+
+// An app that needs people's mailboxes waits on a cell without a mail
+// server of its own, else its templates get the server at its own name
+// and reach it there on 993 and 465 only (E-446).
+func TestAppMailboxes(t *testing.T) {
+	ctx := context.Background()
+	cfg := cell.Config{Domain: "cell.example"}
+	office := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: cellv1.AppSpec{Title: "Office",
+		Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}, Needs: cellv1.Needs{Mailboxes: true}}}
+	r := &AppReconciler{Client: fakeClient(k8s.Scheme()), Mail: &fakeAppMail{}}
+	if _, wait, err := r.ensureMailboxes(ctx, office, cfg); err != nil || !strings.Contains(wait, "no mail server of its own") || !strings.Contains(wait, "Office") || office.Status.Mailboxes != nil {
+		t.Fatalf("no server: %q %v %+v", wait, err, office.Status.Mailboxes)
+	}
+	dns := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+		Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}}
+	r.Client = fakeClient(k8s.Scheme(), dns)
+	data, wait, err := r.ensureMailboxes(ctx, office, cfg)
+	if err != nil || wait != "" {
+		t.Fatalf("%q %v", wait, err)
+	}
+	want := map[string]any{"imapHost": "mail.cell.example", "imapPort": "993", "smtpHost": "mail.cell.example", "smtpPort": "465",
+		"domain": "example.com", "scope": keycloak.MailScope}
+	if !reflect.DeepEqual(data, want) || office.Status.Mailboxes == nil || office.Status.Mailboxes.Host != "mail.cell.example" {
+		t.Fatalf("data %v, status %+v", data, office.Status.Mailboxes)
+	}
+
+	mailPorts := func(app *cellv1.App) [][]int32 {
+		var out [][]int32
+		for _, o := range network(app, cellv1.Network{}) {
+			p, ok := o.(*networkingv1.NetworkPolicy)
+			if !ok || p.Name != appEgress {
+				continue
+			}
+			for _, e := range p.Spec.Egress {
+				if len(e.To) == 1 && e.To[0].PodSelector != nil && e.To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] == "mail" {
+					ports := []int32{}
+					for _, port := range e.Ports {
+						ports = append(ports, port.Port.IntVal)
+					}
+					out = append(out, ports)
+				}
+			}
+		}
+		return out
+	}
+	if got := mailPorts(office); !reflect.DeepEqual(got, [][]int32{{993, 465}}) {
+		t.Errorf("egress to the mail server %v, want 993 and 465 only", got)
+	}
+	// An app that sends mail too reaches the server already.
+	office.Spec.Needs.Mail = true
+	if got := mailPorts(office); !reflect.DeepEqual(got, [][]int32{{}}) {
+		t.Errorf("egress with mail too %v, want the one rule of needs.mail", got)
 	}
 }

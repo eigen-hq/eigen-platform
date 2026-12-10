@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -459,5 +460,50 @@ func TestCopyAt(t *testing.T) {
 		if got := at(x[0], x[1]); got != x[2] {
 			t.Errorf("%s on %s: %s UTC, want %s", x[0], x[1], got, x[2])
 		}
+	}
+}
+
+// The cell's identity becomes the server's directory, once, follows the
+// mail domain, and a pass reloads the settings again after reloadEvery, so
+// token logins come back after the identity was late (E-446).
+func TestSetupDirectory(t *testing.T) {
+	objects := settled(t)
+	objects["Authentication"] = []map[string]any{{}}
+	reloads := 0
+	srv := fakeServer(objects, func() bool { reloads++; return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(),
+		Issuer: "https://auth.example.org/realms/cell", Audience: "cell-mail"}
+	ctx := context.Background()
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	d := objects["Directory"]
+	if len(d) != 1 || d[0]["@type"] != "Oidc" || d[0]["issuerUrl"] != c.Issuer || d[0]["claimUsername"] != "preferred_username" ||
+		d[0]["usernameDomain"] != "example.org" || !reflect.DeepEqual(d[0]["acceptedAudiences"], map[string]any{"cell-mail": true}) {
+		t.Fatalf("directories %v", d)
+	}
+	if got := objects["Authentication"][0]["directoryId"]; got != d[0]["id"] {
+		t.Errorf("default directory %v, want %v", got, d[0]["id"])
+	}
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(objects["Directory"]) != 1 || reloads != 1 {
+		t.Errorf("a pass without changes: %d directories, %d reloads", len(objects["Directory"]), reloads)
+	}
+	c.SetDomain("example.com")
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := objects["Directory"][0]["usernameDomain"]; got != "example.com" || reloads != 2 {
+		t.Errorf("after the mail domain moved: usernameDomain %v, %d reloads", got, reloads)
+	}
+	c.reloaded = time.Now().Add(-reloadEvery - time.Second)
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if reloads != 3 {
+		t.Errorf("%d reloads, want one more after reloadEvery", reloads)
 	}
 }

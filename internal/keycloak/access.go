@@ -158,6 +158,9 @@ type OIDC struct {
 	// Audience: the client's tokens are meant for this client too, an
 	// app's own client on people's devices (E-331) for its app.
 	Audience string
+	// Mailboxes: the client's tokens reach the mailboxes of the people
+	// who have one (E-446).
+	Mailboxes bool
 	// BackchannelLogoutURL is where the identity posts a logout token when
 	// a session of the client ends (E-428); empty: none. SessionRequired:
 	// the token carries the session's sid.
@@ -220,6 +223,13 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 		rep["fullScopeAllowed"] = false
 	}
 	if err := c.ensureClient(ctx, rep, mappers...); err != nil {
+		return err
+	}
+	id, err := c.clientID(ctx, o.Slug)
+	if err != nil {
+		return err
+	}
+	if err := c.mailboxScope(ctx, id, o.Mailboxes); err != nil {
 		return err
 	}
 	return c.platformScope(ctx, o.Slug, o.PlatformAPI && !o.Public)

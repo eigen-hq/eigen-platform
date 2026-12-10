@@ -166,6 +166,9 @@ func (c *Client) Setup(ctx context.Context) error {
 		}
 	}
 
+	// The identity as directory comes last: mail and its certificate do
+	// not wait for it (E-446).
+	dirErr := c.ensureDirectory(ctx)
 	cert, certErr := c.certificate(ctx)
 	if certErr != nil && !errors.Is(certErr, ErrNoCertificate) {
 		return certErr
@@ -194,17 +197,28 @@ func (c *Client) Setup(ctx context.Context) error {
 		}
 		c.settled = false
 	}
+	// The server reads the identity's metadata when it loads its settings
+	// and gives up after 30 seconds, as after a restart of the cell while
+	// the identity still starts: token logins stay off until the next
+	// load. ponytail: a reload every reloadEvery, a status read of the
+	// directory if the server ever offers one.
+	if c.Issuer != "" && time.Since(c.reloaded) > reloadEvery {
+		c.settled = false
+	}
 	if !c.settled {
 		if err := c.action(ctx, "ReloadSettings"); err != nil {
 			return err
 		}
-		c.settled = true
+		c.settled, c.reloaded = true, time.Now()
 	}
 	// cert-manager renews the files in place.
 	if cert != "" {
 		if err := c.action(ctx, "ReloadTlsCertificates"); err != nil {
 			return err
 		}
+	}
+	if dirErr != nil {
+		return fmt.Errorf("the identity as the mail server's directory: %w", dirErr)
 	}
 	return certErr
 }
@@ -235,4 +249,79 @@ func (c *Client) certificate(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("%w: %v", ErrNoCertificate, err)
 	}
 	return id, err
+}
+
+// reloadEvery is how often Setup reloads the settings while the identity
+// is the server's directory.
+const reloadEvery = 10 * time.Minute
+
+// directoryName names the server's directory of the cell's identity.
+const directoryName = "The cell's identity (E-446)"
+
+// ensureDirectory makes the cell's identity the server's directory (E-446):
+// mail apps log people in with the person's access token (OAUTHBEARER,
+// XOAUTH2), checked offline against the identity's keys. A token counts
+// only with the audience Audience and the mail scope, which the identity
+// puts only into the tokens of people with a mailbox; its
+// preferred_username on the mail domain names the mailbox. App passwords
+// stay the server's own and work as before; an account password goes to
+// the directory, and no account has one.
+func (c *Client) ensureDirectory(ctx context.Context) error {
+	if c.Issuer == "" {
+		return nil
+	}
+	raw, err := json.Marshal(map[string]any{
+		"@type": "Oidc", "description": directoryName, "issuerUrl": c.Issuer,
+		"claimUsername": "preferred_username", "usernameDomain": c.domain(),
+		"acceptedAudiences": map[string]bool{c.Audience: true},
+	})
+	if err != nil {
+		return err
+	}
+	var want map[string]any
+	if err := json.Unmarshal(raw, &want); err != nil {
+		return err
+	}
+	var dirs []map[string]any
+	if err := c.list(ctx, "Directory", nil, &dirs); err != nil {
+		return err
+	}
+	id := ""
+	for _, d := range dirs {
+		if d["description"] != directoryName {
+			continue
+		}
+		id, _ = d["id"].(string)
+		patch := map[string]any{}
+		for k, v := range want {
+			if k != "@type" && !reflect.DeepEqual(d[k], v) {
+				patch[k] = v
+			}
+		}
+		if len(patch) > 0 {
+			if _, err := c.set(ctx, "Directory", map[string]any{"update": map[string]any{id: patch}}); err != nil {
+				return err
+			}
+			c.settled = false
+		}
+	}
+	if id == "" {
+		if id, err = c.create(ctx, "Directory", want); err != nil {
+			return err
+		}
+		c.settled = false
+	}
+	var auth struct {
+		DirectoryID *string `json:"directoryId"`
+	}
+	if err := c.singleton(ctx, "Authentication", []string{"directoryId"}, &auth); err != nil {
+		return err
+	}
+	if auth.DirectoryID == nil || *auth.DirectoryID != id {
+		if err := c.update(ctx, "Authentication", map[string]any{"directoryId": id}); err != nil {
+			return err
+		}
+		c.settled = false
+	}
+	return nil
 }

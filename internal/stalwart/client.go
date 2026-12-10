@@ -38,7 +38,11 @@ type Client struct {
 	// Host is the server's own name, mail.<cell domain>, which stays when
 	// the mail domain changes; empty means mail.<Domain>.
 	Host string
-	HTTP *http.Client
+	// Issuer is the cell identity's issuer, whose access tokens with the
+	// audience Audience log people in to their mailboxes (E-446); empty:
+	// none.
+	Issuer, Audience string
+	HTTP             *http.Client
 
 	mu    sync.Mutex // guards Domain, relay and zone
 	relay *Relay
@@ -49,6 +53,8 @@ type Client struct {
 	// restart of the API.
 	setup   sync.Mutex
 	settled bool
+	// reloaded is when the last reload worked.
+	reloaded time.Time
 }
 
 // SetDomain makes d the mail domain; the next Setup moves the server to it.

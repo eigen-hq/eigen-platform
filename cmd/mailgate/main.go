@@ -10,7 +10,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -28,6 +30,31 @@ import (
 
 const recovery = "STALWART_RECOVERY_MODE"
 
+// The cell CA (ConfigMap cell-ca, on cells with their own CA only) and the
+// image's public roots.
+const (
+	cellCA    = "/cell-ca/ca.crt"
+	systemCAs = "/etc/ssl/certs/ca-certificates.crt"
+)
+
+// trust writes the public roots and the cell CA into one file in dir and
+// returns its path; "" on a cell without its own CA.
+func trust(ca, system, dir string) (string, error) {
+	extra, err := os.ReadFile(ca)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	roots, err := os.ReadFile(system)
+	if err != nil {
+		return "", err
+	}
+	out := filepath.Join(dir, "ca-certificates.crt")
+	return out, os.WriteFile(out, append(append(roots, '\n'), extra...), 0o644)
+}
+
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	if len(os.Args) == 3 && os.Args[1] == "copy" {
@@ -44,6 +71,13 @@ func main() {
 	env := slices.DeleteFunc(os.Environ(), func(e string) bool { return strings.HasPrefix(e, recovery+"=") })
 	if closed(log) {
 		env = append(env, recovery+"=true")
+	}
+	// The server reads the identity's metadata at its public address
+	// (E-446): on a cell with its own CA, it trusts that CA too.
+	if bundle, err := trust(cellCA, systemCAs, os.TempDir()); err != nil {
+		log.Error("trust the cell CA", "error", err)
+	} else if bundle != "" {
+		env = append(env, "SSL_CERT_FILE="+bundle)
 	}
 	err := syscall.Exec(os.Args[1], os.Args[1:], env)
 	log.Error("start the mail server", "error", err)
