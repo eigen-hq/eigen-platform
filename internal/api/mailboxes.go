@@ -501,7 +501,8 @@ type mailboxApp struct {
 
 // mailboxApps are the apps that reach the mailbox of the person name: the
 // ones with needs.mailboxes they may sign in to. An unreadable list or
-// access reads as none.
+// access reads as none and is logged. ponytail: a few identity calls per
+// mailbox and app; one read per app if cells grow past a few dozen people.
 func (s *Server) mailboxApps(ctx context.Context, name string) []mailboxApp {
 	out := []mailboxApp{}
 	var apps cellv1.AppList
@@ -513,7 +514,11 @@ func (s *Server) mailboxApps(ctx context.Context, name string) []mailboxApp {
 		if !a.Spec.Needs.Mailboxes || a.DeletionTimestamp != nil {
 			continue
 		}
-		if ok, err := s.Identity.CheckAccess(ctx, a.Name, name); err != nil || !ok {
+		ok, err := s.Identity.CheckAccess(ctx, a.Name, name)
+		if err != nil {
+			s.log().Error("whether an app reaches a mailbox", "app", a.Name, "mailbox", name, "error", err)
+		}
+		if !ok {
 			continue
 		}
 		out = append(out, mailboxApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name)})

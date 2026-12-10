@@ -149,9 +149,6 @@ func (c *Client) Setup(ctx context.Context) error {
 	if err := c.ensureRelay(ctx); err != nil {
 		return err
 	}
-	if err := c.ensureDirectory(ctx); err != nil {
-		return err
-	}
 	addrs, err := c.appAddresses(ctx)
 	if err != nil {
 		return err
@@ -169,6 +166,9 @@ func (c *Client) Setup(ctx context.Context) error {
 		}
 	}
 
+	// The identity as directory comes last: mail and its certificate do
+	// not wait for it (E-444).
+	dirErr := c.ensureDirectory(ctx)
 	cert, certErr := c.certificate(ctx)
 	if certErr != nil && !errors.Is(certErr, ErrNoCertificate) {
 		return certErr
@@ -216,6 +216,9 @@ func (c *Client) Setup(ctx context.Context) error {
 		if err := c.action(ctx, "ReloadTlsCertificates"); err != nil {
 			return err
 		}
+	}
+	if dirErr != nil {
+		return fmt.Errorf("the identity as the mail server's directory: %w", dirErr)
 	}
 	return certErr
 }

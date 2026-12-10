@@ -169,8 +169,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			if err := mail.Setup(ctx); err != nil {
 				return err
 			}
-			// Apps reach exactly the mailboxes there are (E-444).
-			return platform.SyncMailboxes(ctx, identity)
+			// Apps reach exactly the mailboxes there are (E-444); the mail
+			// server is set up even when the identity does not answer.
+			if err := platform.SyncMailboxes(ctx, identity); err != nil {
+				log.Error("mailbox role not synced", "error", err)
+			}
+			return nil
 		}
 		go keepMail(ctx, log, setup, platform.DrainMail, 30*time.Second)
 	}
