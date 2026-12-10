@@ -180,16 +180,16 @@ private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; }
 
 # dns_ports prints the ports of a naming-service DNS server (E-443) as flow
 # YAML: port 53, UDP and TCP, on the IPv4 address $1 and the IPv6 address $2
-# (may be empty) of its machine, to Knot's 5353 inside.
+# (may be empty) of its machine, to Knot's 5353 inside (5354 for IPv6).
 dns_ports() {
   local ip suffix out=""
   for ip in "$1" "${2:-}"; do
     [ -n "$ip" ] || continue
     [[ $ip =~ ^[0-9a-fA-F.:]+$ ]] || { echo "not an address: $ip" >&2; return 1; }
-    suffix=""
-    [[ $ip != *:* ]] || suffix=6
-    out+="${out:+, }{name: dns-udp$suffix, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: \"$ip\"}"
-    out+=", {name: dns-tcp$suffix, containerPort: 5353, protocol: TCP, hostPort: 53, hostIP: \"$ip\"}"
+    suffix="" port=5353
+    [[ $ip != *:* ]] || suffix=6 port=5354
+    out+="${out:+, }{name: dns-udp$suffix, containerPort: $port, protocol: UDP, hostPort: 53, hostIP: \"$ip\"}"
+    out+=", {name: dns-tcp$suffix, containerPort: $port, protocol: TCP, hostPort: 53, hostIP: \"$ip\"}"
   done
   echo "$out"
 }
