@@ -1,0 +1,43 @@
+// What the cell's health checks found, in words.
+import type { components } from "./api/schema";
+import { machineName } from "./text.ts";
+
+export type Finding = components["schemas"]["CellHealth"]["findings"][number];
+
+const names: Record<string, string> = {
+  scheduling: "Pods without a machine",
+  "tls-issuer": "Certificate issuer",
+  "identity-db": "Login database",
+  "platform-db": "Platform database",
+  "login-cert": "Login certificate",
+  storage: "Storage",
+  volumes: "Volumes",
+  "backup-target": "Backup target",
+  "health-checks": "Health checks",
+  metrics: "Metrics store",
+  certificates: "Certificates",
+  capacity: "The cell is too full",
+  "names-address": "The naming service does not take the cell's address",
+  "backup/mail": "The mailboxes have no working backup",
+  "backup/names": "The naming service's addresses have no working backup",
+};
+
+/** What a finding is about, in words; viewers get no detail, so the name
+ * carries the meaning. */
+export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Finding>, title: (app: string) => string = (a) => a): string {
+  const [kind, name = ""] = f.id.split("/", 2);
+  const who = f.layer === "app" ? title(f.component) : `Namespace ${name}`;
+  if (kind === "machine") return `Machine ${machineName(name)}`;
+  if (kind === "runtime") return `Containers on ${machineName(name)}`;
+  if (kind === "disk") return `Disk of ${machineName(name)} fills up`;
+  if (kind === "workloads") return `Services in ${name}`;
+  if (kind === "oom") return `${who} ran out of memory`;
+  if (kind === "restarts") return `${who} restarts again and again`;
+  if (kind === "memory") return `${who} near its memory limit`;
+  if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
+  if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
+  if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
+  if (kind === "mail") return "The cell's mail is at risk";
+  if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
+  return names[f.id] ?? f.id;
+}

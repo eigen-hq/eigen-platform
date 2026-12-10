@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appState, doneLately, hero, isDown, lastBackup, reach } from "../src/lib/home.ts";
+import { appState, doneLately, hero, isDown, lastBackup, looked, reach } from "../src/lib/home.ts";
 
 const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc", up = phase === "Ready") =>
   ({ name, phase, groups, spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
@@ -25,6 +25,35 @@ test("the headline names a down app and whether a fix waits", () => {
   assert.equal(hero([], [], title).lines[1], "Add the first app.");
   assert.deepEqual(hero([app("wiki")], [], title, 1), { lines: ["The cell has a problem.", "See Your cell below."], mood: "you" });
   assert.deepEqual(hero([], [change("wiki")], title, 2).lines, ["The cell has 2 problems.", "1 change waits for your OK."]);
+});
+
+test("a question counts as waiting for the person", () => {
+  assert.deepEqual(hero([app("wiki")], [], title, 0, undefined, 1), { lines: ["Everything is running.", "1 thing waits for you."], mood: "you" });
+  assert.equal(hero([app("wiki")], [change("wiki")], title, 0, undefined, 2).lines[1], "3 things wait for you.");
+});
+
+test("what agents looked into: one row per cause, for a day or while it lasts (E-460)", () => {
+  const now = Date.parse("2026-12-11T08:00:00Z");
+  const t = (name: string, more: object) =>
+    ({ name, kind: "diagnose", app: "", requester: { kind: "Operator", name: "cell-operator" }, phase: "Succeeded", createdAt: "2026-12-11T01:00:00Z", finishedAt: "2026-12-11T02:00:00Z", result: "", answer: null, ...more }) as never;
+  const tasks = [
+    t("solved", { app: "wiki", finding: "memory/app-wiki", answer: { summary: "Raised the limit to **1 GiB**.\n\nMore." } }),
+    t("lasting", { finding: "disk/m2", finishedAt: "2026-12-07T02:00:00Z" }),
+    t("old", { finding: "disk/m1", finishedAt: "2026-12-09T02:00:00Z" }),
+    t("decides", { app: "notes", finding: "oom/app-notes" }),
+    t("working", { phase: "Running" }),
+    t("asked", { kind: "ask", requester: { kind: "Human", name: "anna" } }),
+    t("outage", { app: "chat", finishedAt: "2026-12-11T03:00:00Z", phase: "Failed" }),
+  ];
+  const got = looked(tasks, [{ task: "decides", phase: "WaitingForApproval" } as never], [{ id: "disk/m2", task: "lasting" } as never], [app("chat", "NeedsAttention")], title, now);
+  assert.deepEqual(got.map((l) => [l.task.name, l.text, l.state]), [
+    ["outage", "Chat needed a look", "failed"], ["solved", "Wiki near its memory limit", "solved"], ["lasting", "Disk of m2 fills up", "open"]]);
+  assert.equal(got[1]!.why, "Raised the limit to 1 GiB.");
+});
+
+test("a night's backups are one line, a failed one its own", () => {
+  const b = (app: string, phase = "Completed", reason = "scheduled") => ({ name: `${app}-1`, app, phase, reason, createdAt: "2026-12-11T02:00:00Z", completedAt: `2026-12-11T02:0${app.length}:00Z` }) as never;
+  assert.deepEqual(doneLately([], [b("wiki"), b("notes"), b("chat", "Failed"), b("code", "Completed", "manual, by anna")], title, () => "").map((d) => d.text), ["Backed up 2 apps", "Backed up Chat", "Backed up Code"]);
 });
 
 test("reach counts the people who can open an app", () => {

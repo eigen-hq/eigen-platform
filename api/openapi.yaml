@@ -345,8 +345,10 @@ paths:
       description: >-
         Proposes a copy of the app restored from one of its backups (the
         newest completed one if none is named) at an address of its own:
-        an install of app <name>-copy for a person to approve (E-318). The
-        copy keeps the original's data, generated secrets and sign-in; it
+        an install of app <name>-copy (E-318). A person approves it; an
+        agent's applies itself in a task about the app while the machines
+        have room for the copy and the app runs no chart (E-460). The copy
+        keeps the original's data, generated secrets and sign-in; it
         reads the original's backups and writes none, reaches nothing
         outside its namespace, and leaves out the original's extra hosts,
         ports, MCP tools, second copy and public bucket. One copy per app.
@@ -5327,6 +5329,7 @@ components:
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167); absent is high."}
         model: {type: string, description: "The model the task asks for (E-280); absent for its agent's."}
         attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the task (E-209)."}
+        finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
         createdAt: {type: string, format: date-time}
@@ -5781,14 +5784,15 @@ components:
             additionalProperties: false
             required: [id, layer, component, severity, detail, since, confirmed]
             properties:
-              id: {type: string, description: "What was checked, for example machine/<name>, runtime/<name>, disk/<machine>, workloads/<namespace> or workloads/<namespace>/<name>, volumes; the default warnings (E-260) oom/<namespace>, restarts/<namespace>, memory/<namespace> and cert/<namespace>/<name>. Stable while the detail changes."}
+              id: {type: string, description: "What was checked, for example machine/<name>, runtime/<name>, disk/<machine>, workloads/<namespace> or workloads/<namespace>/<name>, volumes, capacity; the default warnings (E-260) oom/<namespace>, restarts/<namespace>, memory/<namespace>, backup/<namespace> and cert/<namespace>/<name>. Stable while the detail changes."}
               layer: {type: string, enum: [machine, kubernetes, platform, app], description: "app: what an app runs; its component is the app."}
               component: {type: string}
               severity: {type: string, enum: [warn, fail], description: "warn: worth knowing, never degrades the cell."}
               detail: {type: string}
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
-              warned: {type: string, description: "A warning IT is mailed of (E-260): when the mail went out, or why none did; absent until then."}
+              task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}
+              warned: {type: string, description: "What became of the mail of the warning's task (E-460): when it went out, or why none did, for example because the agent solved it without a person; absent until then."}
               planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object

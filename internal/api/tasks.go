@@ -329,6 +329,8 @@ type taskView struct {
 	// Attempt is how often the run was taken up again; its agent sends it
 	// back in AttemptHeader (E-184).
 	Attempt int32 `json:"attempt"`
+	// Finding is the warning that opened the task (E-460).
+	Finding string `json:"finding,omitempty"`
 	// Private: the task read what only its requester reads (E-236).
 	Private bool `json:"private,omitempty"`
 	// ReplyClosed tells the caller they may not reply to it or decide its
@@ -360,7 +362,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate()}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding]}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}

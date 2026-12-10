@@ -71,8 +71,8 @@ type Result struct {
 	// Hold: the check is between its clear and its raise level. It keeps
 	// a warning that is open and opens none (Track, E-260).
 	Hold bool `json:"-"`
-	// Notify: the operator mails IT of the warning, once per incident,
-	// once it lasted its Grace (E-260).
+	// Notify: no rule solves the warning. Once it lasted its Grace, the
+	// operator hands it to the ops agent, once per cause (E-260, E-460).
 	Notify bool `json:"-"`
 	// Keep: while this result lasts, the open findings whose ID starts
 	// with one of these stay as they are: their check could not look
@@ -125,7 +125,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	var tests cellv1.AppList
 	if err := errors.Join(rd.List(ctx, &pods), rd.List(ctx, &tests, client.HasLabels{cellv1.LabelRestoreTest})); err != nil {
 		out = append(out, Result{ID: "pods", Layer: Kubernetes, Severity: Warn, Detail: "listing the pods: " + err.Error(),
-			Keep: []string{"oom/", "restarts/", "memory/"}})
+			Keep: []string{"oom/", "restarts/", "memory/", "capacity"}})
 	} else {
 		// A restore test's copy that fails is the test's result, one
 		// warning of its own (E-275), not its containers'.
@@ -136,6 +136,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		if metrics != nil {
 			out = append(out, checkMemory(ctx, own, metrics, now)...)
 		}
+		out = append(out, checkCapacity(ctx, rd, pods.Items, metrics)...)
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
@@ -769,8 +770,11 @@ type Finding struct {
 	Result
 	Since     time.Time `json:"since"`
 	Confirmed bool      `json:"confirmed"`
-	// Warned is, for a warning IT is mailed of, when the mail went out,
-	// or why none did (E-260). It stays with the finding while it lasts.
+	// Task is the diagnose task the operator opened for the warning, or
+	// the one it joined (E-460). It stays with the finding while it lasts.
+	Task string `json:"task,omitempty"`
+	// Warned is what became of that task's mail, once it is decided: when
+	// it went out, or why none did (E-82).
 	Warned string `json:"warned,omitempty"`
 }
 
@@ -787,15 +791,14 @@ const (
 // its grace too (E-421).
 func Track(prev Status, results []Result, now time.Time) Status {
 	since := map[string]time.Time{}
-	// What was open before, and whether IT heard of it: a pause in the
-	// checks (an operator update) does not make it a new incident.
-	open := map[string]string{}
+	// What was open before, and the task it has: a pause in the checks (an
+	// operator update) does not make it a new incident.
+	open := map[string]Finding{}
 	// After a pause in the checks nobody knows how long a failure lasted.
 	fresh := now.Sub(prev.Checked) <= StaleAfter
 	for _, f := range prev.Findings {
-		open[f.ID] = f.Warned
-		// A warning degrades nothing: it keeps its start, so its mail
-		// keeps its hour (E-260).
+		open[f.ID] = f
+		// A warning degrades nothing: it keeps its start (E-260).
 		if fresh || f.Severity == Warn {
 			since[sinceKey(f.Result)] = f.Since
 		}
@@ -813,11 +816,11 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		}
 	}
 	for _, r := range results {
-		warned, wasOpen := open[r.ID]
+		was, wasOpen := open[r.ID]
 		if r.Severity == OK || r.Hold && !wasOpen {
 			continue
 		}
-		f := Finding{Result: r, Since: now, Warned: warned}
+		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned}
 		// A failure only reports show began with its report, not with
 		// the check that read it.
 		if !r.Seen.IsZero() {

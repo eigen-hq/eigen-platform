@@ -33,6 +33,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
@@ -596,16 +597,19 @@ func (s *Server) asksFirst(ctx context.Context, agent *cellv1.Agent, ancestors [
 }
 
 // appliesItself tells whether an agent's change of a kind that applies
-// itself does so for this app and task: an app with backups (a personal
-// one has none, E-189, so only a restart), or an install of a catalog app
-// as the catalog has it onto no earlier installation's data (E-237); and a
-// task for someone who could make the change: the operator, or an active
-// admin (E-91), not through their assistant.
+// itself does so for this app and task: what NeedsPerson leaves of an
+// update or a restart, or an install onto no earlier installation's data:
+// of a catalog app as the catalog has it (E-237), or of the copy of the
+// task's app to try a change on, while the cell has room for it (E-460);
+// and a task for someone who could make the change: the operator, or an
+// active admin (E-91), not through their assistant.
 func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (bool, error) {
 	if spec.Action == "install" {
-		// A copy reads another app's data and backups: a person decides
-		// (E-318), and the catalog has none.
-		if ok, err := s.fromCatalog(spec.Patch); err != nil || !ok {
+		fits := s.copyFits
+		if spec.App != copyName(task.App) {
+			fits = s.fromCatalog
+		}
+		if ok, err := fits(ctx, spec.Patch); err != nil || !ok {
 			return false, err
 		}
 		var ns corev1.Namespace
@@ -616,7 +620,7 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}
-		if a.Spec.Owner != "" && spec.Action != "restart" || a.NeedsPerson(spec.Patch) {
+		if a.NeedsPerson(spec.Patch) {
 			return false, nil
 		}
 		var pods corev1.PodList
@@ -642,7 +646,7 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 
 // fromCatalog tells whether an install's spec is a catalog entry's with at
 // most its subdomain chosen: other groups would open it to more people.
-func (s *Server) fromCatalog(patch *apiextensionsv1.JSON) (bool, error) {
+func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bool, error) {
 	var spec cellv1.AppSpec
 	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil {
 		return false, nil
@@ -662,6 +666,28 @@ func (s *Server) fromCatalog(patch *apiextensionsv1.JSON) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// copyFits tells whether an install's spec is a copy (only copyApp makes
+// one, of the app its task is about) whose volumes and database fit on the
+// machines' disks. A chart's volumes show only once it runs: a person
+// decides.
+func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
+	var spec cellv1.AppSpec
+	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil || spec.CopyOf == nil || spec.Source.Helm != nil {
+		return false, nil
+	}
+	var need int64
+	for _, v := range spec.Needs.Volumes {
+		need += v.Size.Value()
+	}
+	if d := spec.Needs.Database; d != nil {
+		size := d.Room()
+		need += size.Value()
+	}
+	// ok is false without Longhorn: a local cell, whose disk nobody measures.
+	room, ok, err := health.Room(ctx, s.Kube)
+	return err == nil && (!ok || need <= room), err
 }
 
 func podSpecs(pods []corev1.Pod) []corev1.PodSpec {
@@ -1512,7 +1538,8 @@ type copyRequest struct {
 
 // copyApp proposes a copy of an app restored from one of its backups, at
 // an address of its own next to it (E-318): an install change of app
-// <name>-copy, for a person to approve. The copy's spec is the original's
+// <name>-copy, for a person to approve, or an agent's to try a change on
+// (E-460). The copy's spec is the original's
 // without what only the original may hold (its extra hosts and ports, its
 // MCP tools, a second copy, a public bucket). Only this sets copyOf.
 func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) error {

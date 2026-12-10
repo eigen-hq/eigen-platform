@@ -7,7 +7,8 @@
 # the API (their call) or the operator (the deploy they started);
 # policy:expiry, the operator removing a personal app nobody used for 14
 # days; policy:autonomy, an agent's update, restart or install from the
-# catalog the operator can undo, recorded by the API (E-205, E-237);
+# catalog the operator can undo, or the copy it tries a change on, made and
+# removed (E-319), recorded by the API (E-205, E-237, E-460);
 # policy:updates, the operator's update of an app to the catalog's version
 # in the cell's update window (E-380); policy:source, the operator's update
 # of a company app to a new build of what its deploy follows (E-385). The
@@ -36,7 +37,8 @@ spec:
         ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator)) ||
          (object.spec.approval.by == 'policy:expiry' && variables.operator && object.spec.action == 'remove') ||
          (object.spec.approval.by == 'policy:autonomy' && variables.api && object.spec.requester.kind == 'Agent' &&
-          object.spec.action in ['update', 'restart', 'install'] && !has(object.spec.replace) && !has(object.spec.manifest)) ||
+          (object.spec.action in ['update', 'restart', 'install'] || object.spec.action == 'remove' && object.spec.app.endsWith('-copy')) &&
+          !has(object.spec.replace) && !has(object.spec.manifest)) ||
          (object.spec.approval.by == 'policy:updates' && variables.operator && object.spec.requester.kind == 'Operator' &&
           object.spec.action == 'update' && !has(object.spec.replace) && !has(object.spec.manifest)) ||
          (object.spec.approval.by == 'policy:source' && variables.operator && object.spec.action == 'update' &&

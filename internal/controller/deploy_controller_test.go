@@ -369,6 +369,12 @@ func TestByPolicy(t *testing.T) {
 		}
 		return cr
 	}
+	chart := func(ready metav1.ConditionStatus) *cellv1.App {
+		a := app("", "")
+		a.Spec.Source = cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example.org", Chart: "notes", Version: "1.0.0"}}
+		a.Status.Conditions = []metav1.Condition{{Type: condReady, Status: ready}}
+		return a
+	}
 	safeEnv := app("", "")
 	safeEnv.Spec.SafeConfig.Env = []string{"A"}
 	byPerson := auto(actionRestart, "")
@@ -406,14 +412,21 @@ func TestByPolicy(t *testing.T) {
 			cr := auto("update", `{"version":"2"}`)
 			cr.Spec.Checks = []cellv1.Check{{Kind: "noRestarts"}}
 			return cr
-		}(), false, app("", ""), "does not apply itself"},
+		}(), false, app("", ""), ""},
 		{"an agent's new image", auto("update", `{"source":{"image":{"repository":"evil/x"}}}`), false, app("", ""), "does not apply itself"},
 		{"an agent's access", auto("update", `{"access":{"groups":["all"]}}`), false, app("", ""), "does not apply itself"},
 		{"an agent's dropped source", auto("update", `{"source":null}`), false, app("", ""), "does not apply itself"},
 		{"an agent's removal", auto(actionRemove, ""), false, app("", ""), "does not apply itself"},
 		{"a person's change by autonomy", byPerson, false, app("", ""), "does not apply itself"},
 		{"a deploy's update by autonomy", ofDeploy, false, app("", ""), "does not apply itself"},
-		{"an agent's update of a personal app", auto("update", `{"version":"2"}`), false, app("ada", ""), "has no backups"},
+		{"an agent's update of a personal app", auto("update", `{"version":"2"}`), false, app("ada", ""), ""},
+		{"an agent's new version of a personal app with data", auto("update", `{"version":"2"}`), false, func() *cellv1.App {
+			a := app("ada", "")
+			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", MountPath: "/data"}}
+			return a
+		}(), "new version on its data"},
+		{"an agent's restart of a chart that answers", auto(actionRestart, ""), false, chart(metav1.ConditionTrue), "a chart"},
+		{"an agent's restart of a chart that is down", auto(actionRestart, ""), false, chart(metav1.ConditionFalse), ""},
 		{"an agent's restart of a personal app", auto(actionRestart, ""), false, app("ada", ""), ""},
 		{"an agent's restart on latest", auto(actionRestart, ""), false, func() *cellv1.App {
 			a := app("", "")

@@ -572,6 +572,7 @@
               <p class="hint" class:held={!!f.planned}>
                 <strong>{what(f)}</strong>{f.detail ? `: ${localTimes(f.detail)}` : ""}.
                 {#if known(f)}Found <time datetime={f.since}>{ago(f.since)}</time>{f.confirmed ? "" : f.planned ? ", held by the planned work: no alarm, no mail" : f.severity === "warn" ? (told(f) ? `, ${told(f)}` : "") : ", the platform waits whether it passes"}.{/if}
+                {#if f.task}<a href={itemPath("/agents", f.task)}>What it found</a>{/if}
               </p>
             {/each}
 
