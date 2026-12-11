@@ -43,17 +43,26 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 - **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**.
 - **Tools**: one switch for each platform call it may use, such as "restart app". The platform refuses a tool you switch off, so an agent cannot get around it.
 
+## Take back a right you gave
+
+An agent that lacks a right asks for it (Guide: Ask the agents). What you answered with **Always** it keeps until you take it back.
+
+1. Press **Edit** on the agent.
+2. Under **Given when it asked**, press **Take back** next to the right.
+
+Result: the agent's next call is refused, also in a running task.
+
 ## Good to know
 
-- An agent acts only on the app its task is about, and never sees a password or a key.
-- No agent can change people, groups or who may open an app, approve or decline a change, or stop or delete a task.
+- An agent acts only on the app its task is about, unless you gave it a right to another, and never sees a password or a key.
+- No agent can change people, groups or who may open an app, approve or decline a change, give a right, or stop or delete a task.
 - An agent reads only what people shared (Guide: Share knowledge with people and agents), and the web only when it is on (Guide: Let agents look things up on the web).
 
 ## If it does not work
 
 - **Paused**: its tasks wait. Press **Resume**.
 - An agent takes no task: every kind under **Takes** is unticked. Tick one.
-- An agent says a call is refused (403): the tool is switched off, or outside its task's app. Switch it on, or ask for something it may do.
+- An agent says a call is refused (403): the tool is switched off, or outside its task's app. It can ask you for the right; you can also switch the tool on.
 - "changed meanwhile; open it again": another admin saved first. Open the agent again and repeat your change.
 
 ## Details
@@ -63,6 +72,7 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
 - Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever **Ask first** says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.
+- A right under **Given when it asked** is one tool for one app, past the switches under **Tools**: the agent keeps it for that app also when you switch the tool off. Take both away to stop it.
 - Ops has every tool agents may use. Packer reads the catalog, installs, reads the deploy's files and manifest, logs, events and notes, and the web.
 - What no agent may do also includes making keys and budgets from outside, the order and limits of models, and removing a provider. An agent may propose who may open an app as part of an update, and that waits for you.
 - An agent can hand part of its task to another agent (`askAgent`): a child task with the same app and person and no more rights than any agent above it, checked on every call. At most 3 levels, and at most 10 children per task. It cannot ask itself, an agent above it, a paused agent or one that does not take that kind of task. A child's question goes to its parent's agent while the parent runs. Stopping a task stops every task below it.

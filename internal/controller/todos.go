@@ -33,8 +33,11 @@ type TodoReconciler struct {
 // todoLook is how often a warning's to-do is held against the findings.
 const todoLook = time.Minute
 
+// waits tells whether task t has a to-do for a person, or, for a warning's
+// task, a right an admin has yet to give (E-462): both end with the warning.
 func waits(t *cellv1.Task) bool {
-	return slices.ContainsFunc(t.Status.Todos, func(d cellv1.TaskTodo) bool { return d.Waits() })
+	return slices.ContainsFunc(t.Status.Todos, func(d cellv1.TaskTodo) bool { return d.Waits() }) ||
+		t.Annotations[cellv1.AnnotationFinding] != "" && slices.ContainsFunc(t.Status.Rights, func(x cellv1.TaskRight) bool { return x.State == cellv1.RightOpen })
 }
 
 func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -65,6 +68,7 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		}
 		if !st.Stale() && !slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Task == t.Name }) {
 			t.Status.CloseTodos("the cell's checks no longer find the problem", operatorName, now)
+			t.Status.EndRights(cellv1.RightOpen)
 			return ctrl.Result{}, r.Status().Update(ctx, &t)
 		}
 		wait = todoLook

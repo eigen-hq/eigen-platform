@@ -628,6 +628,7 @@ export function cell(now: number, domain: string): Cell {
     queued: [],
     proposal: null,
     todos: [],
+    rights: [],
     stopped: null,
     steps: [],
     attempt: 0,
@@ -913,6 +914,34 @@ export function cell(now: number, domain: string): Cell {
           at: at(5 * HOUR),
           createdAt: at(3 * DAY - 50_000),
           checkAt: at(-19 * HOUR),
+        },
+      ],
+    }),
+    // It needs to look past its app and asks (E-462).
+    task("paperless-ask-scans-k7w2", "ask", "paperless", "Succeeded", 50 * MIN, {
+      input: "New scans do not show up in Paperless since this morning.",
+      result: "Paperless gets no answer from Nextcloud, where it fetches new scans. I asked for the right to look there.",
+      answer: {
+        summary: "Paperless itself is fine: it fetches new scans from **Nextcloud** and gets no answer there since 08:40. The cause is in Nextcloud, which I may not read in a task about Paperless, so I asked for that right. I go on once you answered.",
+        understood: "Find out why new scans no longer show up in Paperless.",
+        findings: [
+          { claim: "Paperless runs and takes a scan uploaded by hand.", status: "confirmed", steps: [1] },
+          { claim: "Its fetch from Nextcloud times out every five minutes.", status: "confirmed", steps: [2], quote: "nextcloud: read timeout" },
+        ],
+      },
+      steps: [{ at: at(49 * MIN), call: "GET /v0/apps/paperless" }, { at: at(48 * MIN), call: "GET /v0/apps/paperless/logs" }, { at: at(48 * MIN - 9_000), call: "GET /v0/apps/nextcloud/logs" }, { at: at(48 * MIN - 20_000), call: "POST /v0/rights" }],
+      rights: [
+        {
+          task: "paperless-ask-scans-k7w2",
+          id: 1,
+          agent: "ops",
+          tool: "appLogs",
+          app: "nextcloud",
+          taskApp: "paperless",
+          what: "Read the logs of Nextcloud",
+          why: "Paperless fetches new scans from Nextcloud and gets no answer since 08:40. Without a look there I can only guess.",
+          state: "open",
+          askedAt: at(48 * MIN - 20_000),
         },
       ],
     }),
@@ -1480,7 +1509,7 @@ export function cell(now: number, domain: string): Cell {
       "f-rota": { id: "f-rota", name: "rota-december.txt", mediaType: "text/plain", size: rota.length, task: "ask-wiki-edit-r2dn", data: rota },
     },
     agents: [
-      { name: "ops", kinds: ["diagnose", "ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
+      { name: "ops", kinds: ["diagnose", "ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
       { name: "packer", kinds: ["package"], apps: ["*"], tools: ["*"], allTools: agentTools, instructions: "", maxTasks: 3, model: "claude-sonnet-5-5" },
       { name: "backups", kinds: ["ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutKinds: [], instructions: "", askFirst: ["restart"] },
     ],

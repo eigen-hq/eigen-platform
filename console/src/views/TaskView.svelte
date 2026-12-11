@@ -12,6 +12,7 @@
   import { follow, hear, quiet, settled, type RunEvent } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
+  import { rightDoes } from "../lib/rights";
   import { itemPath } from "../lib/route";
   import {
     agentFor,
@@ -51,6 +52,7 @@
   import ModelRoom from "../lib/ui/ModelRoom.svelte";
   import AnswerBlocks from "./AnswerBlocks.svelte";
   import Composer from "./Composer.svelte";
+  import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
   import Slip from "./Slip.svelte";
   import Work from "./Work.svelte";
@@ -129,6 +131,22 @@
     }
   }
   const reloadTask = () => loadTask(name);
+  // What became of a right the agent asked for (E-462).
+  const RIGHT_ENDED: Record<string, string> = { task: ", for this task, given", always: ", given for good", refused: ", refused", taken: ", taken back", ended: ", ended with the task" };
+  let taking = $state(0);
+  let takeFailed = $state("");
+  async function takeBack(task: string, id: number) {
+    taking = id;
+    takeFailed = "";
+    try {
+      must(await api.DELETE("/v0/tasks/{name}/rights/{id}", { params: { path: { name: task, id } } }));
+      await reloadTask();
+    } catch (e) {
+      takeFailed = e instanceof Error ? e.message : String(e);
+    } finally {
+      taking = 0;
+    }
+  }
 
 
   // Stop (E-101): the task fails at once and its agent ends its run; a
@@ -569,6 +587,24 @@
             {#if chooseFailed && !choices.length}<p class="fail" role="alert">{chooseFailed}</p>{/if}
           {/if}
 
+          <!-- The rights the agent asked for in the task (E-462). -->
+          {#each t.rights.filter((r) => r.state === "open") as r (r.id)}
+            <RightSlip right={r} {title} app={byName.get(r.app)} ondecided={reloadTask} closed={t.replyClosed} embedded />
+          {/each}
+          {#if t.rights.some((r) => r.state !== "open")}
+            <ul class="ended" aria-label="Rights the agent asked for">
+              {#each t.rights.filter((r) => r.state !== "open") as r (r.id)}
+                <li>
+                  <Icon name={r.state === "task" || r.state === "always" ? "key" : "x"} size={14} stroke={2.2} />
+                  <span><strong>{rightDoes(r, title)}</strong>{RIGHT_ENDED[r.state]}{r.by && r.state !== "ended" ? ` by ${r.by}` : ""}</span>
+                  {#if r.state === "task"}<Button kind="outline" size="sm" disabled={taking === r.id} onclick={() => takeBack(r.task, r.id)}>Take back</Button>
+                  {:else if r.state === "always"}<a class="go" href="/agents">Change on Agents</a>{/if}
+                </li>
+              {/each}
+            </ul>
+            {#if takeFailed}<p class="fail" role="alert">{takeFailed}</p>{/if}
+          {/if}
+
           <!-- What only a person can do for the task (E-461). -->
           {#each t.todos.filter((d) => d.state === "open" || d.state === "done") as d (d.id)}
             <TodoSlip todo={d} title={title(t.app)} app={byName.get(t.app)} ondecided={reloadTask} closed={t.replyClosed} embedded />
@@ -951,11 +987,17 @@
   }
   .ended li {
     display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     gap: 9px;
   }
-  .ended li :global(svg) {
+  .ended li > span {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ended li > :global(svg) {
     flex: none;
-    margin-top: 3px;
+    align-self: center;
   }
   .ended strong {
     font-weight: 500;

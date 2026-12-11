@@ -8,6 +8,7 @@
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
+  import { needsYou } from "../lib/rights";
   import { itemPath } from "../lib/route";
   import { agentFor, agentName, asksAgent, crew, task as line, taskState, type Task } from "../lib/task";
   import { plural } from "../lib/text";
@@ -112,7 +113,7 @@
   const busy = (x: Task) => running(x) || toAgent(x);
   // The agent asked the person and waits for the reply (E-99).
   const asking = (x: Task) => x.phase === "WaitingForInput" && !toAgent(x);
-  const todo = (x: Task) => !x.replyClosed && x.todos.some((d) => d.state === "open");
+  const todo = (x: Task) => !x.replyClosed && needsYou(x);
   const newestFirst = (x: Task, y: Task) => y.createdAt.localeCompare(x.createdAt);
   let working = $derived((tasks ?? []).filter(busy).sort(newestFirst));
   // Questions first: they wait for you.
@@ -224,6 +225,7 @@
       <AgentDrawer
         agent={edited}
         title={edited.name.charAt(0).toUpperCase() + edited.name.slice(1)}
+        appTitle={title}
         onclose={() => (editing = "")}
         onsaved={(a) => {
           roster = roster?.map((x) => (x.name === a.name ? a : x)) ?? null;

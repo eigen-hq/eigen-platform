@@ -62,7 +62,7 @@ func TestOperations(t *testing.T) {
 		}
 	}
 	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getModelRoom", "getModels", "getRemoteTask", "grantSupport", "installApp", "keepBackup", "listAllBackups",
-		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listNodes", "listPods", "listRemoteAgents", "listTodos", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "restartApp",
+		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listNodes", "listPods", "listRemoteAgents", "listTodos", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "requestRight", "restartApp",
 		"restoreApp", "searchContext", "sendRemoteMessage", "setAppSetup", "setBackupTarget", "setCellModel", "setDeployManifest", "setMail", "setMailDomain", "setModels", "trends", "updateApp", "updateNote", "webSearch"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %q, want %q", names, want)
@@ -116,5 +116,25 @@ func TestRequest(t *testing.T) {
 		if path != c.path || got != c.body || (err == nil) != (c.err == "") || (err != nil && err.Error() != c.err) {
 			t.Errorf("%s %s: %q %s %v, want %q %s %q", c.op, c.args, path, got, err, c.path, c.body, c.err)
 		}
+	}
+}
+
+// The agent is offered what an admin gave it (E-462), and requestRight
+// names what it still lacks.
+func TestToolsWithRights(t *testing.T) {
+	a := &Agent{}
+	tools, err := a.tools("x", []string{"getApp", "requestRight"}, nil, []string{"restartApp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := map[string]string{}
+	for _, x := range tools {
+		has[x.Name] = x.Description
+	}
+	if _, ok := has["restartApp"]; !ok || len(has) != 5 { // with answer and ask
+		t.Errorf("tools: %d, restartApp %v", len(has), ok)
+	}
+	if d := has["requestRight"]; !strings.Contains(d, "\n- appLogs: ") || strings.Contains(d, "\n- restartApp: ") || strings.Contains(d, "\n- getApp: ") {
+		t.Errorf("requestRight says it lacks: %s", d)
 	}
 }

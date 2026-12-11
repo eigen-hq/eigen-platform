@@ -5,6 +5,7 @@
   import { finishSignIn, signIn, signOut, token } from "./lib/api/auth";
   import { api, must, type Caller } from "./lib/api/client";
   import { newest, STALE } from "./lib/newest";
+  import { needsYou } from "./lib/rights";
   import { route } from "./lib/route";
   import { tone } from "./lib/tone.svelte";
   import Avatar from "./lib/ui/Avatar.svelte";
@@ -73,7 +74,7 @@
         machines: must(n).length,
         waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length,
         working: t ? must(t).filter((x) => x.phase === "Pending" || x.phase === "Running").length : undefined,
-        asking: t ? must(t).filter((x) => x.phase === "WaitingForInput" || x.todos.some((d) => d.state === "open")).length : undefined,
+        asking: t ? must(t).filter((x) => x.phase === "WaitingForInput" || needsYou(x)).length : undefined,
       };
     } catch {
       counts = {}; // the view on screen says what broke; the tabs just lose their numbers

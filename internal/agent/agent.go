@@ -709,22 +709,9 @@ func (a *Agent) finish(ctx context.Context, name string, ans answer) error {
 // work lets the model work on a claimed task and returns its answer.
 func (a *Agent) work(ctx context.Context, t task) answer {
 	// Read for every task: a change to the Agent counts from the next one.
-	var me struct {
-		Agent *struct {
-			Tools        []string `json:"tools"`
-			WithoutTools []string `json:"withoutTools"`
-			Instructions string   `json:"instructions"`
-		} `json:"agent"`
-	}
-	if err := a.API.JSON(ctx, http.MethodGet, "/v0/whoami", "", nil, &me); err != nil {
-		return failed("whoami: " + err.Error())
-	}
-	if me.Agent == nil {
-		return failed("whoami: the API names no Agent for this account")
-	}
-	tools, err := a.tools(t.Name, me.Agent.Tools, me.Agent.WithoutTools)
+	tools, instructions, err := a.offered(ctx, t.Name)
 	if err != nil {
-		return failed("tools: " + err.Error())
+		return failed(err.Error())
 	}
 	model := *a.Model
 	// The model a call goes to, as the API named it at the call's check:
@@ -745,7 +732,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	}
 	level := effortOf(t)
 	effort := efforts[level]
-	prompt := promptFor(t, me.Agent.Instructions)
+	prompt := promptFor(t, instructions)
 	tr := &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}
 	said, made, err := a.conversation(ctx, t, tr)
 	if err != nil {
@@ -784,6 +771,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	if cuts >= 2 {
 		return failed("stopped before an answer (cut off twice in a row)")
 	}
+	retooled := false
 	live, unfollow := a.progress(ctx, t.Name)
 	defer unfollow()
 	for i := range effort.turns - made {
@@ -801,6 +789,12 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 			if err := tr.add(ctx, more...); err != nil {
 				return failed(err.Error())
 			}
+			// One may say that an admin gave it a tool (E-462).
+			had := len(tools)
+			if tools, _, err = a.offered(ctx, t.Name); err != nil {
+				return failed(err.Error())
+			}
+			retooled = retooled || len(tools) != had
 		}
 		// Asked before each call: the budget may run out mid-task (E-169).
 		// ponytail: each running task may spend one call past the budget;
@@ -824,7 +818,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		// reasoning back: the first call sends it, and on a refusal the run
 		// goes on without any, which is allowed, and keeps it out.
 		var refused *statusError
-		if i == 0 && errors.As(err, &refused) && refused.Code == http.StatusBadRequest && unreason(msgs) {
+		if (i == 0 || retooled) && errors.As(err, &refused) && refused.Code == http.StatusBadRequest && unreason(msgs) {
 			if model.Name, err = model.Wait(ctx); err == nil {
 				reply, stop, used, err = model.complete(ctx, trim(msgs, fits), tools, level, live.add)
 			}
@@ -878,6 +872,49 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		msgs = append(msgs, outputs...)
 	}
 	return failed(fmt.Sprintf("stopped before an answer (%d model calls at %s effort)", effort.turns, level))
+}
+
+// offered are the tools the agent has in task now, with what an admin gave
+// it there or for good (E-462), and its own instructions.
+func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error) {
+	type right struct {
+		Tool  string `json:"tool"`
+		State string `json:"state"`
+	}
+	var me struct {
+		Agent *struct {
+			Tools        []string `json:"tools"`
+			WithoutTools []string `json:"withoutTools"`
+			Instructions string   `json:"instructions"`
+			Rights       []right  `json:"rights"`
+		} `json:"agent"`
+	}
+	if err := a.API.JSON(ctx, http.MethodGet, "/v0/whoami", "", nil, &me); err != nil {
+		return nil, "", fmt.Errorf("whoami: %w", err)
+	}
+	if me.Agent == nil {
+		return nil, "", errors.New("whoami: the API names no Agent for this account")
+	}
+	var t struct {
+		Rights []right `json:"rights"`
+	}
+	if err := a.API.JSON(ctx, http.MethodGet, "/v0/tasks/"+url.PathEscape(name), "", nil, &t); err != nil {
+		return nil, "", fmt.Errorf("task: %w", err)
+	}
+	var given []string
+	for _, r := range me.Agent.Rights {
+		given = append(given, r.Tool)
+	}
+	for _, r := range t.Rights {
+		if r.State == "task" {
+			given = append(given, r.Tool)
+		}
+	}
+	tools, err := a.tools(name, me.Agent.Tools, me.Agent.WithoutTools, given)
+	if err != nil {
+		return nil, "", fmt.Errorf("tools: %w", err)
+	}
+	return tools, me.Agent.Instructions, nil
 }
 
 // act runs the calls of the model's last turn that have no output yet,
