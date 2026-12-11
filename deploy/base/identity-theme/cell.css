@@ -395,3 +395,19 @@ h1 {
 #kc-info-message p {
   margin: 0;
 }
+/* The one way on from a message, as the primary button. */
+#kc-info-message p + p a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border-radius: var(--radius-tile);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+#kc-info-message p + p a:hover {
+  background: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
+}
