@@ -84,6 +84,7 @@ spec:
                   - diagnose
                   - package
                   - ask
+                  - request
                   type: string
                 minItems: 1
                 type: array
@@ -155,6 +156,7 @@ spec:
                   - diagnose
                   - package
                   - ask
+                  - request
                   type: string
                 type: array
                 x-kubernetes-list-type: set

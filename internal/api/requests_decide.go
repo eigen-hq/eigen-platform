@@ -1,0 +1,1264 @@
+package api
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// The admin's side of what staff ask for (E-496): the requests for the same
+// as one, what a yes would do by rule, and the decision.
+
+// gain is something an app gets, in plain words.
+type gain struct {
+	// ID names it, so a later manifest is compared with what an admin saw.
+	ID   string `json:"id"`
+	Says string `json:"says"`
+	// Wide says that it reaches past the app itself.
+	Wide bool `json:"wide"`
+}
+
+// gains reads from a manifest what the app gets, what reaches past itself
+// first.
+func gains(app string, s *cellv1.AppSpec) []gain {
+	out := []gain{}
+	wide := func(id, says string, args ...any) {
+		out = append(out, gain{ID: id, Says: fmt.Sprintf(says, args...), Wide: true})
+	}
+	own := func(id, says string, args ...any) { out = append(out, gain{ID: id, Says: fmt.Sprintf(says, args...)}) }
+	a, n := s.Access, s.Needs
+	if a.Auth.Mode == "none" {
+		wide("nologin", "Is open to anyone on the internet, without the cell's sign-in")
+	}
+	for _, p := range a.Ports {
+		proto := cmp.Or(p.Protocol, corev1.ProtocolTCP)
+		wide(fmt.Sprintf("port/%d/%s", p.Port, proto), "Opens port %d (%s) to the internet%s", p.Port, proto, purpose(p.Description))
+	}
+	for _, h := range a.Hosts {
+		wide("host/"+cmp.Or(h.Kind, "http")+"/"+h.Name, "Answers at a second address without the cell's sign-in: %s", h.Subdomain)
+	}
+	if n.SFU != nil {
+		wide("sfu", "Gets a call server, which opens ports for video and voice")
+	}
+	for _, o := range n.Outbound {
+		proto := cmp.Or(o.Protocol, corev1.ProtocolTCP)
+		switch {
+		case o.Address != "":
+			wide(fmt.Sprintf("out/%s/%d/%s", proto, o.Port, o.Address), "Reaches %s in your own network, port %d", cmp.Or(o.Purpose, o.Address), o.Port)
+		case o.Port == 0:
+			wide("out/all", "Reaches every port on the internet%s", purpose(o.Purpose))
+		default:
+			wide(fmt.Sprintf("out/%s/%d", proto, o.Port), "Reaches port %d on the internet%s", o.Port, purpose(o.Purpose))
+		}
+	}
+	if n.Mailboxes {
+		wide("mailboxes", "Reads and sends mail in people's mailboxes when they use it")
+	}
+	for _, op := range platformOps(a.PlatformAPI) {
+		wide("api/"+op.Operation, "Asks the platform in the name of who uses it: %s", strings.TrimSuffix(cmp.Or(op.Says, op.Operation), "."))
+	}
+	if a.PlatformEvents != nil {
+		wide("events", "Hears when a request of someone who may open it changes")
+	}
+	if n.SharedDatabase != "" {
+		wide("shareddb/"+n.SharedDatabase, "Shares the database %s with other apps", n.SharedDatabase)
+	}
+	for _, m := range n.Models {
+		wide("model/"+m.Name, "Uses the cell's AI models, which can cost money")
+	}
+	if n.Speech {
+		wide("speech", "Uses the cell's speech models")
+	}
+	if n.Context {
+		wide("context", "Puts its content into Knowledge, for those who may open it")
+	}
+	if n.BucketPublic {
+		wide("bucketpublic", "Hands out links to its files that work without a sign-in")
+	}
+	if s.MCP != nil {
+		wide("mcp", "Offers its tools to people's own assistants")
+	}
+	if n.Mail {
+		wide("mail", "Sends mail as %s", app)
+	}
+	for _, c := range n.Credentials {
+		if !c.Optional {
+			wide("credential/"+c.Name, "Asks you for a key: %s", cmp.Or(c.Description, c.Name))
+		}
+	}
+	// What it runs.
+	if h := s.Source.Helm; h != nil {
+		wide("chart/"+h.Repo+"/"+h.Chart, "Runs the chart %s of %s", h.Chart, h.Repo)
+	}
+	if i := s.Source.Image; i != nil {
+		images := map[string]bool{}
+		for _, x := range append([]string{i.Repository}, containerImages(i)...) {
+			if x != "" && !images[repo(x)] {
+				images[repo(x)] = true
+				wide("image/"+repo(x), "Runs %s", repo(x))
+			}
+		}
+	}
+	switch a.Auth.Mode {
+	case "oidc":
+		own("login", "Signs people in with their cell account")
+	case "proxy":
+		own("login", "Stands behind the cell's sign-in")
+	}
+	if d := n.Database; d != nil {
+		own("database", "A database of its own")
+	}
+	if len(n.Volumes) > 0 {
+		own("volumes", "%s of storage, backed up", size(storageOf(s)))
+	}
+	if n.Bucket {
+		own("bucket", "A place for files of its own, backed up")
+	}
+	if n.Cache != nil {
+		own("cache", "A cache of its own")
+	}
+	if n.MalwareScan {
+		own("malwarescan", "Has its uploads checked for malware")
+	}
+	if n.Turn {
+		own("turn", "Uses the cell's relay for calls")
+	}
+	return out
+}
+
+func purpose(s string) string {
+	if s == "" {
+		return ""
+	}
+	return ": " + s
+}
+
+func containerImages(i *cellv1.ImageSource) []string {
+	var out []string
+	for _, c := range i.Containers {
+		out = append(out, c.Repository)
+	}
+	return out
+}
+
+func storageOf(s *cellv1.AppSpec) int64 {
+	var n int64
+	for _, v := range s.Needs.Volumes {
+		n += v.Size.Value()
+	}
+	if d := s.Needs.Database; d != nil {
+		n += d.Size.Value()
+	}
+	return n
+}
+
+func memoryOf(s *cellv1.AppSpec) int64 {
+	var n int64
+	if i := s.Source.Image; i != nil {
+		n = i.Resources.Requests.Memory().Value()
+		for _, c := range i.Containers {
+			n += c.Resources.Requests.Memory().Value()
+		}
+	}
+	if c := s.Needs.Cache; c != nil {
+		n += cmp.Or(c.Memory.Value(), 256<<20)
+	}
+	if d := s.Needs.Database; d != nil && d.Memory != nil {
+		n += d.Memory.Value()
+	}
+	return n
+}
+
+func size(b int64) string {
+	if b < 1<<30 {
+		return fmt.Sprintf("%d MB", b>>20)
+	}
+	return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(b)/(1<<30)), ".0") + " GB"
+}
+
+// beyond is what spec gets past the app itself that gets, the ids an admin
+// saw, do not name.
+func beyond(app string, spec *cellv1.AppSpec, gets []string) []string {
+	out := []string{}
+	for _, g := range gains(app, spec) {
+		if g.Wide && !slices.Contains(gets, g.ID) {
+			out = append(out, g.Says)
+		}
+	}
+	return out
+}
+
+// --- the admin's view -------------------------------------------------------
+
+type requestPerson struct {
+	// Request is their own request, to ask them back.
+	Request  string    `json:"request"`
+	Username string    `json:"username"`
+	What     string    `json:"what,omitempty"`
+	For      string    `json:"for"`
+	Groups   []string  `json:"groups,omitempty"`
+	Until    string    `json:"until,omitempty"`
+	Via      string    `json:"via,omitempty"`
+	State    string    `json:"state"`
+	At       time.Time `json:"at"`
+	// Messages are what went back and forth with them.
+	Messages []requestMessage `json:"messages"`
+}
+
+// accessChoice is one way to let people in.
+type accessChoice struct {
+	// ID: people (only those who asked), everyone, group:<name> (open it to
+	// them) or join:<name> (those who asked join the group).
+	ID   string `json:"id"`
+	Says string `json:"says"`
+	// Opens are the titles of other apps it opens to them too.
+	Opens       []string `json:"opens,omitempty"`
+	Recommended bool     `json:"recommended"`
+}
+
+type requestRoom struct {
+	Fits bool   `json:"fits"`
+	Says string `json:"says"`
+}
+
+type requestPlan struct {
+	// Way: catalog, access, share or source.
+	Way string `json:"way"`
+	// App is the app's name, Title what it is called.
+	App         string `json:"app,omitempty"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	// Source is where an app outside the catalog comes from.
+	Source *cellv1.RequestSource `json:"source,omitempty"`
+	// Reading says that the platform still reads the source.
+	Reading  bool           `json:"reading,omitempty"`
+	Gets     []gain         `json:"gets"`
+	Room     *requestRoom   `json:"room,omitempty"`
+	Concerns []string       `json:"concerns"`
+	Access   []accessChoice `json:"access"`
+}
+
+type sameJob struct {
+	App   string `json:"app"`
+	Title string `json:"title"`
+	// Open is whether all who asked may open it.
+	Open bool `json:"open"`
+}
+
+type catalogChoice struct {
+	Name        string `json:"name"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+}
+
+type requestFound struct {
+	By       string    `json:"by"`
+	At       time.Time `json:"at"`
+	Summary  string    `json:"summary"`
+	Concerns []string  `json:"concerns"`
+	Task     string    `json:"task,omitempty"`
+}
+
+type requestDecision struct {
+	Outcome string    `json:"outcome"`
+	By      string    `json:"by"`
+	At      time.Time `json:"at"`
+	Why     string    `json:"why,omitempty"`
+}
+
+type requestView struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Title string `json:"title"`
+	State string `json:"state"`
+	// Waits says that it waits for an admin's decision; Preparing that the
+	// agent still looks for what it would be.
+	Waits     bool            `json:"waits"`
+	Preparing bool            `json:"preparing"`
+	Product   string          `json:"product,omitempty"`
+	People    []requestPerson `json:"people"`
+	// Plan is what a yes does; nil while only an admin can say.
+	Plan *requestPlan `json:"plan,omitempty"`
+	// Same are the company's apps that do the job, Choices the catalog's.
+	Same     []sameJob        `json:"same"`
+	Choices  []catalogChoice  `json:"choices"`
+	Found    *requestFound    `json:"found,omitempty"`
+	Failed   string           `json:"failed,omitempty"`
+	Decision *requestDecision `json:"decision,omitempty"`
+	App      *requestedApp    `json:"app,omitempty"`
+	Change   string           `json:"change,omitempty"`
+	Deploy   string           `json:"deploy,omitempty"`
+	// Revision names what the admin saw; a yes sends it back.
+	Revision  string    `json:"revision,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	ChangedAt time.Time `json:"changedAt"`
+}
+
+// preparingFor is how long a request stays out of the admin's way while an
+// agent prepares it: one that is paused or stuck holds nobody up.
+const preparingFor = 10 * time.Minute
+
+// requestDesk is what the admin's view of open requests needs beside them.
+type requestDesk struct {
+	*requestsNow
+	jobs   func(*cellv1.App) readJobs
+	groups []keycloak.Group
+	room   *health.Capacity
+}
+
+func (s *Server) desk(ctx context.Context) (*requestDesk, error) {
+	now, err := s.requestsNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	d := &requestDesk{requestsNow: now}
+	if !slices.ContainsFunc(now.reqs, func(q cellv1.Request) bool { return q.Open() }) {
+		return d, nil
+	}
+	if d.jobs, err = s.jobs(ctx); err != nil {
+		return nil, err
+	}
+	if d.groups, err = s.Identity.ListGroups(ctx); err != nil {
+		return nil, identityError(err)
+	}
+	if d.room, err = s.judge(ctx); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+// listRequests is what staff asked for, the newest first, people who ask
+// for the same as one (E-494).
+func (s *Server) listRequests(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	d, err := s.desk(r.Context())
+	if err != nil {
+		return err
+	}
+	out, seen := []requestView{}, map[string]bool{}
+	for i := range slices.Backward(d.reqs) {
+		q := &d.reqs[i]
+		if seen[q.Name] {
+			continue
+		}
+		g := d.group(q)
+		for _, o := range g {
+			seen[o.Name] = true
+		}
+		v, err := s.viewRequest(r.Context(), d, g)
+		if err != nil {
+			return err
+		}
+		if !v.Waits && r.URL.Query().Get("waits") == "true" {
+			continue
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// getRequest answers one request; with ?catalog= or ?app= its plan is that
+// of a yes with this app instead, so the admin sees what they say yes to.
+func (s *Server) getRequest(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	d, err := s.desk(r.Context())
+	if err != nil {
+		return err
+	}
+	g, err := d.groupOf(r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	v, err := s.viewRequest(r.Context(), d, g)
+	if err != nil {
+		return err
+	}
+	if in := (insteadBody{Catalog: r.URL.Query().Get("catalog"), App: r.URL.Query().Get("app")}); g[0].Open() && (in.Catalog != "" || in.App != "") {
+		t, err := s.instead(d, &in)
+		if err != nil {
+			return err
+		}
+		if v.Plan, err = s.plan(r.Context(), d, g, t); err != nil {
+			return err
+		}
+		v.Revision = revisionOfRequest(g, v.Plan)
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// groupOf are the requests joined with the one named id.
+func (n *requestsNow) groupOf(id string) ([]*cellv1.Request, error) {
+	for i := range n.reqs {
+		if n.reqs[i].Name == id {
+			return n.group(&n.reqs[i]), nil
+		}
+	}
+	return nil, errorf(http.StatusNotFound, "no request %q", id)
+}
+
+// stateOf is where a group stands: a question to one of them holds it, then
+// what someone has to do comes first.
+func stateOf(g []*cellv1.Request) string {
+	order := []string{cellv1.RequestQuestion, cellv1.RequestLooking, cellv1.RequestSent, cellv1.RequestApproved, cellv1.RequestSetup, cellv1.RequestReady, cellv1.RequestDeclined, cellv1.RequestWithdrawn}
+	return slices.MinFunc(g, func(a, b *cellv1.Request) int {
+		return slices.Index(order, a.Status.State) - slices.Index(order, b.Status.State)
+	}).Status.State
+}
+
+func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Request) (requestView, error) {
+	first := g[0]
+	v := requestView{ID: first.Name, Kind: first.Spec.Kind, Title: d.title(first), State: stateOf(g), People: []requestPerson{}, Same: []sameJob{}, Choices: []catalogChoice{},
+		CreatedAt: first.CreationTimestamp.UTC()}
+	for _, q := range g {
+		v.Product = cmp.Or(v.Product, q.Spec.Product)
+		v.Failed, v.Deploy = cmp.Or(v.Failed, q.Status.Failed), cmp.Or(v.Deploy, q.Status.Deploy)
+		if at := q.Status.ChangedAt.UTC(); at.After(v.ChangedAt) {
+			v.ChangedAt = at
+		}
+		p := requestPerson{Request: q.Name, Username: q.Spec.Person.Name, What: q.Spec.What, For: q.Spec.For, Groups: q.Spec.Groups, Until: q.Spec.Until,
+			Via: q.Spec.Via, State: q.Status.State, At: q.CreationTimestamp.UTC(), Messages: messagesOf(q)}
+		v.People = append(v.People, p)
+		if f := q.Status.Found; f != nil && v.Found == nil {
+			v.Found = &requestFound{By: f.By, At: f.At.UTC(), Summary: f.Summary, Concerns: append([]string{}, f.Concerns...), Task: q.Status.Task}
+		}
+		if q.Open() && q.Status.Task != "" && q.Status.Found == nil {
+			busy, err := s.prepares(ctx, q.Status.Task)
+			if err != nil {
+				return v, err
+			}
+			v.Preparing = v.Preparing || busy
+		}
+		if x := q.Status.Decision; x != nil && v.Decision == nil {
+			outcome := "yes"
+			if x.Way == "" {
+				outcome = "no"
+			}
+			v.Decision, v.Change = &requestDecision{Outcome: outcome, By: x.By, At: x.At.UTC(), Why: q.Status.Why}, x.Change
+		}
+		if a := d.apps[q.Status.App]; a != nil {
+			v.App = &requestedApp{Name: a.Name, Title: titleOf(a), URL: a.Status.URL}
+		}
+	}
+	if !first.Open() {
+		return v, nil
+	}
+	v.Waits = v.State != cellv1.RequestQuestion && !v.Preparing
+	open := g
+	plan, err := s.plan(ctx, d, open, d.target(first))
+	if err != nil {
+		return v, err
+	}
+	v.Plan = plan
+	for _, e := range d.choices(first) {
+		if d.running(e) == nil {
+			v.Choices = append(v.Choices, catalogChoice{Name: e.Name, Title: titleOf(e), Description: e.Annotations[cellv1.AnnotationDescription]})
+		}
+	}
+	if v.Same, err = s.same(ctx, d, open, plan); err != nil {
+		return v, err
+	}
+	v.Revision = revisionOfRequest(g, plan)
+	return v, nil
+}
+
+// prepares is whether the agent's task still looks for what a request is.
+func (s *Server) prepares(ctx context.Context, task string) (bool, error) {
+	var t cellv1.Task
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: task}, &t); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return (t.Status.Phase == "" || t.Status.Phase == cellv1.RunPending || t.Status.Phase == cellv1.RunRunning) && s.now().Sub(t.CreationTimestamp.Time) < preparingFor, nil
+}
+
+// revisionOfRequest names who asks and what a yes does.
+func revisionOfRequest(g []*cellv1.Request, p *requestPlan) string {
+	h := sha256.New()
+	for _, q := range g {
+		_, _ = fmt.Fprintln(h, q.Name)
+	}
+	if p != nil {
+		_, _ = fmt.Fprintln(h, p.Way, p.App, p.Source, p.Reading)
+		for _, x := range p.Gets {
+			_, _ = fmt.Fprintln(h, x.ID)
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil)[:8])
+}
+
+// same are the company's apps that do what g asks for, but the one a yes is
+// about.
+func (s *Server) same(ctx context.Context, d *requestDesk, g []*cellv1.Request, p *requestPlan) ([]sameJob, error) {
+	out := []sameJob{}
+	if g[0].Spec.Kind == cellv1.RequestAccess {
+		return out, nil
+	}
+	ids := map[string]bool{}
+	for _, c := range d.choices(g[0]) {
+		for _, id := range catalogJobs(c) {
+			ids[id] = true
+		}
+	}
+	if t := d.target(g[0]); t.Entry != nil {
+		ids = map[string]bool{}
+		for _, id := range catalogJobs(t.Entry) {
+			ids[id] = true
+		}
+	} else if t.App != nil {
+		for _, id := range d.jobs(t.App).ids() {
+			ids[id] = true
+		}
+	}
+	for _, name := range d.names {
+		a := d.apps[name]
+		if !mapped(a) || a.Status.URL == "" || p != nil && p.App == name || !slices.ContainsFunc(d.jobs(a).ids(), func(id string) bool { return ids[id] }) {
+			continue
+		}
+		x := sameJob{App: name, Title: titleOf(a), Open: true}
+		for _, q := range g {
+			ok, err := s.opens(ctx, q.Spec.Person.Name, a)
+			if err != nil {
+				return nil, err
+			}
+			x.Open = x.Open && ok
+		}
+		out = append(out, x)
+	}
+	return out, nil
+}
+
+// plan is what a yes to g does with target t, nil when nobody knows yet.
+func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, t target) (*requestPlan, error) {
+	p := &requestPlan{Way: t.Way, Gets: []gain{}, Concerns: []string{}, Access: []accessChoice{}}
+	switch t.Way {
+	case wayAccess:
+		p.App, p.Title, p.Access = t.App.Name, titleOf(t.App), d.access(g, t.App, nil)
+		if !runs(t.App) {
+			p.Concerns = append(p.Concerns, "It does not run right now: look at it on its page, or have Ops repair it. They get in once it runs.")
+		}
+		if t.App.Spec.Guarded() {
+			p.Concerns = append(p.Concerns, "Its first setup is not done: until then only the cell's admins get in.")
+		}
+		return p, nil
+	case wayCatalog:
+		e := t.Entry
+		p.App, p.Title, p.Description = e.Name, titleOf(e), e.Annotations[cellv1.AnnotationDescription]
+		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
+		// Its images are the catalog's, which we tested.
+		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool { return strings.HasPrefix(x.ID, "image/") || strings.HasPrefix(x.ID, "chart/") })
+		if e.Spec.Claimable() {
+			p.Concerns = append(p.Concerns, "It needs a first setup by an admin before anyone else gets in.")
+		}
+		if a := d.apps[e.Name]; a != nil {
+			p.Concerns = append(p.Concerns, "An app named "+e.Name+" runs already: remove it first, or install this one by hand under another name.")
+		}
+	case wayShare:
+		a := t.App
+		p.App, p.Title = a.Name, titleOf(a)
+		spec := *a.Spec.DeepCopy()
+		p.Gets, p.Room, p.Access = gains(a.Name, &spec), d.fits(&spec), d.access(g, nil, nil)
+		p.Concerns = append(p.Concerns, "It was built by "+g[0].Spec.Person.Name+" or their coding tool, and nobody else has reviewed it.", "It starts without the data of the personal app.")
+	case waySource:
+		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
+		p.Access = d.access(g, nil, nil)
+		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here, and you read who makes it.")
+		var dep *cellv1.Deploy
+		if slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Status.Found != nil && q.Status.Found.Source == t.Source }) {
+			var err error // what the agent named is read; what an admin names is after their yes
+			if dep, err = s.deployOf(ctx, g); err != nil {
+				return nil, err
+			}
+		}
+		if err := p.read(dep, t.Source, d); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, nil
+	}
+	if p.Room != nil && !p.Room.Fits {
+		p.Concerns = append(p.Concerns, p.Room.Says)
+	}
+	return p, nil
+}
+
+// read puts what the platform read of an outside source into the plan.
+func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *requestDesk) error {
+	if src.Kind == "image" {
+		p.Gets = append(p.Gets, gain{ID: "image/" + repo(src.URL), Says: "Runs " + repo(src.URL), Wide: true})
+	}
+	if dep == nil {
+		return nil
+	}
+	p.App = dep.Status.Name
+	switch dep.Status.Stage {
+	case "", cellv1.DeployQueued, cellv1.DeployReading:
+		p.Reading = true
+		return nil
+	case cellv1.DeployFailed, cellv1.DeployCancelled:
+		p.Concerns = append(p.Concerns, "The platform could not read it: "+dep.Status.Summary)
+		return nil
+	}
+	if open := dep.Status.Malware.Open(dep.Accepts()); len(open) > 0 {
+		p.Concerns = append(p.Concerns, "It brings "+open[0].Name+", a package known as malicious.")
+	}
+	if dep.Status.Manifest == nil {
+		p.Concerns = append(p.Concerns, "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.")
+		return nil
+	}
+	var spec cellv1.AppSpec
+	if err := json.Unmarshal(dep.Status.Manifest.Raw, &spec); err != nil {
+		return fmt.Errorf("deploy %s: %w", dep.Name, err)
+	}
+	p.Gets, p.Room = gains(dep.Status.Name, &spec), d.fits(&spec)
+	return nil
+}
+
+// deployOf is the deploy that reads what g asks for, nil for none.
+func (s *Server) deployOf(ctx context.Context, g []*cellv1.Request) (*cellv1.Deploy, error) {
+	for _, q := range g {
+		if q.Status.Deploy == "" {
+			continue
+		}
+		var d cellv1.Deploy
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: q.Status.Deploy}, &d); client.IgnoreNotFound(err) != nil {
+			return nil, err
+		} else if err == nil && (d.Spec.Start == nil || d.Spec.Start.Mode == "company") {
+			return &d, nil // not one they set up for themselves meanwhile
+		}
+	}
+	return nil, nil
+}
+
+// fits weighs what an app asks for against what the cell has free.
+func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
+	if d.room == nil || d.room.Memory.Size == 0 {
+		return nil
+	}
+	mem, disk := memoryOf(spec), storageOf(spec)
+	free := int64(max(0, d.room.Memory.Size-d.room.Memory.Reserved))
+	if mem > free {
+		return &requestRoom{Says: fmt.Sprintf("There is no room: it needs %s of memory, and %s is free. Add a machine, or remove an app nobody needs.", size(mem), size(free))}
+	}
+	says := "It fits."
+	if mem > 0 {
+		says = fmt.Sprintf("It fits: %s of memory of %s free", size(mem), size(free))
+	}
+	if x := d.room.Disk; x != nil && disk > 0 {
+		left := max(0, int64(float64(x.Size)*0.75)-x.Used)
+		if disk > left {
+			return &requestRoom{Says: fmt.Sprintf("There is no room: it needs %s of disk, and %s is free. Add a machine, or remove what nobody needs.", size(disk), size(left))}
+		}
+		if mem > 0 {
+			says += fmt.Sprintf(", %s of disk of %s", size(disk), size(left))
+		}
+	}
+	return &requestRoom{Fits: true, Says: strings.TrimSuffix(says, ".") + "."}
+}
+
+// access are the ways to let the people of g in: into app, or into a new
+// one whose manifest keeps it to groups. What they asked for is
+// recommended, and for an app that runs only they get in: the least.
+func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string) []accessChoice {
+	var names, asked, theirs []string
+	everyone, alone := false, false
+	for _, q := range g {
+		if !slices.Contains(names, q.Spec.Person.Name) {
+			names = append(names, q.Spec.Person.Name)
+		}
+		switch q.Spec.For {
+		case "everyone":
+			everyone = true
+		case "groups":
+			asked = append(asked, q.Spec.Groups...)
+		default:
+			alone = true
+		}
+	}
+	for _, x := range d.groups {
+		if ofCompany(x.Name) && (slices.Contains(asked, x.Name) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(x.Members, n) })) {
+			theirs = append(theirs, x.Name)
+		}
+	}
+	slices.Sort(theirs)
+	out := []accessChoice{{ID: "people", Says: "Only " + people(names), Recommended: alone || !everyone && len(asked) == 0}}
+	if app != nil {
+		for _, x := range app.Spec.Access.Groups {
+			if ofCompany(x) && x != usersGroup(app.Name) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
+				out = append(out, accessChoice{ID: "join:" + x, Says: people(names) + " joins " + x, Opens: d.opensToo(x, app.Name)})
+			}
+		}
+	}
+	for _, x := range theirs {
+		if app != nil && slices.Contains(app.Spec.Access.Groups, x) {
+			continue
+		}
+		i := slices.IndexFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x })
+		out = append(out, accessChoice{ID: "group:" + x, Says: fmt.Sprintf("Everyone in %s (%s)", x, count(len(d.groups[i].Members), "person", "people")), Recommended: slices.Contains(asked, x) && !everyone})
+	}
+	if len(keep) == 0 {
+		out = append(out, accessChoice{ID: "everyone", Says: "Everyone in the company", Recommended: everyone})
+	}
+	if everyone && len(keep) == 0 {
+		for i := range out[:len(out)-1] {
+			out[i].Recommended = false
+		}
+	}
+	return out
+}
+
+// opensToo are the titles of the other apps that members of group open.
+func (d *requestDesk) opensToo(group, but string) []string {
+	var out []string
+	for _, name := range d.names {
+		if a := d.apps[name]; name != but && mapped(a) && slices.Contains(a.Spec.Access.Groups, group) {
+			out = append(out, titleOf(a))
+		}
+	}
+	return out
+}
+
+// usersGroup holds the people who got into an app one by one (E-496).
+func usersGroup(app string) string { return app + "-users" }
+
+// --- the decision -----------------------------------------------------------
+
+type decideRequestBody struct {
+	// Outcome: yes, no or ask.
+	Outcome string `json:"outcome"`
+	// Text is the reason of a no, or the question.
+	Text string `json:"text"`
+	// Revision is the request's as the admin saw it, for a yes.
+	Revision string `json:"revision"`
+	// Access are the ids of the ways to let people in; none: as
+	// recommended.
+	Access []string `json:"access"`
+	// Instead has something else than the plan done.
+	Instead *insteadBody `json:"instead"`
+}
+
+type insteadBody struct {
+	// Catalog is an entry of the catalog, App an app that runs: they get
+	// access to it. Source is an image or a repository outside the catalog.
+	Catalog string                `json:"catalog"`
+	App     string                `json:"app"`
+	Source  *cellv1.RequestSource `json:"source"`
+}
+
+// decideRequest is an admin's yes, no or question to a request, and to
+// everyone's who asks for the same. The question goes to the one person the
+// path names.
+func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req decideRequestBody
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	ctx, id := r.Context(), r.PathValue("id")
+	// One decision at a time: two admins at once would install twice.
+	s.requests.deciding.Lock()
+	defer s.requests.deciding.Unlock()
+	d, err := s.desk(ctx)
+	if err != nil {
+		return err
+	}
+	g, err := d.groupOf(id)
+	if err != nil {
+		return err
+	}
+	if !g[0].Open() {
+		return errorf(http.StatusConflict, "request %s is %s already", id, stateOf(g))
+	}
+	switch req.Outcome {
+	case "yes":
+		err = s.approveRequest(ctx, c, d, g, &req)
+	case "no", "ask":
+		text, terr := requestText(req.Text)
+		if terr != nil {
+			return errorf(http.StatusBadRequest, "text: the reason of a no or the question, 1 to %d characters", maxRequestText)
+		}
+		if req.Outcome == "no" && utf8.RuneCountInString(text) > 1000 {
+			return errorf(http.StatusBadRequest, "text: a reason has at most 1000 characters")
+		}
+		now := metav1.NewTime(s.now())
+		if req.Outcome == "no" {
+			err = s.putDecision(ctx, g, func(q *cellv1.Request) {
+				q.Status.State, q.Status.Why, q.Status.Decision = cellv1.RequestDeclined, text, &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: now}
+			})
+			if err == nil {
+				s.dropDeploy(ctx, c, g)
+			}
+			break
+		}
+		_, err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
+			if !q.Open() {
+				return errorf(http.StatusConflict, "request %s is %s", q.Name, q.Status.State)
+			}
+			q.Status.State = cellv1.RequestQuestion
+			return say(q, cellv1.RequestMessage{At: now, By: c.Username, Admin: true, Text: text})
+		})
+	default:
+		return errorf(http.StatusBadRequest, "outcome: yes, no or ask")
+	}
+	if err != nil {
+		return err
+	}
+	s.kickRequests()
+	affects(ctx, "request/"+id)
+	actionDetail(ctx, req.Outcome)
+	return s.getRequest(w, r, c)
+}
+
+// putDecision writes a decision to every request of the group that is
+// still open.
+func (s *Server) putDecision(ctx context.Context, g []*cellv1.Request, change func(*cellv1.Request)) error {
+	for _, q := range g {
+		// The person who left keeps nobody else from the decision.
+		if _, err := s.changeRequest(context.WithoutCancel(ctx), q.Name, func(q *cellv1.Request) error {
+			if q.Open() {
+				q.Status.Failed = ""
+				change(q)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, g []*cellv1.Request, req *decideRequestBody) error {
+	t := d.target(g[0])
+	if req.Instead != nil {
+		var err error
+		if t, err = s.instead(d, req.Instead); err != nil {
+			return err
+		}
+	}
+	p, err := s.plan(ctx, d, g, t)
+	if err != nil {
+		return err
+	}
+	switch {
+	case p == nil:
+		return errorf(http.StatusConflict, "nobody knows yet what %s would be: send instead with an app of the catalog, one that runs, or where it comes from", g[0].Name)
+	case (req.Instead == nil || req.Revision != "") && req.Revision != revisionOfRequest(g, p):
+		return errorf(http.StatusConflict, "request %s changed since you looked at it: look at it again", g[0].Name)
+	case p.Reading:
+		return errorf(http.StatusConflict, "the platform still reads %s: try again in a moment", p.Source.URL)
+	}
+	access := req.Access
+	if len(access) == 0 {
+		for _, a := range p.Access {
+			if a.Recommended {
+				access = append(access, a.ID)
+			}
+		}
+	}
+	dec := &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: metav1.NewTime(s.now()), Way: p.Way, App: p.App}
+	for _, x := range p.Gets {
+		if x.Wide {
+			dec.Gets = append(dec.Gets, x.ID)
+		}
+	}
+	deploy := ""
+	switch p.Way {
+	case wayAccess:
+		err = s.letIn(ctx, c, g, t.App, access, dec)
+	case wayCatalog:
+		if d.apps[p.App] != nil {
+			return errorf(http.StatusConflict, "an app named %s runs already", p.App)
+		}
+		if err = s.whoOpens(ctx, g, p.App, t.Entry.Spec.Access.Groups, access, dec); err != nil {
+			return err
+		}
+		var ch struct{ Name, Revision string }
+		body := map[string]any{"catalog": t.Entry.Name, "reason": requestReason(g), "groups": append([]string{}, dec.Groups...)}
+		if err = s.as(ctx, c, s.installApp, nil, body, &ch); err == nil {
+			dec.Change = ch.Name
+			err = s.approveAs(ctx, c, ch.Name)
+		}
+	default:
+		dep, derr := s.deployOf(ctx, g)
+		if derr != nil {
+			return derr
+		}
+		if dep == nil || req.Instead != nil || dep.Status.Stage == cellv1.DeployFailed || dep.Status.Stage == cellv1.DeployCancelled {
+			in := deployRequest{Kind: "app", App: p.App}
+			if t.Source != nil {
+				in = deployRequest{Kind: t.Source.Kind, URL: t.Source.URL, Ref: t.Source.Ref}
+			}
+			if deploy, err = s.readSource(ctx, c, in); err != nil {
+				return err
+			}
+		} else {
+			deploy = dep.Name
+		}
+		// The name follows once the platform read it; the group with it.
+		dec.App = ""
+		dec.Groups, err = wantedGroups(access, nil)
+		dec.Group = pickPeople(access)
+	}
+	if err != nil {
+		return err
+	}
+	return s.putDecision(ctx, g, func(q *cellv1.Request) {
+		q.Status.State, q.Status.Why, q.Status.Decision, q.Status.App = cellv1.RequestApproved, "", dec.DeepCopy(), dec.App
+		if deploy != "" {
+			q.Status.Deploy = deploy
+		}
+	})
+}
+
+// requestReason says in the change log who asked.
+func requestReason(g []*cellv1.Request) string {
+	var names []string
+	for _, q := range g {
+		if !slices.Contains(names, q.Spec.Person.Name) {
+			names = append(names, q.Spec.Person.Name)
+		}
+	}
+	return "asked for by " + people(names) + " (" + g[0].Name + ")"
+}
+
+// instead is what an admin wants done in place of the plan.
+func (s *Server) instead(d *requestDesk, in *insteadBody) (target, error) {
+	switch {
+	case in.Catalog != "" && in.App == "" && in.Source == nil:
+		if _, err := s.catalogEntry(in.Catalog); err != nil {
+			return target{}, err
+		}
+		i := slices.IndexFunc(d.entries, func(e cellv1.App) bool { return e.Name == in.Catalog })
+		if a := d.running(&d.entries[i]); a != nil {
+			return target{Way: wayAccess, App: a}, nil
+		}
+		return target{Way: wayCatalog, Entry: &d.entries[i]}, nil
+	case in.App != "" && in.Catalog == "" && in.Source == nil:
+		a := d.apps[in.App]
+		if a == nil || !mapped(a) {
+			return target{}, errorf(http.StatusNotFound, "no company app %q", in.App)
+		}
+		return target{Way: wayAccess, App: a}, nil
+	case in.Source != nil && in.Catalog == "" && in.App == "":
+		if err := checkSource(in.Source); err != nil {
+			return target{}, err
+		}
+		return target{Way: waySource, Source: in.Source}, nil
+	}
+	return target{}, errorf(http.StatusBadRequest, "instead: one of catalog, app or source")
+}
+
+// checkSource refuses what no deploy could read; createDeploy checks the
+// rest.
+func checkSource(src *cellv1.RequestSource) error {
+	src.URL, src.Ref = strings.TrimSpace(src.URL), strings.TrimSpace(src.Ref)
+	switch src.Kind {
+	case "git":
+		if u, err := url.Parse(src.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			return errorf(http.StatusBadRequest, "source: an https link to a Git repository")
+		}
+	case "image":
+		if src.URL == "" || src.Ref != "" || strings.ContainsAny(src.URL, " \t\r\n") || strings.Contains(src.URL, "://") {
+			return errorf(http.StatusBadRequest, "source: an image such as ghcr.io/owner/app:1.2")
+		}
+	default:
+		return errorf(http.StatusBadRequest, "source: kind git or image")
+	}
+	return nil
+}
+
+// wantedGroups are the groups of group:<name> choices; none with everyone.
+func wantedGroups(access, keep []string) ([]string, error) {
+	out := slices.Clone(keep)
+	for _, a := range access {
+		name, ok := strings.CutPrefix(a, "group:")
+		switch {
+		case ok && name != "":
+			if !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		case a == "everyone":
+			if len(access) > 1 {
+				return nil, errorf(http.StatusBadRequest, "access: everyone goes alone")
+			}
+			return keep, nil
+		case a != "people":
+			return nil, errorf(http.StatusBadRequest, "access: %q is none of the request's choices", a)
+		}
+	}
+	return out, nil
+}
+
+// pickPeople is people when those who asked get in one by one.
+func pickPeople(access []string) string {
+	if slices.Contains(access, "people") {
+		return "people"
+	}
+	return ""
+}
+
+// whoOpens fills in who opens a new app, and makes the group of those who
+// asked when only they do.
+func (s *Server) whoOpens(ctx context.Context, g []*cellv1.Request, app string, keep, access []string, dec *cellv1.RequestDecision) error {
+	var err error
+	if dec.Groups, err = wantedGroups(access, keep); err != nil {
+		return err
+	}
+	if pickPeople(access) == "" {
+		return nil
+	}
+	if err := s.addUsers(ctx, usersGroup(app), g); err != nil {
+		return err
+	}
+	dec.Group, dec.Groups = usersGroup(app), append(dec.Groups, usersGroup(app))
+	return nil
+}
+
+// addUsers puts the people of g into a group, which it makes when there is
+// none.
+func (s *Server) addUsers(ctx context.Context, group string, g []*cellv1.Request) error {
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	if !slices.ContainsFunc(groups, func(x keycloak.Group) bool { return x.Name == group }) {
+		if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group}); err != nil {
+			return identityError(err)
+		}
+	}
+	affects(ctx, "group/"+group)
+	return s.join(ctx, group, g)
+}
+
+func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) error {
+	var names []string
+	for _, q := range g {
+		if !slices.Contains(names, q.Spec.Person.Name) {
+			names = append(names, q.Spec.Person.Name)
+			affects(ctx, "user/"+q.Spec.Person.Name)
+		}
+	}
+	if _, err := s.Identity.ChangeGroupMembers(ctx, group, names, nil); err != nil {
+		return identityError(err)
+	}
+	return nil
+}
+
+// letIn gives the people of g access to an app that runs.
+func (s *Server) letIn(ctx context.Context, c *Caller, g []*cellv1.Request, app *cellv1.App, access []string, dec *cellv1.RequestDecision) error {
+	has := app.Spec.Access.Groups
+	if len(has) == 0 {
+		return nil // open to everyone who signs in: they are in once it is set up
+	}
+	var rest []string
+	for _, a := range access {
+		name, ok := strings.CutPrefix(a, "join:")
+		if !ok {
+			rest = append(rest, a)
+			continue
+		}
+		if !slices.Contains(has, name) || !ofCompany(name) {
+			return errorf(http.StatusBadRequest, "access: group %q does not open %s", name, app.Name)
+		}
+		if err := s.join(ctx, name, g); err != nil {
+			return err
+		}
+		dec.Group = name
+	}
+	if slices.Contains(rest, "everyone") {
+		dec.Groups = []string{}
+		if len(access) > 1 {
+			return errorf(http.StatusBadRequest, "access: everyone goes alone")
+		}
+	} else {
+		if err := s.whoOpens(ctx, g, app.Name, has, rest, dec); err != nil {
+			return err
+		}
+		dec.Groups = slices.Compact(slices.Sorted(slices.Values(dec.Groups)))
+	}
+	if slices.Equal(slices.Sorted(slices.Values(has)), dec.Groups) {
+		return nil // who may open it stays; they are in
+	}
+	var ch struct{ Name string }
+	if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, map[string]any{"groups": dec.Groups, "reason": requestReason(g)}, &ch); err != nil {
+		return err
+	}
+	dec.Change = ch.Name
+	return s.approveAs(ctx, c, ch.Name)
+}
+
+// approveAs approves a change the platform recorded for c's own decision, in
+// a call of its own as admission asks.
+func (s *Server) approveAs(ctx context.Context, c *Caller, change string) error {
+	cr, err := s.change(ctx, change)
+	if err != nil {
+		return err
+	}
+	app, err := s.appNow(ctx, cr.Spec.App)
+	if err != nil {
+		return err
+	}
+	return s.as(ctx, c, s.approveChange, map[string]string{"name": change}, map[string]string{"revision": revisionOf(app)}, nil)
+}
+
+// readSource has the platform read an app from outside the catalog, or a
+// person's own: nothing of it runs before a yes.
+func (s *Server) readSource(ctx context.Context, c *Caller, in deployRequest) (string, error) {
+	var d struct{ Name string }
+	err := s.as(ctx, c, s.createDeploy, nil, in, &d)
+	return d.Name, err
+}
+
+// dropDeploy ends the reading of what was declined.
+func (s *Server) dropDeploy(ctx context.Context, c *Caller, g []*cellv1.Request) {
+	dep, err := s.deployOf(ctx, g)
+	if err == nil && dep != nil && dep.Spec.Start == nil {
+		err = s.as(ctx, c, s.cancelDeploy, map[string]string{"name": dep.Name}, nil, nil)
+	}
+	if err != nil {
+		s.log().Warn("the deploy of a declined request stays", "request", g[0].Name, "error", err)
+	}
+}
+
+// answer keeps what an operation writes.
+type answer struct {
+	header http.Header
+	body   bytes.Buffer
+}
+
+func (a *answer) Header() http.Header         { return a.header }
+func (a *answer) WriteHeader(int)             {}
+func (a *answer) Write(b []byte) (int, error) { return a.body.Write(b) }
+
+// as runs one of the API's own operations for c inside the call or the
+// decision that led to it, and reads its answer into out.
+func (s *Server) as(ctx context.Context, c *Caller, op func(http.ResponseWriter, *http.Request, *Caller) error, path map[string]string, body, out any) error {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	if body == nil {
+		raw = nil
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodPost, "/", io.NopCloser(bytes.NewReader(raw)))
+	if err != nil {
+		return err
+	}
+	for k, v := range path {
+		r.SetPathValue(k, v)
+	}
+	answer := &answer{header: http.Header{}}
+	if err := op(answer, r, c); err != nil {
+		return err
+	}
+	if out == nil {
+		return nil
+	}
+	return json.Unmarshal(answer.body.Bytes(), out)
+}
+
+// --- what the agent found ---------------------------------------------------
+
+// prepareRequest takes what the agent found for the request its task is
+// about (E-496): an entry of the catalog or a source, checked here, and a few
+// words for the admin. Nothing runs for it.
+func (s *Server) prepareRequest(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	task := taskOf(r.Context())
+	if c.Role != RoleAgent || task.Kind != cellv1.TaskRequest {
+		return errorf(http.StatusForbidden, "the agent of a request's task prepares it; an admin decides with decideRequest")
+	}
+	var req struct {
+		Catalog  string                `json:"catalog"`
+		Source   *cellv1.RequestSource `json:"source"`
+		Summary  string                `json:"summary"`
+		Concerns []string              `json:"concerns"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if req.Summary = strings.TrimSpace(req.Summary); req.Summary == "" || utf8.RuneCountInString(req.Summary) > 400 {
+		return errorf(http.StatusBadRequest, "summary: what you found, in at most 400 characters")
+	}
+	if len(req.Concerns) > 3 || slices.ContainsFunc(req.Concerns, func(x string) bool { return utf8.RuneCountInString(x) > 200 }) {
+		return errorf(http.StatusBadRequest, "concerns: at most three, each at most 200 characters")
+	}
+	ctx := r.Context()
+	switch {
+	case req.Catalog != "" && req.Source != nil:
+		return errorf(http.StatusBadRequest, "give catalog or source, not both")
+	case req.Catalog != "":
+		if _, err := s.catalogEntry(req.Catalog); err != nil {
+			return err
+		}
+	case req.Source != nil:
+		if err := checkSource(req.Source); err != nil {
+			return err
+		}
+	}
+	now, err := s.requestsNow(ctx)
+	if err != nil {
+		return err
+	}
+	var g []*cellv1.Request
+	for i := range now.reqs {
+		if q := &now.reqs[i]; q.Status.Task == task.Name && q.Open() {
+			g = append(g, q)
+		}
+	}
+	if len(g) == 0 {
+		return errorf(http.StatusConflict, "the request of task %s is decided or taken back: end with your answer", task.Name)
+	}
+	deploy := ""
+	if req.Source != nil {
+		// For the person who asked; an admin's yes starts it.
+		p := g[0].Spec.Person
+		if deploy, err = s.readSource(ctx, &Caller{Username: p.Name, ID: p.ID, Role: RoleNone}, deployRequest{Kind: req.Source.Kind, URL: req.Source.URL, Ref: req.Source.Ref}); err != nil {
+			return err
+		}
+	}
+	found := &cellv1.RequestFound{By: agentOf(ctx).Name, At: metav1.NewTime(s.now()), Catalog: req.Catalog, Source: req.Source, Summary: req.Summary, Concerns: req.Concerns}
+	for _, q := range g {
+		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
+			q.Status.Found, q.Status.Deploy = found, deploy
+			return nil
+		}); err != nil {
+			return err
+		}
+		affects(ctx, "request/"+q.Name)
+	}
+	s.kickRequests()
+	writeJSON(w, http.StatusOK, map[string]string{"request": g[0].Name})
+	return nil
+}
+
+// requestTask is the task that has the agent look for what nobody knows:
+// what staff wrote stands in it as data (E-227).
+func requestTask(q *cellv1.Request) *cellv1.Task {
+	words := fmt.Sprintf("What they want to do: %s\nA product they named: %s\nWho it is for: %s", cmp.Or(q.Spec.What, "(nothing)"), cmp.Or(q.Spec.Product, "(none)"), q.Spec.For)
+	for _, m := range q.Status.Messages {
+		if !m.Admin {
+			words += "\nThey added: " + m.Text
+		}
+	}
+	// No line of theirs ends the block they stand in.
+	words = "> " + strings.ReplaceAll(cut(words, 8000), "\n", "\n> ")
+	return &cellv1.Task{ObjectMeta: metav1.ObjectMeta{GenerateName: "request-", Annotations: map[string]string{assistantAnnotation: "true"}},
+		Spec: cellv1.TaskSpec{Kind: cellv1.TaskRequest, Input: cell.WithholdText(words), Requester: q.Spec.Person}}
+}

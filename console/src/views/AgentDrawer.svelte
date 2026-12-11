@@ -34,7 +34,7 @@
   const toggle = (list: string[], v: string, on: boolean) => (on ? list.filter((x) => x !== v) : [...list, v]);
   // listApps reads as "list apps", listMCPTools as "list mcp tools".
   const words = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
-  const KINDS: Record<string, string> = { diagnose: "Diagnose problems", package: "Package apps", ask: "Answer questions" };
+  const KINDS: Record<string, string> = { diagnose: "Diagnose problems", package: "Package apps", ask: "Answer questions", request: "Prepare what staff ask for" };
   type Kind = "update" | "restart";
   const asks = (f: { askUpdate: boolean; askRestart: boolean }): Kind[] => [...(f.askUpdate ? (["update"] as const) : []), ...(f.askRestart ? (["restart"] as const) : [])];
   // A save sends what changed since the drawer opened or last saved, not
@@ -67,7 +67,7 @@
     ...(form.instructions !== base.instructions && { instructions: form.instructions }),
     ...(form.maxTasks !== base.maxTasks && { maxTasks: form.maxTasks }),
     ...((form.askUpdate !== base.askUpdate || form.askRestart !== base.askRestart) && { askFirst: asks(form) }),
-    ...(!same(base.withoutKinds, form.withoutKinds) && { withoutKinds: form.withoutKinds as ("diagnose" | "package" | "ask")[] }),
+    ...(!same(base.withoutKinds, form.withoutKinds) && { withoutKinds: form.withoutKinds as components["schemas"]["Task"]["kind"][] }),
     ...(!same(base.withoutTools, form.withoutTools) && { withoutTools: form.withoutTools }),
   });
   const changed = $derived(Object.keys(body).length > 0);

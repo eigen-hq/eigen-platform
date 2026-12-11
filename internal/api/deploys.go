@@ -459,6 +459,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		if err := s.subdomainFree(ctx, st.Name, st.Name); err != nil {
 			return nil, err
 		}
+		next.Groups = st.Groups // installed again, for the same people
 	case err != nil:
 		return nil, err
 	default:
@@ -998,6 +999,9 @@ type startRequest struct {
 	Setup *cellv1.DeploySetup `json:"setup"`
 	// Note is what the person tells the packer (E-414), as on run again.
 	Note string `json:"note"`
+	// Groups are who opens the company app (E-496); none: what its manifest
+	// says.
+	Groups []string `json:"groups"`
 }
 
 // startDeploy is the person's go: the name, and "Just me" (personal, E-189)
@@ -1063,6 +1067,9 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "port: 1 to 65535")
 	}
+	if len(req.Groups) > 0 && req.Mode != "company" {
+		return errorf(http.StatusBadRequest, "groups: a personal app opens to its owner only")
+	}
 	if req.Note = strings.TrimSpace(req.Note); len(req.Note) > 2000 {
 		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
 	}
@@ -1120,7 +1127,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}

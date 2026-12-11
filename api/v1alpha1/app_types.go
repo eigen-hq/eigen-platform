@@ -1029,6 +1029,7 @@ type Volume struct {
 
 // +kubebuilder:validation:XValidation:rule="!has(self.groups) || size(self.groups) == 0 || self.auth.mode != 'none'",message="groups need a login (auth mode oidc or proxy)"
 // +kubebuilder:validation:XValidation:rule="!(self.subdomain in ['auth', 'api', 'mcp', 'models', 'console', 'turn', 's3'])",message="subdomains auth, api, mcp, models, console, turn and s3 belong to the cell (identity, platform API, MCP gateway, model gateway, console, TURN server and object storage)"
+// +kubebuilder:validation:XValidation:rule="!has(self.platformEvents) || (has(self.platformApi) && size(self.platformApi) > 0)",message="platformEvents needs platformApi: an event only says that something changed, the app reads it with the person's rights"
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || self.hosts.all(h, h.subdomain != self.subdomain && self.hosts.exists_one(g, g.subdomain == h.subdomain))",message="each host has a subdomain of its own, not the app's"
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || size(self.hosts) == 0 || self.auth.mode != 'proxy'",message="an app behind the cell login (auth proxy) serves only its subdomain: another host would skip the login"
 // +kubebuilder:validation:XValidation:rule="!has(self.clients) || size(self.clients) == 0 || self.auth.mode == 'oidc'",message="own clients need the app's own login (auth oidc): the app checks their tokens, the cell login takes none"
@@ -1103,6 +1104,19 @@ type Access struct {
 	// +kubebuilder:validation:MaxItems=32
 	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z][a-zA-Z0-9]{0,63}$`
 	PlatformAPI []string `json:"platformApi,omitempty"`
+	// PlatformEvents is where the app hears that something of a person who
+	// may open it changed on the platform (E-495): CloudEvents signed as
+	// Standard Webhooks with the key "secret" of the Secret
+	// {{ .auth.platformEvents.secretName }}. What changed it reads with
+	// PlatformAPI, with that person's rights.
+	PlatformEvents *PlatformEvents `json:"platformEvents,omitempty"`
+}
+
+type PlatformEvents struct {
+	// Path of the app's service that takes the events by POST.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
+	Path string `json:"path"`
 }
 
 // Client is one of an app's own clients on people's devices.

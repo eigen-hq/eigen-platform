@@ -3695,6 +3695,261 @@ paths:
                 items: {$ref: "#/components/schemas/MyApp"}
         "403": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
+  /v0/me/software:
+    get:
+      operationId: findSoftware
+      x-assistant: true
+      description: >-
+        What does the job the caller names: the apps they may open, those that run but are
+        closed to them, and the ones the catalog has, in that order (E-494). Ask it before
+        you send a request, show the person what is there, and send the `ask` of the one
+        they pick as the body of createMyRequest, with their own words added. Nothing that
+        fits: send the answer's own `ask`.
+      parameters:
+        - {name: for, in: query, required: true, description: "What the person wants to do or the product they name, in a few words, such as send invoices or Trello.", schema: {type: string, maxLength: 200}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: What there is, and how to ask for something else.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, audiences, ask]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/Software"}}
+                  audiences:
+                    type: array
+                    description: "Whom the caller may ask for: send for and groups of the one they pick."
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [for, title]
+                      properties:
+                        for: {type: string, enum: [me, groups, everyone]}
+                        groups: {type: array, items: {type: string}}
+                        title: {type: string, description: "To show as it is."}
+                  ask: {$ref: "#/components/schemas/MyRequestNew"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/me/requests:
+    get:
+      operationId: listMyRequests
+      x-assistant: true
+      description: >-
+        The caller's own requests for software, in the order of their last change, the
+        oldest first (E-494). Keep the answer's cursor: the next call with `after` gives
+        only what changed since. An app that takes platform events is told when to call.
+      parameters:
+        - {name: after, in: query, description: "The cursor of an earlier answer. Empty: from the start.", schema: {type: string, maxLength: 20}}
+        - {name: limit, in: query, description: "At most this many.", schema: {type: integer, minimum: 1, maximum: 100, default: 100}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The requests, and where to go on.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, cursor, more]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/MyRequest"}}
+                  cursor: {type: string, description: "Send it as after next time, also when nothing is left now."}
+                  more: {type: boolean, description: "There is more after the cursor."}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createMyRequest
+      x-assistant: true
+      description: >-
+        Asks the company's admin for software, in the caller's name (E-494): an app, access
+        to an app that runs but is closed to them (kind access), or their own app for the
+        company (kind share). Call findSoftware first: what they need may be there. An
+        admin says yes or no, or asks back; a yes carries on by itself until the app is
+        ready. At most 5 of a person's requests are open at once.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MyRequestNew"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/MyRequest"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/me/requests/{id}:
+    parameters:
+      - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
+    get:
+      operationId: getMyRequest
+      x-assistant: true
+      description: One of the caller's own requests, with where it stands and what they can do next (E-494).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/MyRequest"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/me/requests/{id}/messages:
+    parameters:
+      - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
+    post:
+      operationId: answerMyRequest
+      x-assistant: true
+      description: Answers the admin's question to one of the caller's own requests, or adds something to an open one (E-494).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 2000, description: "The person's words, for the admin."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/MyRequest"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/me/requests/{id}/withdraw:
+    parameters:
+      - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
+    post:
+      operationId: withdrawMyRequest
+      x-assistant: true
+      description: Takes back one of the caller's own requests while nobody decided it (E-494). Others who asked for the same keep theirs.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/MyRequest"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/requests:
+    get:
+      operationId: listRequests
+      description: >-
+        What staff asked for, the newest change first (admins, E-496). People who ask for
+        the same are one entry, each with their own words.
+      parameters:
+        - {name: waits, in: query, description: "true for those that wait for a decision.", schema: {type: string, enum: ["true", "false"]}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The requests.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Request"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/requests/preparation:
+    put:
+      operationId: prepareRequest
+      x-agent: true
+      description: >-
+        Says what the request of your task would be, for the admin who decides it (E-496):
+        an app of the catalog, or where an app outside it comes from. The platform checks
+        the name or reads the source, and works out itself what the app gets and whether
+        there is room. Nothing is installed. Found nothing: give only the summary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [summary]
+              properties:
+                catalog: {type: string, maxLength: 63, description: "The name of the catalog's app that does the job, from listCatalog."}
+                source: {$ref: "#/components/schemas/RequestSource"}
+                summary: {type: string, minLength: 1, maxLength: 400, description: "What it is and why it fits, in plain words for someone who is not technical."}
+                concerns: {type: array, maxItems: 3, items: {type: string, maxLength: 200}, description: "What speaks against it, one short sentence each."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Taken.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [request]
+                properties: {request: {type: string}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/requests/{id}:
+    parameters:
+      - {name: id, in: path, required: true, description: "The request's id, or that of anyone who asked for the same.", schema: {type: string, maxLength: 63}}
+    get:
+      operationId: getRequest
+      description: >-
+        What one or more people asked for, with what a yes would do (admins, E-496). Name
+        another app with catalog or app to see what a yes with it instead would do.
+      parameters:
+        - {name: catalog, in: query, description: "An app of the catalog, as in instead of decideRequest.", schema: {type: string, maxLength: 63}}
+        - {name: app, in: query, description: "An app that runs, as in instead of decideRequest.", schema: {type: string, maxLength: 40}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/Request"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/requests/{id}/decision:
+    parameters:
+      - {name: id, in: path, required: true, description: "The request's id. A question goes to the person whose request it names; a yes or a no to everyone who asked for the same.", schema: {type: string, maxLength: 63}}
+    post:
+      operationId: decideRequest
+      description: >-
+        An admin's yes, no or question to what staff asked for (E-496). A yes installs the
+        app or opens it to who asked, and approves the change it leads to: nobody is asked
+        again, unless the app turns out to want more than the request showed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [outcome]
+              properties:
+                outcome: {type: string, enum: ["yes", "no", ask]}
+                text: {type: string, maxLength: 2000, description: "The reason of a no (at most 1000 characters) or the question; the person reads it as it is."}
+                revision: {type: string, description: "The request's revision as you saw it, for a yes; 409 if it changed since."}
+                access: {type: array, items: {type: string, maxLength: 160}, description: "The ids of the plan's ways to let people in. None: the recommended ones."}
+                instead:
+                  type: object
+                  additionalProperties: false
+                  description: "Something else than the plan, one of these. With the revision getRequest answered for that app, the yes holds only for what you saw."
+                  properties:
+                    catalog: {type: string, maxLength: 63, description: "An app of the catalog."}
+                    app: {type: string, maxLength: 40, description: "An app that runs: they get access to it."}
+                    source: {$ref: "#/components/schemas/RequestSource"}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/Request"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/me/assistants:
     get:
       operationId: getAssistants
@@ -3889,7 +4144,7 @@ paths:
                 instructions: {type: string, maxLength: 8192, description: "Added to the agent's system prompt."}
                 maxTasks: {type: integer, minimum: 1, maximum: 20}
                 askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none."}
-                withoutKinds: {type: array, uniqueItems: true, items: {type: string, enum: [diagnose, package, ask]}, description: "Kinds of task taken from the agent; they outlast each release (E-224). Empty for none."}
+                withoutKinds: {type: array, uniqueItems: true, items: {type: string, enum: [diagnose, package, ask, request]}, description: "Kinds of task taken from the agent; they outlast each release (E-224). Empty for none."}
                 withoutTools: {type: array, uniqueItems: true, items: {type: string, pattern: "^[a-zA-Z]+$"}, description: "Tools taken from the agent, operationIds marked x-agent; they outlast each release (E-224). Empty for none."}
                 version: {type: string, description: "The agent's version the change was made from; needed with withoutKinds or withoutTools. A change over a newer version is refused with 409."}
       responses:
@@ -4703,6 +4958,7 @@ components:
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it.}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
+        personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
     PlatformOperation:
       type: object
       description: "An operation of this API an app calls for the person signed in to it (E-445), as its manifest names it in access.platformApi."
@@ -5634,6 +5890,7 @@ components:
         mode: {type: string, enum: [personal, company]}
         port: {type: integer, format: int32, minimum: 0, maximum: 65535, description: "The port the app listens on, when the platform found none or the wrong one."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        groups: {type: array, maxItems: 32, items: {type: string}, description: "Who opens a company app, by group (E-496); it gets the cell's sign-in if it has none. Empty: what its manifest says."}
         note: {type: string, maxLength: 2000, description: "What the person tells the packer (E-414), as on run again: on adjust, such as a service to run that it left out."}
     DeployManifestRequest:
       type: object
@@ -5656,6 +5913,7 @@ components:
         follows: {type: string, description: "The deploy this one runs again (E-195)."}
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        groups: {type: array, items: {type: string}, description: "Who opens the company app; absent: what its manifest says."}
         note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
       type: object
@@ -6355,7 +6613,7 @@ components:
       required: [type, kind, name]
       properties:
         type: {type: string, enum: [ADDED, MODIFIED, DELETED]}
-        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task]}
+        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task, Request]}
         name: {type: string}
         app: {type: string}
         phase: {type: string}
@@ -6513,7 +6771,7 @@ components:
       required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, todos, rights, stopped, stepCount, lastStep, attempt]
       properties:
         name: {type: string}
-        kind: {type: string, enum: [diagnose, package, ask]}
+        kind: {type: string, enum: [diagnose, package, ask, request]}
         app: {type: string, description: "The app the task is about; empty for a task about the cell."}
         input: {type: string, description: "What the operator saw (diagnose), the Compose file (package) or the person's request (ask)."}
         requester:
@@ -6608,7 +6866,7 @@ components:
       additionalProperties: false
       required: [kind]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask]}
+        kind: {type: string, enum: [diagnose, package, ask, request]}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) but not the inside of an app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons, how many model calls it gets (15, 25, 40) and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
@@ -7676,7 +7934,7 @@ components:
       required: [name, kinds, apps, tools, instructions]
       properties:
         name: {type: string}
-        kinds: {type: array, items: {type: string}, description: "Kinds of tasks it takes: diagnose, package, ask."}
+        kinds: {type: array, items: {type: string}, description: "Kinds of tasks it takes: diagnose, package, ask, request."}
         apps: {type: array, items: {type: string}, description: "Apps whose tasks it takes; * for all and for tasks about the whole cell."}
         tools: {type: array, items: {type: string}, description: "The operations it may call; * for all marked x-agent."}
         instructions: {type: string}
@@ -7875,6 +8133,192 @@ components:
           description: "What keeps changes from arriving; absent for none. away: the app does not answer, it goes on by itself once it does. refused: the app does not let the connector in; a restart of the app sets its access up again. failed: something else, see detail. silent: the connector itself has not reported for 20 minutes. While an app is asked per person who may read (E-241) and does not answer, its entries show to nobody."
         detail: {type: string, description: "The error behind the problem."}
         problemSince: {type: string, format: date-time}
+    Software:
+      type: object
+      additionalProperties: false
+      required: [state, name, title, capabilities]
+      properties:
+        state: {type: string, enum: [open, closed, available], description: "open: the person may open it (url). closed: it runs, and they may ask for access. available: the catalog has it, and they may ask for it."}
+        name: {type: string}
+        title: {type: string}
+        description: {type: string, description: "What it is, for one of the catalog."}
+        url: {type: string, description: "Where to open it."}
+        capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}, description: "The jobs it does."}
+        ask: {$ref: "#/components/schemas/MyRequestNew"}
+        request: {type: string, description: "The person's open request for it."}
+    MyRequestNew:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [app, access, share], description: "app: something new. access: an app that runs but is closed to the person. share: their own app, for the company."}
+        what: {type: string, maxLength: 2000, description: "What they want to do, in their own words; the admin reads it. Needed for kind app unless catalog or product says it."}
+        for: {type: string, enum: [me, groups, everyone], default: me, description: "Who it is for."}
+        groups: {type: array, maxItems: 16, items: {type: string}, description: "With for groups: groups the person is in, from findSoftware."}
+        until: {type: string, description: "The day it matters by, as 2027-01-31."}
+        product: {type: string, maxLength: 300, description: "A product they like, by name or link. Only kind app."}
+        catalog: {type: string, maxLength: 63, description: "The catalog's app they picked, from findSoftware. Only kind app."}
+        app: {type: string, maxLength: 40, description: "The app they want access to, from findSoftware, or their own to share, from listMyApps (personal)."}
+    RequestMessage:
+      type: object
+      additionalProperties: false
+      required: [at, from, name, text]
+      properties:
+        at: {type: string, format: date-time}
+        from: {type: string, enum: [you, admin], description: "you: the person who asked."}
+        name: {type: string, description: "The account's name."}
+        text: {type: string}
+    RequestedApp:
+      type: object
+      additionalProperties: false
+      required: [name, title]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        url: {type: string, description: "Where to open it, once it is ready."}
+    MyRequest:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, state, says, next, for, messages, others, createdAt, changedAt]
+      properties:
+        id: {type: string, description: "Stays the same."}
+        kind: {type: string, enum: [app, access, share]}
+        title: {type: string, description: "What it is about, in a few words."}
+        state: {type: string, enum: [sent, looking, question, approved, setup, ready, declined, withdrawn], description: "sent, looking (being looked at), question (one for the person), approved, setup (being set up), ready, declined, withdrawn. The last three are final."}
+        says: {type: string, description: "Where it stands, to show as it is."}
+        next: {type: array, items: {type: string, enum: [answer, add, withdraw, open]}, description: "What the person can do now. answer and add: answerMyRequest. withdraw: withdrawMyRequest. open: the app's url."}
+        why: {type: string, description: "The reason of a no, in the admin's words."}
+        app: {$ref: "#/components/schemas/RequestedApp"}
+        what: {type: string}
+        for: {type: string, enum: [me, groups, everyone]}
+        groups: {type: array, items: {type: string}}
+        until: {type: string}
+        product: {type: string}
+        messages: {type: array, items: {$ref: "#/components/schemas/RequestMessage"}, description: "Questions and answers, the oldest first."}
+        others: {type: integer, minimum: 0, description: "How many more people asked for the same."}
+        createdAt: {type: string, format: date-time}
+        changedAt: {type: string, format: date-time}
+    RequestSource:
+      type: object
+      additionalProperties: false
+      required: [kind, url]
+      description: Where an app outside the catalog comes from.
+      properties:
+        kind: {type: string, enum: [image, git]}
+        url: {type: string, maxLength: 500, description: "An https link to a Git repository, or an image such as ghcr.io/owner/app:1.2."}
+        ref: {type: string, maxLength: 200, description: "The repository's branch or tag; empty for its default."}
+    Request:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, state, waits, preparing, people, same, choices, createdAt, changedAt]
+      properties:
+        id: {type: string, description: "The first person's request."}
+        kind: {type: string, enum: [app, access, share]}
+        title: {type: string}
+        state: {type: string, enum: [sent, looking, question, approved, setup, ready, declined, withdrawn]}
+        waits: {type: boolean, description: "It waits for an admin's decision."}
+        preparing: {type: boolean, description: "An agent still looks for what it would be."}
+        product: {type: string, description: "A product one of them likes, by name or link."}
+        people:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [request, username, for, state, at, messages]
+            properties:
+              request: {type: string, description: "Their own request: send a question to it."}
+              username: {type: string}
+              what: {type: string, description: "What they wrote."}
+              for: {type: string, enum: [me, groups, everyone]}
+              groups: {type: array, items: {type: string}}
+              until: {type: string}
+              via: {type: string, description: "assistant, or app/<name> for the tool they asked in."}
+              state: {type: string}
+              at: {type: string, format: date-time}
+              messages: {type: array, items: {$ref: "#/components/schemas/RequestMessage"}}
+        plan:
+          type: object
+          additionalProperties: false
+          required: [way, title, gets, concerns, access]
+          description: "What a yes does, worked out by rule. Absent: nobody knows yet what it would be, so a yes needs instead."
+          properties:
+            way: {type: string, enum: [catalog, access, share, source], description: "catalog: install an app of the catalog. access: open an app that runs. share: the person's own app for the company. source: an app from outside the catalog."}
+            app: {type: string}
+            title: {type: string}
+            description: {type: string}
+            source: {$ref: "#/components/schemas/RequestSource"}
+            reading: {type: boolean, description: "The platform still reads the source."}
+            gets:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, says, wide]
+                properties:
+                  id: {type: string}
+                  says: {type: string}
+                  wide: {type: boolean, description: "It reaches past the app itself."}
+            room:
+              type: object
+              additionalProperties: false
+              required: [fits, says]
+              properties: {fits: {type: boolean}, says: {type: string}}
+            concerns: {type: array, items: {type: string}}
+            access:
+              type: array
+              description: "The ways to let people in."
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, says, recommended]
+                properties:
+                  id: {type: string}
+                  says: {type: string}
+                  opens: {type: array, items: {type: string}, description: "Other apps it opens to them too."}
+                  recommended: {type: boolean}
+        same:
+          type: array
+          description: "The company's apps that do the job already."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, open]
+            properties: {app: {type: string}, title: {type: string}, open: {type: boolean, description: "All who asked may open it."}}
+        choices:
+          type: array
+          description: "The catalog's apps that do the job."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title]
+            properties: {name: {type: string}, title: {type: string}, description: {type: string}}
+        found:
+          type: object
+          additionalProperties: false
+          required: [by, at, summary, concerns]
+          description: "What the agent found; its words, never a fact the platform checked."
+          properties:
+            by: {type: string}
+            at: {type: string, format: date-time}
+            summary: {type: string}
+            concerns: {type: array, items: {type: string}}
+            task: {type: string}
+        failed: {type: string, description: "Why the last yes did not work out."}
+        decision:
+          type: object
+          additionalProperties: false
+          required: [outcome, by, at]
+          properties:
+            outcome: {type: string, enum: ["yes", "no"]}
+            by: {type: string}
+            at: {type: string, format: date-time}
+            why: {type: string}
+        app: {$ref: "#/components/schemas/RequestedApp"}
+        change: {type: string, description: "The change that carries it out."}
+        deploy: {type: string, description: "The deploy that sets it up."}
+        revision: {type: string, description: "Send it with a yes."}
+        createdAt: {type: string, format: date-time}
+        changedAt: {type: string, format: date-time}
     AppDocuments:
       type: object
       additionalProperties: false

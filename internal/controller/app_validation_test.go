@@ -47,6 +47,14 @@ func TestAppFieldValidation(t *testing.T) {
 		{"office-name", func(a *cellv1.App) {
 			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas.office.lan", Port: 445, Purpose: "NAS"}}
 		}, true},
+		// Events need an operation to read what changed with (E-495).
+		{"events", func(a *cellv1.App) {
+			a.Spec.Access.PlatformAPI, a.Spec.Access.PlatformEvents = []string{"getMyRequest"}, &cellv1.PlatformEvents{Path: "/hooks/platform"}
+		}, true},
+		{"events-alone", func(a *cellv1.App) { a.Spec.Access.PlatformEvents = &cellv1.PlatformEvents{Path: "/hooks"} }, false},
+		{"events-host", func(a *cellv1.App) {
+			a.Spec.Access.PlatformAPI, a.Spec.Access.PlatformEvents = []string{"getMyRequest"}, &cellv1.PlatformEvents{Path: "@x/hooks"}
+		}, false},
 		{"office-no-dot", func(a *cellv1.App) {
 			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas", Port: 445, Purpose: "NAS"}}
 		}, false},
