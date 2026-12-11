@@ -52,7 +52,7 @@ func TestRestoreTester(t *testing.T) {
 	node := &unstructured.Unstructured{Object: map[string]any{
 		"spec": map[string]any{"disks": map[string]any{"default": map[string]any{"storageReserved": 10 * gib}}},
 		"status": map[string]any{"diskStatus": map[string]any{
-			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": 30 * gib, "storageScheduled": 88 * gib}}}}}
+			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": 30 * gib, "storageScheduled": 178 * gib}}}}}
 	node.SetAPIVersion("longhorn.io/v1beta2")
 	node.SetKind("Node")
 	node.SetNamespace("longhorn-system")
