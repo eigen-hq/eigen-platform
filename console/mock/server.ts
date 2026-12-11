@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
-import { cell, disk, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
+import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
@@ -19,6 +19,7 @@ import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
 
+// MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_ROLE=viewer or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
@@ -750,6 +751,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
     }
+    case "GET hosting":
+      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account" } } : {};
     case "GET capacity": {
       const ready = c.nodes.filter((n) => n.ready && !n.leaving);
       const memory = ready.reduce((s, n) => s + n.memory, 0);
@@ -1460,6 +1463,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.finishedAt = now;
       const guarded = c.apps.find((a) => a.name === change.app && a.firstSignIn.pending);
       if (approved && guarded && (change.patch as { firstSignIn?: { pending: null } } | null)?.firstSignIn) guarded.firstSignIn = { ...guarded.firstSignIn, pending: false };
+      const brings = (change.patch as { connector?: { off: boolean | null } } | null)?.connector;
+      const brought = c.apps.find((a) => a.name === change.app)?.knowledge;
+      if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
         const app: S["App"] = { ...c.apps[0]!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };
@@ -1634,6 +1640,8 @@ export function mock(): Plugin {
           const { sections } = guide(domain);
           const refs = (g: (typeof sections)[number]) => sections.filter((o) => o !== g && g.body.includes(`Guide: ${o.title}`)).map((o) => o.slug);
           if (process.env.MOCK_ENTRIES) state.context = [];
+          // MOCK_KNOWLEDGE=away shows an app whose content stopped coming.
+          Object.assign(state.apps.find((a) => a.name === "bookstack")?.knowledge ?? {}, knowledgeStates(Date.now())[process.env.MOCK_KNOWLEDGE ?? ""]);
           state.context.push(...knowledge(Date.now(), domain, 8, process.env.MOCK_ENTRIES ? Number(process.env.MOCK_ENTRIES) : undefined));
           if (process.env.MOCK_GUIDE !== "no") state.context.push(...sections.map((g): Known => ({ id: `guide-${g.slug}`, title: `Guide: ${g.title}`, owner: "platform", readers: ["*"], externalId: g.slug, kind: "guide", body: `${g.summary}\n\n${g.body}`, createdAt: at, updatedAt: at, refs: refs(g) })));
         }

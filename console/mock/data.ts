@@ -91,6 +91,20 @@ const wikiShot = Uint8Array.from(
 );
 const rota = new TextEncoder().encode("Week 49: Dana (backup: Sam)\nWeek 50: Sam (backup: Dana)\nWeek 51: Ivo (backup: Dana)\nWeek 52: no one, the office is closed\n");
 
+/** The states of an app's way to Knowledge besides "up to date" (E-479). */
+export function knowledgeStates(now: number): Record<string, Partial<S["AppKnowledge"]>> {
+  const at = (ago: number) => new Date(now - ago).toISOString();
+  return {
+    reading: { total: 1043, entries: 240, since: at(4 * MIN) },
+    away: { problem: "away", problemSince: at(25 * MIN), detail: 'the app does not answer: Get "http://bookstack.app-bookstack.svc.cluster.local:80/api/books?count=500": dial tcp 10.43.12.8:80: connect: connection refused' },
+    refused: { problem: "refused", problemSince: at(3 * HOUR), detail: 'GET http://bookstack.app-bookstack.svc.cluster.local:80/api/books?count=500: 401 Unauthorized: {"error":{"message":"No matching API token was found for the provided authorization token","code":401}}' },
+    failed: { problem: "failed", total: 13, problemSince: at(50 * MIN), detail: "POST http://cell-api.cell-system.svc.cluster.local:8080/v0/apps/bookstack/documents: 400 Bad Request: documents[0]: title: 1 to 200 characters on one line" },
+    silent: { problem: "silent", problemSince: at(5 * HOUR), at: at(5 * HOUR) },
+    starting: { entries: 0, total: undefined, since: undefined, at: undefined },
+    off: { off: true, entries: 0, total: undefined, since: undefined, at: undefined },
+  };
+}
+
 /** The cell as it stands at `now`, for the domain the console was opened on. */
 // The model the cell runs for the search of the knowledge (E-482).
 export const searchModel = (ready: number): S["CellModel"] => ({ name: "bekko-embedding-v1-a25m", model: "cell-bekko-embedding-v1-a25m", file: "https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m-GGUF/resolve/e66a79ccc629ecce20a9c54c55bf3d5a8d7a4b13/bekko-embedding-v1-a25m-Q8_0.gguf", replicas: 1, memory: "288Mi", storage: "1Gi", ready, apps: [], agents: [], embeddings: true, search: true });
@@ -239,9 +253,19 @@ export function cell(now: number, domain: string): Cell {
         { name: "desktop", clientId: "nextcloud_desktop", issuer: `https://auth.${domain}/realms/cell` },
       ],
     }),
+    // Its pages arrive in Knowledge (E-479); MOCK_KNOWLEDGE shows another
+    // state of it (knowledgeStates).
+    app("bookstack", "BookStack", "26.09.3", { image: { repository: "ghcr.io/linuxserver/bookstack" } }, [], {
+      url: `https://wiki.${domain}`,
+      firstSignIn: { way: "cell", pending: false },
+      spec: { title: "BookStack", version: "26.09.3", autoUpdate: true, source: { image: { repository: "ghcr.io/linuxserver/bookstack" } }, needs: { context: true, database: { engine: "mariadb", size: "2Gi" } }, connector: { name: "bookstack", secret: "connector" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+      knowledge: {
+        connector: true, off: false, entries: 12, total: 12, since: at(40 * DAY), at: at(2 * MIN),
+      },
+    }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       firstSignIn: { way: "file", pending: false },
-      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
+      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
@@ -262,7 +286,19 @@ export function cell(now: number, domain: string): Cell {
     }),
     // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
     app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
+      restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
+      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GiB of disk on one machine, and the most any has free for it is 9.2 GiB" },
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }] }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+    }),
+    // Installed while Let's Encrypt's limit is used up (E-477).
+    app("hedgedoc", "HedgeDoc", "1.11.0", { image: { repository: "quay.io/hedgedoc/hedgedoc" } }, [], {
+      phase: "NeedsAttention",
+      lastBackup: null,
+      restoreTest: undefined,
+      conditions: [
+        { type: "Ready", status: "False", reason: "CertificateLimit", message: `certificate: Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself on ${at(-3 * HOUR).slice(0, 16).replace("T", " ")} UTC` },
+        { type: "ChangeSucceeded", status: "False", reason: "ChangeFailed", message: "change hedgedoc-install-4kq2p: Failed (unhealthy after 5m0s)" },
+      ],
     }),
     // A MySQL of the cell on its own that no app uses yet (E-418).
     app("orders", "orders", "mysql", {}, [], {
@@ -380,7 +416,7 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi" }),
+    entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi", knowledge: true }),
     entry("etherpad", "Etherpad", "Writing and knowledge", "Write documents together in real time, everyone's text in their own color, with chat beside it.", "3.3.22", "pad", { auth: "proxy" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),

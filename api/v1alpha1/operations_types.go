@@ -190,6 +190,9 @@ type RestoreStatus struct {
 	Message     string       `json:"message,omitempty"`
 	StartedAt   *metav1.Time `json:"startedAt,omitempty"`
 	CompletedAt *metav1.Time `json:"completedAt,omitempty"`
+	// Blocked: the cell failed the restore (no room, a volume that did not
+	// attach, a chart that did not deploy), not the backup (E-476).
+	Blocked bool `json:"blocked,omitempty"`
 	// Step is the current step: lookup, check, stop, volumes, database, start.
 	Step string `json:"step,omitempty"`
 	// Resolved is what the backup name pointed to in the object store.
@@ -551,17 +554,24 @@ func (a *App) Backed() bool {
 
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
-// ports, hosts, domains, MCP endpoint, second copy, public bucket and
-// people's mailboxes (E-446). An app on a shared database has no copy
-// (E-372).
+// ports, hosts, domains, MCP endpoint, second copy, public bucket,
+// people's mailboxes (E-446), call server (E-448) and connector (E-479). An
+// app on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
 	spec.CopyOf = &CopyOf{App: a.Name, Backup: backup}
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients = nil, nil, "", nil, nil
-	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes = nil, false, false, false
+	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Connector = nil, false, false, false, nil, nil
 	return *spec
+}
+
+// Hidden tells whether the app is a restore test's copy (E-275): nobody
+// opens it, so it has no address, no certificate and no way in from
+// outside (E-476).
+func (a *App) Hidden() bool {
+	return a.Spec.CopyOf != nil && a.Labels[LabelRestoreTest] != ""
 }
 
 // BackupApp is the app whose backups the app's restores read: its original

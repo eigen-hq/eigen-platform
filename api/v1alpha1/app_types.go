@@ -46,6 +46,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="has(self.source.helm) || has(self.source.image) || (has(self.needs) && has(self.needs.database))",message="an app without helm or image is a database of the cell on its own (E-372, E-418): it needs a database, PostgreSQL, MariaDB or MySQL"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sharedDatabase)",message="a personal app or a copy shares no database: it would change the live data (E-372)"
 // +kubebuilder:validation:XValidation:rule="!has(self.contextCheck) || (has(self.needs) && has(self.needs.context) && self.needs.context && self.access.auth.mode != 'none')",message="contextCheck needs needs.context and a login with the cell's accounts (auth oidc or proxy)"
+// +kubebuilder:validation:XValidation:rule="!has(self.connector) || (has(self.needs) && has(self.needs.context) && self.needs.context && has(self.needs.secrets) && self.connector.secret in self.needs.secrets && self.access.auth.mode == 'oidc' && !has(self.contextCheck))",message="connector needs needs.context, its secret in needs.secrets and access.auth.mode oidc, and answers the context check itself"
 // +kubebuilder:validation:XValidation:rule="!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs) && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)",message="firstSignIn.secret names one of needs.secrets"
 // +kubebuilder:validation:XValidation:rule="!has(self.needs) || !has(self.needs.mailboxes) || !self.needs.mailboxes || (self.access.auth.mode == 'oidc' && !has(self.copyOf))",message="needs.mailboxes needs the app's own login with the cell's accounts (auth oidc), and a copy reaches no one's mailbox"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
@@ -82,6 +83,9 @@ type AppSpec struct {
 	// check a person may read (E-241), for an app that cannot say who reads
 	// them when it writes them to the context index.
 	ContextCheck *ContextCheck `json:"contextCheck,omitempty"`
+	// Connector brings the content of an app that knows nothing of the
+	// cell's knowledge into it (E-479).
+	Connector *Connector `json:"connector,omitempty"`
 	// Architectures are the CPU architectures the app's images run on; its
 	// pods run only on machines of one of them. Empty: every architecture.
 	// +kubebuilder:validation:MaxItems=2
@@ -255,7 +259,8 @@ type MCP struct {
 }
 
 // ContextCheck names an endpoint of the app's service. The API posts
-// {"user": "<username>", "ids": [...]} with the app's context key as
+// {"user": "<username>", "id": "<sub of their tokens>", "groups": [...],
+// "ids": [...]} with the app's context key as
 // Authorization: Bearer and reads {"ids": [...]}, those the person may
 // read. A connector container next to the app can answer on a port of its
 // own.
@@ -269,6 +274,36 @@ type ContextCheck struct {
 	Port int32 `json:"port,omitempty"`
 }
 
+// Connector reads the app with its own API and writes what it finds to the
+// context index with the app's key (E-479). The platform runs it beside the
+// app, in a pod of its own, and asks it what a person may read.
+type Connector struct {
+	// Name is the reading part, one of the platform's (internal/connector).
+	// +kubebuilder:validation:Enum=bookstack
+	Name string `json:"name"`
+	// Secret names the generated secret of needs.secrets (key password)
+	// the connector signs in to the app with; the manifest gives it to the
+	// app through env or values.
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9]{0,39}$`
+	Secret string `json:"secret"`
+	// Off keeps the app's content out of Knowledge: the connector stops and
+	// what it wrote goes.
+	Off bool `json:"off,omitempty"`
+}
+
+// Connected tells whether a connector brings the app's content into the
+// context index: a copy's and a cut off app's stays out.
+func (a *App) Connected() bool {
+	c := a.Spec.Connector
+	return c != nil && !c.Off && a.Spec.CopyOf == nil && !a.CutOff()
+}
+
+// WritesContext tells whether the app, or its connector, may write to the
+// context index.
+func (a *App) WritesContext() bool {
+	return a.Spec.Needs.Context && a.DeletionTimestamp == nil && (a.Spec.Connector == nil || !a.Spec.Connector.Off)
+}
+
 // RestoreTest is a restore of the app's newest backup as a copy that the
 // operator checked and removed again (E-275).
 type RestoreTest struct {
@@ -277,6 +312,13 @@ type RestoreTest struct {
 	// Passed: the copy came up healthy.
 	Passed  bool   `json:"passed"`
 	Message string `json:"message,omitempty"`
+}
+
+// RestoreTestHeld is a restore test that could not run: what stood in its
+// way says nothing about the backup (E-476).
+type RestoreTestHeld struct {
+	At      metav1.Time `json:"at"`
+	Message string      `json:"message"`
 }
 
 // Archive is a WAL archive of an app's database in the backup target.
@@ -1232,6 +1274,9 @@ type AppStatus struct {
 	LastBackup *LastBackup `json:"lastBackup,omitempty"`
 	// RestoreTest is how the app's last restore test went (E-275).
 	RestoreTest *RestoreTest `json:"restoreTest,omitempty"`
+	// RestoreTestHeld is why the last try since could not run, nil once a
+	// test ran: the cell tries again within a day (E-476).
+	RestoreTestHeld *RestoreTestHeld `json:"restoreTestHeld,omitempty"`
 	// Archives are the WAL archives the app's database wrote to, oldest
 	// first, each with when it became the one written to; the last is in
 	// use. An earlier one goes once no backup needs it (E-269).

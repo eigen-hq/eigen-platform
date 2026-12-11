@@ -284,7 +284,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.MeterKeys(ctx, time.Minute)
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
-	go platform.SweepAppEntries(ctx, 10*time.Minute)
+	go platform.SweepAppEntries(ctx, time.Minute)
 	go platform.KeepMeaning(ctx)
 	// What belongs together goes by the rules of this release (E-466).
 	go func() {
@@ -320,6 +320,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		}
 	}()
 	go platform.ExpireSupport(ctx, 30*time.Second)
+	// The hosting profile's support account (E-473) and the first person's
+	// invite (E-474); without either it has nothing to do.
+	go platform.KeepHosting(ctx, 15*time.Second)
 	// postmaster@ and abuse@ reach the admins (E-273).
 	go platform.KeepAdminMail(ctx, time.Minute)
 	// Files whose time is over go within the hour, sent or read or not (E-209).

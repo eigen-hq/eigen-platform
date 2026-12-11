@@ -44,6 +44,7 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
 - A restart fails: the new containers did not become healthy in time. Read **What runs** and **Events**, or let Ops diagnose it.
+- The app says "Waits for certificate": it runs, and its address opens once its certificate is there, usually within a minute. When the page says "Only time helps here", Let's Encrypt's weekly limit of new certificates for your domain is used up. Nothing is wrong with the app or the cell: leave the app installed, and it opens by itself at the time the page names. When it says "What holds it up", follow what it names, often a closed port 80.
 - "No space left on device" in a log: press **More actions**, then **Give it more room**, and enter bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
 - Its log shows a connection to the internet that times out: the app needs an outbound port. Ask Ops; it proposes the missing one.

@@ -12,6 +12,8 @@ Duration: about 30 minutes, of which about 20 minutes are spent waiting for the 
 4. [Sign in](#3-sign-in)
 5. [Set up backups](#4-set-up-backups)
 
+A program that sets up cells for others needs no person at all: [Install without a person](#install-without-a-person).
+
 Afterwards, the [guide](guide/README.md) takes over: it is for the people who run the cell, by task (your own assistant, people, apps, backups, machines, mail, models, agents), and the cell's agents and assistants answer from it with the cell's own addresses. Devices in the mesh: [below](#connect-devices).
 
 ## Requirements
@@ -106,6 +108,124 @@ Write down both values, for example in a password manager. They appear only this
 
 Without a backup target, the cell backs up nothing. Set it up before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
 
+## Install without a person
+
+For a program that sets up cells: one file with the settings and one command, on a fresh machine of any provider. It asks nothing, says in a form a program reads how it went, and mails the first person their invite. The program around it (renting the machine, DNS, an order) is yours; this section is what you can rely on.
+
+### What you need
+
+| | |
+|---|---|
+| Machine | As under [Requirements](#requirements): a fresh Ubuntu 24.04 LTS with 4 cores, 8 GB of memory and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
+| Network | The inbound ports of the [firewall table](#1-prepare-the-server). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
+| Address | One of the two ways under [The address](#the-address) |
+| Mail server | Any SMTP server that takes mail for the cell, with TLS and a login: the invite goes out through it, later the warnings to the admins. Use port 587 or 465; many providers block 25 |
+| Backup target | Optional: an S3 bucket of this cell alone, and the backup key, which you make and keep. Without the key no backup comes back |
+
+Give every cell logins of its own (mail, bucket, model key), so that you can take one away without touching another cell.
+
+### The file and the command
+
+The settings file holds one `KEY=VALUE` per line, with the variables of the [settings table](#settings); lines that start with `#` are comments. Only root may own and read it (mode 0600), or the installation refuses it. It is read, never run, and an unknown key is refused. The command is the usual one, told where the file is:
+
+```bash
+curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
+```
+
+With cloud-init, at any provider that takes user data:
+
+```yaml
+#cloud-config
+write_files:
+  - path: /root/cell.env
+    permissions: "0600"
+    content: |
+      CELL_DOMAIN=cell.example.com
+      CELL_ACME_EMAIL=ops@example.com
+      # The first person: gets an admin account and the invite
+      CELL_ADMIN_NAME=Anna Example
+      CELL_ADMIN_EMAIL=anna@example.com
+      # The mail server the cell sends through
+      CELL_MAIL_HOST=smtp.example.com
+      CELL_MAIL_USERNAME=cell-42
+      CELL_MAIL_PASSWORD=<password>
+      CELL_MAIL_FROM=cells@example.com
+      # Backups from the first day
+      CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
+      CELL_BACKUP_S3_REGION=eu-1
+      CELL_BACKUP_S3_BUCKET=cell-42
+      CELL_BACKUP_S3_ACCESS_KEY=<access key>
+      CELL_BACKUP_S3_SECRET_KEY=<secret key>
+      CELL_BACKUP_PASSWORD=<backup key, keep a copy>
+      # Only if you host the cell for a customer: the hosting profile
+      CELL_PLAN_NAME=Example Hosting
+      CELL_PLAN_URL=https://example.com/account
+      CELL_SUPPORT_NAME=Example Hosting support
+      CELL_SUPPORT_EMAIL=support@example.com
+      # Where the cell reports how far it is
+      CELL_RESULT_URL=https://example.com/cells/42/result
+      CELL_RESULT_TOKEN=<token of this cell>
+runcmd:
+  - |
+    export CELL_SETTINGS_FILE=/root/cell.env
+    for pause in 60 300 0; do
+      curl -fsSL --retry 5 -o /root/get.sh https://get.eigen-platform.com && bash /root/get.sh
+      # 0: ready. 2: a setting or the machine is wrong, trying again cannot help.
+      case $? in 0 | 2) break ;; esac
+      sleep $pause
+    done
+    rm -f /root/get.sh
+```
+
+**Secrets.** They are in no log, no command line and no file others may read, and the installation deletes the settings file once the cell is ready; after a failure it stays, so the same command goes on. The first password and the backup key are never printed where the output is no terminal. What you put into user data also stays with your provider, and on the machine in cloud-init's own copy (root only), for as long as the machine lives. Where that matters, leave the file out of the user data and have the machine fetch it once from you, with a token that works one time:
+
+```yaml
+runcmd:
+  - umask 077 && curl -fsS -H "Authorization: Bearer <one-time token>" -o /root/cell.env https://example.com/cells/42/settings
+```
+
+### The address
+
+| | A name of yours | A name from a naming service |
+|---|---|---|
+| Settings | `CELL_DOMAIN`, `CELL_ACME_EMAIL` | `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY`, `CELL_ACME_EMAIL` |
+| DNS | You set `*.<domain>` A to the machine's public IPv4 address, and AAAA to its IPv6 address if it has one. At the best before the machine starts; the installation waits 15 minutes for the A record. Remove old records of the same name first, and keep the zone's negative TTL (the last number of its SOA record) at a minute or two, or a name asked for too early stays unknown for that long | Nothing: the machine registers itself and gets `<name>-<6 characters>.<zone>`. The result names the address |
+| Certificates | By HTTP-01, so ports 80 and 443 must reach the machine: one per service and app, about 8 at the installation | By DNS-01, without an open port: one for all apps, and one for each of the platform's services, 8 or 9 at the installation |
+
+**Many cells under one domain.** Let's Encrypt gives out 50 new certificates a week for one registered domain, all cells below it and all accounts together; renewals do not count. With 8 or 9 for each cell that is five new cells a week, and an installation over the limit ends with `retry: true` and the time from which it works again. For more, ask Let's Encrypt for a higher limit for the domain, some weeks ahead ([form](https://isrg.formstack.com/forms/rate_limit_adjustment_request)). An entry in the Public Suffix List would give every cell a limit of its own, but the list takes no entry made for that reason and usually none for a small service. A company with a domain of its own has the 50 to itself.
+
+### The result
+
+`/var/lib/cell/install.json` (root only) says how far the installation is, from its first second on and replaced as a whole at every step. With `CELL_RESULT_URL` the cell also sends the same JSON there with `POST` and `Authorization: Bearer <CELL_RESULT_TOKEN>`, at every step and at the end; answer with any 2xx. An address that does not answer never stops the installation, and the last report is tried for a minute.
+
+```json
+{
+  "state": "failed",
+  "release": "v1.2.3",
+  "startedAt": "2026-12-11T10:00:00Z",
+  "updatedAt": "2026-12-11T10:00:24Z",
+  "domain": "cell.example.com",
+  "console": "https://console.cell.example.com",
+  "error": {"step": "Mail server smtp.example.com", "message": "the mail server smtp.example.com:587 does not work (CELL_MAIL_*): it refuses the login: 535 authentication failed", "retry": false},
+  "steps": [{"name": "DNS record", "state": "done", "seconds": 1}, {"name": "Installer tools", "state": "done", "seconds": 19}, {"name": "Mail server smtp.example.com", "state": "failed"}]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `state` | `installing`, `ready` (the cell answers and the invite went out) or `failed` |
+| `error` | Only with `failed`: the step, the cause in a sentence or two for a person, and `retry`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
+| `invite` | Only with `ready` and `CELL_ADMIN_EMAIL`: `email`, `username` and `expiresAt`. Never the link: it signs in as that person |
+| `steps` | The steps so far, with their seconds, the last one `running` or `failed`. Show the names, do not build on them: a release may change them |
+
+The command ends with 0 (`ready`), 2 (`failed` with `retry: false`) or another number (`failed` with `retry: true`). Run it again after a failure: it goes on where it stopped. A machine that has reported nothing 15 minutes after its start never got as far as the installation, and one that reports neither `ready` nor `failed` for 90 minutes is stuck: delete it and start with a new one. Before `ready` nobody has worked in the cell, so a new machine is always a clean start.
+
+### The first person
+
+`CELL_ADMIN_EMAIL` gets an account with the admin role and the invite, as the last step, so the link leads to a cell that works. The username is the part before the @. The link works for 7 days; while they have not signed in, the cell sends a new one when the old one ends, four in all. To send one again, or to another address, run the command again with `CELL_ADMIN_EMAIL` set. The account `admin` that every cell has stays as it is: its one-time password lies in the cell, only root on the machine can read it (see [below](#if-something-goes-wrong)), and nobody needs it.
+
+From here on the cell runs itself. Nothing of the installation keeps an access to it.
+
 ## Connect devices
 
 Through the mesh, staff members reach the cell from their devices over an encrypted connection.
@@ -151,7 +271,7 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | SSH connection dropped during the run | The run goes on. Follow it with `sudo tail -f /var/log/cell-install.log`. A second run started meanwhile stops with "another installation is running". |
 | New machine does not appear | It is not in the private network of the first machine, or, over public addresses, the firewall blocks the ports between the machines. |
 | Mail or the backup target do not work | See [Guide: Mail and mailboxes](guide/mail.md) and [Guide: Backups and restore](guide/backups.md). |
-| Initial password not written down | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
+| Initial password not written down, or the output was no terminal | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
 | The first start fails (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
 | `IPv6 is switched off in this machine's kernel` or `on this machine` | The cell runs IPv6 inside, also without an IPv6 address. Switch it on as the message says, or install with `CELL_IPV6=0`. |
 | `*.cell.example.com AAAA points to ...` or `has an AAAA record, but this machine has no IPv6 address` | Set the AAAA record to the address the message names, or remove it. Let's Encrypt checks over IPv6 first, so a wrong record stops the certificates. |
@@ -181,7 +301,7 @@ You can run the installation again at any time; it changes only what is missing.
 
 ### Settings
 
-For an installation without prompts, for example from a script, set settings as environment variables before `bash`:
+For an installation without prompts, set settings as environment variables before `bash`, or put them into a file ([Install without a person](#install-without-a-person)), which is the way for secrets:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com |
@@ -203,6 +323,15 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
+| `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY` | Instead of `CELL_DOMAIN`, at the first installation: the name the cell asks a naming service for, the service's address and its registration key | none |
+| `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: `admin` with the password shown at the end |
+| `CELL_MAIL_HOST`, `CELL_MAIL_FROM` | The mail server the cell sends through, and the address its mails come from; checked before anything is installed. Set, it replaces the one set in the console | none, set it up in the console |
+| `CELL_MAIL_USERNAME`, `CELL_MAIL_PASSWORD` | The login there | none |
+| `CELL_MAIL_PORT`, `CELL_MAIL_TLS` | Its port; `true` when it speaks TLS from the start, `false` for STARTTLS | 587 with STARTTLS; port 465 with TLS from the start |
+| `CELL_PLAN_NAME`, `CELL_PLAN_URL` | Hosting profile: who manages the cell's plan, and the https address where; the console links there. Kept until set anew, empty for none | none: the console shows nothing of a plan |
+| `CELL_SUPPORT_EMAIL`, `CELL_SUPPORT_NAME` | Hosting profile: the support account the cell makes once, locked until an admin lets it in | none |
+| `CELL_RESULT_URL`, `CELL_RESULT_TOKEN` | Where the installation reports how far it is, and the token it sends with it | none, only the file on the machine |
+| `CELL_SETTINGS_FILE` | A file with these settings, root's alone; deleted once the cell is ready | none |
 | `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin sets a provider in the console (Organization, Models); until then agent tasks wait |
 
 ### Backup target through the API

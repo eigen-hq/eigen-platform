@@ -264,6 +264,12 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # The hosting profile (E-473) and the first person (E-474), from the
+  # installer: the API writes how far it is with them.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-hosting, cell-first-admin]
+    verbs: [get, patch]
   - apiGroups: [""]
     resources: [secrets]
     verbs: [create]

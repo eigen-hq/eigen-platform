@@ -147,6 +147,7 @@ addrs4=$'2: eth0    inet 192.0.2.10/32 scope global eth0\n3: enp7s0    inet 10.0
 check "the private network card is found" 10.0.0.2 "$(private_addrs "$tmp/net" <<<"$addrs4")"
 check "no private network, no address" "" "$(private_addrs "$tmp/net" <<<"${addrs4/10.0.0.2/203.0.113.5}")"
 check "172.16/12 is private" 0 "$(private_ip 172.31.0.1; echo $?)"
+check "a name is no private address" 1 "$(private_ip 10.example.com; echo $?)"
 check "172.32 is not private" 1 "$(private_ip 172.32.0.1; echo $?)"
 check "DNS ports on IPv4 alone" '{name: dns-udp, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: "203.0.113.7"}, {name: dns-tcp, containerPort: 5353, protocol: TCP, hostPort: 53, hostIP: "203.0.113.7"}' "$(dns_ports 203.0.113.7 '')"
 check "DNS ports on IPv6 too" 4 "$(dns_ports 203.0.113.7 2001:db8::7 | grep -o 'hostPort: 53' | wc -l | tr -d ' ')"
@@ -167,7 +168,12 @@ printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$t
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "an email on a rerun turns self-signed into acme" acme "$(CELL_ACME_EMAIL=a@b.example; unset CELL_TLS; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
 check "an email with CELL_TLS keeps the given one" selfsigned "$(CELL_ACME_EMAIL=a@b.example CELL_TLS=selfsigned; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
+ui_shown() { true; } # a terminal
 check "a password is shown once with its note" $'  Login       secret-pw\n              note\n|' "$(FAKE=value show_once "$tmp/shown" Login ns s k note; echo "|"; FAKE=value show_once "$tmp/shown" Login ns s k note)"
+ui_shown() { false; } # cloud-init's log
+check "a password never goes into kept output, and stays to be shown" "0:1:no" \
+  "$(out=$(FAKE=value show_once "$tmp/kept" Login ns s k note); echo "$(grep -c secret-pw <<<"$out"):$(grep -c 'kubectl -n ns get secret s' <<<"$out"):$([ -f "$tmp/kept" ] && echo yes || echo no)")"
+ui_shown() { true; }
 check "a missing password returns 2 and is not marked" "2 no" "$(FAKE=notfound show_once "$tmp/m2" L ns s k; echo "$? $([ -f "$tmp/m2" ] && echo yes || echo no)")"
 check "an unreadable password fails and is not marked" "1 no" "$(FAKE=down show_once "$tmp/m1" L ns s k 2>/dev/null; echo "$? $([ -f "$tmp/m1" ] && echo yes || echo no)")"
 ss() { return 42; }
@@ -232,7 +238,7 @@ check "plain http to a private IP with the flag passes" "ok" "$(s3ok CELL_BACKUP
 printf '#!/bin/sh\nexit 1\n' >"$tmp/curl" && chmod +x "$tmp/curl"
 : >"$FAKE_LOG"
 out=$(unset CELL_UI_LOG CELL_STEP_FILE CELL_STEP_DIR; CELL_DOMAIN=c.example.com OPERATOR_IMAGE=x CELL_BACKUP_S3_ENDPOINT=http://203.0.113.5 CELL_BACKUP_S3_PRIVATE_NETWORK=true "$here/bootstrap.sh" 2>&1) && rc=0 || rc=$?
-check "bootstrap stops on a public http target" "1 https" "$rc $(grep -o https <<<"$out" | head -1)"
+check "bootstrap stops on a public http target" "2 https" "$rc $(grep -o https <<<"$out" | head -1)"
 check "bootstrap stops before any kubectl call" "" "$(cat "$FAKE_LOG")"
 rm "$tmp/curl"
 
@@ -290,12 +296,19 @@ done
 check "live line keeps the detail when it fits" "  x Identity                                 12m 05s  Longhorn: 5 of 8 ready" "$(ui_cl="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
 
 # Certificate failures name the CA's reason and the machine's own drop rules.
-kubectl() { printf '%b' "$FAKE_CHALLENGES"; }
+kubectl() { case $* in *orders*) printf '%b' "${FAKE_ORDERS:-}" ;; *) printf '%b' "$FAKE_CHALLENGES" ;; esac; }
 check "acme_reason reports a refused challenge" "invalid: Timeout during connect (likely firewall problem)" \
   "$(FAKE_CHALLENGES='other.x invalid nope\nauth.x invalid Timeout during connect (likely firewall problem)\n' acme_reason auth.x)"
 check "acme_reason reports a failing check" "pending: failed to perform self check: connection timed out" \
   "$(FAKE_CHALLENGES='auth.x pending failed to perform self check: connection timed out\n' acme_reason auth.x)"
 check "acme_reason is quiet without a reason" "" "$(FAKE_CHALLENGES='auth.x pending <none>\nauth.x valid <none>\n' acme_reason auth.x)"
+limited='Failed to create Order: 429 urn:ietf:params:acme:error:rateLimited: too many certificates (50) already issued, retry after 2026-12-12 10:00:00 UTC'
+for host in auth.x '*.auth.x'; do
+  check "acme_reason tells the CA's weekly limit ($host)" "limit: $limited" "$(FAKE_ORDERS="other.x <none>\n$host $limited\n" FAKE_CHALLENGES="" acme_reason auth.x)"
+done
+check "another order's failure is no limit" "pending: wait" "$(FAKE_ORDERS='auth.x invalid order\n' FAKE_CHALLENGES='auth.x pending wait\n' acme_reason auth.x)"
+kubectl() { case $* in *"get orders"*) printf 'cell-system tls-auth %s\ncell-system tls-auth %s\napp-wiki tls-wiki <none>\n' "$limited" "$limited" ;; *) echo "$*" ;; esac; }
+check "a later run asks again for what met the limit" "-n cell-system delete certificate tls-auth --ignore-not-found" "$(forget_limited)"
 unset -f kubectl
 nft() { cat <<'RULES'
 table ip filter {
@@ -1016,5 +1029,87 @@ held=$(
 check "the lock get.sh hands over is kept" kept "$held"
 rm -rf "$lockdir"
 rm -f "$gone"
+
+# An installation without a person (E-474): settings from a file, read and
+# never run, root's alone, with no mistyped name.
+conf=$tmp/cell.conf
+mkdir "$tmp/steps" && export CELL_STEP_FILE=$tmp/steps/step # an earlier test's run took its own away
+settings() { # file content on stdin; prints "<exit>:<output>" of "$@" after it
+  (umask 077 && cat >"$conf")
+  (: >"$CELL_STEP_FILE"; unset CELL_DOMAIN CELL_TLS CELL_MAIL_PASSWORD CELL_PLAN_NAME; CELL_SETTINGS_FILE=$conf; settings_file "$conf" && "$@") 2>&1 && return 0
+  echo "exit $?"
+}
+shown() { echo "$CELL_DOMAIN|$CELL_PLAN_NAME|$CELL_MAIL_PASSWORD"; }
+check "a settings file gives its values as they stand" "cell.example.com|Example Hosting|a\$(touch $tmp/ran)=\"b' #c" \
+  "$(printf '# a comment\n\nCELL_DOMAIN=cell.example.com\r\nCELL_PLAN_NAME="Example Hosting"\nCELL_MAIL_PASSWORD=a$(touch %s/ran)="b'"' #c"'' "$tmp" | settings shown)"
+check "a settings file is never run" no "$([ -e "$tmp/ran" ] && echo yes || echo no)"
+check "the environment wins over the file" mine "$(printf 'CELL_TLS=acme\n' | { (umask 077 && cat >"$conf"); CELL_TLS=mine; settings_file "$conf"; echo "$CELL_TLS"; })"
+out=$(printf 'CELL_DOMAIN=cell.example.com\nCELL_MAIL_PASWORD=hunter2\n' | settings true)
+check "a mistyped setting stops the run by its name, not its value" "1:1:0" "$(grep -c 'exit 2' <<<"$out"):$(grep -c 'line 2: CELL_MAIL_PASWORD is no setting' <<<"$out"):$(grep -c hunter2 <<<"$out")"
+out=$(printf 'hunter2\n' | settings true)
+check "a line without a name is not quoted" "1:0" "$(grep -c 'line 1: the text before =' <<<"$out"):$(grep -c hunter2 <<<"$out")"
+chmod 644 "$conf"
+check "a settings file others can read is refused" 2 "$( (: >"$CELL_STEP_FILE"; settings_file "$conf") >/dev/null 2>&1; echo $?)"
+
+# settings_ok names the wrong setting before anything changes.
+ok_with() { # KEY=VALUE...; prints ok or the setting the refusal names
+  (
+    : >"$CELL_STEP_FILE"
+    for v in "$@"; do export "${v?}"; done
+    settings_ok
+  ) >"$tmp/out" 2>&1 && { echo ok; return; }
+  grep -o 'CELL_[A-Z0-9_]*' "$tmp/out" | head -1
+}
+relay="CELL_MAIL_HOST=smtp.example.com CELL_MAIL_FROM=cell@example.com"
+check "no setting at all is fine" ok "$(ok_with)"
+check "a whole profile is fine" ok "$(ok_with $relay CELL_ADMIN_EMAIL=anna@example.com "CELL_ADMIN_NAME=Anna Example" "CELL_PLAN_NAME=Example Hosting" CELL_PLAN_URL=https://hosting.example/account CELL_SUPPORT_EMAIL=support@hosting.example CELL_RESULT_URL=https://orders.hosting.example/cells/1)"
+for c in "CELL_PLAN_NAME|CELL_PLAN_NAME=x" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=http://hosting.example" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=javascript:alert(1)" \
+  "CELL_SUPPORT_EMAIL|CELL_SUPPORT_EMAIL=support" "CELL_SUPPORT_NAME|CELL_SUPPORT_NAME=x" "CELL_ADMIN_EMAIL|CELL_ADMIN_EMAIL=anna@example.com" "CELL_ADMIN_NAME|CELL_ADMIN_NAME=Anna" \
+  "CELL_MAIL_FROM|CELL_MAIL_HOST=smtp.example.com" "CELL_MAIL_USERNAME|$relay CELL_MAIL_USERNAME=x" "CELL_MAIL_PORT|$relay CELL_MAIL_PORT=0" "CELL_MAIL_TLS|$relay CELL_MAIL_TLS=maybe" \
+  "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "CELL_RESULT_URL|CELL_RESULT_URL=http://10.example.com/cells" "CELL_ADMIN_EMAIL|$relay CELL_ADMIN_EMAIL=a@example.com CELL_SUPPORT_EMAIL=A@example.com" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells"; do
+  IFS='|' read -r want given <<<"$c"
+  check "settings_ok: $given" "$want" "$(ok_with $given)"
+done
+curl() { echo "$*" >>"$tmp/sent"; }
+(: >"$CELL_STEP_FILE"; export CELL_RESULT_FILE=$tmp/refused.json CELL_RESULT_URL=http://203.0.113.5/cells CELL_RESULT_TOKEN=hunter2 CELL_PLAN_NAME=x; settings_ok) >/dev/null 2>&1 || true
+unset -f curl
+check "a refused result address gets no report" "no" "$([ -e "$tmp/sent" ] && echo yes || echo no)"
+check "a backup target without its key stops a run nobody watches" CELL_BACKUP_S3_ "$(ok_with CELL_SETTINGS_FILE=x CELL_BACKUP_S3_ENDPOINT=https://s3.example.com)"
+check "the mail port follows its kind of TLS" "465 true|587 false|465 true" \
+  "$(for p in CELL_MAIL_TLS=true CELL_MAIL_TLS= CELL_MAIL_PORT=465; do (export CELL_MAIL_HOST=smtp.example.com CELL_MAIL_FROM=cell@example.com "$p"; settings_ok; echo "$CELL_MAIL_PORT $CELL_MAIL_TLS"); done | paste -sd'|' -)"
+
+# The run for a program: every state is valid JSON and says whether another
+# run helps; 2 means it does not.
+result() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); e=r.get("error",{}); print(r["state"], [(s["name"],s["state"]) for s in r["steps"]], e.get("step"), e.get("retry"), e.get("message"))' "$1"; }
+run() { # how the run ends, as bash; prints "<exit> <result>"
+  local rc=0
+  CELL_STEP_FILE="" CELL_UI_LOG="" CELL_RESULT_FILE=$tmp/result.json CELL_DOMAIN=cell.example.com bash -c 'set -euo pipefail; source "$1"; ui_start "$2"; step "First \"one\""; step Second; '"$1" _ "$here/ui.sh" "$tmp/run.log" >/dev/null 2>&1 || rc=$?
+  echo "$rc $(result "$tmp/result.json")"
+}
+done1="('First \"one\"', 'done')"
+check "a wrong setting ends with 2 and no retry" "2 failed [$done1, ('Second', 'failed')] Second False CELL_X is wrong" "$(run 'refuse "CELL_X is wrong"')"
+check "any other failure ends with 1 and a retry" "1 failed [$done1, ('Second', 'failed')] Second True no answer" "$(run 'die "no answer"')"
+check "a failed command names itself and may be tried again" "1 failed [$done1, ('Second', 'failed')] Second True this command failed" "$(run '(exit 2)' | cut -d: -f1 | head -1)"
+check "a finished run is ready" "0 ready [$done1, ('Second', 'done')] None None None" "$(run 'step_end; report ready')"
+check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
+
+# invite_first asks, waits for its own request's answer and tells who.
+kubectl() {
+  case $* in
+    *apply*) sed -n 's/^  asked: "\(.*\)"$/\1/p' >"$tmp/asked" ;;
+    *data.answered*) [ "$FIRST" = stuck ] || cat "$tmp/asked" ;;
+    *data.done*) [ "$FIRST" != in ] || echo true ;;
+    *data.username*) echo anna ;;
+    *data.expires*) echo 2026-12-18T10:00:00Z ;;
+    *data.error*) echo "the mail server refuses the address" ;;
+  esac
+}
+export CELL_ADMIN_EMAIL=anna@example.com CELL_ADMIN_NAME="Anna Example"
+check "the invite's answer is in the result, without a link" '{"email": "anna@example.com", "username": "anna", "expiresAt": "2026-12-18T10:00:00Z"}' "$(FIRST=sent; invite_first; echo "$CELL_INVITED")"
+check "a person who is in already needs none" "" "$(FIRST=in; unset CELL_INVITED; invite_first >/dev/null; echo "${CELL_INVITED:-}")"
+out=$( (FIRST=stuck INVITE_WAIT=0; : >"$CELL_STEP_FILE"; invite_first) 2>&1) && rc=0 || rc=$?
+check "an invite that does not go out fails the run with its reason" "1:1" "$rc:$(grep -c 'did not go out: the mail server refuses the address' <<<"$out")"
+unset CELL_ADMIN_EMAIL CELL_ADMIN_NAME
+unset -f kubectl
 
 [ "$fails" -eq 0 ]

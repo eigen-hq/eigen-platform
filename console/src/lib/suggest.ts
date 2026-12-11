@@ -3,7 +3,7 @@
 // questions about its latest work. A question asked lately is left out.
 import type { components } from "./api/schema";
 import type { Change } from "./change.ts";
-import { isUp } from "./home.ts";
+import { isUp, waitsForCert } from "./home.ts";
 import { machineName } from "./text.ts";
 import type { IconName } from "./ui/icons.ts";
 
@@ -57,7 +57,7 @@ export function suggest(c: CellNow, most = 3): Suggestion[] {
 
   // Something is wrong.
   // Installs and updates do not answer yet either: only a settled app counts.
-  const silent = c.apps.filter((a) => !isUp(a) && (a.phase === "Ready" || a.phase === "NeedsAttention"));
+  const silent = c.apps.filter((a) => !isUp(a) && !waitsForCert(a) && (a.phase === "Ready" || a.phase === "NeedsAttention"));
   const askedDown = new Set<string>();
   some(silent, 2, (a) => add(`Why does ${title(a.name)} not answer?`, "pulse", a.name) && !!askedDown.add(a.name));
   for (const n of (c.nodes ?? []).filter((n) => !n.ready)) add(`Why is ${machineName(n.name)} away?`, "server");

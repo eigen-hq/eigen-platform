@@ -97,6 +97,8 @@ type catalogEntry struct {
 	Database string `json:"database,omitempty"`
 	Storage  string `json:"storage,omitempty"`
 	Bucket   bool   `json:"bucket,omitempty"`
+	// Knowledge: its content arrives in the cell's Knowledge (E-479).
+	Knowledge bool `json:"knowledge,omitempty"`
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
@@ -107,7 +109,7 @@ type catalogEntry struct {
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
-		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket,
+		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a))}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
@@ -177,26 +179,28 @@ type appView struct {
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
-	Digest         string                    `json:"digest,omitempty"`
-	RunningVersion string                    `json:"runningVersion,omitempty"`
-	Phase          string                    `json:"phase"`
-	URL            string                    `json:"url,omitempty"`
-	Owner          string                    `json:"owner,omitempty"`
-	CopyOf         *cellv1.CopyOf            `json:"copyOf,omitempty"`
-	ExpiresAt      *time.Time                `json:"expiresAt,omitempty"`
-	Groups         []string                  `json:"groups"`
-	LastBackup     *lastBackup               `json:"lastBackup"`
-	RestoreTest    *cellv1.RestoreTest       `json:"restoreTest,omitempty"`
-	Conditions     []condition               `json:"conditions"`
-	Ports          []cellv1.PortStatus       `json:"ports"`
-	Hosts          []cellv1.HostStatus       `json:"hosts"`
-	Domain         *cellv1.DomainStatus      `json:"domain,omitempty"`
-	Aliases        []cellv1.DomainStatus     `json:"aliases"`
-	Certificate    *cellv1.CertificateStatus `json:"certificate,omitempty"`
-	Clients        []cellv1.ClientStatus     `json:"clients"`
-	Downloads      []cellv1.Download         `json:"downloads"`
-	Data           *cellv1.DataStatus        `json:"data,omitempty"`
-	Mail           *cellv1.MailStatus        `json:"mail,omitempty"`
+	Digest         string              `json:"digest,omitempty"`
+	RunningVersion string              `json:"runningVersion,omitempty"`
+	Phase          string              `json:"phase"`
+	URL            string              `json:"url,omitempty"`
+	Owner          string              `json:"owner,omitempty"`
+	CopyOf         *cellv1.CopyOf      `json:"copyOf,omitempty"`
+	ExpiresAt      *time.Time          `json:"expiresAt,omitempty"`
+	Groups         []string            `json:"groups"`
+	LastBackup     *lastBackup         `json:"lastBackup"`
+	RestoreTest    *cellv1.RestoreTest `json:"restoreTest,omitempty"`
+	// RestoreTestHeld is why the last restore test could not run (E-476).
+	RestoreTestHeld *cellv1.RestoreTestHeld   `json:"restoreTestHeld,omitempty"`
+	Conditions      []condition               `json:"conditions"`
+	Ports           []cellv1.PortStatus       `json:"ports"`
+	Hosts           []cellv1.HostStatus       `json:"hosts"`
+	Domain          *cellv1.DomainStatus      `json:"domain,omitempty"`
+	Aliases         []cellv1.DomainStatus     `json:"aliases"`
+	Certificate     *cellv1.CertificateStatus `json:"certificate,omitempty"`
+	Clients         []cellv1.ClientStatus     `json:"clients"`
+	Downloads       []cellv1.Download         `json:"downloads"`
+	Data            *cellv1.DataStatus        `json:"data,omitempty"`
+	Mail            *cellv1.MailStatus        `json:"mail,omitempty"`
 	// Without are the optional needs it runs without now (E-444).
 	Without []cellv1.Without `json:"without"`
 	// Credentials are the keys it reads, each with whether it is set;
@@ -221,6 +225,9 @@ type appView struct {
 	Malware *malwareView `json:"malware,omitempty"`
 	// Purpose is what the app is for (E-464), for an app of the map.
 	Purpose *readJobs `json:"purpose,omitempty"`
+	// Knowledge is how its content reaches the context index (E-479); nil
+	// for viewers. Only the app alone carries it.
+	Knowledge *knowledgeView `json:"knowledge,omitempty"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -267,7 +274,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	if b := a.Status.LastBackup; b != nil {
 		v.LastBackup = &lastBackup{Name: b.Name, At: b.At.Time}
 	}
-	v.RestoreTest = a.Status.RestoreTest
+	v.RestoreTest, v.RestoreTestHeld = a.Status.RestoreTest, a.Status.RestoreTestHeld
 	v.Owner = a.Spec.Owner
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data
@@ -358,6 +365,11 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
+	// How the restore test went, not what the machines or the app said.
+	if rt := v.RestoreTest; rt != nil {
+		v.RestoreTest = &cellv1.RestoreTest{At: rt.At, Backup: rt.Backup, Passed: rt.Passed}
+	}
+	v.RestoreTestHeld = nil
 	// Whether calls get through, not where its events go inside the cell.
 	if s := v.SFU; s != nil {
 		v.SFU = &cellv1.SFUStatus{URL: s.URL, Ready: s.Ready, TCPPort: s.TCPPort, UDPPort: s.UDPPort, Address: s.Address, Reach: s.Reach}
@@ -461,6 +473,9 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 			return err
 		}
 		v.Purpose = read(a).seenBy(c)
+	}
+	if !forViewer(c) {
+		v.Knowledge = s.knowledgeOf(r.Context(), a)
 	}
 	if a.Status.Malware != nil && !forViewer(c) {
 		var deploys cellv1.DeployList

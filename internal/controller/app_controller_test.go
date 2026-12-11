@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"os"
 	"slices"
@@ -767,6 +768,63 @@ func TestContextCheckNeedsLogin(t *testing.T) {
 			t.Errorf("API accepted %s: %v", a.Name, err)
 		}
 	}
+}
+
+// An app's connector runs beside it with the app's key and its own access
+// to the app, and goes when it is switched off (E-479).
+func TestConnector(t *testing.T) {
+	ctx := context.Background()
+	ConnectorImage = "platform:test"
+	app := func(name, secret string, context bool, mode string) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{
+			Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
+			Access:    cellv1.Access{Subdomain: name, Port: 8080, Auth: cellv1.Auth{Mode: mode, RedirectPaths: []string{"/cb"}}},
+			Needs:     cellv1.Needs{Context: context, Secrets: []string{"reader"}},
+			Connector: &cellv1.Connector{Name: "bookstack", Secret: secret},
+		}}
+	}
+	for _, a := range []*cellv1.App{app("noctx", "reader", false, "oidc"), app("nosecret", "other", true, "oidc"), app("nologin", "reader", true, "none")} {
+		if err := k8s.Create(ctx, a, client.DryRunAll); !apierrors.IsInvalid(err) {
+			t.Errorf("API accepted %s: %v", a.Name, err)
+		}
+	}
+	pages := app("pages", "reader", true, "oidc")
+	if err := k8s.Create(ctx, pages); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, pages) })
+	key := client.ObjectKey{Namespace: "app-pages", Name: cell.Connector}
+	var d appsv1.Deployment
+	eventually(t, func() error { return k8s.Get(ctx, key, &d) })
+	if err := k8s.Get(ctx, key, &corev1.Service{}); err != nil {
+		t.Error(err)
+	}
+	c := d.Spec.Template.Spec.Containers[0]
+	got := map[string]string{}
+	for _, e := range c.Env {
+		if got[e.Name] = e.Value; e.ValueFrom != nil {
+			got[e.Name] = e.ValueFrom.SecretKeyRef.Name + "/" + e.ValueFrom.SecretKeyRef.Key
+		}
+	}
+	if want := map[string]string{
+		"APP_ADDRESS": "http://pages.app-pages.svc.cluster.local:8080", "APP_URL": "https://pages.cell.localhost", "APP_SECRET": "secret-reader/password",
+		"DOCUMENTS_URL": "http://cell-api.cell-system.svc.cluster.local/v0/apps/pages/documents", "CONTEXT_KEY": "cell-context/key",
+	}; c.Image != "platform:test" || !slices.Equal(c.Command, []string{"/connector", "bookstack"}) || !maps.Equal(got, want) {
+		t.Errorf("connector %s %v: %v", c.Image, c.Command, got)
+	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "pages"}, pages); err != nil {
+			return err
+		}
+		pages.Spec.Connector.Off = true
+		return k8s.Update(ctx, pages)
+	})
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, key, &d); !apierrors.IsNotFound(err) {
+			return fmt.Errorf("still there: %v", err)
+		}
+		return nil
+	})
 }
 
 // An app without own login sits behind its own login proxy (oauth2-proxy).

@@ -1,6 +1,6 @@
 # Two images from one build: the operator with the platform API, the web
-# console, the ops agent, the naming service and the mail server's gate
-# (default target), and the loopback bridge of local cells (target bridge).
+# console, the ops agent, the naming service, the mail server's gate and the
+# connectors (default target), and the loopback bridge of local cells (target bridge).
 # Separate images keep operator updates from restarting app pods that carry
 # the bridge. The console and the binaries are built on the build machine and
 # cross-compiled for the target, so one build makes amd64 and arm64 without
@@ -31,7 +31,7 @@ ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/connector
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS bridge
 COPY --from=build /out/bridge /bridge
@@ -47,5 +47,6 @@ COPY --from=build /out/names /names
 COPY --from=build /out/source /source
 COPY --from=build /out/hostports /hostports
 COPY --from=build /out/mailgate /mailgate
+COPY --from=build /out/connector /connector
 COPY --from=console /src/console/dist /console
 ENTRYPOINT ["/operator"]

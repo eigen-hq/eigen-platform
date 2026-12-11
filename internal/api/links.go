@@ -44,7 +44,7 @@ type relation struct {
 // linked are the links at ids that q, the caller's view, knows of, and the
 // entries at their ends without their bodies. as is whom an app's check is
 // asked about (E-241).
-func (s *Server) linked(ctx context.Context, ix ContextIndex, q store.ContextQuery, as string, ids []int64) ([]store.ContextLink, map[int64]store.ContextEntry, error) {
+func (s *Server) linked(ctx context.Context, ix ContextIndex, q store.ContextQuery, as *asker, ids []int64) ([]store.ContextLink, map[int64]store.ContextEntry, error) {
 	links, err := ix.ContextLinks(ctx, ids)
 	if err != nil || len(links) == 0 {
 		return nil, nil, err

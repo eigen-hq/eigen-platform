@@ -5,10 +5,13 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -21,7 +24,13 @@ const (
 	// restoreTestEvery is how often each app's newest backup is restored
 	// as a copy and checked (E-275).
 	restoreTestEvery = 7 * 24 * time.Hour
-	// restoreTestFor is how long the copy has to come up healthy.
+	// restoreTestAgain is when a test that could not run, or that a backup
+	// failed, is tried again: what stood in the way, or the bad backup, is
+	// often gone by the next day (E-476).
+	restoreTestAgain = 24 * time.Hour
+	// restoreTestFor is how long the copy has to be set up, and to come up
+	// healthy once its data is back. The restore in between takes as long as
+	// its data, a day at most.
 	restoreTestFor = time.Hour
 	// restoreTestSuffix marks the copy's name and subdomain.
 	restoreTestSuffix = "-rtest"
@@ -38,8 +47,9 @@ var copyName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // starts while the cell is degraded or under planned work (E-421), and an app is tested only while its
 // copy fits on a machine below Longhorn's 75 % line. The result
 // is the app's status.restoreTest; a failed one warns through the health
-// check. A copy reaches only its namespace, DNS and its bucket (E-318), so
-// it mails nobody.
+// check. A test that could not run is no result: status.restoreTestHeld
+// says what stood in the way (E-476). A copy reaches only its namespace,
+// DNS and its bucket (E-318), so it mails nobody, and nobody reaches it.
 type RestoreTester struct {
 	Client client.Client
 	// Reader reads the health status uncached.
@@ -107,9 +117,14 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		// An app on a shared database has no copy (E-372): the schema
 		// refuses one, which would change the live data.
 		if !a.Backed() || a.Spec.Needs.SharedDatabase != "" || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
-			!copyName.MatchString(a.Name+restoreTestSuffix) ||
-			a.Status.RestoreTest != nil && now.Sub(a.Status.RestoreTest.At.Time) < restoreTestEvery ||
-			longhorn && copySize(a) > room {
+			!copyName.MatchString(a.Name+restoreTestSuffix) || !restoreTestDue(a, now) {
+			continue
+		}
+		if size := copySize(a); longhorn && size > room {
+			if err := t.hold(ctx, a, fmt.Sprintf("a copy of it needs %s of disk on one machine, and the most any has free for it is %s",
+				health.Bytes(size), health.Bytes(max(room, 0)))); err != nil {
+				return err
+			}
 			continue
 		}
 		// The longest untested first; never tested before all.
@@ -126,31 +141,77 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 			Annotations: map[string]string{restoreTestStarted: now.UTC().Format(time.RFC3339)}},
 		Spec: due.CopySpec(from.Name, restoreTestSuffix, "restore test"),
 	}
-	return client.IgnoreAlreadyExists(t.Client.Create(ctx, cp))
+	err = t.Client.Create(ctx, cp)
+	if apierrors.IsInvalid(err) {
+		// The others get their turn.
+		return t.hold(ctx, due, "the cell cannot make a copy of it: "+err.Error())
+	}
+	return client.IgnoreAlreadyExists(err)
+}
+
+// restoreTestDue tells whether the app's next restore test may start: a
+// week after one that passed, a day after a failed one or a try that could
+// not run.
+func restoreTestDue(a *cellv1.App, now time.Time) bool {
+	every := restoreTestEvery
+	if t := a.Status.RestoreTest; t != nil && !t.Passed {
+		every = restoreTestAgain
+	}
+	return (a.Status.RestoreTest == nil || now.Sub(a.Status.RestoreTest.At.Time) >= every) &&
+		(a.Status.RestoreTestHeld == nil || now.Sub(a.Status.RestoreTestHeld.At.Time) >= restoreTestAgain)
+}
+
+// hold notes why the app's restore test could not run. The last result
+// stays: it is still the last thing known about the app's backups.
+func (t *RestoreTester) hold(ctx context.Context, app *cellv1.App, why string) error {
+	before := app.DeepCopy()
+	app.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: metav1.NewTime(t.now()), Message: why}
+	return t.Client.Status().Patch(ctx, app, client.MergeFrom(before))
 }
 
 // follow ends a restore test once its copy is healthy, its restore failed,
-// or its hour is up: the result goes to the app, the copy goes.
+// or its hour is up: the result goes to the app, the copy goes. Only what
+// speaks against the backup is a failed test; anything else that kept the
+// copy from coming up is a test that could not run.
 func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 	if !cp.DeletionTimestamp.IsZero() {
 		return nil
 	}
-	now := t.now()
-	var result string
-	passed := false
 	var restores cellv1.RestoreList
 	if err := t.Client.List(ctx, &restores, client.MatchingLabels{cellv1.LabelApp: cp.Name}); err != nil {
 		return err
 	}
-	switch {
-	case cp.Status.Phase == cellv1.PhaseReady:
+	var rs cellv1.RestoreStatus
+	if len(restores.Items) > 0 {
+		rs = restores.Items[0].Status
+	}
+	// The copy is up before its data is back, and empty then: only what it
+	// does with the data counts.
+	restored, since := rs.Phase == cellv1.RunCompleted, started(cp)
+	if restored && rs.CompletedAt != nil {
+		since = rs.CompletedAt.Time
+	}
+	var result, held string
+	passed := false
+	switch took := t.now().Sub(since); {
+	case restored && cp.Status.Phase == cellv1.PhaseReady:
 		passed, result = true, "the copy came up healthy"
-	case len(restores.Items) > 0 && restores.Items[0].Status.Phase == cellv1.RunFailed:
-		result = "the restore failed: " + restores.Items[0].Status.Message
-	case now.Sub(started(cp)) > restoreTestFor:
-		result = fmt.Sprintf("the copy was not healthy within %s: %s", restoreTestFor, cpState(cp))
-	default:
+	case rs.Phase == cellv1.RunFailed && rs.Blocked:
+		held = rs.Message
+	case rs.Phase == cellv1.RunFailed:
+		result = "the restore failed: " + rs.Message
+	case took <= restoreTestFor, rs.Phase == cellv1.RunRunning && took <= restoreTestAgain:
 		return nil
+	case rs.Phase == cellv1.RunRunning:
+		// One stuck restore must not keep every other app from its test.
+		held = "the restore did not end within a day: " + rs.Message
+	case !restored:
+		held = "the copy was not set up within an hour: " + cpState(cp)
+	default:
+		var err error
+		if result, held, err = t.unhealthy(ctx, cp); err != nil {
+			return err
+		}
 	}
 	var app cellv1.App
 	err := t.Client.Get(ctx, client.ObjectKey{Name: cp.Labels[cellv1.LabelRestoreTest]}, &app)
@@ -158,13 +219,61 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 		return err
 	}
 	if err == nil && cp.Spec.CopyOf != nil {
-		before := app.DeepCopy()
-		app.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.NewTime(now), Backup: cp.Spec.CopyOf.Backup, Passed: passed, Message: result}
-		if err := t.Client.Status().Patch(ctx, &app, client.MergeFrom(before)); err != nil {
+		if held != "" {
+			err = t.hold(ctx, &app, held)
+		} else {
+			before := app.DeepCopy()
+			app.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.NewTime(t.now()), Backup: cp.Spec.CopyOf.Backup, Passed: passed, Message: result}
+			app.Status.RestoreTestHeld = nil
+			err = t.Client.Status().Patch(ctx, &app, client.MergeFrom(before))
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
+}
+
+// unhealthy says why a copy that has its data back did not come up: failed
+// when the app stops again and again on that data or answers with an
+// error, held when the cell kept it from running or it still starts.
+func (t *RestoreTester) unhealthy(ctx context.Context, cp *cellv1.App) (failed, held string, err error) {
+	var pods corev1.PodList
+	if err := t.Reader.List(ctx, &pods, client.InNamespace(Namespace(cp.Name))); err != nil {
+		return "", "", err
+	}
+	for _, p := range pods.Items {
+		if p.Status.Phase == corev1.PodSucceeded || slices.ContainsFunc(p.OwnerReferences, func(o metav1.OwnerReference) bool { return o.Kind == "Job" }) {
+			continue
+		}
+		for _, c := range p.Status.Conditions {
+			if c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse {
+				return "", "no machine had room for the copy: " + c.Message, nil
+			}
+		}
+		for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses) {
+			if w := c.State.Waiting; w != nil && (w.Reason == "ErrImagePull" || w.Reason == "ImagePullBackOff") {
+				return "", "the image " + c.Image + " could not be fetched", nil
+			}
+			end := cmp.Or(c.State.Terminated, c.LastTerminationState.Terminated)
+			if c.Ready || end == nil || end.ExitCode == 0 {
+				continue
+			}
+			if end.Reason == "OOMKilled" {
+				return "", "the copy ran out of memory", nil
+			}
+			failed = fmt.Sprintf("the data came back, but the app does not start with it: %s stopped %d times, last with exit code %d", c.Name, max(c.RestartCount, 1), end.ExitCode)
+		}
+	}
+	if failed != "" {
+		return failed, "", nil
+	}
+	state := cpState(cp)
+	if c := apimeta.FindStatusCondition(cp.Status.Conditions, condReady); c != nil && strings.HasPrefix(c.Message, probeAnswered) {
+		return "the data came back, but the app answers with an error: " + state, "", nil
+	}
+	why, err := podWarning(ctx, t.Reader, Namespace(cp.Name), cp.Name)
+	return "", "the copy was still starting an hour after its data came back: " + cmp.Or(why, state), err
 }
 
 // dropData deletes what a removed copy of an app left as retained data. A

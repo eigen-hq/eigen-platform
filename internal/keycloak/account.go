@@ -249,6 +249,22 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 		return Invite{}, err
 	}
 	if m != nil && u.Email != "" {
+		// Someone who was in already gets a new password, not a new cell.
+		if len(u.Attributes[firstAttr]) > 0 {
+			in, err := c.lastLogin(ctx, u.ID, "")
+			if err != nil {
+				return Invite{}, err
+			}
+			if in != nil {
+				if err := c.update(ctx, u.ID, func(rep map[string]any) {
+					if attrs, _ := rep["attributes"].(map[string]any); attrs != nil {
+						delete(attrs, firstAttr)
+					}
+				}); err != nil {
+					return Invite{}, err
+				}
+			}
+		}
 		q := url.Values{"lifespan": {fmt.Sprint(int(valid.Seconds()))}, "client_id": {ConsoleClient}, "redirect_uri": {c.ConsoleURL}}
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
 			return Invite{}, err

@@ -1,8 +1,10 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -94,11 +96,35 @@ func TestRestoreTester(t *testing.T) {
 		t.Fatalf("the never tested app that fits first, once: %+v", cs)
 	}
 
-	// The copy comes up: the app has passed, the copy goes.
+	// An app too big for any machine's disk says so, once a day.
+	var big cellv1.App
+	if err := c.Get(ctx, client.ObjectKey{Name: "big"}, &big); err != nil || big.Status.RestoreTest != nil || big.Status.RestoreTestHeld == nil ||
+		!strings.Contains(big.Status.RestoreTestHeld.Message, "needs 10 GiB of disk on one machine, and the most any has free for it is 2 GiB") {
+		t.Fatalf("no room: %v %+v", err, big.Status.RestoreTestHeld)
+	}
+
+	// The copy comes up empty before its data is back: that proves nothing.
 	cs[0].Status.Phase = cellv1.PhaseReady
 	if err := c.Status().Update(ctx, &cs[0]); err != nil {
 		t.Fatal(err)
 	}
+	test()
+	if len(copies()) != 1 {
+		t.Fatal("passed before the backup was back")
+	}
+	// It comes up with its data: the app has passed, the copy goes.
+	restored := func(cp string, at time.Time) {
+		t.Helper()
+		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: cp + "-1", Labels: map[string]string{cellv1.LabelApp: cp}}, Spec: cellv1.RestoreSpec{App: cp}}
+		if err := c.Create(ctx, rs); err != nil {
+			t.Fatal(err)
+		}
+		rs.Status = cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: &metav1.Time{Time: at}}
+		if err := c.Status().Update(ctx, rs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restored("crm-rtest", now)
 	test()
 	var crm cellv1.App
 	if err := c.Get(ctx, client.ObjectKey{Name: "crm"}, &crm); err != nil || crm.Status.RestoreTest == nil || !crm.Status.RestoreTest.Passed ||
@@ -106,17 +132,32 @@ func TestRestoreTester(t *testing.T) {
 		t.Fatalf("passed: %v %+v %d", err, crm.Status.RestoreTest, len(copies()))
 	}
 
-	// The next is the one tested longest ago; it does not come up in an hour.
+	// The next is the one tested longest ago; with its data back, its app
+	// stops again and again for an hour: the backup failed.
 	test()
 	if cs = copies(); len(cs) != 1 || cs[0].Name != "notes-rtest" {
 		t.Fatalf("next: %+v", cs)
 	}
+	restored("notes-rtest", now.Add(90*time.Minute)) // a long restore takes nothing off the hour
+	if err := c.Create(ctx, crashing("app-notes-rtest")); err != nil {
+		t.Fatal(err)
+	}
 	tester.Now = func() time.Time { return now.Add(2 * time.Hour) }
+	if test(); len(copies()) != 1 {
+		t.Fatal("the hour started before the data was back")
+	}
+	tester.Now = func() time.Time { return now.Add(3 * time.Hour) }
 	test()
 	var notes cellv1.App
 	if err := c.Get(ctx, client.ObjectKey{Name: "notes"}, &notes); err != nil || notes.Status.RestoreTest == nil || notes.Status.RestoreTest.Passed ||
-		len(copies()) != 0 {
+		!strings.Contains(notes.Status.RestoreTest.Message, "does not start with it") || len(copies()) != 0 {
 		t.Fatalf("failed: %v %+v", err, notes.Status.RestoreTest)
+	}
+	// A failed one is tried again the next day, on a newer backup by then.
+	for after, want := range map[time.Duration]bool{23 * time.Hour: false, 25 * time.Hour: true} {
+		if got := restoreTestDue(&notes, now.Add(3*time.Hour+after)); got != want {
+			t.Errorf("due %s after it failed: %v", after, got)
+		}
 	}
 
 	// A removed copy's data goes; a namespace that is not a copy's, or of
@@ -142,5 +183,76 @@ func TestRestoreTester(t *testing.T) {
 		if err := c.Get(ctx, client.ObjectKey{Name: name}, &corev1.Namespace{}); (err == nil) != kept {
 			t.Errorf("%s kept %v: %v", name, kept, err)
 		}
+	}
+}
+
+// crashing is a pod whose app stops again and again.
+func crashing(ns string) *corev1.Pod {
+	return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "web-1"}, Status: corev1.PodStatus{Phase: corev1.PodRunning,
+		ContainerStatuses: []corev1.ContainerStatus{{Name: "app", RestartCount: 16, State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}},
+			LastTerminationState: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1, Reason: "Error"}}}}}}
+}
+
+// Only what speaks against the backup is a failed test, which warns; what
+// kept the test from running is said and tried again (E-476).
+func TestRestoreTestHeld(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	pod := func(st corev1.PodStatus) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-crm-rtest", Name: "crm-rtest-1"}, Status: st}
+	}
+	waiting := func(reason string) corev1.PodStatus {
+		return corev1.PodStatus{Phase: corev1.PodPending, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", Image: "example/crm:1",
+			State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: reason}}}}}
+	}
+	killed := crashing("app-crm-rtest")
+	killed.Status.ContainerStatuses[0].LastTerminationState.Terminated.Reason = "OOMKilled"
+	done := cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: &metav1.Time{Time: now.Add(-2 * time.Hour)}}
+	for name, c := range map[string]struct {
+		restore      cellv1.RestoreStatus
+		state        string
+		pod          *corev1.Pod
+		failed, held string
+		began        time.Duration // how long ago, 3 hours if not set
+	}{
+		"backup unreadable":   {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Message: "volumes: no snapshot"}, failed: "the restore failed: volumes: no snapshot"},
+		"app crashes on it":   {restore: done, pod: crashing("app-crm-rtest"), failed: "does not start with it: app stopped 16 times, last with exit code 1"},
+		"app answers 500":     {restore: done, state: "health check: HTTP 500", failed: "answers with an error: Installing, health check: HTTP 500"},
+		"volume not attached": {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Blocked: true, Message: "volumes: insufficient storage"}, held: "insufficient storage"},
+		"never set up":        {restore: cellv1.RestoreStatus{Phase: cellv1.RunPending}, state: "database: starting", held: "not set up within an hour: Installing, database: starting"},
+		"restore never ends":  {restore: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Message: "finding the backup"}, began: 25 * time.Hour, held: "did not end within a day: finding the backup"},
+		"no room": {restore: done, held: "no machine had room for the copy: 0/2 nodes are available: 2 Insufficient memory.",
+			pod: pod(corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Message: "0/2 nodes are available: 2 Insufficient memory."}}})},
+		"no image":      {restore: done, pod: pod(waiting("ImagePullBackOff")), held: "the image example/crm:1 could not be fetched"},
+		"out of memory": {restore: done, pod: killed, held: "ran out of memory"},
+		"slow start":    {restore: done, state: "health check: connection refused", pod: pod(corev1.PodStatus{Phase: corev1.PodRunning}), held: "still starting an hour after its data came back"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Status: cellv1.AppStatus{RestoreTest: &cellv1.RestoreTest{At: metav1.NewTime(now.Add(-9 * 24 * time.Hour)), Backup: "crm-0", Passed: true}}}
+			cp := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm-rtest", Labels: map[string]string{cellv1.LabelRestoreTest: "crm"},
+				Annotations: map[string]string{restoreTestStarted: now.Add(-cmp.Or(c.began, 3*time.Hour)).Format(time.RFC3339)}},
+				Spec:   cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "crm", Backup: "crm-1"}},
+				Status: cellv1.AppStatus{Phase: cellv1.PhaseInstalling, Conditions: []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Message: c.state}}}}
+			objs := []client.Object{app, cp, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "r", Labels: map[string]string{cellv1.LabelApp: "crm-rtest"}}, Status: c.restore}}
+			if c.pod != nil {
+				objs = append(objs, c.pod)
+			}
+			cl := fakeClient(k8s.Scheme(), objs...)
+			if err := (&RestoreTester{Client: cl, Reader: cl, Now: func() time.Time { return now }}).Test(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if err := cl.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+				t.Fatal(err)
+			}
+			got, held := app.Status.RestoreTest, app.Status.RestoreTestHeld
+			if c.failed != "" && (got.Passed || held != nil || !strings.Contains(got.Message, c.failed)) {
+				t.Errorf("failed: %+v, held %+v, want %q", got, held, c.failed)
+			}
+			// The last result stays, and the next try comes a day later.
+			if c.held != "" && (!got.Passed || got.Backup != "crm-0" || held == nil || !strings.Contains(held.Message, c.held) ||
+				restoreTestDue(app, now.Add(23*time.Hour)) || !restoreTestDue(app, now.Add(25*time.Hour))) {
+				t.Errorf("held: %+v, last result %+v, want %q", held, got, c.held)
+			}
+		})
 	}
 }

@@ -84,6 +84,7 @@
     if (e.database) out.push(["database", "A database of its own"]);
     if (e.storage) out.push(["disk", `${size(e.storage)} for its files`]);
     if (e.bucket) out.push(["box", "Room for uploads that grows with use"]);
+    if (e.knowledge) out.push(["draft", "Its content is found in Knowledge"]);
     if (e.downloads.length) out.push(["mobile", `${e.downloads.length > 1 ? "Apps" : "An app"} for ${devices(e.downloads)}`]);
     if (e.database || e.storage || e.bucket || e.source === "helm") out.push(["backups", "Backed up every night"]);
     return out;

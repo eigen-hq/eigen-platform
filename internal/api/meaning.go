@@ -204,7 +204,7 @@ func (s *Server) means(ctx context.Context, text string) *store.Meaning {
 // reader read (E-241). While a check leaves some out it looks on, once and
 // through all a graph would: how many there are says nothing of those, and
 // an app that hangs is waited for twice at most.
-func (s *Server) readableEntries(ctx context.Context, ix ContextIndex, q store.ContextQuery, as string, limit int) ([]store.ContextEntry, error) {
+func (s *Server) readableEntries(ctx context.Context, ix ContextIndex, q store.ContextQuery, as *asker, limit int) ([]store.ContextEntry, error) {
 	for q.Limit = 3 * limit; ; q.Limit = maxScan {
 		found, err := ix.ContextEntries(ctx, q)
 		if err != nil {

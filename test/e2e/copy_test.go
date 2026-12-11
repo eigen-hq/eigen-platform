@@ -62,6 +62,12 @@ func TestRestoreAsCopy(t *testing.T) {
 
 	marker{t: t, app: "forgejo-copy", database: "forgejo"}.expect("in-the-copy")
 	m.expect("after-the-copy")
+	// What the data says about its original's database leads to the copy's
+	// own (E-476).
+	own := kubectl(t, "-n", "app-forgejo-copy", "get", "service", "db-rw", "-o", "jsonpath={.spec.clusterIP}")
+	if got := kubectl(t, "-n", "app-forgejo-copy", "exec", "db-1", "-c", "postgres", "--", "getent", "hosts", "db-rw.app-forgejo.svc.cluster.local"); !strings.HasPrefix(got, own+" ") {
+		t.Errorf("the original's database resolves to %q in the copy, want %s", got, own)
+	}
 	if after := repo("forgejo/volumes"); after != before {
 		t.Errorf("the original's backups changed while the copy restored:\nbefore:\n%s\nafter:\n%s", before, after)
 	}

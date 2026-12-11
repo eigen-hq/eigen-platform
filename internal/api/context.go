@@ -25,7 +25,9 @@ type ContextIndex interface {
 	DeleteContextEntry(ctx context.Context, id int64, owner string) error
 	PutAppEntries(ctx context.Context, app string, es []store.ContextEntry, gone []string) (int64, error)
 	DropAppEntries(ctx context.Context, keep []string) (int64, error)
-	AppEntryIDs(ctx context.Context, app string) ([]string, error)
+	AppVersions(ctx context.Context, app string) (map[string]string, error)
+	ReportApp(ctx context.Context, app string, w store.AppWriting) error
+	AppWriting(ctx context.Context, app string) (*store.AppWriting, error)
 	ContextLinks(ctx context.Context, ids []int64) ([]store.ContextLink, error)
 	ConnectContext(ctx context.Context, a, b int64, author, authorID string) error
 	DisconnectContext(ctx context.Context, a, b int64, author, authorID string) error
@@ -169,16 +171,16 @@ func (s *Server) contextIndex() (ContextIndex, error) {
 // in the task's transcript, which every admin reads. And an agent has more
 // rights than most people, so it reads only what an admin or that person
 // wrote: any other person's text would steer it past that person's rights.
-// As is the username an app is asked about for what it checks itself
-// (E-241): the person, or the one an agent's task works for, while the
-// task's role cap takes none of their groups; else none.
+// As is whom an app is asked about for what it checks itself (E-241): the
+// person, or the one an agent's task works for, while the task's role cap
+// takes none of their groups; else nil.
 // ponytail: asks the identity on every call; cache like rights if
 // searches get frequent.
-func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, as string, err error) {
+func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, as *asker, err error) {
 	if c.Role == RoleAgent {
 		users, err := s.Identity.ListUsers(ctx)
 		if err != nil {
-			return store.ContextQuery{}, "", identityError(err)
+			return store.ContextQuery{}, nil, identityError(err)
 		}
 		task := taskOf(ctx)
 		// The platform's guide is for every task (E-406).
@@ -203,12 +205,12 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 				groups := capped(u.Groups, task.For)
 				p, err := s.principals(ctx, u.UID, groups)
 				if err != nil {
-					return store.ContextQuery{}, "", err
+					return store.ContextQuery{}, nil, err
 				}
 				q.User, q.Principals, q.Owners = u.UID, append(q.Principals, p...), append(q.Owners, u.UID)
 				// The app answers for the whole person, past the cap.
 				if len(groups) == len(u.Groups) {
-					as = u.Username
+					as = &asker{ID: u.UID, User: u.Username, Groups: u.Groups, reads: p}
 				}
 			} else if slices.Contains(u.Groups, GroupAdmins) {
 				q.Owners = append(q.Owners, u.UID)
@@ -217,10 +219,10 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 		return q, as, nil
 	}
 	if c.ID == "" {
-		return store.ContextQuery{}, "", errorf(http.StatusForbidden, "%s has no account id", c.Username)
+		return store.ContextQuery{}, nil, errorf(http.StatusForbidden, "%s has no account id", c.Username)
 	}
 	p, err := s.principals(ctx, c.ID, c.Groups)
-	return store.ContextQuery{User: c.ID, Principals: p}, c.Username, err
+	return store.ContextQuery{User: c.ID, Principals: p}, &asker{ID: c.ID, User: c.Username, Groups: c.Groups, reads: p}, err
 }
 
 // principals are whom an account reads as: everyone, itself, its groups

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -53,6 +54,9 @@ type ContextEntry struct {
 	// stay in the index: one may name an entry its reader may not read
 	// (E-466); readers get links instead.
 	Refs []string `json:"-"`
+	// Version is what the app calls this state of an entry it wrote, which
+	// it reads back to see what changed (E-480).
+	Version string `json:"-"`
 }
 
 // ReadersAll stands for every person of the cell.
@@ -171,13 +175,13 @@ func (d *DB) PutAppEntries(ctx context.Context, app string, es []ContextEntry, g
 		ids := make([]int64, 0, len(es))
 		for _, e := range es {
 			var id int64
-			if err := tx.QueryRow(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, external_id, kind, refs)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::text[], '{}'))
+			if err := tx.QueryRow(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, external_id, kind, refs, version)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::text[], '{}'), $11)
 				on conflict (app, external_id) where external_id <> '' do update set title = excluded.title, body = excluded.body, ref = excluded.ref,
-				owner = excluded.owner, owner_id = excluded.owner_id, readers = excluded.readers, kind = excluded.kind, refs = excluded.refs,
+				owner = excluded.owner, owner_id = excluded.owner_id, readers = excluded.readers, kind = excluded.kind, refs = excluded.refs, version = excluded.version,
 				embedded = case when context_entries.title = excluded.title and context_entries.body = excluded.body then context_entries.embedded else '' end,
 				updated_at = greatest(now(), context_entries.updated_at + interval '1 microsecond') returning id`,
-				e.Title, e.Body, e.Ref, app, e.Owner, e.OwnerID, e.Readers, e.ExternalID, e.Kind, e.Refs).Scan(&id); err != nil {
+				e.Title, e.Body, e.Ref, app, e.Owner, e.OwnerID, e.Readers, e.ExternalID, e.Kind, e.Refs, e.Version).Scan(&id); err != nil {
 				return nil, err
 			}
 			ids = append(ids, id)
@@ -189,24 +193,13 @@ func (d *DB) PutAppEntries(ctx context.Context, app string, es []ContextEntry, g
 	return n, err
 }
 
-// AppEntryIDs are the ids of what the app app wrote, so it finds those it
-// deleted (E-241).
-// ponytail: all in one answer; page when an app holds 100,000s.
-func (d *DB) AppEntryIDs(ctx context.Context, app string) ([]string, error) {
-	if err := d.migrate(ctx); err != nil {
-		return nil, err
-	}
-	rows, err := d.pool.Query(ctx, "select external_id from context_entries where app = $1 and external_id <> '' order by external_id", app)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
-}
-
 // DropAppEntries deletes what apps wrote that are not among keep: an app
-// that is gone or writes no more takes its entries along.
+// that is gone or writes no more takes its entries and its report along.
 func (d *DB) DropAppEntries(ctx context.Context, keep []string) (int64, error) {
 	if err := d.migrate(ctx); err != nil {
+		return 0, err
+	}
+	if _, err := d.pool.Exec(ctx, "delete from context_apps where not app = any(coalesce($1::text[], '{}'))", keep); err != nil {
 		return 0, err
 	}
 	tag, err := d.pool.Exec(ctx, "delete from context_entries where external_id <> '' and not app = any(coalesce($1::text[], '{}'))", keep)
@@ -390,23 +383,11 @@ func (m *Memory) PutAppEntries(_ context.Context, app string, es []ContextEntry,
 	return int64(n - len(m.entries)), nil
 }
 
-func (m *Memory) AppEntryIDs(_ context.Context, app string) ([]string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	ids := []string{}
-	for _, e := range m.entries {
-		if e.App == app && e.ExternalID != "" {
-			ids = append(ids, e.ExternalID)
-		}
-	}
-	slices.Sort(ids)
-	return ids, nil
-}
-
 func (m *Memory) DropAppEntries(_ context.Context, keep []string) (int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	n := len(m.entries)
 	m.entries = slices.DeleteFunc(m.entries, func(e ContextEntry) bool { return e.ExternalID != "" && !slices.Contains(keep, e.App) })
+	maps.DeleteFunc(m.writers, func(app string, _ AppWriting) bool { return !slices.Contains(keep, app) })
 	return int64(n - len(m.entries)), nil
 }

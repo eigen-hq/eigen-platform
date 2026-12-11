@@ -128,34 +128,8 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, req.Username) }); i >= 0 && users[i].Removed != nil {
 		return errorf(http.StatusConflict, "%s was removed and is deleted on %s: restore them, or delete them now to use the name again", req.Username, users[i].Removed.Add(removeAfter).Format("January 2"))
 	}
-	// A personal app belongs to a username (E-189): a new person under a
-	// former one's name would own their apps.
-	var apps cellv1.AppList
-	if err := s.Kube.List(r.Context(), &apps); err != nil {
+	if err := s.nameFree(r.Context(), req.Username, req.Email); err != nil {
 		return err
-	}
-	for _, a := range apps.Items {
-		if a.Spec.Owner == req.Username {
-			return errorf(http.StatusConflict, "username %s still owns the personal app %s: remove it or pick another username", req.Username, a.Name)
-		}
-		if err := notAppMail(&a, req.Email); err != nil {
-			return err
-		}
-	}
-	// Only a deploy installs a personal app, so one still under way would
-	// give its app to the new person.
-	var deploys cellv1.DeployList
-	if err := s.Kube.List(r.Context(), &deploys); err != nil {
-		return err
-	}
-	for _, d := range deploys.Items {
-		switch d.Status.Stage {
-		case cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled:
-			continue
-		}
-		if d.Spec.Start != nil && d.Spec.Start.Owner == req.Username {
-			return errorf(http.StatusConflict, "username %s still has the personal deploy %s under way: cancel it or pick another username", req.Username, d.Name)
-		}
 	}
 	affects(r.Context(), "user/"+req.Username)
 	for _, g := range req.Groups {
@@ -166,6 +140,41 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return identityError(err)
 	}
 	writeJSON(w, http.StatusCreated, viewUser(u))
+	return nil
+}
+
+// nameFree checks that no app holds the username or the address of a new
+// account.
+func (s *Server) nameFree(ctx context.Context, username, email string) error {
+	// A personal app belongs to a username (E-189): a new person under a
+	// former one's name would own their apps.
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		if a.Spec.Owner == username {
+			return errorf(http.StatusConflict, "username %s still owns the personal app %s: remove it or pick another username", username, a.Name)
+		}
+		if err := notAppMail(&a, email); err != nil {
+			return err
+		}
+	}
+	// Only a deploy installs a personal app, so one still under way would
+	// give its app to the new person.
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return err
+	}
+	for _, d := range deploys.Items {
+		switch d.Status.Stage {
+		case cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled:
+			continue
+		}
+		if d.Spec.Start != nil && d.Spec.Start.Owner == username {
+			return errorf(http.StatusConflict, "username %s still has the personal deploy %s under way: cancel it or pick another username", username, d.Name)
+		}
+	}
 	return nil
 }
 

@@ -92,6 +92,11 @@ spec:
               appUID:
                 description: AppUID binds the restore to the app it started on.
                 type: string
+              blocked:
+                description: |-
+                  Blocked: the cell failed the restore (no room, a volume that did not
+                  attach, a chart that did not deploy), not the backup (E-476).
+                type: boolean
               completedAt:
                 format: date-time
                 type: string

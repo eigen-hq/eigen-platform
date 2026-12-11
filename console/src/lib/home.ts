@@ -26,15 +26,19 @@ export function reach(app: App, people: User[], groups: Group[]): number {
 /** Whether people can use the app now: its last health check passed. */
 export const isUp = (a: App) => a.conditions.some((c) => c.type === "Ready" && c.status === "True");
 
+/** Runs, and only the certificate of its address is missing: the platform asks for it by itself (E-477). */
+export const waitsForCert = (a: App) => a.conditions.some((c) => c.type === "Ready" && c.status === "False" && !!c.reason?.startsWith("Certificate"));
+
 /** Down: the platform gave up on it and its health check fails. NeedsAttention
  * alone can also mean a failed change on an app that still runs. */
-export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a);
+export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !waitsForCert(a);
 
 /** An app's state for people: down and silent come from its health check. */
 export function appState(a: App): { label: string; tone: "ok" | "wait" | "bad" | "none" } {
   // Cut off for a malicious package (E-463): what else it does follows from that.
   if (a.cutOff) return { label: "Cut off", tone: "bad" };
   if (isDown(a)) return { label: "Down", tone: "bad" };
+  if (waitsForCert(a) && a.phase !== "Removing") return { label: "Waits for certificate", tone: "wait" };
   if (a.phase === "Ready" && !isUp(a)) return { label: "Not answering", tone: "wait" };
   return appStatus(a.phase);
 }
@@ -78,7 +82,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   }
   if (down.length === 1) return { lines: [`${name(down)} is down.`, fixFor(down[0]!) ? "A fix is waiting for your OK." : "Ops can find out why."], mood: "you" };
   if (down.length > 1) return { lines: [`${down.length} apps are down.`, "Open them to see why."], mood: "you" };
-  const stuck = apps.filter((a) => a.phase === "NeedsAttention");
+  const stuck = apps.filter((a) => a.phase === "NeedsAttention" && !waitsForCert(a));
   if (stuck.length) {
     const one = stuck.length === 1;
     return {
@@ -90,6 +94,12 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   if (moving.length) {
     const first = moving.length === 1 ? `${name(moving)} ${busy[moving[0]!.phase]}.` : `${moving.length} apps are changing.`;
     return { lines: [first, wait || "The platform is on it."], mood: needs ? "you" : "busy" };
+  }
+  const uncertified = apps.filter(waitsForCert);
+  if (uncertified.length) {
+    const one = uncertified.length === 1;
+    const first = one ? `${name(uncertified)} waits for its certificate.` : `${uncertified.length} apps wait for their certificates.`;
+    return { lines: [first, wait || `${one ? "Its address opens" : "Their addresses open"} once the platform has it.`], mood: needs ? "you" : "busy" };
   }
   // Ready but failing its health check: the platform waits out the timeout
   // before it acts.

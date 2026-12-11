@@ -8,7 +8,7 @@
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
   import { again, andList, given, made, type Deploy } from "../lib/deploy";
-  import { appState, isDown, isUp } from "../lib/home";
+  import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { audience, authMode, tagTone } from "../lib/phase";
@@ -17,7 +17,7 @@
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
   import { answeredBy, answering, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
@@ -39,6 +39,7 @@
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
   import AppActsFor from "./AppActsFor.svelte";
+  import AppKnowledge from "./AppKnowledge.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
   import ContainerPanel from "./ContainerPanel.svelte";
@@ -234,6 +235,18 @@
     onchange();
     await load();
   }
+
+  // Its content in Knowledge, on or off (E-479): the admin's click is the
+  // approval, as for the setup. It touches nothing of the app itself.
+  const setKnowledge = (on: boolean) =>
+    act(async () => {
+      const reason = on ? "its content comes into Knowledge, from the console" : "its content stays out of Knowledge, from the console";
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { connector: { off: on ? null : true } }, reason } }));
+      const done = must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+      changes = withChange(changes, done);
+      onchange();
+      return { text: on ? `${title}'s content comes into Knowledge in a few minutes.` : `${title}'s content leaves Knowledge in a few minutes.` };
+    });
 
   // Who can open it: the groups ticked, proposed as one change.
   let groups = $state<Group[]>([]);
@@ -680,6 +693,11 @@
   const host = $derived(app.url?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
   const trouble = $derived(app.conditions.filter((c) => c.status === "False" && c.message));
   const ready = $derived(app.conditions.find((c) => c.type === "Ready"));
+  // Only its certificate is missing (E-477): it is on its way, or Let's
+  // Encrypt's limit is used up and only time helps, or something holds it up.
+  const certWait = $derived(waitsForCert(app) ? localTimes((ready?.message ?? "").replace(/^certificate: /, "")) : "");
+  const certLimit = $derived(ready?.reason === "CertificateLimit");
+  const certCalm = $derived(certLimit || certWait === "being issued");
   // Readiness: not ready only counts on a settled app, since an install,
   // a change, a restore or the login proxy keep Ready false while they run.
   const readiness = $derived.by(() => {
@@ -691,6 +709,7 @@
       return { word: "Stopped", sub: ready.message ? `${ready.message[0]?.toUpperCase()}${ready.message.slice(1)}.` : "A restore failed while replacing its data." };
     if (ready?.reason === "LoginProxyPending")
       return { word: app.phase === "NeedsAttention" ? "Not ready" : "Almost", sub: "Its own check passes, but the login proxy in front of it fails its check." };
+    if (certWait) return { word: "Almost", sub: "It waits for the certificate of its address." };
     if (app.phase === "NeedsAttention" || (ready?.reason === "Unhealthy" && app.phase === "Ready"))
       return { word: "Not ready", sub: "It fails its readiness checks." };
     const why: Partial<Record<App["phase"], string>> = {
@@ -707,6 +726,7 @@
   const sentence = $derived.by(() => {
     if (app.cutOff) return `${title} is cut off from the network.`;
     if (isDown(app)) return `${title} is down.`;
+    if (certWait) return `${title} waits for its certificate.`;
     if (app.phase === "Ready" && !isUp(app)) return `${title} does not answer.`;
     if (app.phase === "NeedsAttention") return `${title} needs a look.`;
     if (app.phase === "Ready") return `${title} is running.`;
@@ -733,7 +753,9 @@
       ? [{ text: `What could the malicious package in ${title} have read?`, icon: "shield" as const }]
       : wantsMailboxes && mailboxesWait
       ? [{ text: `Why can't ${title} reach people's mailboxes?`, icon: "mail" as const }]
-      : trouble.length || !isUp(app)
+      : certWait && !certCalm
+      ? [{ text: `Why does ${title} get no certificate?`, icon: "lock" as const }]
+      : !certCalm && (trouble.length || !isUp(app))
       ? [
           { text: `Why does ${title} fail?`, icon: "pulse" as const },
           { text: `Read the logs of ${title}`, icon: "logs" as const },
@@ -828,6 +850,15 @@
   {:else}
     <p class="note">The platform found a malicious package in it and took it off the network. Its data is untouched; an admin decides when it comes back.</p>
   {/if}
+{:else if certWait}
+  <section class="trouble" class:calm={certCalm} aria-labelledby="h-cert">
+    <Tile icon="lock" tone={certCalm ? "neutral" : "warn"} size={30} />
+    <div>
+      <h2 id="h-cert">{certLimit ? "Only time helps here" : certCalm ? "Almost there" : "What holds it up"}</h2>
+      <p>Its address opens once the certificate is there{#if certWait === "being issued"}, usually within a minute.{:else}. {certWait[0]?.toUpperCase()}{certWait.slice(1)}.{/if}</p>
+    </div>
+    {#if admin && !certCalm}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
+  </section>
 {:else if trouble.length}
   <section class="trouble" aria-labelledby="h-wrong">
     <Tile icon="pulse" tone="warn" size={30} />
@@ -957,6 +988,7 @@
 {/if}
 <AppClients {app} />
 <AppActsFor {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+{#if admin && !app.cutOff}<AppKnowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} />{/if}
 
 {#if app.hosts.length}
   <section class="sec" aria-labelledby="h-hosts">
@@ -1960,6 +1992,11 @@
     background: var(--color-warn-bg);
     border: 1px solid var(--color-warn-edge);
     color: var(--color-warn-text);
+  }
+  .trouble.calm {
+    background: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-text);
   }
   .trouble > div {
     flex: 1 1 300px;

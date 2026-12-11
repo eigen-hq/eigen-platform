@@ -509,6 +509,32 @@ spec:
                     - weekly
                     type: string
                 type: object
+              connector:
+                description: |-
+                  Connector brings the content of an app that knows nothing of the
+                  cell's knowledge into it (E-479).
+                properties:
+                  name:
+                    description: Name is the reading part, one of the platform's (internal/connector).
+                    enum:
+                    - bookstack
+                    type: string
+                  "off":
+                    description: |-
+                      Off keeps the app's content out of Knowledge: the connector stops and
+                      what it wrote goes.
+                    type: boolean
+                  secret:
+                    description: |-
+                      Secret names the generated secret of needs.secrets (key password)
+                      the connector signs in to the app with; the manifest gives it to the
+                      app through env or values.
+                    pattern: ^[a-z][a-z0-9]{0,39}$
+                    type: string
+                required:
+                - name
+                - secret
+                type: object
               contextCheck:
                 description: |-
                   ContextCheck is where the app answers which of its documents marked
@@ -2162,6 +2188,11 @@ spec:
                 accounts (auth oidc or proxy)
               rule: '!has(self.contextCheck) || (has(self.needs) && has(self.needs.context)
                 && self.needs.context && self.access.auth.mode != ''none'')'
+            - message: connector needs needs.context, its secret in needs.secrets
+                and access.auth.mode oidc, and answers the context check itself
+              rule: '!has(self.connector) || (has(self.needs) && has(self.needs.context)
+                && self.needs.context && has(self.needs.secrets) && self.connector.secret
+                in self.needs.secrets && self.access.auth.mode == ''oidc'' && !has(self.contextCheck))'
             - message: firstSignIn.secret names one of needs.secrets
               rule: '!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs)
                 && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)'
@@ -2846,6 +2877,20 @@ spec:
                 - at
                 - backup
                 - passed
+                type: object
+              restoreTestHeld:
+                description: |-
+                  RestoreTestHeld is why the last try since could not run, nil once a
+                  test ran: the cell tries again within a day (E-476).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  message:
+                    type: string
+                required:
+                - at
+                - message
                 type: object
               sfu:
                 description: |-
