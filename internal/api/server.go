@@ -290,9 +290,10 @@ type Server struct {
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
 
-	grown  grown
-	turns  turns
-	rights rights
+	grown    grown
+	turns    turns
+	rights   rights
+	requests requestWork
 	// mailMu keeps a new mail password and a person's lock, removal or
 	// second-factor reset apart, so none is made after its revocation, and
 	// an invite and a change of the address it goes to.
@@ -541,6 +542,17 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
+		// What staff ask for (E-494), and the admin's side of it (E-496).
+		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
+		{"GET", "/v0/me/requests", RoleNone, s.listMyRequests},
+		{"POST", "/v0/me/requests", RoleNone, s.createMyRequest},
+		{"GET", "/v0/me/requests/{id}", RoleNone, s.getMyRequest},
+		{"POST", "/v0/me/requests/{id}/messages", RoleNone, s.answerMyRequest},
+		{"POST", "/v0/me/requests/{id}/withdraw", RoleNone, s.withdrawMyRequest},
+		{"GET", "/v0/requests", RoleAdmin, s.listRequests},
+		{"GET", "/v0/requests/{id}", RoleAdmin, s.getRequest},
+		{"POST", "/v0/requests/{id}/decision", RoleAdmin, s.decideRequest},
+		{"PUT", "/v0/requests/preparation", RoleAgent, s.prepareRequest},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
 		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},
@@ -700,6 +712,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				err = mayTake(a, task.Kind, task.App)
 				if err == nil {
 					err = askable(a, task, mayCall(a, rt.method, rt.path, task.holds(app)))
+				}
+				if err == nil && task.Kind == cellv1.TaskRequest && !slices.Contains(cellv1.RequestCalls, op.ID) {
+					// What staff write steers this task, so no tool or right of
+					// the agent's counts beyond these (E-496).
+					err = errorf(http.StatusForbidden, "a request's task only looks for what the request would be: %s", opList(cellv1.RequestCalls))
 				}
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)

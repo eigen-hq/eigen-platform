@@ -13,7 +13,7 @@ const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes" };
 const packer = { name: "Packer", does: "makes an open-source project installable" };
 
 /** The agent that does a kind of task, and what it does. */
-export const agents = { diagnose: ops, package: packer, ask: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
+export const agents = { diagnose: ops, package: packer, ask: ops, request: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
 
 /** The agent a task names, else the one whose account took it, if any. */
 export function agentName(t: Task): string | undefined {
@@ -30,7 +30,7 @@ export function agentFor(t: Task): { name: string; does: string } {
 
 /** Each agent once, with the kinds of task it does. */
 export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
-  { ...ops, kinds: ["diagnose", "ask"] },
+  { ...ops, kinds: ["diagnose", "ask", "request"] },
   { ...packer, kinds: ["package"] },
 ];
 
@@ -43,6 +43,8 @@ export function task(t: Task, title: string): string {
       return `Find out what is wrong with ${t.app ? title : "the cell"}`;
     case "package":
       return `Package ${title} from a Compose file`;
+    case "request":
+      return "Find out what someone's request would be";
     case "ask": {
       const q = (t.input ?? "").trim().split("\n")[0] ?? "";
       const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;

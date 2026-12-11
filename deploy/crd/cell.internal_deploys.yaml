@@ -424,6 +424,14 @@ spec:
                       app that deploy made, or installs it again when it is gone.
                     maxLength: 63
                     type: string
+                  groups:
+                    description: |-
+                      Groups are who opens a company app: those an admin chose when they said
+                      yes to a request (E-496); none leaves what the manifest says.
+                    items:
+                      type: string
+                    maxItems: 32
+                    type: array
                   imageOnly:
                     description: |-
                       ImageOnly updates the app's image and nothing else of it: an app

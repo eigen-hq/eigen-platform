@@ -998,16 +998,20 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	// Data an earlier installation of the name left behind goes to the new
 	// app, whatever it is: approvers must see that.
-	var ns corev1.Namespace
-	switch err := s.Kube.Get(r.Context(), client.ObjectKey{Name: "app-" + name}, &ns); {
-	case err == nil:
+	if left, err := s.leftData(r.Context(), name); err != nil {
+		return err
+	} else if left {
 		risk = "high"
 		req.Reason += reusesData + name
-	case !apierrors.IsNotFound(err):
-		return err
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: name, Action: "install", Reason: req.Reason, Risk: risk,
 		Patch: &apiextensionsv1.JSON{Raw: raw}, Checks: req.Checks})
+}
+
+// leftData is whether an earlier installation of the name left its data.
+func (s *Server) leftData(ctx context.Context, name string) (bool, error) {
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: "app-" + name}, &corev1.Namespace{})
+	return err == nil, client.IgnoreNotFound(err)
 }
 
 // subdomainFree refuses a subdomain another app serves, as its own or as an

@@ -764,8 +764,9 @@ func (s *Server) runsFor(ctx context.Context, t *cellv1.Task) (role, why string,
 
 // notesOf are the notes a run of t under role reads (E-105): a person's
 // task reads them only when it runs as an admin's, a viewer's none (E-234).
+// Nor does a request's: what staff wrote steers it (E-496).
 func (s *Server) notesOf(ctx context.Context, t *cellv1.Task, role string) ([]store.Note, error) {
-	if t.Spec.Requester.Kind == "Human" && role != RoleAdmin {
+	if t.Spec.Requester.Kind == "Human" && role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest {
 		return []store.Note{}, nil
 	}
 	return s.notesFor(ctx, t.Spec.App)

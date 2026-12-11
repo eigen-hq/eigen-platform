@@ -44,7 +44,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | Approve and reject changes | running | |
-| Approve requests of staff (an app from the catalog or elsewhere, an own app for the company) | open | Requests API |
+| Approve requests of staff (an app from the catalog or elsewhere, an own app for the company) | open | |
 | See before approval which data and permissions an app gets | from the manifest built (E-222); open: data it reads from other apps | Data access per app |
 | Improve changes, preview, undo with one call | open | |
 | Four-eyes principle | open | O-12 |
@@ -232,8 +232,6 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Requests API. Use cases: someone in the office needs a tool, says what for and for whom, and sees at any time what became of it; the admin gets one clear question in the console, with what the app would get, and says yes, no or asks back; an own app is proposed for the company the same way. The request lives in the platform; the office UI shows it, a person's own assistant can ask too, and there is no further UI for it (E-486). With group of people and data access; before someone sends one, it names the apps they may open that do the job already (`listMyApps` with `for`, E-464) | open | O-27 |
-| Events for apps, the office UI one of them (request approved, app ready) | open | O-27 |
 | Shared login (own client per UI) | open | E-52 |
 | Office UI as a catalog app of the cell, on its own domain; no special path in the platform (E-78) | open | shared login |
 

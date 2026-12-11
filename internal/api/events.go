@@ -49,6 +49,9 @@ func toEvent(e watch.Event) (event, bool) {
 		if ev.Phase == "" {
 			ev.Phase = string(cellv1.RunPending)
 		}
+	case *cellv1.Request:
+		// What it says is read with the rights to read it.
+		ev.Kind, ev.Name, ev.Phase = "Request", o.Name, o.Status.State
 	default:
 		return ev, false
 	}
@@ -143,6 +146,9 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	if !forViewer(c) {
 		lists = append(lists, &cellv1.TaskList{})
+	}
+	if c.Role == RoleAdmin {
+		lists = append(lists, &cellv1.RequestList{})
 	}
 	for _, list := range lists {
 		wi, err := s.Kube.Watch(ctx, list)

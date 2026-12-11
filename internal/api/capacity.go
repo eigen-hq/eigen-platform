@@ -14,18 +14,27 @@ import (
 // capacity answers whether the cell has room and what to add if not
 // (E-357); the rule is health.Judge.
 func (s *Server) capacity(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	ctx := r.Context()
+	c, err := s.judge(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, c)
+	return nil
+}
+
+// judge weighs what the machines have against what runs.
+func (s *Server) judge(ctx context.Context) (*health.Capacity, error) {
 	var nodes corev1.NodeList
 	if err := s.Kube.List(ctx, &nodes); err != nil {
-		return err
+		return nil, err
 	}
 	said, err := cell.ReadMachines(ctx, s.Kube)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	pods, err := s.cellPods(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	machines := health.Loads(nodes.Items, said, pods)
 	memPeak, cpuPeak := s.peaks(ctx)
@@ -46,8 +55,8 @@ func (s *Server) capacity(w http.ResponseWriter, r *http.Request, _ *Caller) err
 			disk.Growth += int64(max(0, growth[m.Name]))
 		}
 	}
-	writeJSON(w, http.StatusOK, health.Judge(machines, memPeak, cpuPeak, disk))
-	return nil
+	c := health.Judge(machines, memPeak, cpuPeak, disk)
+	return &c, nil
 }
 
 // peaks are the most memory (bytes) and processor (cores) the machines

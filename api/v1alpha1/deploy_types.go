@@ -339,6 +339,11 @@ type DeployStart struct {
 	Mode string `json:"mode"`
 	// Owner of a personal app; the person who started it.
 	Owner string `json:"owner,omitempty"`
+	// Groups are who opens a company app: those an admin chose when they said
+	// yes to a request (E-496); none leaves what the manifest says.
+	// +kubebuilder:validation:MaxItems=32
+	// +optional
+	Groups []string `json:"groups,omitempty"`
 	// Port overrides the port the rules found.
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=65535
@@ -571,7 +576,8 @@ type DeployList struct {
 
 // Settle makes spec the app the deploy installs: its name and owner,
 // whatever the manifest says. A personal app stays behind the cell login,
-// open to its owner only (E-190).
+// open to its owner only (E-190); a company app opens to the groups an admin
+// chose (E-496).
 func (s *DeployStart) Settle(spec *AppSpec) {
 	spec.Owner, spec.Access.Subdomain = s.Owner, s.Name
 	if s.Owner != "" {
@@ -579,6 +585,12 @@ func (s *DeployStart) Settle(spec *AppSpec) {
 		// other names, no models of its own (E-189).
 		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Needs.Models, spec.Needs.Speech = nil, nil, nil, "", nil, nil, false
 		spec.Access.Auth.Mode = "proxy"
+	} else if len(s.Groups) > 0 {
+		spec.Access.Groups = s.Groups
+		if spec.Access.Auth.Mode == "none" {
+			// Nobody checks a group without a login.
+			spec.Access.Auth.Mode = "proxy"
+		}
 	}
 }
 
