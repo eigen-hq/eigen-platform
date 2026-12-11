@@ -101,7 +101,7 @@
     const f = free();
     return view(e, size.width, size.height, inset.left + f.width / 2, inset.top + f.height / 2);
   };
-  /** How far away from its middle the eye must be for nearly all these balls to be in the free part of the picture. */
+  /** How far away from its middle the eye must be for these balls, but for a stray one in many, to be in the free part of the picture. */
   function fit(e: Omit<Eye, "dist">, list: Ball[], least: number, air = 34) {
     const f = free();
     const [l, t, r, b] = [inset.left + air, inset.top + air, inset.left + f.width - air, inset.top + f.height - air];
@@ -112,7 +112,7 @@
         const s = project(v, p.x, p.y, p.z);
         return s.far < NEAR || s.x < l || s.x > r || s.y < t || s.y > b;
       }).length;
-      if (out <= list.length * 0.015) return dist;
+      if (out <= list.length * 0.005) return dist;
     }
     return most;
   }
@@ -245,8 +245,8 @@
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => spot[b]!.far - spot[a]!.far);
     if (at4.length !== n * 4) [at4, looks] = [new Float32Array(n * 4), new Float32Array(n * 4)];
     const focused = selected !== null || matches !== null;
-    // Many lit at once stay their size: one reads their titles between them.
-    const grow = selected !== null ? 0.28 : 0.04;
+    // Many lit at once make room for their titles between them.
+    const grow = selected !== null ? 0.28 : matches && matches.size > 12 ? -0.25 : 0.04;
     for (let k = 0; k < n; k++) {
       const i = order[k]!;
       const [b, l, kind, o] = [balls[i]!, light[i]!, graph.entries[i]!.kind, k * 4];
@@ -314,9 +314,12 @@
     };
     /** The places in the order to try them: the fewest points covered, and where the word was before rather than a new one. */
     const order = (key: string, places: (readonly [number, number])[], w: number, h: number) =>
-      places.map(([x, y], k) => ({ x, y, k, cost: covers(x, y, w, h) - (stood.get(key) === k ? 1.4 : 0) + k * 0.1 })).sort((a, b) => a.cost - b.cost);
-    const settleAt = (key: string, places: (readonly [number, number])[], w: number, h: number) => {
-      const p = order(key, places, w, h).find((p) => room(p.x, p.y, w, h));
+      places
+        .map(([x, y], k) => ({ x, y, k, over: covers(x, y, w, h) }))
+        .map((p) => ({ ...p, cost: p.over - (stood.get(key) === p.k ? 1.4 : 0) + p.k * 0.1 }))
+        .sort((a, b) => a.cost - b.cost);
+    const settleAt = (key: string, places: (readonly [number, number])[], w: number, h: number, free = false) => {
+      const p = order(key, places, w, h).find((p) => !(free && p.over) && room(p.x, p.y, w, h));
       if (p) stood.set(key, p.k);
       return p;
     };
@@ -335,7 +338,7 @@
       const ring = graph.entries[i]!.kind === "person" || graph.entries[i]!.kind === "company";
       const r = balls[i]!.r * s.unit * (ring ? 1.75 : 1.2);
       const h = strong ? 20 : 17;
-      const p = settleAt(graph.entries[i]!.id, [[s.x + r + 7, s.y - h / 2], [s.x - r - 7 - w, s.y - h / 2], [s.x - w / 2, s.y + r + 5], [s.x - w / 2, s.y - r - 5 - h]], w, h);
+      const p = settleAt(graph.entries[i]!.id, [[s.x + r + 7, s.y - h / 2], [s.x - r - 7 - w, s.y - h / 2], [s.x - w / 2, s.y + r + 5], [s.x - w / 2, s.y - r - 5 - h], [s.x + r * 0.75 + 4, s.y + r * 0.6], [s.x + r * 0.75 + 4, s.y - r * 0.6 - h], [s.x - r * 0.75 - 4 - w, s.y + r * 0.6], [s.x - r * 0.75 - 4 - w, s.y - r * 0.6 - h]], w, h);
       if (p) return { text, x: p.x, y: p.y };
       return null;
     };
@@ -363,7 +366,7 @@
         const w = wide(nameOf(g.key), `600 ${px}px Geist Variable`) + px * 1.6 + 8;
         const h = px * 1.5;
         const shown = s.far > NEAR && big < size.height * 0.75;
-        const place = shown ? settleAt(g.key, [[s.x - w / 2, s.y - big * 0.85 - h], [s.x - w / 2, s.y - big * 1.15 - h], [s.x - w / 2, s.y + big * 0.85], [s.x - big - w, s.y - h / 2], [s.x + big, s.y - h / 2], [s.x - w / 2, s.y - h / 2]], w, h) : undefined;
+        const place = shown ? settleAt(g.key, [[s.x - w / 2, s.y - big * 0.85 - h], [s.x - w / 2, s.y - big * 1.15 - h], [s.x - w / 2, s.y + big * 0.85], [s.x - big - w, s.y - h / 2], [s.x + big, s.y - h / 2], [s.x - w / 2, s.y - h / 2]], w, h, focused) : undefined;
         el.style.visibility = place ? "visible" : "hidden";
         if (!place) return;
         el.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px)`;

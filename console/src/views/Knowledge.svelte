@@ -119,6 +119,12 @@
     last = g ?? last;
     shown = g;
   }
+  function escape(e: KeyboardEvent) {
+    // A question being written is not thrown away.
+    if (e.key !== "Escape" || (e.target instanceof HTMLTextAreaElement && e.target.value)) return;
+    if (connecting) stopConnecting();
+    else leave();
+  }
   let opener: Element | null = null;
   $effect(() => {
     const there = !!open;
@@ -297,7 +303,7 @@
     </div>
     {#if open}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <aside class="panel" aria-label="The entry" onkeydown={(e) => e.key === "Escape" && (connecting ? stopConnecting() : leave())}>
+      <aside class="panel" aria-label="The entry" onkeydown={escape}>
         <button class="close" onclick={leave} aria-label="Close the entry"><Icon name="x" size={15} stroke={2} /></button>
         {@render entryPanel(open)}
       </aside>

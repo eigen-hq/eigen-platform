@@ -188,12 +188,14 @@
     <p class="readers"><span class="quiet">Read by</span>{#if !entry.readers.length}<Tag>Only you</Tag>{/if}{#each entry.readers as r (r)}<Tag>{reader(r, entry.names)}</Tag>{/each}</p>
     {#if admin}
       {#key entry.id}
+        <!-- Only the id goes to the agent: a title is another person's text, which it may not get (E-227). -->
         <div class="ask">
           <Composer
             big={false}
             app={entry.app && appAsks(entry.app) ? entry.app : undefined}
-            context={{ label: entry.title.replace(/^Guide: /, ""), note: `Asked from the console about the entry "${entry.title}" of the context index (id ${entry.id}): read it and the entries linked with it.` }}
+            context={{ label: entry.title.replace(/^Guide: /, ""), note: `Asked from the console about entry ${entry.id} of the context index: read it and the entries linked with it. If it is not there for you, say that you may not read it.` }}
           />
+          {#if !entry.mine && !guide}<p class="quiet limit">Ops reads this entry only if you or an admin wrote it. If not, say here what matters.</p>{/if}
         </div>
       {/key}
     {/if}
@@ -234,6 +236,9 @@
   .quiet {
     color: var(--color-muted);
     font-size: 12.5px;
+  }
+  .limit {
+    margin-top: 10px;
   }
   .due {
     color: var(--color-warn-text);

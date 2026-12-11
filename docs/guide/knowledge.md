@@ -51,7 +51,7 @@ Result: the entry opens in its place in the cloud, linked with what it names, an
 
 ## Ask about an entry
 
-An admin finds the ask box at the end of each open entry. Ops gets the entry and what is linked with it.
+An admin finds the ask box at the end of each open entry. Ops reads the entry and what is linked with it, as far as you or an admin wrote it. What others or the apps wrote it does not read: say in your question what matters.
 
 ## What the agents read
 
