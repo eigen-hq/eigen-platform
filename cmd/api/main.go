@@ -274,7 +274,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.Identity, platform.Authenticate = identity, tokens.Check
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
-	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments = db, db, db, db, db, db
+	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds = db, db, db, db, db, db, db
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
 	}
@@ -328,6 +328,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		for tick := time.NewTicker(time.Hour); ; {
 			if err := db.PruneAttachments(ctx); err != nil && ctx.Err() == nil {
 				log.Error("pruning files", "error", err)
+			}
+			if err := db.PruneQuarantine(ctx); err != nil && ctx.Err() == nil {
+				log.Error("pruning the quarantine", "error", err)
 			}
 			select {
 			case <-ctx.Done():

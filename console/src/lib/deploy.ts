@@ -51,6 +51,7 @@ export const CELL_GIVES: Record<NonNullable<AppService["by"]>, { title: string; 
   bucket: { title: "The cell's storage", text: "A bucket of its own, backed up with the app.", icon: "box" },
   mail: { title: "The cell's mail server", text: "Sends its mail from an address of its own.", icon: "mail" },
   turn: { title: "The cell's TURN server", text: "Carries its calls through firewalls.", icon: "phone" },
+  malwareScan: { title: "The cell's malware scanner", text: "Checks the files people give it.", icon: "shield" },
   models: { title: "The cell's models", text: "AI models through the cell's gateway, with a key of its own.", icon: "spark" },
   login: { title: "The cell's sign-in", text: "People sign in with their account of the cell.", icon: "lock" },
   entrance: { title: "The cell's entrance", text: "Its web address and HTTPS.", icon: "globe" },
@@ -173,7 +174,7 @@ export const fileKind = (text: string): "manifest" | "compose" => {
 // switches, sign-in, ways in, storage, settings and secrets. The page edits
 // a draft; only what differs from what the platform found goes to the API.
 export type Setup = components["schemas"]["DeploySetup"];
-export type BlockKey = "database" | "cache" | "bucket" | "turn" | "models" | "certificate";
+export type BlockKey = "database" | "cache" | "bucket" | "turn" | "malwareScan" | "models" | "certificate";
 export type Engine = NonNullable<NonNullable<Setup["database"]>["engine"]>;
 export type Login = NonNullable<Setup["login"]>;
 
@@ -184,6 +185,7 @@ export const BLOCKS: { key: BlockKey; title: string; text: string; env: string; 
   { key: "cache", title: "Cache", text: "A Redis-compatible cache of its own.", env: "REDIS_URL", icon: "bolt" },
   { key: "bucket", title: "Bucket", text: "An S3 bucket of its own; its name goes to S3_BUCKET, its key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.", env: "AWS_ENDPOINT_URL", icon: "box" },
   { key: "turn", title: "Calls", text: "The cell's TURN server, so audio and video get through firewalls.", env: "TURN_ICE_SERVERS", keyEnv: "TURN_SECRET", icon: "phone" },
+  { key: "malwareScan", title: "Malware check", text: "The cell's scanner, which the app asks about each file people give it (ClamAV's protocol).", env: "CLAMAV_HOST", keyEnv: "CLAMAV_PORT", icon: "shield" },
   { key: "models", title: "AI models", text: "The cell's models through an OpenAI-compatible API, with a key of its own.", env: "OPENAI_BASE_URL", keyEnv: "OPENAI_API_KEY", icon: "spark", personal: "Personal apps use no models of their own." },
   {
     key: "certificate",

@@ -154,7 +154,7 @@
                   <label><span>Engine</span><select class="input" bind:value={draft.engine} aria-label="Database engine">{#each ENGINES as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
                 {/if}
                 <label><span>The app reads it from</span><input class="input mono" bind:value={x.env} spellcheck="false" autocomplete="off" aria-label="{b.title}: variable" /></label>
-                {#if b.keyEnv}<label><span>and its key from</span><input class="input mono" bind:value={x.keyEnv} spellcheck="false" autocomplete="off" aria-label="{b.title}: key variable" /></label>{/if}
+                {#if b.keyEnv}<label><span>{b.key === "malwareScan" ? "and its port from" : "and its key from"}</span><input class="input mono" bind:value={x.keyEnv} spellcheck="false" autocomplete="off" aria-label="{b.title}: {b.key === 'malwareScan' ? 'port' : 'key'} variable" /></label>{/if}
               </div>
             {/if}
           </div>

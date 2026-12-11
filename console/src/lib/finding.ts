@@ -18,6 +18,8 @@ const names: Record<string, string> = {
   certificates: "Certificates",
   capacity: "The cell is too full",
   "malware-index": "The list of malicious packages is out of date",
+  "malware-scanner": "Files and mail are not checked for malware",
+  "malware-signatures": "The malware scanner's signatures are out of date",
   "names-address": "The naming service does not take the cell's address",
   "backup/mail": "The mailboxes have no working backup",
   "backup/names": "The naming service's addresses have no working backup",

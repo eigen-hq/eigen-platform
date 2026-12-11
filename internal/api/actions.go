@@ -36,7 +36,7 @@ type Actions interface {
 var unrecorded = map[string]bool{
 	"POST /v0/tasks/{name}/claim": true, "POST /v0/tasks/{name}/finish": true, "POST /v0/tasks/{name}/items": true, "POST /v0/tasks/{name}/progress": true,
 	"POST /v0/agents/{name}/a2a": true, "POST /v0/transcriptions": true, "POST /v0/apps/{name}/documents": true,
-	"POST /v0/malware/check":   true,
+	"POST /v0/malware/check": true, "POST /v0/quarantine": true,
 	"POST " + RegistrationPath: true,
 }
 

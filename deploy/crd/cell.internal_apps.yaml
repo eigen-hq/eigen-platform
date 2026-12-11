@@ -891,6 +891,17 @@ spec:
                       token's scope. Company apps that sign in by OIDC only; an admin
                       approves it.
                     type: boolean
+                  malwareScan:
+                    description: |-
+                      MalwareScan has the files people upload to the app checked for
+                      malware by the cell's scanner (E-470): the app sends it each file and
+                      refuses the ones it finds something in, which wait in the cell's
+                      quarantine. Templates see {{ .malwareScan.host }}, {{ .malwareScan.icapPort }}
+                      and {{ .malwareScan.icapUrl }} (ICAP, RFC 3507, any service name) and
+                      {{ .malwareScan.clamdPort }} (clamd's protocol: PING, VERSION and
+                      INSTREAM). The address answers at any time: while the cell does not
+                      run the scanner, every file passes.
+                    type: boolean
                   models:
                     description: |-
                       Models are the models the app asks the cell's model gateway for, with

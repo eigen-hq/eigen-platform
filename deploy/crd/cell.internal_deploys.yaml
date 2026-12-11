@@ -510,6 +510,33 @@ spec:
                         - oidc
                         - none
                         type: string
+                      malwareScan:
+                        description: |-
+                          MalwareScan has the app's uploads checked by the cell's malware
+                          scanner (E-470): Env gets its host (default CLAMAV_HOST), KeyEnv its
+                          port in clamd's protocol (default CLAMAV_PORT).
+                        properties:
+                          engine:
+                            description: 'Engine of the database block: postgres (default),
+                              mariadb or mysql.'
+                            enum:
+                            - postgres
+                            - mariadb
+                            - mysql
+                            type: string
+                          env:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          keyEnv:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          use:
+                            type: boolean
+                        required:
+                        - use
+                        type: object
                       models:
                         description: |-
                           Models is the cell's model gateway with a key of the app's own: Env

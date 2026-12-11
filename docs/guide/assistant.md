@@ -142,7 +142,7 @@ The operations of the platform API it may call (its tools are named `cell-api_` 
 - Read the catalog: `listCatalog`, `getCatalogEntry`.
 - Search and read what people shared, and this guide: `searchContext`, `getContextEntry`.
 - Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks`, `getTask`, `listTaskItems` read it, `replyTask` answers an agent's question. `listTodos` lists what agents left for you to do.
-- Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`. Ask whether packages are known to be malicious: `checkPackages`, `getMalware` (Guide: Deal with a malicious package).
+- Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`. Ask whether packages are known to be malicious: `checkPackages`, `getMalware` (Guide: Deal with a malicious package). See what was found in files and mail: `getQuarantine`.
 
 Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address, made from it and read again at most every ten minutes; the cell reads a description only from the public internet, 5 KB at most, without following a redirect. A client nobody signed in with goes a day after it was made.
 

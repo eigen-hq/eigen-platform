@@ -111,6 +111,7 @@ export const pages: Record<string, string> = {
   "/": "Overview",
   "/apps": "Apps",
   "/catalog": "Catalog",
+  "/malware": "Malware protection",
   "/machines": "Machines",
   "/backups": "Backups",
   "/changes": "Changes",

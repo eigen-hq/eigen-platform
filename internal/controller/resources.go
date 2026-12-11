@@ -128,7 +128,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // machines' sites (E-435), the devices in the
 // company's network it names, never the cell's machines (E-419), and,
 // with a bucket, the object storage's S3 port (E-191, A-24, E-303,
-// E-381). A company app reaches besides what its needs name in the cell:
+// E-381), and when it has files checked, the malware scanner (E-470). A company app reaches besides what its needs name in the cell:
 // the identity when it signs in by OIDC, the mail server, the model
 // gateway, the API for its context, the database it shares, people's
 // mailboxes (E-446) and the TURN ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
@@ -230,7 +230,7 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 			PodSelector: metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
 				{Key: "cnpg.io/cluster", Operator: metav1.LabelSelectorOpDoesNotExist}}},
 			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeEgress},
-			Egress:      append(egress, bucketEgress(app)...),
+			Egress:      append(append(egress, bucketEgress(app)...), scanEgress(app)...),
 		},
 	})
 }
@@ -451,6 +451,21 @@ func bucketEgress(app *cellv1.App) []networkingv1.NetworkPolicyEgressRule {
 			PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": bucketBlock}},
 		}},
 		Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(bucketS3Port))}},
+	}}
+}
+
+// scanEgress lets an app that has its files checked reach the malware
+// scanner (E-470): a personal app and a copy too.
+func scanEgress(app *cellv1.App) []networkingv1.NetworkPolicyEgressRule {
+	if !app.Spec.Needs.MalwareScan {
+		return nil
+	}
+	return []networkingv1.NetworkPolicyEgressRule{{
+		To: []networkingv1.NetworkPolicyPeer{{
+			NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cell.SystemNamespace}},
+			PodSelector:       &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": cell.Scan}},
+		}},
+		Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(cell.ScanICAP))}, {Port: ptr(intstr.FromInt32(cell.ScanClamd))}},
 	}}
 }
 

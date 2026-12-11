@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"net/smtp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -398,6 +399,15 @@ func (s *Server) SyncMailDomain(ctx context.Context) error {
 		}
 	}
 	s.Mailboxes.SetRelay(relay)
+	// Its mail goes through the malware scanner once the operator runs it
+	// for mail (E-470).
+	st, err := cell.ReadScanState(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	if st.Mail {
+		s.Mailboxes.SetScanner(net.JoinHostPort(cell.Scan+"."+cell.SystemNamespace+".svc.cluster.local", strconv.Itoa(cell.ScanMilter)))
+	}
 	return nil
 }
 
