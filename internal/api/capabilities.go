@@ -189,13 +189,7 @@ func sameSource(entry, app *cellv1.AppSpec) bool {
 		return a.Repo == b.Repo && a.Chart == b.Chart
 	}
 	a, b := entry.Source.Image, app.Source.Image
-	return a != nil && b != nil && a.Repository != "" && plainImage(a.Repository) == plainImage(b.Repository)
-}
-
-// plainImage is an image's name without what Docker Hub adds to it.
-func plainImage(ref string) string {
-	ref = strings.TrimPrefix(strings.TrimPrefix(ref, "docker.io/"), "index.docker.io/")
-	return strings.TrimPrefix(ref, "library/")
+	return a != nil && b != nil && a.Repository != "" && repo(a.Repository) == repo(b.Repository)
 }
 
 // mapped is whether the map shows app: a company's own, not a copy on
@@ -598,6 +592,9 @@ func (s *Server) correct(w http.ResponseWriter, r *http.Request, app *cellv1.App
 // deploy is for: only jobs of the list, each with the file it rests on, and
 // what fits none as a gap.
 func (s *Server) setDeployCapabilities(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	if c.Role != RoleAgent {
+		return errorf(http.StatusForbidden, "the agent that packs a deploy says what its app is for; an admin corrects an app's jobs with PUT /v0/apps/{name}/capabilities")
+	}
 	var req struct {
 		Capabilities []cellv1.CapabilityPick `json:"capabilities"`
 		Gaps         []cellv1.CapabilityGap  `json:"gaps"`

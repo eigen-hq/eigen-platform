@@ -35,11 +35,13 @@ func TestNamesBackupDue(t *testing.T) {
 	job := func(age time.Duration, ok bool) *batchv1.Job {
 		j := namesBackupJob("knot", "restic", now.Add(-age), 30, 7)
 		j.CreationTimestamp = metav1.NewTime(now.Add(-age))
+		end := batchv1.JobFailed
 		if ok {
-			j.Status.Succeeded = 1
+			j.Status.Succeeded, end = 1, batchv1.JobComplete
 		} else {
 			j.Status.Failed = 1
 		}
+		j.Status.Conditions = []batchv1.JobCondition{{Type: end, Status: corev1.ConditionTrue}}
 		return j
 	}
 	started := func(objs ...client.Object) bool {
@@ -75,6 +77,13 @@ func TestNamesBackupDue(t *testing.T) {
 	}
 	if !started(target, server, pod(time.Hour), job(2*time.Hour, true)) {
 		t.Error("no copy after the DNS server started anew")
+	}
+	// A first pod that failed leaves its retry running: no second copy
+	// beside it, also once the DNS server it waited for is back.
+	retry := job(2*time.Hour, false)
+	retry.Status.Conditions, retry.Status.Active = nil, 1
+	if started(target, server, pod(time.Hour), retry) {
+		t.Error("a second copy beside a retry")
 	}
 	if started(target, pod(48*time.Hour)) {
 		t.Error("a copy in a cell without the naming service")

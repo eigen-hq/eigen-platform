@@ -116,6 +116,10 @@ func TestWhatAnAppIsFor(t *testing.T) {
 			t.Errorf("%s: %d %v", name, code, body)
 		}
 	}
+	// An admin corrects the app's jobs, not the packer's reading.
+	if code, body := put("admin", "/v0/deploys/dep-shop/capabilities", pick("wiki", "README.md")); code != 403 {
+		t.Errorf("an admin as the packer: %d %v", code, body)
+	}
 	good := pick("wiki", "./README.md")
 	good["gaps"] = []map[string]any{{"what": "plans routes", "file": "README.md"}}
 	if code, body := put("agent", "/v0/deploys/dep-shop/capabilities", good); code != 200 || field(body, "purpose", "basis") != fromSource ||

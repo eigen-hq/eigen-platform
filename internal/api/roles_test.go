@@ -121,6 +121,8 @@ func TestManagerDecides(t *testing.T) {
 		// taking them away a manager decides.
 		waiting("crm-platform", "crm", "update", `{"access":{"platformApi":["listMyApps"]}}`),
 		waiting("crm-no-platform", "crm", "update", `{"access":{"platformApi":[]}}`),
+		// Reading and sending people's mail an admin grants (E-446).
+		waiting("crm-mail", "crm", "update", `{"needs":{"mailboxes":true}}`),
 		remove,
 		waiting("shop-install", "shop", "install", `{"title":"Shop"}`),
 		fromDeploy,
@@ -147,7 +149,7 @@ func TestManagerDecides(t *testing.T) {
 			t.Errorf("manager sees %s: %v", name, c)
 		}
 	}
-	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-no-platform": true, "crm-platform": false, "crm-open-port": false, "crm-case": false,
+	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-no-platform": true, "crm-platform": false, "crm-mail": false, "crm-open-port": false, "crm-case": false,
 		"wiki-update": false, "ledger-update": false, "crm-open": false, "crm-unset": false, "crm-widen": false, "crm-remove": false, "shop-install": false, "crm-done": false, "crm-deploy": false} {
 		if may[name] != want {
 			t.Errorf("manager may decide %s: %v, want %v", name, may[name], want)
