@@ -1504,16 +1504,25 @@ func (s *Server) restoreApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 func copyName(app string) string { return app + "-copy" }
 
 // changeTarget is the app an agent's change in task is for (nil for an
-// install): the task's app, or its copy (E-319). Anything else is refused.
+// install): the task's app, its copy (E-319), or one an admin gave the
+// agent (E-462). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
-	refuse := errorf(http.StatusForbidden, "task %s is about app %s, not %s", task.Name, task.App, spec.App)
-	if spec.App != task.App && spec.App != copyName(task.App) {
+	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
+	given := spec.App != task.App && task.reaches(spec.App)
+	if spec.App != task.App && spec.App != copyName(task.App) && !given {
 		return nil, refuse
 	}
 	var app cellv1.App
 	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
 	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, err
+	}
+	if given {
+		// An admin gave the agent this app (E-462).
+		if err != nil {
+			return nil, refuse
+		}
+		return &app, nil
 	}
 	if spec.App == task.App {
 		if err != nil {
@@ -2240,13 +2249,17 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 
 // agentApp keeps an agent in an app's task to that app: a change's reason
 // and message can quote what the app's logs say. An empty app becomes the
-// task's; another app is refused. A cell's task reads the whole log.
+// task's; another app is refused unless an admin gave the agent that one
+// (E-462). A cell's task reads the whole log.
 //
 // Collections (apps, changes) and installs go through it too, not only the
 // routes under /v0/apps/{name}.
 func agentApp(ctx context.Context, c *Caller, app *string) error {
 	task := taskOf(ctx)
 	if c.Role != RoleAgent || task.App == "" {
+		return nil
+	}
+	if *app != "" && *app != task.App && task.reaches(*app) {
 		return nil
 	}
 	if *app != "" && *app != task.App {

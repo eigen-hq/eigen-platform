@@ -43,7 +43,8 @@ func TestTodosEndByThemselves(t *testing.T) {
 	} {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t"}, Spec: cellv1.TaskSpec{Kind: "diagnose", Requester: cellv1.Requester{Kind: "Operator"}},
 			Status: cellv1.TaskStatus{Phase: tc.phase, Assignee: cell.AgentAccount("ops", "ops-1"), Result: "r",
-				Todos: []cellv1.TaskTodo{{ID: 1, Title: "Set the address", Why: "w", Who: "you", Steps: []string{"s"}, State: cellv1.TodoOpen, CheckAt: &tc.checkAt}}}}
+				Todos:  []cellv1.TaskTodo{{ID: 1, Title: "Set the address", Why: "w", Who: "you", Steps: []string{"s"}, State: cellv1.TodoOpen, CheckAt: &tc.checkAt}},
+				Rights: []cellv1.TaskRight{{ID: 1, Right: cellv1.Right{Tool: "appLogs", App: "wiki"}, What: "w", Why: "w", State: cellv1.RightOpen}}}}
 		findings := "[]"
 		if tc.finding {
 			task.Annotations = map[string]string{cellv1.AnnotationFinding: "cert/app-wiki/wiki-tls"}
@@ -65,6 +66,10 @@ func TestTodosEndByThemselves(t *testing.T) {
 		d := got.Status.Todos[0]
 		if d.State != tc.state || got.Status.Phase != tc.after || res.RequeueAfter != tc.again {
 			t.Errorf("%s: to-do %s, task %s, again in %v", tc.name, d.State, got.Status.Phase, res.RequeueAfter)
+		}
+		// A request for a right ends with the warning too (E-462).
+		if want := tc.state == cellv1.TodoClosed; (got.Status.Rights[0].State == cellv1.RightEnded) != want {
+			t.Errorf("%s: request %s", tc.name, got.Status.Rights[0].State)
 		}
 		if tc.after == cellv1.RunPending && (d.Checks != 1 || d.CheckAt == nil || d.CheckAt.Sub(now) != 48*time.Hour ||
 			got.Status.Reply.By != operatorName || !strings.Contains(got.Status.Reply.Text, "To-do 1: Set the address")) {

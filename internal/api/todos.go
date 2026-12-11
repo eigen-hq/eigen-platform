@@ -54,8 +54,8 @@ func viewTodos(t *cellv1.Task) []todoView {
 
 // listTodos are the to-dos that wait, or all of them, newest first: for the
 // console's Home, an app that shows them and a person's assistant. A
-// private task's are its requester's alone (E-236); an agent in a task
-// about one app sees that app's.
+// private task's are its requester's alone (E-236); an agent sees those of
+// the tasks it works on, in a task about one app only that app's.
 func (s *Server) listTodos(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var list cellv1.TaskList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
@@ -64,7 +64,8 @@ func (s *Server) listTodos(w http.ResponseWriter, r *http.Request, c *Caller) er
 	q, out := r.URL.Query(), []todoView{}
 	for i := range list.Items {
 		t := &list.Items[i]
-		if t.IsPrivate() && (c.Role == RoleAgent && t.Name != taskOf(r.Context()).Name || onlyRequester(r.Context(), c, t) != nil) {
+		if c.Role == RoleAgent && t.Status.Assignee != c.Username ||
+			t.IsPrivate() && (c.Role == RoleAgent && t.Name != taskOf(r.Context()).Name || onlyRequester(r.Context(), c, t) != nil) {
 			continue
 		}
 		if app := cmp.Or(taskOf(r.Context()).App, q.Get("app")); app != "" && t.Spec.App != app {
@@ -128,7 +129,7 @@ func (s *Server) createTodo(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return errorf(http.StatusBadRequest, "title is one line")
 	}
 	var d cellv1.TaskTodo
-	t, err := s.changeTodos(r.Context(), taskOf(r.Context()).Name, func(t *cellv1.Task) error {
+	t, err := s.changeTask(r.Context(), taskOf(r.Context()).Name, func(t *cellv1.Task) error {
 		open := 0
 		for _, x := range t.Status.Todos {
 			if !x.Waits() {
@@ -228,36 +229,45 @@ func (s *Server) answerTodo(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		now := metav1.NewTime(s.now())
 		d.State, d.Note, d.By, d.At, d.CheckAt = req.Outcome, reason, c.Username, &now, nil
-		why, err := cell.CannotGoOn(r.Context(), s.Kube, t)
-		if err != nil {
-			return err
-		}
-		if why != "" || t.Status.Stopped != nil {
-			// Nobody is left to check it: the person's word counts.
-			if req.Outcome == cellv1.TodoDone {
-				d.State = cellv1.TodoClosed
-			}
-			return nil
-		}
 		text := fmt.Sprintf("%s says to-do %d is done: %s. Check with your tools whether it is, report it with checkTodo, then go on with the task.", c.Username, d.ID, d.Title)
 		if req.Outcome == cellv1.TodoDeclined {
 			text = fmt.Sprintf("%s will not do to-do %d: %s. It is off the list. Go on without it, and say in your answer what that means.", c.Username, d.ID, d.Title)
 		}
-		if reason != "" {
-			text += " They say: " + reason
+		heard, err := s.tell(r.Context(), t, c, text, reason)
+		if !heard && err == nil && req.Outcome == cellv1.TodoDone {
+			// Nobody is left to check it: the person's word counts.
+			d.State = cellv1.TodoClosed
 		}
-		reply := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: cellv1.ViaPlatform, At: now, Text: text}
-		switch t.Status.Phase {
-		case cellv1.RunSucceeded, cellv1.RunFailed:
-			t.Status.GoOn(&reply)
-		default:
-			if len(t.Status.Queued) >= cellv1.MaxQueued {
-				return errorf(http.StatusConflict, "%d messages wait for the agent of task %s already: try again when it has read them", cellv1.MaxQueued, t.Name)
-			}
-			t.Status.Queued = append(t.Status.Queued, reply)
-		}
-		return nil
+		return err
 	})
+}
+
+// theySay starts the person's own words in a message the platform writes
+// for them: a task marked private drops what follows (E-236).
+const theySay = " They say: "
+
+// tell gives the agent of t the platform's word on what c decided, with
+// c's reason: an ended task goes on with it, and any other hears it before
+// its agent's next model call. heard is false when no agent is left to.
+func (s *Server) tell(ctx context.Context, t *cellv1.Task, c *Caller, text, reason string) (heard bool, err error) {
+	why, err := cell.CannotGoOn(ctx, s.Kube, t)
+	if err != nil || why != "" || t.Status.Stopped != nil {
+		return false, err
+	}
+	if reason != "" {
+		text += theySay + reason
+	}
+	reply := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: cellv1.ViaPlatform, At: metav1.NewTime(s.now()), Text: text}
+	switch t.Status.Phase {
+	case cellv1.RunSucceeded, cellv1.RunFailed:
+		t.Status.GoOn(&reply)
+	default:
+		if len(t.Status.Queued) >= cellv1.MaxQueued {
+			return false, errorf(http.StatusConflict, "%d messages wait for the agent of task %s already: try again when it has read them", cellv1.MaxQueued, t.Name)
+		}
+		t.Status.Queued = append(t.Status.Queued, reply)
+	}
+	return true, nil
 }
 
 // oneTodo changes the waiting to-do the request names in task name, and
@@ -268,7 +278,7 @@ func (s *Server) oneTodo(w http.ResponseWriter, r *http.Request, name string, ch
 		return errorf(http.StatusBadRequest, "a to-do is named by its number")
 	}
 	var d *cellv1.TaskTodo
-	t, err := s.changeTodos(r.Context(), name, func(t *cellv1.Task) error {
+	t, err := s.changeTask(r.Context(), name, func(t *cellv1.Task) error {
 		i := slices.IndexFunc(t.Status.Todos, func(x cellv1.TaskTodo) bool { return int64(x.ID) == id })
 		if i < 0 {
 			return errorf(http.StatusNotFound, "task %s has no to-do %d", name, id)
@@ -286,7 +296,8 @@ func (s *Server) oneTodo(w http.ResponseWriter, r *http.Request, name string, ch
 	return nil
 }
 
-func (s *Server) changeTodos(ctx context.Context, name string, change func(*cellv1.Task) error) (*cellv1.Task, error) {
+// changeTask changes the status of task name, again on a conflict.
+func (s *Server) changeTask(ctx context.Context, name string, change func(*cellv1.Task) error) (*cellv1.Task, error) {
 	var t *cellv1.Task
 	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		var err error

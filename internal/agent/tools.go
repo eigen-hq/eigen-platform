@@ -268,10 +268,12 @@ func (op operation) request(args json.RawMessage) (string, any, error) {
 }
 
 // tools are the agent's tools in task, the ones its Agent names (* for
-// all, E-97) but those an admin took away (E-224): each is one call of the platform API, which records it as a
-// step of the task and decides whether the agent may make it. answer and
-// ask come last, for every agent.
-func (a *Agent) tools(task string, names, without []string) ([]tool, error) {
+// all, E-97) but those an admin took away (E-224), and those an admin gave
+// it when it asked (E-462): each is one call of the platform API, which
+// records it as a step of the task and decides whether the agent may make
+// it. requestRight lists the ones it lacks. answer and ask come last, for
+// every agent.
+func (a *Agent) tools(task string, names, without, given []string) ([]tool, error) {
 	ops, err := operations()
 	if err != nil {
 		return nil, err
@@ -286,8 +288,10 @@ func (a *Agent) tools(task string, names, without []string) ([]tool, error) {
 		}
 	}
 	var tools []tool
+	lacks := ""
 	for _, op := range ops {
-		if !slices.Contains(names, "*") && !slices.Contains(names, op.Name) || slices.Contains(without, op.Name) {
+		if (!slices.Contains(names, "*") && !slices.Contains(names, op.Name) || slices.Contains(without, op.Name)) && !slices.Contains(given, op.Name) {
+			lacks += "\n- " + op.Name + ": " + firstSentence(op.Description)
 			continue
 		}
 		tools = append(tools, tool{Name: op.Name, Description: op.Description, Params: op.Params,
@@ -298,6 +302,9 @@ func (a *Agent) tools(task string, names, without []string) ([]tool, error) {
 				}
 				return a.call(ctx, op.Method, path, task, body)
 			}})
+	}
+	if i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == "requestRight" }); i >= 0 && lacks != "" {
+		tools[i].Description += "\n\nThe tools you do not have:" + lacks
 	}
 	finish := "/v0/tasks/" + url.PathEscape(task) + "/finish"
 	answer := tool{Name: answerName, Description: answerDescription, Params: answerParams,
@@ -312,6 +319,19 @@ func (a *Agent) tools(task string, names, without []string) ([]tool, error) {
 			return "Checked; the task ends with this answer after this turn.", nil
 		}}
 	return append(tools, answer, ask), nil
+}
+
+// firstSentence is the start of a tool's description on one line, enough to
+// know what the tool is for.
+func firstSentence(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if i := strings.IndexAny(s, ".:"); i > 0 {
+		s = s[:i]
+	}
+	if r := []rune(s); len(r) > 120 {
+		s = string(r[:120]) + "..."
+	}
+	return s
 }
 
 // answerName is the tool that ends a task with the answer in parts (E-100).

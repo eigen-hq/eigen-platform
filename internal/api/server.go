@@ -453,6 +453,10 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/todos", RoleAgent, s.createTodo},
 		{"POST", "/v0/todos/{id}/check", RoleAgent, s.checkTodo},
 		{"POST", "/v0/tasks/{name}/todos/{id}/answer", RoleAdmin, s.answerTodo},
+		{"POST", "/v0/rights", RoleAgent, s.requestRight},
+		{"POST", "/v0/tasks/{name}/rights/{id}", RoleAdmin, s.answerRight},
+		{"DELETE", "/v0/tasks/{name}/rights/{id}", RoleAdmin, s.takeRight},
+		{"DELETE", "/v0/agents/{name}/rights/{tool}", RoleAdmin, s.takeAgentRight},
 		{"POST", "/v0/tasks/{name}/proposal/approve", RoleAdmin, s.approveProposal},
 		{"GET", "/v0/tasks/{name}/items", RoleAgent, s.listItems},
 		{"GET", "/v0/tasks/{name}/attachments/{id}", RoleAgent, s.getAttachment},
@@ -630,16 +634,30 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				// changes only the app its task is about: what one app's logs
 				// say must not end up in another's.
 				a, task := agentOf(ctx), taskOf(ctx)
+				op, err := operationOf(rt)
+				if err != nil {
+					s.refuse(rt, w, r, c, err)
+					return
+				}
+				task.Op, task.Reads = op.ID, rt.method == http.MethodGet
+				ctx = context.WithValue(ctx, taskKey{}, task)
+				r = r.WithContext(ctx)
+				app := task.App
+				if pathApp(rt.method + " " + rt.path) {
+					app = task.aboutApp(r.PathValue("name"))
+				}
 				err = mayTake(a, task.Kind, task.App)
 				if err == nil {
-					err = mayCall(a, rt.method, rt.path)
+					err = askable(a, task, mayCall(a, rt.method, rt.path, task.holds(app)))
 				}
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)
 				}
-				if err == nil && strings.HasPrefix(rt.path, "/v0/apps/{name}") && r.PathValue("name") != task.App {
-					// Or its copy (E-319), which it reads and changes too.
+				if err == nil && pathApp(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
+					// Or its copy (E-319), which it reads and changes too, or
+					// one an admin gave it (E-462).
 					_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
+					err = askable(a, task, err)
 				}
 				if err == nil && strings.HasPrefix(rt.path, "/v0/deploys/{name}") {
 					err = s.deployOfTask(r.Context(), r.PathValue("name"))
@@ -718,6 +736,9 @@ type Error struct {
 	Msg    string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
+	// Hint tells the caller what to do about it; the action record leaves
+	// it out.
+	Hint string
 }
 
 func (e *Error) Error() string { return e.Msg }
@@ -730,7 +751,7 @@ func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, map[string]string{"error": e.Msg})
+	writeJSON(w, e.Status, map[string]string{"error": e.Msg + e.Hint})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -59,6 +59,15 @@ Who opens a task:
 
 *Runs today* (E-461). What only a person can do, such as setting a record at the domain provider, an agent leaves as a to-do in its task (`createTodo`): what, why, who can do it, and the steps with their values. It shows on Home until it is done. The agent checks it when a person says it is done, or by itself after a while (`checkTodo`), and goes on with the task. Other apps and a person's assistant read them with `listTodos`.
 
+### Rights an agent asks for
+
+*Runs today* (E-462). An agent has some tools, and in a task about one app it reaches that app and its copy. When the API refuses a call the task needs, the agent turns the refusal into a request (`requestRight`): it names the refused step, or a tool it does not have, and says what it wants to do and why. The API works out the right itself: one tool about one app. An admin answers in the console (`answerRight`): for this task, for good, or no. The task goes on after any answer.
+
+- A right opens two checks and no other: the agent's tool list and the app of its task. The person's own rights (E-234), a private task's walls (E-236), the limits of a child task (E-165) and the rules on which changes apply themselves (E-205) hold as before.
+- A right about another app also opens that app for the reading tools the agent has.
+- A right for the task ends when the task is stopped, fails or has its answer with nothing left that brings it back. One given for good sits on the Agent (`spec.rights`), which no release touches.
+- Both are taken back at any time (`takeRight`, `takeAgentRight`) and count from the next call.
+
 ### Stages
 
 *Planned* (backlog: Structured answers, Checks on a change). A task moves through these stages, and its page shows where it stands:

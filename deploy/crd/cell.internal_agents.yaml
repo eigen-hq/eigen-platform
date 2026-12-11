@@ -107,6 +107,34 @@ spec:
                   Paused stops the agent: its Deployment runs no pod, and its tasks
                   wait for another agent that takes them.
                 type: boolean
+              rights:
+                description: |-
+                  Rights are what an admin gave the agent for good when it asked
+                  (E-462), past Tools, WithoutTools and the app of its task. A release's
+                  manifest never sets them, so they outlast each release.
+                items:
+                  description: AgentRight is a right an admin gave, and when.
+                  properties:
+                    app:
+                      description: App is empty for tasks about the whole cell.
+                      pattern: ^([a-z]([a-z0-9-]{0,38}[a-z0-9])?)?$
+                      type: string
+                    at:
+                      format: date-time
+                      type: string
+                    by:
+                      type: string
+                    tool:
+                      description: Tool is the operationId of a call marked x-agent.
+                      pattern: ^[a-zA-Z]+$
+                      type: string
+                  required:
+                  - at
+                  - by
+                  - tool
+                  type: object
+                maxItems: 100
+                type: array
               tools:
                 description: |-
                   Tools are the operationIds of the platform API marked x-agent that the
