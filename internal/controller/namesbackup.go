@@ -82,7 +82,8 @@ func (n *NamesBackup) Run(ctx context.Context) error {
 		}
 	}
 	if last != nil {
-		if last.Status.Succeeded == 0 && last.Status.Failed == 0 {
+		// The counters miss a retry that runs after a failed first pod.
+		if !jobFinished(last) {
 			return nil // still running
 		}
 		started, err := n.serverStarted(ctx)
@@ -99,7 +100,9 @@ func (n *NamesBackup) Run(ctx context.Context) error {
 			day = day.AddDate(0, 0, -1)
 		}
 		at := last.CreationTimestamp.Time
-		failed := last.Status.Succeeded == 0
+		failed := !slices.ContainsFunc(last.Status.Conditions, func(c batchv1.JobCondition) bool {
+			return c.Type == batchv1.JobComplete && c.Status == corev1.ConditionTrue
+		})
 		if !at.Before(day) && !started.After(at) && (!failed || now.Sub(at) < time.Hour) {
 			return nil
 		}
