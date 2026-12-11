@@ -569,9 +569,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.quarantine;
     case "PUT malware/:name": {
       const s = c.quarantine.scanner;
-      scanner(s, body.mode === "off" ? "off" : s.phase === "off" || body.mode === "on" ? "starting" : s.phase);
-      s.mode = body.mode as S["MalwareScanner"]["mode"];
-      if (s.phase === "starting") setTimeout(() => s.phase === "starting" && scanner(s, "on"), 8000);
+      const mode = (s.mode = body.mode as S["MalwareScanner"]["mode"]);
+      // The operator follows a little later.
+      setTimeout(() => {
+        if (s.mode !== mode) return;
+        scanner(s, mode === "off" ? "off" : s.phase === "off" || mode === "on" ? "starting" : s.phase);
+        if (s.phase === "starting") setTimeout(() => s.phase === "starting" && scanner(s, "on"), 8000);
+      }, 5000);
       return c.quarantine;
     }
     case "POST quarantine/:name/release":

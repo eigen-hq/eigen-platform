@@ -52,7 +52,11 @@ func (s *Server) attachments(ctx context.Context, f *file, threat string) ([]cel
 
 // parts checks one part of a mail, or each part of a multipart one.
 func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Reader, depth int, w *walk) ([]cell.ScannedFile, error) {
-	kind, params, _ := mime.ParseMediaType(h.Get("Content-Type"))
+	typ := h.Get("Content-Type")
+	kind, params, err := mime.ParseMediaType(typ)
+	if err != nil && typ != "" {
+		w.partly = true // clamd may read it as a type with parts
+	}
 	if strings.HasPrefix(kind, "multipart/") && depth < maxDepth {
 		var found []cell.ScannedFile
 		for mr := multipart.NewReader(body, params["boundary"]); ; w.parts++ {

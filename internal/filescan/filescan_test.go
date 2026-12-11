@@ -289,8 +289,9 @@ func TestAttachments(t *testing.T) {
 		"--b--\r\n": 1,
 		"--b\r\nContent-Transfer-Encoding: base64\r\n\r\nnot=base64!\r\n--b--\r\n": 2, // a part that does not decode
 		"--b\r\nbroken": 2,
-		"--b\r\nContent-Transfer-Encoding: x-uuencode\r\n\r\nx\r\n--b--\r\n":          2,
-		"--b\r\nContent-Type: message/rfc822\r\n\r\nSubject: x\r\n\r\nx\r\n--b--\r\n": 2,
+		"--b\r\nContent-Transfer-Encoding: x-uuencode\r\n\r\nx\r\n--b--\r\n":                 2,
+		"--b\r\nContent-Type: multipart/mixed; boundary=c; boundary=d\r\n\r\nx\r\n--b--\r\n": 2,
+		"--b\r\nContent-Type: message/rfc822\r\n\r\nSubject: x\r\n\r\nx\r\n--b--\r\n":        2,
 	} {
 		f, err := s.open("")
 		if err != nil {
