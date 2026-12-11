@@ -8,6 +8,10 @@ The repo is kept name-neutral. The product name appears in exactly one place (`d
 
 It is built first for small and young companies without an IT department of their own. Today they end up on Microsoft 365 or Google Workspace by default, because running open-source software themselves takes people they do not have. The platform is that IT department: it installs the apps the company picks, gives everyone one sign-in, backs everything up, keeps it up to date and repairs it, with AI agents doing the work no rule covers. The person who runs it does not need to be technical. It runs hosted for the company or on the company's own servers.
 
+## What it is not
+
+It runs software, it does not help to write it. Build with the tools you like and keep the code wherever you want; the platform takes the app from there and runs it, for your company or for your customers. It has no editor, no coding agent and no project management of its own.
+
 ## Status
 
 A cell is created by a single command, locally (`make cell-up`) or on an Ubuntu machine (`deploy/install.sh`); more machines are added through the console, connected over WireGuard. Apps are installed from their manifest alone, with database, single sign-on and certificate. They are backed up outside the cell and can be restored (also into a new cell), and changes run with backup, health check and automatic rollback. All of this goes through the platform API at `https://api.<domain>`. The ops agent diagnoses apps that need attention and packages apps from Compose files; it works only through the API. An agent's change that the platform can undo applies itself within narrow rules (restarts, some updates, settings an app's manifest marks safe, installs from the catalog); every other change waits for an admin's approval. The MCP gateway at `https://mcp.<domain>/mcp` bundles the tools of all apps that have an MCP endpoint and shows each account only the tools of the apps it may use. Details and measurements are in `docs/status.md`, the API contract in `api/openapi.yaml`.

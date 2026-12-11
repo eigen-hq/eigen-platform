@@ -51,7 +51,9 @@ Result: the entry opens in its place in the cloud, linked with what it names, an
 
 ## Ask about an entry
 
-An admin finds the ask box at the end of each open entry. Ops reads the entry and what is linked with it, as far as you or an admin wrote it. What others or the apps wrote it does not read: say in your question what matters.
+Ops answers about running the cell. An admin finds the ask box at the end of a page of this guide and of what people shared. Ops reads the entry and what is linked with it, as far as you or an admin wrote it; for what others wrote, say in your question what matters.
+
+An entry from an app, such as a ticket or a document, has no ask box: press **Open in** and work with it in its app, or ask your own assistant, which reads what you may read.
 
 ## What the agents read
 
