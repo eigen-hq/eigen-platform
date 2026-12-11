@@ -595,6 +595,11 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if err != nil && !apierrors.IsNotFound(err) {
 			return err
 		}
+		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
+			if err := s.ownModelsOpen(ctx); err != nil {
+				return err
+			}
+		}
 		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
 		}

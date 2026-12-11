@@ -339,6 +339,11 @@ spec:
                       the start; empty: the app was gone, and the deploy installs it.
                     maxLength: 36
                     type: string
+                  assistant:
+                    description: |-
+                      Assistant is true when the person's assistant started it, not they
+                      themselves: what its setup switched on is asked again (E-491).
+                    type: boolean
                   at:
                     format: date-time
                     type: string
@@ -813,13 +818,14 @@ spec:
                   properties:
                     key:
                       description: |-
-                        Key names it: internet, or an entry of needs.outbound as
+                        Key names it: internet, models, or an entry of needs.outbound as
                         outbound:993/TCP, outbound:445/TCP@nas.office.lan.
                       maxLength: 300
                       type: string
                     text:
-                      description: Text is what it wants to reach, after "It wants
-                        to reach".
+                      description: |-
+                        Text is what it wants to reach, after "It wants to reach": the fact
+                        the network enforces, and in quotes what the app says it is for.
                       maxLength: 600
                       type: string
                   required:

@@ -95,10 +95,10 @@ test("the setup sends only what the person changed against what was found (E-255
     settings: [{ name: "LOG", value: "debug" }],
     secrets: [{ name: "SMTP_PASSWORD" }],
   });
-  // Just for me: no ports, names, models or sign-in of its own.
+  // Just for me: no ports, names or sign-in of its own; the AI models within the person's limit.
   d.blocks.models.use = true;
   const own = setupFrom(found, d, true)!;
-  assert.equal(own.models, undefined);
+  assert.deepEqual(own.models, { use: true });
   assert.equal(own.login, undefined);
   assert.equal(own.ports, undefined);
   // Without a found manifest a block left off is not chosen.

@@ -63,6 +63,10 @@ const (
 	ClientPrefix = "client-"
 	// AppAccountPrefix starts the gateway account of an app (E-81).
 	AppAccountPrefix = "app-"
+	// OwnAccountPrefix starts the account the tokens of a person's own app
+	// count in, own-<person>/<app> (E-492). The gateway knows the app's
+	// account alone; the API's meter writes this one.
+	OwnAccountPrefix = "own-"
 	ModelsSubdomain  = "models"
 	// ModelAlias is the model name agents ask for; the gateway sends the
 	// configured model.

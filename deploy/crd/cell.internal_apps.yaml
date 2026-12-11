@@ -2195,12 +2195,16 @@ spec:
               rule: '!has(self.owner) || !has(self.placement) || !has(self.placement.sensitive)
                 || !self.placement.sensitive'
             - message: a personal app (owner set) runs an image behind the cell login
-                (auth proxy), without MCP, access groups, model access or writing
-                to the context index
+                (auth proxy), without MCP or access groups
               rule: '!has(self.owner) || (has(self.source.image) && !has(self.mcp)
                 && (!has(self.access.groups) || size(self.access.groups) == 0) &&
-                !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context)
-                && self.access.auth.mode == ''proxy'')'
+                self.access.auth.mode == ''proxy'')'
+            - message: 'a personal app has no shared database, speech, writing to
+                the context index, TURN or people''s mailboxes: these belong to others
+                or reach them (E-492)'
+              rule: '!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase)
+                && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn)
+                && !has(self.needs.mailboxes))'
             - message: 'a personal app''s bucket stays inside the cell: opening it
                 to the internet needs an admin''s approval'
               rule: '!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic'

@@ -493,6 +493,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   switch (key) {
     case "GET whoami":
       return me;
+    case "GET me/models": {
+      const { ownApps, currency, spent } = c.modelsBudget;
+      const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
+      return { ...closed, limit: ownApps, spent: spent.people[me.username] ?? 0, currency, reached: false };
+    }
     case "GET me/:name":
       if (b === "apps") {
         const q = query.get("for")?.trim() ?? "";
@@ -1132,9 +1137,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.modelsBudget;
     case "PUT models/budget": {
       // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
+      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, ownApps = 0, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
       const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
-      c.modelsBudget = { currency, monthly, agents, keys, apps, departments, knowledge, prices, spent };
+      c.modelsBudget = { currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent };
       return c.modelsBudget;
     }
     case "GET backup-gaps":

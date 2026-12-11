@@ -537,6 +537,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
 		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
+		{"GET", "/v0/me/models", RoleNone, s.getMyModels},
 		{"GET", "/v0/me/requests", RoleNone, s.listMyRequests},
 		{"POST", "/v0/me/requests", RoleNone, s.createMyRequest},
 		{"GET", "/v0/me/requests/{id}", RoleNone, s.getMyRequest},

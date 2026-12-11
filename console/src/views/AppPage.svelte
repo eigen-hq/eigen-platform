@@ -7,7 +7,7 @@
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
-  import { again, andList, given, made, type Deploy } from "../lib/deploy";
+  import { again, andList, given, made, money, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -380,6 +380,11 @@
       (r) => app.name === name && (wish = r.data?.[0] ?? null),
       () => {}, // the page itself says when the API does not answer
     );
+  });
+  // What the owner's apps together may spend on the models (E-492).
+  let aiLimit = $state<components["schemas"]["MyModels"]>();
+  $effect(() => {
+    if (app.owner === me && aiModels.length) api.GET("/v0/me/models").then((r) => (aiLimit = r.data), () => {});
   });
   const devices = $derived(reach.filter((r) => r.office));
   const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
@@ -1217,6 +1222,7 @@
       <span>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "dictation and reading aloud" : ""].filter(Boolean).join(", ")}, with a key of its own</span>
       {#if aiAsked}<span class="end"><a class="muted" href={itemPath("/changes", aiAsked.name)}>A change of its models is on its way</a></span>{/if}
     </div>
+    {#if aiLimit}<p class="hint" class:fail={!!aiLimit.closed || aiLimit.reached}>{aiLimit.closed ?? `Counts toward your AI limit: ${money(aiLimit.spent, aiLimit.currency)} of ${money(aiLimit.limit, aiLimit.currency)} used this month by all your own apps.${aiLimit.reached ? " It is used up: the app gets no answer until next month, or until an admin raises it." : ""}`}</p>{/if}
     <ul class="list ports">
       {#each aiModels as m, i (m.name)}
         {@const t = target(m)}

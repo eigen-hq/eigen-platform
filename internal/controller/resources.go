@@ -198,6 +198,11 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 			dns = insideDNSPort
 		}
 		egress = append(egress, dnsEgress(kube("k8s-app", "kube-dns"), dns))
+		if app.Spec.Needs.ModelKey() {
+			// The calls alone (E-492), not the gateway's other ports.
+			egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("cell-models")},
+				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("http"))}}})
+		}
 	}
 	if len(ports) > 0 {
 		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public, Ports: ports})

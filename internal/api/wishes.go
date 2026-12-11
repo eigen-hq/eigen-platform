@@ -50,6 +50,11 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 				return errorf(http.StatusBadRequest, "deploy %s does not ask for %q", d.Name, k)
 			}
 		}
+		if slices.Contains(req.Allow, cellv1.WishModels) {
+			if err := s.ownModelsOpen(r.Context()); err != nil {
+				return err
+			}
+		}
 		for _, a := range d.Status.Asks {
 			yes, no := slices.Contains(req.Allow, a.Key), slices.Contains(req.Refuse, a.Key)
 			if yes == no {

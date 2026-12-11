@@ -453,7 +453,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	if other != "" {
 		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
 	}
-	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups}
+	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups, Assistant: st.Assistant}
 	var app cellv1.App
 	switch err := s.Kube.Get(ctx, client.ObjectKey{Name: st.Name}, &app); {
 	case apierrors.IsNotFound(err):
@@ -1096,6 +1096,11 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
 	}
+	if set := req.Setup; req.Mode == "personal" && set != nil && set.Models != nil && set.Models.Use {
+		if err := s.ownModelsOpen(ctx); err != nil {
+			return err
+		}
+	}
 	if det := d.Status.Detected; det != nil && det.Port == 0 && req.Port == 0 && det.Kind != "compose" && det.Kind != "unknown" {
 		// The packer looks up the port of an image that names none when an
 		// agent runs (E-355).
@@ -1127,7 +1132,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups, Assistant: c.Via != ""}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1183,9 +1188,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	// The console sends what differs from what this deploy prepared, which
 	// holds what the person chose before.
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
+	start := newStart(c, &req, s.now())
+	start.Assistant = start.Assistant || old.Spec.Start.Assistant
 	// The new deploy first: one the cluster refuses leaves this one as it was.
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{GenerateName: "deploy-"},
-		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates}}
+		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: old.Spec.Updates}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "%v", err)

@@ -59,6 +59,9 @@ type Budget struct {
 	// Apps bound each named app's calls with its own key (E-283), apart
 	// from Monthly, as Keys.
 	Apps map[string]float64 `json:"apps"`
+	// OwnApps bounds what the own apps of each person spend together
+	// (E-492), apart from Monthly; 0 closes the models to own apps.
+	OwnApps float64 `json:"ownApps"`
 	// Departments bound what agents spend on the tasks of each named
 	// department's people, its teams' too (E-284); that spend counts in
 	// Monthly as well.
@@ -111,6 +114,9 @@ type Spent struct {
 	// (E-283).
 	Keys map[string]float64 `json:"keys"`
 	Apps map[string]float64 `json:"apps"`
+	// People is what the own apps of each person spent together (E-492),
+	// also apps that are gone.
+	People map[string]float64 `json:"people"`
 	// Departments is what agents spent on each department's tasks (E-284).
 	Departments map[string]float64 `json:"departments"`
 	// Reached tells whether all agents together reached their budget;
@@ -129,6 +135,9 @@ type Spent struct {
 	// AppsReached and AppsNearly are the same for apps (E-283).
 	AppsReached []string `json:"appsReached"`
 	AppsNearly  []string `json:"appsNearly"`
+	// PeopleReached and PeopleNearly are the same for people's own apps.
+	PeopleReached []string `json:"peopleReached"`
+	PeopleNearly  []string `json:"peopleNearly"`
 	// DepartmentsReached are the departments at their budget, or with a
 	// budget and tasks on a model without a price: their people's tasks
 	// wait. DepartmentsNearly are those at softShare (E-284).
@@ -144,8 +153,8 @@ type Spent struct {
 	membersOf, departmentsUnpriced map[string][]string
 	// agentsUnpriced are the unpriced models agents used, unpricedOf the
 	// same by agent, keysUnpriced by key, appsUnpriced by app.
-	agentsUnpriced                         []string
-	unpricedOf, keysUnpriced, appsUnpriced map[string][]string
+	agentsUnpriced                                         []string
+	unpricedOf, keysUnpriced, appsUnpriced, peopleUnpriced map[string][]string
 	// month is the company's month, 2006-01, the key of its warnings.
 	month string
 }
@@ -196,6 +205,9 @@ func (b Budget) check(models ...string) error {
 		if v <= 0 {
 			return fmt.Errorf("apps.%s: more than 0; leave the app out for no budget of its own", name)
 		}
+	}
+	if b.OwnApps < 0 {
+		return fmt.Errorf("ownApps: 0 closes the models to people's own apps, or more")
 	}
 	for name, v := range b.Departments {
 		if v <= 0 {
@@ -316,7 +328,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	// From local midnight on the 1st, kept in UTC like every time (E-426).
 	now := s.now().In(loc)
 	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
-		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{},
+		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{}, People: map[string]float64{}, PeopleReached: []string{}, PeopleNearly: []string{}, peopleUnpriced: map[string][]string{},
 		Departments: map[string]float64{}, DepartmentsReached: []string{}, DepartmentsNearly: []string{},
 		unpricedOf: map[string][]string{}, keysUnpriced: map[string][]string{}, appsUnpriced: map[string][]string{}, departmentsUnpriced: map[string][]string{}}
 	if sp.membersOf, err = s.departmentMembers(ctx, b); err != nil || s.Usage == nil {
@@ -371,6 +383,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	if b.Knowledge > 0 {
 		searchCap[""] = b.Knowledge
 	}
+	people := map[string]float64{}
 	metered := []struct {
 		prefix                 string
 		caps, spent            map[string]float64
@@ -379,6 +392,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	}{
 		{cell.ClientPrefix, b.Keys, sp.Keys, sp.keysUnpriced, &sp.KeysReached, &sp.KeysNearly},
 		{cell.AppAccountPrefix, b.Apps, sp.Apps, sp.appsUnpriced, &sp.AppsReached, &sp.AppsNearly},
+		{cell.OwnAccountPrefix, people, sp.People, sp.peopleUnpriced, &sp.PeopleReached, &sp.PeopleNearly},
 		{cell.PlatformAccount, searchCap, search, searchUnpriced, &searchReached, &searchNearly},
 	}
 	for _, r := range keyRows {
@@ -386,6 +400,14 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 			name, ok := strings.CutPrefix(r.Account, m.prefix)
 			if !ok {
 				continue
+			}
+			if m.prefix == cell.OwnAccountPrefix {
+				// own-<person>/<app>: what one person's apps spend counts
+				// together, also after one is gone.
+				name = name[:max(strings.LastIndex(name, "/"), 0)]
+				if b.OwnApps > 0 {
+					people[name] = b.OwnApps
+				}
 			}
 			p, ok := b.price(r.Model)
 			if m.prefix == cell.PlatformAccount {
@@ -594,6 +616,13 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			return errorf(http.StatusBadRequest, "%v", err)
 		}
 	}
+	// Any model may answer people's own apps: one without a price would
+	// stop them all.
+	if b.OwnApps > 0 {
+		if err := b.check(append(v.Answering(cell.ModelAlias), v.Answering(cell.FastAlias)...)...); err != nil {
+			return errorf(http.StatusBadRequest, "%v", err)
+		}
+	}
 	// A cap needs an agent of the cell, else it bounds nobody; one kept as
 	// it was stays, for an agent that went and may come back.
 	before, err := s.budget(r.Context())
@@ -620,8 +649,8 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	for name, v := range b.Apps {
-		if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name && len(a.Spec.Needs.Models) > 0 }) && before.Apps[name] != v {
-			return errorf(http.StatusBadRequest, "apps.%s: the cell has no app of the name that calls models (needs.models)", name)
+		if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name && a.Spec.Owner == "" && len(a.Spec.Needs.Models) > 0 }) && before.Apps[name] != v {
+			return errorf(http.StatusBadRequest, "apps.%s: the cell has no company app of the name that calls models (needs.models)", name)
 		}
 	}
 	// A department's cap needs a department of the cell, or one kept as it was.
@@ -687,7 +716,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	defer s.warnMu.Unlock()
 	s.warnWaits.Store(false)
 	b, err := s.budget(ctx)
-	if err != nil || b.Monthly == 0 && len(b.Agents) == 0 && len(b.Keys) == 0 && len(b.Apps) == 0 && len(b.Departments) == 0 && b.Knowledge == 0 {
+	if err != nil || b.Monthly == 0 && len(b.Agents) == 0 && len(b.Keys) == 0 && len(b.Apps) == 0 && b.OwnApps == 0 && len(b.Departments) == 0 && b.Knowledge == 0 {
 		return err
 	}
 	sp, err := s.spent(ctx, b)
@@ -716,6 +745,11 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	}
 	for _, name := range slices.Sorted(maps.Keys(b.Apps)) {
 		add("app/"+name, "The app "+name, sp.Apps[name], b.Apps[name])
+	}
+	if b.OwnApps > 0 {
+		for _, name := range slices.Sorted(maps.Keys(sp.People)) {
+			add("person/"+name, "The own apps of "+name, sp.People[name], b.OwnApps)
+		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(b.Departments)) {
 		add("department/"+name, "The tasks of department "+name, sp.Departments[name], b.Departments[name])

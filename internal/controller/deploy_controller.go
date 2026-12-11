@@ -864,7 +864,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		}
 		st.Setup.Apply(&spec)
 	}
-	st.Settle(&spec)
+	left := st.Settle(&spec)
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
 	if st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {
@@ -974,6 +974,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: agent}
 		cr.Spec.Task = t.Name
 		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by the packer", d.Name, rev)
+	}
+	if len(left) > 0 {
+		cr.Spec.Reason += ". As an app of one person it goes without " + andList(left)
 	}
 	// A change recorded before the deploy's status write failed stands: it
 	// may have created the app already, so it comes before the app.

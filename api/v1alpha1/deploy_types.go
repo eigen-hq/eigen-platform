@@ -208,6 +208,10 @@ type DeployStart struct {
 	// Setup is what the person chose for the app (E-255).
 	// +optional
 	Setup *DeploySetup `json:"setup,omitempty"`
+	// Assistant is true when the person's assistant started it, not they
+	// themselves: what its setup switched on is asked again (E-491).
+	// +optional
+	Assistant bool `json:"assistant,omitempty"`
 	// Note is what the person who ran it again tells the packer: what to
 	// do differently this time.
 	// +kubebuilder:validation:MaxLength=2000
@@ -434,13 +438,15 @@ type DeployList struct {
 // Settle makes spec the app the deploy installs: its name and owner,
 // whatever the manifest says. A personal app stays behind the cell login,
 // open to its owner only (E-190); a company app opens to the groups an admin
-// chose (E-496).
-func (s *DeployStart) Settle(spec *AppSpec) {
+// chose (E-496). It says what of the manifest an own app goes without.
+func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
 	spec.Owner, spec.Access.Subdomain = s.Owner, s.Name
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
-		// other names, no models of its own (E-189).
-		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Needs.Models, spec.Needs.Speech = nil, nil, nil, "", nil, nil, false
+		// other names (E-189), and of the cell's services only what Own
+		// leaves it (E-492).
+		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases = nil, nil, nil, "", nil
+		left = spec.Needs.Own()
 		spec.Access.Auth.Mode = "proxy"
 	} else if len(s.Groups) > 0 {
 		spec.Access.Groups = s.Groups
@@ -449,6 +455,7 @@ func (s *DeployStart) Settle(spec *AppSpec) {
 			spec.Access.Auth.Mode = "proxy"
 		}
 	}
+	return left
 }
 
 func init() {

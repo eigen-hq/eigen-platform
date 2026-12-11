@@ -303,6 +303,12 @@ func TestPersonalEgress(t *testing.T) {
 	if p := workloadPod(t, app); p.DNSPolicy != corev1.DNSNone || p.DNSConfig == nil || p.DNSConfig.Nameservers[0] != insideDNSAddr {
 		t.Errorf("a closed app asks %s %+v", p.DNSPolicy, p.DNSConfig)
 	}
+	app.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
+	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	if len(np.Spec.Egress) != 3 || np.Spec.Egress[2].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-models" || len(np.Spec.Egress[2].Ports) != 1 {
+		t.Errorf("with the AI models: egress %+v", np.Spec)
+	}
+	app.Spec.Needs.Models = nil
 	app.Spec.Needs.Internet = ptr(true)
 	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
 	if len(np.Spec.Egress) != 3 || dns(np) != 53 || !slices.Contains(np.Spec.Egress[2].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[2].Ports) != 2 {

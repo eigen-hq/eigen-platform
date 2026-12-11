@@ -1548,11 +1548,12 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A person's own tool that asks for the internet before it runs (E-491).
     deploy("campaign-w2h6", { kind: "upload", file: "campaign-planner.zip" }, "WaitingForYou", 4 * MIN, [["Reading", 4 * MIN], ["Understood", 4 * MIN], ["Build", 3 * MIN], ["WaitingForYou", MIN]], {
-      summary: "App campaign wants to reach the internet and the mail provider on the internet.",
-      question: "It wants to reach the internet and the mail provider on the internet. Allow it?",
+      summary: "App campaign wants to reach the internet, the company's AI models and any server on the internet on port 993.",
+      question: "It wants to reach the internet, the company's AI models and any server on the internet on port 993. Allow it?",
       asks: [
         { key: "internet", text: "the internet" },
-        { key: "outbound:993/TCP", text: "the mailbox of the newsletter on the internet" },
+        { key: "models", text: "the company's AI models" },
+        { key: "outbound:993/TCP", text: 'any server on the internet on port 993 (it says: "the mailbox of the newsletter")' },
       ],
       detected: { kind: "language", path: "package.json", port: 3000 },
       image: "registry.cell-system/apps/campaign@sha256:51aa",
@@ -1856,6 +1857,7 @@ export function cell(now: number, domain: string): Cell {
       agents: { ops: 120, packer: 40 },
       keys: { ci: 20, laptop: 50 },
       apps: { nextcloud: 15 },
+      ownApps: 10,
       departments: { finance: 60 },
       knowledge: 0,
       prices: { "claude-opus-5-5": { input: 5, output: 25 } },
@@ -1867,6 +1869,9 @@ export function cell(now: number, domain: string): Cell {
         agents: { ops: 92.18, packer: 39.24 },
         keys: { ci: 20.04, laptop: 12.6 },
         apps: { nextcloud: 12.9 },
+        people: { anna: 2.35, lea: 8.4 },
+        peopleReached: [],
+        peopleNearly: ["lea"],
         departments: { finance: 31.7 },
         unpriced: [],
         reached: false,

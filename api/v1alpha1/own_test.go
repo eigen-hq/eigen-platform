@@ -1,6 +1,9 @@
 package v1alpha1
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // An own app's owner is asked once for each thing outside its walls; what
 // they chose themselves, refused, or the app reaches already is decided
@@ -20,6 +23,7 @@ func TestAsks(t *testing.T) {
 		"one allowed":  {st: DeploySpec{Answers: Answers{Allowed: []string{"outbound:993/TCP"}}}, want: 1},
 		"both decided": {st: DeploySpec{Answers: Answers{Allowed: []string{"internet"}, Refused: []string{"outbound:993/TCP"}}}},
 		"has it":       {cur: spec()},
+		"assistant":    {st: DeploySpec{Start: &DeployStart{Assistant: true, Setup: &DeploySetup{Internet: &SetupBlock{Use: true}}}}, want: 2},
 	} {
 		s := spec()
 		if got := c.st.Asks(s, c.cur); len(got) != c.want {
@@ -36,5 +40,25 @@ func TestAsks(t *testing.T) {
 	company.Owner = ""
 	if got := (&DeploySpec{}).Asks(company, nil); len(got) != 0 {
 		t.Errorf("a company app asks its starter: %v", got)
+	}
+}
+
+// An own app keeps what is its own and what it shares within limits;
+// everything else of the cell is left out and named (E-492).
+func TestSettleOwn(t *testing.T) {
+	s := &AppSpec{Needs: Needs{Database: &Database{}, SharedDatabase: "erp", Models: []AppModel{{Name: "default"}}, Turn: true, Context: true}}
+	left := (&DeployStart{Owner: "ada", Name: "tool"}).Settle(s)
+	if want := []string{"the cell's relay for calls", "the company's database erp", "writing to the cell's knowledge"}; !slices.Equal(left, want) {
+		t.Errorf("left out %v, want %v", left, want)
+	}
+	if n := s.Needs; n.Database == nil || len(n.Models) != 1 || n.SharedDatabase != "" || n.Turn || n.Context {
+		t.Errorf("it needs %+v", n)
+	}
+	if w := s.Wishes(); len(w) != 1 || w[0].Key != WishModels {
+		t.Errorf("it asks for %v", w)
+	}
+	// The question tells the port the network opens, not only what the app says.
+	if got := (Outbound{Port: 993, Purpose: "the mailbox"}).text(); got != `any server on the internet on port 993 (it says: "the mailbox")` {
+		t.Error(got)
 	}
 }
