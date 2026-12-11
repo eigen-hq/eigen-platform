@@ -339,6 +339,12 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 	check := func(action string, accepts ...string) *cellv1.ChangeRequest {
 		cr := change(action, cellv1.PolicyMalware)
 		cr.Spec.Requester, cr.Spec.Accepts = cellv1.Requester{Kind: "Operator", Name: "malware-check"}, accepts
+		// As the check records them.
+		at := metav1.Now()
+		cr.Spec.Reason, cr.Spec.Risk, cr.Spec.Approval.At, cr.Spec.Approval.AppUID = "A false alarm.", "low", &at, "uid"
+		if action == "isolate" {
+			cr.Spec.Risk = "high"
+		}
 		return cr
 	}
 	create := func(k client.Client, o client.Object) error { return k.Create(ctx, o, client.DryRunAll) }
