@@ -388,6 +388,25 @@ if ! private_ip "$CELL_INGRESS_IP" && [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
       cache 30
     }"
 fi
+# What an app wrote into its data names its database inside the cell
+# (Nextcloud's config.php): in a copy the original's names, app-<name>, are
+# the copy's own (E-476). The copy's network policy keeps it off the
+# original whatever the DNS says.
+copies=
+for s in copy rtest; do
+  copies="$copies
+    cluster.local:53 {
+      view original-$s {
+        expr metadata('kubernetes/client-namespace') matches '^app-.+-$s\$' && name() endsWith '.' + trimSuffix(metadata('kubernetes/client-namespace'), '-$s') + '.svc.cluster.local.'
+      }
+      metadata
+      errors
+      rewrite name regex ^(.+)\.app-([^.]+)\.svc\.cluster\.local\.?\$ {1}.app-{2}-$s.svc.cluster.local answer auto
+      kubernetes cluster.local {
+        pods verified
+      }
+    }"
+done
 dns=$(kubectl apply -f - <<EOF
 apiVersion: v1
 kind: ConfigMap
@@ -431,7 +450,7 @@ data:
       errors
       forward . /etc/resolv.conf
       cache 30
-    }$ptr
+    }$ptr$copies
 EOF
 )
 # Cluster DNS stays with the platform on the first machine (E-240): on a

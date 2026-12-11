@@ -46,6 +46,8 @@ func TestViewerRedaction(t *testing.T) {
 	app := installed("notes", "oidc")
 	app.Spec.Source.Image.Env = []corev1.EnvVar{{Name: "SMTP_PASSWORD", Value: "hunter2"}}
 	app.Status.Conditions[0].Message = "rendering env SMTP_PASSWORD=hunter2"
+	app.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.Now(), Backup: "notes-1", Message: "the restore failed: hunter2"}
+	app.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: metav1.Now(), Message: "no room: hunter2"}
 	app.Status.Ports = []cellv1.PortStatus{{Name: "media", State: "Blocked", Message: "service hunter2 is gone"}}
 	app.Status.SFU = &cellv1.SFUStatus{URL: "wss://sfu-notes.cell.test", Ready: true, Reach: cellv1.ReachRouter,
 		Webhook: "http://hunter2.app-notes.svc.cluster.local:80/hook", Image: "livekit:hunter2", Message: "forward to hunter2"}

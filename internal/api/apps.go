@@ -177,26 +177,28 @@ type appView struct {
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
-	Digest         string                    `json:"digest,omitempty"`
-	RunningVersion string                    `json:"runningVersion,omitempty"`
-	Phase          string                    `json:"phase"`
-	URL            string                    `json:"url,omitempty"`
-	Owner          string                    `json:"owner,omitempty"`
-	CopyOf         *cellv1.CopyOf            `json:"copyOf,omitempty"`
-	ExpiresAt      *time.Time                `json:"expiresAt,omitempty"`
-	Groups         []string                  `json:"groups"`
-	LastBackup     *lastBackup               `json:"lastBackup"`
-	RestoreTest    *cellv1.RestoreTest       `json:"restoreTest,omitempty"`
-	Conditions     []condition               `json:"conditions"`
-	Ports          []cellv1.PortStatus       `json:"ports"`
-	Hosts          []cellv1.HostStatus       `json:"hosts"`
-	Domain         *cellv1.DomainStatus      `json:"domain,omitempty"`
-	Aliases        []cellv1.DomainStatus     `json:"aliases"`
-	Certificate    *cellv1.CertificateStatus `json:"certificate,omitempty"`
-	Clients        []cellv1.ClientStatus     `json:"clients"`
-	Downloads      []cellv1.Download         `json:"downloads"`
-	Data           *cellv1.DataStatus        `json:"data,omitempty"`
-	Mail           *cellv1.MailStatus        `json:"mail,omitempty"`
+	Digest         string              `json:"digest,omitempty"`
+	RunningVersion string              `json:"runningVersion,omitempty"`
+	Phase          string              `json:"phase"`
+	URL            string              `json:"url,omitempty"`
+	Owner          string              `json:"owner,omitempty"`
+	CopyOf         *cellv1.CopyOf      `json:"copyOf,omitempty"`
+	ExpiresAt      *time.Time          `json:"expiresAt,omitempty"`
+	Groups         []string            `json:"groups"`
+	LastBackup     *lastBackup         `json:"lastBackup"`
+	RestoreTest    *cellv1.RestoreTest `json:"restoreTest,omitempty"`
+	// RestoreTestHeld is why the last restore test could not run (E-476).
+	RestoreTestHeld *cellv1.RestoreTestHeld   `json:"restoreTestHeld,omitempty"`
+	Conditions      []condition               `json:"conditions"`
+	Ports           []cellv1.PortStatus       `json:"ports"`
+	Hosts           []cellv1.HostStatus       `json:"hosts"`
+	Domain          *cellv1.DomainStatus      `json:"domain,omitempty"`
+	Aliases         []cellv1.DomainStatus     `json:"aliases"`
+	Certificate     *cellv1.CertificateStatus `json:"certificate,omitempty"`
+	Clients         []cellv1.ClientStatus     `json:"clients"`
+	Downloads       []cellv1.Download         `json:"downloads"`
+	Data            *cellv1.DataStatus        `json:"data,omitempty"`
+	Mail            *cellv1.MailStatus        `json:"mail,omitempty"`
 	// Without are the optional needs it runs without now (E-444).
 	Without []cellv1.Without `json:"without"`
 	// Credentials are the keys it reads, each with whether it is set;
@@ -267,7 +269,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	if b := a.Status.LastBackup; b != nil {
 		v.LastBackup = &lastBackup{Name: b.Name, At: b.At.Time}
 	}
-	v.RestoreTest = a.Status.RestoreTest
+	v.RestoreTest, v.RestoreTestHeld = a.Status.RestoreTest, a.Status.RestoreTestHeld
 	v.Owner = a.Spec.Owner
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data
@@ -358,6 +360,11 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
+	// How the restore test went, not what the machines or the app said.
+	if rt := v.RestoreTest; rt != nil {
+		v.RestoreTest = &cellv1.RestoreTest{At: rt.At, Backup: rt.Backup, Passed: rt.Passed}
+	}
+	v.RestoreTestHeld = nil
 	// Whether calls get through, not where its events go inside the cell.
 	if s := v.SFU; s != nil {
 		v.SFU = &cellv1.SFUStatus{URL: s.URL, Ready: s.Ready, TCPPort: s.TCPPort, UDPPort: s.UDPPort, Address: s.Address, Reach: s.Reach}

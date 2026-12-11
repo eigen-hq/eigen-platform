@@ -362,8 +362,55 @@ func TestIssueProblem(t *testing.T) {
 		`acme: urn:ietf:params:acme:error:rejectedIdentifier: Error creating new order :: Cannot issue for "a.example.com": The ACME server refuses to issue a certificate for this domain name, because it is forbidden by policy`: "policy forbids",
 		`something else`: "did not issue the certificate yet",
 	} {
-		if got := issueProblem("a.example.com", detail); !strings.Contains(got, want) {
+		if got := issueProblem("a.example.com", detail, time.Time{}); !strings.Contains(got, want) {
 			t.Errorf("%s: %q, want %q", detail, got, want)
+		}
+	}
+}
+
+// A used up limit says when the cell asks again with a chance: Let's
+// Encrypt names the time it has room, cert-manager waits twice as long
+// after each failure (E-477).
+func TestLimitSaysWhen(t *testing.T) {
+	cert := func(failed string, tries int64) *unstructured.Unstructured {
+		return &unstructured.Unstructured{Object: map[string]any{"kind": "Certificate",
+			"spec": map[string]any{"dnsNames": []any{"a.example.com"}},
+			"status": map[string]any{"lastFailureTime": failed, "failedIssuanceAttempts": tries, "conditions": []any{
+				map[string]any{"type": "Ready", "status": "False", "message": "Issuing certificate as Secret does not exist"},
+				map[string]any{"type": "Issuing", "status": "False", "reason": "Failed", "message": `429 urn:ietf:params:acme:error:rateLimited: too many certificates (50) already issued for "example.com" in the last 168h0m0s, retry after 2026-12-07 15:25:07 UTC: see https://letsencrypt.org/docs/rate-limits/`},
+			}}}}
+	}
+	for _, c := range []struct {
+		failed, want string
+		tries        int64
+	}{
+		{"2026-12-07T15:00:00Z", "2026-12-07 16:00 UTC", 1}, // an hour later there is room
+		{"2026-12-07T13:10:00Z", "2026-12-07 16:10 UTC", 1}, // 14:10 is too early, then 2 hours
+		{"2026-12-07T10:00:00Z", "2026-12-08 18:00 UTC", 9}, // 32 hours at most
+		{"", "2026-12-07 15:25 UTC", 1},
+	} {
+		ok, msg, err := (&AppReconciler{}).issued(context.Background(), cert(c.failed, c.tries))
+		if ok || err != nil || !strings.Contains(msg, "Nothing is wrong with the app or the cell") || !strings.HasSuffix(msg, c.want) || strings.Contains(msg, "429") {
+			t.Errorf("failed %s, try %d: %v %v %q, want %s", c.failed, c.tries, ok, err, msg, c.want)
+		}
+	}
+	// An app that waits for the limit alone gets no task for an agent.
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "late"}}
+	app.Status.Phase = cellv1.PhaseNeedsAttention
+	c := fakeClient(k8s.Scheme(), app)
+	r := &AppReconciler{Client: c}
+	for why, want := range map[string]bool{"certificate: " + limitUsedUp + " on 2026-12-07 16:00 UTC": false, "workload: crashed": true} {
+		app.Status.Conditions = nil
+		r.setPhase(app, false, why, activity{failedChange: "change x: Failed"})
+		if err := r.askAgent(context.Background(), app, activity{failedChange: "change x: Failed"}); err != nil {
+			t.Fatal(err)
+		}
+		var tasks cellv1.TaskList
+		if err := c.List(context.Background(), &tasks); err != nil || (len(tasks.Items) > 0) != want {
+			t.Errorf("%s: %d tasks, want any: %v (%v)", why, len(tasks.Items), want, err)
+		}
+		for i := range tasks.Items {
+			_ = c.Delete(context.Background(), &tasks.Items[i])
 		}
 	}
 }

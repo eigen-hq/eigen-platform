@@ -496,6 +496,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 					}
 					msg := "volumes: the restore of " + cmp.Or(strings.Join(claims, ", "), "the app's data") + " did not start within " + restoreStartWait.String() +
 						" (" + cmp.Or(why, "no room on the machines?") + ")"
+					rs.Status.Blocked = true
 					if move {
 						return fail(msg + "; they stay empty and the app stopped until the move is retried: declare " + rs.Spec.Machine + " gone again")
 					}
@@ -572,6 +573,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 					if err != nil || msg == "" {
 						return wait, err
 					}
+					rs.Status.Blocked = true
 					return fail("Flux could not deploy the app's spec (" + msg + "); the app was not started")
 				}
 				if err := r.start(ctx, &rs, ns); err != nil {
@@ -820,8 +822,8 @@ func (r *RestoreReconciler) start(ctx context.Context, rs *cellv1.Restore, ns st
 // restoreStartWait is how long a restore may get no pod running.
 const restoreStartWait = 30 * time.Minute
 
-// podWarning is the newest warning about a pod of the job, such as a
-// volume that does not attach.
+// podWarning is the newest warning about a pod of the job, or of the app
+// of the name, such as a volume that does not attach.
 func podWarning(ctx context.Context, rd client.Reader, ns, job string) (string, error) {
 	var events corev1.EventList
 	if err := rd.List(ctx, &events, client.InNamespace(ns)); err != nil {

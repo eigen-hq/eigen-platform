@@ -97,6 +97,14 @@ test("the app state comes from the health check where the phase is not enough", 
   assert.deepEqual(appState(app("chat")), { label: "Running", tone: "ok" });
 });
 
+test("an app that only waits for its certificate is not down (E-477)", () => {
+  const late = { ...(app("pad", "NeedsAttention") as object), conditions: [{ type: "Ready", status: "False", reason: "CertificateLimit" }] } as never;
+  assert.equal(isDown(late), false);
+  assert.deepEqual(appState(late), { label: "Waits for certificate", tone: "wait" });
+  assert.deepEqual(hero([late, app("wiki")], [], title), { lines: ["Pad waits for its certificate.", "Its address opens once the platform has it."], mood: "busy" });
+  assert.equal(hero([late, app("notes", "NeedsAttention")], [], title).lines[0], "Notes is down.");
+});
+
 test("two backups finished at the same time stay two lines", () => {
   const b = (name: string) => ({ name, app: "wiki", phase: "Completed", createdAt: "2026-11-27T02:00:00Z", completedAt: "2026-11-27T02:01:00Z" }) as never;
   const done = doneLately([], [b("wiki-1"), b("wiki-2")], title, () => "");
