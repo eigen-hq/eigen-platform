@@ -250,7 +250,10 @@ func (r *AppReconciler) dropSFU(ctx context.Context, app *cellv1.App) error {
 // its media ports announced at the cell's public address, the cell's TURN
 // server instead of LiveKit's own, and the app's webhook.
 func sfuConfigOf(cfg cell.Config, st *cellv1.SFUStatus, apiKey, apiSecret string, turnSecret []byte) ([]byte, error) {
-	rtc := map[string]any{"tcp_port": st.TCPPort, "udp_port": st.UDPPort, "use_external_ip": false}
+	rtc := map[string]any{"tcp_port": st.TCPPort, "udp_port": st.UDPPort, "use_external_ip": false,
+		// node_ip replaces the pod's IPv4 address only: LiveKit would offer
+		// callers the pod's IPv6 address first, which only the cell reaches.
+		"ips": map[string]any{"excludes": []string{"::/0"}}}
 	if cfg.PublicAddress != "" {
 		rtc["node_ip"] = cfg.PublicAddress
 	}
