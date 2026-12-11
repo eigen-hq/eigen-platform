@@ -954,9 +954,10 @@ func (a Access) Subdomains() []string {
 
 // GrantsPlatformAPI tells whether access after lets the app call a
 // platform operation for people that access before does not (E-445): that
-// widens what it does in everyone's name, so an admin decides.
+// widens what it does in everyone's name, so an admin decides. So does
+// hearing of their requests (E-495).
 func GrantsPlatformAPI(before, after Access) bool {
-	return slices.ContainsFunc(after.PlatformAPI, func(op string) bool { return !slices.Contains(before.PlatformAPI, op) })
+	return before.PlatformEvents == nil && after.PlatformEvents != nil || slices.ContainsFunc(after.PlatformAPI, func(op string) bool { return !slices.Contains(before.PlatformAPI, op) })
 }
 
 // AddsSFU tells whether after starts a call server before lacks: it opens

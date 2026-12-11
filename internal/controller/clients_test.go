@@ -2,8 +2,10 @@ package controller
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -14,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -30,7 +33,10 @@ func TestAppClients(t *testing.T) {
 		{Name: "mobile", RedirectURIs: []string{"/app/callback", "com.example.office:/callback"}},
 		{Name: "cli", RedirectURIs: []string{"http://127.0.0.1/callback"}},
 	}
-	spec.Source.Image.Env = []corev1.EnvVar{{Name: "MOBILE", Value: "{{ .clients.mobile.clientId }}"}}
+	// It hears of people's requests, each event signed with a key of its own (E-495).
+	spec.Access.PlatformAPI, spec.Access.PlatformEvents = []string{"getMyRequest"}, &cellv1.PlatformEvents{Path: "/hooks/platform"}
+	spec.Source.Image.Env = []corev1.EnvVar{{Name: "MOBILE", Value: "{{ .clients.mobile.clientId }}"},
+		{Name: "EVENTS", Value: "{{ .auth.platformEvents.secretName }}"}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: spec}
 	if err := k8s.Create(ctx, app); err != nil {
 		t.Fatal(err)
@@ -67,8 +73,16 @@ func TestAppClients(t *testing.T) {
 	}
 	var d appsv1.Deployment
 	eventually(t, func() error { return k8s.Get(ctx, client.ObjectKey{Namespace: "app-office", Name: "office"}, &d) })
-	if env := d.Spec.Template.Spec.Containers[0].Env; !slices.Contains(env, corev1.EnvVar{Name: "MOBILE", Value: "office_mobile"}) {
+	if env := d.Spec.Template.Spec.Containers[0].Env; !slices.Contains(env, corev1.EnvVar{Name: "MOBILE", Value: "office_mobile"}) ||
+		!slices.Contains(env, corev1.EnvVar{Name: "EVENTS", Value: cell.AppEventsSecret}) {
 		t.Errorf("env %+v", env)
+	}
+	var events corev1.Secret
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-office", Name: cell.AppEventsSecret}, &events); err != nil {
+		t.Error(err)
+	}
+	if key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(string(events.Data[cell.AppEventsKey]), "whsec_")); err != nil || len(key) != 32 {
+		t.Errorf("key of the events: %d bytes, %v", len(key), err)
 	}
 	eventually(t, func() error {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {

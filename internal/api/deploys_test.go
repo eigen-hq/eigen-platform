@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -312,7 +313,10 @@ func TestAgainDeploy(t *testing.T) {
 	// A later revision installed the app again after it was removed.
 	reinstalled := installOf("dep-twice", "twice", "u2")
 	reinstalled.Name = "dep-twice-r1"
-	h := newHarness(t,
+	// Only those an admin chose open it, after an update as well.
+	kept := ranDeploy("dep-kept", "git", "kept", "")
+	kept.Spec.Start.Groups = []string{"sales"}
+	h := newHarness(t, kept, installOf("dep-kept", "kept", "u5"), appWithUID("kept", "u5", ""),
 		ranDeploy("dep-twice", "git", "twice", ""), installOf("dep-twice", "twice", "u1"), reinstalled, appWithUID("twice", "u2", ""),
 		following(ranDeploy("dep-notes", "git", "notes", ""), cellv1.FollowReleases, "v1.2.0"), installOf("dep-notes", "notes", "u1"), appWithUID("notes", "u1", ""),
 		ranDeploy("dep-ada", "git", "ada-app", "ada"),
@@ -338,6 +342,11 @@ func TestAgainDeploy(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-twice/again", "admin", nil); code != 201 || field(body, "start", "appUID") != "u2" {
 		t.Errorf("an app installed again: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/deploys/dep-kept/again", "admin", nil)
+	var next cellv1.Deploy
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: fmt.Sprint(field(body, "name"))}, &next); err != nil || code != 201 || !slices.Equal(next.Spec.Start.Groups, []string{"sales"}) {
+		t.Errorf("an update lost who may open the app: %d %v %v", code, body, err)
 	}
 	code, body = h.do("POST", "/v0/deploys/dep-gone/again", "admin", nil)
 	if code != 201 || field(body, "start", "appUID") != nil {
@@ -931,7 +940,7 @@ func mustJSON(v any) []byte {
 func TestAdjustDeploy(t *testing.T) {
 	up := understoodDeploy("dep-up")
 	up.Spec.Input = cellv1.DeployInput{Kind: "upload", Source: "sources/dep-up@sha256:" + strings.Repeat("a", 64), File: "app.zip"}
-	up.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", At: metav1.Now(), Name: "board", Mode: "company",
+	up.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", At: metav1.Now(), Name: "board", Mode: "company", Groups: []string{"sales"},
 		Setup: &cellv1.DeploySetup{Cache: &cellv1.SetupBlock{Use: true}}}
 	up.Status.Stage = cellv1.DeployWaitingForApproval
 	theirs := understoodDeploy("dep-theirs")
@@ -963,7 +972,7 @@ func TestAdjustDeploy(t *testing.T) {
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &made); err != nil {
 		t.Fatal(err)
 	}
-	if st := made.Spec.Start; made.Spec.Input.From != "dep-up" || st.By != "admin-user" || st.Setup.Cache == nil || st.Setup.Database.Engine != "mariadb" {
+	if st := made.Spec.Start; made.Spec.Input.From != "dep-up" || st.By != "admin-user" || st.Setup.Cache == nil || st.Setup.Database.Engine != "mariadb" || !slices.Equal(st.Groups, []string{"sales"}) {
 		t.Errorf("adjusted deploy: %+v %+v", made.Spec.Input, made.Spec.Start)
 	}
 	var old cellv1.Deploy

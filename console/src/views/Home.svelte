@@ -25,6 +25,8 @@
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import Composer from "./Composer.svelte";
+  import type { Request } from "../lib/request";
+  import RequestSlip from "./RequestSlip.svelte";
   import Slip from "./Slip.svelte";
   import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
@@ -59,6 +61,8 @@
   // The provider that could read the knowledge for its search, while an
   // admin is asked (E-483); empty while nobody is.
   let reader = $state("");
+  // What staff ask for and an admin decides (E-496).
+  let requests = $state.raw<Request[]>([]);
   let failed = $state("");
 
   const guard = newest();
@@ -66,14 +70,14 @@
     try {
       const answer = await guard(
         (async () => {
-          const [a, c, t, n, k, bt, h, q, ks] = await Promise.all([
+          const [a, c, t, n, k, bt, h, q, ks, rq] = await Promise.all([
             api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/nodes"),
             api.GET("/v0/catalog"), api.GET("/v0/backup-target"), healthOf(), admin ? api.GET("/v0/quarantine") : null,
-            admin ? api.GET("/v0/knowledge-search") : null,
+            admin ? api.GET("/v0/knowledge-search") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null,
           ]);
           const list = must(a);
           const b = await Promise.all(list.map((x) => api.GET("/v0/apps/{name}/backups", { params: { path: { name: x.name } } })));
-          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, ks: ks?.data, b: b.flatMap((r) => must(r)) };
+          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, ks: ks?.data, rq: rq?.data ?? [], b: b.flatMap((r) => must(r)) };
         })(),
       );
       if (answer === STALE) return;
@@ -86,6 +90,7 @@
       health = answer.h;
       healthFailed = !answer.h;
       quarantine = answer.q;
+      requests = answer.rq;
       reader = (answer.ks?.decide && answer.ks.providers.find((p) => p.has === "yes")?.host) || "";
       titles = new Map([...answer.k.map((e) => [e.name, e.title] as const), ...answer.list.map((x) => [x.name, x.title || x.name] as const)]);
       failed = "";
@@ -142,11 +147,11 @@
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
   let malware = $derived((quarantine?.scanner.phase === "noRoom" && !turning(quarantine.scanner)) || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
-  let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
+  let needs = $derived(cutOff.length + Number(malware) + requests.length + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
-  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length + todos.length + rights.length));
+  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length + todos.length + rights.length + requests.length));
   let running = $derived(apps?.filter(isUp).length ?? 0);
   let down = $derived(apps?.filter(isDown).length ?? 0);
   let backup = $derived(lastBackup(backups));
@@ -176,10 +181,11 @@
     ];
     const agentsLine = admin && working.length ? `${working.length === 1 ? "One agent is" : `${working.length} agents are`} working` : "";
     const wait = waiting.length ? `${waiting.length === 1 ? "one decision waits" : `${waiting.length} decisions wait`} for ${deciders(waiting)}` : "";
+    const wish = requests.length ? `staff ${requests.length === 1 ? "ask for one thing" : `ask for ${requests.length} things`}` : "";
     const ask = admin && asking.length ? `${asking.length === 1 ? "one question waits" : `${asking.length} questions wait`} for your reply` : "";
     const todo = admin && todos.length ? `${todos.length === 1 ? "one thing is" : `${todos.length} things are`} only yours to do` : "";
     const right = admin && rights.length ? `${rights.length === 1 ? "an agent asks" : "agents ask"} for ${rights.length === 1 ? "a right" : `${rights.length} rights`}` : "";
-    const tail = [agentsLine, wait, right, todo, ask].filter(Boolean).join(", ");
+    const tail = [agentsLine, wish, wait, right, todo, ask].filter(Boolean).join(", ");
     return `${parts.join(", ")}.${tail ? ` ${tail.replace(/^./, (x) => x.toUpperCase())}.` : ""}`;
   });
 
@@ -222,6 +228,7 @@
       <ul class="list">
         {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} /></li>{/each}
         {#if quarantine && malware}<li><MalwareSlip {quarantine} /></li>{/if}
+        {#each requests.slice(0, 5) as r (r.id)}<li><RequestSlip request={r} apps={byName} ondecided={load} /></li>{/each}
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->
           <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>

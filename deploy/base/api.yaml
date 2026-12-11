@@ -27,6 +27,13 @@ rules:
   - apiGroups: [cell.internal]
     resources: [deploys]
     verbs: [get, list, watch, create, update]
+  # What staff ask for (E-494): only the API writes it (cell-requests).
+  - apiGroups: [cell.internal]
+    resources: [requests]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [cell.internal]
+    resources: [requests/status]
+    verbs: [update]
   # An install says whether it takes over data a removed app left behind.
   - apiGroups: [""]
     resources: [namespaces]
@@ -83,10 +90,11 @@ rules:
     resources: [pods/log]
     verbs: [get]
   # The key an app writes to the context index with (E-239), and what
-  # the operator took over of its first sign-in, for people (E-420).
+  # the operator took over of its first sign-in, for people (E-420), and
+  # the key its events are signed with (E-495).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-context, cell-first-sign-in]
+    resourceNames: [cell-context, cell-first-sign-in, cell-events]
     verbs: [get]
 ---
 # Which machines the cell's own services run on.

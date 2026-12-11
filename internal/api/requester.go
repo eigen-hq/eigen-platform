@@ -72,6 +72,11 @@ func (s *Server) forRequester(ctx context.Context, c *Caller, rt route) (*Caller
 		return c, nil
 	}
 	call := rt.method + " " + rt.path
+	if task.Kind == cellv1.TaskRequest {
+		// Anyone may ask for software; what the agent calls for it is bound
+		// by cellv1.RequestCalls (E-496).
+		return c, nil
+	}
 	if rank[role] < rank[rt.role] && !granted[role][call] && !asRequester[call] {
 		return nil, errorf(http.StatusForbidden, "task %s works for %s, whose role (%s) may not call %s: an admin can", task.Name, u.Username, role, call)
 	}
