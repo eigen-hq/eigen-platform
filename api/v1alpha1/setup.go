@@ -52,6 +52,11 @@ type DeploySetup struct {
 	// TLS_KEY_FILE).
 	// +optional
 	Certificate *SetupBlock `json:"certificate,omitempty"`
+	// MalwareScan has the app's uploads checked by the cell's malware
+	// scanner (E-470): Env gets its host (default CLAMAV_HOST), KeyEnv its
+	// port in clamd's protocol (default CLAMAV_PORT).
+	// +optional
+	MalwareScan *SetupBlock `json:"malwareScan,omitempty"`
 	// Login is how people sign in: proxy (the cell's login in front of the
 	// app), oidc (the app signs people in with the cell's accounts) or none
 	// (open; the app has a login of its own or none).
@@ -176,6 +181,8 @@ const (
 	DefaultModelsKey   = "OPENAI_API_KEY"
 	DefaultCertEnv     = "TLS_CERT_FILE"
 	DefaultCertKeyEnv  = "TLS_KEY_FILE"
+	DefaultScanEnv     = "CLAMAV_HOST"
+	DefaultScanPortEnv = "CLAMAV_PORT"
 )
 
 // secretRef reads key of the Secret a template names.
@@ -226,6 +233,11 @@ func blockEnv(block string, b *SetupBlock) []corev1.EnvVar {
 		return []corev1.EnvVar{
 			{Name: or(b.Env, DefaultCertEnv), Value: "{{ .certificate.certFile }}"},
 			{Name: or(b.KeyEnv, DefaultCertKeyEnv), Value: "{{ .certificate.keyFile }}"},
+		}
+	case "malwareScan":
+		return []corev1.EnvVar{
+			{Name: or(b.Env, DefaultScanEnv), Value: "{{ .malwareScan.host }}"},
+			{Name: or(b.KeyEnv, DefaultScanPortEnv), Value: "{{ .malwareScan.clamdPort }}"},
 		}
 	}
 	return nil
@@ -289,6 +301,7 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 	})
 	wire("turn", s.Turn, func(on bool) { spec.Needs.Turn = on })
 	wire("certificate", s.Certificate, func(on bool) { spec.Needs.Certificate = on })
+	wire("malwareScan", s.MalwareScan, func(on bool) { spec.Needs.MalwareScan = on })
 	wire("models", s.Models, func(on bool) {
 		if !on {
 			spec.Needs.Models = nil
@@ -411,6 +424,7 @@ func SetupOf(spec *AppSpec) *DeploySetup {
 		Bucket:      &SetupBlock{Use: spec.Needs.Bucket},
 		Turn:        &SetupBlock{Use: spec.Needs.Turn},
 		Certificate: &SetupBlock{Use: spec.Needs.Certificate},
+		MalwareScan: &SetupBlock{Use: spec.Needs.MalwareScan},
 		Models:      &SetupBlock{Use: len(spec.Needs.Models) > 0},
 		Login:       spec.Access.Auth.Mode,
 	}
@@ -505,6 +519,7 @@ func (s *DeploySetup) Merged(over *DeploySetup) *DeploySetup {
 	out := *s
 	out.Database, out.Cache, out.Bucket = cmp.Or(over.Database, s.Database), cmp.Or(over.Cache, s.Cache), cmp.Or(over.Bucket, s.Bucket)
 	out.Turn, out.Models, out.Login = cmp.Or(over.Turn, s.Turn), cmp.Or(over.Models, s.Models), cmp.Or(over.Login, s.Login)
+	out.Certificate, out.MalwareScan = cmp.Or(over.Certificate, s.Certificate), cmp.Or(over.MalwareScan, s.MalwareScan)
 	out.Ports = mergeBy(s.Ports, over.Ports, func(p SetupPort) string { return fmt.Sprint(p.Port, "/", cmp.Or(p.Protocol, corev1.ProtocolTCP)) })
 	out.Hosts = mergeBy(s.Hosts, over.Hosts, func(h SetupHost) string { return h.Subdomain })
 	out.Storage = mergeBy(s.Storage, over.Storage, func(v SetupStorage) string { return v.Path })

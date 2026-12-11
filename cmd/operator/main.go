@@ -266,6 +266,11 @@ func run() error {
 	if err := mgr.Add(&controller.ModelRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
 		return err
 	}
+	// The malware scanner for files and mail, while something uses it (E-470).
+	if err := mgr.Add(&controller.Scanner{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Image: os.Getenv("CLAMAV_IMAGE"), Front: agentImage,
+		HTTP: &http.Client{Timeout: 45 * time.Second}, Logs: r.Logs}); err != nil {
+		return err
+	}
 	if err := mgr.Add(&controller.ProbeTargets{Client: mgr.GetClient()}); err != nil {
 		return err
 	}

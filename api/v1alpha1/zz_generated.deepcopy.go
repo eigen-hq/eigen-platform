@@ -1391,6 +1391,11 @@ func (in *DeploySetup) DeepCopyInto(out *DeploySetup) {
 		*out = new(SetupBlock)
 		**out = **in
 	}
+	if in.MalwareScan != nil {
+		in, out := &in.MalwareScan, &out.MalwareScan
+		*out = new(SetupBlock)
+		**out = **in
+	}
 	if in.Ports != nil {
 		in, out := &in.Ports, &out.Ports
 		*out = make([]SetupPort, len(*in))

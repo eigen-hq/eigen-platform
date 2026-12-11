@@ -138,7 +138,7 @@ var (
 var (
 	imageNeeds = []struct{ need, re string }{
 		{"postgres", `postgres|postgis|timescaledb|pgvector`}, {"mysql", `(^|/)mysql`}, {"mariadb", `mariadb`}, {"mongodb", `(^|/)mongo`},
-		{"redis", `(^|/)(redis|valkey|keydb|dragonfly)`}, {"s3", `minio|seaweedfs|garage`},
+		{"redis", `(^|/)(redis|valkey|keydb|dragonfly)`}, {"s3", `minio|seaweedfs|garage`}, {"malwareScan", `clamav|clamd`},
 	}
 	depNeeds = []struct {
 		need string

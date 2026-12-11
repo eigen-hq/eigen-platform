@@ -184,6 +184,26 @@ var migrations = []string{
 		primary key (from_id, to_id, kind, key),
 		check (from_id <> to_id));
 	create index context_links_to on context_links (to_id)`,
+	// What the malware scanner found in files and mail, and the copies
+	// (E-471), in pieces so the API holds one at a time.
+	`create table quarantine (
+		id text primary key,
+		app text not null,
+		find jsonb not null,
+		hashes text[] not null,
+		size bigint not null,
+		state text not null default 'held' check (state in ('held', 'released', 'deleted')),
+		decided_by text not null default '',
+		decided_at timestamptz,
+		at timestamptz not null default now(),
+		last timestamptz not null default now(),
+		times integer not null default 1);
+	create index quarantine_hashes on quarantine using gin (hashes);
+	create table quarantine_pieces (
+		id text not null references quarantine (id) on delete cascade,
+		n integer not null,
+		data bytea not null,
+		primary key (id, n))`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -662,6 +682,7 @@ type Memory struct {
 	usage   []Usage
 	gateway []GatewayUsage
 	files   []memFile
+	finds   []memFind
 	ids     int64
 	// Console is as DB's.
 	Console string

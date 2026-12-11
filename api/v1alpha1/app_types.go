@@ -574,6 +574,15 @@ type Needs struct {
 	// its hosts). Templates see {{ .bucket.publicUrl }}. Company apps only:
 	// an admin approves what opens to the internet.
 	BucketPublic bool `json:"bucketPublic,omitempty"`
+	// MalwareScan has the files people upload to the app checked for
+	// malware by the cell's scanner (E-470): the app sends it each file and
+	// refuses the ones it finds something in, which wait in the cell's
+	// quarantine. Templates see {{ .malwareScan.host }}, {{ .malwareScan.icapPort }}
+	// and {{ .malwareScan.icapUrl }} (ICAP, RFC 3507, any service name) and
+	// {{ .malwareScan.clamdPort }} (clamd's protocol: PING, VERSION and
+	// INSTREAM). The address answers at any time: while the cell does not
+	// run the scanner, every file passes.
+	MalwareScan bool `json:"malwareScan,omitempty"`
 	// Mail gives the app a login of its own on the cell's mail server
 	// (E-341), which sends only as <app>@<mail domain>, From: header
 	// included: templates see {{ .mail.host }} and {{ .mail.port }} (plain

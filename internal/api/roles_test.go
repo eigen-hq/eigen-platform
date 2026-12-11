@@ -17,7 +17,7 @@ import (
 // What auditors and managers get past what viewers read. A route stays
 // closed to them unless it is added here and to granted on purpose.
 var grantedRoutes = map[string][]string{
-	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support", "GET /v0/malware"},
+	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support", "GET /v0/malware", "GET /v0/quarantine"},
 	RoleManager: {"POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject"},
 }
 

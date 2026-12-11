@@ -240,6 +240,11 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [list, delete]
+  # Why the malware scanner gets no new signatures (E-470). RBAC cannot
+  # match a name prefix.
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
   - apiGroups: [networking.k8s.io]
     resources: [ingresses]
     verbs: [get, create, update, patch, delete]
@@ -586,6 +591,10 @@ spec:
             # The cell's own search engine while web access is on (E-359).
             - name: SEARCH_IMAGE
               value: searxng/searxng:${SEARXNG_VERSION}
+            # The malware scanner for files and mail (E-470), while something
+            # uses it.
+            - name: CLAMAV_IMAGE
+              value: clamav/clamav-debian:${CLAMAV_VERSION}
             # Fetch and build Jobs (E-188): git and BuildKit, Railpack's
             # planner and frontend, the platform image for moving sources
             # and images, and the builder's account in the cell's registry.
