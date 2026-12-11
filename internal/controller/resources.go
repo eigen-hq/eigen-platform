@@ -75,6 +75,15 @@ func labels(app *cellv1.App) map[string]string {
 	}
 }
 
+// backupPodLabels are the labels of a backup job's pod. Without LabelApp:
+// the app's Service selects by it, and would send visitors to the job while
+// it runs.
+func backupPodLabels(app *cellv1.App) map[string]string {
+	l := runLabels(labels(app), componentLabel, backupClient)
+	delete(l, cellv1.LabelApp)
+	return l
+}
+
 func meta(app *cellv1.App, name string) metav1.ObjectMeta {
 	return metav1.ObjectMeta{Name: name, Namespace: Namespace(app.Name), Labels: labels(app)}
 }

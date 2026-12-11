@@ -645,6 +645,11 @@ func TestCopyResources(t *testing.T) {
 	if env["APP"] != "notes" || env["NO_LOCK"] != "--no-lock" || job.Spec.Template.Labels[componentLabel] != backupClient {
 		t.Errorf("restic job: %v %v", env, job.Spec.Template.Labels)
 	}
+	for _, j := range []*batchv1.Job{job, barmanJob(app, "barman", "j", "true", nil), purgeJob(app, "rclone", "a")} {
+		if _, ok := j.Spec.Template.Labels[cellv1.LabelApp]; ok {
+			t.Errorf("the pod of job %s carries %s, so the app's Service sends visitors to it: %v", j.Name, cellv1.LabelApp, j.Spec.Template.Labels)
+		}
+	}
 	if plugins := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: "s", BackupID: "b"}, "", "u").Object["spec"].(map[string]any)["plugins"]; plugins != nil {
 		t.Errorf("a copy's database archives: %v", plugins)
 	}
