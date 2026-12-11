@@ -57,6 +57,12 @@ spec:
             type: object
           spec:
             properties:
+              embeddings:
+                description: |-
+                  Embeddings is for a model that turns texts into vectors instead of
+                  answering: its copies serve the embeddings API alone, up to 2048
+                  tokens a text.
+                type: boolean
               file:
                 description: |-
                   File is the https address of the model's GGUF file. Pin it to a

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,6 +41,9 @@ type ContextEntry struct {
 	ReviewBy string `json:"reviewBy,omitempty"`
 	// Snippet is where the body matched a search, as plain text.
 	Snippet string `json:"snippet,omitempty"`
+	// Similar is whether a search found it by its meaning alone: it holds
+	// other words than those searched for (E-482).
+	Similar bool `json:"similar,omitempty"`
 	// ExternalID is the id the app App gave an entry it wrote itself, empty
 	// for a person's entry (E-239). Only that app changes it.
 	ExternalID string `json:"externalId,omitempty"`
@@ -68,7 +72,8 @@ func Group(name string) string { return "group:" + name }
 // prefixes; App, if set, picks one app's entries, Apps, if not nil, only
 // those of the apps it lists ("" is the cell), Owners, if not nil, only
 // those these accounts own. ID picks one entry, IDs, if not nil, only
-// these. NoBody leaves the bodies out.
+// these. NoBody leaves the bodies out. Meaning, if set, also finds what is
+// near in meaning, after what matches Text (E-482).
 type ContextQuery struct {
 	Text       string
 	App        string
@@ -79,6 +84,7 @@ type ContextQuery struct {
 	ID         int64
 	IDs        []int64
 	NoBody     bool
+	Meaning    *Meaning
 	Limit      int
 }
 
@@ -88,13 +94,14 @@ var ErrNoEntry = errors.New("no such entry")
 // ErrStaleEntry is a change to an entry that changed since it was read.
 var ErrStaleEntry = errors.New("the entry changed since it was read")
 
-const entryCols = "id, title, body, " + entryRest
+// entryCols are an entry's columns outside a search, which fills the last two.
+const entryCols = "id, title, body, " + entryRest + ", '', false"
 
 const entryRest = "ref, app, owner, owner_id, readers, created_at, updated_at, coalesce(to_char(review_by, 'YYYY-MM-DD'), ''), external_id, kind, refs"
 
 func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 	var e ContextEntry
-	err := row.Scan(&e.ID, &e.Title, &e.Body, &e.Ref, &e.App, &e.Owner, &e.OwnerID, &e.Readers, &e.CreatedAt, &e.UpdatedAt, &e.ReviewBy, &e.ExternalID, &e.Kind, &e.Refs, &e.Snippet)
+	err := row.Scan(&e.ID, &e.Title, &e.Body, &e.Ref, &e.App, &e.Owner, &e.OwnerID, &e.Readers, &e.CreatedAt, &e.UpdatedAt, &e.ReviewBy, &e.ExternalID, &e.Kind, &e.Refs, &e.Snippet, &e.Similar)
 	return e, err
 }
 
@@ -103,23 +110,37 @@ func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 const ctxQuery = `regexp_replace(websearch_to_tsquery('simple', $1)::text, '''(?:[^'']|'''')*''', '\&:*', 'g')::tsquery`
 
 // ContextEntries are the entries q picks, best match first, newest first
-// without Text.
+// without Text. Who may read an entry is decided here alone, also for what
+// is near in meaning.
 func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry, error) {
 	if err := d.migrate(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+`,
-			case when $1 = '' then '' else ts_headline('simple', body, `+ctxQuery+`, 'MaxFragments=1, MaxWords=30, MinWords=10, StartSel="", StopSel=""') end
-		from context_entries
+	args := []any{q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners, q.IDs, q.NoBody}
+	snippet := `case when $1 = '' then '' else ts_headline('simple', body, ` + ctxQuery + `, 'MaxFragments=1, MaxWords=30, MinWords=10, StartSel="", StopSel=""') end`
+	near, similar, match := "", "false", `($1 = '' or search @@ `+ctxQuery+`)`
+	order := `case when $1 = '' then 0 else ts_rank(search, ` + ctxQuery + `) end desc`
+	if m := q.Meaning; m != nil {
+		args = append(args, m.Vector, m.Model, m.Within, m.Beside, numbers(q.Text))
+		near, match = nearby, nearMatch
+		similar = "not " + wordsMatch + " and not " + numberMatch
+		snippet = `case when ` + similar + ` then substr(body, near.at, near.len) else ` + snippet + ` end`
+		// What holds the words comes first, then what holds a number of the
+		// search, then what only means the same: INV-2041 never loses to
+		// something like it.
+		order = `case when ` + wordsMatch + ` then 0 when ` + numberMatch + ` then 1 else 2 end, ` + order + `, near.far`
+	}
+	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+", "+snippet+", "+similar+`
+		from context_entries `+near+`
 		where (readers && $2::text[] or owner_id = $3)
 		and ($4::text[] is null or app = any($4))
 		and ($5 = '' or app = $5)
 		and ($6 = 0 or id = $6)
 		and ($8::text[] is null or owner_id = any($8))
 		and ($9::bigint[] is null or id = any($9))
-		and ($1 = '' or search @@ `+ctxQuery+`)
-		order by case when $1 = '' then 0 else ts_rank(search, `+ctxQuery+`) end desc, id desc
-		limit $7`, q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners, q.IDs, q.NoBody)
+		and `+match+`
+		order by `+order+`, id desc
+		limit $7`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +152,7 @@ func (d *DB) AddContextEntry(ctx context.Context, e ContextEntry) (ContextEntry,
 	var out ContextEntry
 	err := d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
 		rows, err := tx.Query(ctx, `insert into context_entries (title, body, ref, app, owner, owner_id, readers, review_by)
-			values ($1, $2, $3, $4, $5, $6, $7, nullif($8, '')::date) returning `+entryCols+", ''", e.Title, e.Body, e.Ref, e.App, e.Owner, e.OwnerID, e.Readers, e.ReviewBy)
+			values ($1, $2, $3, $4, $5, $6, $7, nullif($8, '')::date) returning `+entryCols, e.Title, e.Body, e.Ref, e.App, e.Owner, e.OwnerID, e.Readers, e.ReviewBy)
 		if err != nil {
 			return nil, err
 		}
@@ -154,6 +175,7 @@ func (d *DB) PutAppEntries(ctx context.Context, app string, es []ContextEntry, g
 				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::text[], '{}'))
 				on conflict (app, external_id) where external_id <> '' do update set title = excluded.title, body = excluded.body, ref = excluded.ref,
 				owner = excluded.owner, owner_id = excluded.owner_id, readers = excluded.readers, kind = excluded.kind, refs = excluded.refs,
+				embedded = case when context_entries.title = excluded.title and context_entries.body = excluded.body then context_entries.embedded else '' end,
 				updated_at = greatest(now(), context_entries.updated_at + interval '1 microsecond') returning id`,
 				e.Title, e.Body, e.Ref, app, e.Owner, e.OwnerID, e.Readers, e.ExternalID, e.Kind, e.Refs).Scan(&id); err != nil {
 				return nil, err
@@ -197,10 +219,11 @@ func (d *DB) UpdateContextEntry(ctx context.Context, e ContextEntry) (ContextEnt
 	var out ContextEntry
 	err := d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
 		rows, err := tx.Query(ctx, `update context_entries set title = $3, body = $4, ref = $5, app = $6, readers = $7, owner = $8, review_by = nullif($11, '')::date,
+		embedded = case when title = $3 and body = $4 then embedded else '' end,
 		-- The version moves on, also when the clock repeats or goes back.
 		updated_at = greatest(now(), updated_at + interval '1 microsecond')
 		-- pgx sends microseconds: a finer version ($10 false) is none the database gave.
-		where id = $1 and owner_id = $2 and external_id = '' and updated_at = $9 and $10 returning `+entryCols+", ''",
+		where id = $1 and owner_id = $2 and external_id = '' and updated_at = $9 and $10 returning `+entryCols,
 			e.ID, e.OwnerID, e.Title, e.Body, e.Ref, e.App, e.Readers, e.Owner, e.UpdatedAt, e.UpdatedAt.Nanosecond()%1000 == 0, e.ReviewBy)
 		if err != nil {
 			return nil, err
@@ -245,25 +268,44 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := []ContextEntry{}
+	// How far each is in meaning, for what Text does not match.
+	away := map[int64]float64{}
 	for _, e := range slices.Backward(m.entries) {
 		seen := e.OwnerID == q.User || slices.ContainsFunc(e.Readers, func(r string) bool { return slices.Contains(q.Principals, r) })
 		if !seen || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
 			continue
 		}
 		have := words(e.Title + " " + e.Body)
-		if !all(words(q.Text), func(w string) bool {
+		e.Similar = !all(words(q.Text), func(w string) bool {
 			return slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
-		}) {
-			continue
+		}) || q.Text == "" && q.Meaning != nil
+		if e.Similar {
+			d, ok := m.near(e, q.Meaning)
+			if !ok {
+				continue
+			}
+			away[e.ID] = d
 		}
 		e.Readers = slices.Clone(e.Readers)
 		if q.NoBody {
 			e.Body = ""
 		}
 		out = append(out, e)
-		if len(out) == q.Limit {
+		if len(out) == q.Limit && q.Meaning == nil {
 			break
 		}
+	}
+	slices.SortStableFunc(out, func(a, b ContextEntry) int {
+		if a.Similar != b.Similar {
+			if a.Similar {
+				return 1
+			}
+			return -1
+		}
+		return cmp.Compare(away[a.ID], away[b.ID])
+	})
+	if q.Limit > 0 {
+		out = out[:min(len(out), q.Limit)]
 	}
 	return out, nil
 }

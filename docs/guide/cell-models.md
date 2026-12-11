@@ -35,6 +35,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 
 - An admin lets an agent run on the model in the agent's **Edit** (see Guide: Ask the agents), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
 - **Change** on a model changes its file, memory and copies. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still uses it fails until it names another model.
+- A model marked **used by the knowledge search** is the small one that lets the search find by meaning. It answers no questions, and you change it in Knowledge (see Guide: Share knowledge with people and agents).
 - Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, always. No provider hears them.
 
 Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Approve and apply**.

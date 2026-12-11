@@ -20,6 +20,7 @@
   import GuideHelp from "./GuideHelp.svelte";
   import KnowledgeEntry from "./KnowledgeEntry.svelte";
   import KnowledgeForm from "./KnowledgeForm.svelte";
+  import KnowledgeSearch from "./KnowledgeSearch.svelte";
   import type Cloud from "./KnowledgeCloud.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
@@ -98,13 +99,38 @@
     }, 200);
     return () => clearTimeout(t);
   });
-  type Row = Pick<Entry, "id" | "title" | "app" | "kind" | "updatedAt"> & { snippet?: string };
+  type Row = Pick<Entry, "id" | "title" | "app" | "kind" | "updatedAt"> & { snippet?: string; similar?: boolean };
   const points = $derived(new Map((graph?.entries ?? []).map((e) => [e.id, e])));
   const hits = $derived.by((): Row[] | null => {
     if (!found || !q.trim()) return null;
     const words = found.q.toLowerCase().split(/\s+/);
     const byTitle = (graph?.entries ?? []).filter((e) => words.every((w) => e.title.toLowerCase().includes(w)) && !found!.hits.some((h) => h.id === e.id));
-    return [...found.hits, ...byTitle.slice(0, 60)];
+    return [...found.hits.filter((e) => !e.similar), ...byTitle.slice(0, 60), ...found.hits.filter((e) => e.similar)];
+  });
+  // What has the words comes first, what means something similar after it
+  // (E-482): said once, where the second part starts.
+  const close = $derived(hits?.filter((e) => e.similar).length ?? 0);
+  const told = $derived.by(() => {
+    if (!hits) return "";
+    if (!hits.length) return "Nothing shared with you matches.";
+    if (close === hits.length) return "Nothing has these words. This comes closest:";
+    return plural(hits.length - close, "match", "matches") + (close ? `, ${close} similar` : "");
+  });
+  const turns = (list: Row[], i: number) => !!hits && !!list[i]?.similar && i > 0 && !list[i - 1]?.similar;
+
+  // For an admin, how the search finds things (E-483): one quiet line that
+  // opens the choice. It follows the reading while there is any.
+  let search = $state<components["schemas"]["KnowledgeSearch"] | null>(null);
+  let choosing = $state(false);
+  const how = $derived(
+    !search ? "" : search.problem ? "The search has a problem" : search.state === "on" ? "Finds by meaning, too" : search.state === "reading" ? `Learning to find by meaning, ${search.read}%` : search.state === "starting" ? "Getting ready to find by meaning" : "Finds words only",
+  );
+  $effect(() => {
+    if (me.role !== "admin") return;
+    const look = () => api.GET("/v0/knowledge-search").then((a) => (search = must(a))).catch(() => (search = null));
+    if (!search) untrack(look);
+    const t = setInterval(look, search?.state === "on" || search?.state === "off" ? 60_000 : 3_000);
+    return () => clearInterval(t);
   });
   // What the person looks at: what the search found, or one group.
   let shown = $state<string | null>(null);
@@ -260,6 +286,10 @@
   </label>
 {/snippet}
 
+{#snippet searchHow()}
+  {#if search}<button class="how" class:bad={!!search.problem} onclick={() => (choosing = true)}><Icon name={search.problem ? "alert" : "search"} size={13} stroke={2} />{how}</button>{/if}
+{/snippet}
+
 {#snippet about()}
   {#if !graph}Reading what the cell knows.
   {:else if !own}Nothing shared yet: so far only the platform's guide is here. Share a how-to, a policy or a link, and the people you pick, their assistants and the agents find it.
@@ -281,10 +311,11 @@
       {@render searchBox()}
       {#if failed}<p class="fail" role="alert">The knowledge cannot be read: {failed}</p>{/if}
       {#if rows}
-        {#if hits}<p class="count" role="status">{hits.length ? plural(hits.length, "match", "matches") : "Nothing shared with you matches."}</p>
+        {#if hits}<p class="count" role="status">{told}</p>
         {:else if shown}<button class="group" aria-label="Back to all groups" use:land={true} onclick={() => show(null)}><span class="turn"><Icon name="right" size={14} stroke={2} /></span>{@render groupMark(shown, 22)}<strong>{nameOf(shown)}</strong><small>{rows.length}</small></button>{/if}
         <ul class="hits" class:tight={!hits}>
-          {#each rows as e (e.id)}
+          {#each rows as e, i (e.id)}
+            {#if turns(rows, i)}<li class="part">Means something similar</li>{/if}
             <li><button class:on={e.id === open} onclick={() => go(e.id)}>{#if hits}{@render mark(e.app, e.kind, 26)}{/if}<span><strong>{e.title.replace(/^Guide: /, "")}</strong>{#if hits}<small>{e.snippet || nameOf(groupOf(e))}</small>{/if}</span></button></li>
           {/each}
         </ul>
@@ -295,6 +326,7 @@
           {/each}
         </ul>
       {/if}
+      {@render searchHow()}
     </div>
     <div class="top">
       <GuideHelp slug="knowledge" here="/knowledge" admin={me.role === "admin"} />
@@ -336,12 +368,14 @@
     </div>
     <div class="sec-head">
       <h2 id="h-knowledge">{hits ? "Best matches" : shown ? nameOf(shown) : "Newest"}</h2>
-      <span role="status">{graph ? plural(list.length, "entry", "entries") : ""}</span>
+      <span role="status">{hits ? told : graph ? plural(list.length, "entry", "entries") : ""}</span>
+      <span class="end">{@render searchHow()}</span>
     </div>
     {#if failed}<p class="fail" role="alert">The knowledge cannot be read: {failed}</p>{/if}
     {#if list.length}
       <ul class="list">
-        {#each list.slice(0, most) as e (e.id)}
+        {#each list.slice(0, most) as e, i (e.id)}
+          {#if turns(list, i)}<li class="part wide">Means something similar</li>{/if}
           <li class="row">
             <button class="entry" onclick={() => go(e.id)}>
               {@render mark(e.app, e.kind, 30)}
@@ -353,9 +387,9 @@
         {/each}
       </ul>
       {#if list.length > most}<div class="more"><Button kind="outline" onclick={() => (most += 100)}>Show more</Button></div>{/if}
-    {:else if graph}
-      <p class="empty plain">{hits ? "Nothing shared with you matches." : "Nothing is here yet."}</p>
-    {:else if !failed}
+    {:else if graph && !hits}
+      <p class="empty plain">Nothing is here yet.</p>
+    {:else if !graph && !failed}
       <p class="empty plain">Reading</p>
     {/if}
   </section>
@@ -364,6 +398,9 @@
   {/if}
 {/if}
 
+{#if choosing && search}
+  <KnowledgeSearch bind:search onclose={() => ((choosing = false), version++)} />
+{/if}
 {#if form}
   <KnowledgeForm {me} {apps} {appsFailed} entry={form.entry} onclose={() => (form = null)} onsaved={saved} />
 {/if}
@@ -415,6 +452,38 @@
     margin: 0;
     color: var(--color-muted);
     font-size: 12.5px;
+  }
+  .how {
+    flex: none;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 -8px;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: var(--radius-chip);
+    background: none;
+    color: var(--color-muted);
+    font-size: 12.5px;
+  }
+  .side .how {
+    margin-top: auto;
+  }
+  .how:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+  .how.bad {
+    color: var(--color-warn-text);
+  }
+  .part {
+    padding: 14px 10px 4px;
+    color: var(--color-muted);
+    font-size: 12.5px;
+  }
+  .part.wide {
+    padding: 18px 16px 6px;
   }
   .hits {
     min-height: 0;

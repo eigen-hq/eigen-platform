@@ -110,3 +110,14 @@ test("a path the API has no route for changes nothing", () => {
     assert.throws(() => answer(c, "DELETE", rawPath(url), new URLSearchParams(), {}));
   assert.equal((answer(c, "GET", `/v0/context/${made.id}`, new URLSearchParams(), {}) as { id: string }).id, made.id);
 });
+
+test("the search finds by meaning after the words, and only while it is on", () => {
+  const c = cell(Date.now(), "localhost");
+  const call = (method: string, path: string, q = "", body = {}) => answer(c, method, path, new URLSearchParams(q), body);
+  for (const [title, text] of [["Sick leave", "Call before nine."], ["Krankheit", "Sick? Stay home."], ["Parking", "At the gate."]]) call("POST", "/v0/context", "", { title, body: text, readers: [] });
+  const find = () => (call("GET", "/v0/context", "q=krank") as { title: string; similar?: boolean }[]).map((e) => `${e.similar ? "~" : ""}${e.title}`);
+  assert.deepEqual(find().slice(0, 2), ["Krankheit", "~Sick leave"]);
+  call("PUT", "/v0/knowledge-search", "", { by: "off" });
+  assert.deepEqual(find(), ["Krankheit"]);
+  assert.throws(() => call("PUT", "/v0/knowledge-search", "", { by: "anthropic/embed" }), (e: unknown) => e instanceof Refused && e.status === 400);
+});

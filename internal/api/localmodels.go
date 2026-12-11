@@ -40,6 +40,10 @@ type localModelView struct {
 	// Room tells, while a copy waits, that no machine has the memory it
 	// needs (E-281).
 	Room string `json:"room,omitempty"`
+	// Embeddings: it turns texts into vectors and answers nothing (E-482).
+	// Search: the search of the knowledge uses it and keeps it.
+	Embeddings bool `json:"embeddings,omitempty"`
+	Search     bool `json:"search,omitempty"`
 }
 
 func (s *Server) listLocalModels(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -80,7 +84,8 @@ func (s *Server) listLocalModels(w http.ResponseWriter, r *http.Request, _ *Call
 
 func viewLocalModel(m *cellv1.Model) localModelView {
 	v := localModelView{Name: m.Name, Model: cell.LocalModelPrefix + m.Name, File: m.Spec.File, Replicas: 1,
-		Memory: m.Spec.Resources.Requests.Memory().String(), Ready: m.Status.Ready, Waiting: m.Status.Waiting, Apps: []string{}, Agents: []string{}}
+		Memory: m.Spec.Resources.Requests.Memory().String(), Ready: m.Status.Ready, Waiting: m.Status.Waiting, Apps: []string{}, Agents: []string{},
+		Embeddings: m.Spec.Embeddings, Search: m.Name == cell.SearchModel}
 	if m.Spec.Replicas != nil {
 		v.Replicas = *m.Spec.Replicas
 	}
@@ -105,6 +110,9 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	name := r.PathValue("name")
 	if !cell.LocalModelName.MatchString(name) {
 		return errorf(http.StatusBadRequest, "a model's name is a lowercase name of at most 40 characters")
+	}
+	if name == cell.SearchModel {
+		return errorf(http.StatusConflict, "%v", errSearchModel)
 	}
 	mem, err := resource.ParseQuantity(req.Memory)
 	if err != nil || mem.Sign() <= 0 {
@@ -167,6 +175,9 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 // still ask for: their calls fail until they name another.
 func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
+	if name == cell.SearchModel {
+		return errorf(http.StatusConflict, "%v", errSearchModel)
+	}
 	m := &cellv1.Model{}
 	m.Name = name
 	err := s.Kube.Delete(r.Context(), m)

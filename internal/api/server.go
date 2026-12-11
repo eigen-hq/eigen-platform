@@ -269,6 +269,16 @@ type Server struct {
 	Speech string
 	// TTS is the voice's address (E-210); empty means the one in the cell.
 	TTS string
+	// Models is the model gateway's address for what the platform itself
+	// asks a model (E-482), empty for the one in the cell; ModelKey is its key.
+	Models   string
+	ModelKey string
+	// meaning is the model the search of the knowledge uses, nil while it
+	// finds words alone; meaningFails is why it does not go on.
+	meaning      atomic.Pointer[meaning]
+	meaningFails atomic.Pointer[string]
+	meaningOnce  sync.Once
+	meaningNew   chan struct{}
 
 	grown  grown
 	turns  turns
@@ -530,6 +540,10 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/mcp-servers/{name}/tools/{tool}", RoleAgent, s.callMCPTool},
 		{"GET", "/v0/context", RoleNone, s.searchContext},
 		{"GET", "/v0/context/graph", RoleNone, s.getContextGraph},
+		{"GET", "/v0/context/{id}/similar", RoleNone, s.getSimilarContext},
+		// What makes the search understand meaning (E-483).
+		{"GET", "/v0/knowledge-search", RoleAdmin, s.getKnowledgeSearch},
+		{"PUT", "/v0/knowledge-search", RoleAdmin, s.setKnowledgeSearch},
 		{"PUT", "/v0/context/{id}/links/{to}", RoleNone, s.connectContextEntries},
 		{"DELETE", "/v0/context/{id}/links/{to}", RoleNone, s.disconnectContextEntries},
 		{"GET", "/v0/guide", RoleNone, s.getGuide},

@@ -38,6 +38,11 @@ type ModelSpec struct {
 	// +kubebuilder:validation:Pattern=`^https://[^\s?#@/]+/[^\s?#]*\.gguf$`
 	// +kubebuilder:validation:MaxLength=2048
 	File string `json:"file"`
+	// Embeddings is for a model that turns texts into vectors instead of
+	// answering: its copies serve the embeddings API alone, up to 2048
+	// tokens a text.
+	// +optional
+	Embeddings bool `json:"embeddings,omitempty"`
 	// Replicas is how many copies run; each answers one request at a time
 	// and holds its own copy of the file.
 	// +kubebuilder:default=1

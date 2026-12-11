@@ -65,7 +65,7 @@ func openModelDeployment(image string) *appsv1.Deployment {
 			Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: labels},
-				Spec: llamaPod(image, openModelSource, cell.OpenModel, res,
+				Spec: llamaPod(image, openModelSource, cell.OpenModel, false, res,
 					corev1.Volume{Name: "models", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: cell.OpenModelName}}}),
 			},
 		},
@@ -79,8 +79,10 @@ func openModelDeployment(image string) *appsv1.Deployment {
 // split in parts lands there too. What an earlier address left goes before
 // the start. One request at a time gets the whole context; the others wait.
 // ponytail: a 32k context with its cache in 8 bits needs about 5 GiB for a
-// 4B model; CPU only, at the speed of the machine's cores.
-func llamaPod(image, source, alias string, res corev1.ResourceRequirements, volumes ...corev1.Volume) corev1.PodSpec {
+// 4B model; CPU only, at the speed of the machine's cores. An embedding
+// model reads each text whole, so its batch is its context, on two threads:
+// it works in the background.
+func llamaPod(image, source, alias string, embeddings bool, res corev1.ResourceRequirements, volumes ...corev1.Volume) corev1.PodSpec {
 	sum := sha256.Sum256([]byte(source))
 	key := hex.EncodeToString(sum[:8])
 	dir := "/models/" + key
@@ -89,6 +91,12 @@ func llamaPod(image, source, alias string, res corev1.ResourceRequirements, volu
 		Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
 	}
 	models := corev1.VolumeMount{Name: "models", MountPath: "/models"}
+	args := []string{"-m", dir + "/" + path.Base(source), "-mu", source, "-a", alias, "--host", "0.0.0.0", "--port", "8080", "--no-webui", "-np", "1"}
+	if embeddings {
+		args = append(args, "--embeddings", "-c", "2048", "-b", "2048", "-ub", "2048", "-t", "2")
+	} else {
+		args = append(args, "--jinja", "-c", "32768", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "512")
+	}
 	return corev1.PodSpec{
 		AutomountServiceAccountToken: ptr(false),
 		SecurityContext:              &corev1.PodSecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(65532)), FSGroup: ptr(int64(65532))},
@@ -100,9 +108,7 @@ func llamaPod(image, source, alias string, res corev1.ResourceRequirements, volu
 		}},
 		Containers: []corev1.Container{{
 			Name: "llm", Image: image, ImagePullPolicy: corev1.PullIfNotPresent,
-			Args: []string{"-m", dir + "/" + path.Base(source), "-mu", source, "-a", alias,
-				"--host", "0.0.0.0", "--port", "8080", "--jinja", "--no-webui",
-				"-c", "32768", "-np", "1", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "512"},
+			Args:  args,
 			Env:   []corev1.EnvVar{{Name: "LLAMA_CACHE", Value: dir}},
 			Ports: []corev1.ContainerPort{{Name: "http", ContainerPort: 8080}},
 			// No liveness probe: the first start downloads for minutes.

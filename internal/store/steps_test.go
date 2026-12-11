@@ -28,7 +28,7 @@ func TestDBSteps(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_entries, actions, notes, task_items, schema_version"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists context_vectors, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_entries, actions, notes, task_items, schema_version"); err != nil {
 		t.Fatal(err)
 	}
 	testSteps(t, db)

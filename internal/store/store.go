@@ -184,6 +184,9 @@ var migrations = []string{
 		primary key (from_id, to_id, kind, key),
 		check (from_id <> to_id));
 	create index context_links_to on context_links (to_id)`,
+	// The model whose vectors an entry has for the text it holds now, empty
+	// for none (E-482). The vectors' own table is made apart (PrepareMeaning).
+	`alter table context_entries add column embedded text not null default ''`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -659,6 +662,7 @@ type Memory struct {
 	actions []Action
 	entries []ContextEntry
 	said    []ContextLink
+	vectors map[int64]memoryVectors
 	usage   []Usage
 	gateway []GatewayUsage
 	files   []memFile

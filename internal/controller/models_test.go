@@ -154,7 +154,7 @@ func TestModelsConfig(t *testing.T) {
 	if m[1].Transformation["model"] != `llmRequest.model.regexReplace("^anthropic/", "")` || m[0].Health != nil {
 		t.Errorf("model %+v", m[1])
 	}
-	agents := `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
+	agents := `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-") || apiKey.account == "cell-api"`
 	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != agents || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
 		t.Errorf("authorization %+v", m)
 	}
@@ -266,7 +266,7 @@ func TestModelsConfig(t *testing.T) {
 		t.Errorf("keys %+v", ks)
 	}
 	rl := full.LLM.Policies.LocalRateLimit
-	if len(rl) != 1 || rl[0]["key"] != "apiKey.account" || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" {
+	if len(rl) != 1 || rl[0]["key"] != tokenBucket || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" {
 		t.Errorf("rate limit %+v", rl)
 	}
 	if full.Config == nil {
@@ -485,7 +485,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{account: "app-dictate", key: []byte("d"), app: "dictate", speech: true},
 		{account: "client-laptop", hash: "sha256:abc"},
 	}
-	raw, err := modelsConfig(p, keys, []string{"qwen"}, false)
+	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -532,7 +532,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		t.Errorf("virtual models %v", virtual)
 	}
 	type entry struct{ name, model, baseURL, allow string }
-	const agents = `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
+	const agents = `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-") || apiKey.account == "cell-api"`
 	got := []entry{}
 	for _, m := range conf.LLM.Models {
 		e := entry{m.Name, m.Params["model"], m.Params["baseUrl"], ""}
@@ -587,7 +587,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	if !strings.Contains(string(raw), "keyHash: sha256:abc") {
 		t.Errorf("no hash of the outside key:\n%s", raw)
 	}
-	raw, err = modelsConfig(cell.Models{}, keys, []string{"qwen"}, false)
+	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

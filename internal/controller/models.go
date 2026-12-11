@@ -38,6 +38,8 @@ import (
 type ModelsReconciler struct {
 	client.Client
 	OpenModelImage string
+	// PlatformKey is the API's own key (cell.PlatformModelKey).
+	PlatformKey string
 }
 
 func (r *ModelsReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -157,14 +159,10 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	if err := r.List(ctx, &own); err != nil {
 		return ctrl.Result{}, err
 	}
-	names := []string{}
-	for _, m := range own.Items {
-		if m.DeletionTimestamp == nil {
-			names = append(names, m.Name)
-		}
-	}
-	slices.Sort(names)
-	conf, err := modelsConfig(m, keys, names, answers)
+	keys = append(keys, modelsKey{account: cell.PlatformAccount, key: []byte(r.PlatformKey)})
+	own.Items = slices.DeleteFunc(own.Items, func(m cellv1.Model) bool { return m.DeletionTimestamp != nil })
+	slices.SortFunc(own.Items, func(a, b cellv1.Model) int { return strings.Compare(a.Name, b.Name) })
+	conf, err := modelsConfig(m, keys, own.Items, answers)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -292,10 +290,11 @@ const (
 // which every such server has (E-447): the gateway's openAI provider turns
 // the Anthropic Messages API into the Responses API, which llama.cpp
 // answers in a shape the gateway cannot read (an empty 200, checked
-// against v1.7.0). The cell's models serve no embeddings; a hosted
-// provider may.
+// against v1.7.0). A model of the cell answers or makes vectors (E-482); a
+// hosted provider may do both.
 var (
 	cellModels   = map[string]any{"custom": map[string]any{"formats": []any{map[string]any{"type": "completions"}}}}
+	cellVectors  = map[string]any{"custom": map[string]any{"formats": []any{map[string]any{"type": "embeddings"}}}}
 	hostedOpenAI = map[string]any{"custom": map[string]any{"formats": []any{map[string]any{"type": "completions"}, map[string]any{"type": "embeddings"}}}}
 )
 
@@ -331,6 +330,11 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 // (E-447): the account's for audio, else one of the account and second.
 const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`
 
+// tokenBucket is the bucket a request's tokens count in: the account's. The
+// platform's own gets one per second, which it never empties: the hour's
+// limit is for agents and apps, and the knowledge is read once (E-482).
+var tokenBucket = fmt.Sprintf(`apiKey.account == %q ? apiKey.account + " " + string(request.startTime).substring(0, 19) : apiKey.account`, cell.PlatformAccount)
+
 // modelsConfig renders the gateway's configuration: the name of a model
 // the cell runs goes to its copies (E-230), the alias to the first
 // provider's model and, while that one fails, to the next one's (E-280),
@@ -340,7 +344,7 @@ const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : a
 // tokens count for its account. Without a provider the gateway serves
 // only the cell's models. They are not part of the route a change of which
 // restarts the gateway: it reloads them, and agents go on.
-func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers bool) ([]byte, error) {
+func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openAnswers bool) ([]byte, error) {
 	keys := []any{}
 	for _, a := range accounts {
 		hash := a.hash
@@ -365,7 +369,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	limits := []any{}
 	if m.TokensPerHour > 0 {
 		limits = append(limits, map[string]any{
-			"type": "tokens", "key": "apiKey.account",
+			"type": "tokens", "key": tokenBucket,
 			"maxTokens": m.TokensPerHour, "tokensPerFill": m.TokensPerHour, "fillInterval": "1h",
 		})
 	}
@@ -384,10 +388,13 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	models := []any{}
 	// The params of each name of the cell's own that runs.
 	routes := map[string]map[string]any{}
-	for _, name := range own {
-		route := cell.LocalModelPrefix + name
-		routes[route] = map[string]any{"model": route, "baseUrl": cell.ModelURL(name)}
-		models = append(models, map[string]any{"name": route, "provider": cellModels, "params": routes[route]})
+	for _, o := range own {
+		route, kind := cell.LocalModelPrefix+o.Name, cellModels
+		if o.Spec.Embeddings {
+			kind = cellVectors
+		}
+		routes[route] = map[string]any{"model": route, "baseUrl": cell.ModelURL(o.Name)}
+		models = append(models, map[string]any{"name": route, "provider": kind, "params": routes[route]})
 	}
 	// The open model by its name, only while a provider names it and once
 	// it answers: until then the name fails, and an agent on it waits. A
@@ -408,7 +415,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []string, openAnswers
 	// hosted is the first provider of the internet: names of no provider
 	// go there.
 	var hosted *cell.ModelProvider
-	agents := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q)", cell.AgentPrefix, cell.ClientPrefix)}}}
+	agents := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q) || apiKey.account == %q", cell.AgentPrefix, cell.ClientPrefix, cell.PlatformAccount)}}}
 	var targets []any
 	for i, p := range m.Providers {
 		kind, params := gatewayProvider(p, routes)

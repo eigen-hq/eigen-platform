@@ -275,6 +275,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments = db, db, db, db, db, db
+	platform.ModelKey = cell.PlatformModelKey(secret)
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
 	}
@@ -284,6 +285,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
 	go platform.SweepAppEntries(ctx, 10*time.Minute)
+	go platform.KeepMeaning(ctx)
 	// What belongs together goes by the rules of this release (E-466).
 	go func() {
 		_ = retry(ctx, log, "the links in the context index", func() error {

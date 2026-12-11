@@ -1,0 +1,80 @@
+{
+ "model": "bekko-embedding-v1-a25m Q8_0, 8 bits a number",
+ "entries": [
+  {
+   "title": "Abwesenheit im Betrieb",
+   "body": "Wer krank ist oder aus einem anderen Grund nicht arbeiten kann, meldet sich bis 9 Uhr bei der Teamleitung. Ab dem dritten Tag brauchen wir eine ärztliche Bescheinigung.",
+   "vector": "3+wOqa4V+vArp8X8NdO9/ccH26DLM80LEQom6dgs7gxtgZL33dsM79QT8Ro43tfsmLniyjqQKx8aORbhsibbugYs97gk4LYAWsbvDNLmsdnn5e4Y+OQH8OUGSS85Gug2IxLp6Qbh+gXzytc38+0L8O3ZAAYhV+sMCiA7/cEA4vevJrPq3L/Z7/4I3d4VIqXo3On+0cX+8+rs9P0F7iHfEQznv8QqzAD+zTzj8Q1WCxbLudn4HqwA0N4VzBTh/QiCAEDxFqIHTsbEITzzChUH4A0Q6Ow83dUEUwpa7QEzvLLf1+ss9xfqEgyx1d0RG/QAC8fD/S4mtOpc4Rn1CN7YEcn4EAsC3ftd/TDSFf0MEtQTDB/vGB81Au7tAOMgDMcF6xYA0/H+0OQc8NMa6u3J6sHPFOvr+Rom9hbzJd7i9yfvDBT2HgT/69ku8xjFHCgswx/JvQr2ExkcFRnl5f1OD/0hyOsO4jHsHfMRA+zpt0by+xoe8vEKOPta6RH83O3W"
+  },
+  {
+   "title": "Urlaubsregelung 2026",
+   "body": "Alle Mitarbeitenden haben 28 Tage Jahresurlaub. Anträge gehen mindestens zwei Wochen vorher an die Teamleitung.",
+   "vector": "wML01sXo8gDe2q5fAMrD6d3cyETi/p353bLuI9JOu+4pn6v4u+8iRvbm6BMjH/O9gcge4hSNOqkgOxvW0gvkr9XuwN9EoA8tP/4I4wWm0uHV/Bgjp9I62tUEAgv3rdkB/BxMFurY4gb/nyEguQE1MBHPM/sxAhgNRB4SBPLH5OPvGtD2Kwa96rbq5tQHQPTmHcj9zMvoFMstEfhPjenbD/0CyQvz+fvW5CnpDv5B+fbMzfkCF73tBf7n2Df/4wa3BQEPLPPk8rqC7hDt9hYk7O4S9NVi2NMbHyAy9DAS5dUu7ugrBAz12eja+dza2SjL7/zH5eX3qOIQ/QLW3v/d59En8egC9f0M1SIFBC8Y/w3e1xwZGx72ACQCAOU1IvMPD0wA3+zi9f/2+QAT473G3BzQCQ4C2wgF/M8cJOUdKTXx7S3mJwfs2QQo89/zRiYe3+vK5N7aMPzv3PrDAvUoE90Ysw4IHST/Atryz/Xx3EIAB+nw4xYOIulRJO7b6/XJ"
+  },
+  {
+   "title": "Ticket 4711: Nordlicht GmbH",
+   "body": "The pump hums loudly since the last delivery and the customer is upset that nobody called back for a week. They want a discount or their money back.",
+   "vector": "wkFP4+O82h4/raLTIMaqrYgSE4oj57rz9Cbk0tA4pfkOUZ2tkgPJx8RJCOP5Mb4l4Lz/1t+pBRv0SLnn6rzTxlHe6+Mh+dr62AXfUvPN59+/shLlHRn/5EXxHTDO6xbWCc/jL/r5yxOBx7v5sisl4tYT7AoBLAP2uPIA2A85yRUg9RgCBfUWH/AgL/4E4vItMf0B/t7oOBkvpDQCo/mr400TNAPAwvT9yswR8efXENLs7eQK8Kbf3+jhm8MV2dzTDx/eJBrX3N7V2nDRNf6g2d5N8xUh1ATYI/sEBQb16Pznoijx0wPanuviKgcm3gHB7x3p7g2Gx/U03BvyAto05OP6D97RCr8n4iMb1PQX8RjU9iA45REkFcXHAN8w/fgV7w4AxA7pA+MC8K4JEQ0EGeXMCAfx+r8qGCch88nDHCIYz+2s3hwp2q0gABvMKw1S5jjm8O07+fXnt9Dz3rAt/bjj1gLw8+/7+ezYDeLwwQAH9MP4DSARMO4x+PDetuS3"
+  },
+  {
+   "title": "Call with the pump customer",
+   "body": "They are still angry about the noise and the silence from our side. We offered ten percent off and a technician on Tuesday.",
+   "vector": "5iIH6/n3/BcEusnK/tXcpo/8LbXi1sYEFk351MI75A0Q9c6769jT48EfUc/97M4n1Q3+2wThxfEPE9TY2/vfyVav7dD75vYOC/ELN+zaGSPCtdzbPOoE4R4o+Bam7SQYBMQV+BQWDO+B0+cPzBgm5sQ60xD2RAMOCvYK4Of86tgCA/f76e4a8eHOBSQiAuQxJw4V+wzi9CItyAD8yADU8FkPH+XlB+D28xri2QHhD+IO6Nbt5NTm89vk8AQCwB783C8OBcrr6O7Kqya46O3c4Sn+zOgC9OgPNSXr5sgDEyQN507vsyzl9u4CyQ4c7yr16eb2+SL24e4d+wYNH+D3CPXt/M/z+9Ur7Bkj3vwa7xYB/fBCDCX7CdTlAPgUCu4q1TEA0hDh0ukBBsHuBPTRNOjZHP0C//cU90g/DOmvJQQB3AnF8x79EAoO+wTjBQn48gfmB+Et8OjwAv8G6s4zCN/puPYMMvwBLtbq+ebJ6hsU+soD3Rn8D/QeH9vg2+j/"
+  },
+  {
+   "title": "INV-2041 Nordlicht GmbH",
+   "body": "Invoice for twelve seals and one service visit, 1,940 euros, due on 14 December.",
+   "vector": "zuwfv8mBB+/4+wox4/2806j4EuMi4+XHABSu4hwr6e9M08+dlxnZASwY8tPoLbjgK5Pj29bVKN8P/vnk95fB00b66uP11d/23O31Whj6+dXyxPQUDuYeAA3lJ90UpcztEwXmEicA6SjJDe8arhnzzwrY8ecv//n10BcV1fL6GfQo8tToFzH19gvxGtQI4iEREvsD2vUTJuEn7xDxASOt7gwgFd/U9Qjw3g8H+0/xuuXZ5OzwE+0RBOr1rem+6RkEJBsM8g605+T1wP7dBfPz3+UF+xZE/db5zwjr6yXcDNj3vxAD+qe6xsMfIeYd3ibf6Pop+NSpy8XmGRHU5/NIG/XE8hf85vzm+yUR0hbiERzK9U0d6ADtDgoFAO/95A8V3RYA8fEcIuUR+9cGEOT0CgzWJgH+1PYCFtT0++H34g/nBOYC+O412dbvBxv4DB0t/Qq34BoAF/70CPjf3OI6JfryBgPk7fkl6+sB39Tw2RriEtzp6OAEJNTzER6/6PLg"
+  },
+  {
+   "title": "INV-2042 Bakery Sonne",
+   "body": "Invoice for the yearly portal fee, 480 euros, due on 20 December.",
+   "vector": "p+MXzwj4zv7WxPsB6+zP0cjJ8MxAzf6g99fNCDEg4+sftteB1+X2LRUb/MP8H7rHMqToseTr++opIRPc9N3Q9Rj9wNXKvM7bzOjbRQwM7gj52dIK6dg2LfjlAQk0ruLTFg/gB/kU5v/e2iL+9/fh3QfiE98Z/BngChc6vgbp/eIVJdEB9kXBzgzcMt4J8fIQA97Kwuz5PSD5GRDv+ivIGwj7GgcB9DYJ2Bb6DPz11d3RJsgMJPPn+OfLy+u89hDLJQgtDw6//e8Ht+rtx+kZ8toa6gMM+tv+/QrSDg/e9QDuqlEUF+G3zq3xE/9CyDkB0Qz53Oa6DtrHHPPGze8XHeS/NQvz4uPeFCf+7fntAfrk7xUk6vDlGQ8ZAOoSK/0S6QgA6/kN/eECxRcE9gjR8iX7LfQNxfbQFN/18N8DChDM7PsFCgIt0+vi9hD1HjoJ6P/dDgL4+AXMGgX19QwfCP7ZAvHxDRQv7N4L/Nbz4yne/MXy3Ov6FtAOBhTD4xTE"
+  },
+  {
+   "title": "How our data is kept safe",
+   "body": "Every night the cell copies all apps to a second place. Copies are kept for 30 days and a test brings one back each week.",
+   "vector": "ydXjwOXzBRYYu+r53NYiDNkg29a/5uAR5frN3gmB2AAsANQi0gs0Fi7kNxXvDtnFvvUYw/K/MATwQRDi9QjC3+ns4Ngft/7TLfwKa9nzzd/EwOTm3CYLC/H19Qbs8+38BAUJUg4C78G89AET5tzLC+fg8R/VMyr+7/Pk/drRFP/v+Qr29sQUIPPpEtEWFO4f4dcWFx0L5Brw++wm2yTMK/Dq3vMl6ef1EAPI9+D/ywH48PgMAQASILfT4e3Q/N/Q4h7r3d3tARPODCfB+wgD5+378fHr8NQfEfop+ev0+74Zog0d1yfk+hzcCfjECgPL6g0FFCoX5APgCfHSL9f4Aer1Cuv0/w4bHyLiGxTk+wYCNRQRCwslDArVANDsAuoJEToA+f7i4OkKJMEdAA70KgH3/e7rHN4QB+3v8+S/BAcc8SQFJ9kK9PsL7hDu+wXw2BT3B8/eCevwHuDtC9c31uYJ4PYA8x39/RHpAAvj6O3h7/sKIxPz9vkz6ezt0S/x"
+  },
+  {
+   "title": "Mittagessen",
+   "body": "Dienstags und donnerstags kommt der Foodtruck. Getränke und Obst sind frei.",
+   "vector": "8gP+CRJB+NPBvdMhWcK10OYh5ZLeMQXvKxPQ1/Ea0CPwA6q74PAL3e6zyzEv0uvSysIMgejc5clTIw330weQ1+4GKPnfue3i4OrGSvfEC+zoGDrLDPLqGgnVzgbmKejYCdTEEzvoJNYQAdwO59YY0On8VtFRG9vkFP3uB+IG+g7/A/noNv3l7u4ABt4fDsG8Iuj+7PANOdftCwT34QniSOa1DdQjEi/U5x3ypt44AxfLEsYQF7//FgwA/ggYPArHF9ncFRm2FgWx2Q3mGQD5FNUMEAj6yOwfKOIF9e4H/MEY/gz4/BzR2cK72w3w6x3TL/nU4Q/77tLyEdfG2QkJ6PX12QD3A/UX+jDvEus0I/r6CuAK8Of+DxvvAA88I70OGDYA5/Tt+eQJ8dIa8f0M+uDxGtcS8v/+4hQMAwj/6kD7+/4bC+Tm49gG5f4I3AUn5y3d7d4mIjcv+vTZC9ES/+X3SwP3+wYIJuIKHP/p1fzvzvTc+94XG84TvxP84/Xi"
+  },
+  {
+   "title": "Office lease Harbour Street",
+   "body": "The lease runs until June 2029. Rent rises with the consumer price index each January. The landlord repairs roof and heating.",
+   "vector": "ARvmyvbOvcLdDbr7p6K3974lMeXd4dDw26/x6od27R4f8q7AHtv8MhsXBuAZHZ/WDYEd48Da6+dECCbW+S+aLP2rxgvd0RQ8/gmZSM/s8EbB9jyu6coCMur8VGcg4RnOyBAE2f8PE+7hy+YLv/HpD/gEBdpd8x3v4yCgGvqt/twZ4sqwNPHn9hPP3ug90f7m2ti88c8X2OzO5x9J4wXWP8jfFPb1+Pzx/C601tz5xuneAPcO+Kc44OweBdYOE+kcGOSdJj/3NPPP3gbEChf1y/v861MDGw0BLshWDhXHKeQryTz7ARKzybg/6Anh3VLxzisJz9zixfrOFgMWEA+Yzt7iNSgP2Qmn9xQ08w8LyCPgzPdbHvUUBdLQAPkX7NzqBgoA4wntsPS+/8MT+vT/+SCa8d7b7un5PQv7F88oCyzt8wcdB/Ly8OYa2CEmzR0l4wvFKsr17ADXCBHM0AgOPgbd1vTkHwYB4/Y67PG2yiHvDAHj4dUV9PIz/Qz29PCB"
+  }
+ ],
+ "searches": [
+  {
+   "text": "sick leave",
+   "vector": "tu4WDrURuxgc0YH/wgnM25LUo8HmFr9PE+L/7u4YyPRcrs2bDADrsMkQxgX/C/TVwcgSrfWZ/PnbJD0w6jj73tXK6uOwB/fcEtLx5j3n2Nb/4v4H667r/dYfOUYZ28re89kq/jvo0yAV6/IU6Ps78PbLE/b7Merj+Rrx9/oG2+P64vTcJ/nw7+P3IN33Ce/ZyQ3Q+RTqHBrv2gzt/wW/4PnnxjwV1O35rBjlGOcU9hvY5KfrC/LZwgDl1BX6+APbECHcFssG7w7yBCG6JOoX2M8dOOsxGLj79uchGhIR5hMBzxjY2uD/AuzbFQoLCOP00tutFOv43cwa+hMFANsKyNLIJOcY1hgj6k3dDQD1DAzyGPYU/fb/uyEOAAEE/9BKDiAA++EXEdEU6uMwIhDpAwjv8iD6zv0B9AwZBgfT8Rjv/P298hD83fcg6AzaDPfzzwPqD/rJ+RLcAhUFAPIjIgAN+vbk5Arj8CTWLtL55SX4+hLv2wgM8xrx5fHoJQm+"
+  },
+  {
+   "text": "customer complaint",
+   "vector": "uPWm8RYHkR0hxc61AwD7j53S9IEJ0v8PBgrmAQ1Ls+wPGBec8rKdDeJSIegfWuAjwagY/gPPxhzzO58J+zih1xP+8OQa5iwz1x7aLSmsDvz46eGt4cXN/xjSJiH+svc6t5joVinT2R7Orq8c1+MiyvAjwDwOVvv4sv8N8h0b6+wvCPER7+UOGPngMK/t4vLA9OsOSf/+BUn3wv2mzujp5Bj2BwXJ/dAW1yTlO+0nD+r7+74fD/KvuuQdzvoX2a/REQfvK/jy/Uj3rkjNHv3n0OAbCwYLCJ7VVdzl8fUd8/0AwAHtBEADzfbdsi8pCPbj2BrTFM7p+wglJds/zuol3Q8O/e8Z6rMA4R386OwfAznzFetb8fgqCAn2AOYoQ8L6FwQA/P7jHtULvtgN/zEJ/zHW0RAB3vMFDwsa6NX2ElRDvgPA1Pof/vHZDP8BNTHY4hrG4OP9B/kU+vnnz80VKdr88PGySdUbHQEM/uLb2EkL88wM3PcSFQEaD9Wx5jHE"
+  },
+  {
+   "text": "what is the status of INV-2041",
+   "vector": "2eT+BfKjBfeyyAY5v+3mANPn4h766xDYDP/jFRm0399i2RerlCAES//57eT4xPav7eaNDPL+f8ES6Rbw87v8EggSA9z5v9UJ7uvzKvMmHSEoB+ryE7zSHAHy5csjxQYVIEXqHyvp9tbVD+HS5b6w1A7oCtYpv/C4wdv22vrhLPi0/fIdFBbLEfjtJ8H0DCcPxgcSx+DkD/HkBwkk2C3nGb80CM/3GvwXBevq7kT12Mvc7OP/8gUxB/zh1MHi6xAwFxkZCgr4Ag8k5MzW7dQqvgTmxg0i7A/qzyPX4AADDefZ+xccPNX60dcX880F1iAE4uwg+eL+AcPbDAbote0c7fgS5ELyCBj1/ibI3/u0AP3M0SXn9yr4CSXjABT0Au0X6REABOshDxPt3e8WCArY8w4BDfzn3wjq9svcARTx4/j3FwsU3g0i7dTp9vnv+B8W5uP05QwHBeIOJf77HPMZEO8G8fPT5fov6STx5sbq9QbcFfXn6Or1B9sB9iKv5+3/"
+  },
+  {
+   "text": "Datensicherung",
+   "vector": "xM7N1eES6cck6yMOuhsWEulC8szs768x//m//iG/1S1XAiYNIKIGLEj37B/TEL/C9OQS+QfmCX3/QDwI5cTLsdwD3oEhFQ3zPCH4Qbb2tA6W4PQFAwzrEeAYydvF/vYHmzAQPwAY+grGHdLb39rD+jX+HRkGAi8mIKX9uvIuCQArATwN6cYg3/Ty89HrHtEfvuMnAiUU2Bnf3dUHyi7dOq382vTqBr4IKtkP9Bo37tdB5A8a7xUNBeCXF/zU8gTbJOjpENXVECkCBtPmAOU+BPMQH+oCB/oPAt406w7LGhAl7A/bAe+q5DzfGxDBDxLuxPz8MPUZxQK58wPf9sTaEPDoLPn6CxQc3gMBBv7zAO706/8X7xz+NPnFABfXKvYII/oACvzO6AEB5wjqQAYkMfYT1uroI+QM+N3K9hDxGjHW2PwG9f8S3jD61usc1Q0B6uwu7ffp5/n2Fe/xA7A1t+cG1b778kAL1//i9RQBKe348AwW7d8FCQgtB/D7tzEL"
+  },
+  {
+   "text": "Mietvertrag",
+   "vector": "ge2y5db0rOAW+Uc61OPMA8TXJt0R5BA34PDhA+I2lhZME8jUC/vYKDLgHA0hDLPj/MhhE/zi5cU17ATn7sHDGPnD9+DQBwQqK+7g8OK5C9Po0RUDG/a0K8Mn5w3IuPTq984iGybp7vsyufHz8RwBJDICABco9yXqBfng2R8JAAHwN/fk/En11zTuBdsT/hnP+uXb/+ID8hAE3hYvDfC16dv7+PIJ+/Lxzej+++D31B7rreMLHuYE1N0TKOD3xfgd+hzE5d7zG/vbDPOtE+np+uXy/icKKgPr/QgR8CX4BQPr+y4BIxxEIvDo1y4IBiHy2d3r/vMd2+zqHtL0FMnx1vzeIfgR9uPJLR4OExDgEO/s6P82E/z17v4PAA3z7eUgDesAGwjl7xMe/tsJ/NATAN7O8QgHBxMS/f3P8PL8+gP+6xnm8ugXDgzdDQnoBRIQ5R3ODtr9APDr7xzq1e4WBQT1/+j08AMEMu8ZGiP6BSks5Q8S2OAaGu8cGwoC6PnR"
+  },
+  {
+   "text": "quantum chromodynamics",
+   "vector": "5MULB+6x4/Y0HA2MHPbnCQMNx/6p3+QDMQwUI+D04/H24ydM6y4eO4H509rf4fWpEsPOGuLu7M3TBgg7w6HGJhL9vALuFSHmvNjVveIhKPmszAYYLefNA9PjNRvz78ATssn3Lv/9Ocj3F//TD+cY7MnF4h0D+wL72h31EzoV8ArX+P79A9gTEB7tKQLxK9UR4gTI6wQeJM8WySHADPDtCiL62SwTBdTy5A3AFNrY9NQAwvovAenTAuPv2Q3k+BfQCs7p7vL54SskAvjM1OEp3NMRFN7h8P244erS9OzV+fQ+t/3eH+EQ2LvpB/r7Bw0L+w7p4crLGdvo9tM3DedHAOAIwuLiFfsB3hXLzQ0HEOUK6uQQvyDo3jgBAMHJx/LZLtIAIioLBfcb3PbvAAIa9Qbe9RICBuYRJ8nj89nvOQzJ8+bkAvsK4QbnMQgdJSr0/SEYBfzhAfvyJ/v16xXj7hEGG/fl3/r/5Osd+vcJ/gHKFj0s6tP74fcS3vP0D+kg"
+  },
+  {
+   "text": "lunch",
+   "vector": "qO0RH/M6vA4SwK2GJscFi7AIupUGEbIPNs+72djm5wcC+bmrMj4W88GnwC4kxPjJ5ZsWgc7lAeVH5iIh31fDHuzzksDj7BHF+cf8EkDwCBoRJ/7rELnPp8++6AsT258W47rDORf8ABZLvubcDPT8rfzUML0u/vUXwvo+7Ckl/gnr/P/sIRTXBSrfEd0eABGs1uLm9erqQff+qMfHGxcGOdbu4w32B/8E2x4p2eTm7hMczd4SBsnI+djd4hnaKNvcD9nQydTaECP61ADrLQgT9+QPQOncF7JN1fkMAw7v8uP6MgDf5BnkAtqwEBkJCwiu4+ULzQf39trt3isJ0OoE2v/i+OL++voTDUHS6v4XAv8JEd1K5BAeChHuAN4ZEuU9+SEAEfnuEtcpvwQAIxzw/vgIJgILC+Im/QTj8unD6xwa4P8R5wT82vPk/+kMKPjdoyv/Bu34+Sjj+w3p+w/iHt/sERHD4O453DIKEc8l5xX17AYPAdf0zf3f8vsb2B/M"
+  }
+ ]
+}

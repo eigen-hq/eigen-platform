@@ -231,7 +231,7 @@
       usageFailed = e instanceof Error ? e.message : String(e);
     }
   }
-  const accountName = (a: string) => (a.startsWith("cell-agent-") ? `${a.slice("cell-agent-".length)} agent` : a.startsWith("client-") ? `${a.slice("client-".length)} key` : a.replace(/^app-/, ""));
+  const accountName = (a: string) => (a.startsWith("cell-agent-") ? `${a.slice("cell-agent-".length)} agent` : a.startsWith("client-") ? `${a.slice("client-".length)} key` : a === "cell-api" ? "knowledge search" : a.replace(/^app-/, ""));
   const tokens = (n: number) => n.toLocaleString("en");
   let usageMax = $derived(Math.max(1, ...(usage ?? []).map((a) => a.inputTokens + a.outputTokens)));
 
@@ -1799,9 +1799,9 @@
               <span class="who"><strong class="mono">{m.model}</strong><small>{m.room ?? m.waiting ?? (m.replicas === 0 ? "stopped" : `${m.ready} of ${plural(m.replicas, "copy", "copies")} answering`)}</small></span>
               <span class="in">
                 <Tag mono>{m.memory} each</Tag>
-                <Tag>{usedBy(m).length ? `used by ${usedBy(m).join(", ")}` : "unused"}</Tag>
+                <Tag>{m.search ? "used by the knowledge search" : usedBy(m).length ? `used by ${usedBy(m).join(", ")}` : "unused"}</Tag>
               </span>
-              <span class="acts"><Button kind="plain" size="sm" onclick={() => editCellModel(m)}>Change</Button></span>
+              <span class="acts">{#if m.search}<Button kind="plain" size="sm" href="/knowledge">Open Knowledge</Button>{:else}<Button kind="plain" size="sm" onclick={() => editCellModel(m)}>Change</Button>{/if}</span>
             </div>
           </li>
         {:else}

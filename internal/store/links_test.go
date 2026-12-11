@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -30,7 +29,7 @@ func TestDBLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_entries, actions, notes, task_items, schema_version"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists context_vectors, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_entries, actions, notes, task_items, schema_version"); err != nil {
 		t.Fatal(err)
 	}
 	db.Console = "https://console.cell.example"
@@ -177,7 +176,7 @@ func testLinks(t *testing.T, s linkIndex) {
 	}
 	put("desk", nil, doc("T-100", "ticket", "Late delivery", "INV-2041 again.", ""))
 	expect("after the rule ran again", "Anna connected Late, Anna refs Nordwind, Contract person Anna")
-	if err := s.DisconnectContext(ctx, invoice, late, "bob", "b1"); !errors.Is(err, ErrNoLink) {
+	if err := s.DisconnectContext(ctx, invoice, late, "bob", "b1"); err != nil {
 		t.Errorf("taking apart what is apart: %v", err)
 	}
 	if err := s.ConnectContext(ctx, late, invoice, "bob", "b1"); err != nil {

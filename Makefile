@@ -111,7 +111,9 @@ platform-image: ## Build the platform image for amd64 and arm64 and push it as P
 
 db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	@docker rm -f cell-db-test >/dev/null 2>&1 || true
-	docker run -d --rm --name cell-db-test -e POSTGRES_PASSWORD=throwaway -p 127.0.0.1:55432:5432 postgres:$(word 1,$(subst -, ,$(POSTGRES_VERSION))) >/dev/null
+	@# The image the cell runs, for its vector extension; it brings no start script.
+	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:' deploy/images.lock) -ec \
+		'cd /usr/lib/postgresql/*/bin; echo throwaway >/tmp/pw; ./initdb -D /tmp/d -U postgres --pwfile=/tmp/pw -E UTF8 --locale=C.UTF-8; echo "host all all all scram-sha-256" >>/tmp/d/pg_hba.conf; exec ./postgres -D /tmp/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
 	@trap 'docker rm -f cell-db-test >/dev/null' EXIT; \
 	until docker exec cell-db-test pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done; \
 	CELL_TEST_DATABASE='postgres://postgres:throwaway@127.0.0.1:55432/postgres?sslmode=disable' go test -count=1 -run TestDB ./internal/store/

@@ -249,6 +249,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-web]
     verbs: [get, patch]
+  # What makes the search of the knowledge understand meaning (E-483).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-knowledge-search]
+    verbs: [get, patch]
   # The update window (E-380).
   - apiGroups: [""]
     resources: [configmaps]
