@@ -21,6 +21,9 @@ spec:
       defaultDataLocality: best-effort
     defaultSettings:
       defaultReplicaCount: 1
+      # What volumes ask for together may be twice the disk (E-487): they
+      # take only what is written. health.Room counts the same.
+      storageOverProvisioningPercentage: 200
     # Off (E-240): its nginx proxies /v1 of the manager API without a
     # sign-in, so any pod could delete or detach any volume through it.
     longhornUI:
