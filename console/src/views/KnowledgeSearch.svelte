@@ -3,8 +3,8 @@
   // it makes of a word, whether it has read everything, and the three ways
   // it can work, each with where the texts go and what it takes. Nothing
   // changes before the button is pressed: the arrow keys walk the choices.
-  // Without room in the cell the admin is asked once, and the first provider
-  // that has a model for it is picked already: one press sends the texts.
+  // Without memory to spare the admin is asked once: the cell is picked if its
+  // model just fits, else the first provider that has one.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { bytes } from "../lib/change";
@@ -22,10 +22,10 @@
   // A provider that has no model for it is no choice, and named as such.
   const able = $derived(search.providers.filter((p) => p.has !== "no"));
   const unable = $derived(search.providers.filter((p) => p.has === "no").map((p) => p.name));
+  const ready = $derived(search.providers.find((p) => p.has === "yes"));
+  // The cell's own model comes first wherever it fits, if only just.
   // svelte-ignore state_referenced_locally
-  const ready = search.providers.find((p) => p.has === "yes");
-  // svelte-ignore state_referenced_locally
-  let pick = $state<Way>(search.decide && ready ? "provider" : wayOf(search.with));
+  let pick = $state<Way>(!search.decide ? wayOf(search.with) : !search.room ? "cell" : ready ? "provider" : "off");
   // svelte-ignore state_referenced_locally
   let provider = $state(search.providers.find((p) => search.with.startsWith(`${p.name}/`))?.name ?? ready?.name ?? able[0]?.name ?? "");
   // svelte-ignore state_referenced_locally
@@ -82,7 +82,7 @@
       {:else if search.state === "starting"}
         <p><strong>{now === "cell" ? "Its model is on the way." : "It is getting ready."}</strong> {now === "cell" ? (search.room ? `It waits for memory: ${search.room}.` : "The cell downloads it once, about 140 MB.") : ""} Until then the search finds words.</p>
       {:else if search.decide}
-        <p><strong>It finds words only.</strong> To find by meaning, something has to read the texts once, and no machine of the cell has the memory to spare. {#if ready}So you decide: a provider reads them, or nobody does.{:else}Two things would turn it on: a machine with {bytes(3 * search.memory)} of memory free, then it starts by itself; or a model provider that can do this{unable.length ? `, which ${unable.join(" and ")} cannot` : ""}.{/if}</p>
+        <p><strong>It finds words only.</strong> To find by meaning, something has to read the texts once, and no machine of the cell has the memory to spare. {#if !search.room}So you decide: its model just fits on {search.machine}, {ready ? "a provider reads them, " : ""}or nobody does.{:else if ready}So you decide: a provider reads them, or nobody does.{:else}Two things would turn it on: a machine with {bytes(3 * search.memory)} of memory free, then it starts by itself; or a model provider that can do this{unable.length ? `, which ${unable.join(" and ")} cannot` : ""}.{/if}</p>
       {:else}
         <p><strong>It finds words only.</strong> {search.by === "" ? "It starts to understand meaning by itself once people or apps have shared something and a machine has plenty of memory free." : ""}</p>
       {/if}

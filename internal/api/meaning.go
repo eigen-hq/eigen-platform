@@ -60,7 +60,7 @@ const (
 )
 
 // errSearchSpent is the search at its budget.
-var errSearchSpent = errors.New("the search spent its budget for this month: it finds words alone until next month or a higher budget under Organization")
+var errSearchSpent = errors.New("the search is at its budget for this month, or its model has no price there: it finds words alone until Budget under Organization is changed or the month ends")
 
 // atOnce is how many texts go to model in one call.
 func atOnce(model string) int {
@@ -642,7 +642,7 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 	}
 	with, err := s.searchWith(ctx, v.By, runs != nil)
 	if err != nil || with == "" {
-		v.Decide = err == nil && v.By == "" && all.Shared
+		v.Decide = err == nil && v.By == "" && all.Shared && len(machines) > 0
 		return v, err
 	}
 	v.With, v.State = with, "starting"

@@ -293,14 +293,24 @@ func (b Budget) price(model string) (Price, bool) {
 		p, ok := b.Prices[m[1]]
 		return p, ok
 	}
-	// A provider of many makers' models may answer without the maker, or
-	// in other letters: openai/gpt-5 as gpt-5.
-	for name, p := range b.Prices {
-		if strings.Contains(name+model, "/") && strings.EqualFold(path.Base(name), path.Base(model)) {
-			return p, true
+	return Price{}, false
+}
+
+// answered is price for a model as a provider names it in its answer: one
+// of many makers' models may leave out the maker or write it in other
+// letters, openai/Embed as embed. Of several it is the dearest. Only for
+// what is counted afterwards, never for what may pass.
+func (b Budget) answered(model string) (Price, bool) {
+	p, ok := b.price(model)
+	if ok {
+		return p, true
+	}
+	for name, q := range b.Prices {
+		if strings.EqualFold(path.Base(name), path.Base(model)) && (!ok || q.Input+q.Output > p.Input+p.Output) {
+			p, ok = q, true
 		}
 	}
-	return Price{}, false
+	return p, ok
 }
 
 // spent is what the agents spent of b this month.
@@ -384,6 +394,9 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 				continue
 			}
 			p, ok := b.price(r.Model)
+			if m.prefix == cell.PlatformAccount {
+				p, ok = b.answered(r.Model)
+			}
 			if !ok {
 				// Listed only where it stops one: without a budget it
 				// spends what it likes.

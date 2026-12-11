@@ -81,12 +81,16 @@ func (s *Server) offers(p cell.ProviderView, ms []cell.OfferedModel) ([]offer, e
 
 // embedders are the models of os that make vectors, the cheapest first: a
 // search needs no big one. A free one is out, since it is often paid with
-// what it reads, and so is a variant (name:variant), such as one that
-// answers tomorrow.
+// what it reads, and so is a variant (name:variant) of one that is there,
+// such as one that answers tomorrow.
 func embedders(os []offer) []offer {
 	var out []offer
 	for _, o := range os {
-		if o.Kind == cell.ModelEmbeds && !strings.Contains(o.Name, ":") && (o.Input == nil || *o.Input > 0) {
+		base, _, variant := strings.Cut(o.Name, ":")
+		if variant && slices.ContainsFunc(os, func(x offer) bool { return x.Name == base }) {
+			continue
+		}
+		if o.Kind == cell.ModelEmbeds && (o.Input == nil || *o.Input > 0) {
 			out = append(out, o)
 		}
 	}

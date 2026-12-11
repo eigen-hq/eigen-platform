@@ -21,6 +21,9 @@ func TestListModels(t *testing.T) {
 			_, _ = w.Write([]byte(`{"error":"key bad"}`))
 			return
 		}
+		if answers[r.URL.RequestURI()] == "400" {
+			w.WriteHeader(http.StatusBadRequest)
+		}
 		_, _ = w.Write([]byte(answers[r.URL.RequestURI()]))
 	}))
 	defer srv.Close()
@@ -59,6 +62,10 @@ func TestListModels(t *testing.T) {
 			map[string]string{"/v1/models": `{"data":[{"id":"m/talks","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.0000015","completion":"0.0000075"}},{"id":"m/paints","architecture":{"output_modalities":["image","text"]}}]}`,
 				"/v1/models?output_modalities=embeddings": `{"data":[{"id":"m/embeds","architecture":{"output_modalities":["embeddings"]},"pricing":{"prompt":"0.000000004","completion":"0"}}]}`},
 			"m/paints other 0, m/talks chat 0 1.5/7.5, m/embeds embedding 0 0.004/0"},
+		"one that does not know that question": {openai,
+			map[string]string{"/v1/models": `{"data":[{"id":"talks","architecture":{"output_modalities":["text"]}}]}`, "/v1/models?output_modalities=embeddings": "400"}, "talks chat 0"},
+		"prices that are none": {openai,
+			map[string]string{"/v1/models": `{"data":[{"id":"a","pricing":{"prompt":"NaN","completion":"1e30"}},{"id":"b","pricing":{"prompt":"-1","completion":"Inf"}}]}`}, "a  0, b  0"},
 		"one that answers no list":         {openai, map[string]string{"/v1/models": "ok"}, ""},
 		"a key refused, without its words": {ModelProvider{Provider: ProviderOpenAI, BaseURL: srv.URL + "/v1", APIKey: "bad"}, nil, strings.TrimPrefix(srv.URL, "http://") + " refused the key (401)"},
 	} {

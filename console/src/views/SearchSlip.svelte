@@ -12,7 +12,7 @@
   <Tile icon="search" size={36} />
   <span class="txt">
     <strong>The search of your knowledge finds words only</strong>
-    <small>No machine has the memory to also find what means the same. {provider} could do it, if you let it read the texts.</small>
+    <small>To also find what means the same, something has to read the texts, and no machine has the memory to spare. {provider} could do it.</small>
   </span>
   <span class="go">Decide<Icon name="right" size={13} stroke={2} /></span>
 </a>

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -88,12 +89,10 @@ func (p ModelProvider) List(ctx context.Context) ([]OfferedModel, error) {
 		return nil, err
 	}
 	// A server that says what its models answer with may leave out the ones
-	// of vectors until asked for them (OpenRouter).
+	// of vectors until asked for them (OpenRouter). One that does not know the
+	// question has proven its key all the same.
 	if kinds && !slices.ContainsFunc(out, func(m OfferedModel) bool { return m.Kind == ModelEmbeds }) {
-		more, _, err := p.list(ctx, path+"?output_modalities=embeddings")
-		if err != nil {
-			return nil, err
-		}
+		more, _, _ := p.list(ctx, path+"?output_modalities=embeddings")
 		for _, m := range more {
 			if m.Kind == ModelEmbeds {
 				out = append(out, m)
@@ -191,9 +190,10 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 // perMillion is a price per token, as a list says it, per million tokens.
 func perMillion(s string) *float64 {
 	v, err := strconv.ParseFloat(s, 64)
-	if err != nil || v < 0 {
+	// Nor is it a price above a dollar per token, or no number at all.
+	if err != nil || !(v >= 0 && v <= 1) {
 		return nil
 	}
-	v = float64(int64(v*1e12+0.5)) / 1e6
+	v = math.Round(v*1e12) / 1e6
 	return &v
 }
