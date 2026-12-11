@@ -2043,9 +2043,10 @@ paths:
     get:
       operationId: getModelPrices
       description: |
-        The list price per million tokens of the models of each provider, as
-        of this release (E-177; data from LiteLLM, MIT). The console offers
-        it for a model the admin has not priced; a price set always wins.
+        The list price per million tokens of the models of each provider
+        set, as of this release (E-177; data from LiteLLM, MIT); one the list
+        does not know is left out. The console offers it for a model the
+        admin has not priced; a price set always wins.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4500,11 +4501,15 @@ paths:
       operationId: setKnowledgeSearch
       description: |
         Chooses how the search of the knowledge finds things (admins, E-483):
-        with a small model the cell runs itself (cell), with a model of a
-        provider, which then gets the texts of every entry (a name such as
-        mistral/mistral-embed), or by words alone (off). The search keeps
-        working while the new model reads everything anew. A provider's
-        model is tried first; 400 with its words when it makes no vectors.
+        with a small model the cell runs itself (cell), with one of a
+        provider, which then gets the texts of every entry, or by words alone
+        (off). A provider's name alone has the platform take its cheapest
+        model for this that knows what German and English texts have in
+        common; mistral/mistral-embed names one. The search keeps working
+        while the new model reads everything anew. A provider's model is
+        tried first, with sentences of the platform's own; 400 with its words
+        when it makes no vectors. Its list price goes into the budget's
+        prices where none is set.
       requestBody:
         required: true
         content:
@@ -4514,7 +4519,7 @@ paths:
               additionalProperties: false
               required: [by]
               properties:
-                by: {type: string, minLength: 1, maxLength: 200, description: "cell, off, or <provider>/<model>."}
+                by: {type: string, minLength: 1, maxLength: 200, description: "cell, off, <provider> or <provider>/<model>."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7422,6 +7427,7 @@ components:
           type: object
           description: "What agents may spend per month on the tasks of each named department's people, its teams' people too (E-284); a person in two departments counts toward both. At it, a running task of its people ends and new ones wait. That spend counts in monthly too. Any agent may work for a department, so every agent's model needs a price."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
+        knowledge: {type: number, minimum: 0, description: "What the search of the knowledge may spend per month at a provider (E-483), apart from monthly; 0 or absent means no bound. At it the search finds words alone until next month or a higher budget."}
         prices: {$ref: "#/components/schemas/ModelPrices"}
     ModelPrices:
       type: object
@@ -7442,7 +7448,7 @@ components:
         commit: {type: string, description: The commit of the source the list was taken at.}
         prices:
           type: object
-          description: Price per million tokens, by provider, then model name.
+          description: Price per million tokens in US dollars, by the provider's name in the cell, then model name.
           additionalProperties:
             type: object
             additionalProperties:
@@ -7454,10 +7460,13 @@ components:
                 output: {type: number, minimum: 0}
                 cacheRead: {type: number, minimum: 0}
                 cacheWrite: {type: number, minimum: 0}
+                mode: {type: string, enum: [embedding], description: "embedding for a model that makes vectors; absent for one that talks."}
+                tools: {type: boolean, description: Whether it calls tools.}
+                until: {type: string, format: date, description: The day its provider ends it.}
     ModelsBudgetView:
       type: object
       additionalProperties: false
-      required: [currency, monthly, agents, keys, apps, departments, prices, spent]
+      required: [currency, monthly, agents, keys, apps, departments, knowledge, prices, spent]
       properties:
         currency: {type: string}
         monthly: {type: number}
@@ -7465,11 +7474,12 @@ components:
         keys: {type: object, additionalProperties: {type: number}}
         apps: {type: object, additionalProperties: {type: number}}
         departments: {type: object, additionalProperties: {type: number}}
+        knowledge: {type: number}
         prices: {$ref: "#/components/schemas/ModelPrices"}
         spent:
           type: object
           additionalProperties: false
-          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
           properties:
             since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
@@ -7489,6 +7499,9 @@ components:
             departments: {type: object, additionalProperties: {type: number}, description: "What agents spent on the tasks of each department with a budget (E-284)."}
             departmentsReached: {type: array, items: {type: string}, description: "The departments at their budget, or with a budget and tasks on a model without a price: their people's tasks wait."}
             departmentsNearly: {type: array, items: {type: string}, description: The departments at 80 percent or more of their budget; those that reached it are in too.}
+            knowledge: {type: number, description: "What the search of the knowledge spent at a provider, as the gateway counted it (E-483)."}
+            knowledgeReached: {type: boolean, description: "The search is at its budget, or has one and uses a model without a price: it finds words alone."}
+            knowledgeNearly: {type: boolean, description: The search spent 80 percent or more of its budget.}
     ModelsUsage:
       type: object
       additionalProperties: false
@@ -7730,7 +7743,7 @@ components:
       type: object
       additionalProperties: false
       description: How the search of the knowledge finds things (E-483).
-      required: [by, with, state, read, model, memory, free, providers]
+      required: [by, with, state, read, model, memory, free, decide, providers]
       properties:
         by: {type: string, description: "What an admin chose: cell, off or <provider>/<model>; empty while nobody did. Then the cell runs its own model once there is something to find besides the guide and a machine has plenty of room."}
         with: {type: string, description: "What it uses now: cell, off or <provider>/<model>."}
@@ -7742,16 +7755,22 @@ components:
         free: {type: integer, format: int64, description: "The most a machine has free for it, in bytes; what it takes now counts as free."}
         machine: {type: string, description: "That machine."}
         room: {type: string, description: "While it does not run: why no machine can take it."}
+        decide: {type: boolean, description: "An admin is asked: nobody chose, there is more to find than the guide, and no machine has the memory to spare. Nothing goes to a provider before they choose it."}
         providers:
           type: array
-          description: "The providers whose API makes vectors, the OpenAI-compatible ones."
+          description: "The cell's model providers in their order, and what each has for the search."
           items:
             type: object
             additionalProperties: false
-            required: [name, host]
+            required: [name, host, has, models]
             properties:
               name: {type: string}
               host: {type: string, description: "Where the texts would go."}
+              has: {type: string, enum: ["yes", "no", unknown], description: "Whether it has models that make vectors, which the search needs; unknown while its list of models is not there or does not say."}
+              problem: {type: string, description: "Why its list of models is not there."}
+              models: {type: array, items: {type: string}, description: "Its models that make vectors, the cheapest first."}
+              price: {type: number, minimum: 0, description: "What the first of them costs, in US dollars per million tokens, where it is known."}
+              cost: {type: number, minimum: 0, description: "About what reading everything there is now costs with it, in US dollars; later only new and changed entries are read."}
     ContextGraph:
       type: object
       additionalProperties: false

@@ -1,6 +1,6 @@
 ---
 title: "Set budgets for AI"
-summary: "Cap what AI costs each month, for all agents, one agent, a department, an app or a key from outside."
+summary: "Cap what AI costs each month, for all agents, one agent, a department, an app, a key from outside or the knowledge search."
 area: AI models
 order: 3
 icon: pulse
@@ -16,7 +16,7 @@ Before you start: you need an admin role. Agents can neither read nor set budget
 1. Open Organization, `https://console.{{domain}}/organization`, and under **Budget** press **Set up** (or **Change**).
 2. Enter the **Currency**: three capital letters, such as `EUR` or `USD`.
 3. Enter a monthly amount for **All agents together**, or leave it empty for no bound.
-4. Enter an amount on the line of each agent, department, app or key from outside that needs a budget of its own. Leave the others empty.
+4. Enter an amount on the line of each agent, department, app or key from outside that needs a budget of its own, and on **Knowledge search** if a provider reads the texts for it. Leave the others empty.
 5. Check the prices: **Input** and **Output** per million tokens for each model. The console fills in known models from the release's price list; compare them with what your provider charges.
 6. Press **Save**.
 
@@ -27,6 +27,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 - An agent at its budget, or at the budget of all agents: a running task ends with the reason at its next model call, and new tasks wait until next month or a higher budget.
 - A department at its budget: only tasks of its people end or wait. Other people's tasks go on.
 - An app or a key from outside at its budget: it is refused within about a minute, and its row says "stopped".
+- The knowledge search at its budget: it asks the provider for nothing more and finds entries by their words until next month or a higher budget.
 - At 80 percent of a budget, the admins get one mail, "A model budget is nearly used", and its line shows "Nearly used".
 - Models the cell runs itself cost nothing and pass even at the budget.
 
@@ -35,7 +36,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 - A month runs from midnight on the first to the end of the last day in the cell's time zone; Guide: Keep apps up to date says where the zone comes from and how to change it. **Budget** names the zone, such as "Since December 1, Berlin time". A budget saved in mid month counts what was already spent.
 - The agents' own amounts together may not be more than the amount for all agents.
 - A department's budget counts the tasks of its people and of its teams. A person in two departments counts toward both.
-- An app's or a key's budget is apart from the agents' budget.
+- An app's or a key's budget is apart from the agents' budget, and so is that of the knowledge search. It costs something only while a provider reads the texts (see Guide: Share knowledge with people and agents).
 - The cell counts spend as tokens times your prices, because providers do not tell it what a call cost. Your provider's invoice is the truth.
 
 ## If it does not work
@@ -48,7 +49,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 
 ## Details
 
-- What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; a key from outside (see Guide: Let outside tools use the cell's models). Each amount is more than 0, and only departments, apps and keys that exist can have one.
+- What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; a key from outside (see Guide: Let outside tools use the cell's models); the knowledge search. Each amount is more than 0, and only departments, apps and keys that exist can have one.
 - A task may overshoot by one model call. An app or key at its budget gets `401` until next month or a higher budget.
 - The prices the console asks for are those of every model that may answer agents: each agent's own model, each provider's model and the model for long conversations.
 - A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** and **Add a price**.

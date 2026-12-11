@@ -23,6 +23,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/controller"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // topics is what the stand-in model understands: the words of one line
@@ -64,7 +65,7 @@ func newFakeModel(t *testing.T) *fakeModel {
 			_, _ = h.Write([]byte(text))
 			at := 64 + int(h.Sum32()%64) // a topic of its own
 			for k, p := range pairs {
-				if slices.Contains(p[:], text) {
+				if slices.Contains(p[:], text) && !strings.Contains(req.Model, "english") {
 					v[at], at = 0.3, k
 				}
 			}
@@ -95,8 +96,16 @@ func newMeaningHarness(t *testing.T, free int64) (*linkHarness, *fakeModel) {
 	}
 	l := newLinkHarness(t,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.KnowledgeSearch}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}},
 		told(cell.ModelsStatus, cell.ModelsStatusKey, cell.ModelsView{Providers: []cell.ProviderView{
 			{Name: "mistral", Provider: cell.ProviderOpenAI, BaseURL: "https://api.mistral.example/v1"}, {Name: "claude", Provider: cell.ProviderAnthropic}}}),
+		told(cell.ModelsOffered, "mistral", cell.Offered{From: "openai https://api.mistral.example/v1", Models: []cell.OfferedModel{
+			{Name: "large", Kind: cell.ModelChats, Input: new(2.0), Output: new(6.0)},
+			{Name: "embed-big", Kind: cell.ModelEmbeds, Input: new(0.2), Output: new(0.0)},
+			{Name: "embed", Kind: cell.ModelEmbeds, Input: new(0.02), Output: new(0.0)},
+			{Name: "embed-english", Kind: cell.ModelEmbeds, Input: new(0.01), Output: new(0.0)},
+			{Name: "embed-gift", Kind: cell.ModelEmbeds, Input: new(0.0), Output: new(0.0)},
+			{Name: "embed:batch", Kind: cell.ModelEmbeds, Input: new(0.005), Output: new(0.0)}}}),
 		told(cell.ModelsRoom, cell.ModelsRoomKey, []cell.MachineRoom{{Name: "node-1", Memory: 8 << 30, Requested: 8<<30 - free, Open: true}}))
 	f := newFakeModel(t)
 	l.server.Models, l.server.ModelKey = f.URL, "platform-key"
@@ -372,6 +381,74 @@ func TestKnowledgeSearchSetting(t *testing.T) {
 	}
 	if got := l.find("viewer", "sick leave"); got != "" {
 		t.Errorf("words alone find %s", got)
+	}
+}
+
+// Without room in the cell an admin is asked once, and a provider's small
+// model does it: the cheapest that knows both languages, with its price and
+// within its budget (E-483).
+func TestKnowledgeSearchAtAProvider(t *testing.T) {
+	ctx := context.Background()
+	l, f := newMeaningHarness(t, 100<<20)
+	setting := func() any {
+		t.Helper()
+		code, out := l.do("GET", "/v0/knowledge-search", "admin", nil)
+		if code != 200 {
+			t.Fatalf("the setting: %d %v", code, out)
+		}
+		return out
+	}
+	if out := setting(); field(out, "decide") != false {
+		t.Errorf("asked with nothing to find: %v", out)
+	}
+	l.share("admin", "Absence", strings.Repeat("Krankheit. ", 300), "*")
+	l.read()
+	out := setting()
+	if field(out, "decide") != true || field(out, "state") != "off" || len(f.asked) != 0 {
+		t.Errorf("without room: %v, asked %v", out, f.asked)
+	}
+	providers := field(out, "providers").([]any)
+	if m, c := providers[0], providers[1]; field(m, "has") != "yes" || fmt.Sprint(field(m, "models")) != "[embed-english embed embed-big]" || field(m, "price") != 0.01 || field(m, "cost").(float64) < 0.00001 ||
+		field(c, "has") != "no" || field(c, "host") != "api.anthropic.com" {
+		t.Errorf("the providers: %v", providers)
+	}
+
+	l.by("mistral")
+	out = setting()
+	if field(out, "by") != "mistral/embed" || field(out, "decide") != false {
+		t.Errorf("a provider alone: %v", out)
+	}
+	if code, b := l.do("GET", "/v0/models/budget", "admin", nil); code != 200 || fmt.Sprint(field(b, "prices")) != "map[embed:map[input:0.02 output:0]]" {
+		t.Errorf("its price: %d %v", code, b)
+	}
+	l.read()
+	if got := l.find("viewer", "sick leave"); got != "~Absence" {
+		t.Errorf("with the provider: %s", got)
+	}
+	if code, _ := l.do("PUT", "/v0/knowledge-search", "admin", map[string]any{"by": "claude"}); code != 400 {
+		t.Errorf("a provider without vectors: %d", code)
+	}
+
+	// Its budget holds: the gateway counted 2 million tokens, 4 cents. The
+	// provider names the model without its maker.
+	l.server.Usage = &store.Memory{}
+	if err := l.server.Usage.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.PlatformAccount, Model: "maker/Embed", Input: 2e6}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		budget float64
+		want   string
+	}{{0.04, ""}, {0.05, "~Absence"}} {
+		code, b := l.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": c.budget, "prices": map[string]any{"embed": map[string]any{"input": 0.02, "output": 0}}})
+		if code != 200 || field(b, "spent", "knowledge") != 0.04 || field(b, "spent", "knowledgeNearly") != true {
+			t.Fatalf("budget %v: %d %v", c.budget, code, b)
+		}
+		if got := l.find("viewer", "sick leave"); got != c.want {
+			t.Errorf("with 0.04 of %v spent it finds %q", c.budget, got)
+		}
+	}
+	if code, _ := l.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": 1}); code != 400 {
+		t.Errorf("a budget without the price: %d", code)
 	}
 }
 

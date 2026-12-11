@@ -9,7 +9,6 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -38,23 +37,46 @@ type meaning struct {
 	// near and alike are cosine distances: up to near an entry is what a
 	// search means, up to alike two entries may belong together.
 	near, alike float64
+	// tells is the share of the known pairs whose halves it finds for each
+	// other among the others.
+	tells float64
 }
 
 const (
-	// askAtOnce is how many passages go to the model in one call: a search
-	// waits behind at most these.
-	askAtOnce = 4
+	// askAtOnce is how many passages go to the cell's model in one call: a
+	// search waits behind at most these. A provider takes askProvider.
+	askAtOnce   = 4
+	askProvider = 16
 	// searchWaits is how long a search waits for its vector; then it finds
 	// words alone.
 	searchWaits = 2 * time.Second
 	// maxAlike is how many entries "may belong to this" offers.
 	maxAlike = 3
+	// tellsEnough is the share of the known pairs a provider's model must
+	// tell to be taken by itself: one of a single language tells few.
+	tellsEnough = 0.75
+	// maxTried is how many of a provider's models are tried for one.
+	maxTried = 8
 )
+
+// errSearchSpent is the search at its budget.
+var errSearchSpent = errors.New("the search spent its budget for this month: it finds words alone until next month or a higher budget under Organization")
+
+// atOnce is how many texts go to model in one call.
+func atOnce(model string) int {
+	if strings.HasPrefix(model, cell.LocalModelPrefix) {
+		return askAtOnce
+	}
+	return askProvider
+}
 
 var meaningClient = &http.Client{Timeout: time.Minute}
 
 // embed has model turn texts into vectors.
 func (s *Server) embed(ctx context.Context, model string, texts []string) ([][]float32, error) {
+	if s.searchSpent.Load() && !strings.HasPrefix(model, cell.LocalModelPrefix) {
+		return nil, errSearchSpent
+	}
 	body, err := json.Marshal(map[string]any{"model": model, "input": texts})
 	if err != nil {
 		return nil, err
@@ -141,7 +163,7 @@ func (s *Server) measure(ctx context.Context, model string) (*meaning, error) {
 		for _, p := range pairs {
 			texts = append(texts, p[i])
 		}
-		for part := range slices.Chunk(texts, askAtOnce) {
+		for part := range slices.Chunk(texts, atOnce(model)) {
 			vs, err := s.embed(ctx, model, part)
 			if err != nil {
 				return nil, err
@@ -149,7 +171,25 @@ func (s *Server) measure(ctx context.Context, model string) (*meaning, error) {
 			said[i] = append(said[i], vs...)
 		}
 	}
-	return &meaning{model: model, near: begins(said[0], said[1], nearFrom), alike: begins(said[1], said[2], alikeFrom)}, nil
+	return &meaning{model: model, near: begins(said[0], said[1], nearFrom), alike: begins(said[1], said[2], alikeFrom),
+		tells: (tells(said[0], said[1]) + tells(said[1], said[2])) / 2}, nil
+}
+
+// tells is the share of a whose nearest of b is the one it belongs to.
+func tells(a, b [][]float32) float64 {
+	n := 0
+	for i := range a {
+		nearest := 0
+		for j := range b {
+			if distance(a[i], b[j]) < distance(a[i], b[nearest]) {
+				nearest = j
+			}
+		}
+		if nearest == i {
+			n++
+		}
+	}
+	return float64(n) / float64(len(a))
 }
 
 // begins is the distance at which a[i] and b[i], which belong together,
@@ -194,7 +234,9 @@ func (s *Server) means(ctx context.Context, text string) *store.Meaning {
 	defer cancel()
 	vs, err := s.embed(ctx, m.model, []string{text})
 	if err != nil {
-		s.log().Warn("knowledge: a search found words alone", "error", err)
+		if !errors.Is(err, errSearchSpent) { // the admin sees that one
+			s.log().Warn("knowledge: a search found words alone", "error", err)
+		}
 		return nil
 	}
 	return &store.Meaning{Model: m.model, Vector: store.Vector(vs[0]), Within: m.near}
@@ -311,8 +353,8 @@ func (s *Server) searchWith(ctx context.Context, by string, runs bool) (string, 
 		if runs {
 			return inCell, nil
 		}
-		_, _, shared, err := s.ContextIndex.ContextRead(ctx, "", guideOwner)
-		if err != nil || !shared {
+		read, err := s.ContextIndex.ContextRead(ctx, "", guideOwner)
+		if err != nil || !read.Shared {
 			return "", err
 		}
 		machines, err := s.modelRoom(ctx)
@@ -407,7 +449,7 @@ func (s *Server) readKnowledge(ctx context.Context) (more bool, err error) {
 	}
 	passages := store.Passages(es[0].Title, es[0].Body)
 	var vectors []string
-	for part := range slices.Chunk(passages, askAtOnce) {
+	for part := range slices.Chunk(passages, atOnce(m.model)) {
 		start := time.Now()
 		texts := make([]string, len(part))
 		for i, p := range part {
@@ -467,30 +509,91 @@ type knowledgeSearch struct {
 	Free    int64  `json:"free"`
 	Machine string `json:"machine,omitempty"`
 	Room    string `json:"room,omitempty"`
-	// Providers are those that may make vectors, and where their texts go.
+	// Decide tells that an admin is asked: nobody chose, there is more to
+	// find than the guide, and no machine has the memory to spare.
+	Decide bool `json:"decide"`
+	// Providers are the cell's providers in their order, and what each has
+	// for the search.
 	Providers []searchProvider `json:"providers"`
 }
 
 type searchProvider struct {
 	Name string `json:"name"`
 	Host string `json:"host"`
+	// Has is yes, no, or unknown while its list of models is not there or
+	// does not say; Problem is why there is no list.
+	Has     string `json:"has"`
+	Problem string `json:"problem,omitempty"`
+	// Models are its models that make vectors, the cheapest first: the one
+	// it starts with. Price is that one's in US dollars per million tokens,
+	// Cost what reading all there is now costs with it.
+	Models []string `json:"models"`
+	Price  *float64 `json:"price,omitempty"`
+	Cost   *float64 `json:"cost,omitempty"`
 }
 
-// searchProviders are the providers whose API has embeddings: the
-// OpenAI-compatible ones; the Anthropic API has none.
-func searchProviders(v cell.ModelsView) []searchProvider {
+// bytesPerToken is what a model counts as one token of German or English
+// text, on the low side; the title goes along with every passage.
+const bytesPerToken = 3
+
+// searchProviders says of each provider of the internet what it has for the
+// search, size bytes of knowledge given. The Anthropic API makes no vectors.
+func (s *Server) searchProviders(ctx context.Context, v cell.ModelsView, size int64) ([]searchProvider, error) {
+	told, err := s.offered(ctx, v)
+	if err != nil {
+		return nil, err
+	}
 	out := []searchProvider{}
 	for _, p := range v.Providers {
-		if p.Provider != cell.ProviderOpenAI {
+		if p.Provider == cell.ProviderCell {
 			continue
 		}
-		host := p.BaseURL
-		if u, err := url.Parse(p.BaseURL); err == nil && u.Host != "" {
-			host = u.Host
+		sp := searchProvider{Name: p.Name, Host: p.Host(), Has: "unknown", Problem: told[p.Name].Problem, Models: []string{}}
+		os, err := s.offers(p, told[p.Name].Models)
+		if err != nil {
+			return nil, err
 		}
-		out = append(out, searchProvider{Name: p.Name, Host: host})
+		have := embedders(os)
+		for _, o := range have {
+			sp.Models = append(sp.Models, o.Name)
+		}
+		switch {
+		case p.Provider == cell.ProviderAnthropic:
+			sp.Has, sp.Problem, sp.Models = "no", "", []string{}
+		case len(have) > 0:
+			sp.Has, sp.Price = "yes", have[0].Input
+			if sp.Price != nil {
+				cost := float64(size) / bytesPerToken * *sp.Price / 1e6
+				sp.Cost = &cost
+			}
+		// Every model says what it does, and none makes vectors.
+		case len(os) > 0 && !slices.ContainsFunc(os, func(o offer) bool { return o.Kind == "" }):
+			sp.Has = "no"
+		}
+		out = append(out, sp)
 	}
-	return out
+	return out, nil
+}
+
+// pickEmbedder finds provider's cheapest model that knows what German and
+// English texts have in common: it is asked for the known pairs, never for
+// anything of the company's.
+func (s *Server) pickEmbedder(ctx context.Context, provider searchProvider) (string, error) {
+	var last error
+	for _, name := range provider.Models[:min(len(provider.Models), maxTried)] {
+		m, err := s.measure(ctx, provider.Name+"/"+name)
+		if err != nil {
+			last = err
+			continue
+		}
+		if m.tells >= tellsEnough {
+			return m.model, nil
+		}
+	}
+	if last != nil {
+		return "", errorf(http.StatusBadRequest, "none of %s's models for this answered as it should: %v", provider.Name, last)
+	}
+	return "", errorf(http.StatusBadRequest, "%s has no model that knows what German and English texts have in common; name one of its models for vectors yourself", provider.Name)
 }
 
 func (s *Server) getKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -511,7 +614,13 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 	if err != nil {
 		return v, err
 	}
-	v.Providers = searchProviders(models)
+	all, err := s.ContextIndex.ContextRead(ctx, "", guideOwner)
+	if err != nil {
+		return v, err
+	}
+	if v.Providers, err = s.searchProviders(ctx, models, all.Bytes); err != nil {
+		return v, err
+	}
 	if v.By, err = s.searchBy(ctx); err != nil {
 		return v, err
 	}
@@ -533,6 +642,7 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 	}
 	with, err := s.searchWith(ctx, v.By, runs != nil)
 	if err != nil || with == "" {
+		v.Decide = err == nil && v.By == "" && all.Shared
 		return v, err
 	}
 	v.With, v.State = with, "starting"
@@ -545,22 +655,26 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 	if p := s.meaningFails.Load(); p != nil && *p != "" {
 		v.Problem = *p
 	}
+	if s.searchSpent.Load() && v.With != cell.SearchInCell {
+		v.Problem = errSearchSpent.Error()
+	}
 	if m := s.meaning.Load(); m != nil && m.model == with {
-		read, all, _, err := s.ContextIndex.ContextRead(ctx, with, guideOwner)
+		read, err := s.ContextIndex.ContextRead(ctx, with, guideOwner)
 		if err != nil {
 			return v, err
 		}
 		v.State, v.Read = "on", 100
-		if read < all {
-			v.State, v.Read = "reading", 100*read/all
+		if read.Read < read.All {
+			v.State, v.Read = "reading", 100*read.Read/read.All
 		}
 	}
 	return v, nil
 }
 
-// setKnowledgeSearch chooses what makes the search understand meaning. A
-// provider's model is asked for vectors first, so a name it does not know
-// is refused here with its own words.
+// setKnowledgeSearch chooses what makes the search understand meaning: a
+// provider alone has the platform find its small model for it. A model is
+// asked for vectors first, so a name the provider does not know is refused
+// here with its own words.
 func (s *Server) setKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
 	var req struct {
@@ -569,19 +683,12 @@ func (s *Server) setKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *C
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if provider, model, ok := strings.Cut(req.By, "/"); ok {
-		models, _, err := s.models(ctx)
+	if req.By != cell.SearchOff && req.By != cell.SearchInCell {
+		by, err := s.searchAt(ctx, req.By)
 		if err != nil {
 			return err
 		}
-		if !slices.ContainsFunc(searchProviders(models), func(p searchProvider) bool { return p.Name == provider }) || model == "" || len(req.By) > 200 {
-			return errorf(http.StatusBadRequest, "by: %q is no model of an OpenAI-compatible provider set under Organization, Models", req.By)
-		}
-		if _, err := s.embed(ctx, req.By, []string{pairs[0][0]}); err != nil {
-			return errorf(http.StatusBadRequest, "%s makes no vectors: %v", req.By, err)
-		}
-	} else if req.By != cell.SearchOff && req.By != cell.SearchInCell {
-		return errorf(http.StatusBadRequest, "by: %s, %s or <provider>/<model>", cell.SearchOff, cell.SearchInCell)
+		req.By = by
 	}
 	patch, err := json.Marshal(map[string]any{"data": map[string]string{cell.KnowledgeSearchBy: req.By}})
 	if err != nil {
@@ -603,6 +710,65 @@ func (s *Server) setKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *C
 		return err
 	}
 	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// searchAt is the <provider>/<model> the search may use for by, a provider
+// with or without a model of it, with its price in the budget.
+func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
+	provider, model, named := strings.Cut(by, "/")
+	models, _, err := s.models(ctx)
+	if err != nil {
+		return "", err
+	}
+	all, err := s.searchProviders(ctx, models, 0)
+	if err != nil {
+		return "", err
+	}
+	i := slices.IndexFunc(all, func(p searchProvider) bool { return p.Name == provider })
+	switch {
+	case i < 0 || named && model == "" || len(by) > 200:
+		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set under Organization, Models, with or without /<model>", cell.SearchOff, cell.SearchInCell)
+	case all[i].Has == "no" && (!named || viewOf(models, provider).Provider == cell.ProviderAnthropic):
+		return "", errorf(http.StatusBadRequest, "%s has no model that makes vectors, which the search needs", provider)
+	case named:
+		if _, err := s.embed(ctx, by, []string{pairs[0][0]}); err != nil {
+			return "", errorf(http.StatusBadRequest, "%s makes no vectors: %v", by, err)
+		}
+	case len(all[i].Models) == 0:
+		return "", errorf(http.StatusBadRequest, "which of %s's models makes vectors is not known: name one, as %s/<model>", provider, provider)
+	default:
+		if by, err = s.pickEmbedder(ctx, all[i]); err != nil {
+			return "", err
+		}
+		_, model, _ = strings.Cut(by, "/")
+	}
+	b, err := s.budget(ctx)
+	if err != nil {
+		return "", err
+	}
+	changed, err := s.takePrice(ctx, *viewOf(models, provider), model, &b)
+	if err != nil {
+		return "", err
+	}
+	if b.Knowledge > 0 {
+		if err := b.check(model); err != nil {
+			return "", errorf(http.StatusBadRequest, "budget: %v; set its price under Organization, Budget first", err)
+		}
+	}
+	if changed {
+		return by, s.saveBudget(ctx, b)
+	}
+	return by, nil
+}
+
+// viewOf is the provider of that name in v, nil for none.
+func viewOf(v cell.ModelsView, name string) *cell.ProviderView {
+	for i := range v.Providers {
+		if v.Providers[i].Name == name {
+			return &v.Providers[i]
+		}
+	}
 	return nil
 }
 

@@ -121,9 +121,10 @@
   // For an admin, how the search finds things (E-483): one quiet line that
   // opens the choice. It follows the reading while there is any.
   let search = $state<components["schemas"]["KnowledgeSearch"] | null>(null);
-  let choosing = $state(false);
+  // Home's row for that choice opens it (/knowledge#/search).
+  let choosing = $state(location.hash === "#/search");
   const how = $derived(
-    !search ? "" : search.problem ? "The search has a problem" : search.state === "on" ? "Finds by meaning, too" : search.state === "reading" ? `Learning to find by meaning, ${search.read}%` : search.state === "starting" ? "Getting ready to find by meaning" : "Finds words only",
+    !search ? "" : search.problem ? "The search has a problem" : search.state === "on" ? "Finds by meaning, too" : search.state === "reading" ? `Learning to find by meaning, ${search.read}%` : search.state === "starting" ? "Getting ready to find by meaning" : search.decide ? "Finds words only. Find by meaning, too?" : "Finds words only",
   );
   $effect(() => {
     if (me.role !== "admin") return;
@@ -134,7 +135,7 @@
   });
   // What the person looks at: what the search found, or one group, which
   // an app's page names in the address (/knowledge#bookstack).
-  let shown = $state<string | null>(decodeURIComponent(location.hash.slice(1)) || null);
+  let shown = $state<string | null>(location.hash === "#/search" ? null : decodeURIComponent(location.hash.slice(1)) || null);
   const members = $derived(!hits && shown ? (graph?.entries ?? []).filter((e) => groupOf(e) === shown) : null);
   // Where the keys go on when what had them is gone: the way back of a group,
   // the group one came from, the entry opened from the list and the list again.
@@ -288,7 +289,7 @@
 {/snippet}
 
 {#snippet searchHow()}
-  {#if search}<button class="how" class:bad={!!search.problem} onclick={() => (choosing = true)}><Icon name={search.problem ? "alert" : "search"} size={13} stroke={2} />{how}</button>{/if}
+  {#if search}<button class="how" class:bad={!!search.problem} class:ask={search.decide} onclick={() => (choosing = true)}><Icon name={search.problem ? "alert" : "search"} size={13} stroke={2} />{how}</button>{/if}
 {/snippet}
 
 {#snippet about()}
@@ -400,7 +401,11 @@
 {/if}
 
 {#if choosing && search}
-  <KnowledgeSearch bind:search onclose={() => ((choosing = false), version++)} />
+  <KnowledgeSearch bind:search onclose={() => {
+    choosing = false;
+    version++;
+    if (location.hash === "#/search") history.replaceState(history.state, "", location.pathname);
+  }} />
 {/if}
 {#if form}
   <KnowledgeForm {me} {apps} {appsFailed} entry={form.entry} onclose={() => (form = null)} onsaved={saved} />
@@ -473,6 +478,9 @@
   }
   .how:hover {
     background: var(--color-hover);
+    color: var(--color-ink);
+  }
+  .how.ask {
     color: var(--color-ink);
   }
   .how.bad {

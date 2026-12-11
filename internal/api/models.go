@@ -230,14 +230,6 @@ func (req modelsRequest) provider() (cell.ModelProvider, error) {
 	return p, nil
 }
 
-// anthropicAddress is a provider's address, Anthropic's own for none.
-func anthropicAddress(kind, u string) string {
-	if u == "" && kind == cell.ProviderAnthropic {
-		return anthropicURL
-	}
-	return u
-}
-
 // setModels adds a provider or changes one, by its name (E-280).
 func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req modelsRequest
@@ -277,7 +269,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	// An agent's own model is one of its provider's (E-201): another
 	// provider, or another server behind the same API, may not know it.
-	moved := old != nil && (old.Provider != p.Provider || anthropicAddress(old.Provider, old.BaseURL) != anthropicAddress(p.Provider, p.BaseURL))
+	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
 	if moved {
 		if err := s.unused(r.Context(), agents.Items, *old); err != nil {
 			return err
@@ -294,11 +286,11 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// A kept key was checked when it was set; a new one is checked now. The
 	// open model in the cell has none and starts once it is set.
 	if !keep && p.Provider != cell.ProviderCell {
-		check := s.CheckModels
-		if check == nil {
-			check = checkModels
+		list := s.ListModels
+		if list == nil {
+			list = func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error) { return p.List(ctx) }
 		}
-		if err := check(r.Context(), p); err != nil {
+		if _, err := list(r.Context(), p); err != nil {
 			return errorf(http.StatusBadRequest, "model provider check failed: %v", err)
 		}
 	}
@@ -654,46 +646,6 @@ func perAccount(ts map[series]sums) []AccountUsage {
 	}
 	slices.SortFunc(out, func(a, b AccountUsage) int { return strings.Compare(a.Account, b.Account) })
 	return out
-}
-
-// checkModels lists the provider's models with the key. Only the status
-// goes back: the provider's answer could hold the key.
-const anthropicURL = "https://api.anthropic.com"
-
-func checkModels(ctx context.Context, p cell.ModelProvider) error {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	base := p.BaseURL
-	if base == "" {
-		base = anthropicURL
-	}
-	path := "/models"
-	if p.Provider == cell.ProviderAnthropic {
-		path = "/v1/models"
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
-	if err != nil {
-		return err
-	}
-	switch {
-	case p.Provider == cell.ProviderAnthropic:
-		req.Header.Set("x-api-key", p.APIKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-	case p.APIKey != "":
-		req.Header.Set("Authorization", "Bearer "+p.APIKey)
-	}
-	res, err := (&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
-	if err != nil {
-		return err
-	}
-	_ = res.Body.Close()
-	switch {
-	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
-		return fmt.Errorf("%s refused the key (%d)", req.URL.Host, res.StatusCode)
-	case res.StatusCode/100 != 2:
-		return fmt.Errorf("%s answered %d", req.URL.Host, res.StatusCode)
-	}
-	return nil
 }
 
 // checkTaskModel checks the model a task asks for: one the cell reaches

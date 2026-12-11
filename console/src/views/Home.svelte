@@ -30,6 +30,7 @@
   import TodoSlip from "./TodoSlip.svelte";
   import CutOffSlip from "./CutOffSlip.svelte";
   import MalwareSlip from "./MalwareSlip.svelte";
+  import SearchSlip from "./SearchSlip.svelte";
   import Trends from "./Trends.svelte";
 
   type App = components["schemas"]["App"];
@@ -55,6 +56,9 @@
   let healthFailed = $state(false);
   // Files and mail with malware (E-471); null without: its page says why.
   let quarantine = $state<Quarantine | null>(null);
+  // The provider that could read the knowledge for its search, while an
+  // admin is asked (E-483); empty while nobody is.
+  let reader = $state("");
   let failed = $state("");
 
   const guard = newest();
@@ -62,13 +66,14 @@
     try {
       const answer = await guard(
         (async () => {
-          const [a, c, t, n, k, bt, h, q] = await Promise.all([
+          const [a, c, t, n, k, bt, h, q, ks] = await Promise.all([
             api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/nodes"),
             api.GET("/v0/catalog"), api.GET("/v0/backup-target"), healthOf(), admin ? api.GET("/v0/quarantine") : null,
+            admin ? api.GET("/v0/knowledge-search") : null,
           ]);
           const list = must(a);
           const b = await Promise.all(list.map((x) => api.GET("/v0/apps/{name}/backups", { params: { path: { name: x.name } } })));
-          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, b: b.flatMap((r) => must(r)) };
+          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, ks: ks?.data, b: b.flatMap((r) => must(r)) };
         })(),
       );
       if (answer === STALE) return;
@@ -81,6 +86,7 @@
       health = answer.h;
       healthFailed = !answer.h;
       quarantine = answer.q;
+      reader = (answer.ks?.decide && answer.ks.providers.find((p) => p.has === "yes")?.host) || "";
       titles = new Map([...answer.k.map((e) => [e.name, e.title] as const), ...answer.list.map((x) => [x.name, x.title || x.name] as const)]);
       failed = "";
     } catch (e) {
@@ -136,7 +142,7 @@
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
   let malware = $derived((quarantine?.scanner.phase === "noRoom" && !turning(quarantine.scanner)) || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
-  let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length);
+  let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
@@ -245,6 +251,7 @@
             </a>
           </li>
         {/each}
+        {#if reader}<li><SearchSlip provider={reader} /></li>{/if}
       </ul>
     </section>
   {/if}

@@ -168,7 +168,7 @@ func TestFirstProviderWithAgentModel(t *testing.T) {
 	packer := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "packer", UID: "packer-1"},
 		Spec: cellv1.AgentSpec{Kinds: []string{"package"}, Apps: []string{"*"}, Tools: []string{"*"}, Model: "m9"}}
 	h := newHarness(t, status, packer)
-	h.server.CheckModels = func(context.Context, cell.ModelProvider) error { return nil }
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "openai", "baseUrl": "http://llm.test/v1", "model": "qwen3"}); code != 200 {
 		t.Errorf("first provider: %d %v", code, body)
 	}
@@ -250,7 +250,7 @@ func TestUpdateAgent(t *testing.T) {
 		t.Errorf("capped agent on a dated version of a priced model: %d %v", code, body)
 	}
 	h.agentTask = task
-	h.server.CheckModels = func(context.Context, cell.ModelProvider) error { return nil }
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "m7", "apiKey": "k"}); code != 200 {
 		t.Errorf("cell to an unpriced model no capped agent uses: %d %v", code, body)
 	}

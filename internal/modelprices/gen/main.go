@@ -11,29 +11,49 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 )
 
 const raw = "https://raw.githubusercontent.com/BerriAI/litellm/"
 
-// Price is what a model costs per million tokens.
-type Price struct {
-	Input      float64 `json:"input"`
-	Output     float64 `json:"output"`
-	CacheRead  float64 `json:"cacheRead,omitempty"`
-	CacheWrite float64 `json:"cacheWrite,omitempty"`
-}
-
 type entry struct {
 	Provider   string   `json:"litellm_provider"`
 	Mode       string   `json:"mode"`
+	Tools      bool     `json:"supports_function_calling"`
+	Until      string   `json:"deprecation_date"`
 	Input      *float64 `json:"input_cost_per_token"`
 	Output     *float64 `json:"output_cost_per_token"`
 	CacheRead  *float64 `json:"cache_read_input_token_cost"`
 	CacheWrite *float64 `json:"cache_creation_input_token_cost"`
 }
 
-// providers are the ones the platform runs (internal/cell/models.go).
-var providers = map[string]bool{"anthropic": true, "openai": true}
+// provider is one whose prices the list holds: LiteLLM's names for it and
+// the hosts its API answers at. Only prices and the kind of a model hang on
+// it; the platform reaches any other provider all the same.
+type provider struct{ names, hosts []string }
+
+var providers = map[string]provider{
+	"anthropic":  {[]string{"anthropic"}, []string{"api.anthropic.com"}},
+	"cerebras":   {[]string{"cerebras"}, []string{"api.cerebras.ai"}},
+	"cohere":     {[]string{"cohere", "cohere_chat"}, []string{"api.cohere.ai", "api.cohere.com"}},
+	"deepinfra":  {[]string{"deepinfra"}, []string{"api.deepinfra.com"}},
+	"deepseek":   {[]string{"deepseek"}, []string{"api.deepseek.com"}},
+	"fireworks":  {[]string{"fireworks_ai", "fireworks_ai-embedding-models"}, []string{"api.fireworks.ai"}},
+	"gemini":     {[]string{"gemini"}, []string{"generativelanguage.googleapis.com"}},
+	"groq":       {[]string{"groq"}, []string{"api.groq.com"}},
+	"mistral":    {[]string{"mistral"}, []string{"api.mistral.ai"}},
+	"moonshot":   {[]string{"moonshot"}, []string{"api.moonshot.ai"}},
+	"nebius":     {[]string{"nebius"}, []string{"api.studio.nebius.com", "api.tokenfactory.nebius.com"}},
+	"openai":     {[]string{"openai"}, []string{"api.openai.com"}},
+	"openrouter": {[]string{"openrouter"}, []string{"openrouter.ai"}},
+	"scaleway":   {[]string{"scaleway"}, []string{"api.scaleway.ai"}},
+	"together":   {[]string{"together_ai"}, []string{"api.together.ai", "api.together.xyz"}},
+	"xai":        {[]string{"xai"}, []string{"api.x.ai"}},
+}
+
+// modes are the kinds of model the list keeps, by LiteLLM's words.
+var modes = map[string]string{"chat": "", "responses": "", "embedding": modelprices.Embedding}
 
 // perMillion turns a price per token into one per million tokens, rounded so
 // that float noise stays out of the file.
@@ -44,27 +64,40 @@ func perMillion(v *float64) float64 {
 	return math.Round(*v*1e6*1e6) / 1e6
 }
 
-// Trim keeps the chat models of the providers with a price for input and
-// output: provider, then model name, then price.
-func Trim(list []byte) (map[string]map[string]Price, error) {
+// Trim keeps the providers' models that talk or make vectors and have a
+// price: provider, then model name as the provider has it, then price.
+func Trim(list []byte) (map[string]map[string]modelprices.Price, error) {
 	var all map[string]json.RawMessage
 	if err := json.Unmarshal(list, &all); err != nil {
 		return nil, err
 	}
-	out := map[string]map[string]Price{}
+	key := map[string]string{}
+	for k, p := range providers {
+		for _, n := range p.names {
+			key[n] = k
+		}
+	}
+	out := map[string]map[string]modelprices.Price{}
 	for name, r := range all {
 		var e entry
-		if json.Unmarshal(r, &e) != nil || !providers[e.Provider] || strings.Contains(name, "/") {
+		if json.Unmarshal(r, &e) != nil || key[e.Provider] == "" {
 			continue // "sample_spec" and the like are not models
 		}
-		if (e.Mode != "chat" && e.Mode != "responses") || e.Input == nil || e.Output == nil {
+		name, theirs := strings.CutPrefix(name, e.Provider+"/")
+		mode, kept := modes[e.Mode]
+		// A path of another provider, or another region's price.
+		if !theirs && strings.Contains(name, "/") || !kept || e.Input == nil {
 			continue
 		}
-		if out[e.Provider] == nil {
-			out[e.Provider] = map[string]Price{}
+		if e.Output == nil && mode != modelprices.Embedding {
+			continue
 		}
-		out[e.Provider][name] = Price{Input: perMillion(e.Input), Output: perMillion(e.Output),
-			CacheRead: perMillion(e.CacheRead), CacheWrite: perMillion(e.CacheWrite)}
+		k := key[e.Provider]
+		if out[k] == nil {
+			out[k] = map[string]modelprices.Price{}
+		}
+		out[k][name] = modelprices.Price{Input: perMillion(e.Input), Output: perMillion(e.Output),
+			CacheRead: perMillion(e.CacheRead), CacheWrite: perMillion(e.CacheWrite), Mode: mode, Tools: e.Tools, Until: e.Until}
 	}
 	return out, nil
 }
@@ -109,7 +142,11 @@ func run(commit string) error {
 		return fmt.Errorf("prices for %d of %d providers: the file format changed?", len(prices), len(providers))
 	}
 	// encoding/json sorts map keys, so the file is the same on every run.
-	b, err := json.MarshalIndent(map[string]any{"source": "https://github.com/BerriAI/litellm", "commit": commit, "prices": prices}, "", " ")
+	hosts := map[string][]string{}
+	for k, p := range providers {
+		hosts[k] = p.hosts
+	}
+	b, err := json.MarshalIndent(modelprices.List{Source: "https://github.com/BerriAI/litellm", Commit: commit, Hosts: hosts, Prices: prices}, "", " ")
 	if err != nil {
 		return err
 	}

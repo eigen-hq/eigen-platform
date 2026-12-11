@@ -223,6 +223,9 @@ func run() error {
 	if err := (&controller.ModelsReconciler{Client: mgr.GetClient(), OpenModelImage: os.Getenv("LLM_IMAGE"), PlatformKey: cell.PlatformModelKey(secret)}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	if err := (&controller.OfferedReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		return err
+	}
 	if err := (&controller.ModelReconciler{Client: mgr.GetClient(), Image: os.Getenv("LLM_IMAGE")}).SetupWithManager(mgr); err != nil {
 		return err
 	}

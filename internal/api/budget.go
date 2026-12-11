@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -62,6 +63,9 @@ type Budget struct {
 	// department's people, its teams' too (E-284); that spend counts in
 	// Monthly as well.
 	Departments map[string]float64 `json:"departments"`
+	// Knowledge bounds what the platform's own search of the knowledge
+	// spends at a provider (E-483), apart from Monthly; 0 is no bound.
+	Knowledge float64 `json:"knowledge"`
 	// Prices are per million tokens, by model.
 	Prices map[string]Price `json:"prices"`
 }
@@ -130,6 +134,11 @@ type Spent struct {
 	// wait. DepartmentsNearly are those at softShare (E-284).
 	DepartmentsReached []string `json:"departmentsReached"`
 	DepartmentsNearly  []string `json:"departmentsNearly"`
+	// Knowledge is what the search of the knowledge spent; at its budget,
+	// or bounded on a model without a price, it finds words alone.
+	Knowledge        float64 `json:"knowledge"`
+	KnowledgeReached bool    `json:"knowledgeReached"`
+	KnowledgeNearly  bool    `json:"knowledgeNearly"`
 	// membersOf are the people of each department with a budget, its
 	// teams' too; departmentsUnpriced the unpriced models of its tasks.
 	membersOf, departmentsUnpriced map[string][]string
@@ -193,6 +202,9 @@ func (b Budget) check(models ...string) error {
 			return fmt.Errorf("departments.%s: more than 0; leave the department out for no budget of its own", name)
 		}
 	}
+	if b.Knowledge < 0 {
+		return fmt.Errorf("knowledge: 0 for no bound, or more")
+	}
 	for m, p := range b.Prices {
 		if p.Input < 0 || p.Output < 0 {
 			return fmt.Errorf("prices.%s: 0 or more", m)
@@ -200,7 +212,7 @@ func (b Budget) check(models ...string) error {
 	}
 	for _, m := range models {
 		if _, ok := b.price(m); m != "" && !ok {
-			return fmt.Errorf("prices: no price for model %s, which the agents use", m)
+			return fmt.Errorf("prices: no price for model %s, which a budget bounds", m)
 		}
 	}
 	return nil
@@ -281,6 +293,13 @@ func (b Budget) price(model string) (Price, bool) {
 		p, ok := b.Prices[m[1]]
 		return p, ok
 	}
+	// A provider of many makers' models may answer without the maker, or
+	// in other letters: openai/gpt-5 as gpt-5.
+	for name, p := range b.Prices {
+		if strings.Contains(name+model, "/") && strings.EqualFold(path.Base(name), path.Base(model)) {
+			return p, true
+		}
+	}
 	return Price{}, false
 }
 
@@ -341,7 +360,13 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 			sp.Departments[d] += cost
 		}
 	}
-	// What the gateway metered: keys from outside (E-232) and apps (E-283).
+	// What the gateway metered: keys from outside (E-232), apps (E-283) and
+	// the platform's own search, the one account of its kind (E-483).
+	search, searchUnpriced, searchCap := map[string]float64{}, map[string][]string{}, map[string]float64{}
+	var searchReached, searchNearly []string
+	if b.Knowledge > 0 {
+		searchCap[""] = b.Knowledge
+	}
 	metered := []struct {
 		prefix                 string
 		caps, spent            map[string]float64
@@ -350,6 +375,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	}{
 		{cell.ClientPrefix, b.Keys, sp.Keys, sp.keysUnpriced, &sp.KeysReached, &sp.KeysNearly},
 		{cell.AppAccountPrefix, b.Apps, sp.Apps, sp.appsUnpriced, &sp.AppsReached, &sp.AppsNearly},
+		{cell.PlatformAccount, searchCap, search, searchUnpriced, &searchReached, &searchNearly},
 	}
 	for _, r := range keyRows {
 		for _, m := range metered {
@@ -387,6 +413,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 		slices.Sort(*m.reached)
 		slices.Sort(*m.nearlyReached)
 	}
+	sp.Knowledge, sp.KnowledgeReached, sp.KnowledgeNearly = search[""], len(searchReached) > 0, len(searchNearly) > 0
 	for name, own := range b.Agents {
 		if over(sp.Agents[name], own) {
 			sp.AgentsReached = append(sp.AgentsReached, name)
@@ -552,6 +579,14 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := b.checkFor(l.Items, v); err != nil {
 		return errorf(http.StatusBadRequest, "%v", err)
 	}
+	// The search's budget needs the price of the model it uses.
+	if by, err := s.searchBy(r.Context()); err != nil {
+		return err
+	} else if b.Knowledge > 0 && strings.Contains(by, "/") {
+		if err := b.check(cell.ProviderModel(by)); err != nil {
+			return errorf(http.StatusBadRequest, "%v", err)
+		}
+	}
 	// A cap needs an agent of the cell, else it bounds nobody; one kept as
 	// it was stays, for an agent that went and may come back.
 	before, err := s.budget(r.Context())
@@ -645,7 +680,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	defer s.warnMu.Unlock()
 	s.warnWaits.Store(false)
 	b, err := s.budget(ctx)
-	if err != nil || b.Monthly == 0 && len(b.Agents) == 0 && len(b.Keys) == 0 && len(b.Apps) == 0 && len(b.Departments) == 0 {
+	if err != nil || b.Monthly == 0 && len(b.Agents) == 0 && len(b.Keys) == 0 && len(b.Apps) == 0 && len(b.Departments) == 0 && b.Knowledge == 0 {
 		return err
 	}
 	sp, err := s.spent(ctx, b)
@@ -678,6 +713,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	for _, name := range slices.Sorted(maps.Keys(b.Departments)) {
 		add("department/"+name, "The tasks of department "+name, sp.Departments[name], b.Departments[name])
 	}
+	add("knowledge", "The search of the knowledge", sp.Knowledge, b.Knowledge)
 	if len(nearBy) == 0 {
 		return nil
 	}
@@ -728,7 +764,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			continue
 		}
 		body := "Model spend is close to its budget (80 percent or more):\n\n" + strings.Join(lines, "\n") +
-			"\n\nAt the budget, agent tasks wait and keys from outside stop until next month or a higher budget. Change it under Organization, Budget in the console.\n"
+			"\n\nAt the budget, agent tasks wait, keys from outside stop and the search of the knowledge finds words alone until next month or a higher budget. Change it under Organization, Budget in the console.\n"
 		if err := send(ctx, m, []string{u.Email}, "A model budget is nearly used", body); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 			continue

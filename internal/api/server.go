@@ -247,9 +247,9 @@ type Server struct {
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
-	// CheckModels checks a model provider's key before it is taken; nil
-	// means a real request to the provider.
-	CheckModels func(ctx context.Context, p cell.ModelProvider) error
+	// ListModels asks a model provider for its models, which checks its key
+	// before it is taken; nil means a real request to the provider.
+	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
 	// ModelsMetrics is the model gateway's metrics address; empty means the
 	// one in the cell.
 	ModelsMetrics string
@@ -284,6 +284,8 @@ type Server struct {
 	meaningFails atomic.Pointer[string]
 	meaningOnce  sync.Once
 	meaningNew   chan struct{}
+	// searchSpent tells that the search reached its budget (E-483).
+	searchSpent atomic.Bool
 
 	grown  grown
 	turns  turns

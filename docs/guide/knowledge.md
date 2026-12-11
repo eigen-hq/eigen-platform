@@ -46,12 +46,12 @@ Result: everyone who reads both entries sees the change. A link someone removed 
 
 ## Choose who reads the texts for the search
 
-To find by meaning, a small AI model has to read every entry once. The cell does this by itself: as soon as people or apps have shared something and a machine has plenty of memory free, it runs the model on that machine, and no text leaves the cell. An admin can look at it and change it.
+To find by meaning, a small AI model has to read every entry once. The cell does this by itself: as soon as people or apps have shared something and a machine has plenty of memory free, it runs the model on that machine, and no text leaves the cell. If no machine has the memory to spare, an admin is asked once, under **Waiting for you** on the overview: a provider the cell already uses can read the texts, or nobody does. Nothing goes to a provider before an admin says so. An admin can look at the choice and change it any time.
 
 1. In Knowledge, press the small line about the search, for example **Finds by meaning, too** or **Finds words only**. It is at the bottom left beside the cloud, and above the entries in the list.
 2. Under **Who reads the texts**, choose:
    - **This cell**: a small model on your own machine. It takes about 290 MB of memory.
-   - **A provider**: the text of every entry, and every search, goes to the provider named there. Enter the name of its model for embeddings. It takes no memory here.
+   - **A provider**: the text of every entry, and every search, goes to the provider named there. It takes no memory here. The platform finds a small, cheap model of that provider by itself and says what reading everything costs, usually less than a cent. **Name the model yourself** takes another one.
    - **Nobody, find words only**: entries are found only by the words in them.
 3. Press the button below. It says what happens.
 
@@ -103,8 +103,8 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - You see the list and no choice of **Cloud**: the window is narrow, or the browser has no WebGL 2 (often switched off with the graphics acceleration). The list holds the same.
 - An entry you expected is not linked: the two do not name each other. Connect them.
 - **Nothing shared with you matches**: the entry is one you may not read, or the search needs fewer or other words.
-- The search says **Finds words only** and nobody chose that: no machine has plenty of memory free, or nobody has shared anything yet. Press it and choose **This cell** to start it anyway.
-- The search has a problem, or stays at "Getting ready": press the line; it says why, for example that no machine has the memory, or that a provider refuses the model. Until it is solved, the search finds words.
+- The search says **Finds words only** and nobody chose that: no machine has plenty of memory free, or nobody has shared anything yet. Press it and choose who reads the texts. If it says that your providers have no model for this, add one that does (see Guide: Choose the AI models).
+- The search has a problem, or stays at "Getting ready": press the line; it says why, for example that no machine has the memory, that a provider refuses the model, or that the search spent its budget (see Guide: Set budgets for AI). Until it is solved, the search finds words.
 - A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
 - Someone who just joined a group finds its wiki pages here after they signed in to BookStack again: only then does BookStack know. Someone who left one no longer finds them, at once.
 - The app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
@@ -115,7 +115,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 ## Details
 
 - Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
-- The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. A provider needs an OpenAI-compatible API (see Guide: Choose the AI models).
+- The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. Of a provider the platform takes the cheapest model that knows what German and English texts have in common; it tries them with sentences of its own, not with yours. OpenAI, Mistral, Google, Cohere and OpenRouter have such models, Anthropic has none.
 - Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
 - The cell links two entries when an app says so, when one holds the address of the other, names its number (such as `INV-2041`), names a person or a company that has an entry, or when both lead to the same page. Links follow each change and go with their entry. Your assistant and the agents get an entry's links with it; only people connect and remove.
