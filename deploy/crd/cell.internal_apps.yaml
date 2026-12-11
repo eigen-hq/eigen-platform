@@ -868,6 +868,14 @@ spec:
                         >= 0 : self.size == oldSelf.size'
                     - message: the engine of a database cannot change
                       rule: self.engine == oldSelf.engine
+                  internet:
+                    description: |-
+                      Internet opens the internet to the app on ports 80 and 443 (E-491).
+                      Unset: a company app reaches it, a person's own app does not. One
+                      switch, as the network holds back addresses, not names. An own app
+                      without it, and without outbound, finds no name outside the cell
+                      either.
+                    type: boolean
                   mail:
                     description: |-
                       Mail gives the app a login of its own on the cell's mail server

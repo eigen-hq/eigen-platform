@@ -32,6 +32,8 @@ type Deploy struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.start) || self.start.mode != 'personal' || self.start.owner == self.start.by",message="a personal deploy belongs to the person who starts it"
 type DeploySpec struct {
 	Input DeployInput `json:"input"`
+	// +optional
+	Answers Answers `json:"answers,omitzero"`
 	// Requester is the person who dropped it in the box.
 	Requester Requester `json:"requester"`
 	// Start is set once, by the API, when a person with the right starts
@@ -208,6 +210,19 @@ type DeployStart struct {
 	Note string `json:"note,omitempty"`
 }
 
+// Answers are the keys of the wishes the owner of an own app decided
+// (Wish, E-491). They come after the start, which itself never changes.
+type Answers struct {
+	// +kubebuilder:validation:MaxItems=64
+	// +kubebuilder:validation:items:MaxLength=300
+	// +optional
+	Allowed []string `json:"allowed,omitempty"`
+	// +kubebuilder:validation:MaxItems=64
+	// +kubebuilder:validation:items:MaxLength=300
+	// +optional
+	Refused []string `json:"refused,omitempty"`
+}
+
 // Deciders by rule (E-190, E-192, E-205): a change recorded already
 // decided by one of them names it as Approval.By. Only the API and the
 // operator may record one (policy cell-change-approval), and the operator
@@ -257,6 +272,10 @@ type DeployStatus struct {
 	Summary string `json:"summary,omitempty"`
 	// Question is what only the person can answer.
 	Question string `json:"question,omitempty"`
+	// Asks are what an own app wants to reach that its owner has not
+	// decided yet (E-491): the deploy waits for their yes or no.
+	// +optional
+	Asks []Wish `json:"asks,omitempty"`
 	// Credentials are what the manifest asks the person to enter (E-199),
 	// each with whether it is set; never a value.
 	Credentials []DeployCredential `json:"credentials,omitempty"`

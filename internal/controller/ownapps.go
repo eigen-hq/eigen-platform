@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // What keeps a person's own app from starting, in words they can act on
@@ -67,7 +68,22 @@ func (r *AppReconciler) ownAppWhy(ctx context.Context, app *cellv1.App) (string,
 			if m := notInSandbox.FindString(lastWords(t.Message)); m != "" {
 				return fmt.Sprintf(cannotRun, m) + ".", nil
 			}
+			if !app.Spec.Internet() {
+				for _, l := range strings.Split(t.Message, "\n") {
+					if host := cell.OutsideName(l); host != "" {
+						return "It wants to reach " + host + " on the internet, which is closed for it until its owner allows it.", nil
+					}
+				}
+			}
 		}
 	}
 	return "", nil
+}
+
+// andList is "a, b and c".
+func andList(s []string) string {
+	if len(s) < 2 {
+		return strings.Join(s, "")
+	}
+	return strings.Join(s[:len(s)-1], ", ") + " and " + s[len(s)-1]
 }

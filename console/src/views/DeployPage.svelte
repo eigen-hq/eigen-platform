@@ -26,6 +26,7 @@
   import Tag from "../lib/ui/Tag.svelte";
   import AlreadyHere from "./AlreadyHere.svelte";
   import AppPurpose from "./AppPurpose.svelte";
+  import DeployAsks from "./DeployAsks.svelte";
   import DeployFailure from "./DeployFailure.svelte";
   import DeployMalware from "./DeployMalware.svelte";
   import DeployOverview from "./DeployOverview.svelte";
@@ -309,7 +310,7 @@
       case "Build":
         return d.task ? "The packer prepares it." : "The cell builds it.";
       case "WaitingForYou":
-        return missing(d).length ? "Waits for credentials only you know." : "The packer asks you something.";
+        return missing(d).length ? "Waits for credentials only you know." : d.asks?.length ? "Waits for your yes or no." : "The packer asks you something.";
       case "WaitingForApproval":
         return "Ready to install: look at what it gets, then install it.";
       case "Start":
@@ -438,7 +439,9 @@
     </section>
   {/if}
 
-  {#if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
+  {#if d.stage === "WaitingForYou" && !bad && d.asks?.length}
+    <DeployAsks asks={d.asks} {title} {busy} ondecide={(allow, refuse) => act(async () => must(await api.POST("/v0/deploys/{name}/allow", { ...path(), body: { allow, refuse } })))} />
+  {:else if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
     <section class="now card asks" aria-labelledby="h-asks">
       <div class="ch">
         <span class="badge agent" aria-hidden="true"><Icon name="agents" size={17} stroke={2} /></span>

@@ -1544,6 +1544,19 @@ export function cell(now: number, domain: string): Cell {
       commit: "51b0d3e2aa",
       start: started("notes", 3 * HOUR - MIN),
     }),
+    // A person's own tool that asks for the internet before it runs (E-491).
+    deploy("campaign-w2h6", { kind: "upload", file: "campaign-planner.zip" }, "WaitingForYou", 4 * MIN, [["Reading", 4 * MIN], ["Understood", 4 * MIN], ["Build", 3 * MIN], ["WaitingForYou", MIN]], {
+      summary: "App campaign wants to reach the internet and the mail provider on the internet.",
+      question: "It wants to reach the internet and the mail provider on the internet. Allow it?",
+      asks: [
+        { key: "internet", text: "the internet" },
+        { key: "outbound:993/TCP", text: "the mailbox of the newsletter on the internet" },
+      ],
+      detected: { kind: "language", path: "package.json", port: 3000 },
+      image: "registry.cell-system/apps/campaign@sha256:51aa",
+      start: started("campaign", 4 * MIN, "personal"),
+      revision: 1,
+    }),
     deploy("filebox-p4d7", { kind: "git", url: "https://github.com/example/filebox" }, "Failed", 50 * MIN, [["Reading", 50 * MIN], ["Understood", 49 * MIN], ["Build", 48 * MIN], ["Start", 46 * MIN], ["Check", 45 * MIN], ["Failed", 42 * MIN, "The app needs something of the machine that own apps do not get, as they run in a sandbox (\"/dev/fuse: not permitted\"). An admin can run this one as a company app."]], {
       summary: "The app needs something of the machine that own apps do not get, as they run in a sandbox (\"/dev/fuse: not permitted\"). An admin can run this one as a company app.",
       detected: { kind: "dockerfile", path: "Dockerfile", port: 8080 },

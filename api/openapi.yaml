@@ -296,6 +296,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/wishes:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listAppWishes
+      description: "What a person's own app tries to reach and may not, read from the end of its log by rules (E-491): the internet, with the servers it did not find. Its owner allows it with setAppSetup (internet). For its owner and admins; empty for a company app."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The wishes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [key, hosts, line]
+                  properties:
+                    key: {type: string, enum: [internet]}
+                    hosts: {type: array, items: {type: string}, description: "The servers it did not find, the last one first, at most 5."}
+                    line: {type: string, description: The newest line of its log that says so.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/backups:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -746,6 +770,30 @@ paths:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: This deploy; nothing changed., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "201": {description: The new deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/allow:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: allowDeploy
+      description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. No agent and no assistant decides this. 409 when it asks for nothing."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                allow: {type: array, items: {type: string}, description: Keys of the asks to allow.}
+                refuse: {type: array, items: {type: string}, description: Keys of the asks to refuse.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -5681,6 +5729,7 @@ components:
         models: {$ref: "#/components/schemas/SetupBlock"}
         certificate: {$ref: "#/components/schemas/SetupBlock"}
         malwareScan: {$ref: "#/components/schemas/SetupBlock"}
+        internet: {$ref: "#/components/schemas/SetupBlock"}
         login: {type: string, enum: [proxy, oidc, none], description: "proxy: the cell's login in front; oidc: the app signs people in with the cell's accounts; none: open."}
         ports:
           type: array
@@ -5907,6 +5956,15 @@ components:
           enum: [Queued, Reading, Understood, WaitingForYou, Build, Start, Check, Ready, WaitingForApproval, Failed, Cancelled]
         summary: {type: string, description: One sentence on what was found or what happens.}
         question: {type: string, description: What only the person can answer.}
+        asks:
+          type: array
+          description: "What an own app wants to reach that its owner has not decided (E-491); the deploy waits for allowDeploy."
+          items:
+            type: object
+            required: [key, text]
+            properties:
+              key: {type: string, description: "internet, or an entry of needs.outbound, such as outbound:993/TCP."}
+              text: {type: string, description: "What it is, after \"It wants to reach\"."}
         proposedName: {type: string, description: The app name the platform proposes.}
         detected:
           type: object

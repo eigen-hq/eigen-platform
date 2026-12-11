@@ -451,8 +451,35 @@ data:
       forward . /etc/resolv.conf
       cache 30
     }$ptr$copies
+  inside.server: |
+    cluster.local:5353 {
+      errors
+      kubernetes cluster.local
+      cache 30
+    }
+    .:5353 {
+      template ANY ANY {
+        rcode NXDOMAIN
+      }
+    }
 EOF
 )
+# People's own apps that reach nothing outside ask here (E-491): no name
+# from outside the cell, so a question for one carries nothing out.
+kubectl apply -f - >/dev/null <<'EOF'
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-inside-dns
+  namespace: kube-system
+  labels: {app.kubernetes.io/part-of: cell}
+spec:
+  clusterIP: 10.43.0.53
+  selector: {k8s-app: kube-dns}
+  ports:
+    - {name: dns, port: 53, protocol: UDP, targetPort: 5353}
+    - {name: dns-tcp, port: 53, protocol: TCP, targetPort: 5353}
+EOF
 # Cluster DNS stays with the platform on the first machine (E-240): on a
 # machine that dies, no name in the cell would resolve. k3s ships it, so
 # each run sets this again.

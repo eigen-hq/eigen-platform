@@ -665,6 +665,13 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=16
 	// +listType=atomic
 	Outbound []Outbound `json:"outbound,omitempty"`
+	// Internet opens the internet to the app on ports 80 and 443 (E-491).
+	// Unset: a company app reaches it, a person's own app does not. One
+	// switch, as the network holds back addresses, not names. An own app
+	// without it, and without outbound, finds no name outside the cell
+	// either.
+	// +optional
+	Internet *bool `json:"internet,omitempty"`
 }
 
 // Outbound is a port the app reaches on the internet (E-381), or with an

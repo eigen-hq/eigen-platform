@@ -51,6 +51,7 @@ type deployView struct {
 	Stage     string                 `json:"stage"`
 	Summary   string                 `json:"summary"`
 	Question  string                 `json:"question,omitempty"`
+	Asks      []cellv1.Wish          `json:"asks,omitempty"`
 	Proposed  string                 `json:"proposedName,omitempty"`
 	Detected  *cellv1.DeployDetected `json:"detected,omitempty"`
 	Commit    string                 `json:"commit,omitempty"`
@@ -98,7 +99,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		Name: d.Name, Requester: requesterView{Kind: d.Spec.Requester.Kind, Name: d.Spec.Requester.Name},
 		Input:     deployInputView{Kind: in.Kind, URL: in.URL, Ref: in.Ref, Path: in.Path, Text: in.Text, Catalog: in.Catalog, App: in.App, File: in.File},
 		Cancelled: d.Spec.Cancelled, Updates: d.Spec.Updates, Revision: d.Spec.Revision,
-		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Proposed: d.Status.Name,
+		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Asks: d.Status.Asks, Proposed: d.Status.Name,
 		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
 		History: d.Status.History, CreatedAt: d.CreationTimestamp.Time, Credentials: d.Status.Credentials,

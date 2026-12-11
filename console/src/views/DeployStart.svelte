@@ -7,11 +7,12 @@
   // (E-361) the same switches change its setup: app holds who it is for and
   // where the change goes, and the found setup is the app's own.
   import type { components } from "../lib/api/schema";
-  import { BLOCKS, ENGINES, LOGINS, draftOf, draftProblems, parseEnv, receipt, secretName, setupFrom, type Deploy, type Draft, type Setup } from "../lib/deploy";
+  import { BLOCKS, ENGINES, LOGINS, draftOf, draftProblems, has, parseEnv, receipt, secretName, setupFrom, type Deploy, type Draft, type Setup } from "../lib/deploy";
   import { NAME } from "../lib/package";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import { mark } from "../lib/logos";
+  import Flip from "../lib/ui/Flip.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
 
@@ -49,7 +50,7 @@
   $effect(() => {
     if (!touched && (current?.name || d.proposedName)) appName = current?.name || d.proposedName || "";
     if (!seeded) {
-      draft = draftOf(d.found);
+      draft = draftOf(d.found, app?.personal ?? current?.mode === "personal");
       if (current) {
         mode = current.mode;
         port = current.port ? String(current.port) : "";
@@ -59,6 +60,11 @@
   });
 
   const personal = $derived(app ? app.personal : mode === "personal");
+  // The internet starts as it is for whom the app is, until the person says.
+  let chose = false;
+  $effect(() => {
+    if (!chose) draft.blocks.internet.use = has(d.found, "internet", personal);
+  });
   const nameProblem = $derived(appName && !NAME.test(appName) ? "Starts with a letter; lowercase letters, digits and dashes, up to 40." : "");
   const problems = $derived(draftProblems(draft, personal));
   const lines = $derived(receipt(d.found, draft, personal));
@@ -129,7 +135,7 @@
             <Segmented bind:value={mode} label="Who it is for" options={[["company", "The company"], ["personal", "Just me"]]} />
           </div>
           {#if nameProblem}<p class="problem">{nameProblem}</p>{/if}
-          <p class="lead">{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it." : "Everyone you let in can open it. You see what it gets before it installs."}</p>
+          <p class="lead">{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it. It runs in a sandbox and reaches nothing outside until you allow it." : "Everyone you let in can open it. You see what it gets before it installs."}</p>
         </div>
       {/if}
 
@@ -144,10 +150,10 @@
             <span class="glyph">{#if m}<Mark mark={m} size={16} />{:else}<Icon name={b.icon} size={16} />{/if}</span>
             <span class="what">
               <strong>{b.title}{#if b.key === "database" && x.use && !off}{" "}<span class="dim">{ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}</strong>
-              <small>{off ? b.personal : x.use ? `The app reads it from ${[x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(" and ")}.` : b.text}</small>
+              <small>{off ? b.personal : x.use && b.env ? `The app reads it from ${[x.env, b.keyEnv && x.keyEnv].filter(Boolean).join(" and ")}.` : b.text}</small>
             </span>
-            {#if x.use && !off}<button type="button" class="edit" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
-            <button type="button" class="flip" role="switch" aria-checked={x.use && !off} aria-label={b.title} disabled={off} onclick={() => (x.use = !x.use)}><span class="knob" aria-hidden="true"></span></button>
+            {#if x.use && !off && b.env}<button type="button" class="edit" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
+            <span class="flip"><Flip on={x.use && !off} label={b.title} disabled={off} onflip={() => ((x.use = !x.use), b.key === "internet" && (chose = true))} /></span>
             {#if wiring === b.key && x.use && !off}
               <div class="wire">
                 {#if b.key === "database"}
@@ -428,42 +434,6 @@
   }
   .flip {
     grid-column: 4;
-    border: 0;
-    padding: 4px;
-    background: none;
-    border-radius: 12px;
-  }
-  .flip:disabled {
-    opacity: 0.5;
-  }
-  .knob {
-    position: relative;
-    display: block;
-    width: 34px;
-    height: 20px;
-    border-radius: 10px;
-    background: var(--color-track);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    transition: background-color 0.16s ease;
-  }
-  .knob::after {
-    content: "";
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--color-muted);
-    transition: transform 0.16s ease;
-  }
-  .on .knob {
-    background: var(--color-ink);
-    box-shadow: none;
-  }
-  .on .knob::after {
-    transform: translateX(14px);
-    background: var(--color-on-ink);
   }
   .wire {
     grid-column: 2 / -1;
@@ -681,8 +651,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .knob,
-    .knob::after,
     .chev {
       transition: none;
     }

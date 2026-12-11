@@ -284,8 +284,8 @@ func TestExtraContainers(t *testing.T) {
 	}
 }
 
-// A personal app's own pods reach nothing of the cell past their
-// namespace, DNS and the ingress; a company app reaches besides what its
+// A personal app's own pods reach nothing past their namespace and the
+// cell's own names, and the internet once its owner opens it (E-491); a company app reaches besides what its
 // needs name, and its backup jobs the gateway (E-386).
 func TestPersonalEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada"}}
@@ -295,9 +295,21 @@ func TestPersonalEgress(t *testing.T) {
 		t.Fatalf("personal app: %d policies", len(objs))
 	}
 	np := objs[1].(*networkingv1.NetworkPolicy)
+	dns := func(np *networkingv1.NetworkPolicy) int { return np.Spec.Egress[1].Ports[0].Port.IntValue() }
 	if len(np.Spec.PodSelector.MatchLabels) != 0 || len(np.Spec.PodSelector.MatchExpressions) != 1 || len(np.Spec.Egress) != 2 ||
-		!slices.Contains(np.Spec.Egress[1].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[1].Ports) != 2 {
-		t.Errorf("egress %+v", np.Spec)
+		len(np.Spec.Egress[0].To) != 1 || np.Spec.Egress[0].To[0].NamespaceSelector != nil || dns(np) != insideDNSPort {
+		t.Errorf("closed: egress %+v", np.Spec)
+	}
+	if p := workloadPod(t, app); p.DNSPolicy != corev1.DNSNone || p.DNSConfig == nil || p.DNSConfig.Nameservers[0] != insideDNSAddr {
+		t.Errorf("a closed app asks %s %+v", p.DNSPolicy, p.DNSConfig)
+	}
+	app.Spec.Needs.Internet = ptr(true)
+	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	if len(np.Spec.Egress) != 3 || dns(np) != 53 || !slices.Contains(np.Spec.Egress[2].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[2].Ports) != 2 {
+		t.Errorf("open: egress %+v", np.Spec)
+	}
+	if p := workloadPod(t, app); p.DNSConfig != nil {
+		t.Errorf("an open app asks %+v", p.DNSConfig)
 	}
 	app.Spec.Owner = ""
 	app.Spec.Access.Auth.Mode = "oidc"

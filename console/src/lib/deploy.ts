@@ -177,13 +177,14 @@ export const fileKind = (text: string): "manifest" | "compose" => {
 // switches, sign-in, ways in, storage, settings and secrets. The page edits
 // a draft; only what differs from what the platform found goes to the API.
 export type Setup = components["schemas"]["DeploySetup"];
-export type BlockKey = "database" | "cache" | "bucket" | "turn" | "malwareScan" | "models" | "certificate";
+export type BlockKey = "database" | "cache" | "bucket" | "turn" | "malwareScan" | "models" | "certificate" | "internet";
 export type Engine = NonNullable<NonNullable<Setup["database"]>["engine"]>;
 export type Login = NonNullable<Setup["login"]>;
 
 /** The building blocks in a person's words, with the variables the app reads them from by default. */
 /** personal: why a personal app goes without it. */
 export const BLOCKS: { key: BlockKey; title: string; text: string; env: string; keyEnv?: string; icon: IconName; personal?: string }[] = [
+  { key: "internet", title: "The internet", text: "Websites and services outside the cell. Off, the app finds nothing out there.", env: "", icon: "globe" },
   { key: "database", title: "Database", text: "A database of its own: PostgreSQL, MariaDB or MySQL.", env: "DATABASE_URL", icon: "database" },
   { key: "cache", title: "Cache", text: "A Redis-compatible cache of its own.", env: "REDIS_URL", icon: "bolt" },
   { key: "bucket", title: "Bucket", text: "An S3 bucket of its own; its name goes to S3_BUCKET, its key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.", env: "AWS_ENDPOINT_URL", icon: "box" },
@@ -232,9 +233,12 @@ const gib = (q?: string) => {
   return String(Math.round(n * 100) / 100);
 };
 
+/** Whether the app has a block: a company app reaches the internet unless it says no, a person's own app only when it says so (E-491). */
+export const has = (found: Setup | undefined, key: BlockKey, personal: boolean) => found?.[key]?.use ?? (key === "internet" && !personal);
+
 /** The draft a person starts from: what the platform found, or nothing switched on. */
-export function draftOf(found?: Setup): Draft {
-  const block = (b: (typeof BLOCKS)[number]) => ({ use: !!found?.[b.key]?.use, env: b.env, keyEnv: b.keyEnv ?? "" });
+export function draftOf(found?: Setup, personal = false): Draft {
+  const block = (b: (typeof BLOCKS)[number]) => ({ use: has(found, b.key, personal), env: b.env, keyEnv: b.keyEnv ?? "" });
   return {
     blocks: Object.fromEntries(BLOCKS.map((b) => [b.key, block(b)])) as Draft["blocks"],
     engine: found?.database?.engine || "postgres",
@@ -261,7 +265,7 @@ export function draftProblems(d: Draft, personal: boolean): string[] {
   const dup = (keys: string[]) => keys.find((k, i) => k && keys.indexOf(k) !== i);
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    if (x.use && (!ENV_NAME.test(x.env) || (b.keyEnv && !ENV_NAME.test(x.keyEnv)))) out.push(`${b.title}: a variable name has letters, digits and _ only.`);
+    if (b.env && x.use && (!ENV_NAME.test(x.env) || (b.keyEnv && !ENV_NAME.test(x.keyEnv)))) out.push(`${b.title}: a variable name has letters, digits and _ only.`);
   }
   if (!personal) {
     if (d.ports.some((p) => !portOK(p.port))) out.push("A port is a number from 1 to 65535.");
@@ -290,7 +294,7 @@ export function setupFrom(found: Setup | undefined, d: Draft, personal: boolean)
   for (const b of BLOCKS) {
     if (personal && b.personal) continue;
     const x = d.blocks[b.key];
-    const was = !!found?.[b.key]?.use;
+    const was = has(found, b.key, personal);
     const named = x.use && (x.env !== b.env || (b.keyEnv ?? "") !== x.keyEnv);
     const engine = b.key === "database" && x.use && d.engine !== (found?.database?.engine || "postgres");
     if (x.use !== was || named || engine) {
@@ -390,7 +394,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   out.push({ icon: "lock", text: { proxy: "Behind the cell's login", oidc: "Signs people in with cell accounts", none: "Open to anyone with the address" }[login], mark: login !== (found?.login || "proxy") ? "+" : "" });
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    const was = !!found?.[b.key]?.use;
+    const was = has(found, b.key, personal);
     if (personal && b.personal) continue;
     const engine = b.key === "database" ? ENGINES.find(([k]) => k === d.engine)?.[1] : "";
     const changed = b.key === "database" && d.engine !== (found?.database?.engine || "postgres");
