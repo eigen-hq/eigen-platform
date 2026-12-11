@@ -225,6 +225,9 @@ type CopyOf struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
 	Backup string `json:"backup"`
+	// Trial says an agent made the copy to try a change on (E-460): it
+	// removes it by itself. One a person made is theirs to remove.
+	Trial bool `json:"trial,omitempty"`
 }
 
 // SafeConfig names settings of an image app (source.image).

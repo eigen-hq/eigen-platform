@@ -55,6 +55,10 @@ Who opens a task:
 | Another agent | It hands part of its work to an agent better suited | Planned |
 | The office UI | Through the API, for a person's request | Planned |
 
+### To-dos
+
+*Runs today* (E-461). What only a person can do, such as setting a record at the domain provider, an agent leaves as a to-do in its task (`createTodo`): what, why, who can do it, and the steps with their values. It shows on Home until it is done. The agent checks it when a person says it is done, or by itself after a while (`checkTodo`), and goes on with the task. Other apps and a person's assistant read them with `listTodos`.
+
 ### Stages
 
 *Planned* (backlog: Structured answers, Checks on a change). A task moves through these stages, and its page shows where it stands:

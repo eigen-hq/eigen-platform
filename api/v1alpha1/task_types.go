@@ -137,6 +137,10 @@ type TaskStatus struct {
 	// (E-202): a person approves it there and enters its credentials. A
 	// later proposal replaces it, a reply drops it.
 	Proposal *TaskProposal `json:"proposal,omitempty"`
+	// Todos are what only a person can do before the task's work is whole
+	// (E-461), oldest first.
+	// +kubebuilder:validation:MaxItems=10
+	Todos []TaskTodo `json:"todos,omitempty"`
 	// Stopped tells who stopped the task and when (E-101); a reply clears
 	// it.
 	Stopped *TaskStop `json:"stopped,omitempty"`
@@ -149,6 +153,93 @@ type TaskStatus struct {
 	// (E-145). Only the last MaxRuns are kept.
 	// +kubebuilder:validation:MaxItems=20
 	Runs []TaskRun `json:"runs,omitempty"`
+}
+
+// The states of a to-do.
+const (
+	TodoOpen     = "open"     // waits for a person
+	TodoDone     = "done"     // a person says it is done: the agent checks
+	TodoClosed   = "closed"   // checked: nothing is left to do
+	TodoDeclined = "declined" // a person will not do it
+)
+
+// MaxTodos is the most to-dos a task keeps (status.todos MaxItems).
+const MaxTodos = 10
+
+// MaxTodoChecks is how often the platform wakes a task by itself to check a
+// to-do nobody answered: each time costs a run of its agent.
+const MaxTodoChecks = 10
+
+// TaskTodo is something only a person can do, outside the platform: renew a
+// domain, open a port on the office router, get a key from another service
+// (E-461). Approvals, questions and settings have their own places.
+type TaskTodo struct {
+	// ID numbers the task's to-dos from 1.
+	// +kubebuilder:validation:Minimum=1
+	ID int32 `json:"id"`
+	// Title is what to do, in a few words.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=120
+	Title string `json:"title"`
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=600
+	Why string `json:"why"`
+	// Who can do it, such as "whoever manages your domain".
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=120
+	Who string `json:"who"`
+	// Steps are the way there, one action each.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=400
+	Steps []string `json:"steps"`
+	// Page is the page of the console or its guide that helps, never an
+	// address outside the cell: an agent's text may be steered.
+	// +kubebuilder:validation:MaxLength=200
+	Page string `json:"page,omitempty"`
+	// +kubebuilder:validation:Enum=open;done;closed;declined
+	State string `json:"state"`
+	// Note is what the agent's last check found, or why it closed.
+	// +kubebuilder:validation:MaxLength=400
+	Note string `json:"note,omitempty"`
+	// By answered it last, at At: a person, or the agent that closed it.
+	By        string       `json:"by,omitempty"`
+	At        *metav1.Time `json:"at,omitempty"`
+	CreatedAt metav1.Time  `json:"createdAt"`
+	// CheckAt is when the platform next wakes the task to check it, and
+	// Checks how often it did.
+	CheckAt *metav1.Time `json:"checkAt,omitempty"`
+	Checks  int32        `json:"checks,omitempty"`
+}
+
+// Waits tells whether the to-do still needs a person or the agent's check.
+func (d *TaskTodo) Waits() bool { return d.State == TodoOpen || d.State == TodoDone }
+
+// CheckNext plans the next check at now after wait, or, when wait is 0,
+// after a day, twice as long each time, at most a week.
+func (d *TaskTodo) CheckNext(now time.Time, wait time.Duration) {
+	if d.Checks >= MaxTodoChecks {
+		d.CheckAt = nil
+		return
+	}
+	if wait == 0 {
+		wait = min(24*time.Hour<<d.Checks, 7*24*time.Hour)
+	}
+	at := metav1.NewTime(now.Add(wait))
+	d.CheckAt = &at
+}
+
+// CloseTodos ends every to-do that waits, with why; it says whether any did.
+func (s *TaskStatus) CloseTodos(why, by string, now time.Time) bool {
+	closed := false
+	for i := range s.Todos {
+		if d := &s.Todos[i]; d.Waits() {
+			at := metav1.NewTime(now)
+			d.State, d.Note, d.By, d.At, d.CheckAt, closed = TodoClosed, why, by, &at, nil, true
+		}
+	}
+	return closed
 }
 
 // MaxRuns is the most ended runs a task keeps (status.runs MaxItems).
@@ -380,7 +471,7 @@ type TaskReply struct {
 // of doing it (E-202, E-203). It never holds a credential.
 type TaskProposal struct {
 	// Operation is the setting's operationId, such as setBackupTarget.
-	// +kubebuilder:validation:Enum=setBackupTarget;setMail;setModels;setCellModel;callMCPTool;createDeploy
+	// +kubebuilder:validation:Enum=setBackupTarget;setMail;setMailDomain;setModels;setCellModel;callMCPTool;createDeploy;grantSupport
 	Operation string `json:"operation"`
 	// Values are the request's fields as the agent gave them, as JSON.
 	// +kubebuilder:validation:MaxLength=16384

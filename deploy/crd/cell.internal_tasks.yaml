@@ -482,10 +482,12 @@ spec:
                     enum:
                     - setBackupTarget
                     - setMail
+                    - setMailDomain
                     - setModels
                     - setCellModel
                     - callMCPTool
                     - createDeploy
+                    - grantSupport
                     type: string
                   outcome:
                     description: |-
@@ -735,6 +737,92 @@ spec:
                 - at
                 - by
                 type: object
+              todos:
+                description: |-
+                  Todos are what only a person can do before the task's work is whole
+                  (E-461), oldest first.
+                items:
+                  description: |-
+                    TaskTodo is something only a person can do, outside the platform: renew a
+                    domain, open a port on the office router, get a key from another service
+                    (E-461). Approvals, questions and settings have their own places.
+                  properties:
+                    at:
+                      format: date-time
+                      type: string
+                    by:
+                      description: 'By answered it last, at At: a person, or the agent
+                        that closed it.'
+                      type: string
+                    checkAt:
+                      description: |-
+                        CheckAt is when the platform next wakes the task to check it, and
+                        Checks how often it did.
+                      format: date-time
+                      type: string
+                    checks:
+                      format: int32
+                      type: integer
+                    createdAt:
+                      format: date-time
+                      type: string
+                    id:
+                      description: ID numbers the task's to-dos from 1.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    note:
+                      description: Note is what the agent's last check found, or why
+                        it closed.
+                      maxLength: 400
+                      type: string
+                    page:
+                      description: |-
+                        Page is the page of the console or its guide that helps, never an
+                        address outside the cell: an agent's text may be steered.
+                      maxLength: 200
+                      type: string
+                    state:
+                      enum:
+                      - open
+                      - done
+                      - closed
+                      - declined
+                      type: string
+                    steps:
+                      description: Steps are the way there, one action each.
+                      items:
+                        maxLength: 400
+                        minLength: 1
+                        type: string
+                      maxItems: 8
+                      minItems: 1
+                      type: array
+                    title:
+                      description: Title is what to do, in a few words.
+                      maxLength: 120
+                      minLength: 1
+                      type: string
+                    who:
+                      description: Who can do it, such as "whoever manages your domain".
+                      maxLength: 120
+                      minLength: 1
+                      type: string
+                    why:
+                      maxLength: 600
+                      minLength: 1
+                      type: string
+                  required:
+                  - createdAt
+                  - id
+                  - state
+                  - steps
+                  - title
+                  - who
+                  - why
+                  type: object
+                maxItems: 10
+                type: array
             type: object
         required:
         - spec

@@ -526,11 +526,16 @@ func TestByPolicy(t *testing.T) {
 			a.Spec.Access.Groups = []string{"team"}
 			return a
 		}(), "does not apply itself"},
-		{"an agent's removal of a copy", auto("remove", ""), false, func() *cellv1.App {
+		{"an agent's removal of a copy an agent made", auto("remove", ""), false, func() *cellv1.App {
+			a := app("", "")
+			a.Spec.CopyOf = &cellv1.CopyOf{App: "other", Backup: "b", Trial: true}
+			return a
+		}(), ""},
+		{"an agent's removal of a person's copy", auto("remove", ""), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.CopyOf = &cellv1.CopyOf{App: "other", Backup: "b"}
 			return a
-		}(), ""},
+		}(), "does not apply itself"},
 		{"an agent's removal of an app", auto("remove", ""), false, app("", ""), "does not apply itself"},
 	} {
 		if got := byPolicy(c.cr, c.gone, c.app, now); c.deny == "" && got != "" || c.deny != "" && !strings.Contains(got, c.deny) {

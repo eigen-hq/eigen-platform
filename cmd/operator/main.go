@@ -200,6 +200,9 @@ func run() error {
 	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	if err := (&controller.TodoReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
+		return err
+	}
 	email := func(ctx context.Context, username string) (string, error) {
 		users, err := identity.ListUsers(ctx)
 		for _, u := range users {
