@@ -996,7 +996,7 @@ func (s *Server) removeAdaptation(w http.ResponseWriter, r *http.Request, c *Cal
 		if err != nil {
 			return err
 		}
-		err = s.update(w, r, c, app, updateRequest{Patch: patch, Reason: backTo + o.Repository + ", without the changes of " + d.Spec.Input.URL + ". Data and settings stay."})
+		err = s.update(w, r, c, app, updateRequest{Patch: patch, Reason: "Back to the original " + o.Repository + ", without the changes of " + d.Spec.Input.URL + ". Data and settings stay."})
 		if err != nil {
 			return errors.Join(err, s.setOff(ctx, d.Name, false))
 		}
@@ -1043,12 +1043,26 @@ func originalPatch(o *cellv1.OriginalImage, on string) (json.RawMessage, error) 
 	return json.Marshal(patch)
 }
 
-// backTo begins the reason of the change that leads back to the original.
-const backTo = "Back to the original "
+// leadsTo says whether a person's change cr puts the original image o in
+// place: what it does counts, as anyone may write its reason.
+func leadsTo(o *cellv1.OriginalImage, cr *cellv1.ChangeRequest) bool {
+	var p struct {
+		Source struct {
+			Image struct {
+				Repository string `json:"repository"`
+			} `json:"image"`
+		} `json:"source"`
+	}
+	return cr.Spec.Requester.Kind == "Human" && cr.Spec.Patch != nil && json.Unmarshal(cr.Spec.Patch.Raw, &p) == nil && p.Source.Image.Repository == o.Repository
+}
 
 // stillAdapted keeps the changes of an app whose way back did not work: it
 // was refused, failed or rolled back, and the app runs the copy as before.
 func (s *Server) stillAdapted(ctx context.Context, d *cellv1.Deploy) error {
+	o := d.Spec.Adapts.Original
+	if o == nil {
+		return nil
+	}
 	var app cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: d.Spec.Start.Name}, &app); err != nil {
 		return client.IgnoreNotFound(err)
@@ -1060,7 +1074,7 @@ func (s *Server) stillAdapted(ctx context.Context, d *cellv1.Deploy) error {
 	var back *cellv1.ChangeRequest
 	for i := range changes.Items {
 		cr := &changes.Items[i]
-		if cr.Spec.App == app.Name && strings.HasPrefix(cr.Spec.Reason, backTo) && (back == nil || back.CreationTimestamp.Before(&cr.CreationTimestamp)) {
+		if cr.Spec.App == app.Name && leadsTo(o, cr) && (back == nil || back.CreationTimestamp.Before(&cr.CreationTimestamp)) {
 			back = cr
 		}
 	}

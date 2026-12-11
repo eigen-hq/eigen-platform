@@ -14,9 +14,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -318,8 +320,17 @@ func TestAdaptation(t *testing.T) {
 	}
 	// A way back that rolled back leaves the app on the copy, and its
 	// changes are looked after again.
-	back := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "board-back"}, Spec: cellv1.ChangeRequestSpec{App: "board", Action: "update", Reason: backTo + "x/y"}}
-	if err := errors.Join(h.server.setOff(ctx, d.Name, true), h.kube.Create(ctx, back)); err != nil {
+	patchBack, err := originalPatch(d.Spec.Adapts.Original, "v2.10.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	back := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "board-back"}, Spec: cellv1.ChangeRequestSpec{App: "board", Action: "update",
+		Requester: cellv1.Requester{Kind: "Human", Name: "admin"}, Patch: &apiextensionsv1.JSON{Raw: patchBack}}}
+	// An agent's change of the same content says nothing about it.
+	other := back.DeepCopy()
+	other.Name, other.Spec.Requester.Kind, other.Status.Phase = "board-agent", "Agent", cellv1.RunRejected
+	other.CreationTimestamp = metav1.NewTime(time.Now().Add(time.Hour))
+	if err := errors.Join(h.server.setOff(ctx, d.Name, true), h.kube.Create(ctx, back), h.kube.Create(ctx, other)); err != nil {
 		t.Fatal(err)
 	}
 	for phase, off := range map[cellv1.RunPhase]bool{cellv1.RunRunning: true, cellv1.RunRolledBack: false} {
