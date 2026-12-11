@@ -42,9 +42,6 @@ const (
 	linkRemoved = "removed"
 )
 
-// ErrNoLink is a link that is not there.
-var ErrNoLink = errors.New("no such link")
-
 const (
 	// maxKey bounds one key, so an index entry holds it.
 	maxKey = 1000
@@ -250,7 +247,7 @@ func fullName(title string) string {
 // relink makes the links of the entries ids follow what these say now: in
 // the transaction that changed them, so no link is ever stale.
 func (d *DB) relink(ctx context.Context, tx pgx.Tx, ids []int64) error {
-	rows, err := tx.Query(ctx, "select "+entryCols+", '' from context_entries where id = any($1)", ids)
+	rows, err := tx.Query(ctx, "select "+entryCols+" from context_entries where id = any($1)", ids)
 	if err != nil {
 		return err
 	}
@@ -410,18 +407,15 @@ func (d *DB) ConnectContext(ctx context.Context, a, b int64, author, authorID st
 }
 
 // DisconnectContext has a person say that a and b do not belong together:
-// every link between them goes, and no rule links them again.
+// every link between them goes, no rule links them again, and neither is
+// offered to the other (E-484).
 func (d *DB) DisconnectContext(ctx context.Context, a, b int64, author, authorID string) error {
 	a, b = pair(a, b)
 	return d.written(ctx, func(tx pgx.Tx) ([]int64, error) {
-		tag, err := tx.Exec(ctx, "delete from context_links where kind <> 'removed' and (from_id = $1 and to_id = $2 or from_id = $2 and to_id = $1)", a, b)
-		if err != nil {
+		if _, err := tx.Exec(ctx, "delete from context_links where from_id = $1 and to_id = $2 or from_id = $2 and to_id = $1", a, b); err != nil {
 			return nil, err
 		}
-		if tag.RowsAffected() == 0 {
-			return nil, fmt.Errorf("%w: %d and %d", ErrNoLink, a, b)
-		}
-		_, err = tx.Exec(ctx, "insert into context_links (from_id, to_id, kind, author, author_id) values ($1, $2, 'removed', $3, $4)", a, b, author, authorID)
+		_, err := tx.Exec(ctx, "insert into context_links (from_id, to_id, kind, author, author_id) values ($1, $2, 'removed', $3, $4)", a, b, author, authorID)
 		return nil, err
 	})
 }
@@ -497,9 +491,6 @@ func (m *Memory) DisconnectContext(_ context.Context, a, b int64, author, author
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	a, b = pair(a, b)
-	if !slices.ContainsFunc(m.links(), func(l ContextLink) bool { x, y := pair(l.From, l.To); return x == a && y == b }) {
-		return fmt.Errorf("%w: %d and %d", ErrNoLink, a, b)
-	}
 	m.said = slices.DeleteFunc(m.said, func(l ContextLink) bool { return l.From == a && l.To == b })
 	m.said = append(m.said, ContextLink{From: a, To: b, Kind: linkRemoved, Author: author, AuthorID: authorID})
 	return nil

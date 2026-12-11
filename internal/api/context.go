@@ -31,6 +31,12 @@ type ContextIndex interface {
 	ContextLinks(ctx context.Context, ids []int64) ([]store.ContextLink, error)
 	ConnectContext(ctx context.Context, a, b int64, author, authorID string) error
 	DisconnectContext(ctx context.Context, a, b int64, author, authorID string) error
+	// Search by meaning (E-482).
+	PrepareMeaning(ctx context.Context) error
+	ContextToRead(ctx context.Context, model string, limit int) ([]store.ContextEntry, error)
+	SetMeaning(ctx context.Context, e store.ContextEntry, model string, ps []store.Passage, vectors []string) error
+	ContextMeaning(ctx context.Context, id int64, model string) (string, error)
+	ContextRead(ctx context.Context, model, owner string) (read, all int, shared bool, err error)
 }
 
 // Bounds of an entry: a body stays under what one agent tool call hands
@@ -285,15 +291,11 @@ func (s *Server) searchContext(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	// More than asked for: an app's check may leave some out.
-	q.Text, q.App, q.Limit = strings.TrimSpace(text), app, 3*limit
-	q.NoBody = true
-	es, err := ix.ContextEntries(r.Context(), q)
+	q.Text, q.App, q.NoBody = strings.TrimSpace(text), app, true
+	q.Meaning = s.means(r.Context(), q.Text)
+	es, err := s.readableEntries(r.Context(), ix, q, as, limit)
 	if err != nil {
 		return err
-	}
-	if es = s.checked(r.Context(), es, as); len(es) > limit {
-		es = es[:limit]
 	}
 	for i := range es {
 		es[i].Mine = mine(es[i], c)

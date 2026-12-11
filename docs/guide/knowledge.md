@@ -26,6 +26,10 @@ Knowledge opens as a cloud: every point is an entry, and what is near each other
 
 Type in the search box. A moment after your last key, what matches lights up in the cloud, and the matches are listed under the search box; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
 
+Ask in your own words and your own language. First come the entries that have your words. Under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". An order number or a name finds exactly that.
+
+Your own assistant and the apps that search Knowledge find things the same way.
+
 What a colleague wrote in BookStack is found here too, with **Open in** as the way to the page. You need not know which app it is in, nor have opened that app before.
 
 ## Say what belongs together
@@ -36,7 +40,22 @@ The cell links entries by itself: when one names the number, the address or the 
 2. Press the other entry's point in the cloud, or type its title and choose it.
 3. To remove a link, press the cross beside it. **Undo** puts it back.
 
+Under **May belong to this** an entry offers up to three others that are about the same and not linked yet. **Connect** beside one links the two; the cross says they do not belong together, and the offer does not come back.
+
 Result: everyone who reads both entries sees the change. A link someone removed does not come back by itself.
+
+## Choose who reads the texts for the search
+
+To find by meaning, a small AI model has to read every entry once. The cell does this by itself: as soon as people or apps have shared something and a machine has plenty of memory free, it runs the model on that machine, and no text leaves the cell. An admin can look at it and change it.
+
+1. In Knowledge, press the small line about the search, for example **Finds by meaning, too** or **Finds words only**. It is at the bottom left beside the cloud, and above the entries in the list.
+2. Under **Who reads the texts**, choose:
+   - **This cell**: a small model on your own machine. It takes about 290 MB of memory.
+   - **A provider**: the text of every entry, and every search, goes to the provider named there. Enter the name of its model for embeddings. It takes no memory here.
+   - **Nobody, find words only**: entries are found only by the words in them.
+3. Press the button below. It says what happens.
+
+Result: the search keeps working while everything is read once, and the line shows how far it is. A few hundred entries take some minutes.
 
 ## Share something
 
@@ -83,7 +102,9 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 - You see the list and no choice of **Cloud**: the window is narrow, or the browser has no WebGL 2 (often switched off with the graphics acceleration). The list holds the same.
 - An entry you expected is not linked: the two do not name each other. Connect them.
-- **Nothing shared with you matches**: the word is in an entry you may not read, or the search needs fewer or other words.
+- **Nothing shared with you matches**: the entry is one you may not read, or the search needs fewer or other words.
+- The search says **Finds words only** and nobody chose that: no machine has plenty of memory free, or nobody has shared anything yet. Press it and choose **This cell** to start it anyway.
+- The search has a problem, or stays at "Getting ready": press the line; it says why, for example that no machine has the memory, or that a provider refuses the model. Until it is solved, the search finds words.
 - A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
 - Someone who just joined a group finds its wiki pages here after they signed in to BookStack again: only then does BookStack know. Someone who left one no longer finds them, at once.
 - The app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
@@ -93,7 +114,9 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 ## Details
 
-- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
+- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
+- The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. A provider needs an OpenAI-compatible API (see Guide: Choose the AI models).
+- Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
 - The cell links two entries when an app says so, when one holds the address of the other, names its number (such as `INV-2041`), names a person or a company that has an entry, or when both lead to the same page. Links follow each change and go with their entry. Your assistant and the agents get an entry's links with it; only people connect and remove.
 - The cloud holds the newest 2,000 entries you may read, and the guide. The same entries always land in the same places.

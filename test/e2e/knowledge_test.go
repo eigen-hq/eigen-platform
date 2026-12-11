@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -51,5 +53,69 @@ func TestCapabilityMap(t *testing.T) {
 	raw, _ := json.Marshal(admin.do(t, http.MethodGet, "/v0/capabilities", nil, http.StatusOK))
 	if m := string(raw); strings.Contains(m, `"basis":"catalog"`) && !strings.Contains(m, `"capability":"`) {
 		t.Fatalf("the map names no job of a catalog app: %.2000s", m)
+	}
+}
+
+// TestKnowledgeMeaning: with the model the cell runs, a German policy is
+// found by an English question in other words, after what holds the words,
+// and offered beside an entry about the same; a number finds its entry alone
+// (E-482 to E-484). It leaves the search as it was;
+// where nobody had chosen and nothing ran, as words only.
+func TestKnowledgeMeaning(t *testing.T) {
+	admin := newTestCell(t).adminAPI(t)
+	setting := func() any { return admin.do(t, http.MethodGet, "/v0/knowledge-search", nil, http.StatusOK) }
+	was := setting()
+	t.Logf("before: %v", was)
+	if field(was, "with") != "cell" {
+		admin.do(t, http.MethodPut, "/v0/knowledge-search", map[string]any{"by": "cell"}, http.StatusOK)
+		t.Cleanup(func() {
+			by := field(was, "by")
+			if by == "" {
+				by = "off"
+			}
+			admin.call(t, http.MethodPut, "/v0/knowledge-search", map[string]any{"by": by})
+		})
+	}
+	entry := func(title, body string) string {
+		e := admin.do(t, http.MethodPost, "/v0/context", map[string]any{"title": title, "body": body, "readers": []string{}}, http.StatusCreated)
+		id := fmt.Sprint(field(e, "id"))
+		t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/context/"+id, nil) })
+		return id
+	}
+	policy := entry("Abwesenheit im Testbetrieb", "Wer krank ist, meldet sich bis neun Uhr bei der Teamleitung. Ab dem dritten Tag braucht es ein Attest vom Arzt.")
+	note := entry("Feeling unwell at the test company", "Call your team lead before nine in the morning. From the third day on we need a doctor's note.")
+	entry("TST-90412 Testkunde", "Rechnung ueber 14 Lastenraeder, zahlbar in 14 Tagen.")
+	entry("TST-90413 Testkunde", "Rechnung ueber 12 Lastenraeder, zahlbar in 14 Tagen.")
+
+	start := time.Now()
+	waitFor(t, 15*time.Minute, func() error {
+		if s := setting(); field(s, "state") != "on" {
+			return fmt.Errorf("%v, %v%% read: %v %v", field(s, "state"), field(s, "read"), field(s, "problem"), field(s, "room"))
+		}
+		return nil
+	})
+	t.Logf("everything read after %s: %v", time.Since(start).Round(time.Second), setting())
+
+	find := func(q string) []any {
+		start := time.Now()
+		hits := admin.do(t, http.MethodGet, "/v0/context?limit=20&q="+url.QueryEscape(q), nil, http.StatusOK).([]any)
+		for _, h := range hits {
+			t.Logf("%q (%s): %v, similar %v", q, time.Since(start).Round(time.Millisecond), field(h, "title"), field(h, "similar"))
+		}
+		return hits
+	}
+	has := func(hits []any, id string) bool {
+		return slices.ContainsFunc(hits, func(h any) bool { return field(h, "id") == id && field(h, "similar") == true })
+	}
+	if !has(find("what to do on sick leave"), policy) {
+		t.Error("an English question does not find the German policy")
+	}
+	if hits := find("TST-90412"); len(hits) != 1 || field(hits[0], "title") != "TST-90412 Testkunde" {
+		t.Errorf("a number finds more than its entry: %v", hits)
+	}
+	offers := admin.do(t, http.MethodGet, "/v0/context/"+note+"/similar", nil, http.StatusOK)
+	t.Logf("may belong to the note: %v", offers)
+	if l, _ := offers.([]any); !slices.ContainsFunc(l, func(o any) bool { return field(o, "id") == policy }) {
+		t.Error("the policy is not offered beside the note about the same")
 	}
 }

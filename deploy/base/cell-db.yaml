@@ -20,6 +20,29 @@ spec:
       database: cell
       owner: cell
 ---
+# The vectors of the knowledge (E-482): pgvector, which the image carries.
+# Only a superuser adds it, so the database operator does.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: cell-db
+  namespace: cell-system
+spec:
+  cluster:
+    name: cell-db
+  name: cell
+  owner: cell
+  extensions:
+    - name: vector
+---
+# What makes the search of the knowledge understand meaning (E-483). Ships
+# without data, so an update keeps what an admin chose.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-knowledge-search
+  namespace: cell-system
+---
 # Only the platform API and the database operator reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

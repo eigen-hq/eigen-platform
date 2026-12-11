@@ -58,6 +58,8 @@ export type Cell = {
   security: S["Security"];
   loginPolicy: S["LoginPolicy"];
   webAccess: S["WebAccess"];
+  // How the knowledge is searched (E-483): what an admin chose, what it uses, and since when.
+  knowledgeSearch: { by: string; with: string; since: number };
   actions: S["Action"][];
   context: Known[];
   remoteAgents: S["RemoteAgent"][];
@@ -106,6 +108,9 @@ export function knowledgeStates(now: number): Record<string, Partial<S["AppKnowl
 }
 
 /** The cell as it stands at `now`, for the domain the console was opened on. */
+// The model the cell runs for the search of the knowledge (E-482).
+export const searchModel = (ready: number): S["CellModel"] => ({ name: "bekko-embedding-v1-a25m", model: "cell-bekko-embedding-v1-a25m", file: "https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m-GGUF/resolve/e66a79ccc629ecce20a9c54c55bf3d5a8d7a4b13/bekko-embedding-v1-a25m-Q8_0.gguf", replicas: 1, memory: "288Mi", storage: "1Gi", ready, apps: [], agents: [], embeddings: true, search: true });
+
 export function cell(now: number, domain: string): Cell {
   const at = (ago: number) => new Date(now - ago).toISOString();
   // A day from today, as a review-by date.
@@ -1669,6 +1674,7 @@ export function cell(now: number, domain: string): Cell {
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
     webAccess: { enabled: false },
+    knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
       // A change made in the identity's own console, imported and mailed (E-264).
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },
@@ -1737,6 +1743,7 @@ export function cell(now: number, domain: string): Cell {
       longContext: { model: "openrouter/google/gemini-3-pro", tokens: 1_000_000 },
     },
     cellModels: [
+      searchModel(1),
       { name: "qwen", model: "cell-qwen", file: "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", replicas: 1, memory: "6Gi", storage: "8Gi", ready: 1, apps: ["wiki"], agents: [] },
       { name: "coder", model: "cell-coder", file: "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf", replicas: 1, memory: "24Gi", storage: "24Gi", ready: 0, waiting: "0/3 nodes are available: 3 Insufficient memory.", room: "a copy needs 24.0 GiB; the most a machine has free is 9.4 GiB (worker-1)", apps: [], agents: [] },
     ],

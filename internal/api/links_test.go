@@ -31,14 +31,15 @@ type linkHarness struct {
 	may map[string][]string
 }
 
-func newLinkHarness(t *testing.T) *linkHarness {
+func newLinkHarness(t *testing.T, objs ...client.Object) *linkHarness {
 	app := func(name string, check *cellv1.ContextCheck) *cellv1.App {
 		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Context: true}, Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}, ContextCheck: check}}
 	}
 	key := func(app string) *corev1.Secret {
 		return &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-" + app, Name: cell.AppContextSecret}, Data: map[string][]byte{cell.AppContextKey: []byte(app + "-key")}}
 	}
-	l := &linkHarness{harness: newHarness(t, app("crm", nil), key("crm"), app("books", &cellv1.ContextCheck{Path: "/check"}), key("books")), t: t, ids: map[string]string{}, may: map[string][]string{}}
+	objs = append(objs, app("crm", nil), key("crm"), app("books", &cellv1.ContextCheck{Path: "/check"}), key("books"))
+	l := &linkHarness{harness: newHarness(t, objs...), t: t, ids: map[string]string{}, may: map[string][]string{}}
 	l.server.ContextIndex, l.server.Actions = &store.Memory{Console: "https://console.cell.example"}, &store.Memory{}
 	auth := l.server.Authenticate
 	l.server.Authenticate = func(ctx context.Context, token string) (*Caller, error) {
@@ -223,7 +224,7 @@ func TestContextLinksReaders(t *testing.T) {
 	if code, out := link("DELETE", "viewer", minutes, l.ids["Nordwind Logistics"]); code != 204 {
 		t.Fatalf("remove: %d %s", code, out)
 	}
-	if code, _ := link("DELETE", "viewer", minutes, l.ids["Nordwind Logistics"]); code != 404 {
+	if code, _ := link("DELETE", "viewer", minutes, l.ids["Nordwind Logistics"]); code != 204 {
 		t.Errorf("remove twice: %d", code)
 	}
 	l.put("crm", map[string]any{"id": "7", "kind": "company", "title": "Nordwind Logistics", "body": "A customer again.", "author": "admin-user", "readers": []string{"*"}})

@@ -215,6 +215,9 @@ var migrations = []string{
 		n integer not null,
 		data bytea not null,
 		primary key (id, n))`,
+	// The model whose vectors an entry has for the text it holds now, empty
+	// for none (E-482). The vectors' own table is made apart (PrepareMeaning).
+	`alter table context_entries add column embedded text not null default ''`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -691,6 +694,7 @@ type Memory struct {
 	entries []ContextEntry
 	said    []ContextLink
 	writers map[string]AppWriting
+	vectors map[int64]memoryVectors
 	usage   []Usage
 	gateway []GatewayUsage
 	files   []memFile

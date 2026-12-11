@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"path"
 	"slices"
@@ -77,7 +78,7 @@ func TestModel(t *testing.T) {
 	}
 	// Another commit of the same file is kept apart: a mistyped new address
 	// fails instead of serving the old file, and the old file goes.
-	if other := llamaPod("llama:1", strings.Replace(m.Spec.File, "abc123", "def456", 1), "qwen", m.Spec.Resources).Containers[0].Args[1]; other == file {
+	if other := llamaPod("llama:1", strings.Replace(m.Spec.File, "abc123", "def456", 1), "qwen", false, m.Spec.Resources).Containers[0].Args[1]; other == file {
 		t.Errorf("both commits load %s", file)
 	}
 	dir := path.Dir(file)
@@ -259,7 +260,7 @@ func TestModelAdmission(t *testing.T) {
 // The open model has one route, only while a provider names it: a Model
 // of its name takes it over (E-230).
 func TestModelsConfigOpenModel(t *testing.T) {
-	route := func(p cell.ModelProvider, own []string) []map[string]any {
+	route := func(p cell.ModelProvider, own []cellv1.Model) []map[string]any {
 		t.Helper()
 		out, err := modelsConfig(cell.Models{Providers: []cell.ModelProvider{p}}, nil, own, true)
 		if err != nil {
@@ -289,10 +290,38 @@ func TestModelsConfigOpenModel(t *testing.T) {
 		t.Errorf("provider cell: %+v", got)
 	}
 	name := strings.TrimPrefix(cell.OpenModel, cell.LocalModelPrefix)
-	if got := route(open, []string{name}); len(got) != 1 || got[0]["baseUrl"] != cell.ModelURL(name) {
+	if got := route(open, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: name}}}); len(got) != 1 || got[0]["baseUrl"] != cell.ModelURL(name) {
 		t.Errorf("provider cell and a Model of its name: %+v", got)
 	}
 	if got := route(cell.ModelProvider{Name: "a", Provider: cell.ProviderAnthropic, Model: "claude", APIKey: "k"}, nil); len(got) != 0 {
 		t.Errorf("hosted provider: %+v", got)
+	}
+}
+
+// A model that makes vectors (E-482) reads each text whole, has the route
+// for them and answers no chat; the platform asks for them with a key of
+// its own, which the hour's tokens for agents and apps do not hold back.
+func TestEmbeddingModel(t *testing.T) {
+	args := strings.Join(llamaPod("llama:1", "https://x/e.gguf", "cell-e", true, corev1.ResourceRequirements{}).Containers[0].Args, " ")
+	if !strings.Contains(args, "--embeddings -c 2048 -b 2048 -ub 2048") || strings.Contains(args, "--jinja") {
+		t.Errorf("args %s", args)
+	}
+	ctx := context.Background()
+	c := fakeClient(k8s.Scheme(), &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("anthropic"), "anthropic.apiKey": []byte("k"), "tokensPerHour": []byte("5")}},
+		&cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: "e"}, Spec: cellv1.ModelSpec{File: "https://x/e.gguf", Embeddings: true}})
+	if _, err := (&ModelsReconciler{Client: c, PlatformKey: "platform"}).Reconcile(ctx, ctrl.Request{}); err != nil {
+		t.Fatal(err)
+	}
+	var s corev1.Secret
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-models"}, &s); err != nil {
+		t.Fatal(err)
+	}
+	conf := string(s.Data["config.yaml"])
+	hash := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte("platform")))
+	for _, want := range []string{"type: embeddings", "account: " + cell.PlatformAccount, hash, "'*'"} {
+		if !strings.Contains(conf, want) {
+			t.Errorf("no %s in\n%s", want, conf)
+		}
 	}
 }

@@ -71,7 +71,7 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		},
 		Template: corev1.PodTemplateSpec{
 			ObjectMeta: metav1.ObjectMeta{Labels: labels},
-			Spec:       llamaPod(r.Image, m.Spec.File, cell.LocalModelPrefix+m.Name, m.Spec.Resources),
+			Spec:       llamaPod(r.Image, m.Spec.File, cell.LocalModelPrefix+m.Name, m.Spec.Embeddings, m.Spec.Resources),
 		},
 		VolumeClaimTemplates: []corev1.PersistentVolumeClaim{{
 			ObjectMeta: metav1.ObjectMeta{Name: "models"},

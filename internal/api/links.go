@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -299,9 +298,7 @@ func (s *Server) disconnectContextEntries(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return err
 	}
-	if err := ix.DisconnectContext(r.Context(), a, b, c.Username, c.ID); errors.Is(err, store.ErrNoLink) {
-		return errorf(http.StatusNotFound, "%d and %d are not linked", a, b)
-	} else if err != nil {
+	if err := ix.DisconnectContext(r.Context(), a, b, c.Username, c.ID); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -452,7 +452,7 @@
   const aiChoices = $derived([
     { value: "default", model: "The cell's model", by: aiView?.models?.model ? `now ${aiView.models.model}` : "" },
     ...(aiView?.models?.providers.filter((p) => p.provider !== "cell").map((p) => ({ value: `${p.name}/${p.model}`, model: p.model, by: `from ${p.name}` })) ?? []),
-    ...(aiView?.cell.map((m) => ({ value: m.model, model: m.model, by: "runs in the cell" })) ?? []),
+    ...(aiView?.cell.filter((m) => !m.embeddings).map((m) => ({ value: m.model, model: m.model, by: "runs in the cell" })) ?? []),
   ]);
   let aiEditing = $state<{ name: string; pick: string; other: string } | null>(null);
   function editModel(m: AiModel) {

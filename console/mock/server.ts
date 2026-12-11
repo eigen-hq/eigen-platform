@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
-import { cell, disk, knowledgeStates, mockDigest, reach, usage, type Cell } from "./data.ts";
+import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
@@ -136,6 +136,41 @@ function linksOf(c: Cell) {
   }
   return { seen, all };
 }
+// What the mock takes for the same in other words: the words of one line.
+const ABOUT = [
+  "sick ill krank krankheit unwell absence doctor accident",
+  "complaint complaints angry unhappy beschwerde reklamation returns",
+  "vacation holiday holidays urlaub leave elternzeit",
+  "freezing frost winter kalt cold",
+  "lease rent miete mietvertrag landlord",
+  "onboarding einarbeitung newcomer tour colleague",
+  "approve genehmigen decides spend budget",
+].map((l) => l.split(" "));
+const about = (...texts: (string | undefined)[]) => {
+  const words = texts.join(" ").toLowerCase().split(/[^\p{L}]+/u);
+  return ABOUT.flatMap((line, i) => (line.some((w) => words.includes(w)) ? [i] : []));
+};
+// After a choice the model is fetched for 3 s and reads for 6 more.
+const learned = (c: Cell) => c.knowledgeSearch.with !== "off" && Date.now() - c.knowledgeSearch.since > 3000;
+function searchView(c: Cell): S["KnowledgeSearch"] {
+  const { by, with: w, since } = c.knowledgeSearch;
+  const read = Math.min(100, Math.max(0, Math.round((Date.now() - since - 3000) / 60)));
+  const own = c.cellModels.find((m) => m.search);
+  if (own && learned(c)) own.ready = 1;
+  const free = (m: Cell["machineRoom"][number]) => (m.open ? m.memory - m.requested : 0);
+  const best = c.machineRoom.reduce((a, b) => (free(b) > free(a) ? b : a));
+  return {
+    by,
+    with: w,
+    state: w === "off" ? "off" : !learned(c) ? "starting" : read < 100 ? "reading" : "on",
+    read: w === "off" ? 0 : read,
+    model: "bekko-embedding-v1-a25m",
+    memory: 288 * 2 ** 20,
+    free: free(best),
+    machine: best.name,
+    providers: c.models.providers.filter((p) => p.provider === "openai").map((p) => ({ name: p.name, host: new URL(p.baseUrl!).host })),
+  };
+}
 const says = (kind: string) => (kind === "connected" ? "person" : kind === "refs" ? "app" : "rule");
 const order = ["person", "app", "rule"];
 function relations(c: Cell, id: string): S["ContextLink"][] {
@@ -245,7 +280,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
   ...a,
 });
-const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -1263,8 +1298,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       }
       return undefined;
     }
-    // ponytail: every word must start a word of the title or text; the
-    // mock knows no phrases, or and ranking.
+    // ponytail: every word must start a word of the title or text, or the
+    // entry is about the same (ABOUT); the mock knows no phrases, or and
+    // ranking.
     case "GET context": {
       const [q, app] = [query.get("q") ?? "", query.get("app") ?? ""];
       if ([...q].length > 500) throw new Refused(400, "q: at most 500 characters of UTF-8");
@@ -1272,12 +1308,35 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const most = limit(query.get("limit") || "10");
       const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
       const asked = words(q);
-      return c.context
-        .filter(readable)
-        .filter((e) => !app || e.app === app)
-        .filter((e) => asked.every((w) => words(`${e.title} ${e.body ?? ""}`).some((h) => h.startsWith(w))))
+      const seen = c.context.filter(readable).filter((e) => !app || e.app === app);
+      const has = (e: Known) => asked.every((w) => words(`${e.title} ${e.body ?? ""}`).some((h) => h.startsWith(w)));
+      const means = asked.length && learned(c) ? about(q) : [];
+      return [...seen.filter(has), ...seen.filter((e) => !has(e) && e.kind !== "reference" && about(e.title, e.body).some((t) => means.includes(t))).slice(0, 5).map((e) => ({ ...e, similar: true }))]
         .slice(0, most)
         .map(({ body, ...e }) => ({ ...asRead(e, c), ...(asked.length && body ? { snippet: body.split("\n")[0] } : {}) }));
+    }
+    case "GET context/:name/similar": {
+      const e = c.context.find((x) => x.id === b && readable(x));
+      if (!e) throw new Refused(404, `no entry ${b} that ${me.username} may read`);
+      if (!learned(c) || e.kind === "guide" || e.kind === "reference") return [];
+      const mine = about(e.title, e.body);
+      const linked = relations(c, e.id);
+      return c.context
+        .filter((x) => x.id !== e.id && readable(x) && x.kind !== "reference" && x.kind !== "guide" && said.get(pair(x.id, e.id)) !== "" && !linked.some((l) => l.id === x.id) && about(x.title, x.body).some((t) => mine.includes(t)))
+        .slice(0, 3)
+        .map((x) => ({ id: x.id, title: x.title, app: x.app, kind: x.kind, updatedAt: x.updatedAt, why: ["About the same"], by: "meaning" }));
+    }
+    case "GET knowledge-search":
+      return searchView(c);
+    case "PUT knowledge-search": {
+      const by = String(body.by ?? "");
+      const [name, model] = by.split("/");
+      if (!["cell", "off"].includes(by) && !(model && searchView(c).providers.some((p) => p.name === name))) throw new Refused(400, `by: "${by}" is no model of an OpenAI-compatible provider set under Organization, Models`);
+      if (model && !/embed/.test(by)) throw new Refused(400, `${by} makes no vectors: the model answered 404: no such model`);
+      c.knowledgeSearch = { by, with: by, since: Date.now() };
+      c.cellModels = c.cellModels.filter((m) => !m.search);
+      if (by === "cell") c.cellModels.unshift(searchModel(0));
+      return searchView(c);
     }
     case "GET context/:name": {
       if (b === "graph") {

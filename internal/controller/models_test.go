@@ -155,7 +155,8 @@ func TestModelsConfig(t *testing.T) {
 		t.Errorf("model %+v", m[1])
 	}
 	agents := `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
-	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != agents || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
+	named := agents + ` || apiKey.account == "cell-api"`
+	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != named || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
 		t.Errorf("authorization %+v", m)
 	}
 	if v := conf.LLM.VirtualModels; len(v) != 1 || v[0].Name != cell.ModelAlias || len(v[0].Routing.Failover.Targets) != 1 || v[0].Routing.Failover.Targets[0].Model != "default:anthropic" {
@@ -266,7 +267,7 @@ func TestModelsConfig(t *testing.T) {
 		t.Errorf("keys %+v", ks)
 	}
 	rl := full.LLM.Policies.LocalRateLimit
-	if len(rl) != 1 || rl[0]["key"] != "apiKey.account" || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" {
+	if len(rl) != 1 || rl[0]["key"] != tokenBucket || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" {
 		t.Errorf("rate limit %+v", rl)
 	}
 	if full.Config == nil {
@@ -485,7 +486,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{account: "app-dictate", key: []byte("d"), app: "dictate", speech: true},
 		{account: "client-laptop", hash: "sha256:abc"},
 	}
-	raw, err := modelsConfig(p, keys, []string{"qwen"}, false)
+	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -533,6 +534,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	}
 	type entry struct{ name, model, baseURL, allow string }
 	const agents = `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
+	const named = agents + ` || apiKey.account == "cell-api"`
 	got := []entry{}
 	for _, m := range conf.LLM.Models {
 		e := entry{m.Name, m.Params["model"], m.Params["baseUrl"], ""}
@@ -549,9 +551,9 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{"cell-qwen", "cell-qwen", cell.ModelURL("qwen"), ""},
 		{"cell-*", "", nowhere, post},
 		{"default:main", "m-default", "", ""},
-		{"main/*", "", "", agents},
+		{"main/*", "", "", named},
 		{"default:spare", "m-spare", spare, ""},
-		{"spare/*", "", spare, agents},
+		{"spare/*", "", spare, named},
 		// Audio of an app with speech goes to the cell by its path,
 		// whatever model it names.
 		{cell.TranscriptionModel, cell.SpeechModelName, cell.SpeechURL + "/v1", speakers + ` && request.path == "/v1/audio/transcriptions"`},
@@ -587,7 +589,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	if !strings.Contains(string(raw), "keyHash: sha256:abc") {
 		t.Errorf("no hash of the outside key:\n%s", raw)
 	}
-	raw, err = modelsConfig(cell.Models{}, keys, []string{"qwen"}, false)
+	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

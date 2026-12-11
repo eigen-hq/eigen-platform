@@ -59,7 +59,11 @@
   let whole = $state(false);
   let undo = $state<Link | null>(null);
   let all = $state(false);
+  // What may belong to it: near in meaning and not linked (E-484).
+  let offers = $state<Link[]>([]);
+  let joined = $state("");
   const reading = newest();
+  const offering = newest();
   async function read(which: string) {
     try {
       const answer = await reading(api.GET("/v0/context/{id}", { params: { path: { id: which } } }));
@@ -70,11 +74,20 @@
       entry = null;
       failed = msg(e);
     }
+    offer(which);
+  }
+  async function offer(which: string) {
+    try {
+      const answer = await offering(api.GET("/v0/context/{id}/similar", { params: { path: { id: which } } }));
+      if (answer !== STALE) offers = must(answer);
+    } catch {
+      offers = []; // a help, not the entry: without it the page says nothing
+    }
   }
   let was = "";
   $effect(() => {
     void version;
-    if (id !== was) [was, undo, all, confirming, whole, actFailed] = [id, null, false, false, false, ""];
+    if (id !== was) [was, undo, all, confirming, whole, actFailed, offers, joined] = [id, null, false, false, false, "", [], ""];
     read(id);
   });
 
@@ -94,7 +107,13 @@
   const at = (l: Link) => ({ params: { path: { id, to: l.id } } });
   async function apart(l: Link) {
     if (await act(async () => must(await api.DELETE("/v0/context/{id}/links/{to}", at(l))))) {
-      undo = l;
+      [undo, joined] = [l, ""];
+      onchange();
+    }
+  }
+  async function join(l: Link) {
+    if (await act(async () => must(await api.PUT("/v0/context/{id}/links/{to}", at(l))))) {
+      [undo, joined] = [null, l.title];
       onchange();
     }
   }
@@ -106,6 +125,11 @@
   }
   async function remove() {
     if (await act(async () => must(await api.DELETE("/v0/context/{id}", { params: { path: { id } } })))) ongone();
+  }
+
+  // An offer waved off was no link: there is nothing to put back.
+  async function notThis(l: Link) {
+    if (await act(async () => must(await api.DELETE("/v0/context/{id}/links/{to}", at(l))))) offer(id);
   }
 
   const guide = $derived(entry?.kind === "guide");
@@ -195,7 +219,25 @@
       </ul>
       {#if shown.length < links.length}<button class="text" onclick={() => (all = true)}>Show {links.length - FEW} more</button>
       {:else if entry.moreLinks}<p class="quiet">And {entry.moreLinks} more.</p>{/if}
+      {#if joined}<p class="undo" role="status">{joined} belongs here now, for everyone who reads both.</p>{/if}
     </section>
+    {#if offers.length}
+      <section class="offers" aria-labelledby="h-offers">
+        <div class="head"><h3 id="h-offers">May belong to this</h3><span class="quiet">About the same, not linked yet</span></div>
+        <ul>
+          {#each offers as l (l.id)}
+            <li>
+              <button class="link" onclick={() => onopen(l.id)}>
+                {@render mark(l.app, l.kind, 28)}
+                <span><strong>{l.title.replace(/^Guide: /, "")}</strong><small>{l.app ? title(l.app) : l.kind === "guide" ? "Platform guide" : "Shared by people"}, {ago(l.updatedAt)}</small></span>
+              </button>
+              <button class="join" disabled={busy} aria-label="Connect {l.title}" onclick={() => join(l)}><Icon name="plus" size={13} stroke={2} />Connect</button>
+              <button class="cut" disabled={busy} title="Does not belong here" aria-label="{l.title} does not belong here" onclick={() => notThis(l)}><Icon name="x" size={13} stroke={2} /></button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     <p class="readers"><span class="quiet">Read by</span>{#if !entry.readers.length}<Tag>Only you</Tag>{/if}{#if entry.readers.includes("check")}<Tag>Who may read it in {title(entry.app ?? "")}</Tag>{:else}{#each entry.readers as r (r)}<Tag>{reader(r, entry.names)}</Tag>{/each}{/if}</p>
     {#if admin && (!entry.externalId || guide)}
@@ -362,6 +404,26 @@
   .link small {
     color: var(--color-muted);
     font-size: 12px;
+  }
+  .join {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-chip);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 12.5px;
+    font-weight: 550;
+  }
+  .join:hover {
+    border-color: var(--color-ink);
+  }
+  .join + .cut {
+    margin-left: 2px;
   }
   .cut {
     flex: none;
