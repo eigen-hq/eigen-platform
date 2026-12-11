@@ -37,6 +37,9 @@ type meaning struct {
 	// near and alike are cosine distances: up to near an entry is what a
 	// search means, up to alike two entries may belong together.
 	near, alike float64
+	// beyond is how much farther than the nearest a fourth entry may be,
+	// guide how much nearer the platform's pages have to be.
+	beyond, guide float64
 	// tells is the share of the known pairs whose halves it finds for each
 	// other among the others.
 	tells float64
@@ -153,6 +156,14 @@ var pairs = [][3]string{
 const (
 	nearFrom  = 0.7
 	alikeFrom = 1
+	// Shares of the way between the two: after the first three, an entry
+	// this much farther than the nearest is left out, and the platform's own
+	// pages count this much farther than they are, so what the company wrote
+	// comes first between two as near. Set on one half of 198 questions in
+	// German and English over a company's texts and the whole guide, judged
+	// on the other.
+	beyondShare = 0.2
+	guideShare  = 0.1
 )
 
 // measure asks model for the known pairs and says where its near begins.
@@ -171,7 +182,9 @@ func (s *Server) measure(ctx context.Context, model string) (*meaning, error) {
 			said[i] = append(said[i], vs...)
 		}
 	}
+	apart := begins(said[0], said[1], 0) - begins(said[0], said[1], 1)
 	return &meaning{model: model, near: begins(said[0], said[1], nearFrom), alike: begins(said[1], said[2], alikeFrom),
+		beyond: beyondShare * apart, guide: guideShare * apart,
 		tells: (tells(said[0], said[1]) + tells(said[1], said[2])) / 2}, nil
 }
 
@@ -239,7 +252,7 @@ func (s *Server) means(ctx context.Context, text string) *store.Meaning {
 		}
 		return nil
 	}
-	return &store.Meaning{Model: m.model, Vector: store.Vector(vs[0]), Within: m.near}
+	return &store.Meaning{Model: m.model, Vector: store.Vector(vs[0]), Within: m.near, Guide: m.guide, Beyond: m.beyond}
 }
 
 // readableEntries are the first limit entries of q that its app's check lets the

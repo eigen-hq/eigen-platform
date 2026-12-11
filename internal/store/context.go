@@ -42,9 +42,12 @@ type ContextEntry struct {
 	ReviewBy string `json:"reviewBy,omitempty"`
 	// Snippet is where the body matched a search, as plain text.
 	Snippet string `json:"snippet,omitempty"`
-	// Similar is whether a search found it by its meaning alone: it holds
-	// other words than those searched for (E-482).
+	// Similar is whether a search found it by its meaning: it does not hold
+	// the words searched for, or only by chance those of a question (E-482).
 	Similar bool `json:"similar,omitempty"`
+	// Far is how far in meaning it is from a search by Meaning: the less the
+	// nearer, 2 at most and where the model has not read it.
+	Far float64 `json:"-"`
 	// ExternalID is the id the app App gave an entry it wrote itself, empty
 	// for a person's entry (E-239). Only that app changes it.
 	ExternalID string `json:"externalId,omitempty"`
@@ -98,14 +101,14 @@ var ErrNoEntry = errors.New("no such entry")
 // ErrStaleEntry is a change to an entry that changed since it was read.
 var ErrStaleEntry = errors.New("the entry changed since it was read")
 
-// entryCols are an entry's columns outside a search, which fills the last two.
-const entryCols = "id, title, body, " + entryRest + ", '', false"
+// entryCols are an entry's columns outside a search, which fills the last three.
+const entryCols = "id, title, body, " + entryRest + ", '', false, 0::float8"
 
 const entryRest = "ref, app, owner, owner_id, readers, created_at, updated_at, coalesce(to_char(review_by, 'YYYY-MM-DD'), ''), external_id, kind, refs"
 
 func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 	var e ContextEntry
-	err := row.Scan(&e.ID, &e.Title, &e.Body, &e.Ref, &e.App, &e.Owner, &e.OwnerID, &e.Readers, &e.CreatedAt, &e.UpdatedAt, &e.ReviewBy, &e.ExternalID, &e.Kind, &e.Refs, &e.Snippet, &e.Similar)
+	err := row.Scan(&e.ID, &e.Title, &e.Body, &e.Ref, &e.App, &e.Owner, &e.OwnerID, &e.Readers, &e.CreatedAt, &e.UpdatedAt, &e.ReviewBy, &e.ExternalID, &e.Kind, &e.Refs, &e.Snippet, &e.Similar, &e.Far)
 	return e, err
 }
 
@@ -122,19 +125,22 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 	}
 	args := []any{q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners, q.IDs, q.NoBody}
 	snippet := `case when $1 = '' then '' else ts_headline('simple', body, ` + ctxQuery + `, 'MaxFragments=1, MaxWords=30, MinWords=10, StartSel="", StopSel=""') end`
-	near, similar, match := "", "false", `($1 = '' or search @@ `+ctxQuery+`)`
+	near, similar, far, match := "", "false", "0::float8", `($1 = '' or search @@ `+ctxQuery+`)`
 	order := `case when $1 = '' then 0 else ts_rank(search, ` + ctxQuery + `) end desc`
 	if m := q.Meaning; m != nil {
-		args = append(args, m.Vector, m.Model, m.Within, m.Beside, numbers(q.Text))
-		near, match = nearby, nearMatch
-		similar = "not " + wordsMatch + " and not " + numberMatch
+		args = append(args, m.Vector, m.Model, m.Within, m.Beside, numbers(q.Text), m.Guide, isQuestion(q.Text))
+		near, far, match = nearby, "coalesce("+farMatch+", 2)", nearMatch
+		similar = "not " + wordsFirst + " and not " + numberMatch
 		snippet = `case when ` + similar + ` then substr(body, near.at, near.len) else ` + snippet + ` end`
 		// What holds the words comes first, then what holds a number of the
-		// search, then what only means the same: INV-2041 never loses to
-		// something like it.
-		order = `case when ` + wordsMatch + ` then 0 when ` + numberMatch + ` then 1 else 2 end, ` + order + `, near.far`
+		// search, then the nearest: INV-2041 never loses to something like
+		// it. How often words stand in it says nothing of an
+		// entry that lacks some: Postgres ranks one by those it has, and a
+		// long text has every "to" and "do".
+		order = `case when ` + wordsFirst + ` then 0 when ` + numberMatch + ` then 1 else 2 end,
+			case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, ` + farMatch
 	}
-	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+", "+snippet+", "+similar+`
+	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+", "+snippet+", "+similar+", "+far+`
 		from context_entries `+near+`
 		where (readers && $2::text[] or owner_id = $3)
 		and ($4::text[] is null or app = any($4))
@@ -261,24 +267,24 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := []ContextEntry{}
-	// How far each is in meaning, for what Text does not match.
-	away := map[int64]float64{}
 	for _, e := range slices.Backward(m.entries) {
 		seen := e.OwnerID == q.User || slices.ContainsFunc(e.Readers, func(r string) bool { return slices.Contains(q.Principals, r) })
 		if !seen || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
 			continue
 		}
-		have := words(e.Title + " " + e.Body)
-		e.Similar = !all(words(q.Text), func(w string) bool {
-			return slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
-		}) || q.Text == "" && q.Meaning != nil
-		if e.Similar {
-			d, ok := m.near(e, q.Meaning)
-			if !ok {
-				continue
-			}
-			away[e.ID] = d
+		holds := func(text string) bool {
+			have := words(text)
+			return all(words(q.Text), func(w string) bool {
+				return slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
+			})
 		}
+		e.Similar = !holds(e.Title+" "+e.Body) || q.Text == "" && q.Meaning != nil
+		far, ok := m.near(e, q.Meaning)
+		if e.Similar && !ok {
+			continue
+		}
+		e.Far = min(far, 2)
+		e.Similar = e.Similar || q.Meaning != nil && isQuestion(q.Text) && e.Far < 2 && !holds(e.Title)
 		e.Readers = slices.Clone(e.Readers)
 		if q.NoBody {
 			e.Body = ""
@@ -295,7 +301,7 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 			}
 			return -1
 		}
-		return cmp.Compare(away[a.ID], away[b.ID])
+		return cmp.Compare(a.Far, b.Far)
 	})
 	if q.Limit > 0 {
 		out = out[:min(len(out), q.Limit)]

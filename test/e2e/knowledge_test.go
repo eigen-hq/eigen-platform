@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -56,11 +57,20 @@ func TestCapabilityMap(t *testing.T) {
 	}
 }
 
-// TestKnowledgeMeaning: with the model the cell runs, a German policy is
-// found by an English question in other words, after what holds the words,
-// and offered beside an entry about the same; a number finds its entry alone
-// (E-482 to E-484). It leaves the search as it was;
-// where nobody had chosen and nothing ran, as words only.
+// knowledgeSet holds what a small company wrote down, in German and English,
+// and questions in other words than the entries that answer them. The entries
+// about sick leave are the case that went wrong (E-488). "missed" marks what
+// the small model does not get: it is logged, not failed.
+//
+//go:embed testdata/knowledge.json
+var knowledgeSet []byte
+
+// TestKnowledgeMeaning: with the model the cell runs, beside the whole guide
+// and what else the cell holds, the entry that answers a question is among the
+// first three, in German and English, and a question nothing answers shows
+// next to nothing. The entry about the same is offered beside a note; a number
+// finds its entry alone (E-482 to E-484, E-488). It leaves the search as it
+// was; where nobody had chosen and nothing ran, as words only.
 func TestKnowledgeMeaning(t *testing.T) {
 	admin := newTestCell(t).adminAPI(t)
 	setting := func() any { return admin.do(t, http.MethodGet, "/v0/knowledge-search", nil, http.StatusOK) }
@@ -76,16 +86,26 @@ func TestKnowledgeMeaning(t *testing.T) {
 			admin.call(t, http.MethodPut, "/v0/knowledge-search", map[string]any{"by": by})
 		})
 	}
-	entry := func(title, body string) string {
-		e := admin.do(t, http.MethodPost, "/v0/context", map[string]any{"title": title, "body": body, "readers": []string{}}, http.StatusCreated)
-		id := fmt.Sprint(field(e, "id"))
-		t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/context/"+id, nil) })
-		return id
+	var set struct {
+		Entries   []struct{ Title, Body string }
+		Questions []struct {
+			Q      string
+			Want   []string
+			Missed bool
+		}
+		Nothing []string
 	}
-	policy := entry("Abwesenheit im Testbetrieb", "Wer krank ist, meldet sich bis neun Uhr bei der Teamleitung. Ab dem dritten Tag braucht es ein Attest vom Arzt.")
-	note := entry("Feeling unwell at the test company", "Call your team lead before nine in the morning. From the third day on we need a doctor's note.")
-	entry("TST-90412 Testkunde", "Rechnung ueber 14 Lastenraeder, zahlbar in 14 Tagen.")
-	entry("TST-90413 Testkunde", "Rechnung ueber 12 Lastenraeder, zahlbar in 14 Tagen.")
+	if err := json.Unmarshal(knowledgeSet, &set); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]string{}
+	for _, e := range set.Entries {
+		made := admin.do(t, http.MethodPost, "/v0/context", map[string]any{"title": e.Title, "body": e.Body, "readers": []string{}}, http.StatusCreated)
+		id := fmt.Sprint(field(made, "id"))
+		t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/context/"+id, nil) })
+		ids[e.Title] = id
+	}
+	policy, note := ids["Abwesenheit im Testbetrieb"], ids["Feeling unwell at the test company"]
 
 	start := time.Now()
 	waitFor(t, 15*time.Minute, func() error {
@@ -96,22 +116,31 @@ func TestKnowledgeMeaning(t *testing.T) {
 	})
 	t.Logf("everything read after %s: %v", time.Since(start).Round(time.Second), setting())
 
-	find := func(q string) []any {
+	find := func(q string) []string {
 		start := time.Now()
-		hits := admin.do(t, http.MethodGet, "/v0/context?limit=20&q="+url.QueryEscape(q), nil, http.StatusOK).([]any)
-		for _, h := range hits {
-			t.Logf("%q (%s): %v, similar %v", q, time.Since(start).Round(time.Millisecond), field(h, "title"), field(h, "similar"))
+		var titles []string
+		for _, h := range admin.do(t, http.MethodGet, "/v0/context?limit=20&q="+url.QueryEscape(q), nil, http.StatusOK).([]any) {
+			titles = append(titles, fmt.Sprint(field(h, "title")))
 		}
-		return hits
+		t.Logf("%q (%s): %d, %q", q, time.Since(start).Round(time.Millisecond), len(titles), titles[:min(3, len(titles))])
+		return titles
 	}
-	has := func(hits []any, id string) bool {
-		return slices.ContainsFunc(hits, func(h any) bool { return field(h, "id") == id && field(h, "similar") == true })
+	for _, q := range set.Questions {
+		got := find(q.Q)
+		switch found := slices.ContainsFunc(got[:min(3, len(got))], func(title string) bool { return slices.Contains(q.Want, title) }); {
+		case !found && q.Missed:
+			t.Logf("%q: still not among the first three: %q", q.Q, q.Want)
+		case !found:
+			t.Errorf("%q: none of %q among the first three: %q", q.Q, q.Want, got)
+		}
 	}
-	if !has(find("what to do on sick leave"), policy) {
-		t.Error("an English question does not find the German policy")
+	for _, q := range set.Nothing {
+		if got := find(q); len(got) > 3 {
+			t.Errorf("%q has no answer here and shows %d: %q", q, len(got), got)
+		}
 	}
-	if hits := find("TST-90412"); len(hits) != 1 || field(hits[0], "title") != "TST-90412 Testkunde" {
-		t.Errorf("a number finds more than its entry: %v", hits)
+	if got := find("TST-90412"); !slices.Equal(got, []string{"TST-90412 Testkunde"}) {
+		t.Errorf("a number finds more than its entry: %q", got)
 	}
 	offers := admin.do(t, http.MethodGet, "/v0/context/"+note+"/similar", nil, http.StatusOK)
 	t.Logf("may belong to the note: %v", offers)

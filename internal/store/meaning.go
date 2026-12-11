@@ -27,6 +27,12 @@ type Meaning struct {
 	Vector string // as Vector writes it
 	// Within is the cosine distance up to which an entry is near.
 	Within float64
+	// Guide is how much farther than they are the platform's own pages
+	// count: between two as near, what the company wrote comes first.
+	Guide float64
+	// Beyond is how much farther than the nearest a fourth entry may be, for
+	// Nearest.
+	Beyond float64
 	// Beside is an entry Vector is of: what may belong to it leaves out
 	// itself, what a person took apart from it and the platform's own pages.
 	Beside int64
@@ -44,9 +50,30 @@ func Vector(v []float32) string {
 	return string(append(b, ']'))
 }
 
+// Nearest keeps of what m found by meaning the first three, and more only
+// about as near as the nearest: the vaguely near fill a list and answer
+// nothing. It is for what the reader is allowed to read, after every check,
+// so what they may not read changes nothing of what they see.
+func (m *Meaning) Nearest(es []ContextEntry) []ContextEntry {
+	if m == nil {
+		return es
+	}
+	nearest, similar := math.Inf(1), 0
+	for _, e := range es {
+		nearest = min(nearest, e.Far)
+	}
+	return slices.DeleteFunc(es, func(e ContextEntry) bool {
+		if e.Similar {
+			similar++
+		}
+		return similar > 3 && e.Similar && e.Far > nearest+m.Beyond
+	})
+}
+
 // The parts of ContextEntries' query with a Meaning: its nearest passage
-// per entry ($11 to $13), what it is compared beside ($14) and the numbers
-// in the search ($15).
+// per entry ($11 to $13), what it is compared beside ($14), the numbers in
+// the search ($15), how much farther the platform's pages count ($16) and
+// whether the search is a question ($17).
 // ponytail: every passage of what the caller reads is compared, which is
 // exact and tells nothing of other entries; an index (HNSW) when a cell
 // holds 100,000s of passages.
@@ -56,11 +83,21 @@ const (
 			where v.entry_id = context_entries.id and context_entries.embedded = $12
 			order by far limit 1) near on true`
 	wordsMatch  = `($1 <> '' and search @@ ` + ctxQuery + `)`
+	farMatch    = `(near.far + case when app = '' and external_id <> '' then $16::float8 else 0 end)`
 	numberMatch = `search @@ any(array(select phraseto_tsquery('simple', n) from unnest($15::text[]) n))`
-	nearMatch   = `(` + wordsMatch + ` or ` + numberMatch + ` or near.far <= $13)
+	// wordsFirst is an entry that holds what was searched for. That it holds
+	// every word of a question is chance in a long text, so there the
+	// nearest comes first, once a model has read it, unless the title has
+	// them all: then the question is the title.
+	wordsFirst = `(` + wordsMatch + ` and (not $17 or near.far is null or to_tsvector('simple', title) @@ ` + ctxQuery + `))`
+	nearMatch  = `(` + wordsMatch + ` or ` + numberMatch + ` or near.far <= $13)
 		and ($14 = 0 or id <> $14 and not (app = '' and external_id <> '')
 			and not exists (select 1 from context_links r where r.kind = 'removed' and r.from_id = least(id, $14) and r.to_id = greatest(id, $14)))`
 )
+
+// isQuestion tells a search asked in words from one for words: a title, a
+// name.
+func isQuestion(text string) bool { return len(strings.Fields(text)) > 3 }
 
 var year = regexp.MustCompile(`^(19|20)\d\d$`)
 
@@ -260,7 +297,7 @@ func (m *Memory) near(e ContextEntry, q *Meaning) (nearest float64, ok bool) {
 	if q == nil {
 		return 0, false
 	}
-	nearest = math.Inf(1)
+	nearest, own := math.Inf(1), e.App == "" && e.ExternalID != ""
 	if v := m.vectors[e.ID]; v.of(e) == q.Model {
 		for _, x := range v.values {
 			nearest = min(nearest, far(parseVector(x), parseVector(q.Vector)))
@@ -268,11 +305,14 @@ func (m *Memory) near(e ContextEntry, q *Meaning) (nearest float64, ok bool) {
 	}
 	if q.Beside != 0 {
 		a, b := pair(e.ID, q.Beside)
-		if e.ID == q.Beside || e.App == "" && e.ExternalID != "" || slices.ContainsFunc(m.said, func(l ContextLink) bool { return l.Kind == linkRemoved && l.From == a && l.To == b }) {
+		if e.ID == q.Beside || own || slices.ContainsFunc(m.said, func(l ContextLink) bool { return l.Kind == linkRemoved && l.From == a && l.To == b }) {
 			return nearest, false
 		}
 	}
-	return nearest, nearest <= q.Within
+	if ok = nearest <= q.Within; own {
+		nearest += q.Guide
+	}
+	return nearest, ok
 }
 
 func (m *Memory) PrepareMeaning(context.Context) error { return nil }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -138,6 +139,102 @@ func TestDBMeaning(t *testing.T) {
 }
 
 func TestMemoryMeaning(t *testing.T) { testMeaning(t, &Memory{}) }
+
+func TestDBNearest(t *testing.T) {
+	uri := os.Getenv("CELL_TEST_DATABASE")
+	if uri == "" {
+		t.Skip("CELL_TEST_DATABASE is not set")
+	}
+	ctx := context.Background()
+	db, err := Open(ctx, uri)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	// TestDBMeaning, before it, added the extension.
+	if err := db.PrepareMeaning(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.pool.Exec(ctx, "delete from context_entries"); err != nil {
+		t.Fatal(err)
+	}
+	testNearest(t, db)
+}
+
+func TestMemoryNearest(t *testing.T) { testNearest(t, &Memory{}) }
+
+// testNearest proves that the nearest comes first, not the long page that
+// has every "what", "to" and "on": on the test cell twelve pages of the
+// guide hid the one policy a question was about.
+func testNearest(t *testing.T, ix interface {
+	contextIndex
+	PutAppEntries(ctx context.Context, app string, es []ContextEntry, gone []string) (int64, error)
+	ContextToRead(ctx context.Context, model string, limit int) ([]ContextEntry, error)
+	SetMeaning(ctx context.Context, e ContextEntry, model string, ps []Passage, vectors []string) error
+	PrepareMeaning(ctx context.Context) error
+}) {
+	t.Helper()
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	// How far each is from the search, which looks along the first axis.
+	far := map[string]float64{"Absence": 0.30, "Guide: Machines": 0.28, "Guide: Roles": 0.33, "Handbook": 0.44, "INV-2041": 0.60}
+	const filler = "What to do on a day you leave: what to do, what to do on it, and to whom you leave it."
+	_, err := ix.PutAppEntries(ctx, "", []ContextEntry{
+		{Title: "Guide: Machines", Body: filler, Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "machines", Kind: "guide"},
+		{Title: "Guide: Roles", Body: filler, Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "roles", Kind: "guide"}}, nil)
+	must(err)
+	for _, e := range []ContextEntry{
+		{Title: "Absence", Body: "Wer krank ist, meldet sich bis neun Uhr."},
+		{Title: "Handbook", Body: filler + " A sick battery takes no charge."},
+		{Title: "INV-2041", Body: "Twelve seals."},
+	} {
+		e.Owner, e.OwnerID, e.Readers = "a", "a", []string{"*"}
+		_, err := ix.AddContextEntry(ctx, e)
+		must(err)
+	}
+	es, err := ix.ContextToRead(ctx, "axis", 10)
+	must(err)
+	for _, e := range es {
+		x := 1 - far[e.Title]
+		must(ix.SetMeaning(ctx, e, "axis", Passages(e.Title, e.Body), []string{fmt.Sprintf("[%f,%f]", x, math.Sqrt(1-x*x))}))
+	}
+	find := func(text string) string {
+		t.Helper()
+		m := &Meaning{Model: "axis", Vector: "[1,0]", Within: 0.45, Guide: 0.03, Beyond: 0.1}
+		es, err := ix.ContextEntries(ctx, ContextQuery{Text: text, Principals: []string{"*"}, User: "reader", Limit: 10, Meaning: m})
+		must(err)
+		titles := []string{}
+		for _, e := range m.Nearest(es) {
+			if e.Similar {
+				e.Title = "~" + e.Title
+			}
+			titles = append(titles, e.Title)
+		}
+		return strings.Join(titles, ", ")
+	}
+	for text, want := range map[string]string{
+		// Between two about as near the company's own comes first, the guide
+		// after it. The handbook has every word by chance: as a fourth it is
+		// too far from the nearest.
+		"what to do on sick leave": "~Absence, ~Guide: Machines, ~Guide: Roles",
+		// Who searches for words gets what holds them first.
+		"sick leave": "Handbook, ~Absence, ~Guide: Machines, ~Guide: Roles",
+	} {
+		if got := find(text); got != want {
+			t.Errorf("%q finds %s, want %s", text, got, want)
+		}
+	}
+	if _, ok := ix.(*DB); ok {
+		if got, want := find("what to do about INV-2041"), "INV-2041, ~Absence, ~Guide: Machines, ~Guide: Roles"; got != want {
+			t.Errorf("a number in a question finds %s, want %s", got, want)
+		}
+	}
+}
 
 // testMeaning proves the order of a search on real sentences, and that
 // what one may not read changes nothing in it.
