@@ -358,9 +358,11 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 		Env:          []corev1.EnvVar{{Name: "BUILDKITD_FLAGS", Value: "--oci-worker-no-process-sandbox"}},
 		VolumeMounts: []corev1.VolumeMount{{Name: "buildkit", MountPath: "/home/user/.local/share/buildkit"}},
 		// Rootless BuildKit makes its own namespaces, inside the sandbox's
-		// kernel (E-490): newuidmap needs its setuid bit, so this container
-		// alone may gain privileges there.
-		SecurityContext: &corev1.SecurityContext{SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
+		// kernel (E-490): newuidmap needs its setuid bit, and gVisor applies
+		// a container's seccomp profile to the calls inside, where the
+		// default one refuses namespaces. So this container alone names
+		// none; what reaches the machine is gVisor's own short list.
+		SecurityContext: &corev1.SecurityContext{},
 		// A request that fits the smallest server (4 GB, with the cell's own
 		// services); the limit lets a build take more when it is free.
 		Resources: corev1.ResourceRequirements{

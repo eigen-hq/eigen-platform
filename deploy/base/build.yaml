@@ -5,7 +5,7 @@
 # run here, made by the operator: as uid 1000 in the sandbox (sandbox.yaml,
 # E-490), without the privileged flag, host mounts or a service account
 # token. BuildKit makes its namespaces inside gVisor, so it needs no
-# exception from the machine's seccomp and AppArmor.
+# exception from the machine's own guards.
 apiVersion: v1
 kind: Namespace
 metadata:

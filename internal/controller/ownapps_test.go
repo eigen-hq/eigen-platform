@@ -82,7 +82,10 @@ func TestBuildsInSandbox(t *testing.T) {
 			t.Errorf("a job outside the sandbox: %+v", j)
 		}
 		for _, c := range slices.Concat(j.InitContainers, j.Containers) {
-			if s := c.SecurityContext; s.AppArmorProfile != nil || s.SeccompProfile == nil || s.SeccompProfile.Type != corev1.SeccompProfileTypeRuntimeDefault {
+			// Pod security "baseline" of the namespace refuses a profile that
+			// says Unconfined; BuildKit cannot run under the default one.
+			s := c.SecurityContext
+			if build := c.Name == "build"; s.AppArmorProfile != nil || build != (s.SeccompProfile == nil) || !build && s.SeccompProfile.Type != corev1.SeccompProfileTypeRuntimeDefault {
 				t.Errorf("container %s: %+v", c.Name, s)
 			}
 		}
