@@ -25,6 +25,8 @@ export type Cell = {
   malware: Record<string, S["MalwareCheck"]>;
   // What each app is for (E-464), by app; capabilities.ts fills it.
   purposes: Record<string, S["AppPurpose"]>;
+  // The malware scanner for files and mail and its finds (E-470, E-471).
+  quarantine: S["Quarantine"];
   items: Record<string, S["TranscriptEntry"][]>;
   notes: S["Note"][];
   users: S["User"][];
@@ -195,7 +197,7 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "password", pending: false },
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
       // Office devices by name (E-424): one resolves, one did not at the
       // last look and keeps its last address.
       officeNames: [
@@ -1556,6 +1558,31 @@ export function cell(now: number, domain: string): Cell {
 
   return {
     purposes: {},
+    quarantine: {
+      scanner: {
+        mode: "auto", phase: "on", since: at(9 * DAY), checking: true, apps: [{ app: "nextcloud", title: "Nextcloud" }], mail: true, need: 1232 * 1024 ** 2,
+        engine: "ClamAV 1.5.5", signatures: "28208", signaturesAt: at(5 * HOUR), old: false, maxBytes: 100 * 1024 ** 2,
+      },
+      // Made-up names: the fingerprints are no real malware's.
+      finds: [
+        {
+          id: "k3v9", kind: "file", app: "nextcloud", title: "Nextcloud", source: "10.42.1.17", path: "Offers 2026/price-list-calculator.xlsm", user: "lea", size: 214_512, state: "held", at: at(38 * MIN), last: at(31 * MIN), times: 3, kept: true, engine: "ClamAV 1.5.5/28208",
+          files: [{ name: "price-list-calculator.xlsm", sha256: "5f1d7c0e9a3b4c62d8e1f07a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c", threat: "Xls.Downloader.MadeUp-1001-0" }],
+        },
+        {
+          id: "p7x2", kind: "mail", source: "10.42.0.9", from: "billing@parcel-desk.example", to: [`anna@${domain}`], subject: "Your invoice 20871", size: 88_410, state: "held", at: at(5 * HOUR), last: at(5 * HOUR), times: 1, kept: true, engine: "ClamAV 1.5.5/28208",
+          files: [{ name: "invoice-20871.pdf.exe", sha256: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90", threat: "Win.Trojan.MadeUp-2002-0" }],
+        },
+        {
+          id: "r5m8", kind: "file", app: "nextcloud", title: "Nextcloud", source: "10.42.1.17", path: "Tools/label-printer-setup.exe", user: "mira", size: 4_812_330, state: "released", by: "anna", decided: at(6 * DAY), at: at(6 * DAY + HOUR), last: at(6 * DAY + HOUR), times: 1, kept: true, engine: "ClamAV 1.5.5/28201",
+          files: [{ name: "label-printer-setup.exe", sha256: "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0", threat: "PUA.Win.Packer.MadeUp-1" }],
+        },
+        {
+          id: "t4c1", kind: "mail", source: "10.42.0.9", from: `paul@${domain}`, user: "paul", to: ["orders@supplier.example"], subject: "Signed order form", sent: true, size: 152_004, state: "deleted", by: "anna", decided: at(11 * DAY), at: at(11 * DAY + 2 * HOUR), last: at(11 * DAY + 2 * HOUR), times: 1, kept: false, engine: "ClamAV 1.5.5/28196",
+          files: [{ name: "order-form.docm", sha256: "9c8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b", threat: "Doc.Dropper.MadeUp-3003-0" }],
+        },
+      ],
+    },
     malware: {
       ...Object.fromEntries(apps.filter((a) => !["orders", "reports", "handbook"].includes(a.name)).map((a, i) => [a.name, checked(240 + ((i * 337) % 1400))])),
       paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MiB the check reads." }] }),

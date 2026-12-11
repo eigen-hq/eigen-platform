@@ -71,6 +71,16 @@ export class Refused extends Error {
   }
 }
 
+// scanner brings the malware scanner into a phase, as the operator tells it.
+function scanner(s: S["MalwareScanner"], phase: string) {
+  Object.assign(s, { free: undefined, machine: undefined, why: undefined, error: undefined, old: false, checking: ["on", "old", "down"].includes(phase), phase: phase === "old" ? "on" : phase });
+  if (phase === "idle") Object.assign(s, { apps: [], mail: false });
+  if (phase === "noRoom") Object.assign(s, { free: 620 * 1024 ** 2, machine: "m1", why: "no machine has that much left" });
+  if (phase === "starting") s.why = "it downloads its signatures, which takes a few minutes the first time";
+  if (phase === "down") s.why = "it ran out of memory and starts again";
+  if (phase === "old") Object.assign(s, { old: true, signaturesAt: new Date(Date.now() - 6 * 86400_000).toISOString(), error: "Can't download daily.cvd from https://database.clamav.net/daily.cvd" });
+}
+
 let state: Cell | undefined;
 // Assistants signed in with the person's account (E-430): none at first;
 // two show a little after the console first asks, as when the person
@@ -552,6 +562,25 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           .map((a) => ({ app: a.name, title: a.title || a.name, cutOff: a.cutOff, malware: c.malware[a.name] }))
           .sort((x, y) => Number(y.cutOff) - Number(x.cutOff) || x.app.localeCompare(y.app)),
       };
+    // The malware scanner for files and mail (E-470). MOCK_SCANNER shows
+    // another phase of it: idle, noRoom, starting, down, old or off.
+    case "GET quarantine":
+      return c.quarantine;
+    case "PUT malware/:name": {
+      const s = c.quarantine.scanner;
+      scanner(s, body.mode === "off" ? "off" : s.phase === "off" || body.mode === "on" ? "starting" : s.phase);
+      s.mode = body.mode as S["MalwareScanner"]["mode"];
+      if (s.phase === "starting") setTimeout(() => s.phase === "starting" && scanner(s, "on"), 8000);
+      return c.quarantine;
+    }
+    case "POST quarantine/:name/release":
+    case "DELETE quarantine/:name": {
+      const f = c.quarantine.finds.find((x) => x.id === b);
+      if (!f) throw new Refused(404, "the quarantine has no such find (any more)");
+      const sends = method === "POST" && f.kind === "mail" && !f.sent && f.kept;
+      Object.assign(f, { state: method === "POST" ? "released" : "deleted", by: me.username, decided: now, kept: method === "POST" && f.kind === "file" && f.kept });
+      return { find: f, ...(method === "POST" ? { delivered: sends } : {}) };
+    }
     case "POST apps/:name/reconnect": {
       const a = find(c.apps, b!, "app");
       const m = c.malware[a.name];
@@ -1570,6 +1599,7 @@ export function mock(): Plugin {
         if (!state) {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
           state = say(cell(Date.now(), domain));
+          if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

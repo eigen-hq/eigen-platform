@@ -11,7 +11,10 @@ import (
 	"mime/quotedprintable"
 	"net/mail"
 	"net/textproto"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -23,40 +26,50 @@ const (
 	maxDepth = 8
 )
 
-// attachments are the attachments of the mail f that contain malware. A
-// mail whose parts are clean one by one, or one that is not well formed,
-// is a find by itself.
+// walk is how far the search through a mail came.
+type walk struct {
+	parts int
+	// partly: some of the mail could not be read part by part.
+	partly bool
+}
+
+// attachments are the attachments of the mail f that contain malware. The
+// mail itself is one more find unless they account for all clamd saw: so
+// releasing a known attachment never lets through what came along with it.
 func (s *Server) attachments(ctx context.Context, f *file, threat string) ([]cell.ScannedFile, error) {
 	var found []cell.ScannedFile
+	var w walk
 	if m, err := mail.ReadMessage(f.content()); err == nil {
-		n := 0
-		if found, err = s.parts(ctx, textproto.MIMEHeader(m.Header), m.Body, 0, &n); err != nil {
+		if found, err = s.parts(ctx, textproto.MIMEHeader(m.Header), m.Body, 0, &w); err != nil {
 			return nil, err
 		}
 	}
-	if len(found) == 0 {
-		found = []cell.ScannedFile{{SHA256: f.hash(), Threat: threat}}
+	if w.partly || !slices.ContainsFunc(found, func(x cell.ScannedFile) bool { return x.Threat == threat }) {
+		found = append(found, cell.ScannedFile{SHA256: f.hash(), Threat: threat})
 	}
 	return found, nil
 }
 
 // parts checks one part of a mail, or each part of a multipart one.
-func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Reader, depth int, n *int) ([]cell.ScannedFile, error) {
+func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Reader, depth int, w *walk) ([]cell.ScannedFile, error) {
 	kind, params, _ := mime.ParseMediaType(h.Get("Content-Type"))
 	if strings.HasPrefix(kind, "multipart/") && depth < maxDepth {
 		var found []cell.ScannedFile
-		for mr := multipart.NewReader(body, params["boundary"]); *n < maxParts; *n++ {
+		for mr := multipart.NewReader(body, params["boundary"]); ; w.parts++ {
 			p, err := mr.NextRawPart()
-			if err != nil {
-				break // the end, or a part that is not well formed
+			if errors.Is(err, io.EOF) {
+				return found, nil
 			}
-			more, err := s.parts(ctx, p.Header, p, depth+1, n)
+			if err != nil || w.parts >= maxParts {
+				w.partly = true
+				return found, nil
+			}
+			more, err := s.parts(ctx, p.Header, p, depth+1, w)
 			if err != nil {
 				return nil, err
 			}
 			found = append(found, more...)
 		}
-		return found, nil
 	}
 	f, err := s.open("")
 	if err != nil {
@@ -73,6 +86,8 @@ func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Read
 	// what is there is checked.
 	if _, err := io.Copy(f, body); errors.As(err, new(*fs.PathError)) {
 		return nil, err
+	} else if err != nil {
+		w.partly = true
 	}
 	threat, err := s.scan(ctx, f)
 	if err != nil || threat == "" {
@@ -90,5 +105,23 @@ func partName(h textproto.MIMEHeader, params map[string]string) string {
 	if d, err := new(mime.WordDecoder).DecodeHeader(name); err == nil {
 		name = d
 	}
-	return name
+	return line(name)
+}
+
+// line is text a sender chose as one line people can trust to be one: no
+// line breaks, no signs that hide or turn around what stands there.
+func line(s string) string {
+	out := []rune(strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.IsControl(r), unicode.Is(unicode.Cf, r), r == utf8.RuneError:
+			return -1
+		}
+		return r
+	}, s))
+	if len(out) > 200 {
+		out = append(out[:200], []rune("...")...)
+	}
+	return strings.TrimSpace(string(out))
 }

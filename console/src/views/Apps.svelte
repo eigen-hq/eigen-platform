@@ -21,7 +21,7 @@
   import Mark from "../lib/ui/Mark.svelte";
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
-  import MalwareNight from "./MalwareNight.svelte";
+  import MalwareLine from "./MalwareLine.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
   import GuideHelp from "./GuideHelp.svelte";
 
@@ -210,7 +210,7 @@
             </li>
           {/each}
         </ul>
-        {#if admin}<MalwareNight {apps} />{/if}
+        {#if admin}<MalwareLine {apps} />{/if}
       {:else}
         <p class="empty plain">Nothing installed yet.{admin ? " Add a first app from the catalog, a link or its files." : ""}</p>
       {/if}

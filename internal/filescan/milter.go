@@ -106,7 +106,11 @@ func (s *Server) Milter(ctx context.Context, c net.Conn) error {
 			name, rest, _ := bytes.Cut(data, []byte{0})
 			value := bytes.TrimSuffix(rest, []byte{0})
 			if strings.EqualFold(string(name), "Subject") {
-				m.subject, _ = new(mime.WordDecoder).DecodeHeader(string(value))
+				subject, err := new(mime.WordDecoder).DecodeHeader(string(value))
+				if err != nil {
+					subject = string(value) // an unknown character set: as it came
+				}
+				m.subject = line(subject)
 			}
 			if _, err = fmt.Fprintf(m.file, "%s: %s\r\n", name, value); err == nil {
 				err = reply(0x80)
@@ -237,7 +241,7 @@ func ascii(s string) string {
 // address is the address of a MAIL or RCPT command, "<anna@example.com>".
 func address(data []byte) string {
 	a, _, _ := bytes.Cut(data, []byte{0})
-	return strings.Trim(string(a), "<> ")
+	return line(strings.Trim(string(a), "<> "))
 }
 
 // readFrame is the next command with its data.

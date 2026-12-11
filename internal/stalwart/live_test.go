@@ -419,16 +419,19 @@ func TestLiveScanner(t *testing.T) {
 		t.Errorf("sent by a person: %v", err)
 	}
 	// What jane reads, over IMAP.
-	var box string
-	for i := 0; i < 20 && strings.Count(box, run) < 2; i++ {
-		time.Sleep(time.Second)
+	inbox := func() string {
 		ic, err := tls.Dial("tcp", imaps, &tls.Config{InsecureSkipVerify: true})
 		if err != nil {
 			t.Fatal(err)
 		}
 		_, _ = fmt.Fprintf(ic, "a LOGIN jane@corp.test %s\r\nb SELECT INBOX\r\nc FETCH 1:* (BODY.PEEK[])\r\nd SELECT \"Junk Mail\"\r\ne FETCH 1:* (BODY.PEEK[])\r\nf LOGOUT\r\n", secret)
 		raw, _ := io.ReadAll(ic)
-		box = string(raw)
+		return string(raw)
+	}
+	var box string
+	for i := 0; i < 20 && strings.Count(box, run) < 2; i++ {
+		time.Sleep(time.Second)
+		box = inbox()
 	}
 	enc := base64.StdEncoding.EncodeToString([]byte(eicar))
 	if !strings.Contains(box, "clean "+run) || !strings.Contains(box, base64.StdEncoding.EncodeToString([]byte("a clean offer"))) {
@@ -436,5 +439,22 @@ func TestLiveScanner(t *testing.T) {
 	}
 	if !strings.Contains(box, "bad "+run) || !strings.Contains(box, "The attachment offer.com contains malware") || strings.Contains(box, enc) || strings.Contains(box, "sent "+run) {
 		t.Errorf("the mail with the test file: %s", box)
+	}
+
+	// A released mail goes on as the platform API hands it over, unchecked.
+	own := os.Getenv("STALWART_TEST_OWN")
+	if own == "" {
+		t.Log("STALWART_TEST_OWN (port 587) is not set: no released mail")
+		return
+	}
+	if err := smtp.SendMail(own, nil, "eve@outside.test", []string{"jane@corp.test"}, []byte(message("eve@outside.test", "released "+run, eicar))); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 20 && !strings.Contains(box, "released "+run); i++ {
+		time.Sleep(time.Second)
+		box = inbox()
+	}
+	if !strings.Contains(box, "released "+run) || !strings.Contains(box, enc) {
+		t.Errorf("the released mail did not arrive whole: %s", box)
 	}
 }

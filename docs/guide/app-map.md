@@ -2,7 +2,7 @@
 title: "See what your apps do"
 summary: "Find out which apps do the same job, what can go, and whether you already have an app for something."
 area: Apps
-order: 15
+order: 16
 icon: layers
 page: /map
 ---

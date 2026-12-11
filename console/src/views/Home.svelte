@@ -12,6 +12,7 @@
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
+  import { heldLately, MALWARE, type Quarantine } from "../lib/malware";
   import { itemPath } from "../lib/route";
   import { agentFor, asksAgent, task, taskState, type Task } from "../lib/task";
   import { machineName, plural } from "../lib/text";
@@ -28,6 +29,7 @@
   import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
   import CutOffSlip from "./CutOffSlip.svelte";
+  import MalwareSlip from "./MalwareSlip.svelte";
   import Trends from "./Trends.svelte";
 
   type App = components["schemas"]["App"];
@@ -51,6 +53,8 @@
   });
   let health = $state<Health | null>(null);
   let healthFailed = $state(false);
+  // Files and mail with malware (E-471); null without: its page says why.
+  let quarantine = $state<Quarantine | null>(null);
   let failed = $state("");
 
   const guard = newest();
@@ -58,13 +62,13 @@
     try {
       const answer = await guard(
         (async () => {
-          const [a, c, t, n, k, bt, h] = await Promise.all([
+          const [a, c, t, n, k, bt, h, q] = await Promise.all([
             api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/nodes"),
-            api.GET("/v0/catalog"), api.GET("/v0/backup-target"), healthOf(),
+            api.GET("/v0/catalog"), api.GET("/v0/backup-target"), healthOf(), admin ? api.GET("/v0/quarantine") : null,
           ]);
           const list = must(a);
           const b = await Promise.all(list.map((x) => api.GET("/v0/apps/{name}/backups", { params: { path: { name: x.name } } })));
-          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, b: b.flatMap((r) => must(r)) };
+          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, b: b.flatMap((r) => must(r)) };
         })(),
       );
       if (answer === STALE) return;
@@ -76,6 +80,7 @@
       target = answer.bt;
       health = answer.h;
       healthFailed = !answer.h;
+      quarantine = answer.q;
       titles = new Map([...answer.k.map((e) => [e.name, e.title] as const), ...answer.list.map((x) => [x.name, x.title || x.name] as const)]);
       failed = "";
     } catch (e) {
@@ -130,7 +135,8 @@
   let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
-  let needs = $derived(cutOff.length + waiting.length + rights.length + todos.length + asking.length);
+  let malware = $derived(quarantine?.scanner.phase === "noRoom" || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
+  let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length);
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
@@ -209,6 +215,7 @@
       </div>
       <ul class="list">
         {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} /></li>{/each}
+        {#if quarantine && malware}<li><MalwareSlip {quarantine} /></li>{/if}
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->
           <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>
@@ -315,6 +322,7 @@
             <strong>{what(f)}</strong>
             {#if f.detail}<span class="pd">{localTimes(f.detail)}</span>{/if}
             {#if known(f)}<small>found <time datetime={f.since}>{ago(f.since)}</time></small>{/if}
+            {#if admin && f.id.startsWith("malware-")}<a class="go" href={MALWARE}>See what to do<Icon name="right" size={13} stroke={2} /></a>{/if}
           </li>
         {/each}
         {#each warnings as f (f.id)}

@@ -28,6 +28,7 @@
   import Home from "./views/Home.svelte";
   import Knowledge from "./views/Knowledge.svelte";
   import Machines from "./views/Machines.svelte";
+  import Malware from "./views/Malware.svelte";
   import Organization from "./views/Organization.svelte";
   import { adoptZone } from "./views/UpdateWindow.svelte";
 
@@ -116,10 +117,12 @@
   // Addresses of earlier consoles lead to where their content lives now.
   const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes");
   function navigate(href: string) {
+    // A find opens and closes over its page, which stays where it is.
+    const stays = section === "/malware" && route(href).section === "/malware";
     history.pushState(null, "", moved(href));
     path = location.pathname;
     menu = false;
-    scrollTo(0, 0);
+    if (!stays) scrollTo(0, 0);
   }
 
   let menu = $state(false);
@@ -157,7 +160,7 @@
   // own assistant.
   const own = $derived(section === "/guide" || section === "/assistant");
   // A deploy, the catalog and the map belong to the apps.
-  const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (["/deploys", "/catalog", "/map"].includes(section))));
+  const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (["/deploys", "/catalog", "/map", "/malware"].includes(section))));
 
   // On a phone the tabs scroll: the one you are on stays in sight.
   let track = $state<HTMLElement>();
@@ -211,7 +214,7 @@
       </div>
     </div>
   </header>
-  <main class="page" class:wide={!rest} class:docs={section === "/guide"}>
+  <main class="page" class:wide={!rest || section === "/malware"} class:docs={section === "/guide"}>
     {#if runs && !admin && section !== "/knowledge" && !own}
       <p class="readonly" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>
     {/if}
@@ -227,6 +230,8 @@
       <Catalog {cell} />
     {:else if section === "/map" && admin}
       <AppMap onnavigate={navigate} />
+    {:else if section === "/malware" && admin}
+      <Malware open={rest} onnavigate={navigate} />
     {:else if section === "/deploys" && admin && rest}
       {#key rest}<DeployPage name={rest} me={me.username} onnavigate={navigate} />{/key}
     {:else if section === "/changes"}

@@ -48,6 +48,7 @@
   import FirstSignIn from "./FirstSignIn.svelte";
   import AppKeys from "./AppKeys.svelte";
   import AppMalware from "./AppMalware.svelte";
+  import AppScan from "./AppScan.svelte";
   import AppPurpose from "./AppPurpose.svelte";
   import MalwareLimits from "./MalwareLimits.svelte";
 
@@ -865,6 +866,7 @@
       <span class="pinned"><Icon name="clock" size={12} stroke={2.2} />Runs by its tag: a new version fixes its image</span>
     {/if}
     {#if !app.cutOff && (malware || (admin && read && !app.copyOf && !block))}<div class="checked"><MalwareLimits check={malware} /></div>{/if}
+    {#if admin && obj(obj(app.spec).needs).malwareScan === true}<AppScan app={app.name} />{/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
         {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}

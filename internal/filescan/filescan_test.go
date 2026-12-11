@@ -280,6 +280,32 @@ func TestMilter(t *testing.T) {
 	}
 }
 
+// TestAttachments: a find names the attachment alone only when it accounts
+// for all of the mail, as a release covers what the find names.
+func TestAttachments(t *testing.T) {
+	s := start(t).scanner
+	part := "--b\r\nContent-Type: application/pdf; name=\"offer.pdf\"\r\n\r\n" + bad + "\r\n"
+	for rest, want := range map[string]int{
+		"--b--\r\n": 1,
+		"--b\r\nContent-Transfer-Encoding: base64\r\n\r\nnot=base64!\r\n--b--\r\n": 2, // a part that does not decode
+		"--b\r\nbroken": 2,
+	} {
+		f, err := s.open("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.WriteString(f, "Content-Type: multipart/mixed; boundary=b\r\n\r\n"+part+rest)
+		files, err := s.attachments(t.Context(), f, "Test.Bad")
+		if err != nil || len(files) != want || files[0].Name != "offer.pdf" || want > 1 && files[1].SHA256 != f.hash() {
+			t.Errorf("%q: %+v, %v", rest, files, err)
+		}
+		f.drop()
+	}
+	if got := line("Invoice\r\nFrom:\tboss \u202egnp.exe" + strings.Repeat("x", 300)); !strings.HasPrefix(got, "Invoice  From: boss gnp.exe") || len(got) > 210 {
+		t.Errorf("a line: %q", got)
+	}
+}
+
 // TestNotArmed: until the operator armed the checks, everything passes, and
 // nothing asks clamd, which may not run.
 func TestNotArmed(t *testing.T) {
