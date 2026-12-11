@@ -1,8 +1,9 @@
 <script lang="ts">
   // One entry of the knowledge with what belongs to it (E-466, E-468): its
   // text, the way to its source, the entries linked with it and why, and
-  // what one can do from here: go on, connect, take a wrong link apart, ask
-  // Ops. Shown beside the cloud and in the list's drawer.
+  // what one can do from here: go on, connect, take a wrong link apart. Ops
+  // answers about running the cell, so what an app wrote has no ask box
+  // (E-478). Shown beside the cloud and in the list's drawer.
   import type { Snippet } from "svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
@@ -186,7 +187,7 @@
     </section>
 
     <p class="readers"><span class="quiet">Read by</span>{#if !entry.readers.length}<Tag>Only you</Tag>{/if}{#each entry.readers as r (r)}<Tag>{reader(r, entry.names)}</Tag>{/each}</p>
-    {#if admin}
+    {#if admin && (!entry.externalId || guide)}
       {#key entry.id}
         <!-- Only the id goes to the agent: a title is another person's text, which it may not get (E-227). -->
         <div class="ask">
