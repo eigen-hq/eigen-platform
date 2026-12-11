@@ -119,7 +119,7 @@
             {:else if seen?.read === "yes"}<Icon name="check" size={13} stroke={2.4} />The cell can read it.{#if seen.project} A copy of <span class="mono">{repo(seen.project).path}</span>.{/if}
             {:else if seen?.read === "away"}{at.host} does not answer: {seen.why}{/if}
           </p>
-          {#if seen?.read === "private"}<Access url={link} onread={(r) => (seen = r)} />{/if}
+          {#if seen?.read === "private"}<Access url={link} why={seen.why} onread={(r) => (seen = r)} />{/if}
           {#if seen?.read === "yes" && !from}
             <label class="field">Which project is it a copy of?
               <input class="mono" bind:value={project} autocomplete="off" spellcheck="false" placeholder="https://host/project/app" />

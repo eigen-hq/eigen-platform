@@ -44,6 +44,8 @@ An app you deployed from a repository keeps its version until you take what is n
 - **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**.
 - **New builds** decides whether such a build then waits: **Wait for an admin** (the default) or **Apply by themselves**.
 
+An app you changed in a copy of its source takes the project's new versions with your changes on them (Guide: Run your own version of an app).
+
 ## Undo an update
 
 1. Open Changes, `https://console.{{domain}}/changes`, and open the finished update.

@@ -22,6 +22,7 @@ export const hostName = (host: string) => HOSTS[host] ?? host;
 
 /** A repository's page in the browser, when its link leads to one. */
 export const page = (url = "") => {
+  if (/^https:/i.test(url)) return url.replace(/(\.git)?\/?$/, "");
   const r = repo(url);
   return r.host ? `https://${r.host}/${r.path}` : "";
 };

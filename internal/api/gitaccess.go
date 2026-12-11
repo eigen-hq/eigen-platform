@@ -77,6 +77,15 @@ func (s *Server) saveGitCred(ctx context.Context, url string, c gitCred) error {
 // scpLink is Git's short form of an ssh address, git@host:owner/name.git.
 var scpLink = regexp.MustCompile(`^([A-Za-z0-9._-]+)@([A-Za-z0-9.-]+):([^/].*)$`)
 
+// errOtherHost is a host that is not the one the cell met under its name.
+var errOtherHost = errors.New("the host shows another key than when the cell first met it")
+
+var (
+	gitHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]+)?$`)
+	gitPath = regexp.MustCompile(`^/[\p{L}\p{N}._~/+@,:-]+$`)
+	gitName = regexp.MustCompile(`^[A-Za-z0-9._-]*$`)
+)
+
 // gitURL reads the link of a Git repository: https without a user, or ssh
 // with one, also in Git's short form.
 func gitURL(raw, field string) (*url.URL, error) {
@@ -97,8 +106,10 @@ func gitURL(raw, field string) (*url.URL, error) {
 		return nil, errorf(http.StatusBadRequest, "%s: an https link to a Git repository, or ssh as in git@host:team/app.git", field)
 	case u.Port() != "" && u.Port() != "22":
 		return nil, errorf(http.StatusBadRequest, "%s: the cell reaches Git over ssh on port 22 only: use the repository's https link with a token", field)
-	case strings.ContainsAny(u.Path, "'\\\n"):
-		return nil, errorf(http.StatusBadRequest, "%s: the path has characters no repository has", field)
+	}
+	// The link goes to Git over ssh and into a person's shell (fitTask).
+	if !gitHost.MatchString(u.Host) || !gitPath.MatchString(u.Path) || u.User != nil && !gitName.MatchString(u.User.Username()) {
+		return nil, errorf(http.StatusBadRequest, "%s: the link has characters no repository has", field)
 	}
 	if u.Scheme == "ssh" {
 		u.User, u.Host = url.User(cmp.Or(u.User.Username(), "git")), u.Hostname()
@@ -230,7 +241,7 @@ func knownHost(hosts string) (ssh.HostKeyCallback, []string) {
 				return nil
 			}
 		}
-		return errors.New("the host shows another key than when the cell first met it: if its operator changed it, make a new key for this repository")
+		return errOtherHost
 	}, algorithms
 }
 
@@ -299,21 +310,30 @@ func (s *Server) viewGitAccess(ctx context.Context, u *url.URL) (gitAccessView, 
 		v.Read, v.Project = "yes", s.projectOf(ctx, raw)
 	case errors.Is(err, errPrivate):
 		v.Read = "private"
+	case errors.Is(err, errOtherHost):
+		v.Read, v.Why = "private", "The host shows another key than when the cell first met it. If its operator changed it, make a new key for this repository."
 	default:
 		v.Read, v.Why = "away", err.Error()
 	}
 	return v, nil
 }
 
+// accessURL is the repository whose access a link is about: also the link of
+// one of its pages.
+func accessURL(raw string) (*url.URL, error) {
+	u, err := gitURL(raw, "url")
+	if err == nil && u.Scheme == "https" {
+		u, _, _ = forgeLink(u, "")
+	}
+	return u, err
+}
+
 // getGitAccess says whether the cell can read a repository, and where it
 // comes from.
 func (s *Server) getGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	u, err := gitURL(r.URL.Query().Get("url"), "url")
+	u, err := accessURL(r.URL.Query().Get("url"))
 	if err != nil {
 		return err
-	}
-	if u.Scheme == "https" {
-		u, _, _ = forgeLink(u, "")
 	}
 	v, err := s.viewGitAccess(r.Context(), u)
 	if err != nil {
@@ -337,7 +357,7 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	u, err := gitURL(req.URL, "url")
+	u, err := accessURL(req.URL)
 	if err != nil {
 		return err
 	}
@@ -360,7 +380,6 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 		}
 		c = gitCred{Key: string(pem.EncodeToMemory(block)), Hosts: u.Hostname() + " " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(host)))}
 	} else {
-		u, _, _ = forgeLink(u, "")
 		c = gitCred{User: strings.TrimSpace(req.User), Token: strings.TrimSpace(req.Token)}
 		if c.Token == "" || len(c.Token) > maxCredential || len(c.User) > 200 || strings.ContainsFunc(c.User+c.Token, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
 			return errorf(http.StatusBadRequest, "token: an access token of the repository's host that may read this repository")
@@ -380,9 +399,14 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 // removeGitAccess forgets how the cell signs in at a repository.
 func (s *Server) removeGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	u, err := gitURL(r.URL.Query().Get("url"), "url")
+	u, err := accessURL(r.URL.Query().Get("url"))
 	if err != nil {
 		return err
+	}
+	if have, err := s.gitCredOf(r.Context(), u.String()); err != nil {
+		return err
+	} else if have == (gitCred{}) {
+		return errorf(http.StatusNotFound, "the cell has no access of its own to %s", u)
 	}
 	if err := s.saveGitCred(r.Context(), u.String(), gitCred{}); err != nil {
 		return err

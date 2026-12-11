@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/mod/semver"
 	corev1 "k8s.io/api/core/v1"
@@ -550,6 +551,16 @@ func subject(c cellv1.FitCommit) string {
 	return fmt.Sprintf("%q (%s)", string(s), c.ID)
 }
 
+// inCode is a file's name for the task: somebody else named it.
+func inCode(path string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '`' || unicode.IsControl(r) {
+			return '?'
+		}
+		return r
+	}, path)
+}
+
 // fitTask is the task for the coding tool of whoever looks after the
 // changes: what does not fit, between which versions, what the changes are
 // for, how to solve it and when it is done. The cell takes it from there.
@@ -602,7 +613,7 @@ func fitTask(app *cellv1.App, d, ran *cellv1.Deploy) *adaptTask {
 			if len(c.Lines) > 0 {
 				where = ", lines " + strings.Join(c.Lines, ", ")
 			}
-			p("%d. `%s`%s: %s.", i+1, c.Path, where, collisionWords(c.Kind))
+			p("%d. `%s`%s: %s.", i+1, inCode(c.Path), where, collisionWords(c.Kind))
 			for _, x := range c.Ours[:min(3, len(c.Ours))] {
 				p("   - ours: %s", subject(x))
 			}
@@ -636,7 +647,7 @@ func fitTask(app *cellv1.App, d, ran *cellv1.Deploy) *adaptTask {
 	if len(f.Files) > 0 {
 		p("\nThey touch %s:\n", plural(f.FileCount, "file", "files"))
 		for _, x := range f.Files {
-			p("- `%s`", x)
+			p("- `%s`", inCode(x))
 		}
 		if n := int(f.FileCount) - len(f.Files); n > 0 {
 			p("- and %d more", n)

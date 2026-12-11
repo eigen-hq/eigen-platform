@@ -9,7 +9,7 @@
   import Icon from "../lib/ui/Icon.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
 
-  let { url, onread }: { url: string; onread: (a: GitAccess) => void } = $props();
+  let { url, why, onread }: { url: string; why?: string; onread: (a: GitAccess) => void } = $props();
 
   const at = $derived(repo(url));
   const ssh = $derived(!/^https?:/i.test(url.trim()));
@@ -57,7 +57,7 @@
     <span class="badge" aria-hidden="true"><Icon name="lock" size={16} stroke={2} /></span>
     <div>
       <h3 id="h-git-access">The cell may not read this repository yet</h3>
-      <p>It is private, or the link is wrong. Let the cell read <strong class="mono">{at.path}</strong> on {hostName(at.host)}: read only, this one repository.</p>
+      <p>{why || "It is private, or the link is wrong."} Let the cell read <strong class="mono">{at.path}</strong> on {hostName(at.host)}: read only, this one repository.</p>
     </div>
   </div>
   <Segmented label="How the cell signs in" value={way} onpick={(w) => ((picked = w), (failed = ""))} options={[["token", "With a token"], ["key", "With a key"]]} />

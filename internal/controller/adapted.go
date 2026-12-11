@@ -82,7 +82,7 @@ func signIn(url, prefix string) []corev1.EnvVar {
 
 // gitPrivate is what Git says when a repository asks who is there, or does
 // not say whether it exists.
-var gitPrivate = regexp.MustCompile(`(?i)could not read Username|Authentication failed|Permission denied|Repository not found|access rights|HTTP 40[134]|error: 40[134]`)
+var gitPrivate = regexp.MustCompile(`(?i)could not read Username|Host key verification failed|Authentication failed|Permission denied|Repository not found|access rights|HTTP 40[134]|error: 40[134]`)
 
 // fetchFailed says why a repository did not fetch, and what to do about it.
 func fetchFailed(msg string) string {

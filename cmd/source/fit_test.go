@@ -85,7 +85,7 @@ func adapt(t *testing.T, copied, project repo, env ...string) (*cellv1.DeployFit
 		script += string(b)
 	}
 	cmd := exec.Command("sh", "-c", script)
-	cmd.Env = append(gitEnv(), append([]string{"SIGNIN=" + work, "URL=file://" + copied.dir, "REF=main", "PROJECT=file://" + project.dir}, env...)...)
+	cmd.Env = append(gitEnv(), append([]string{"SIGNIN=" + work, "URL=file://" + copied.dir, "REF=main", "PROJECT=file://" + project.dir, "BASE="}, env...)...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("the script failed: %v\n%s", err, out)
 	}

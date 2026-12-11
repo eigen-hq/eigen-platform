@@ -47,13 +47,14 @@
   // A private repository (E-499): the first of its sources the cell cannot
   // read is the one to give access to.
   let closed = $state("");
+  let closedWhy = $state<string>();
   const asksAccess = $derived(phase.key === "read" && d.input.kind === "git" && /may not read/.test(d.summary));
   async function look() {
     closed = "";
     for (const url of [d.input.url, d.adapts?.project]) {
       if (!url) continue;
       const r = await api.GET("/v0/git-access", { params: { query: { url } } });
-      if (r.data?.read === "private") return void (closed = url);
+      if (r.data?.read === "private") return void ((closed = url), (closedWhy = r.data.why));
     }
   }
   $effect(() => {
@@ -92,7 +93,7 @@
     {#if other}
       <p class="said plain">The cell can read it now as <span class="mono">{other}</span>. Deploy that link: this one keeps asking for a token.</p>
     {:else if closed}
-      <div class="access"><Access url={closed} onread={given} /></div>
+      <div class="access"><Access url={closed} why={closedWhy} onread={given} /></div>
     {/if}
     <ol>
       {#if misfit && d.start?.appUID}

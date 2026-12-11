@@ -51,7 +51,7 @@ func ForkOf(ctx context.Context, raw, token string) string {
 			URL string `json:"http_url_to_repo"`
 		} `json:"forked_from_project"`
 	}
-	host := u.Hostname()
+	host := u.Host // with its port: the token is for this address alone
 	asks := []string{"https://" + host + "/api/v1/repos/" + path, "https://" + host + "/api/v4/projects/" + url.PathEscape(path)}
 	if host == "github.com" {
 		asks = []string{"https://api.github.com/repos/" + path}

@@ -408,6 +408,7 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/backups:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -6189,7 +6190,7 @@ components:
         newest: {type: string}
         behind: {type: integer, format: int32}
         head: {type: string, description: "The copy's newest commit, when this run did not read it."}
-        off: {type: boolean, description: A person went back to the original.}
+        "off": {type: boolean, description: A person went back to the original.}
         original:
           type: object
           additionalProperties: false
@@ -6259,7 +6260,7 @@ components:
       properties:
         state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
         line: {type: string, description: The state in one sentence.}
-        on: {type: string, description: The project's version the app is on.}
+        "on": {type: string, description: The project's version the app is on.}
         newest: {type: string}
         behind: {type: integer, format: int32, description: How many versions of the project are newer.}
         security: {type: integer, description: How many security holes the version looked at closes.}
@@ -6271,7 +6272,7 @@ components:
       properties:
         state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
         line: {type: string, description: The state in one sentence.}
-        on: {type: string, description: The project's version the app is on.}
+        "on": {type: string, description: The project's version the app is on.}
         newest: {type: string}
         behind: {type: integer, format: int32, description: How many versions of the project are newer.}
         security: {type: integer, description: How many security holes the version looked at closes.}

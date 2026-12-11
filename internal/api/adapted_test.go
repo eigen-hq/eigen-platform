@@ -387,7 +387,7 @@ func TestGitURL(t *testing.T) {
 			t.Errorf("%s: %v %v", in, u, err)
 		}
 	}
-	for _, in := range []string{"", "http://host/a/b", "https://u:p@host/a/b", "ssh://git:pw@host/a/b", "ssh://git@host:2222/a/b", "file:///etc", "https://host", "ssh://git@host/a'b", "ext::sh -c x"} {
+	for _, in := range []string{"", "http://host/a/b", "https://u:p@host/a/b", "ssh://git:pw@host/a/b", "ssh://git@host:2222/a/b", "file:///etc", "https://host", "ssh://git@host/a'b", "ext::sh -c x", "https://host/a/b;id", "https://host/a/$(id)", "https://ho$(id)st/a/b", "https://host/a/b`id`", "ssh://a;b@host/a/b"} {
 		if u, err := gitURL(in, "url"); err == nil {
 			t.Errorf("%s: taken as %v", in, u)
 		}
@@ -409,8 +409,12 @@ func TestGitAccess(t *testing.T) {
 	if code != 200 || field(out, "read") != "yes" || strings.Contains(fmt.Sprint(out), "read-only-token") {
 		t.Fatalf("with a token: %d %v", code, out)
 	}
-	if code, _ := h.do("DELETE", at, "admin", nil); code != 204 {
+	// The link of one of its pages is the same repository.
+	if code, _ := h.do("DELETE", at+"/tree/main", "admin", nil); code != 204 {
 		t.Errorf("forget it: %d", code)
+	}
+	if code, _ := h.do("DELETE", at, "admin", nil); code != 404 {
+		t.Errorf("forget it twice: %d", code)
 	}
 	if _, out := h.do("GET", at, "admin", nil); field(out, "read") != "private" {
 		t.Errorf("after it was forgotten: %v", out)
@@ -438,6 +442,9 @@ func TestGitAccess(t *testing.T) {
 	host = newHostKey(t)
 	if _, err := h.server.refs(ctx, "ssh://git@host.example/team/app.git"); err == nil || !strings.Contains(err.Error(), "another key") {
 		t.Errorf("another host: %v", err)
+	}
+	if _, out := h.do("GET", "/v0/git-access?url=ssh://git@host.example/team/app.git", "admin", nil); field(out, "read") != "private" || !strings.Contains(fmt.Sprint(field(out, "why")), "another key") {
+		t.Errorf("another host, as the console shows it: %v", out)
 	}
 }
 
