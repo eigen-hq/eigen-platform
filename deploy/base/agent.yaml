@@ -27,4 +27,4 @@ spec:
   apps: ["*"]
   tools: [listCatalog, getCatalogEntry, installApp, getApp, createNote, updateNote, deleteNote,
     getDeploy, listDeployFiles, setDeployManifest, replaceDeployPackages, checkPackages, getChange, listPods, appLogs, appEvents,
-    webSearch, readWebPage]
+    webSearch, readWebPage, createTodo, checkTodo, requestRight]

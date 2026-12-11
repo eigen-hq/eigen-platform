@@ -2,6 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
+import type { Known } from "./knowledge.ts";
 import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
 
 type S = components["schemas"];
@@ -54,7 +55,7 @@ export type Cell = {
   loginPolicy: S["LoginPolicy"];
   webAccess: S["WebAccess"];
   actions: S["Action"][];
-  context: Omit<S["ContextEntry"], "mine">[];
+  context: Known[];
   remoteAgents: S["RemoteAgent"][];
   mcpServers: S["MCPServer"][];
   // What each outside MCP server's tools/list answers.
@@ -650,6 +651,7 @@ export function cell(now: number, domain: string): Cell {
     queued: [],
     proposal: null,
     todos: [],
+    rights: [],
     stopped: null,
     steps: [],
     attempt: 0,
@@ -938,6 +940,34 @@ export function cell(now: number, domain: string): Cell {
         },
       ],
     }),
+    // It needs to look past its app and asks (E-462).
+    task("paperless-ask-scans-k7w2", "ask", "paperless", "Succeeded", 50 * MIN, {
+      input: "New scans do not show up in Paperless since this morning.",
+      result: "Paperless gets no answer from Nextcloud, where it fetches new scans. I asked for the right to look there.",
+      answer: {
+        summary: "Paperless itself is fine: it fetches new scans from **Nextcloud** and gets no answer there since 08:40. The cause is in Nextcloud, which I may not read in a task about Paperless, so I asked for that right. I go on once you answered.",
+        understood: "Find out why new scans no longer show up in Paperless.",
+        findings: [
+          { claim: "Paperless runs and takes a scan uploaded by hand.", status: "confirmed", steps: [1] },
+          { claim: "Its fetch from Nextcloud times out every five minutes.", status: "confirmed", steps: [2], quote: "nextcloud: read timeout" },
+        ],
+      },
+      steps: [{ at: at(49 * MIN), call: "GET /v0/apps/paperless" }, { at: at(48 * MIN), call: "GET /v0/apps/paperless/logs" }, { at: at(48 * MIN - 9_000), call: "GET /v0/apps/nextcloud/logs" }, { at: at(48 * MIN - 20_000), call: "POST /v0/rights" }],
+      rights: [
+        {
+          task: "paperless-ask-scans-k7w2",
+          id: 1,
+          agent: "ops",
+          tool: "appLogs",
+          app: "nextcloud",
+          taskApp: "paperless",
+          what: "Read the logs of Nextcloud",
+          why: "Paperless fetches new scans from Nextcloud and gets no answer since 08:40. Without a look there I can only guess.",
+          state: "open",
+          askedAt: at(48 * MIN - 20_000),
+        },
+      ],
+    }),
     task("memos-diagnose-77aa10b2", "diagnose", "memos", "Running", 3 * MIN, {
       requester: { kind: "Operator", name: "cell-operator" },
       finding: "backup/app-memos",
@@ -1206,7 +1236,7 @@ export function cell(now: number, domain: string): Cell {
     { id: "4", title: "Restoring a Paperless document", app: "paperless", owner: "anna", readers: ["group:cell-admins", "user:id-jonas"], body: "Restore the nightly backup next to the app, copy the one document over, then delete the copy.", createdAt: at(6 * DAY), updatedAt: at(6 * DAY) },
     { id: "3", title: "Brand guidelines", owner: "lea", readers: ["*"], ref: `https://outline.${domain}/doc/brand`, createdAt: at(12 * DAY), updatedAt: at(12 * DAY) },
     { id: "2", title: "My notes on the office VPN", owner: "anna", readers: [], body: "The VPN profile lives in Vaultwarden under Office VPN.", createdAt: at(20 * DAY), updatedAt: at(20 * DAY) },
-    { id: "1", title: "Travel expenses", app: "outline", owner: "anna", readers: ["*"], externalId: "doc-91", kind: "document", body: "Book trains over flights below 600 km. Hand in receipts within 30 days.", ref: `https://outline.${domain}/doc/travel`, createdAt: at(25 * DAY), updatedAt: at(25 * DAY) },
+    { id: "1", title: "Travel expenses", app: "outline", owner: "anna", readers: ["*"], externalId: "doc-91", kind: "document", body: "Book trains over flights below 600 km. Hand in receipts within 30 days.", ref: `https://outline.${domain}/doc/doc-91`, createdAt: at(25 * DAY), updatedAt: at(25 * DAY) },
   ];
 
   const users: S["User"][] = [
@@ -1540,7 +1570,7 @@ export function cell(now: number, domain: string): Cell {
       "f-rota": { id: "f-rota", name: "rota-december.txt", mediaType: "text/plain", size: rota.length, task: "ask-wiki-edit-r2dn", data: rota },
     },
     agents: [
-      { name: "ops", kinds: ["diagnose", "ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
+      { name: "ops", kinds: ["diagnose", "ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
       { name: "packer", kinds: ["package"], apps: ["*"], tools: ["*"], allTools: agentTools, instructions: "", maxTasks: 3, model: "claude-sonnet-5-5" },
       { name: "backups", kinds: ["ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutKinds: [], instructions: "", askFirst: ["restart"] },
     ],

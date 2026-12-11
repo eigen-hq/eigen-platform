@@ -40,6 +40,16 @@ Some things no agent reaches: a record at your domain provider, a port on the of
 
 Result: the agent checks it, closes the to-do and goes on with the task. If something is still missing, the to-do stays and says what. If you do not press anything, the agent looks by itself after a day, then less and less often. To leave it out, press **We will not do this**: the agent goes on without it.
 
+## Give an agent a right it lacks
+
+When an agent needs something it may not do, such as reading another app's logs, it asks. The request is under **Waiting for you** on Overview and on its task: what it wants to do, why, and the right it lacks.
+
+1. Press **For this task** to allow it until the task ends, **Always** to allow it in every task, or **No**.
+
+Result: the task goes on by itself after any answer. With the right, the agent does what it asked for; a change that needs your approval still waits for it. After a no, it goes on without and says what that means.
+
+To take back a right given for a task, press **Take back** on the task. One given with **Always** is taken back on Agents (Guide: Control what the agents may do).
+
 ## Stop a task
 
 1. On the task, press **Stop**.
@@ -50,7 +60,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 - Agents act only through the platform, with an account of their own and its rights. They never see a password or a key: do not type one into the box. When a setting needs one, you enter it in the agent's proposal.
 - A change the platform can undo applies by itself; the rest waits for you (Guide: How changes happen).
-- Every ask is a task on Agents, under **Work board**, tagged **Done**, **Could not finish**, **Stopped**, **Asks you** or **Needs you** (it left a to-do).
+- Every ask is a task on Agents, under **Work board**, tagged **Done**, **Could not finish**, **Stopped**, **Asks you** or **Needs you** (it left a to-do or asks for a right).
 - The microphone and **Read aloud** on a finished task need the models in the cell (Guide: Run open models in the cell).
 
 ## If it does not work
@@ -72,6 +82,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - **Depth** sets how much a task page shows: Summary, Reasoning (each cause Confirmed, Suspected or Ruled out), Evidence (every platform call, in order) and Raw (everything the model was given). Numbers such as a change's risk come from the platform, never from the model.
 - A message sent while the agent works waits in a queue, at most 8, and goes in before its next step. A task takes at most 200 steps in a run and 2000 items over all; then start a new task from its summary.
 - A to-do never asks for a password or a key and holds no link to another site. At most 3 wait in a task, and stopping the task closes them. Apps and assistants read them with `listTodos`.
+- An agent asks only for a call the platform refused it, at most 2 requests at a time and 10 in a task, and not again after a no. The platform works out which right is missing; the agent writes only what it wants to do and why. A right about another app also lets it read that app. Only admins answer, in the console: no assistant and no app does. Nobody can give an agent more than the person who gave it the task may do. Who gave which right is in the audit log.
 - On a task shown as "Part of" another, the parent's agent answers its questions, and a question for you shows on the parent. Only the person a private task works for can reply to it.
 - After **Stop**, later calls of the agent are refused, a call already being served finishes, and the answer the model was writing still costs its tokens.
 - The operator opens a task by itself when an app needs attention, for each incident of the cell's health and for each warning. Overview lists what came of them for a day, or as long as the warning lasts. Agents answer how-to questions from this guide.

@@ -190,7 +190,7 @@ func (s *Server) ancestorsMay(ctx context.Context, task taskRef, method, path st
 				return err
 			}
 		}
-		if err := mayCall(&a, method, path); err != nil {
+		if err := mayCall(&a, method, path, false); err != nil {
 			return errorf(http.StatusForbidden, "agent %s, which asked for this task, may not call %s %s", name, method, path)
 		}
 		if !a.Spec.Takes(p.Spec.Kind, p.Spec.App) {

@@ -2316,6 +2316,79 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/rights:
+    post:
+      operationId: requestRight
+      x-agent: true
+      description: |
+        Asks an admin for a right you lack, in your task: they give it for
+        this task, for good, or say no. Name the call of this run the
+        platform refused (step), or a tool you do not have (tool). The
+        platform works out from that which tool about which app is missing;
+        it refuses what no right opens, such as more than the person who
+        gave you the task may do. Ask only when the task needs it and
+        nothing you may do gets there, once per right. Then go on with what
+        you can do and end with your answer: the platform wakes you with
+        theirs.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RightRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/TaskRight"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/tasks/{name}/rights/{id}:
+    parameters:
+      - {$ref: "#/components/parameters/task"}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}, description: The request's number in the task.}
+    post:
+      operationId: answerRight
+      description: |
+        An admin answers an agent's request for a right (E-462), in the
+        console and in person, never through an assistant or an app: task
+        gives it until the task ends, always gives it to the agent for good,
+        no refuses it. The task goes on after any answer. Everything else
+        stays as it is: the agent gets no more than the person who gave it
+        the task may do, and what needs an approval still waits for one. 409
+        when the request does not wait any more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answer]
+              properties:
+                answer: {type: string, enum: [task, always, "no"]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/TaskRight"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: takeRight
+      description: |
+        Takes back a right given for this task (E-462): the agent's next call
+        is refused again. One given for good is taken back from the agent
+        (takeAgentRight).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The request., content: {application/json: {schema: {$ref: "#/components/schemas/TaskRight"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/todos:
     get:
       operationId: listTodos
@@ -3555,6 +3628,23 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/agents/{name}/rights/{tool}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: tool, in: path, required: true, schema: {type: string, pattern: "^[a-zA-Z]+$"}}
+      - {name: app, in: query, schema: {type: string}, description: The app the right is about; left out for tasks about the whole cell.}
+    delete:
+      operationId: takeAgentRight
+      description: "Takes back a right the agent was given for good (E-462), from its next call, also in a running task."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The agent.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Agent"}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/agents/{name}/a2a/.well-known/agent-card.json:
     get:
       operationId: getAgentCard
@@ -4340,6 +4430,7 @@ components:
             apps: {type: array, items: {type: string}}
             tools: {type: array, items: {type: string}}
             withoutTools: {type: array, items: {type: string}, description: "Tools it may not call: the ones an admin took from it, and webSearch and readWebPage while web access is off (E-359)."}
+            rights: {type: array, items: {$ref: "#/components/schemas/AgentRight"}, description: "What an admin gave it for good when it asked (E-462)."}
             instructions: {type: string}
             maxTasks: {type: integer}
             model: {type: string, description: "None for the cell's model."}
@@ -5698,6 +5789,43 @@ components:
         at: {type: string, format: date-time}
         createdAt: {type: string, format: date-time}
         checkAt: {type: string, format: date-time, description: When the agent looks by itself whether it is done.}
+    TaskRight:
+      type: object
+      additionalProperties: false
+      description: "A right an agent was refused and asked an admin for (E-462)."
+      required: [task, id, agent, tool, app, taskApp, what, why, state, askedAt]
+      properties:
+        task: {type: string}
+        id: {type: integer, description: Its number in the task.}
+        agent: {type: string}
+        tool: {type: string, description: "The operation it lacks, worked out by the platform from the refusal."}
+        app: {type: string, description: "The app it wants to call it about; empty for the whole cell. The right also lets it read this app with the reading tools it has."}
+        taskApp: {type: string, description: "The app the task is about; another one than app when the agent wants to reach past it."}
+        what: {type: string, description: "What the agent wants to do, in its words."}
+        why: {type: string}
+        state: {type: string, enum: [open, task, always, refused, taken, ended], description: "open: waits for an admin; task: given until the task ends; always: given for good; refused; taken: given and taken back; ended: the task ended."}
+        askedAt: {type: string, format: date-time}
+        by: {type: string, description: Who answered it or took it back.}
+        at: {type: string, format: date-time}
+    AgentRight:
+      type: object
+      additionalProperties: false
+      description: "A right an agent holds for good (E-462): this tool about this app, and reading the app with the reading tools it has."
+      required: [tool, app, by, at]
+      properties:
+        tool: {type: string}
+        app: {type: string, description: "Empty for tasks about the whole cell."}
+        by: {type: string, description: The admin who gave it.}
+        at: {type: string, format: date-time}
+    RightRequest:
+      type: object
+      additionalProperties: false
+      required: [what, why]
+      properties:
+        step: {type: integer, minimum: 1, description: "The call of this run the platform refused, by its step number."}
+        tool: {type: string, pattern: "^[a-zA-Z]+$", description: "Instead of step: the name of a tool you do not have."}
+        what: {type: string, minLength: 1, maxLength: 120, description: "What you want to do with it, in plain words, starting with a verb: Read the logs of outline."}
+        why: {type: string, minLength: 1, maxLength: 600, description: "Why the task needs it and what happens without it, in plain words."}
     TodoRequest:
       type: object
       additionalProperties: false
@@ -5727,7 +5855,7 @@ components:
     Task:
       type: object
       additionalProperties: false
-      required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, todos, stopped, stepCount, lastStep, attempt]
+      required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, todos, rights, stopped, stepCount, lastStep, attempt]
       properties:
         name: {type: string}
         kind: {type: string, enum: [diagnose, package, ask]}
@@ -5748,6 +5876,7 @@ components:
         model: {type: string, description: "The model the task asks for (E-280); absent for its agent's."}
         attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the task (E-209)."}
         todos: {type: array, items: {$ref: "#/components/schemas/Todo"}, description: "What only a person can do for the task (E-461), oldest first, also what ended."}
+        rights: {type: array, items: {$ref: "#/components/schemas/TaskRight"}, description: "The rights the agent asked an admin for in the task (E-462), oldest first, with the answers."}
         finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
@@ -6858,6 +6987,7 @@ components:
         askFirst: {type: array, items: {type: string}, description: "Kinds of its change (update, restart) that wait for a person even where they would apply themselves (E-205)."}
         withoutKinds: {type: array, items: {type: string}, description: "Kinds of task an admin took from it (E-224)."}
         withoutTools: {type: array, items: {type: string}, description: "Tools an admin took from it (E-224)."}
+        rights: {type: array, items: {$ref: "#/components/schemas/AgentRight"}, description: "What an admin gave it for good when it asked (E-462), past its tools and the app of its task."}
         allTools: {type: array, items: {type: string}, description: "The tools its tools name, * spelled out."}
         version: {type: string, description: "Changes with every change of the agent."}
         card: {type: string, description: "Its A2A card, when it answers over A2A."}

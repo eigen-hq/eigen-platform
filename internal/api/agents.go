@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
@@ -103,13 +104,14 @@ func mayTake(a *cellv1.Agent, kind, app string) error {
 	return errorf(http.StatusForbidden, "agent %s takes no %s task about %s", a.Name, kind, about)
 }
 
-// mayCall refuses an operation that is not one of the agent's tools.
-func mayCall(a *cellv1.Agent, method, path string) error {
+// mayCall refuses an operation that is not one of the agent's tools, unless
+// it was given this one past them (E-462).
+func mayCall(a *cellv1.Agent, method, path string, given bool) error {
 	ops, err := operations()
 	if err != nil {
 		return err
 	}
-	if op := ops[method+" "+path]; !op.Agent || !a.Spec.MayCall(op.ID) {
+	if op := ops[method+" "+path]; !op.Agent || !given && !a.Spec.MayCall(op.ID) {
 		return errorf(http.StatusForbidden, "%s %s is not a tool of agent %s", method, path, a.Name)
 	}
 	return nil
@@ -133,11 +135,28 @@ type agentView struct {
 	// (E-224).
 	WithoutKinds []string `json:"withoutKinds,omitempty"`
 	WithoutTools []string `json:"withoutTools,omitempty"`
+	// Rights are what an admin gave it for good when it asked (E-462).
+	Rights []agentRightView `json:"rights,omitempty"`
 	// AllTools are the tools its Tools name, * spelled out, for the
 	// console to take some away.
 	AllTools []string `json:"allTools,omitempty"`
 	// Version changes with every change of the agent.
 	Version string `json:"version,omitempty"`
+}
+
+type agentRightView struct {
+	Tool string    `json:"tool"`
+	App  string    `json:"app"`
+	By   string    `json:"by"`
+	At   time.Time `json:"at"`
+}
+
+func viewAgentRights(a *cellv1.Agent) []agentRightView {
+	var out []agentRightView
+	for _, r := range a.Spec.Rights {
+		out = append(out, agentRightView{Tool: r.Tool, App: r.App, By: r.By, At: r.At.Time})
+	}
+	return out
 }
 
 // toolsOf spells out the tools named, * as every x-agent operation.
@@ -174,7 +193,7 @@ func (s *Server) listAgents(w http.ResponseWriter, r *http.Request, _ *Caller) e
 }
 
 func (s *Server) rosterView(a *cellv1.Agent) agentView {
-	v := agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, Paused: a.Spec.Paused, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, AskFirst: a.Spec.AskFirst, WithoutKinds: a.Spec.WithoutKinds, WithoutTools: a.Spec.WithoutTools, AllTools: toolsOf(a.Spec.Tools), Version: a.ResourceVersion}
+	v := agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, Paused: a.Spec.Paused, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, AskFirst: a.Spec.AskFirst, WithoutKinds: a.Spec.WithoutKinds, WithoutTools: a.Spec.WithoutTools, Rights: viewAgentRights(a), AllTools: toolsOf(a.Spec.Tools), Version: a.ResourceVersion}
 	if s.A2A != nil && a.Spec.Takes("ask", "") {
 		v.Card = s.A2A.URL + "/v0/agents/" + a.Name + "/a2a/.well-known/agent-card.json"
 	}
@@ -302,7 +321,7 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		Agent *agentView `json:"agent,omitempty"`
 	}{Caller: c}
 	if a := agentOf(r.Context()); a != nil {
-		out.Agent = &agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, WithoutTools: a.Spec.WithoutTools}
+		out.Agent = &agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, WithoutTools: a.Spec.WithoutTools, Rights: viewAgentRights(a)}
 		// The web tools are offered only while web access is on (E-359).
 		on, err := s.webOn(r.Context())
 		if err != nil {

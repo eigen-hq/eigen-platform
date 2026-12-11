@@ -19,7 +19,7 @@ import (
 // it how the change ended and how its watch went, as a reply from the
 // platform, and the task's agent goes on in its conversation.
 const (
-	followTask     = "Task"
+	followTask     = cellv1.FollowTask
 	followDiagnose = "Diagnose"
 	// followDeploy: a deploy recorded the change and tells its person how
 	// it went (E-197); nobody else hears of it.

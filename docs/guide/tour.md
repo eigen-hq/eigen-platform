@@ -16,7 +16,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its pages r
 - **Machines**: the machines of the cell and how busy they are.
 - **Backups**: where the copies go, whether they work, and bringing one back.
 - **Changes**: every change of the cell, the ones that wait for your decision first.
-- **Knowledge**: what people share with each other and with the agents.
+- **Knowledge**: what people and apps know, as a cloud that shows what belongs together.
 - **Agents**: the agents' tasks, what they remember, and their web access (admins).
 
 ## In the corner

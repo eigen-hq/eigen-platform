@@ -25,6 +25,7 @@
   import Tile from "../lib/ui/Tile.svelte";
   import Composer from "./Composer.svelte";
   import Slip from "./Slip.svelte";
+  import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
   import CutOffSlip from "./CutOffSlip.svelte";
   import Trends from "./Trends.svelte";
@@ -127,11 +128,13 @@
   let todos = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.todos.filter((d) => d.state === "open")).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
   // Apps cut off for a malicious package (E-463): an admin brings them back.
   let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
-  let needs = $derived(cutOff.length + waiting.length + todos.length + asking.length);
+  // The rights agents lack and ask for (E-462).
+  let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
+  let needs = $derived(cutOff.length + waiting.length + rights.length + todos.length + asking.length);
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
-  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length + todos.length));
+  let top = $derived(hero(apps ?? [], changes, title, problems.length, planned[0] && { machine: machineName(planned[0].name), apps: planned[0].apps, line: plannedLine(planned[0].planned!) }, asking.length + todos.length + rights.length));
   let running = $derived(apps?.filter(isUp).length ?? 0);
   let down = $derived(apps?.filter(isDown).length ?? 0);
   let backup = $derived(lastBackup(backups));
@@ -163,7 +166,8 @@
     const wait = waiting.length ? `${waiting.length === 1 ? "one decision waits" : `${waiting.length} decisions wait`} for ${deciders(waiting)}` : "";
     const ask = admin && asking.length ? `${asking.length === 1 ? "one question waits" : `${asking.length} questions wait`} for your reply` : "";
     const todo = admin && todos.length ? `${todos.length === 1 ? "one thing is" : `${todos.length} things are`} only yours to do` : "";
-    const tail = [agentsLine, wait, todo, ask].filter(Boolean).join(", ");
+    const right = admin && rights.length ? `${rights.length === 1 ? "an agent asks" : "agents ask"} for ${rights.length === 1 ? "a right" : `${rights.length} rights`}` : "";
+    const tail = [agentsLine, wait, right, todo, ask].filter(Boolean).join(", ");
     return `${parts.join(", ")}.${tail ? ` ${tail.replace(/^./, (x) => x.toUpperCase())}.` : ""}`;
   });
 
@@ -208,6 +212,9 @@
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->
           <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>
+        {/each}
+        {#each rights.slice(0, 5) as r (`${r.task}/${r.id}`)}
+          <li><RightSlip right={r} {title} app={byName.get(r.app)} ondecided={load} /></li>
         {/each}
         {#each todos.slice(0, 5) as d (`${d.task}/${d.id}`)}
           <li><TodoSlip todo={d} title={title(d.app)} app={byName.get(d.app)} ondecided={load} /></li>

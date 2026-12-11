@@ -1,326 +1,594 @@
 <script lang="ts">
-  // What people share with each other and the agents (E-147): how-tos,
-  // policies, decisions, links to documents. A person reads what is shared
-  // with everyone or their groups, and what they own; only the owner
-  // changes or deletes an entry. Agents read what admins shared with
-  // everyone or the admins, and what admins or the person who opened
-  // their task shared with that person (E-227).
+  // What people and apps of the cell know (E-147): how-tos, policies,
+  // documents, tickets, customers. The page answers "what do we know, and
+  // what belongs to this?" with a cloud one moves through (E-468), and with
+  // a list that says the same in words: the same search, the same entries
+  // and links. A person reads what is shared with everyone or their groups,
+  // and what they own; only who reads two entries sees their link (E-466).
+  import { untrack } from "svelte";
   import { api, must, type Caller } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { newest, STALE } from "../lib/newest";
-  import { asStored, bytes, opens, plural, storedBody, trimSpace, utf8 } from "../lib/text";
+  import { plural } from "../lib/text";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
-  import Prose from "../lib/ui/Prose.svelte";
+  import Segmented from "../lib/ui/Segmented.svelte";
   import Tag from "../lib/ui/Tag.svelte";
-  import Tile from "../lib/ui/Tile.svelte";
   import GuideHelp from "./GuideHelp.svelte";
+  import KnowledgeEntry from "./KnowledgeEntry.svelte";
+  import KnowledgeForm from "./KnowledgeForm.svelte";
+  import type Cloud from "./KnowledgeCloud.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
+  type Graph = components["schemas"]["ContextGraph"];
   type App = components["schemas"]["App"];
-  // updatedAt: the version a change starts from, so a stale one is refused.
-  type Form = { id: string; title: string; body: string; ref: string; app: string; readers: string[]; reviewBy: string; updatedAt: string };
 
-  // seesApps: whether the caller may list the apps (a console role).
-  let { me, seesApps }: { me: Caller; seesApps: boolean } = $props();
-  const MAX = 20000; // bytes of a body, as the API allows
+  // seesApps: whether the caller may list the apps (a console role). open is
+  // the entry the address names.
+  let { me, seesApps, open, onnavigate }: { me: Caller; seesApps: boolean; open?: string; onnavigate: (href: string) => void } = $props();
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  let q = $state("");
-  let entries = $state<Entry[] | null>(null);
-  let apps = $state<App[] | null>(null);
-  let appsFailed = $state("");
-  let failed = $state("");
+  // The cloud needs room and WebGL 2; the list does without either. Which
+  // one a person likes is kept in this browser.
+  const KEY = "cell.knowledge";
+  let width = $state(innerWidth);
+  const small = $derived(width <= 760);
+  // Where both columns leave the cloud no room, an open entry takes the left one's.
+  const alone = $derived(!!open && width < 1180);
+  let flat = $state(false);
+  let wish = $state<"cloud" | "list">(localStorage.getItem(KEY) === "list" ? "list" : "cloud");
+  const cloudy = $derived(wish === "cloud" && !small && !flat);
+  function choose(v: "cloud" | "list") {
+    wish = v;
+    localStorage.setItem(KEY, v);
+  }
+  let Cloud3D = $state<typeof Cloud | null>(null);
+  let cloud = $state<Cloud>();
+  $effect(() => {
+    if (cloudy && !Cloud3D) import("./KnowledgeCloud.svelte").then((m) => (Cloud3D = m.default)).catch(() => (flat = true));
+  });
 
-  // The apps only name entries and the About choices: the list works without them.
+  // The apps only name entries and the About choices: the page works without them.
+  let apps = $state<App[]>([]);
+  let appsFailed = $state("");
   $effect(() => {
     if (seesApps) api.GET("/v0/apps").then((a) => (apps = must(a))).catch((e: unknown) => (appsFailed = msg(e)));
   });
+  const byApp = $derived(new Map(apps.map((a) => [a.name, a])));
+  const title = (app: string) => byApp.get(app)?.title ?? app;
 
-  const guard = newest();
+  let graph = $state.raw<Graph | null>(null);
+  let failed = $state("");
+  // Counts up when a link changed, so an open entry is read again.
+  let version = $state(0);
   async function load() {
     try {
-      const text = q.trim();
-      const answer = await guard(api.GET("/v0/context", { params: { query: { q: text || undefined, limit: 20 } } }));
-      if (answer === STALE) return;
-      // The API reference is for the agents (E-412): people read the guide.
-      entries = must(answer).filter((e) => e.kind !== "reference");
+      graph = must(await api.GET("/v0/context/graph"));
       failed = "";
+      version++;
     } catch (e) {
       failed = msg(e);
     }
   }
-  // A search runs a moment after the last key.
   $effect(() => {
-    void q;
-    const t = setTimeout(load, 200);
-    return () => clearTimeout(t);
+    untrack(load);
   });
 
-  const byApp = $derived(new Map((apps ?? []).map((a) => [a.name, a])));
-  const title = (app: string) => byApp.get(app)?.title ?? app;
-  const mine = (e: Entry) => e.mine;
-  // The platform's guide (E-406) comes with the release; nobody changes it.
-  // Its sections open on the guide's own page (E-412).
-  const guide = (e: Entry) => e.kind === "guide";
-  function open(href: string) {
-    history.pushState(null, "", href);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }
-  // An app's entries (E-239) change only in the app; its author or the app.
-  const who = (e: Entry) => (mine(e) ? "You" : guide(e) ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
-  const from = (e: Entry) => `${(e.kind ?? "document").replace(/^./, (c) => c.toUpperCase())} from ${title(e.app ?? "")}`;
-  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : r === "check" ? "As the app allows" : (names?.[r] ?? r.replace(/^(group|user):/, "")));
-
-  // One request at a time; the list is read again after it.
-  let busy = $state(false);
-  let actFailed = $state("");
-  async function act(run: () => Promise<unknown>) {
-    busy = true;
-    actFailed = "";
-    try {
-      await run();
-      await load();
-      return true;
-    } catch (e) {
-      actFailed = msg(e);
-      return false;
-    } finally {
-      busy = false;
-    }
-  }
-
-  // An entry opened in the drawer: the search gave no body, so it is read.
-  let shown = $state<{ id: string; entry?: Entry; failed?: string } | null>(null);
-  let confirming = $state(false);
-  const reading = newest();
-  async function show(id: string) {
-    shown = { id };
-    confirming = false;
-    actFailed = "";
-    try {
-      const answer = await reading(api.GET("/v0/context/{id}", { params: { path: { id } } }));
-      if (answer === STALE || shown?.id !== id) return;
-      shown = { id, entry: must(answer) };
-    } catch (e) {
-      if (shown?.id === id) shown = { id, failed: msg(e) };
-    }
-  }
-  async function remove(id: string) {
-    if (await act(async () => must(await api.DELETE("/v0/context/{id}", { params: { path: { id } } })))) shown = null;
-  }
-
-  // The form: a new entry or a change to one's own. Groups to share with
-  // are the person's own, and those the entry was shared with when opened,
-  // so one unchecked can be checked again.
-  let form = $state<Form | null>(null);
-  let sharedWith = $state<string[]>([]);
-  // Single people, by username, comma separated; those the entry was
-  // shared with stay the accounts read (E-161).
-  let people = $state("");
-  let known: Record<string, string> = {};
-  const groups = $derived([...new Set([...me.groups, ...sharedWith])]);
-  // Everyone and groups exclude each other: picking a group narrows who reads it.
-  const pick = (r: string, on: boolean) => {
-    if (!form) return;
-    form.readers = !on ? form.readers.filter((x) => x !== r) : r === "*" ? ["*"] : [...form.readers.filter((x) => x !== "*"), r];
-  };
-  const size = $derived(form ? bytes(storedBody(form.body)) : 0);
-  // Characters, as the API counts them: code points, not UTF-16 units.
-  const titleLength = $derived(form ? [...trimSpace(form.title)].length : 0);
-  const refBytes = $derived(form ? bytes(trimSpace(form.ref)) : 0);
-  // Past its review-by day: worth a look before anyone relies on it.
-  const today = new Date().toISOString().slice(0, 10);
-  const due = (e: { reviewBy?: string }) => !!e.reviewBy && e.reviewBy <= today;
-  function edit(e?: Entry) {
-    actFailed = "";
-    shown = null;
-    sharedWith = (e?.readers ?? []).filter((r) => r.startsWith("group:")).map((r) => r.slice(6));
-    known = e?.names ?? {};
-    people = (e?.readers ?? []).filter((r) => known[r]).map((r) => known[r]).join(", ");
-    form = e ? { id: e.id, title: e.title, body: e.body ?? "", ref: e.ref ?? "", app: e.app ?? "", readers: [...e.readers], reviewBy: e.reviewBy ?? "", updatedAt: e.updatedAt } : { id: "", title: "", body: "", ref: "", app: "", readers: ["*"], reviewBy: "", updatedAt: "" };
-  }
-  const close = () => {
-    if (!busy) form = null;
-  };
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
-    if (!form || busy) return;
-    const { id, updatedAt, ...body } = asStored(form);
-    // Everyone includes them.
-    const named = body.readers.includes("*") ? [] : people.split(",").map((p) => p.trim()).filter(Boolean).map((p) => Object.keys(known).find((r) => known[r] === p) ?? `user:${p}`);
-    body.readers = [...body.readers.filter((r) => !r.startsWith("user:")), ...named];
-    const ok = await act(async () => must(id ? await api.PUT("/v0/context/{id}", { params: { path: { id } }, body: { ...body, updatedAt } }) : await api.POST("/v0/context", { body })));
-    if (ok) form = null;
-  }
-  // A text file becomes the body; its name the title, if there is none.
-  async function file(e: Event & { currentTarget: HTMLInputElement }) {
-    const f = e.currentTarget.files?.[0];
-    e.currentTarget.value = "";
-    const open = form;
-    if (!f || !open) return;
-    busy = true; // nothing is saved or loaded meanwhile
-    try {
-      const text = await utf8(f);
-      if (form !== open) return;
-      // Counted as the API stores it: a trailing newline does not count.
-      if (bytes(storedBody(text)) > MAX) {
-        actFailed = `${f.name} has more than ${MAX.toLocaleString("en")} bytes: put it where the team keeps documents and link it.`;
-        return;
+  // A search runs a moment after the last key: the API finds words in the
+  // texts, the titles here add what it cut off.
+  let q = $state("");
+  let found = $state<{ q: string; hits: Entry[] } | null>(null);
+  const searching = newest();
+  $effect(() => {
+    const text = q.trim();
+    void version;
+    const t = setTimeout(async () => {
+      if (!text) return void (found = null);
+      try {
+        const answer = await searching(api.GET("/v0/context", { params: { query: { q: text, limit: 20 } } }));
+        if (answer === STALE || q.trim() !== text) return;
+        found = { q: text, hits: must(answer).filter((e) => e.kind !== "reference") };
+        failed = "";
+      } catch (e) {
+        failed = msg(e);
       }
-      open.body = text;
-      if (!open.title.trim()) open.title = f.name.replace(/\.(md|markdown|txt)$/i, "");
-      actFailed = "";
-    } catch (err) {
-      actFailed = msg(err);
-    } finally {
-      busy = false;
+    }, 200);
+    return () => clearTimeout(t);
+  });
+  type Row = Pick<Entry, "id" | "title" | "app" | "kind" | "updatedAt"> & { snippet?: string };
+  const points = $derived(new Map((graph?.entries ?? []).map((e) => [e.id, e])));
+  const hits = $derived.by((): Row[] | null => {
+    if (!found || !q.trim()) return null;
+    const words = found.q.toLowerCase().split(/\s+/);
+    const byTitle = (graph?.entries ?? []).filter((e) => words.every((w) => e.title.toLowerCase().includes(w)) && !found!.hits.some((h) => h.id === e.id));
+    return [...found.hits, ...byTitle.slice(0, 60)];
+  });
+  // What the person looks at: what the search found, or one group.
+  let shown = $state<string | null>(null);
+  const members = $derived(!hits && shown ? (graph?.entries ?? []).filter((e) => groupOf(e) === shown) : null);
+  // Where the keys go on when what had them is gone: the way back of a group,
+  // the group one came from, the entry opened from the list and the list again.
+  let last = $state("");
+  const land = (node: HTMLElement, here: boolean) => {
+    if (here && document.activeElement === document.body) node.focus({ preventScroll: true });
+  };
+  function show(g: string | null) {
+    last = g ?? last;
+    shown = g;
+  }
+  function escape(e: KeyboardEvent) {
+    // A question being written is not thrown away.
+    if (e.key !== "Escape" || (e.target instanceof HTMLTextAreaElement && e.target.value)) return;
+    if (connecting) stopConnecting();
+    else leave();
+  }
+  let opener: Element | null = null;
+  $effect(() => {
+    const there = !!open;
+    untrack(() => {
+      if (there) opener ??= document.activeElement;
+      else {
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+        opener = null;
+      }
+    });
+  });
+  function whole() {
+    if (open) leave();
+    [q, shown] = ["", null];
+    cloud?.showAll();
+  }
+  const rows = $derived<Row[] | null>(hits ?? members);
+  const matches = $derived(rows ? new Set(rows.map((h) => h.id)) : null);
+
+  // Groups: the app an entry is in or about, the guide, what people shared.
+  const groupOf = (e: { app?: string; kind?: string }) => e.app || (e.kind === "guide" ? "/guide" : "/people");
+  const nameOf = (g: string) => (g === "/guide" ? "Platform guide" : g === "/people" ? "Shared by people" : title(g));
+  const groups = $derived.by(() => {
+    const n = new Map<string, number>();
+    for (const e of graph?.entries ?? []) n.set(groupOf(e), (n.get(groupOf(e)) ?? 0) + 1);
+    return [...n].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
+  });
+  const own = $derived(groups.filter((g) => g.key !== "/guide").reduce((s, g) => s + g.count, 0));
+  const linked = $derived.by(() => {
+    const n = new Map<string, number>();
+    for (const l of graph?.links ?? []) for (const id of [l.from, l.to]) n.set(id, (n.get(id) ?? 0) + 1);
+    return n;
+  });
+
+  // The path through the entries: each one opened has an address, so going
+  // back retraces it, with the browser's button too.
+  let trail = $state<string[]>([]);
+  $effect(() => {
+    const id = open;
+    untrack(() => {
+      if (!id) trail = [];
+      else if (trail.at(-2) === id) trail = trail.slice(0, -1);
+      else if (trail.at(-1) !== id) trail = [...trail, id];
+    });
+  });
+  const titleAt = (id: string) => points.get(id)?.title.replace(/^Guide: /, "") ?? "the entry before";
+  const before = $derived(trail.length > 1 ? trail.at(-2) : undefined);
+  const back = $derived(before ? { title: titleAt(before), go: () => history.back() } : undefined);
+  const go = (id: string) => onnavigate(`/knowledge/${id}`);
+  const leave = () => onnavigate("/knowledge");
+  // A press on the cloud opens an entry, or connects it with the one that
+  // asks for it.
+  let connecting = $state<{ id: string; title: string } | null>(null);
+  let wanted = $state("");
+  let connectFailed = $state("");
+  async function pick(id: string) {
+    if (!connecting) return go(id);
+    if (id === connecting.id) return;
+    try {
+      must(await api.PUT("/v0/context/{id}/links/{to}", { params: { path: { id: connecting.id, to: id } } }));
+      stopConnecting();
+      await load();
+    } catch (e) {
+      connectFailed = msg(e);
     }
   }
+  function startConnecting(e: Entry) {
+    connecting = { id: e.id, title: e.title.replace(/^Guide: /, "") };
+    [wanted, connectFailed] = ["", ""];
+  }
+  const stopConnecting = () => (connecting = null);
+  $effect(() => {
+    if (open !== connecting?.id) untrack(stopConnecting);
+  });
+  const offers = $derived.by(() => {
+    const words = wanted.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (!words.length || !connecting) return [];
+    return (graph?.entries ?? []).filter((e) => e.id !== connecting!.id && words.every((w) => e.title.toLowerCase().includes(w))).slice(0, 6);
+  });
+
+  let form = $state<{ entry?: Entry } | null>(null);
+  async function saved(e: Entry) {
+    const fresh = !form?.entry;
+    form = null;
+    await load();
+    if (fresh) go(e.id);
+  }
+  async function gone() {
+    leave();
+    await load();
+  }
+
+  // What lies over the cloud: its middle is the middle of the rest.
+  const inset = $derived({ left: alone ? 24 : 372, right: open ? 452 : 24, top: 64, bottom: 24 });
+  const list = $derived<Row[]>(hits ?? [...(members ?? graph?.entries ?? [])].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
+  let most = $state(60);
+  $effect(() => {
+    void rows;
+    most = 60;
+  });
 </script>
 
-{#snippet about(app: string | undefined, size: number)}
-  {#if app}<Logo app={byApp.get(app) ?? { name: app }} title={title(app)} {size} />{:else}<Tile icon="cell" {size} />{/if}
+{#snippet mark(app: string | undefined, kind: string | undefined, size: number)}
+  {#if app}<Logo app={byApp.get(app) ?? { name: app }} title={title(app)} {size} />{:else}<Logo icon={kind === "guide" ? "book" : "users"} {size} />{/if}
+{/snippet}
+{#snippet groupMark(g: string, _size: number)}
+  <span class="em">{@render mark(g.startsWith("/") ? undefined : g, g === "/guide" ? "guide" : undefined, 22)}</span>
 {/snippet}
 
-{#snippet readers(e: Entry)}
-  {#if guide(e)}<Tag>Platform guide</Tag>{:else if e.externalId}<Tag>{from(e)}</Tag>{/if}
-  {#if !e.readers.length}<Tag>Only you</Tag>{/if}
-  {#each e.readers as r (r)}<Tag>{reader(r, e.names)}</Tag>{/each}
-{/snippet}
-
-<header class="page-head">
-  <div>
-    <h1>Knowledge</h1>
-    <p>What people share with each other and the agents: how-tos, policies, decisions, links to documents. You read what is shared with everyone or your groups; agents read what admins shared with everyone or the admins, and while they work for you, what you or an admin shared with you. The platform's guide is here too, with this cell's addresses; it has a page of its own, <a href="/guide">Guide</a>.</p>
-  </div>
-  <GuideHelp slug="knowledge" here="/knowledge" />
-</header>
-
-<section class="sec" aria-labelledby="h-knowledge">
-  <div class="bar">
-    <label class="search">
-      <Icon name="search" size={16} />
-      <input type="search" bind:value={q} placeholder="Search titles and text, e.g. backup restore" aria-label="Search" />
-    </label>
-    <Button onclick={() => edit()} disabled={busy}><Icon name="plus" size={14} stroke={2} />Share something</Button>
-  </div>
-  <div class="sec-head">
-    <h2 id="h-knowledge">{q.trim() ? "Best matches" : "Newest"}</h2>
-    <span>{entries ? plural(entries.length, "entry", "entries") : ""}</span>
-  </div>
-  {#if failed}<p class="fail" role="alert">The knowledge cannot be read: {failed}</p>{/if}
-  {#if actFailed && !form && !shown}<p class="fail" role="alert">{actFailed}</p>{/if}
-  {#if entries?.length}
-    <ul class="list">
-      {#each entries as e (e.id)}
-        <li class="row">
-          <button class="entry" onclick={() => (guide(e) && e.externalId ? open(`/guide/${e.externalId}`) : show(e.id))}>
-            {@render about(e.app, 30)}
-            <span class="txt">
-              <strong>{e.title}</strong>
-              <small>{e.snippet || (e.app ? `About ${title(e.app)}` : "About the whole cell")}{#if e.ref}<Icon name="external" size={12} />{/if}</small>
-            </span>
-            <span class="tags">{@render readers(e)}</span>
-            <small class="by">{#if due(e)}<span class="due">Review due</span>{:else}{who(e)}, {ago(e.updatedAt)}{/if}</small>
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {:else if entries}
-    <p class="empty plain">{q.trim() ? "Nothing shared with you matches." : "Nothing shared yet. Share a how-to, a policy or a link to a document, and the people you pick and their assistants find it here."}</p>
-  {:else if !failed}
-    <p class="empty plain">Reading</p>
+{#snippet entryPanel(id: string)}
+  {#if connecting}
+    <div class="connect">
+      <p><strong>What belongs to {connecting.title}?</strong>{cloudy ? "Press its point in the cloud, or find it by name." : "Find it by name."}</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <label class="search"><Icon name="search" size={15} /><input type="search" bind:value={wanted} autofocus placeholder="Title of the other entry" aria-label="Title of the other entry" /></label>
+      {#if connectFailed}<p class="fail" role="alert">{connectFailed}</p>{/if}
+      <ul class="hits">
+        {#each offers as e (e.id)}
+          <li><button onclick={() => pick(e.id)}>{@render mark(e.app, e.kind, 26)}<span><strong>{e.title}</strong><small>{nameOf(groupOf(e))}</small></span></button></li>
+        {/each}
+      </ul>
+      <Button kind="plain" onclick={stopConnecting}>Cancel</Button>
+    </div>
+  {:else}
+    <KnowledgeEntry {id} {version} admin={me.role === "admin"} appAsks={(a) => byApp.has(a)} {back} {mark} {title} onopen={go} onchange={load} onedit={(entry) => (form = { entry })} ongone={gone} onconnect={startConnecting} />
   {/if}
-</section>
+{/snippet}
 
-{#if shown}
-  {@const e = shown.entry}
-  <Drawer title={e?.title ?? "Reading the entry"} subtitle={e && guide(e) ? "The platform's guide for this release, with this cell's addresses. Nobody changes it." : e ? `${who(e)} shared it ${ago(e.createdAt)}${e.updatedAt !== e.createdAt ? `, changed ${ago(e.updatedAt)}` : ""}${e.reviewBy ? `; review ${due(e) ? "due since" : "by"} ${e.reviewBy}` : ""}` : ""} onclose={() => !busy && (shown = null)}>
-    {#if shown.failed}<p class="fail" role="alert">{shown.failed}</p>{/if}
-    {#if e}
-      <div class="read">
-        <div class="meta">
-          {@render about(e.app, 24)}<span>{e.app ? title(e.app) : "The whole cell"}</span>
-          <span class="tags">{@render readers(e)}</span>
-        </div>
-        {#if opens(e.ref)}<a class="go" href={opens(e.ref)} target="_blank" rel="noreferrer">{e.ref}<Icon name="external" size={13} /></a>
-        {:else if e.ref}<code class="go">{e.ref}</code>{/if}
-        {#if e.body && guide(e)}<Prose text={e.body} />{:else if e.body}<div class="body">{e.body}</div>{/if}
-        {#if actFailed}<p class="fail" role="alert">{actFailed}</p>{/if}
-        {#if mine(e)}
-          <div class="buttons">
-            <Button kind="outline" disabled={busy} onclick={() => edit(e)}>Change</Button>
-            {#if confirming}
-              <Button kind="warn" disabled={busy} onclick={() => remove(e.id)}>Yes, delete for good</Button>
-              <Button kind="plain" onclick={() => (confirming = false)}>Cancel</Button>
-            {:else}
-              <Button kind="warn" disabled={busy} onclick={() => (confirming = true)}>Delete</Button>
-            {/if}
-          </div>
-        {/if}
-      </div>
+{#snippet searchBox()}
+  <label class="search">
+    <Icon name="search" size={16} />
+    <input type="search" bind:value={q} placeholder="Search titles and texts" aria-label="Search" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
+  </label>
+{/snippet}
+
+{#snippet about()}
+  {#if !graph}Reading what the cell knows.
+  {:else if !own}Nothing shared yet: so far only the platform's guide is here. Share a how-to, a policy or a link, and the people you pick, their assistants and the agents find it.
+  {:else}{plural(own, "entry", "entries")} from your apps and people{groups.some((g) => g.key === "/guide") ? ", and the platform's guide" : ""}.{graph.more ? " These are the newest 2,000." : ""}{/if}
+{/snippet}
+
+<svelte:window bind:innerWidth={width} />
+
+{#if cloudy}
+  <div class="space" class:alone>
+    {#if graph && Cloud3D}
+      <Cloud3D bind:this={cloud} {graph} {groupOf} {nameOf} mark={groupMark} behind="/guide" selected={open ?? null} {matches} {inset} onpick={pick} ongroup={(g) => ((q = ""), show(g))} onleave={leave} onfail={() => (flat = true)} />
     {/if}
-  </Drawer>
+    <div class="side">
+      <header>
+        <h1>Knowledge</h1>
+        <p>{@render about()} What is near each other belongs together.</p>
+      </header>
+      {@render searchBox()}
+      {#if failed}<p class="fail" role="alert">The knowledge cannot be read: {failed}</p>{/if}
+      {#if rows}
+        {#if hits}<p class="count" role="status">{hits.length ? plural(hits.length, "match", "matches") : "Nothing shared with you matches."}</p>
+        {:else if shown}<button class="group" aria-label="Back to all groups" use:land={true} onclick={() => show(null)}><span class="turn"><Icon name="right" size={14} stroke={2} /></span>{@render groupMark(shown, 22)}<strong>{nameOf(shown)}</strong><small>{rows.length}</small></button>{/if}
+        <ul class="hits" class:tight={!hits}>
+          {#each rows as e (e.id)}
+            <li><button class:on={e.id === open} onclick={() => go(e.id)}>{#if hits}{@render mark(e.app, e.kind, 26)}{/if}<span><strong>{e.title.replace(/^Guide: /, "")}</strong>{#if hits}<small>{e.snippet || nameOf(groupOf(e))}</small>{/if}</span></button></li>
+          {/each}
+        </ul>
+      {:else}
+        <ul class="hits groups" aria-label="Where it comes from">
+          {#each groups as g (g.key)}
+            <li><button use:land={g.key === last} onclick={() => show(g.key)}>{@render groupMark(g.key, 22)}<span><strong>{nameOf(g.key)}</strong></span><small>{g.count}</small></button></li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+    <div class="top">
+      <GuideHelp slug="knowledge" here="/knowledge" admin={me.role === "admin"} />
+      <Segmented value="cloud" options={[["cloud", "Cloud"], ["list", "List"]]} label="Show as" onpick={choose} />
+      <Button onclick={() => (form = {})}><Icon name="plus" size={14} stroke={2} />Share something</Button>
+    </div>
+    {#if open}
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <aside class="panel" aria-label="The entry" onkeydown={escape}>
+        <button class="close" onclick={leave} aria-label="Close the entry"><Icon name="x" size={15} stroke={2} /></button>
+        {@render entryPanel(open)}
+      </aside>
+    {/if}
+    <div class="tools" role="group" aria-label="Move the cloud">
+      <button onclick={() => cloud?.closer(0.6)} aria-label="Closer" title="Closer"><Icon name="plus" size={16} stroke={2} /></button>
+      <button onclick={() => cloud?.closer(1.6)} aria-label="Further away" title="Further away"><span aria-hidden="true">&minus;</span></button>
+      <button class="word" onclick={whole}>Whole cloud</button>
+    </div>
+  </div>
+{:else}
+  <header class="page-head">
+    <div>
+      <h1>Knowledge</h1>
+      <p>{@render about()}</p>
+    </div>
+    <GuideHelp slug="knowledge" here="/knowledge" admin={me.role === "admin"} />
+  </header>
+  <section class="sec" aria-labelledby="h-knowledge">
+    <div class="bar">
+      {@render searchBox()}
+      {#if groups.length > 1}
+        <select class="from" aria-label="Where it comes from" value={hits ? "" : (shown ?? "")} onchange={(e) => ((q = ""), show(e.currentTarget.value || null))}>
+          <option value="">From everywhere</option>
+          {#each groups as g (g.key)}<option value={g.key}>{nameOf(g.key)} ({g.count})</option>{/each}
+        </select>
+      {/if}
+      {#if !small && !flat}<Segmented value="list" options={[["cloud", "Cloud"], ["list", "List"]]} label="Show as" onpick={choose} />{/if}
+      <Button onclick={() => (form = {})}><Icon name="plus" size={14} stroke={2} />Share something</Button>
+    </div>
+    <div class="sec-head">
+      <h2 id="h-knowledge">{hits ? "Best matches" : shown ? nameOf(shown) : "Newest"}</h2>
+      <span role="status">{graph ? plural(list.length, "entry", "entries") : ""}</span>
+    </div>
+    {#if failed}<p class="fail" role="alert">The knowledge cannot be read: {failed}</p>{/if}
+    {#if list.length}
+      <ul class="list">
+        {#each list.slice(0, most) as e (e.id)}
+          <li class="row">
+            <button class="entry" onclick={() => go(e.id)}>
+              {@render mark(e.app, e.kind, 30)}
+              <span class="txt"><strong>{e.title}</strong><small>{e.snippet || nameOf(groupOf(e))}</small></span>
+              {#if linked.get(e.id)}<Tag>{linked.get(e.id)} linked</Tag>{/if}
+              <small class="by">{ago(e.updatedAt)}</small>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if list.length > most}<div class="more"><Button kind="outline" onclick={() => (most += 100)}>Show more</Button></div>{/if}
+    {:else if graph}
+      <p class="empty plain">{hits ? "Nothing shared with you matches." : "Nothing is here yet."}</p>
+    {:else if !failed}
+      <p class="empty plain">Reading</p>
+    {/if}
+  </section>
+  {#if open}
+    <Drawer title="Entry" onclose={leave}>{@render entryPanel(open)}</Drawer>
+  {/if}
 {/if}
 
 {#if form}
-  <Drawer title={form.id ? "Change what you shared" : "Share something"} subtitle="A text, a link to where the rest lives, or both. You alone change or delete it." onclose={close}>
-    <form onsubmit={save}>
-      <fieldset class="form" disabled={busy}>
-      {#if actFailed}<p class="fail" role="alert">{actFailed}</p>{/if}
-      <label class="field">Title
-        <input bind:value={form.title} required placeholder="e.g. How we restore a deleted file" />
-        {#if titleLength > 200}<small class="over">At most 200 characters; this has {titleLength}.</small>{/if}
-      </label>
-      <label class="field">About
-        <select bind:value={form.app}>
-          <option value="">The whole cell</option>
-          {#each apps ?? [] as a (a.name)}<option value={a.name}>{a.title || a.name}</option>{/each}
-          {#if form.app && !byApp.has(form.app)}<option value={form.app}>{title(form.app)}</option>{/if}
-        </select>
-        {#if appsFailed}<span class="fail">The apps could not be listed: {appsFailed}</span>{/if}
-      </label>
-      <div class="field">
-        <span class="label-row">
-          <label for="k-body">Text</label>
-          <label class="load"><input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" onchange={file} />Load a text file</label>
-        </span>
-        <textarea id="k-body" bind:value={form.body} rows="10" placeholder="Steps, rules, the decision and why. Markdown stays as it is."></textarea>
-        <small class:over={size > MAX}>{size.toLocaleString("en")} of {MAX.toLocaleString("en")} bytes; link a longer document below</small>
-      </div>
-      <label class="field">Link
-        <input inputmode="url" bind:value={form.ref} placeholder="https://..." />
-        {#if refBytes > 2048}<small class="over">At most 2,048 bytes; this has {refBytes.toLocaleString("en")}.</small>{/if}
-      </label>
-      <label class="field">Review by
-        <input type="date" bind:value={form.reviewBy} />
-        <small>Optional. From that day the entry shows as due for a look, to you and its readers.</small>
-      </label>
-      <fieldset class="who">
-        <legend>Who reads it besides you</legend>
-        <label><input type="checkbox" checked={form.readers.includes("*")} onchange={(e) => pick("*", e.currentTarget.checked)} />Everyone in the cell</label>
-        {#each groups as g (g)}
-          <label><input type="checkbox" checked={form.readers.includes(`group:${g}`)} onchange={(e) => pick(`group:${g}`, e.currentTarget.checked)} />{g}<small>and its teams</small></label>
-        {/each}
-        {#if !form.readers.includes("*")}
-          <label class="field">People<input bind:value={people} placeholder="Usernames, comma separated" autocomplete="off" /></label>
-        {/if}
-        <small>{form.readers.some((r) => !r.startsWith("user:")) || people.trim() ? "Their assistants read it too." : "Nobody: only you read it."}{me.role === "admin" ? " Agents read it if it is for everyone or cell-admins, or while they work for someone who reads it; their task's transcript is open to every admin." : ""}</small>
-      </fieldset>
-      <div class="buttons">
-        <Button type="submit" disabled={busy || !titleLength || titleLength > 200 || (!storedBody(form.body) && !trimSpace(form.ref)) || size > MAX || refBytes > 2048}>{form.id ? "Save the change" : "Share"}</Button>
-        <Button kind="plain" disabled={busy} onclick={close}>Cancel</Button>
-      </div>
-      </fieldset>
-    </form>
-  </Drawer>
+  <KnowledgeForm {me} {apps} {appsFailed} entry={form.entry} onclose={() => (form = null)} onsaved={saved} />
 {/if}
 
 <style>
+  /* The cloud is the page: it fills what the console's bar leaves, and what
+     one reads or presses lies over it. */
+  .space {
+    position: fixed;
+    inset: 64px 0 0;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+  .side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 372px;
+    padding: 28px 24px 24px 32px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--color-bg) 80%, transparent);
+  }
+  .alone .side {
+    display: none;
+  }
+  .alone .tools {
+    left: 24px;
+  }
+  .side > :global(*) {
+    pointer-events: auto;
+  }
+  .side header {
+    pointer-events: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+  .side header p {
+    margin: 10px 0 0;
+    color: var(--color-text);
+  }
+  .count {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 12.5px;
+  }
+  .hits {
+    min-height: 0;
+    margin: 0 -10px;
+    padding: 0 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    list-style: none;
+  }
+  .hits button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    text-align: left;
+  }
+  .hits button:hover,
+  .hits button.on {
+    background: var(--color-hover);
+  }
+  .hits button > span:not(.em) {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+  }
+  .hits strong {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hits small {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hits.tight button {
+    padding-block: 5px;
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -10px -8px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-text);
+    text-align: left;
+  }
+  .group:hover {
+    background: var(--color-hover);
+  }
+  .turn {
+    display: inline-flex;
+    transform: scaleX(-1);
+  }
+  .group strong {
+    flex: 1;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .group small {
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .em {
+    display: inline-flex;
+  }
+  .top {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel {
+    position: absolute;
+    top: 76px;
+    right: 24px;
+    bottom: 24px;
+    width: 420px;
+    padding: 22px 24px 28px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: var(--radius-panel);
+    background: color-mix(in srgb, var(--color-surface-2) 93%, transparent);
+    backdrop-filter: blur(18px);
+    box-shadow: var(--shadow-menu);
+  }
+  .close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-text);
+  }
+  .close:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+  .tools {
+    position: absolute;
+    left: 372px;
+    bottom: 24px;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-control);
+    background: var(--color-tile);
+  }
+  .tools button {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: calc(var(--radius-control) - 2px);
+    background: none;
+    color: var(--color-text);
+    font-size: 12.5px;
+  }
+  .tools button > span {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .tools button:hover {
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  .connect {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+  .connect p {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-right: 28px;
+    color: var(--color-text);
+  }
+  .connect p strong {
+    color: var(--color-ink);
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+  }
+  .connect .search,
+  .connect .hits {
+    width: 100%;
+  }
+  .connect .hits {
+    width: calc(100% + 20px);
+  }
   .bar {
     display: flex;
     flex-wrap: wrap;
@@ -328,12 +596,27 @@
     gap: 12px;
     margin-bottom: 28px;
   }
-  .search {
+  .bar .search {
     flex: 1 1 320px;
+  }
+  .from {
+    flex: 0 1 220px;
+    min-width: 140px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 14px;
+  }
+  .search {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 44px;
+    height: 42px;
     padding: 0 14px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-control);
@@ -374,121 +657,35 @@
     font-weight: 500;
   }
   .txt small,
-  .by,
-  .meta,
-  .who small,
-  .field small {
+  .by {
     color: var(--color-muted);
     font-size: 12.5px;
   }
   .txt small {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .due {
-    color: var(--color-warn-text);
-    font-weight: 600;
-  }
   .by {
     flex: none;
-    width: 140px;
+    width: 110px;
     text-align: right;
   }
-  .read {
-    display: grid;
-    gap: 16px;
-  }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .go {
-    overflow-wrap: anywhere;
-  }
-  code.go {
-    white-space: pre-wrap;
-  }
-  .body {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    line-height: 1.6;
-  }
-  .form {
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .load {
-    color: var(--color-agent-ink);
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .load:focus-within {
-    outline: 2px solid var(--color-agent);
-    outline-offset: 2px;
-  }
-  .load input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-  .field small.over {
-    color: var(--color-warn-text);
-  }
-  .who {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font-size: 13px;
-    color: var(--color-text);
-  }
-  .who legend {
-    margin-bottom: 6px;
-    padding: 0;
-  }
-  .who label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-ink);
-  }
-  .buttons {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
+  .more {
+    margin-top: 16px;
   }
   .empty.plain {
     padding: 0;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
+    .from {
+      flex: 1 1 140px;
+    }
     .entry {
       flex-wrap: wrap;
     }
     .by {
       width: auto;
-      text-align: left;
     }
   }
 </style>

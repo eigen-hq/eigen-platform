@@ -1,6 +1,6 @@
 ---
 title: "Share knowledge with people and agents"
-summary: "Share how-tos, policies and links so people, their assistants and the agents find them, and choose who reads what."
+summary: "Look around in what the company knows, see what belongs together, share how-tos, policies and links, and choose who reads what."
 area: Agents and changes
 order: 5
 icon: search
@@ -11,6 +11,31 @@ Knowledge is the cell's shared notebook: how-tos, policies, decisions, links to 
 
 Everyone with an account can open Knowledge, `https://console.{{domain}}/knowledge`, also a person without a role.
 
+## Look around
+
+Knowledge opens as a cloud: every point is an entry, and what is near each other belongs together. The names are the apps the entries come from, what people shared, and this guide. It stands still until you move it.
+
+1. Drag to turn it. Scroll or pinch to go closer: titles appear as you do. **Whole cloud** shows all of it again.
+2. Press a name, in the cloud or on the left, to see one app's entries.
+3. Press a point. The cloud flies there and lights up what belongs to it, and the entry opens beside it: its text, the way to its source, and its links with the reason for each.
+4. Press a link, or a lit point, to go on from there. The way back is at the top of the entry, and your browser's back button does the same.
+
+**List** shows the same entries, search and links as a list. A phone always shows the list.
+
+## Find something
+
+Type in the search box. A moment after your last key, what matches lights up in the cloud, and the matches are listed under the search box; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
+
+## Say what belongs together
+
+The cell links entries by itself: when one names the number, the address or the person of another, or when an app says so. You can add what it cannot know, and remove what is wrong.
+
+1. Open an entry and press **Connect**.
+2. Press the other entry's point in the cloud, or type its title and choose it.
+3. To remove a link, press the cross beside it. **Undo** puts it back.
+
+Result: everyone who reads both entries sees the change. A link someone removed does not come back by itself.
+
 ## Share something
 
 1. Open Knowledge and press **Share something**.
@@ -18,15 +43,15 @@ Everyone with an account can open Knowledge, `https://console.{{domain}}/knowled
 3. Under **About**, choose the whole cell or one app. It decides which agents' tasks may read the entry.
 4. Write the **Text**: steps, rules, a decision and why. **Load a text file** fills it from a `.md` or `.txt` file.
 5. Or give a **Link** to where the rest lives. A text, a link or both; one is required.
-6. Optional: set a **Review by** date. From then on the entry shows **Review due**, as it may be out of date.
+6. Optional: set a **Review by** date. From then on the entry says that its review is due, as it may be out of date.
 7. Under **Who reads it besides you**, tick **Everyone in the cell**, groups, or **People** by username, comma separated. With nothing ticked, only you read it.
 8. Press **Share**.
 
-Result: the entry is at the top of "Newest", and its readers find it in the search.
+Result: the entry opens in its place in the cloud, linked with what it names, and its readers find it in the search.
 
-## Find something
+## Ask about an entry
 
-Type in the search box. A moment after your last key, the page shows "Best matches". You see your own entries, and those shared with everyone, with a group you are in or with you by name.
+An admin finds the ask box at the end of each open entry. Ops reads the entry and what is linked with it, as far as you or an admin wrote it. What others or the apps wrote it does not read: say in your question what matters.
 
 ## What the agents read
 
@@ -37,11 +62,14 @@ Type in the search box. A moment after your last key, the page shows "Best match
 ## Good to know
 
 - Only you change or delete your entry: **Change**, then **Save the change**; or **Delete**, then **Yes, delete for good**. Not even an admin reads an entry past its readers.
-- The platform's guide is here too, for this release and with this cell's addresses. Search "guide" to list it.
+- The platform's guide is here too, for this release and with this cell's addresses. Press **Platform guide** to see how its pages belong together.
+- With the keyboard: the arrow keys turn the cloud, plus and minus go closer and back, Enter opens the point in the middle, Escape leaves the entry. If your system asks for less motion, the cloud jumps instead of flying.
 - Agents and assistants write nothing here.
 
 ## If it does not work
 
+- You see the list and no choice of **Cloud**: the window is narrow, or the browser has no WebGL 2 (often switched off with the graphics acceleration). The list holds the same.
+- An entry you expected is not linked: the two do not name each other. Connect them.
 - **Nothing shared with you matches**: the word is in an entry you may not read, or the search needs fewer or other words.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
 - An agent does not know something you shared: it is not about the whole cell or the app of its task, not for everyone or the admins, or a non-admin wrote it. Ask an admin to share it for everyone in their name, or put it into a note (see Guide: Read what the agents remember).
@@ -49,7 +77,10 @@ Type in the search box. A moment after your last key, the page shows "Best match
 
 ## Details
 
-- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, readers, who shared it and when, and its review date.
+- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
+- A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
+- The cell links two entries when an app says so, when one holds the address of the other, names its number (such as `INV-2041`), names a person or a company that has an entry, or when both lead to the same page. Links follow each change and go with their entry. Your assistant and the agents get an entry's links with it; only people connect and remove.
+- The cloud holds the newest 2,000 entries you may read, and the guide. The same entries always land in the same places.
 - Limits: **Title** up to 200 characters; **Text** up to 20,000 bytes, Markdown kept as it is; **Link** an `https://` or `http://` address up to 2048 bytes. A username that does not exist is refused. A group's readers include its teams, a department's those of its teams.
 - A change names the version it started from, so two tabs cannot overwrite each other. The owner is the account, not the username: a later account of the same name owns and reads nothing of an earlier one. A removed person's entries stay readable for their readers, and nobody changes them.
 - The guide comes with each update, and nobody changes it. Agents read it like any entry shared with everyone.

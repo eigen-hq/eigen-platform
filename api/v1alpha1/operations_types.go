@@ -328,6 +328,10 @@ type ChangeRequestSpec struct {
 	Accepts []string `json:"accepts,omitempty"`
 }
 
+// FollowTask is status.followedBy of a change its task hears the news of
+// (E-109).
+const FollowTask = "Task"
+
 // AppliesItself tells whether the change is one an agent may make without
 // a person (E-95, E-205, E-237): a restart; an update to another version,
 // with other resources or with other env and files, which the operator's

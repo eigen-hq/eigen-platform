@@ -2,13 +2,16 @@ import { expect, test } from "@playwright/test";
 import { env, signIn, watchErrors } from "./helpers";
 
 // A link the API takes but the browser cannot open (an IPv6 zone) shows as
-// text, and a change of the title keeps it (E-147).
+// text, and a change of the title keeps it (E-147). In the list, which says
+// the same as the cloud (E-468).
 test("a person shares a link, changes the title and keeps the link", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
+  await page.addInitScript(() => localStorage.setItem("cell.knowledge", "list"));
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/knowledge");
   const ref = "https://[fe80::1%25en0]/";
   const title = `e2e link ${Date.now()}`;
-  const drawer = page.getByRole("dialog");
+  const drawer = page.getByRole("dialog", { name: /something|Change/ });
+  const entry = page.getByRole("dialog", { name: "Entry" });
 
   await page.getByRole("button", { name: "Share something" }).click();
   await drawer.getByLabel("Title").fill(title);
@@ -29,21 +32,24 @@ test("a person shares a link, changes the title and keeps the link", async ({ pa
   await share.click();
   await expect(drawer).toHaveCount(0);
 
-  const open = async (name: string) => {
-    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    await expect(drawer.getByText(ref, { exact: true })).toBeVisible();
-    await expect(drawer.getByRole("link", { name: ref })).toHaveCount(0);
+  // What one shared opens at once; its address keeps it.
+  const shows = async (name: string) => {
+    await expect(entry.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(entry.getByText(ref, { exact: true })).toBeVisible();
+    await expect(entry.getByRole("link", { name: ref })).toHaveCount(0);
   };
-  await open(title);
-  await drawer.getByRole("button", { name: "Change" }).click();
+  await shows(title);
+  await entry.getByRole("button", { name: "Change" }).click();
   await drawer.getByLabel("Title").fill(`${title} changed`);
   await drawer.getByRole("button", { name: "Save the change" }).click();
   await expect(drawer).toHaveCount(0);
-  await open(`${title} changed`);
+  await shows(`${title} changed`);
+  await page.reload();
+  await shows(`${title} changed`);
 
-  await drawer.getByRole("button", { name: "Delete" }).click();
-  await drawer.getByRole("button", { name: "Yes, delete for good" }).click();
-  await expect(drawer).toHaveCount(0);
-  await expect(page.getByRole("button", { name: new RegExp(`^${title}`) })).toHaveCount(0);
+  await entry.getByRole("button", { name: "Delete" }).click();
+  await entry.getByRole("button", { name: "Yes, delete for good" }).click();
+  await expect(entry).toHaveCount(0);
+  await expect(page.getByRole("button", { name: new RegExp(title) })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

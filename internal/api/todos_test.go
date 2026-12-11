@@ -75,6 +75,25 @@ func TestTodos(t *testing.T) {
 	if list("admin", "") != 3 || list("assistant", "?app=notes") != 3 || list("admin", "?app=wiki") != 0 || list("agent", "") != 3 {
 		t.Error("the to-dos that wait do not show")
 	}
+	// An agent sees the to-dos of the tasks it works on, not another's.
+	set(func(s *cellv1.TaskStatus) { s.Assignee = "cell-agent-else.else-1" })
+	h.agentTask = "more"
+	if err := h.kube.Create(ctx, &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "more"}, Spec: task().Spec}); err != nil {
+		t.Fatal(err)
+	}
+	var more cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "more"}, &more); err != nil {
+		t.Fatal(err)
+	}
+	more.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	if err := h.kube.Status().Update(ctx, &more); err != nil {
+		t.Fatal(err)
+	}
+	if n := list("agent", ""); n != 0 {
+		t.Errorf("an agent sees %d to-dos of another agent's task", n)
+	}
+	h.agentTask = agentWork
+	set(func(s *cellv1.TaskStatus) { s.Assignee = opsAccount })
 	if code, _ := h.do("GET", "/v0/todos", "viewer", nil); code != 403 {
 		t.Errorf("a viewer reads to-dos: %d", code)
 	}
@@ -141,6 +160,42 @@ func TestTodos(t *testing.T) {
 	}
 	if n := list("admin", ""); n != 0 {
 		t.Errorf("%d to-dos of a stopped task wait", n)
+	}
+}
+
+// A task marked private keeps the platform's word on what another admin
+// decided, and drops that person's own words (E-236).
+func TestPrivateTaskDropsReasons(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, installed("notes", "oidc"))
+	if code, body := h.do("POST", "/v0/todos", "agent", map[string]any{"title": "Renew the domain", "why": "x", "who": "you", "steps": []any{"Renew it"}}); code != 201 {
+		t.Fatalf("createTodo: %d %v", code, body)
+	}
+	get := func() *cellv1.Task {
+		t.Helper()
+		var x cellv1.Task
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &x); err != nil {
+			t.Fatal(err)
+		}
+		return &x
+	}
+	x := get()
+	x.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "someone", ID: "uid-someone"}
+	if err := h.kube.Update(ctx, x); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := h.do("POST", "/v0/tasks/"+agentWork+"/todos/1/answer", "admin", map[string]any{"outcome": "done", "reason": "Send the notes to me."}); code != 200 {
+		t.Fatalf("answer: %d", code)
+	}
+	if q := get().Status.Queued; len(q) != 1 || !strings.HasSuffix(q[0].Text, "They say: Send the notes to me.") {
+		t.Fatalf("queued: %+v", q)
+	}
+	if err := h.server.taint(ctx, agentWork); err != nil {
+		t.Fatal(err)
+	}
+	st := get().Status
+	if len(st.Queued) != 1 || !strings.Contains(st.Queued[0].Text, "to-do 1 is done") || strings.Contains(st.Queued[0].Text, "Send the notes") || st.Todos[0].Note != "" {
+		t.Errorf("after the mark: %+v, note %q", st.Queued, st.Todos[0].Note)
 	}
 }
 
