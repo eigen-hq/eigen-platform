@@ -13,7 +13,7 @@ Every feature is thought through to how it is used in the end: by IT in the cons
 ## The boundary
 
 - **Platform and console: technical operation.** Run, monitor, back up, check and approve apps. Here IT sees what happens in the cell and decides everything that applies to more than one person.
-- **Office UI: the work.** All employees use the apps there, request new ones, ask for features and try them out for themselves first. The office UI lives in separate repos.
+- **Office UI: the work.** All employees use the apps there and ask for new ones. The office UI lives in separate repos.
 - **The seam:** requests from the office UI arrive through the platform API. What affects only one person runs restricted, without approval. What applies to everyone goes through the approval by IT in the console. The platform enforces which app may see which data.
 
 Status:
@@ -44,7 +44,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | Approve and reject changes | running | |
-| Approve requests from the office UI (new app, feature for everyone) | open | Requests API |
+| Approve requests of staff (an app from the catalog or elsewhere, an own app for the company) | open | Requests API |
 | See before approval which data and permissions an app gets | from the manifest built (E-222); open: data it reads from other apps | Data access per app |
 | Improve changes, preview, undo with one call | open | |
 | Four-eyes principle | open | O-12 |
@@ -83,14 +83,14 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 | Malware scanner as a building block (part B of E-451): one scanner in the cell checks files and mail for every app, the company's own included, and for the cell's mail server. Use cases: an employee uploads an infected file to the file cloud, or a mail with an infected attachment arrives, and neither reaches a colleague; the admin reads which file, from whom, in which app, and that it is in quarantine, and can release it; a company's own app with an upload field declares one line in its manifest and has its uploads checked; an app whose Compose file brings a scanner of its own uses the cell's, as with its Postgres or cache, and the deploy page no longer says that files and mail are not checked. Shared by design: the scanner keeps no data, only signatures, so one serves all and needs no backup. Candidate: ClamAV (GPL-2.0), offered over ICAP (RFC 3507), the open standard for it, which Nextcloud speaks, and over clamd's protocol for apps that know only that; Stalwart asks it as a milter. What apps reach must offer scanning only: clamd's own port has no login and takes commands from whoever reaches it. It asks for 3 GiB of memory or more, so it runs only once an app or the mail server uses it (guardrail 10), and the page says before switching it on whether the cell has the room (E-357) | open | |
 | Stores for data a plain relational database handles badly, chosen by the problem and not by the product: (1) records without a fixed form, different from entry to entry; (2) relations over many steps (who worked with whom, which part is in which product, what a failure affects); (3) search by meaning, for assistants and recommendations; (4) quick search over a lot of text, typos included; (5) measurements over time, many per second; (6) reports over millions of rows. Use cases: someone builds an app with an AI assistant, says what it should do and never picks a database, and the app gets a store that fits, with backup, restore and updates like every other; an admin installs a finished app that needs such a store and it just runs, instead of the packer turning it away. How: first what the cell's Postgres can do, by itself or with an extension, as that adds nothing to run; an engine of its own only where Postgres falls short at the sizes our customers reach, or where a finished app speaks only that engine's protocol. The packer reads from the source which of these problems an app has. Every new store follows the contract of the building blocks (E-230) and has a license that lets us run it for customers | open: which problem comes first follows from the first apps that have it | |
 
-### Adapted apps, technical side
+### Own and adapted apps
 
-What is wanted and tried out happens in the office UI; the platform builds, operates and approves.
+They are written outside, with the tools people like; the platform runs them (E-486).
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Personal apps, gate 2: every member, behind a sandbox runtime, second domain, quotas (egress limits run for every personal app already); opens after an adversarial run on the test cell (E-191, A-23) | open | |
-| Reapply adaptations on every update | open | |
+| Own apps for everyone, in a sandbox (gate 2 of E-191). Use cases: someone in marketing has built a small tool with an AI assistant and says "put it on our cell"; minutes later it runs at an address only they can open, without an admin, and whatever is wrong with it harms nobody else; they share it with a colleague or propose it for the company, and an admin reads what it gets and says yes; the admin sees all own apps, whose they are, what they take, and ends one with a press. It is the personal app that exists (E-189, E-362), not a new kind of app; what is missing is the boundary: a sandbox runtime for the app and its build, a second domain so its scripts never meet the cell's cookies, quotas per app and person. To settle: gVisor first (A-23), since it needs no nested virtualization, which rented machines often lack, with Kata as the stronger one where a machine offers it; user namespaces (`hostUsers: false`) for every app, which cost next to nothing but are no boundary for strangers' code; whether an own app stays in the sandbox once it is the company's; what people read when an app cannot run in it. Opens after an adversarial run on the test cell. Learned from: Sandstorm (each app reaches only what it was granted), and tools that put the review where an app is shared, not where it is built | open | A-23 |
+| An adapted app keeps its changes over updates. Use cases: a company changed the code of an open-source app in its own copy (a fork in any Git host) and runs that; when the project brings out a new version, the admin reads whether the company's changes still fit; if they do, the cell tries the new version on a copy of the app and updates it like any other; if they do not, the old version keeps running and the person who looks after the changes gets a precise task for their own coding tool: what collides, where, against which version. The platform follows both sources (E-195), merges only what Git merges by itself, builds, tries, installs and takes back; it never writes the app's code (E-486). Settings, a logo and plugins are no adaptation: they belong to the app's setup | open | Updates from source (E-195), copy of an app (E-318) |
 
 ### Monitoring and observability
 
@@ -235,7 +235,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Requests API: new app, feature request, personal trial version, with group of people and data access; status for the requesters; before someone sends one, it names the apps they may open that do the job already (`listMyApps` with `for`, E-464) | open | O-27 |
+| Requests API. Use cases: someone in the office needs a tool, says what for and for whom, and sees at any time what became of it; the admin gets one clear question in the console, with what the app would get, and says yes, no or asks back; an own app is proposed for the company the same way. The request lives in the platform; the office UI shows it, a person's own assistant can ask too, and there is no further UI for it (E-486). With group of people and data access; before someone sends one, it names the apps they may open that do the job already (`listMyApps` with `for`, E-464) | open | O-27 |
 | Events for apps, the office UI one of them (request approved, app ready) | open | O-27 |
 | Shared login (own client per UI) | open | E-52 |
 | Office UI as a catalog app of the cell, on its own domain; no special path in the platform (E-78) | open | shared login |
@@ -285,8 +285,6 @@ Only what the platform provides for it is listed here.
 |---|---|
 | Launch the apps one may use | List of apps per person (API running) |
 | Request a new app, for certain people, with certain data access | Requests API, approval in the console |
-| Ask for a feature for an app | Requests API, build pipeline |
-| Try out a requested feature for yourself first | Personal trial version |
 | Give agents jobs in your own words | Tasks through the API |
 | Guided flows: someone joins, someone leaves, a team needs a tool, create a team, give a department an app, something is broken, get something back | Requests API; execution and approval in the platform |
 | Connect your own assistant | Tool gateway, tokens, your own assistant over MCP (E-140) |
@@ -298,3 +296,4 @@ Only what the platform provides for it is listed here.
 - Migration of existing IT landscapes
 - Billing, central service across several cells. Accounts, plans and payment for hosted cells are on our website, outside the platform (E-450)
 - Device management
+- Making software: an editor, a coding agent, project or repository management, pipelines for developers (E-486). The catalog's Forgejo is an app like any other
