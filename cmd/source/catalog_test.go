@@ -130,7 +130,23 @@ func checkImage(t *testing.T, scanner, index, ref, arch string) {
 		return names
 	}
 	bad := find(l.Packages)
-	t.Logf("%s (%s): %d packages from a registry, %d finds; %d more of its own, %d of them named like a malicious one", ref, arch, len(l.Packages), len(bad), len(all)-len(l.Packages), len(find(all))-len(bad))
+	// What the rule leaves out, for a person to look at: the app's own parts.
+	var own []malware.Package
+	for _, p := range all {
+		same := func(q malware.Package) bool {
+			return q.Ecosystem == p.Ecosystem && q.Name == p.Name && q.Version == p.Version
+		}
+		if !slices.ContainsFunc(l.Packages, same) && !slices.ContainsFunc(own, same) {
+			own = append(own, p)
+		}
+	}
+	t.Logf("%s (%s): %d packages from a registry, %d finds; %d own parts", ref, arch, len(l.Packages), len(bad), len(own))
+	for _, name := range find(own) {
+		t.Logf("  no find, its own part: %s", name)
+	}
+	for i, p := range own[:min(len(own), 25)] {
+		t.Logf("  own part %d: %s %s (%s) in %s", i+1, p.Name, p.Version, p.Ecosystem, p.Files[0])
+	}
 	for _, b := range bad {
 		t.Errorf("%s brings a package known as malicious: %s", ref, b)
 	}

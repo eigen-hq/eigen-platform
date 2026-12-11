@@ -242,6 +242,12 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		case cr.Spec.Approval.Required && cr.Spec.Approval.Decision != "Approved":
 			return set(cellv1.RunWaitingForApproval, "waiting for approval", 0)
 		}
+		if cr.Spec.Approval.By == cellv1.PolicyMalware && !gone {
+			// The check wrote what it decided on just before the change.
+			if err := apiReader(r.Reader, r).Get(ctx, client.ObjectKeyFromObject(&app), &app); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
 		if why := byPolicy(&cr, gone, &app, r.now()); why != "" {
 			return end(cellv1.RunFailed, why)
 		}

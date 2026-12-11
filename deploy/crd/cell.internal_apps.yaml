@@ -2621,6 +2621,11 @@ spec:
                   at:
                     format: date-time
                     type: string
+                  changed:
+                    description: |-
+                      Changed: since the app was cut off, an image or source with a find was
+                      replaced. The app did run the package, so an admin puts it back.
+                    type: boolean
                   falseAlarm:
                     description: |-
                       FalseAlarm: the app was cut off, and what the finds were in, the same
@@ -2694,6 +2699,10 @@ spec:
                       looked at.
                     format: int32
                     type: integer
+                  source:
+                    description: Source is the deploy whose source it looked at; empty
+                      for none.
+                    type: string
                   unread:
                     items:
                       description: MalwareUnread is a part of an app the check could
