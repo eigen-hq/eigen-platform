@@ -11,6 +11,14 @@ The platform runs a company's whole IT. The company picks the software it wants:
 - **One brain for all agents (E-78).** One identity, one provider-agnostic model API, the cell's context and the apps' MCP tools. Each agent, ours or a person's own assistant, gets what its rights allow.
 - **This repo and the office UI.** This repo is the platform, the API, the MCP gateway, the agents and the console: technical operation, for IT. The office UI, where staff do their daily work, lives in another repo and is an app of the cell like any other; it reaches the platform only through the API.
 
+## The line: we run software, we do not build it (E-486)
+
+This line is thin, and we are close to it. Keep it in sight with every feature.
+
+- **Ours:** running software a company uses or offers: install it from wherever it lives, sign-in, data, reach, sandbox, backups, updates, rollback.
+- **Not ours:** making software. No editor, no coding agent, no project or repository management, no previews per branch, no pipelines for developers. People build with the tools they like; the code lives in any Git host, the Forgejo from the catalog included.
+- **The test:** does it help to run what exists, or to create it? Then it is ours, or it is not. Our packer makes an app run here; it never changes what the app does.
+
 ## Stage: pre-alpha, ship features
 
 **We are pre-alpha: the product does not really work yet, and there are no users and no paying customers.** Nothing breaks for anyone when something is unstable, so stability does not matter yet. What matters is progress: build features, fast.
