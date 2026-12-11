@@ -4439,9 +4439,10 @@ paths:
         follow, marked similar, the nearest first: ask in your own words,
         and for a number or a name write it as it is. In a question of more
         than three words the nearest come first also where a text holds
-        every word of it. The first three that are near enough are listed,
-        more only about as near as the first, none where nothing is near
-        (E-489). Without q, the newest entries. The
+        every word of it, and an API reference only counts by its title.
+        The first three that are near enough are listed, more only about
+        as near as the first, none where nothing is near (E-489). Without
+        q, the newest entries. The
         results carry a snippet, no body: read an entry with
         getContextEntry, whose links then lead on to what belongs to it.
         For all the cell knows about a customer, a person or a case, find

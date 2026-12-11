@@ -53,7 +53,8 @@ func Vector(v []float32) string {
 // Nearest keeps of what m found by meaning the first three, and more only
 // about as near as the nearest: the vaguely near fill a list and answer
 // nothing. It is for what the reader is allowed to read, after every check,
-// so what they may not read changes nothing of what they see.
+// so what they may not read changes nothing of what they see. An entry at 2
+// has the words of a question by chance and no model ever reads it.
 func (m *Meaning) Nearest(es []ContextEntry) []ContextEntry {
 	if m == nil {
 		return es
@@ -66,7 +67,7 @@ func (m *Meaning) Nearest(es []ContextEntry) []ContextEntry {
 		if e.Similar {
 			similar++
 		}
-		return similar > 3 && e.Similar && e.Far > nearest+m.Beyond
+		return e.Similar && (e.Far >= 2 || similar > 3 && e.Far > nearest+m.Beyond)
 	})
 }
 

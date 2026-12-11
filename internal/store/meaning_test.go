@@ -206,7 +206,11 @@ func testNearest(t *testing.T, ix interface {
 	}
 	find := func(text string) string {
 		t.Helper()
-		m := &Meaning{Model: "axis", Vector: "[1,0]", Within: 0.45, Guide: 0.03, Beyond: 0.1}
+		vector := "[1,0]"
+		if strings.Contains(text, "app") {
+			vector = "[-1,0]"
+		}
+		m := &Meaning{Model: "axis", Vector: vector, Within: 0.45, Guide: 0.03, Beyond: 0.1}
 		es, err := ix.ContextEntries(ctx, ContextQuery{Text: text, Principals: []string{"*"}, User: "reader", Limit: 10, Meaning: m})
 		must(err)
 		titles := []string{}
@@ -224,6 +228,8 @@ func testNearest(t *testing.T, ix interface {
 		// too far from the nearest, and so is the API's reference, which has
 		// them too and which no model reads.
 		"what to do on sick leave": "~Absence, ~Guide: Machines, ~Guide: Roles",
+		// Nothing is near, and the reference has every word by chance.
+		"a sick app to leave": "",
 		// Who searches for words gets what holds them first.
 		"sick leave": "Handbook, API reference, ~Absence, ~Guide: Machines, ~Guide: Roles",
 	} {
