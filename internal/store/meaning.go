@@ -88,8 +88,9 @@ const (
 	// wordsFirst is an entry that holds what was searched for. That it holds
 	// every word of a question is chance in a long text, so there the
 	// nearest comes first, once a model has read it, unless the title has
-	// them all: then the question is the title.
-	wordsFirst = `(` + wordsMatch + ` and (not $17 or near.far is null or to_tsvector('simple', title) @@ ` + ctxQuery + `))`
+	// them all: then the question is the title. The API's reference, which
+	// no model reads, has most words of most questions.
+	wordsFirst = `(` + wordsMatch + ` and (not $17 or near.far is null and ` + unread + ` or to_tsvector('simple', title) @@ ` + ctxQuery + `))`
 	nearMatch  = `(` + wordsMatch + ` or ` + numberMatch + ` or near.far <= $13)
 		and ($14 = 0 or id <> $14 and not (app = '' and external_id <> '')
 			and not exists (select 1 from context_links r where r.kind = 'removed' and r.from_id = least(id, $14) and r.to_id = greatest(id, $14)))`

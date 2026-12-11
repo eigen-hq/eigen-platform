@@ -186,7 +186,8 @@ func testNearest(t *testing.T, ix interface {
 	const filler = "What to do on a day you leave: what to do, what to do on it, and to whom you leave it."
 	_, err := ix.PutAppEntries(ctx, "", []ContextEntry{
 		{Title: "Guide: Machines", Body: filler, Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "machines", Kind: "guide"},
-		{Title: "Guide: Roles", Body: filler, Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "roles", Kind: "guide"}}, nil)
+		{Title: "Guide: Roles", Body: filler, Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "roles", Kind: "guide"},
+		{Title: "API reference", Body: filler + " A sick app.", Owner: "platform", OwnerID: "platform", Readers: []string{"*"}, ExternalID: "api-apps", Kind: "reference"}}, nil)
 	must(err)
 	for _, e := range []ContextEntry{
 		{Title: "Absence", Body: "Wer krank ist, meldet sich bis neun Uhr."},
@@ -220,10 +221,11 @@ func testNearest(t *testing.T, ix interface {
 	for text, want := range map[string]string{
 		// Between two about as near the company's own comes first, the guide
 		// after it. The handbook has every word by chance: as a fourth it is
-		// too far from the nearest.
+		// too far from the nearest, and so is the API's reference, which has
+		// them too and which no model reads.
 		"what to do on sick leave": "~Absence, ~Guide: Machines, ~Guide: Roles",
 		// Who searches for words gets what holds them first.
-		"sick leave": "Handbook, ~Absence, ~Guide: Machines, ~Guide: Roles",
+		"sick leave": "Handbook, API reference, ~Absence, ~Guide: Machines, ~Guide: Roles",
 	} {
 		if got := find(text); got != want {
 			t.Errorf("%q finds %s, want %s", text, got, want)

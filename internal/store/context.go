@@ -131,12 +131,12 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 		args = append(args, m.Vector, m.Model, m.Within, m.Beside, numbers(q.Text), m.Guide, isQuestion(q.Text))
 		near, far, match = nearby, "coalesce("+farMatch+", 2)", nearMatch
 		similar = "not " + wordsFirst + " and not " + numberMatch
-		snippet = `case when ` + similar + ` then substr(body, near.at, near.len) else ` + snippet + ` end`
+		snippet = `case when ` + similar + ` then coalesce(substr(body, near.at, near.len), '') else ` + snippet + ` end`
 		// What holds the words comes first, then what holds a number of the
 		// search, then the nearest: INV-2041 never loses to something like
-		// it. How often words stand in it says nothing of an
-		// entry that lacks some: Postgres ranks one by those it has, and a
-		// long text has every "to" and "do".
+		// it. How often words stand in an entry that lacks some says
+		// nothing: Postgres ranks it by those it has, and a long text has
+		// every "to" and "do".
 		order = `case when ` + wordsFirst + ` then 0 when ` + numberMatch + ` then 1 else 2 end,
 			case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, ` + farMatch
 	}
@@ -284,7 +284,7 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 			continue
 		}
 		e.Far = min(far, 2)
-		e.Similar = e.Similar || q.Meaning != nil && isQuestion(q.Text) && e.Far < 2 && !holds(e.Title)
+		e.Similar = e.Similar || q.Meaning != nil && isQuestion(q.Text) && (e.Far < 2 || e.Kind == "reference") && !holds(e.Title)
 		e.Readers = slices.Clone(e.Readers)
 		if q.NoBody {
 			e.Body = ""
