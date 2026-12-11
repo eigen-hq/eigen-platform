@@ -339,10 +339,10 @@
       const r = balls[i]!.r * s.unit * (ring ? 1.75 : 1.2);
       const h = strong ? 20 : 17;
       const p = settleAt(graph.entries[i]!.id, [[s.x + r + 7, s.y - h / 2], [s.x - r - 7 - w, s.y - h / 2], [s.x - w / 2, s.y + r + 5], [s.x - w / 2, s.y - r - 5 - h], [s.x + r * 0.75 + 4, s.y + r * 0.6], [s.x + r * 0.75 + 4, s.y - r * 0.6 - h], [s.x - r * 0.75 - 4 - w, s.y + r * 0.6], [s.x - r * 0.75 - 4 - w, s.y - r * 0.6 - h]], w, h);
-      if (p) return { text, x: p.x, y: p.y };
+      if (p) return { text, x: p.x, y: p.y, w, h };
       return null;
     };
-    const put: { i: number; text: string; x: number; y: number; strong: boolean; fade: number }[] = [];
+    const put: { i: number; text: string; x: number; y: number; w: number; h: number; strong: boolean; fade: number }[] = [];
     const add = (i: number, strong = false, fade = 1) => {
       if (put.length >= TITLES || spot[i]!.far < NEAR * 2 || put.some((p) => p.i === i)) return;
       const p = title(i, strong);
@@ -379,6 +379,7 @@
       eager.sort((a, b) => b.px - a.px);
       for (const p of eager.slice(0, 90)) add(p.i, false, Math.min(1, (p.px - 19) / 4 + 0.5));
     }
+    written = put;
     titles.forEach((el, k) => {
       const p = put[k];
       el.style.visibility = p ? "visible" : "hidden";
@@ -390,6 +391,10 @@
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
     });
   }
+
+  // The titles as last written: a press on one opens its point.
+  let written: { i: number; x: number; y: number; w: number; h: number }[] = [];
+  const titled = (x: number, y: number) => written.find((t) => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h)?.i ?? null;
 
   // Which point is at a place of the canvas: the nearest to the eye among
   // those under it, with room for a finger around small ones.
@@ -448,7 +453,10 @@
     const now = local(e);
     const was = down.get(e.pointerId);
     if (!was) {
-      if (e.pointerType === "mouse") over(at(now.x, now.y));
+      if (e.pointerType === "mouse") {
+        over(at(now.x, now.y));
+        if (hover === null) canvas.style.cursor = titled(now.x, now.y) === null ? "grab" : "pointer";
+      }
       return;
     }
     const [dx, dy] = [now.x - was.x, now.y - was.y];
@@ -474,7 +482,7 @@
     down.delete(e.pointerId);
     canvas.style.cursor = "grab";
     if (!p || down.size || moved > 4 || e.type === "pointercancel" || e.button === 2) return;
-    const i = at(p.x, p.y, e.pointerType === "mouse" ? 9 : 18);
+    const i = titled(p.x, p.y) ?? at(p.x, p.y, e.pointerType === "mouse" ? 9 : 18);
     if (i !== null) onpick(graph.entries[i]!.id);
     else if (selected !== null) onleave();
   }
