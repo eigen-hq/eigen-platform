@@ -86,12 +86,7 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	l := now.In(loc)
-	// The wall clock's 03:30, also on a day the clocks change.
-	day := time.Date(l.Year(), l.Month(), l.Day(), 0, int(mailBackupAt.Minutes()), 0, 0, loc)
-	if day.After(now) {
-		day = day.AddDate(0, 0, -1)
-	}
+	day := lastAt(now, loc, mailBackupAt)
 	if !st.Tried.Before(day) && (st.Error == "" || now.Sub(st.Tried) < time.Hour) {
 		return nil
 	}
@@ -244,4 +239,15 @@ func mailBackupJob(image string, run time.Time, days, copies int) *batchv1.Job {
 			},
 		},
 	}
+}
+
+// lastAt is the last time at or before now that loc's wall clock read at
+// past midnight, also on a day the clocks change: when a daily run was due.
+func lastAt(now time.Time, loc *time.Location, at time.Duration) time.Time {
+	l := now.In(loc)
+	day := time.Date(l.Year(), l.Month(), l.Day(), 0, int(at.Minutes()), 0, 0, loc)
+	if day.After(now) {
+		day = day.AddDate(0, 0, -1)
+	}
+	return day
 }

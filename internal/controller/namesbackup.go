@@ -94,11 +94,7 @@ func (n *NamesBackup) Run(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		l := now.In(loc)
-		day := time.Date(l.Year(), l.Month(), l.Day(), 0, int(namesBackupAt.Minutes()), 0, 0, loc)
-		if day.After(now) {
-			day = day.AddDate(0, 0, -1)
-		}
+		day := lastAt(now, loc, namesBackupAt)
 		at := last.CreationTimestamp.Time
 		failed := !slices.ContainsFunc(last.Status.Conditions, func(c batchv1.JobCondition) bool {
 			return c.Type == batchv1.JobComplete && c.Status == corev1.ConditionTrue
