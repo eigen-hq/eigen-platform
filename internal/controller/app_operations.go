@@ -434,30 +434,20 @@ func brokenRestores(restores []cellv1.Restore, app *cellv1.App) []*cellv1.Restor
 	return holding
 }
 
-// renewed is whether running change cr already gave app other images than
-// it had before, not only other settings.
+// renewed is whether running change cr gave a cut off app other images than
+// the ones its finds are from: not only other settings, and nothing has
+// been found since.
 func renewed(cr *cellv1.ChangeRequest, app *cellv1.App) (bool, error) {
-	if cr.Status.PreviousSpec == nil {
+	if at := cr.Status.AppliedAt; cr.Status.PreviousSpec == nil || at == nil || app.Status.Malware != nil && !app.Status.Malware.At.Before(at) {
 		return false, nil
 	}
 	var before cellv1.AppSpec
 	if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &before); err != nil {
 		return false, fmt.Errorf("change %s: its previous spec: %w", cr.Name, err)
 	}
-	return !slices.Equal(imagesOf(&before), imagesOf(&app.Spec)), nil
-}
-
-// imagesOf names what s runs: its images as written, or its chart.
-func imagesOf(s *cellv1.AppSpec) []string {
-	out := []string{s.Version, string(s.Digests[s.Version])}
-	if h := s.Source.Helm; h != nil {
-		out = append(out, h.Repo, h.Chart, h.Version)
+	was, is := before.Source.Helm, app.Spec.Source.Helm
+	if was != nil && is != nil {
+		return was.Repo != is.Repo || was.Chart != is.Chart || was.Version != is.Version, nil
 	}
-	if img := s.Source.Image; img != nil {
-		out = append(out, img.Repository, img.Tag)
-		for _, c := range img.Containers {
-			out = append(out, c.Repository, c.Tag)
-		}
-	}
-	return out
+	return !slices.Equal(images(app.Name, &before), images(app.Name, &app.Spec)), nil
 }
