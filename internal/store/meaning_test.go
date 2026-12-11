@@ -63,7 +63,7 @@ func TestDBMeaning(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists context_vectors, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, schema_version; drop extension if exists vector"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, schema_version; drop extension if exists vector"); err != nil {
 		t.Fatal(err)
 	}
 	// The platform's login may not add the extension: everything else runs

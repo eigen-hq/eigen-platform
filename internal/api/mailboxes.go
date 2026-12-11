@@ -48,6 +48,8 @@ type Mailboxes interface {
 	// SetRelay sends apps' mail through the admin's outside server, nil
 	// for none (E-341).
 	SetRelay(r *stalwart.Relay)
+	// SetScanner has every mail checked by the milter at addr (E-470).
+	SetScanner(addr string)
 	Setup(ctx context.Context) error
 }
 

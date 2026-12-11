@@ -656,6 +656,11 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		data["context"] = map[string]any{"url": cell.AppDocumentsURL(app.Name), "secretName": cell.AppContextSecret}
 	}
+	if app.Spec.Needs.MalwareScan {
+		host := cell.Scan + "." + cell.SystemNamespace + ".svc.cluster.local"
+		data["malwareScan"] = map[string]any{"host": host, "icapPort": fmt.Sprint(cell.ScanICAP), "icapUrl": fmt.Sprintf("icap://%s:%d/scan", host, cell.ScanICAP),
+			"clamdPort": fmt.Sprint(cell.ScanClamd)}
+	}
 	// The call server hands out credentials of the app's TURN secret too.
 	var turnSecret []byte
 	if app.Spec.Needs.Turn || app.Spec.Needs.SFU != nil {

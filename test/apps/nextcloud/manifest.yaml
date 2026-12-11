@@ -57,6 +57,10 @@ spec:
               key: clientSecret
         - name: OIDC_DISCOVERY_URL
           value: "{{ .auth.discoveryUrl }}"
+        - name: SCAN_HOST
+          value: "{{ .malwareScan.host }}"
+        - name: SCAN_PORT
+          value: "{{ .malwareScan.icapPort }}"
       files:
         - path: /docker-entrypoint-hooks.d/before-starting/50-cell-login.sh
           executable: true
@@ -80,6 +84,19 @@ spec:
               --mapping-display-name=name --mapping-email=email
             # Single sign-on only: the login page goes straight to the identity.
             occ config:app:set user_oidc allow_multiple_user_backends --value=0
+            # Every upload is checked by the cell's malware scanner before anyone
+            # gets the file (E-470). The limit is what the scanner looks at.
+            occ app:list --output=json | grep -q '"files_antivirus"' || occ app:install files_antivirus
+            occ app:enable files_antivirus
+            av() { occ config:app:set files_antivirus "$@" >/dev/null; }
+            av av_mode --value=icap
+            av av_host --value="$SCAN_HOST"
+            av av_port --value="$SCAN_PORT" --type=integer
+            av av_icap_request_service --value=scan
+            av av_icap_response_header --value=X-Virus-ID
+            av av_icap_mode --value=reqmod
+            av av_infected_action --value=delete
+            av av_stream_max_length --value=104857600 --type=integer
   needs:
     database:
       engine: postgres
@@ -88,6 +105,7 @@ spec:
       - name: data
         size: 10Gi
         mountPath: /var/www/html
+    malwareScan: true
     secrets:
       - admin
   firstSignIn:

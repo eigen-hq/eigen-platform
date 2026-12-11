@@ -30,6 +30,7 @@ Result: the cell installs the app and checks that it answers on its address.
 
 - **What is inside** shows what the app brings, each part one press deeper. For a Compose app it says which services run **In the app**, which come **From the cell** and which are **Left out**, with what people go without. **Add it** prepares the app again with that service.
 - When the company already has an app for the same job, the page says so. It is a hint; go on if you want both (Guide: See what your apps do).
+- An app whose Compose file brings a ClamAV uses the cell's malware scanner instead (Guide: Keep malware out of files and mail).
 - Before it builds or installs anything, the cell checks the app's packages against its list of malicious ones. A find stops the deploy, and the agent can replace the package (Guide: Deal with a malicious package).
 - On the deploy page, press a step to see what went in and what came out. You can cancel a deploy until it is ready.
 - To update the app, run the deploy again or press **Update from source** on the app's page (Guide: Keep apps up to date).

@@ -463,6 +463,10 @@ func headline(r health.Result) string {
 		return "The cell is too full"
 	case "malware-index":
 		return "The list of malicious packages is out of date"
+	case "malware-scanner":
+		return "Files and mail are not checked for malware"
+	case "malware-signatures":
+		return "The malware scanner's signatures are out of date"
 	}
 	switch kind {
 	case "oom":

@@ -1,0 +1,170 @@
+# The malware scanner for files and mail (E-470): ClamAV behind a front that
+# only scans. Nothing of it runs until an app declares needs.malwareScan or
+# the mail server has a mailbox; then the operator runs the front (Deployment
+# cell-scan) and, if a machine has the room, the engine (cell-scan-engine).
+#
+# The setting ships without data, so an update keeps the admin's choice: the
+# API writes "mode" (auto, on, off).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-scan
+  namespace: cell-system
+---
+# clamd's and its updater's settings. Files are checked one by one in
+# memory, and new signatures replace the old ones instead of loading beside
+# them, which needs twice the memory for the seconds it saves.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-scan-engine
+  namespace: cell-system
+data:
+  clamd.conf: |
+    Foreground yes
+    LogTime yes
+    TCPSocket 3310
+    DatabaseDirectory /signatures
+    TemporaryDirectory /tmp
+    ConcurrentDatabaseReload no
+    SelfCheck 600
+    MaxThreads 4
+    StreamMaxLength 101M
+    MaxFileSize 101M
+    MaxScanSize 200M
+    # Links in mail are the spam filter's.
+    PhishingScanURLs no
+  freshclam.conf: |
+    DatabaseMirror database.clamav.net
+    DatabaseDirectory /signatures
+    Foreground yes
+    # clamd loads them anyway; the test loads them once more.
+    TestDatabases no
+---
+# The signatures, so that a restart does not download them all again (the
+# mirrors turn away who does it often). No backup: they come back by
+# themselves.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cell-scan-engine
+  namespace: cell-system
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-scan
+  namespace: cell-system
+spec:
+  selector:
+    app.kubernetes.io/name: cell-scan
+  ports:
+    - {name: icap, port: 1344}
+    - {name: clamd, port: 3310}
+    - {name: milter, port: 8894}
+    - {name: status, port: 8080}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-scan-engine
+  namespace: cell-system
+spec:
+  selector:
+    app.kubernetes.io/name: cell-scan-engine
+  ports:
+    - {name: clamd, port: 3310}
+---
+# Apps have files checked, the mail server its mail, the operator asks how it
+# is. The front reaches the engine and the platform API, which keeps finds.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-scan
+  namespace: cell-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-scan
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {app.kubernetes.io/managed-by: cell-operator}
+      ports:
+        - port: 1344
+        - port: 3310
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mail
+      ports:
+        - port: 8894
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-operator
+      ports:
+        - port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-scan-engine
+      ports:
+        - port: 3310
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-api
+      ports:
+        - port: 8080
+---
+# Only the front reaches the engine, whose protocol also stops it. The engine
+# reaches the signatures' mirrors and nothing inside the cell.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-scan-engine
+  namespace: cell-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-scan-engine
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-scan
+      ports:
+        - port: 3310
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 80}

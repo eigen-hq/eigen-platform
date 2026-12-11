@@ -31,7 +31,7 @@ ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/connector
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS bridge
 COPY --from=build /out/bridge /bridge
@@ -47,6 +47,7 @@ COPY --from=build /out/names /names
 COPY --from=build /out/source /source
 COPY --from=build /out/hostports /hostports
 COPY --from=build /out/mailgate /mailgate
+COPY --from=build /out/filescan /filescan
 COPY --from=build /out/connector /connector
 COPY --from=console /src/console/dist /console
 ENTRYPOINT ["/operator"]

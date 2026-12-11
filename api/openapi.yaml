@@ -1036,6 +1036,136 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/malware/scanner:
+    put:
+      operationId: setMalwareScanner
+      description: |
+        Whether the cell runs its malware scanner for files and mail (E-470):
+        `auto` (the default) runs it once an app with `needs.malwareScan` or a
+        mailbox uses it and a machine has the room, `on` starts it without
+        asking for the room, `off` keeps it off: files and mail then pass
+        unchecked. An admin at the console only, no assistant or agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode]
+              properties:
+                mode: {type: string, enum: [auto, "on", "off"]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The scanner, which the operator brings there within a minute, and the finds.", content: {application/json: {schema: {$ref: "#/components/schemas/Quarantine"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/quarantine:
+    get:
+      operationId: getQuarantine
+      x-agent: true
+      x-assistant: true
+      description: |
+        The cell's malware scanner for files and mail and what it found
+        (E-470, E-471), the latest first: the file, its app or the mail's
+        people, the malware and what an admin decided. `checking` false means
+        files and mail pass unchecked; `phase` and `why` say why. An admin
+        releases or deletes a find in the console; nobody else can. Agents
+        and assistants read it without the people and folders of a file or
+        mail. It knows malware ClamAV has a signature for: not what is new, in
+        an archive with a password, or past the first 100 MB of a file.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The scanner and its finds., content: {application/json: {schema: {$ref: "#/components/schemas/Quarantine"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: holdFind
+      security: []
+      description: |
+        The scanner's own call: a find with its content, which the cell keeps,
+        or the answer that an admin released exactly this content. It carries
+        the key of Secret cell-scan as its bearer token.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [find]
+              properties:
+                find: {type: string, description: "The find as JSON: kind, source, path, user, from, to, subject, sent, size, files and engine."}
+                file: {type: string, format: binary, description: "The content; absent when it is larger than 50 MB."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: What becomes of it.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [released, kept]
+                properties:
+                  released: {type: boolean, description: "An admin released exactly this content: it passes."}
+                  kept: {type: boolean, description: The quarantine has a copy.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/quarantine/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    delete:
+      operationId: deleteFind
+      description: |
+        Deletes the copy of a find for good. Its content stays stopped, also
+        after a release. An admin at the console only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The find., content: {application/json: {schema: {$ref: "#/components/schemas/FindDecision"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/quarantine/{id}/release:
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    post:
+      operationId: releaseFind
+      description: |
+        Says a find is a false alarm: exactly this content passes from now
+        on, everywhere in the cell. A held mail goes on to its recipients
+        (`delivered`); a file's person uploads it again, or an admin
+        downloads the copy and hands it back. An admin at the console only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The find., content: {application/json: {schema: {$ref: "#/components/schemas/FindDecision"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/quarantine/{id}/content:
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    get:
+      operationId: getFindContent
+      description: A released file, while the quarantine has its copy. An admin at the console only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The file., content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/users:
     get:
       operationId: listUsers
@@ -5205,6 +5335,90 @@ components:
               title: {type: string}
               cutOff: {type: boolean}
               malware: {$ref: "#/components/schemas/MalwareCheck"}
+    Quarantine:
+      type: object
+      additionalProperties: false
+      required: [scanner, finds]
+      properties:
+        scanner: {$ref: "#/components/schemas/MalwareScanner"}
+        finds: {type: array, items: {$ref: "#/components/schemas/Find"}, description: "The last 500."}
+    MalwareScanner:
+      type: object
+      additionalProperties: false
+      description: "The malware scanner for files and mail (E-470)."
+      required: [mode, phase, checking, apps, mail, old, maxBytes]
+      properties:
+        mode: {type: string, enum: [auto, "on", "off"], description: "The admin's setting."}
+        phase:
+          type: string
+          enum: ["off", idle, noRoom, starting, "on", down]
+          description: "idle: nothing uses it; noRoom: no machine has the memory, an admin may start it anyway; starting: for the first time; down: it ran and does not answer."
+        since: {type: string, format: date-time}
+        checking: {type: boolean, description: "Files and mail are checked; while the scanner is down, uploads are refused and mail waits at its sender. False: everything passes unchecked."}
+        apps:
+          type: array
+          description: "The apps whose files it checks."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title]
+            properties:
+              app: {type: string}
+              title: {type: string}
+        mail: {type: boolean, description: It checks the mail of the cell's own mail server.}
+        need: {type: integer, format: int64, description: The memory it asks for.}
+        free: {type: integer, format: int64, description: The most memory one machine has left.}
+        machine: {type: string, description: That machine.}
+        why: {type: string, description: "Why it does not run or answer."}
+        engine: {type: string}
+        signatures: {type: string, description: Their version.}
+        signaturesAt: {type: string, format: date-time}
+        old: {type: boolean, description: "The signatures are older than 4 days: newer malware goes unnoticed."}
+        error: {type: string, description: Why no newer ones come.}
+        maxBytes: {type: integer, format: int64, description: How much of a file it looks at.}
+    Find:
+      type: object
+      additionalProperties: false
+      description: "Malware in a file or a mail (E-471)."
+      required: [id, kind, source, size, files, state, at, last, times, kept]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [file, mail]}
+        app: {type: string, description: "The app whose file it is; absent when it is not known."}
+        title: {type: string}
+        source: {type: string, description: The address of the pod that asked.}
+        path: {type: string, description: "The file as its app names it."}
+        user: {type: string, description: "The person whose file it is, or who sent the mail."}
+        from: {type: string}
+        to: {type: array, items: {type: string}}
+        subject: {type: string}
+        sent: {type: boolean, description: "Someone of the cell sent it and was told that it was refused."}
+        size: {type: integer, format: int64}
+        files:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, sha256, threat]
+            properties:
+              name: {type: string, description: "Empty when the app gave none, and for the text of a mail."}
+              sha256: {type: string}
+              threat: {type: string, description: The malware as ClamAV names it.}
+        engine: {type: string}
+        state: {type: string, enum: [held, released, deleted]}
+        by: {type: string, description: Who decided.}
+        decided: {type: string, format: date-time}
+        at: {type: string, format: date-time, description: When it was first found.}
+        last: {type: string, format: date-time}
+        times: {type: integer, description: "How often the same content came to the same place."}
+        kept: {type: boolean, description: "The copy is there: for 30 days, less when the quarantine is full."}
+    FindDecision:
+      type: object
+      additionalProperties: false
+      required: [find]
+      properties:
+        find: {$ref: "#/components/schemas/Find"}
+        delivered: {type: boolean, description: The held mail went on to its recipients.}
     PackageCheckRequest:
       type: object
       additionalProperties: false
@@ -5423,6 +5637,7 @@ components:
         turn: {$ref: "#/components/schemas/SetupBlock"}
         models: {$ref: "#/components/schemas/SetupBlock"}
         certificate: {$ref: "#/components/schemas/SetupBlock"}
+        malwareScan: {$ref: "#/components/schemas/SetupBlock"}
         login: {type: string, enum: [proxy, oidc, none], description: "proxy: the cell's login in front; oidc: the app signs people in with the cell's accounts; none: open."}
         ports:
           type: array
@@ -5612,7 +5827,7 @@ components:
               example: {type: string, description: "The example value, only when neither name nor value is a secret's."}
               required: {type: boolean}
               from: {type: array, items: {type: string}, description: "The files that name it, at most three."}
-        needs: {type: array, items: {type: string, enum: [postgres, mysql, mariadb, mongodb, redis, s3, mail, oidc, turn]}}
+        needs: {type: array, items: {type: string, enum: [postgres, mysql, mariadb, mongodb, redis, s3, mail, oidc, turn, malwareScan]}}
         partial: {type: boolean, description: The scan stopped at a limit.}
     Deploy:
       type: object
@@ -5686,7 +5901,7 @@ components:
               image: {type: string, description: The image as its Compose file names it.}
               build: {type: string, description: The folder it builds from.}
               runs: {type: string, enum: [app, cell, out], description: "app: a container of the app; cell: the cell gives the app what it did instead; out: the app runs without it."}
-              by: {type: string, enum: [database, cache, bucket, mail, turn, models, login, entrance], description: "cell: what of the cell does it."}
+              by: {type: string, enum: [database, cache, bucket, mail, turn, malwareScan, models, login, entrance], description: "cell: what of the cell does it."}
               of: {type: string, description: "out: the left-out service it only served, left out with it."}
               loses: {type: string, description: "out: what people go without, in plain words; absent when no rule knows the product."}
               blocked: {type: string, description: "out: why the cell cannot run it yet."}

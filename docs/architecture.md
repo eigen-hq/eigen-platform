@@ -74,6 +74,7 @@ A cell is a k3s cluster with everything a customer needs, on one or more machine
 | Object storage | S3 for apps that need it | Open, only on demand |
 | Backup | Daily backup outside the cell, restore | Volume backups and database archive into an S3 bucket |
 | Check for malicious packages | Compares what apps bring along with the packages reported as malicious, at every deploy and every night | jobs only: OSV-Scanner reads the packages, an index in the cell made from the OSV database says which are malicious (E-463) |
+| Malware scanner | Checks files and mail for every app and the cell's mail server before anyone gets them | ClamAV, only while something uses it and only behind a scan-only front of our own in ICAP, clamd's stream protocol and milter; finds in quarantine in the platform database (E-470, E-471) |
 | Platform API | The only door for UI, CLI and agents | Own development, thin layer over the resources |
 | Platform database | Records that are not desired state: task conversations, notes agents keep across tasks (E-105), model usage, the context index (E-147) | CloudNativePG cluster `cell-db`, reached only by the API, except own apps writing to the context index (planned, E-92); today it holds the transcripts of tasks (E-98) |
 | MCP gateway | One endpoint for the tools of all apps, with permission check | agentgateway, configuration by the operator (E-36) |

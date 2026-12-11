@@ -61,7 +61,7 @@ func TestOperations(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getRemoteTask", "grantSupport", "hosting", "installApp", "keepBackup", "listAllBackups",
+	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getQuarantine", "getRemoteTask", "grantSupport", "hosting", "installApp", "keepBackup", "listAllBackups",
 		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listMyApps", "listNodes", "listPods", "listRemoteAgents", "listTodos", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "replaceDeployPackages", "requestRight", "restartApp",
 		"restoreApp", "searchContext", "sendRemoteMessage", "setAppSetup", "setBackupTarget", "setCellModel", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "trends", "updateApp", "updateNote", "webSearch"}
 	if !slices.Equal(names, want) {

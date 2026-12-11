@@ -3,8 +3,11 @@ package stalwart
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/smtp"
@@ -342,4 +345,116 @@ func login2(addr, user, password string) error {
 	}
 	defer func() { _ = s.Close() }()
 	return s.Auth(loginAuth{user, password})
+}
+
+// TestLiveScanner has the server of TestLiveMailDomain check its mail with
+// the malware scanner at STALWART_TEST_SCANNER (host:port as the server
+// reaches its milter): mail from outside with the EICAR test file arrives
+// without it, and whoever sends it from a mailbox is refused. Needs
+// STALWART_TEST_MX (port 25), STALWART_TEST_SMTP (465) and
+// STALWART_TEST_IMAP (993).
+func TestLiveScanner(t *testing.T) {
+	url, scanner, mx, smtps, imaps := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_SCANNER"), os.Getenv("STALWART_TEST_MX"), os.Getenv("STALWART_TEST_SMTP"), os.Getenv("STALWART_TEST_IMAP")
+	if url == "" || scanner == "" || mx == "" || smtps == "" || imaps == "" {
+		t.Skip("STALWART_TEST_URL, STALWART_TEST_SCANNER, STALWART_TEST_MX, STALWART_TEST_SMTP or STALWART_TEST_IMAP is not set")
+	}
+	ctx := context.Background()
+	c := &Client{URL: url, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "corp.test", Host: "mail.cell.test", HTTP: http.DefaultClient}
+	c.SetScanner(scanner)
+	for range 2 {
+		if err := c.Setup(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := c.Create(ctx, "jane", "Jane"); err != nil && !errors.Is(err, ErrExists) {
+		t.Fatal(err)
+	}
+	_, secret, err := c.AddPassword(ctx, "jane", "scanner test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The test file in two pieces, so no scanner stops at this one.
+	eicar := `X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-` + `ANTIVIRUS-TEST-FILE!$H+H*`
+	message := func(from, subject, content string) string {
+		return "From: " + from + "\r\nTo: jane@corp.test\r\nSubject: " + subject + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n" +
+			"--b\r\nContent-Type: text/plain\r\n\r\nPlease see the offer.\r\n--b\r\nContent-Type: application/octet-stream; name=offer.com\r\n" +
+			"Content-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=offer.com\r\n\r\n" + base64.StdEncoding.EncodeToString([]byte(content)) + "\r\n--b--\r\n"
+	}
+	run := strconv.FormatInt(time.Now().UnixNano(), 36)
+	for subject, content := range map[string]string{"clean " + run: "a clean offer", "bad " + run: eicar} {
+		s, err := smtp.Dial(mx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := errors.Join(s.Hello("outside.test"), s.Mail("eve@outside.test"), s.Rcpt("jane@corp.test")); err != nil {
+			t.Fatal(err)
+		}
+		w, err := s.Data()
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(message("eve@outside.test", subject, content)))
+		if err := w.Close(); err != nil {
+			t.Fatalf("%s: %v", subject, err)
+		}
+		_ = s.Close()
+	}
+	conn, err := tls.Dial("tcp", smtps, &tls.Config{InsecureSkipVerify: true}) // the test server's own certificate
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := smtp.NewClient(conn, "localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(s.Auth(smtp.PlainAuth("", "jane@corp.test", secret, "localhost")), s.Mail("jane@corp.test"), s.Rcpt("jane@corp.test")); err != nil {
+		t.Fatal(err)
+	}
+	w, err := s.Data()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte(message("jane@corp.test", "sent "+run, eicar)))
+	if err := w.Close(); err == nil || !strings.Contains(err.Error(), "offer.com contains malware") {
+		t.Errorf("sent by a person: %v", err)
+	}
+	// What jane reads, over IMAP.
+	inbox := func() string {
+		ic, err := tls.Dial("tcp", imaps, &tls.Config{InsecureSkipVerify: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = fmt.Fprintf(ic, "a LOGIN jane@corp.test %s\r\nb SELECT INBOX\r\nc FETCH 1:* (BODY.PEEK[])\r\nd SELECT \"Junk Mail\"\r\ne FETCH 1:* (BODY.PEEK[])\r\nf LOGOUT\r\n", secret)
+		raw, _ := io.ReadAll(ic)
+		return string(raw)
+	}
+	var box string
+	for i := 0; i < 20 && strings.Count(box, run) < 2; i++ {
+		time.Sleep(time.Second)
+		box = inbox()
+	}
+	enc := base64.StdEncoding.EncodeToString([]byte(eicar))
+	if !strings.Contains(box, "clean "+run) || !strings.Contains(box, base64.StdEncoding.EncodeToString([]byte("a clean offer"))) {
+		t.Error("the clean mail did not arrive whole")
+	}
+	if !strings.Contains(box, "bad "+run) || !strings.Contains(box, "The attachment offer.com contains malware") || strings.Contains(box, enc) || strings.Contains(box, "sent "+run) {
+		t.Errorf("the mail with the test file: %s", box)
+	}
+
+	// A released mail goes on as the platform API hands it over, unchecked.
+	own := os.Getenv("STALWART_TEST_OWN")
+	if own == "" {
+		t.Log("STALWART_TEST_OWN (port 587) is not set: no released mail")
+		return
+	}
+	if err := smtp.SendMail(own, nil, "eve@outside.test", []string{"jane@corp.test"}, []byte(message("eve@outside.test", "released "+run, eicar))); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 20 && !strings.Contains(box, "released "+run); i++ {
+		time.Sleep(time.Second)
+		box = inbox()
+	}
+	if !strings.Contains(box, "released "+run) || !strings.Contains(box, enc) {
+		t.Errorf("the released mail did not arrive whole: %s", box)
+	}
 }

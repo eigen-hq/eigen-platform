@@ -41,13 +41,15 @@ type fakeMailboxes struct {
 	// password.
 	entered, gate chan struct{}
 	// domain is the mail domain SetDomain gave; setups counts Setup.
-	domain string
-	setups int
-	relay  *stalwart.Relay
+	domain  string
+	setups  int
+	relay   *stalwart.Relay
+	scanner string
 }
 
 func (f *fakeMailboxes) SetDomain(d string)          { f.domain = d }
 func (f *fakeMailboxes) SetRelay(r *stalwart.Relay)  { f.relay = r }
+func (f *fakeMailboxes) SetScanner(addr string)      { f.scanner = addr }
 func (f *fakeMailboxes) Setup(context.Context) error { f.setups++; return nil }
 
 func (f *fakeMailboxes) List(context.Context) ([]stalwart.Mailbox, error) {

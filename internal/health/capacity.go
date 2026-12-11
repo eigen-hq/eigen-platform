@@ -21,9 +21,9 @@ import (
 // what the machines used at their peak over a week (E-87) and how fast
 // the disks fill (E-266).
 const (
-	// busy is the share of memory or processor the cell may need at its
+	// Busy is the share of memory or processor the cell may need at its
 	// peak before it should grow: the rest absorbs a spike and a move.
-	busy = 0.8
+	Busy = 0.8
 	// roomFull is Longhorn's line; a disk that passes it within roomDays
 	// days, or is past roomBusy now, should grow.
 	roomFull, roomBusy, roomDays = 0.75, 0.65, 30.0
@@ -103,12 +103,12 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		v.CPU.Reserved += m.CPUReq
 	}
 	add := Addition{}
-	if need := v.Memory.Need(); need > busy*v.Memory.Size {
-		add.Memory = upGiB(need/busy - v.Memory.Size)
+	if need := v.Memory.Need(); need > Busy*v.Memory.Size {
+		add.Memory = upGiB(need/Busy - v.Memory.Size)
 		v.Reasons = append(v.Reasons, memoryNeed(v.Memory))
 	}
-	if need := v.CPU.Need(); need > busy*v.CPU.Size {
-		add.CPU = int(math.Ceil(need/busy - v.CPU.Size))
+	if need := v.CPU.Need(); need > Busy*v.CPU.Size {
+		add.CPU = int(math.Ceil(need/Busy - v.CPU.Size))
 		v.Reasons = append(v.Reasons, cpuNeed(v.CPU))
 	}
 	if d := disk; d != nil && d.Size > 0 {
@@ -309,7 +309,7 @@ func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metr
 		if need := u.room.Need(); need > roomHold*u.room.Size {
 			full = append(full, u.say(u.room))
 			r.Severity, r.Hold = Warn, r.Hold || r.Severity == OK
-			if need > busy*u.room.Size {
+			if need > Busy*u.room.Size {
 				r.Hold = false
 			}
 		}

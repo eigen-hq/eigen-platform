@@ -835,6 +835,11 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 			}
 			spec.Needs.Turn = spec.Needs.Turn || on
 		}
+		// A malware scanner among them: the cell's checks the app's uploads
+		// (E-470); the packer wires the app's variables.
+		if d.Status.Detected != nil && d.Status.Detected.Scan != nil && slices.Contains(d.Status.Detected.Scan.Needs, "malwareScan") {
+			spec.Needs.MalwareScan = true
+		}
 		// LiveKit among them: the cell runs a call server of the app's own
 		// instead (E-448), for company apps, whose ports may open.
 		if d.Status.Detected != nil && d.Status.Detected.Scan != nil && slices.Contains(d.Status.Detected.Scan.Needs, "sfu") &&

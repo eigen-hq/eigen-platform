@@ -151,6 +151,9 @@ func (c *Client) Setup(ctx context.Context) error {
 	if err := c.ensureRelay(ctx); err != nil {
 		return err
 	}
+	if err := c.ensureScanner(ctx); err != nil {
+		return fmt.Errorf("the malware scanner: %w", err)
+	}
 	addrs, err := c.appAddresses(ctx)
 	if err != nil {
 		return err

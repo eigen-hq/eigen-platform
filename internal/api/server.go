@@ -55,7 +55,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -202,6 +202,11 @@ type Server struct {
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
+	// Finds keeps what the malware scanner found (E-471); nil answers 503.
+	Finds Quarantine
+	// MailAddress is where a released mail goes; empty means the cell's own
+	// mail server.
+	MailAddress string
 	// mcpLast keeps how each outside MCP server's last call went, by the
 	// endpoint ID of its save.
 	mcpLast sync.Map
@@ -381,6 +386,12 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/deploys/{name}/capabilities", RoleAgent, s.setDeployCapabilities},
 		{"GET", "/v0/malware", RoleAgent, s.getMalware},
 		{"POST", "/v0/malware/check", RoleViewer, s.checkPackages},
+		{"PUT", "/v0/malware/scanner", RoleAdmin, s.setScanner},
+		{"GET", "/v0/quarantine", RoleAgent, s.getQuarantine},
+		{"POST", "/v0/quarantine", "", s.holdFind},
+		{"POST", "/v0/quarantine/{id}/release", RoleAdmin, s.releaseFind},
+		{"GET", "/v0/quarantine/{id}/content", RoleAdmin, s.getFindContent},
+		{"DELETE", "/v0/quarantine/{id}", RoleAdmin, s.deleteFind},
 		{"POST", "/v0/apps/{name}/reconnect", RoleAdmin, s.reconnectApp},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},

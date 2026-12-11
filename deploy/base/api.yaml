@@ -264,6 +264,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # The malware scanner for files and mail (E-470): auto, on or off.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-scan]
+    verbs: [get, patch]
   # The hosting profile (E-473) and the first person (E-474), from the
   # installer: the API writes how far it is with them.
   - apiGroups: [""]
@@ -399,7 +404,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-models-status, cell-models-room, cell-malware, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-config]
+    resourceNames: [cell-models-status, cell-models-room, cell-malware, cell-scan-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-config]
     verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
@@ -413,6 +418,11 @@ rules:
   - apiGroups: [""]
     resources: [secrets]
     resourceNames: [cell-mail]
+    verbs: [get]
+  # The key the malware scanner reports its finds with (E-471).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-scan]
     verbs: [get]
   # Mail passwords the mail server has not revoked yet (E-215); while it
   # holds any, the server starts closed to mail apps.
