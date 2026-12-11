@@ -5,11 +5,14 @@ package e2e
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -57,17 +60,38 @@ func (tc *testCell) adminAPI(t *testing.T) *apiClient {
 	return &apiClient{tc: tc, username: name, password: password}
 }
 
-// account creates (or reuses) a person through the API and logs in as it,
-// with its password: no second factor is asked while the test runs.
+// e2ePassword is the test people's password, new for every run: the tests
+// also run on a cell the internet reaches, and this file is public. The demo
+// sets E2E_PASSWORD, because its reader logs in after the tests; only then
+// the people stay.
+var e2ePassword = cmp.Or(os.Getenv("E2E_PASSWORD"), "e2e-Pw1-"+rand.Text())
+
+// account creates a person through the API and logs in as it, with its
+// password: no second factor is asked while the test runs. The person is
+// deleted when the test ends; one that a killed run left is made anew.
 func (a *apiClient) account(t *testing.T, username, password string, groups ...string) *apiClient {
 	t.Helper()
 	a.tc.passwordOnly(t)
-	switch code, body := a.call(t, http.MethodPost, "/v0/users", map[string]any{
-		"username": username, "name": "E2E " + username, "email": username + "@example.org", "password": password,
-	}); code {
-	case http.StatusCreated, http.StatusConflict:
-	default:
+	remove := func() (int, any) {
+		return a.call(t, http.MethodDelete, "/v0/users/"+username+"?now=true", nil)
+	}
+	person := map[string]any{"username": username, "name": "E2E " + username, "email": username + "@example.org", "password": password}
+	code, body := a.call(t, http.MethodPost, "/v0/users", person)
+	if code == http.StatusConflict {
+		if code, body := remove(); code >= 300 {
+			t.Fatalf("remove the user %s of an earlier run: %d %v", username, code, body)
+		}
+		code, body = a.call(t, http.MethodPost, "/v0/users", person)
+	}
+	if code != http.StatusCreated {
 		t.Fatalf("create user %s: %d %v", username, code, body)
+	}
+	if os.Getenv("E2E_PASSWORD") == "" {
+		t.Cleanup(func() {
+			if code, body := remove(); code >= 300 && code != http.StatusNotFound {
+				t.Errorf("remove user %s: %d %v", username, code, body)
+			}
+		})
 	}
 	for _, g := range groups {
 		if code, body := a.call(t, http.MethodPost, "/v0/groups", map[string]any{"name": g}); code != http.StatusCreated && code != http.StatusConflict {
@@ -387,7 +411,7 @@ func (tc *testCell) stream(t *testing.T, a *apiClient) (func(func(map[string]any
 func TestAccessGroups(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	admin.account(t, "e2e-insider", password, "e2e-staff")
 	admin.account(t, "e2e-outsider", password)
 	admin.installed(t, "whoami", 5*time.Minute)

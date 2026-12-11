@@ -17,7 +17,7 @@ import (
 func TestPeople(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	person := admin.account(t, "e2e-person", password)
 	// Whether the person's password still gets a token, asked fresh each time.
 	gets := func(p *apiClient) bool {

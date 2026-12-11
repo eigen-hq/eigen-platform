@@ -5,6 +5,8 @@
 # make vm-test; locally it is make cell-up, which make demo runs first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The people of the tests stay on this local cell, so you can log in as one.
+export E2E_PASSWORD=e2e-Passw0rd-not-secret
 
 step() {
   printf '\n\033[1m==> %s\033[0m\n' "$1"
@@ -24,7 +26,7 @@ printf '\n\033[1m==> Try it yourself\033[0m\n'
 kubectl get apps -o custom-columns='APP:.metadata.name,PHASE:.status.phase,URL:.status.url'
 cat <<EOF
 
-Log in as e2e-user (password e2e-Passw0rd-not-secret), created by step 2.
+Log in as e2e-user (password $E2E_PASSWORD), created by step 2.
 The cell asks for a second factor at the first sign-in: set one up.
 The browser needs the cell's CA: $ca.
 The ops agent ran with a scripted model in these steps; with a key

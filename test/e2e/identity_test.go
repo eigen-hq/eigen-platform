@@ -22,7 +22,7 @@ import (
 func TestSingleSignOn(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	admin.account(t, "e2e-sso-member", password, "e2e-sso-group")
 	admin.account(t, "e2e-sso-other", password)
 	const saas, cb = "saas.e2e.invalid", "https://saas.e2e.invalid/callback"
@@ -117,7 +117,7 @@ func TestSingleSignOn(t *testing.T) {
 func TestRemoveAndRestore(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	admin.account(t, "e2e-leaver", password)
 	t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/users/e2e-leaver?now=true", nil) })
 	gets := func() bool {
@@ -181,7 +181,7 @@ func TestRemoveAndRestore(t *testing.T) {
 func TestSupportAccess(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	support := admin.account(t, "e2e-support", password, "cell-support")
 	t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/users/e2e-support?now=true", nil) })
 	gets := func() bool {

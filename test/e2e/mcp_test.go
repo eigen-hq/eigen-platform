@@ -37,8 +37,8 @@ func TestMCPGateway(t *testing.T) {
 	tc := newTestCell(t)
 	tc.passwordOnly(t)
 	admin := tc.adminAPI(t)
-	member := admin.account(t, "e2e-mcp-member", "e2e-Mcp-member-1", "e2e-mcp-team", "cell-viewers")
-	outsider := admin.account(t, "e2e-mcp-outsider", "e2e-Mcp-outsider-1")
+	member := admin.account(t, "e2e-mcp-member", e2ePassword, "e2e-mcp-team", "cell-viewers")
+	outsider := admin.account(t, "e2e-mcp-outsider", e2ePassword)
 	admin.installedAs(t, "notes", refApp(t, "memos", map[string]any{"name": "notes", "subdomain": "notes"}), 10*time.Minute)
 	admin.installedAs(t, "journal", refApp(t, "memos", map[string]any{"name": "journal", "subdomain": "journal",
 		"groups": []string{"e2e-mcp-team"}}), 10*time.Minute)
