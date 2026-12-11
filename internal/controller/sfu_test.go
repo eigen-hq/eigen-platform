@@ -250,6 +250,10 @@ func TestSFUConfigBare(t *testing.T) {
 	if _, ok := c["webhook"]; ok || rtc["turn_servers"] != nil || rtc["node_ip"] != nil || c["turn"].(map[string]any)["enabled"] != false {
 		t.Errorf("config %s", out)
 	}
+	// Callers never get the pod's own IPv6 address, which only the cell reaches.
+	if !strings.Contains(string(out), "excludes:\n    - ::/0\n") {
+		t.Errorf("the pod's IPv6 address is announced: %s", out)
+	}
 }
 
 func TestAddsSFU(t *testing.T) {
