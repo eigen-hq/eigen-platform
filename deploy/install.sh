@@ -243,7 +243,8 @@ if [ -f "$names" ]; then
   curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
-K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 "$here/node.sh"
+K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 \
+  GVISOR_VERSION=$GVISOR_VERSION GVISOR_SHA256_AMD64=$GVISOR_SHA256_AMD64 GVISOR_SHA256_ARM64=$GVISOR_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
 for key in "${saved[@]}"; do printf '%s=%s\n' "$key" "${!key:-}"; done >"$settings"
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml

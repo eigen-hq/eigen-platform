@@ -465,6 +465,7 @@ kubectl -n kube-system rollout status deployment/coredns --timeout=2m >/dev/null
 # password: cell-system holds it for the operator and the API, cell-build
 # for the registry, which reads it only at start.
 step "Registry (Zot $ZOT_VERSION)"
+apply sandbox.yaml
 ensure_secret cell-system registry-builder Opaque password="$(rand)"
 apply build.yaml
 registry_pw=$(secret_value cell-system registry-builder password)

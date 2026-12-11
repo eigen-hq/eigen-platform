@@ -7,6 +7,8 @@
 #   - the joined machine gets the platform image from the first one (no
 #     registry), and its pods reach services on the first one
 #   - Longhorn volumes with snapshots work on the joined machine
+#   - the sandbox of own apps (gVisor, E-490) runs on both machines, with a
+#     Longhorn volume on the joined one
 #   - memory and CPU use of the empty cell
 # Usage: test/vm/run.sh [keep]   (keep: leave the VMs running afterwards)
 set -euo pipefail
@@ -205,6 +207,46 @@ EOF
 kc wait volumesnapshot/snap-test --for=jsonpath='{.status.readyToUse}'=true --timeout=5m >/dev/null
 echo "ok: snapshot ready"
 kc delete pod/snap-test volumesnapshot/snap-test pvc/snap-test --wait >/dev/null
+
+log "the sandbox of own apps on both machines"
+node1=$(echo "$nodes" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["name"])')
+kc apply -f - <<EOF >/dev/null
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: sandbox-test, namespace: default}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: sandbox-1, namespace: default}
+spec:
+  runtimeClassName: cell-sandbox
+  nodeSelector: {kubernetes.io/hostname: $node1}
+  restartPolicy: Never
+  containers: [{name: c, image: busybox:1.37, command: [sh, -c, "dmesg | grep -i gvisor"]}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: sandbox-2, namespace: default}
+spec:
+  runtimeClassName: cell-sandbox
+  nodeSelector: {kubernetes.io/hostname: $node2}
+  restartPolicy: Never
+  securityContext: {runAsUser: 1000, fsGroup: 1000}
+  containers:
+    - name: c
+      image: busybox:1.37
+      command: [sh, -c, "echo kept > /data/f && sync && cat /data/f && dmesg | grep -i gvisor"]
+      volumeMounts: [{name: d, mountPath: /data}]
+  volumes: [{name: d, persistentVolumeClaim: {claimName: sandbox-test}}]
+EOF
+for p in sandbox-1 sandbox-2; do
+  kc wait "pod/$p" --for=jsonpath='{.status.phase}'=Succeeded --timeout=5m >/dev/null || { kc describe "pod/$p" | tail; kc logs "$p" || true; fail "$p does not run in the sandbox"; }
+done
+echo "ok: $(kc logs sandbox-2 | head -1), in gVisor on $node1 and $node2"
+kc delete pod/sandbox-1 pod/sandbox-2 pvc/sandbox-test --wait >/dev/null
 
 log "resources of the empty cell"
 sleep 60 # let the collectors send (E-87)

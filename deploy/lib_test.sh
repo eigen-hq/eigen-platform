@@ -136,8 +136,8 @@ check "IPv6 that comes and goes" "CELL_INGRESS_IP6=2001:db8::5 CELL_INGRESS_IP6=
 check "the router's new address" "CELL_PUBLIC_IP=192.0.2.7" "$(moved "$at4 ip6= found6= public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" 192.0.2.7 10.0.0.5)"
 check "no router named, a naming service that does not answer" "|" "$(moved "$at4 public= foundpublic=" 10.0.0.5 "" 192.0.2.7 10.0.0.5)|$(moved "$at4 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" "" 10.0.0.5)"
 # The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
-source <(sed -n '/^kubelet_images()/p' "$here/node.sh")
-gc=$(kubelet_images 2>/dev/null) || true
+source <(sed -n '/^kubelet_conf()/p' "$here/node.sh")
+gc=$(kubelet_conf 2>/dev/null) || true
 high=$(awk '$1 == "imageGCHighThresholdPercent:" {print $2}' <<<"$gc")
 low=$(awk '$1 == "imageGCLowThresholdPercent:" {print $2}' <<<"$gc")
 check "image GC starts before Longhorn stops" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"

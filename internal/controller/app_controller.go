@@ -1420,6 +1420,11 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 			return false, "", err
 		}
 		if s := d.Status; !rolledOut(&d) {
+			if app.Spec.Owner != "" {
+				if why, err := r.ownAppWhy(ctx, app); err != nil || why != "" {
+					return false, why, err
+				}
+			}
 			return false, fmt.Sprintf("deployment rolling out: %d updated, %d available", s.UpdatedReplicas, s.AvailableReplicas), nil
 		}
 		return true, "", nil

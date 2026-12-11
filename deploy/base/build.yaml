@@ -2,17 +2,17 @@
 # the cell builds (apps/<app>) and the sources it read (sources/<deploy>).
 # Nodes pull apps/ through the k3s mirror apps.cell.internal, which points
 # at the registry's fixed address; nobody else writes. Fetch and build Jobs
-# run here, made by the operator: rootless BuildKit needs unconfined seccomp
-# and AppArmor (A-25), so the namespace is privileged for pod security; the
-# Jobs still run as uid 1000 without the privileged flag, host mounts or a
-# service account token.
+# run here, made by the operator: as uid 1000 in the sandbox (sandbox.yaml,
+# E-490), without the privileged flag, host mounts or a service account
+# token. BuildKit makes its namespaces inside gVisor, so it needs no
+# exception from the machine's seccomp and AppArmor.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: cell-build
   labels:
     app.kubernetes.io/part-of: cell
-    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce: baseline
 ---
 apiVersion: v1
 kind: ConfigMap

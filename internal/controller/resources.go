@@ -733,6 +733,15 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 	// group. Set once, at the first mount: later files keep their modes.
 	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app),
 		SecurityContext: &corev1.PodSecurityContext{FSGroup: ptr(int64(1000)), FSGroupChangePolicy: ptr(corev1.FSGroupChangeOnRootMismatch)}}
+	if app.Spec.Owner != "" {
+		// Nobody reviewed a person's own app: a kernel of its own stands
+		// between its code and the machine's (E-490).
+		pod.RuntimeClassName, pod.AutomountServiceAccountToken = ptr(cell.Sandbox), ptr(false)
+		for i := range pod.Containers {
+			// ownAppWhy reads there why it stopped.
+			pod.Containers[i].TerminationMessagePolicy = corev1.TerminationMessageFallbackToLogsOnError
+		}
+	}
 	// The services of a Compose file call each other by name; in one pod
 	// they are all at localhost, the app itself also as "app".
 	if len(src.Containers) > 0 {
