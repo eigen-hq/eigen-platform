@@ -67,7 +67,7 @@ python3 "$tmp/receiver.py" "$tmp/reports" "$token" &
 receiver=$!
 
 log "a fresh VM: Ubuntu 24.04"
-"$limactl" start --name="$vm" --tty=false --cpus=4 --memory=6 --disk=40 --mount-none --network=lima:user-v2 template:ubuntu-24.04 >/dev/null 2>&1
+"$limactl" start --name="$vm" --tty=false --cpus=4 --memory=6 --disk=80 --mount-none --network=lima:user-v2 template:ubuntu-24.04 >/dev/null 2>&1
 # What get.sh leaves in /opt/cell.
 "$limactl" copy -r "$root/deploy" "$vm:/tmp/"
 "$limactl" copy "$root/.cell/operator.tar" "$vm:/tmp/operator.tar"
