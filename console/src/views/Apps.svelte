@@ -72,6 +72,11 @@
 
   let current = $derived(apps?.find((a) => a.name === open));
   let up = $derived(apps?.filter(isUp).length ?? 0);
+  // Jobs more than one app does (E-464); the map says what to do about them.
+  const twice = $derived.by(() => {
+    const jobs = (apps ?? []).flatMap((a) => a.purpose?.capabilities.map((j) => j.capability) ?? []);
+    return new Set(jobs.filter((j, i) => jobs.indexOf(j) !== i)).size;
+  });
   // Deploys under way, and the ones that failed in the last day (their
   // last event is the failure).
   let arriving = $derived(deploys.filter((d) => !ended(d) || (d.stage === "Failed" && Date.now() - Date.parse(d.history?.at(-1)?.at ?? d.createdAt) < 86400000)));
@@ -182,6 +187,7 @@
       <div class="sec-head">
         <h2 id="h-installed">Installed</h2>
         <span>{plural(apps.length, "app")} on {plural(nodes.length, "machine")}</span>
+        {#if admin && apps.length}<a class="end" href="/map">What they do{twice ? `: ${plural(twice, "job overlaps", "jobs overlap")}` : ""}<Icon name="right" size={13} stroke={2} /></a>{/if}
       </div>
       {#if apps.length}
         <ul class="list" aria-label="Installed apps">
@@ -366,6 +372,10 @@
     margin: -4px 0 14px;
     font-size: 13px;
     color: var(--color-text);
+  }
+  .sec-head > a.end {
+    align-items: center;
+    gap: 4px;
   }
   .acts {
     display: flex;

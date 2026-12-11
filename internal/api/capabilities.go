@@ -43,17 +43,24 @@ const (
 	fromNobody  = "none"
 )
 
+// job is a job of the list an app does, and the file that shows it.
+type job struct {
+	Capability string `json:"capability"`
+	Title      string `json:"title"`
+	File       string `json:"file,omitempty"`
+}
+
 // readJobs are the jobs of one app and where they are from.
 type readJobs struct {
-	Basis        string                  `json:"basis"`
-	Capabilities []cellv1.CapabilityPick `json:"capabilities"`
+	Basis        string `json:"basis"`
+	Capabilities []job  `json:"capabilities"`
 	// Gaps are jobs the packer found that the list does not name.
 	Gaps []cellv1.CapabilityGap `json:"gaps"`
 	// By and At are the admin's who corrected them.
 	By string     `json:"by,omitempty"`
 	At *time.Time `json:"at,omitempty"`
 	// Read is what the reading says when an admin said otherwise.
-	Read []cellv1.CapabilityPick `json:"read,omitempty"`
+	Read []job `json:"read,omitempty"`
 }
 
 func (j readJobs) ids() []string {
@@ -95,7 +102,7 @@ func (s *Server) jobs(ctx context.Context) (func(*cellv1.App) readJobs, error) {
 			if j.Basis == fromNobody {
 				read = nil
 			}
-			j = readJobs{Basis: fromPerson, Capabilities: picksOf(said.Capabilities), Gaps: j.Gaps, By: said.By, At: &said.At, Read: read}
+			j = readJobs{Basis: fromPerson, Capabilities: jobsOf(said.Capabilities), Gaps: j.Gaps, By: said.By, At: &said.At, Read: read}
 		}
 		return j
 	}, nil
@@ -104,11 +111,11 @@ func (s *Server) jobs(ctx context.Context) (func(*cellv1.App) readJobs, error) {
 // readingOf is what the catalog or the packer says app is for.
 func readingOf(app *cellv1.App, entries []cellv1.App, deploys []cellv1.Deploy) readJobs {
 	if app.Spec.CopyOf != nil {
-		return readJobs{Basis: fromNobody, Capabilities: []cellv1.CapabilityPick{}, Gaps: []cellv1.CapabilityGap{}}
+		return readJobs{Basis: fromNobody, Capabilities: []job{}, Gaps: []cellv1.CapabilityGap{}}
 	}
 	for i := range entries {
 		if jobs := catalogJobs(&entries[i]); len(jobs) > 0 && sameSource(&entries[i].Spec, &app.Spec) {
-			return readJobs{Basis: fromCatalog, Capabilities: picksOf(jobs), Gaps: []cellv1.CapabilityGap{}}
+			return readJobs{Basis: fromCatalog, Capabilities: jobsOf(jobs), Gaps: []cellv1.CapabilityGap{}}
 		}
 	}
 	// The newest deploy of this installation the packer read.
@@ -121,14 +128,14 @@ func readingOf(app *cellv1.App, entries []cellv1.App, deploys []cellv1.Deploy) r
 		}
 	}
 	if last == nil {
-		return readJobs{Basis: fromNobody, Capabilities: []cellv1.CapabilityPick{}, Gaps: []cellv1.CapabilityGap{}}
+		return readJobs{Basis: fromNobody, Capabilities: []job{}, Gaps: []cellv1.CapabilityGap{}}
 	}
 	return deployJobs(last)
 }
 
 // deployJobs is what the packer read of d, empty while it has not.
 func deployJobs(d *cellv1.Deploy) readJobs {
-	j := readJobs{Basis: fromNobody, Capabilities: []cellv1.CapabilityPick{}, Gaps: []cellv1.CapabilityGap{}}
+	j := readJobs{Basis: fromNobody, Capabilities: []job{}, Gaps: []cellv1.CapabilityGap{}}
 	c := d.Spec.Capabilities
 	if c == nil {
 		return j
@@ -139,8 +146,8 @@ func deployJobs(d *cellv1.Deploy) readJobs {
 	}
 	// A job a later release took off the list is no longer one.
 	for _, p := range c.Picks {
-		if _, ok := capability.Get(p.Capability); ok {
-			j.Capabilities = append(j.Capabilities, p)
+		if c, ok := capability.Get(p.Capability); ok {
+			j.Capabilities = append(j.Capabilities, job{Capability: c.ID, Title: c.Title, File: p.File})
 		}
 	}
 	j.Gaps = append(j.Gaps, c.Gaps...)
@@ -152,10 +159,11 @@ func catalogJobs(e *cellv1.App) []string {
 	return capability.Sort(strings.FieldsFunc(e.Annotations[cellv1.AnnotationCapabilities], func(r rune) bool { return r == ',' || r == ' ' }))
 }
 
-func picksOf(ids []string) []cellv1.CapabilityPick {
-	out := []cellv1.CapabilityPick{}
+func jobsOf(ids []string) []job {
+	out := []job{}
 	for _, id := range capability.Sort(ids) {
-		out = append(out, cellv1.CapabilityPick{Capability: id})
+		c, _ := capability.Get(id)
+		out = append(out, job{Capability: id, Title: c.Title})
 	}
 	return out
 }
@@ -180,6 +188,20 @@ func plainImage(ref string) string {
 // trial, a database without a program, or somebody's personal app.
 func mapped(app *cellv1.App) bool {
 	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && !app.Block() && app.DeletionTimestamp.IsZero()
+}
+
+// wanted reads ?for=, what a person wants to do or the product they name:
+// whether an app does that job or has that name. nil without it.
+func wanted(r *http.Request) func(*cellv1.App, []job) bool {
+	asked := strings.TrimSpace(r.URL.Query().Get("for"))
+	if asked == "" {
+		return nil
+	}
+	ids := capability.For(asked)
+	return func(a *cellv1.App, does []job) bool {
+		return slices.ContainsFunc(does, func(j job) bool { return slices.Contains(ids, j.Capability) }) ||
+			capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title)
+	}
 }
 
 // --- the map ----------------------------------------------------------------
@@ -240,10 +262,22 @@ type capabilityMap struct {
 	Overlaps     []overlap               `json:"overlaps"`
 }
 
+// aboutTheCell refuses an agent the company's apps in a task about one app,
+// which reads no other (agentApp); an empty answer would read as none.
+func aboutTheCell(ctx context.Context, c *Caller) error {
+	if c.Role == RoleAgent && taskOf(ctx).App != "" {
+		return errorf(http.StatusForbidden, "this task is about app %s and reads no other: a task about the cell can", taskOf(ctx).App)
+	}
+	return nil
+}
+
 const usedWithin = 30 * 24 * time.Hour
 
-func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
+	if err := aboutTheCell(ctx, c); err != nil {
+		return err
+	}
 	var list cellv1.AppList
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return err
@@ -421,7 +455,7 @@ func whyKeep(keep *mapApp, all []*mapApp) []string {
 		return n(keep) != nil && !slices.ContainsFunc(all, func(a *mapApp) bool { return a != keep && (n(a) == nil || *n(a) >= *n(keep)) })
 	}
 	if most(func(a *mapApp) *int { return a.Use.SignedIn }) {
-		why = append(why, fmt.Sprintf("Most people use it: %s signed in within 30 days.", count(*keep.Use.SignedIn, "person", "people")))
+		why = append(why, "Most people use it.")
 	}
 	if most(func(a *mapApp) *int { return a.Use.MayOpen }) {
 		why = append(why, fmt.Sprintf("Most people may open it: %d.", *keep.Use.MayOpen))
@@ -454,19 +488,18 @@ func adviceFor(a, keep *mapApp, now time.Time) overlapOther {
 		v.Why = append(v.Why, fmt.Sprintf("It also does what %s does not: %s.", keep.Title, strings.Join(more, ", ")))
 	case unused:
 		v.Advice = adviseRemove
-		v.Why = append(v.Why, keep.Title+" does everything it does.")
+		v.Why = append(v.Why, keep.Title+" does every job it does.")
 	default:
-		v.Why = append(v.Why, keep.Title+" does everything it does.")
+		v.Why = append(v.Why, keep.Title+" does every job it does.")
 	}
+	// How many do use it stands in its numbers.
 	switch {
 	case a.Use.SignedIn == nil:
-		v.Why = append(v.Why, "How many people use it is not known: "+a.Use.Unknown+".")
+		v.Why = append(v.Why, "Ask around first: the platform cannot tell whether people use it.")
 	case unused:
 		v.Why = append(v.Why, "Nobody signed in to it within 30 days.")
-	case now.Sub(a.Use.InstalledAt) <= usedWithin && *a.Use.SignedIn == 0:
+	case a.Use.SignedIn != nil && *a.Use.SignedIn == 0:
 		v.Why = append(v.Why, "Nobody signed in to it yet, but it is here for less than 30 days.")
-	default:
-		v.Why = append(v.Why, count(*a.Use.SignedIn, "person", "people")+" signed in to it within 30 days.")
 	}
 	// Who would lose the job when only the kept one stays.
 	if !keep.Use.Open && !a.Use.Open {

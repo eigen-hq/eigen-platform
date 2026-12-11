@@ -14,7 +14,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/internal/capability"
 )
 
 // Apps call the platform for the person signed in to them (E-445): the
@@ -150,7 +149,7 @@ type myApp struct {
 	Title string `json:"title"`
 	URL   string `json:"url"`
 	// Capabilities are the jobs it does (E-464).
-	Capabilities []string `json:"capabilities"`
+	Capabilities []job `json:"capabilities"`
 }
 
 // listMyApps answers which apps the caller may open (E-445): each the
@@ -160,6 +159,9 @@ type myApp struct {
 // works for.
 func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	username := c.Username
+	if err := aboutTheCell(r.Context(), c); err != nil {
+		return err
+	}
 	if c.Role == RoleAgent {
 		of := taskOf(r.Context()).Requester
 		if of.Kind != "Human" {
@@ -171,11 +173,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	var want []string
-	asked := strings.TrimSpace(r.URL.Query().Get("for"))
-	if asked != "" {
-		want = capability.For(asked)
-	}
+	asks := wanted(r)
 	var list cellv1.AppList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
@@ -188,9 +186,8 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Access.Auth.Mode == "none" && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 			continue
 		}
-		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, Capabilities: jobs(a).ids()}
-		if asked != "" && !slices.ContainsFunc(want, func(id string) bool { return slices.Contains(m.Capabilities, id) }) &&
-			!capability.Names(asked, m.Name) && !capability.Names(asked, m.Title) {
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, Capabilities: jobs(a).Capabilities}
+		if asks != nil && !asks(a, m.Capabilities) {
 			continue
 		}
 		ok, err := s.mayUse(r.Context(), username, a)

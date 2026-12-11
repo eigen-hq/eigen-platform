@@ -17,7 +17,7 @@ Before you start: you need an admin role.
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press **Catalog**. The catalog holds the apps we picked and tested.
 2. Type what you need in the search box at the top, for example "files" or "wiki", or press a category.
-3. Read the tile: what the app is for, and what the cell gives it, such as how people sign in, a database, room for files and apps for phones.
+3. Read the tile: what the app is for, and what the cell gives it, such as how people sign in, a database, room for files and apps for phones. When an app you have does the same job, the tile names it (Guide: See what your apps do).
 4. Press **Install**. Your click is the approval: the install starts at once.
 
 Result: the tile shows Installing, then **Installed**. Within a few minutes the app is in the list on Apps with its address.

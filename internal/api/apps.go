@@ -100,7 +100,7 @@ type catalogEntry struct {
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
-	Capabilities []string        `json:"capabilities"`
+	Capabilities []job           `json:"capabilities"`
 	Manifest     json.RawMessage `json:"manifest,omitempty"`
 }
 
@@ -108,7 +108,7 @@ func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket,
-		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: catalogJobs(a)}
+		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a))}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
 	}
@@ -219,6 +219,8 @@ type appView struct {
 	// Malware is the nightly check of its packages; nil before the first,
 	// and for viewers. Only the app alone carries it, not the list.
 	Malware *malwareView `json:"malware,omitempty"`
+	// Purpose is what the app is for (E-464), for an app of the map.
+	Purpose *readJobs `json:"purpose,omitempty"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -406,18 +408,36 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err := agentApp(r.Context(), c, &only); err != nil {
 		return err
 	}
+	asks := wanted(r)
+	if asks != nil {
+		// Nor does it learn from the app's task that no other does a job.
+		if err := aboutTheCell(r.Context(), c); err != nil {
+			return err
+		}
+	}
 	var list cellv1.AppList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
 	}
+	read, err := s.jobs(r.Context())
+	if err != nil {
+		return err
+	}
 	out := []appView{}
 	for i := range list.Items {
-		if only != "" && list.Items[i].Name != only {
+		a := &list.Items[i]
+		if only != "" && a.Name != only {
 			continue
 		}
-		v, err := viewAppFor(c, &list.Items[i])
+		v, err := viewAppFor(c, a)
 		if err != nil {
 			return err
+		}
+		if mapped(a) {
+			v.Purpose = new(read(a))
+		}
+		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
+			continue
 		}
 		out = append(out, v)
 	}
@@ -434,6 +454,13 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	v, err := viewAppFor(c, a)
 	if err != nil {
 		return err
+	}
+	if mapped(a) {
+		read, err := s.jobs(r.Context())
+		if err != nil {
+			return err
+		}
+		v.Purpose = new(read(a))
 	}
 	if a.Status.Malware != nil && !forViewer(c) {
 		var deploys cellv1.DeployList

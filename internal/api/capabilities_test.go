@@ -31,7 +31,7 @@ func (f *fakeIdentity) SignedIn(_ context.Context, app string, _ time.Time) ([]s
 func TestOverlapAdvice(t *testing.T) {
 	now := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
 	app := func(name, basis string, signed, days int, who string, ids ...string) mapApp {
-		a := mapApp{App: name, Title: name, readJobs: readJobs{Basis: basis, Capabilities: picksOf(ids)},
+		a := mapApp{App: name, Title: name, readJobs: readJobs{Basis: basis, Capabilities: jobsOf(ids)},
 			Use: appUse{InstalledAt: now.AddDate(0, 0, -days), who: map[string]bool{}}}
 		for _, p := range strings.Fields(who) {
 			a.Use.who[p] = true
@@ -51,10 +51,10 @@ func TestOverlapAdvice(t *testing.T) {
 	}{
 		"nobody uses it":       {[]mapApp{app("a", fromSource, 5, 90, "x y", "wiki"), app("b", fromCatalog, 0, 90, "x", "wiki")}, "wiki", "a", adviseRemove, "Nobody signed in to it within 30 days."},
 		"new, so not unused":   {[]mapApp{app("a", fromSource, 5, 90, "x y", "wiki"), app("b", fromSource, 0, 5, "x", "wiki")}, "wiki", "a", adviseMerge, "here for less than 30 days"},
-		"use is not known":     {[]mapApp{app("a", fromSource, 5, 90, "x y", "wiki"), app("b", fromSource, -1, 90, "", "wiki")}, "wiki", "a", adviseMerge, "not known"},
+		"use is not known":     {[]mapApp{app("a", fromSource, 5, 90, "x y", "wiki"), app("b", fromSource, -1, 90, "", "wiki")}, "wiki", "a", adviseMerge, "Ask around first"},
 		"it does more":         {[]mapApp{app("a", fromCatalog, 5, 90, "x y", "wiki"), app("b", fromSource, 0, 90, "x", "wiki", "notes")}, "wiki", "a", adviseAgree, "Notes and shared drafts"},
 		"others would lose it": {[]mapApp{app("a", fromCatalog, 5, 90, "x y", "wiki"), app("b", fromSource, 1, 90, "x z", "wiki")}, "wiki", "a", adviseMerge, "1 person who may open it may not open a yet."},
-		"several jobs at once": {[]mapApp{app("a", fromCatalog, 5, 90, "x y", "calendar", "contacts"), app("b", fromSource, 1, 90, "x", "calendar", "contacts")}, "calendar contacts", "a", adviseMerge, "a does everything it does."},
+		"several jobs at once": {[]mapApp{app("a", fromCatalog, 5, 90, "x y", "calendar", "contacts"), app("b", fromSource, 1, 90, "x", "calendar", "contacts")}, "calendar contacts", "a", adviseMerge, "a does every job it does."},
 	} {
 		got := overlaps(tc.apps, now)
 		if len(got) != 1 || strings.Join(got[0].Capabilities, " ") != tc.jobs || got[0].Keep != tc.keep || len(got[0].Why) == 0 || len(got[0].Others) != 1 ||
@@ -178,8 +178,10 @@ func TestAppForThat(t *testing.T) {
 		return &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: name, Annotations: map[string]string{assistantAnnotation: "false"}},
 			Spec: cellv1.TaskSpec{Kind: "ask", Requester: r}, Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	}
+	about := ask("app-ask", cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"})
+	about.Spec.App = "payroll"
 	h := newHarness(t, wiki, pay, read("dep-w", "w", "wiki"), read("dep-p", "p", "staff"),
-		ask("viewer-ask", cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}), ask("own-ask", cellv1.Requester{Kind: "Operator"}))
+		ask("viewer-ask", cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}), ask("own-ask", cellv1.Requester{Kind: "Operator"}), about)
 	id := h.server.Identity.(*fakeIdentity)
 	id.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
 	id.access = map[[2]string]bool{{"admin-user", "handbook"}: true, {"admin-user", "payroll"}: true, {"viewer-user", "handbook"}: true}
@@ -203,12 +205,24 @@ func TestAppForThat(t *testing.T) {
 			t.Errorf("%s asks for %q: %q, want %q", tc.who, tc.q, got, tc.want)
 		}
 	}
+	// Before a second app comes in, an admin hears of every one, also of one
+	// they may not open themselves.
+	delete(id.access, [2]string{"admin-user", "payroll"})
+	if code, body := h.do("GET", "/v0/apps?for=personio", "admin", nil); code != 200 || len(body.([]any)) != 1 || field(nth(body, 0), "name") != "payroll" {
+		t.Errorf("the apps that do a job: %d %v", code, body)
+	}
 	h.agentTask = "viewer-ask"
 	if got := names("agent", "human+resources") + names("agent", "wiki"); got != "handbook" {
 		t.Errorf("an agent in a viewer's task finds %q", got)
 	}
 	if code, _ := h.do("GET", "/v0/capabilities", "agent", nil); code != 403 {
 		t.Errorf("the whole map in a viewer's task: %d", code)
+	}
+	h.agentTask = "app-ask"
+	for _, path := range []string{"/v0/me/apps?for=wiki", "/v0/capabilities"} {
+		if code, _ := h.do("GET", path, "agent", nil); code != 403 {
+			t.Errorf("%s in a task about one app: %d", path, code)
+		}
 	}
 	h.agentTask = "own-ask"
 	if code, _ := h.do("GET", "/v0/me/apps", "agent", nil); code != 403 {

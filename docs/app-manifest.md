@@ -11,7 +11,7 @@ The model is the Cloudron manifest, where database, login and mail are requested
 - The platform fills in the concrete values at install time (placeholders).
 - The customer states only what only the customer can know, for example the desired subdomain.
 
-A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows; they stay in the catalog, not on the installed app.
+A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows, and `cell.internal/capabilities` names the jobs it does, by their ids in `internal/capability` with commas between them (E-464): what people pick it for, most often one or two. They stay in the catalog, not on the installed app.
 
 ## Example
 

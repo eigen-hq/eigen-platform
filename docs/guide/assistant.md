@@ -137,7 +137,7 @@ Your role still applies: only admins open tasks and bring in apps today. A perso
 
 The operations of the platform API it may call (its tools are named `cell-api_` followed by the operation):
 
-- Read the cell: `whoami`, `listMyApps` (the apps you may open), `cellHealth`, `listNodes`, `listApps`, `getApp`, `getAccess`, `listChanges`, `getChange`.
+- Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices"), `getCapabilityMap` (for an admin: what the apps do and which overlap, Guide: See what your apps do), `cellHealth`, `listNodes`, `listApps`, `getApp`, `getAccess`, `listChanges`, `getChange`.
 - Read backups and settings: `listBackups`, `getBackupTarget`, `getBackupSettings`, `getUpdateSettings`.
 - Read the catalog: `listCatalog`, `getCatalogEntry`.
 - Search and read what people shared, and this guide: `searchContext`, `getContextEntry`.

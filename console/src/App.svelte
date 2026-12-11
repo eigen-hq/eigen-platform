@@ -15,6 +15,7 @@
   import Notice from "./lib/ui/Notice.svelte";
   import Agents from "./views/Agents.svelte";
   import Audit from "./views/Audit.svelte";
+  import AppMap from "./views/AppMap.svelte";
   import Apps from "./views/Apps.svelte";
   import Catalog from "./views/Catalog.svelte";
   import DeployPage from "./views/DeployPage.svelte";
@@ -155,8 +156,8 @@
   // Pages for everyone, a person without a role too: the guide and their
   // own assistant.
   const own = $derived(section === "/guide" || section === "/assistant");
-  // A deploy and the catalog belong to the apps.
-  const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (section === "/deploys" || section === "/catalog")));
+  // A deploy, the catalog and the map belong to the apps.
+  const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (["/deploys", "/catalog", "/map"].includes(section))));
 
   // On a phone the tabs scroll: the one you are on stays in sight.
   let track = $state<HTMLElement>();
@@ -224,6 +225,8 @@
       <Apps open={rest} {admin} me={me.username} onnavigate={navigate} />
     {:else if section === "/catalog" && admin}
       <Catalog {cell} />
+    {:else if section === "/map" && admin}
+      <AppMap onnavigate={navigate} />
     {:else if section === "/deploys" && admin && rest}
       {#key rest}<DeployPage name={rest} me={me.username} onnavigate={navigate} />{/key}
     {:else if section === "/changes"}

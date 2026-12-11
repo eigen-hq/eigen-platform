@@ -23,6 +23,8 @@ export type Cell = {
   deploys: S["Deploy"][];
   // The nightly check for malicious packages (E-463), by app.
   malware: Record<string, S["MalwareCheck"]>;
+  // What each app is for (E-464), by app; capabilities.ts fills it.
+  purposes: Record<string, S["AppPurpose"]>;
   items: Record<string, S["TranscriptEntry"][]>;
   notes: S["Note"][];
   users: S["User"][];
@@ -370,7 +372,7 @@ export function cell(now: number, domain: string): Cell {
   }
 
   const entry = (name: string, title: string, category: string, description: string, version: string, subdomain: string, more: Partial<S["CatalogEntry"]> = {}): S["CatalogEntry"] => ({
-    name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], ...more,
+    name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
     entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi" }),
@@ -1553,6 +1555,7 @@ export function cell(now: number, domain: string): Cell {
   ];
 
   return {
+    purposes: {},
     malware: {
       ...Object.fromEntries(apps.filter((a) => !["orders", "reports", "handbook"].includes(a.name)).map((a, i) => [a.name, checked(240 + ((i * 337) % 1400))])),
       paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MiB the check reads." }] }),

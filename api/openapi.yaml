@@ -152,6 +152,8 @@ paths:
       x-assistant: true
       x-agent: true
       description: "The cell's apps with phase and conditions."
+      parameters:
+        - {name: for, in: query, description: "What somebody wants to do or the product they name, in a few words, such as invoices or Trello: only company apps that do that job (E-464), and the app of that name. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -159,6 +161,7 @@ paths:
           description: Installed apps.
           content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/App"}}}}
         "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: installApp
       x-agent: true
@@ -4449,7 +4452,7 @@ components:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it.}
-        capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/Capability"}}
+        capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
     PlatformOperation:
       type: object
       description: "An operation of this API an app calls for the person signed in to it (E-445), as its manifest names it in access.platformApi."
@@ -4528,7 +4531,7 @@ components:
       properties:
         name: {type: string}
         title: {type: string}
-        capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/Capability"}}
+        capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
         description: {type: string, description: "What the app is for, in one plain sentence."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
         version: {type: string}
@@ -4774,6 +4777,7 @@ components:
           description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
         cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
+        purpose: {$ref: "#/components/schemas/AppPurpose"}
     MalwareAccept:
       type: object
       additionalProperties: false
@@ -4912,6 +4916,15 @@ components:
       required: [capabilities]
       properties:
         capabilities: {type: array, items: {$ref: "#/components/schemas/Capability"}}
+    AppJob:
+      type: object
+      additionalProperties: false
+      description: A job an app does (E-464).
+      required: [capability, title]
+      properties:
+        capability: {$ref: "#/components/schemas/Capability"}
+        title: {type: string}
+        file: {type: string, description: "The file of its source that shows it."}
     AppPurpose:
       type: object
       additionalProperties: false
@@ -4922,11 +4935,11 @@ components:
           type: string
           enum: [catalog, source, docs, person, none]
           description: "catalog: set by us for the catalog's image. source: the packer read its files. docs: the packer knew only the docs and labels of its image. person: an admin said so. none: nobody has."
-        capabilities: {type: array, items: {$ref: "#/components/schemas/CapabilityPick"}}
+        capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
         gaps: {type: array, items: {$ref: "#/components/schemas/CapabilityGap"}}
         by: {type: string, description: "The admin who said so."}
         at: {type: string, format: date-time}
-        read: {type: array, description: "What the catalog or the packer says when an admin said otherwise.", items: {$ref: "#/components/schemas/CapabilityPick"}}
+        read: {type: array, description: "What the catalog or the packer says when an admin said otherwise.", items: {$ref: "#/components/schemas/AppJob"}}
     CapabilityMap:
       type: object
       additionalProperties: false
@@ -4965,11 +4978,11 @@ components:
         title: {type: string}
         url: {type: string}
         basis: {type: string, enum: [catalog, source, docs, person, none]}
-        capabilities: {type: array, items: {$ref: "#/components/schemas/CapabilityPick"}}
+        capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
         gaps: {type: array, items: {$ref: "#/components/schemas/CapabilityGap"}}
         by: {type: string}
         at: {type: string, format: date-time}
-        read: {type: array, items: {$ref: "#/components/schemas/CapabilityPick"}}
+        read: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
         use:
           type: object
           additionalProperties: false
