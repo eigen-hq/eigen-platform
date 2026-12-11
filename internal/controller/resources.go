@@ -184,8 +184,19 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	if company {
 		egress = append(egress, companyEgress(app, platform, cellNet.IPv6)...)
 	}
-	if copied {
-		egress = []networkingv1.NetworkPolicyEgressRule{{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns")}}}
+	// A copy, and an app cut off for a malicious package (E-463), reaches its
+	// own database and storage and nothing else.
+	dns := kube("k8s-app", "kube-dns")
+	if copied || app.CutOff() {
+		own := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
+		// Names asked of the DNS leave the cell too, and malicious packages
+		// send what they steal that way: while one is in a cut off app, it
+		// asks none, and may stop working. Other images ask again, to show
+		// that they run (activity).
+		if copied || !carriesMalware(app) || app.Status.Phase == cellv1.PhaseUpdating {
+			own = append(own, dns)
+		}
+		egress = []networkingv1.NetworkPolicyEgressRule{{To: own}}
 		// An app may not even start without its identity (Forgejo checks its
 		// sign-in source at start). Its address resolves to Keycloak itself
 		// for a copy, not to the ingress, so no other app is reached.
@@ -205,12 +216,12 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 				Egress: []networkingv1.NetworkPolicyEgressRule{{
 					To:    []networkingv1.NetworkPolicyPeer{platform("backup-gateway")},
 					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(8080))}},
-				}},
+				}, {To: []networkingv1.NetworkPolicyPeer{dns}}},
 			},
 		})
 	}
 	return append(objs, &networkingv1.NetworkPolicy{
-		ObjectMeta: meta(app, appEgress),
+		ObjectMeta: fenceMeta(app, appEgress),
 		Spec: networkingv1.NetworkPolicySpec{
 			// Every pod of the namespace, also the cache's, which carry no app
 			// label. Only the database's are left out: its operator's instance
@@ -222,6 +233,12 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 			Egress:      append(egress, bucketEgress(app)...),
 		},
 	})
+}
+
+// carriesMalware is whether the last check found a malicious package in the
+// app that no admin accepted.
+func carriesMalware(app *cellv1.App) bool {
+	return len(app.Status.Malware.Open(cell.AcceptedFinds(app, nil))) > 0
 }
 
 // GateImage runs the network gate (busybox, with nc).
@@ -440,17 +457,38 @@ func bucketEgress(app *cellv1.App) []networkingv1.NetworkPolicyEgressRule {
 func ingressPolicy(app *cellv1.App) *networkingv1.NetworkPolicy {
 	from := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
 	for _, ns := range []string{"kube-system", cell.SystemNamespace, "cnpg-system"} {
-		from = append(from, networkingv1.NetworkPolicyPeer{NamespaceSelector: &metav1.LabelSelector{
+		peer := networkingv1.NetworkPolicyPeer{NamespaceSelector: &metav1.LabelSelector{
 			MatchLabels: map[string]string{corev1.LabelMetadataName: ns},
-		}})
+		}}
+		if app.CutOff() {
+			// Cut off (E-463): no visitor and no agent, only the operator's
+			// health check.
+			switch ns {
+			case "kube-system":
+				continue
+			case cell.SystemNamespace:
+				peer.PodSelector = &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "cell-operator"}}
+			}
+		}
+		from = append(from, peer)
 	}
 	return &networkingv1.NetworkPolicy{
-		ObjectMeta: meta(app, appNetwork),
+		ObjectMeta: fenceMeta(app, appNetwork),
 		Spec: networkingv1.NetworkPolicySpec{
 			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
 			Ingress:     []networkingv1.NetworkPolicyIngressRule{{From: from}},
 		},
 	}
+}
+
+// fenceMeta is meta for a network rule: one that cuts the app off says so,
+// so the change that asked for it sees it in place.
+func fenceMeta(app *cellv1.App, name string) metav1.ObjectMeta {
+	m := meta(app, name)
+	if app.CutOff() {
+		m.Annotations = map[string]string{cellv1.AnnotationCutOff: app.Annotations[cellv1.AnnotationCutOff]}
+	}
+	return m
 }
 
 // caBundle holds the cell CA alone (ca.crt) and together with the public
@@ -956,6 +994,15 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 		patches = append(patches, map[string]any{
 			"target": map[string]any{"kind": "CronJob"},
 			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
+		})
+	}
+	// A network rule of the chart's own adds to what the pods may reach, so a
+	// release that is cut off has none (E-463); back on the network, Flux
+	// puts them back.
+	if app.CutOff() {
+		patches = append(patches, map[string]any{
+			"target": map[string]any{"kind": "NetworkPolicy"},
+			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: any\n",
 		})
 	}
 	// Its pods restart when people enter a credential anew or its

@@ -510,8 +510,66 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // The setup in a deploy's words (E-361), as the API derives it from the manifest.
     case "GET apps":
       return c.apps.map(withSetup);
-    case "GET apps/:name":
-      return withSetup(find(c.apps, b!, "app"));
+    case "GET apps/:name": {
+      const a = find(c.apps, b!, "app");
+      return { ...withSetup(a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}) };
+    }
+    // The check for malicious packages (E-463).
+    case "GET malware":
+      return {
+        index: { refreshed: new Date(Date.now() - 7 * 3600_000).toISOString(), entries: 243_538, stale: false },
+        checked: new Date(Date.now() - 6 * 3600_000).toISOString(),
+        testPackage: "cell-malware-test-package",
+        apps: c.apps
+          .filter((a) => !a.copyOf && !["orders", "reports"].includes(a.name)) // databases on their own
+          .map((a) => ({ app: a.name, title: a.title || a.name, cutOff: a.cutOff, malware: c.malware[a.name] }))
+          .sort((x, y) => Number(y.cutOff) - Number(x.cutOff) || x.app.localeCompare(y.app)),
+      };
+    case "POST apps/:name/reconnect": {
+      const a = find(c.apps, b!, "app");
+      const m = c.malware[a.name];
+      if (!a.cutOff) throw new Refused(409, `app ${a.name} is on the network`);
+      if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "reason: say in at most 1000 bytes why this is a false alarm");
+      if (m) c.malware[a.name] = { ...m, open: 0, found: m.found.map((f) => ({ ...f, accepted: true })) };
+      a.cutOff = false;
+      const cr = { ...c.changes.find((x) => x.action === "isolate")!, name: `${a.name}-reconnect-1`, app: a.name, action: "reconnect" as const, reason: "Put back on the network", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: undefined };
+      c.changes.unshift(cr);
+      return cr;
+    }
+    case "POST deploys/:name/malware/replace":
+    case "POST deploys/:name/malware/accept": {
+      const x = find(c.deploys, b!, "deploy");
+      const m = x.malware;
+      if (!m?.open) throw new Refused(409, `deploy ${x.name} has no find to decide on`);
+      const goOn = (note: string) => {
+        x.stage = "Build";
+        x.summary = note;
+        x.history.push({ stage: "Build", at: new Date().toISOString(), note });
+      };
+      if (e === "accept") {
+        x.malware = { ...m, open: 0, held: false, found: m.found.map((f) => ({ ...f, accepted: true })), decision: { by: me.username, at: now, reason: String(body.reason) } };
+        goOn(`${me.username} let it go on: ${String(body.reason)}`);
+        return x;
+      }
+      const replacement = { by: me.username, at: now, task: "package-office-b7m1", edits: [], state: "working" as const, status: "The agent looks for a replacement." };
+      x.malware = { ...m, replacement };
+      setTimeout(() => {
+        x.malware = {
+          ...m, at: new Date().toISOString(), packages: 409, found: [], open: 0, held: false,
+          replacement: {
+            ...replacement, state: "made", status: "",
+            why: "`colour-logger-demo` only printed colored log lines. I replaced it with **pino**, which most Node.js projects use for logs, and changed the one file that calls it.",
+            edits: [
+              { path: "package.json", find: '"colour-logger-demo": "^2.1.0"', replace: '"pino": "^9.5.0"' },
+              { path: "src/log.js", find: 'import { logger } from "colour-logger-demo";\nexport const log = logger();', replace: 'import pino from "pino";\nexport const log = pino();' },
+              { path: "package-lock.json", remove: true },
+            ],
+          },
+        };
+        goOn("The packages it brings are fine now: it goes on.");
+      }, 6000);
+      return x;
+    }
     case "GET apps/:name/backups":
       return c.backups.filter((x) => x.app === b);
     case "GET backups":
@@ -1003,6 +1061,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         if (!f) throw new Refused(404, `deploy ${deploy.name}'s source has no ${path}`);
         return f;
       }
+      if (deploy.name.startsWith("tickets-") && path === "package.json") return { path, text: '{\n  "name": "tickets",\n  "type": "module",\n  "dependencies": {\n    "colour-logger-demo": "^2.1.0",\n    "express": "^5.1.0"\n  }\n}\n' };
       if (/(^|\/)\.env(\.\w+)?$/.test(path)) return { path, text: "MAIL_PASSWORD=\nTRACKER_TOKEN=\n", withheld: "An env file is sent with its names only." };
       return { path, text: deploy.input.text ?? `# ${path} of ${deploy.name}\nFROM node:24-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci\nEXPOSE 3000\nCMD ["node", "server.js"]\n` };
     }

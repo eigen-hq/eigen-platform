@@ -32,6 +32,8 @@ export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a);
 
 /** An app's state for people: down and silent come from its health check. */
 export function appState(a: App): { label: string; tone: "ok" | "wait" | "bad" | "none" } {
+  // Cut off for a malicious package (E-463): what else it does follows from that.
+  if (a.cutOff) return { label: "Cut off", tone: "bad" };
   if (isDown(a)) return { label: "Down", tone: "bad" };
   if (a.phase === "Ready" && !isUp(a)) return { label: "Not answering", tone: "wait" };
   return appStatus(a.phase);
@@ -56,6 +58,12 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   const wait = others ? `${plural(needs, "thing waits", "things wait")} for you.` : waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
   const fixFor = (a: App) => waiting.some((c) => c.app === a.name);
   const name = (list: App[]) => title(list[0]!.name);
+  const cut = apps.filter((a) => a.cutOff);
+  if (cut.length)
+    return {
+      lines: [cut.length === 1 ? `${name(cut)} is cut off from the network.` : `${cut.length} apps are cut off from the network.`, `${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.`],
+      mood: "you",
+    };
   const down = apps.filter(isDown);
   // An app the planned work takes down is expected; a problem that counts is not.
   // Apps on a machine with planned work wait for it; anything else that

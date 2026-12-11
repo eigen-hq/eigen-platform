@@ -5,7 +5,12 @@
 //	source pack <dir> <repo:tag>    a fetched checkout as a source artifact
 //	source pull <repo@digest> <dir> a source artifact into a directory
 //	source push <layout> <repo:tag> a built OCI layout as an image
+//	source image <ref> <file>       an image's layers as one file, to be read
+//	source packages <scan> <tag>    the package list the scanner made of it
+//	source malware <dir>            a fresh copy of the malware index (E-463)
+//	source edit <dir>               the agent's edits (EDITS) in an unpacked source
 //
+// pack also stores the source's package list when the scanner wrote one.
 // pack and push write what they made to the termination log, where the
 // operator reads it. Everything they read came from a stranger: names stay
 // inside their directory, sizes have caps, only files, directories and
@@ -54,7 +59,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: source htpasswd|pack|pull|push <args>")
+		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|malware|edit <args>")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -67,6 +72,14 @@ func run(args []string) error {
 		return pull(ctx, registry(), args[0], args[1])
 	case cmd == "push" && len(args) == 2:
 		return push(ctx, registry(), args[0], args[1])
+	case cmd == "image" && len(args) == 2:
+		return image(ctx, args[0], args[1])
+	case cmd == "packages" && len(args) == 2:
+		return packages(ctx, registry(), args[0], args[1])
+	case cmd == "malware" && len(args) == 1:
+		return index(ctx, registry(), args[0])
+	case cmd == "edit" && len(args) == 1:
+		return edit(args[0], os.Getenv("EDITS"))
 	default:
 		return fmt.Errorf("unknown command or wrong arguments: %s %q", cmd, args)
 	}
@@ -109,7 +122,8 @@ func splitTag(s string) (string, string, error) {
 
 // pack stores dir, without .git, as a source artifact. A checkout names
 // its commit in .git/HEAD; an upload that holds one folder alone is that
-// folder, unless the app's folder a person named is there as given.
+// folder, unless the app's folder a person named is there as given. A
+// source packed again keeps its folders and the commit SOURCE_COMMIT names.
 func pack(ctx context.Context, r *oci.Registry, dir, ref, keep string) error {
 	repo, tag, err := splitTag(ref)
 	if err != nil {
@@ -120,7 +134,11 @@ func pack(ctx context.Context, r *oci.Registry, dir, ref, keep string) error {
 		return err
 	}
 	_, named := os.Lstat(filepath.Join(dir, keep))
-	if entries, err := os.ReadDir(dir); commit == "" && (keep == "" || named != nil) && err == nil && len(entries) == 1 && entries[0].IsDir() {
+	was, again := os.LookupEnv("SOURCE_COMMIT")
+	if again {
+		commit = was
+	}
+	if entries, err := os.ReadDir(dir); !again && commit == "" && (keep == "" || named != nil) && err == nil && len(entries) == 1 && entries[0].IsDir() {
 		dir = filepath.Join(dir, entries[0].Name())
 	}
 	pr, pw := io.Pipe()
@@ -128,6 +146,9 @@ func pack(ctx context.Context, r *oci.Registry, dir, ref, keep string) error {
 	artifact, err := r.PushSource(ctx, repo, tag, oci.SourceType, oci.MediaTarGz, pr, maxArchive)
 	_ = pr.CloseWithError(err)
 	if err != nil {
+		return err
+	}
+	if err := sourcePackages(ctx, r, dir, tag, keep); err != nil {
 		return err
 	}
 	return report(map[string]string{"commit": commit, "artifact": artifact})

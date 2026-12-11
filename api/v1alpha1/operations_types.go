@@ -256,11 +256,13 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.replace) == has(oldSelf.replace) && (!has(self.replace) || self.replace == oldSelf.replace)",message="replace is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.backup) == has(oldSelf.backup) && (!has(self.backup) || self.backup == oldSelf.backup)",message="backup is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.deleteData) && self.deleteData) == (has(oldSelf.deleteData) && oldSelf.deleteData)",message="deleteData is immutable"
-// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart'] || has(self.patch)",message="install and update need a patch"
-// +kubebuilder:validation:XValidation:rule="self.action != 'restart' || !has(self.patch)",message="restart takes no patch"
+// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect'] || has(self.patch)",message="install and update need a patch"
+// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect']) || !has(self.patch)",message="restart, isolate and reconnect take no patch"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.backup)",message="backup is only for action restore"
 // +kubebuilder:validation:XValidation:rule="self.action != 'restore' || (has(self.backup) && size(self.backup) > 0 && self.backup != 'latest')",message="restore needs the name of a backup"
 // +kubebuilder:validation:XValidation:rule="self.action == 'remove' || !has(self.deleteData) || !self.deleteData",message="deleteData is only for action remove"
+// +kubebuilder:validation:XValidation:rule="has(self.accepts) == has(oldSelf.accepts) && (!has(self.accepts) || self.accepts == oldSelf.accepts)",message="accepts is immutable"
+// +kubebuilder:validation:XValidation:rule="self.action == 'reconnect' || !has(self.accepts)",message="accepts is only for action reconnect"
 // +kubebuilder:validation:XValidation:rule="has(self.task) == has(oldSelf.task) && (!has(self.task) || self.task == oldSelf.task)",message="task is immutable"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.approval.decision) || (has(self.checks) == has(oldSelf.checks) && (!has(self.checks) || self.checks == oldSelf.checks))",message="checks change only until the change is decided"
 // +kubebuilder:validation:XValidation:rule="self.action in ['update', 'install', 'restart'] || !has(self.checks)",message="checks are only for update, install and restart"
@@ -270,8 +272,10 @@ type ChangeRequestSpec struct {
 	// Action: update applies Patch as a JSON merge patch on the App spec;
 	// install creates the app with Patch as its spec; remove deletes the
 	// app; restore brings back the data of Backup; restart rolls out new
-	// pods of the app's workloads, spec and data unchanged.
-	// +kubebuilder:validation:Enum=update;install;remove;restore;restart
+	// pods of the app's workloads, spec and data unchanged; isolate cuts the
+	// app off from the network and then takes a backup, and reconnect puts it
+	// back (E-463).
+	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect
 	// +kubebuilder:default=update
 	Action string `json:"action,omitempty"`
 	// Backup to restore (action restore), by name: approvers see what comes
@@ -316,6 +320,12 @@ type ChangeRequestSpec struct {
 	// Checks the app must pass once it is healthy with the change (E-108).
 	// +kubebuilder:validation:MaxItems=8
 	Checks []Check `json:"checks,omitempty"`
+	// Accepts (action reconnect) are the keys of the malicious packages the
+	// admin lets run, as a false alarm (E-463).
+	// +kubebuilder:validation:MaxItems=200
+	// +kubebuilder:validation:items:MaxLength=500
+	// +optional
+	Accepts []string `json:"accepts,omitempty"`
 }
 
 // FollowTask is status.followedBy of a change its task hears the news of
@@ -405,8 +415,12 @@ func (s ChangeRequestSpec) BuildOnly(app *App) string {
 // port 25: mail an app sends straight to the internet speaks for the cell's
 // address, and spam lands it on block lists for everyone. A new or moved
 // address in the company's own network reaches what others keep there
-// (E-419). A spec it cannot read is for an admin.
+// (E-419). An app cut off from the network for a malicious package comes
+// back only by an admin (E-463). A spec it cannot read is for an admin.
 func (s ChangeRequestSpec) ForAdmin(app *App) string {
+	if s.Action == "reconnect" {
+		return "it puts an app with a malicious package back on the network"
+	}
 	var cur AppSpec
 	if app != nil {
 		cur = app.Spec

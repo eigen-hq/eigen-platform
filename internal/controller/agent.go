@@ -313,8 +313,9 @@ func agentDeployment(name, image string, paused bool, owner metav1.OwnerReferenc
 // as such a change ended).
 func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activity) error {
 	// A copy that fails shows what its original's data does (E-318): a
-	// result to read, nothing for an agent to repair.
-	if app.Status.Phase != cellv1.PhaseNeedsAttention || app.Spec.CopyOf != nil {
+	// result to read, nothing for an agent to repair. An app cut off for a
+	// malicious package fails because it is cut off (E-463).
+	if app.Status.Phase != cellv1.PhaseNeedsAttention || app.Spec.CopyOf != nil || app.CutOff() {
 		return nil
 	}
 	var seen []string

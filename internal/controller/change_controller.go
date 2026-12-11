@@ -219,6 +219,20 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 
 	removing := !gone && !app.DeletionTimestamp.IsZero()
+	// Cutting an app off and putting it back change neither spec nor data:
+	// they wait for no other operation (E-463).
+	fencing := action == actionIsolate || action == actionReconnect
+	if fencing && cr.Status.Phase == cellv1.RunRunning {
+		switch {
+		case removing:
+			return end(cellv1.RunFailed, "app "+app.Name+" was removed while the change ran")
+		case cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID):
+			return end(cellv1.RunFailed, "app "+app.Name+" was removed and reinstalled while the change ran")
+		case action == actionIsolate:
+			return r.isolate(ctx, &cr, &app, set, end)
+		}
+		return r.reconnect(ctx, &cr, &app, set, end)
+	}
 	if cr.Status.Phase != cellv1.RunRunning {
 		switch {
 		case removing:
@@ -269,8 +283,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				return end(cellv1.RunFailed, "decided by "+cellv1.PolicyAutonomy+", but app "+app.Name+" runs an unpinned latest image: a person decides")
 			}
 		}
-		if action == actionInstall {
+		switch action {
+		case actionInstall:
 			return r.install(ctx, &cr, gone, &app, holder, set, end)
+		case actionIsolate:
+			return r.isolate(ctx, &cr, &app, set, end)
+		case actionReconnect:
+			return r.reconnect(ctx, &cr, &app, set, end)
 		}
 		// A restart neither backs up nor restores: it needs no target; nor
 		// does a personal app, which has no backups (E-189).
@@ -677,6 +696,10 @@ const (
 	actionRemove  = "remove"
 	actionRestore = "restore"
 	actionRestart = "restart"
+	// actionIsolate cuts an app off from the network, actionReconnect puts it
+	// back (E-463).
+	actionIsolate   = "isolate"
+	actionReconnect = "reconnect"
 )
 
 type (
@@ -1077,6 +1100,15 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 			return "decided by " + by + ", but the change does not apply itself: a person decides"
 		case !gone && cr.Spec.Action != actionInstall && app.NeedsPerson(cr.Spec.Patch):
 			return "decided by " + by + ", but app " + cr.Spec.App + " may then be where no rollback brings it back (an unpinned latest tag, a chart, a templated repository, a new version on its data), its configuration reads the version or it changes a setting it does not name safe: a person decides"
+		}
+		return ""
+	}
+	if by == cellv1.PolicyMalware {
+		switch {
+		case cr.Spec.Action != actionIsolate || cr.Spec.Requester.Kind != "Operator":
+			return by + " only cuts an app off"
+		case !gone && cr.Spec.Approval.AppUID != string(app.UID):
+			return "app " + cr.Spec.App + " was installed again after " + by + " decided"
 		}
 		return ""
 	}

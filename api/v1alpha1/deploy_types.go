@@ -54,6 +54,13 @@ type DeploySpec struct {
 	// again. A person changes it on the deploy its chain ends with.
 	// +optional
 	Updates *DeployUpdates `json:"updates,omitempty"`
+	// Malware is an admin's decision to go on although its check found known
+	// malicious packages (E-463).
+	// +optional
+	Malware *MalwareDecision `json:"malware,omitempty"`
+	// Replace has the agent replace them in the source.
+	// +optional
+	Replace *SourceReplace `json:"replace,omitempty"`
 }
 
 // DeployUpdates is what a Git deploy follows in its repository (E-363).
@@ -185,6 +192,9 @@ const (
 	// releases it follows when it takes only a new build and the app or the
 	// cell lets those apply themselves (E-385).
 	PolicySource = "policy:source"
+	// PolicyMalware cuts an app that runs a known malicious package off from
+	// the network (E-463).
+	PolicyMalware = "policy:malware"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"
@@ -239,7 +249,14 @@ type DeployStatus struct {
 	AppUID string `json:"appUID,omitempty"`
 	URL    string `json:"url,omitempty"`
 	// Job is the fetch or build Job that runs now.
-	Job     string        `json:"job,omitempty"`
+	Job string `json:"job,omitempty"`
+	// Malware is what the check of its packages found (E-463).
+	// +optional
+	Malware *MalwareCheck `json:"malware,omitempty"`
+	// HeldAt is the stage a find stopped it in; it goes on from there once
+	// an admin decided, or the find is gone.
+	// +optional
+	HeldAt  string        `json:"heldAt,omitempty"`
 	History []DeployEvent `json:"history,omitempty"`
 }
 
@@ -265,6 +282,9 @@ type DeploySource struct {
 	Commit string `json:"commit,omitempty"`
 	// Artifact is the source in the cell's registry, by digest.
 	Artifact string `json:"artifact,omitempty"`
+	// Edited: the agent's edits (spec.replace) are in it.
+	// +optional
+	Edited bool `json:"edited,omitempty"`
 }
 
 type DeployDetected struct {

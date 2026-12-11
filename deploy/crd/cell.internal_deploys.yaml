@@ -137,6 +137,37 @@ spec:
                   rule: self.kind != 'app' || has(self.app)
                 - message: upload needs the uploaded source
                   rule: self.kind != 'upload' || has(self.source)
+              malware:
+                description: |-
+                  Malware is an admin's decision to go on although its check found known
+                  malicious packages (E-463).
+                properties:
+                  accepts:
+                    description: |-
+                      Accepts are the keys of the finds it is about: another find stops the
+                      deploy again.
+                    items:
+                      type: string
+                    maxItems: 200
+                    minItems: 1
+                    type: array
+                  at:
+                    format: date-time
+                    type: string
+                  by:
+                    type: string
+                  byID:
+                    type: string
+                  reason:
+                    maxLength: 1000
+                    minLength: 1
+                    type: string
+                required:
+                - accepts
+                - at
+                - by
+                - reason
+                type: object
               manifest:
                 description: |-
                   Manifest is the App spec the packer (or a person) wrote for it,
@@ -163,6 +194,51 @@ spec:
                 required:
                 - kind
                 - name
+                type: object
+              replace:
+                description: Replace has the agent replace them in the source.
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  by:
+                    description: By asked for it.
+                    type: string
+                  byID:
+                    type: string
+                  edits:
+                    description: Edits the agent made, set once.
+                    items:
+                      description: SourceEdit changes one place of a file, or removes
+                        the file.
+                      properties:
+                        find:
+                          description: Find is the text to replace, once in the file.
+                          maxLength: 16384
+                          type: string
+                        path:
+                          maxLength: 400
+                          minLength: 1
+                          type: string
+                        remove:
+                          description: Remove deletes the file, such as a lock file
+                            that pins the package.
+                          type: boolean
+                        replace:
+                          maxLength: 16384
+                          type: string
+                      required:
+                      - path
+                      type: object
+                    maxItems: 40
+                    type: array
+                  why:
+                    description: Why says what the agent replaced with what.
+                    maxLength: 2000
+                    type: string
+                required:
+                - at
+                - by
                 type: object
               requester:
                 description: Requester is the person who dropped it in the box.
@@ -780,6 +856,11 @@ spec:
                       what its app has.
                     type: string
                 type: object
+              heldAt:
+                description: |-
+                  HeldAt is the stage a find stopped it in; it goes on from there once
+                  an admin decided, or the find is gone.
+                type: string
               history:
                 items:
                   properties:
@@ -801,6 +882,98 @@ spec:
               job:
                 description: Job is the fetch or build Job that runs now.
                 type: string
+              malware:
+                description: Malware is what the check of its packages found (E-463).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  found:
+                    items:
+                      description: |-
+                        MalwareFind is a package known as malicious that an app brings along
+                        (E-463).
+                      properties:
+                        does:
+                          description: Does says in one plain sentence what it does.
+                          type: string
+                        ecosystem:
+                          description: |-
+                            Ecosystem is the registry the package is from: npm, PyPI, RubyGems,
+                            crates.io, NuGet, Go or Maven.
+                          type: string
+                        files:
+                          description: Files of the source, or of the image, that
+                            bring it in.
+                          items:
+                            type: string
+                          type: array
+                        id:
+                          description: ID of the report, as OSV names it (MAL-2026-1).
+                          type: string
+                        image:
+                          description: Image it is in; empty for a find in the source.
+                          type: string
+                        name:
+                          type: string
+                        version:
+                          description: |-
+                            Version the app gets; empty when no file says it, as without a lock
+                            file.
+                          type: string
+                      required:
+                      - does
+                      - ecosystem
+                      - id
+                      - name
+                      type: object
+                    type: array
+                  index:
+                    description: |-
+                      Index is when the cell's copy of the list of malicious packages was
+                      made that the check asked; unset when the cell has none yet.
+                    format: date-time
+                    type: string
+                  packages:
+                    description: Packages checked.
+                    format: int32
+                    type: integer
+                  replaced:
+                    description: Replaced says how the agent's replacement of the
+                      deploy's packages goes.
+                    type: string
+                  replacing:
+                    description: Replacing is where that stands; empty once the new
+                      source is checked.
+                    enum:
+                    - working
+                    - asking
+                    - failed
+                    type: string
+                  revision:
+                    description: Revision of the deploy's manifest whose images it
+                      looked at.
+                    format: int32
+                    type: integer
+                  unread:
+                    items:
+                      description: MalwareUnread is a part of an app the check could
+                        not read.
+                      properties:
+                        what:
+                          description: 'What: source, or an image.'
+                          type: string
+                        why:
+                          type: string
+                      required:
+                      - what
+                      - why
+                      type: object
+                    type: array
+                required:
+                - at
+                - packages
+                type: object
               manifest:
                 description: Manifest is the App spec that will be installed, image
                   pinned.
@@ -823,6 +996,10 @@ spec:
                     type: string
                   commit:
                     type: string
+                  edited:
+                    description: 'Edited: the agent''s edits (spec.replace) are in
+                      it.'
+                    type: boolean
                 type: object
               stage:
                 enum:

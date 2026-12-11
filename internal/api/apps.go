@@ -212,6 +212,11 @@ type appView struct {
 	// PlatformAPI are the operations the app calls for the person signed
 	// in to it (E-445), in the contract's words.
 	PlatformAPI []platformOp `json:"platformApi"`
+	// CutOff: the app is off the network for a malicious package (E-463).
+	CutOff bool `json:"cutOff"`
+	// Malware is the nightly check of its packages; nil before the first,
+	// and for viewers. Only the app alone carries it, not the list.
+	Malware *malwareView `json:"malware,omitempty"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -275,6 +280,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.FirstSignIn.Way = f.Way
 	}
 	v.FirstSignIn.Pending = a.Spec.Guarded()
+	v.CutOff = a.CutOff()
 	raw, err := json.Marshal(a.Spec)
 	v.Spec, v.Setup = raw, cellv1.SetupOf(&a.Spec)
 	return v, err
@@ -426,6 +432,13 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	v, err := viewAppFor(c, a)
 	if err != nil {
 		return err
+	}
+	if a.Status.Malware != nil && !forViewer(c) {
+		var deploys cellv1.DeployList
+		if err := s.Kube.List(r.Context(), &deploys); err != nil {
+			return err
+		}
+		v.Malware = appMalware(a, deploys.Items)
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil

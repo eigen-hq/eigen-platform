@@ -1295,6 +1295,9 @@ type AppStatus struct {
 	// (E-424).
 	// +listType=atomic
 	OfficeNames []OfficeName `json:"officeNames,omitempty"`
+	// Malware is what the nightly check of the app's packages found (E-463).
+	// +optional
+	Malware *MalwareCheck `json:"malware,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`

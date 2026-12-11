@@ -3,6 +3,7 @@ package controller
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -250,6 +251,16 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 				a.phase = cellv1.PhaseInstalling
 			case cr.Status.Restore != "":
 				a.phase = cellv1.PhaseRollingBack
+			case app.CutOff():
+				// Only other images open a cut off app's names again
+				// (network): not the cut itself, a restart or a setting.
+				ok, err := renewed(cr, app)
+				if err != nil {
+					return a, err
+				}
+				if ok {
+					a.phase = cellv1.PhaseUpdating
+				}
 			default:
 				a.phase = cellv1.PhaseUpdating
 			}
@@ -421,4 +432,22 @@ func brokenRestores(restores []cellv1.Restore, app *cellv1.App) []*cellv1.Restor
 		}
 	}
 	return holding
+}
+
+// renewed is whether running change cr gave a cut off app other images than
+// the ones its finds are from: not only other settings, and nothing has
+// been found since.
+func renewed(cr *cellv1.ChangeRequest, app *cellv1.App) (bool, error) {
+	if at := cr.Status.AppliedAt; cr.Status.PreviousSpec == nil || at == nil || app.Status.Malware != nil && !app.Status.Malware.At.Before(at) {
+		return false, nil
+	}
+	var before cellv1.AppSpec
+	if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &before); err != nil {
+		return false, fmt.Errorf("change %s: its previous spec: %w", cr.Name, err)
+	}
+	was, is := before.Source.Helm, app.Spec.Source.Helm
+	if was != nil && is != nil {
+		return was.Repo != is.Repo || was.Chart != is.Chart || was.Version != is.Version, nil
+	}
+	return !slices.Equal(images(app.Name, &before), images(app.Name, &app.Spec)), nil
 }

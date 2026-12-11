@@ -21,6 +21,8 @@ export type Cell = {
   nodes: S["Node"][];
   tasks: MockTask[];
   deploys: S["Deploy"][];
+  // The nightly check for malicious packages (E-463), by app.
+  malware: Record<string, S["MalwareCheck"]>;
   items: Record<string, S["TranscriptEntry"][]>;
   notes: S["Note"][];
   users: S["User"][];
@@ -115,6 +117,7 @@ export function cell(now: number, domain: string): Cell {
     without: [],
     credentials: [],
     platformApi: [],
+    cutOff: false,
     ...more,
   });
   // What an app may ask the platform for the person signed in to it (E-445), as the API words it.
@@ -319,6 +322,12 @@ export function cell(now: number, domain: string): Cell {
     }),
     // Its mail, calls and stock photo keys are optional (E-444): on this
     // cell without its own mail server or address it runs without them.
+    // Cut off last night for a malicious package (E-463); the name is made up.
+    app("polls", "Polls", "c71d0e4", { image: { repository: `registry.cell-system/apps/polls` } }, [], {
+      cutOff: true,
+      credentials: [{ name: "CALENDAR_TOKEN", description: "API token of the company calendar.", set: true }],
+      spec: { title: "Polls", version: "c71d0e4", source: { image: { repository: "registry.cell-system/apps/polls" } }, needs: { database: { engine: "postgres" }, credentials: [{ name: "CALENDAR_TOKEN", description: "API token of the company calendar." }] }, access: { subdomain: "polls", auth: { mode: "proxy" } } },
+    }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
       firstSignIn: { way: "", pending: true },
       spec: {
@@ -399,7 +408,20 @@ export function cell(now: number, domain: string): Cell {
     };
   };
 
+  // What a made-up malicious package looks like to a person (E-463).
+  const badLogger = (files: string[], more: Partial<S["MalwareFind"]> = {}): S["MalwareFind"] => ({
+    key: "npm/colour-logger-demo@2.1.4 MAL-0000-0001", id: "MAL-0000-0001", ecosystem: "npm", name: "colour-logger-demo", version: "2.1.4",
+    does: "It steals passwords, keys or other secrets from the place it runs in.", files, accepted: false, ...more,
+  });
+  const checked = (packages: number, more: Partial<S["MalwareCheck"]> = {}): S["MalwareCheck"] => ({ at: at(6 * HOUR), index: at(7 * HOUR), packages, unread: [], found: [], open: 0, ...more });
+
   const changes = [
+    change("polls-cut-off-1", "polls", "isolate", "Succeeded", 6 * HOUR, {
+      requester: { kind: "Operator", name: "malware-check" },
+      reason: "It brings the known malicious package colour-logger-demo 2.1.4 (npm).",
+      approval: { required: true, decision: "Approved", by: "policy:malware", at: at(6 * HOUR) },
+      backup: "polls-cut-off-1-pre",
+    }),
     // eigen Office: one install waits for its look, one rolled back (its deploy failed).
     change("office-r5t8-r0", "office", "install", "WaitingForApproval", 19 * MIN, {
       reason: "Deploy office-r5t8",
@@ -1317,6 +1339,31 @@ export function cell(now: number, domain: string): Cell {
   });
   const started = (name: string, ago: number, mode: "company" | "personal" = "company") => ({ by: "anna", at: at(ago), name, mode, ...(mode === "personal" ? { owner: "lea" } : {}) });
   const deploys = [
+    // Stopped at a malicious package before its build (E-463).
+    deploy("tickets-m4w2", { kind: "git", url: "https://github.com/example/tickets", ref: "main" }, "WaitingForYou", 7 * MIN, [["Reading", 7 * MIN], ["Understood", 6 * MIN], ["WaitingForYou", 6 * MIN - 5_000, "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm)."]], {
+      summary: "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm).",
+      proposedName: "tickets",
+      detected: {
+        kind: "dockerfile", path: "Dockerfile", port: 3000,
+        scan: { files: [{ path: "Dockerfile", kind: "dockerfile", images: ["node:24-alpine"] }, { path: "package.json", kind: "language" }, { path: "package-lock.json", kind: "language" }, { path: "src/log.js", kind: "language" }] },
+      },
+      commit: "4be19c07d2",
+      source: "sources/tickets-m4w2@sha256:1c9a",
+      start: started("tickets", 6 * MIN),
+      malware: checked(412, { at: at(6 * MIN), index: at(7 * HOUR), found: [badLogger(["package.json", "package-lock.json"])], open: 1, held: true }),
+    }),
+    deploy("polls-h2v7", { kind: "git", url: "https://github.com/example/polls", ref: "main" }, "Ready", 12 * DAY, [["Reading", 12 * DAY], ["Understood", 12 * DAY - MIN], ["Build", 12 * DAY - 2 * MIN], ["Start", 12 * DAY - 4 * MIN], ["Check", 12 * DAY - 5 * MIN], ["Ready", 12 * DAY - 6 * MIN]], {
+      summary: "A Dockerfile that listens on port 3000.",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 3000 },
+      commit: "c71d0e4a11",
+      image: "registry.cell-system/apps/polls@sha256:c71d0e4",
+      start: started("polls", 12 * DAY - MIN),
+      app: "polls",
+      appUID: "uid-polls",
+      url: `https://polls.${domain}`,
+      revision: 1,
+      malware: checked(388, { at: at(12 * DAY), index: at(12 * DAY + 5 * HOUR) }),
+    }),
     // eigen Office, the company's own office suite, at each point a person meets.
     deploy("office-b7m1", office, "Build", 5 * MIN, [["Reading", 5 * MIN], ["Understood", 5 * MIN - 20_000], ["Build", 4 * MIN, "The packer reads the Compose file."]], {
       ...officeRead("office-b7m1"),
@@ -1338,6 +1385,7 @@ export function cell(now: number, domain: string): Cell {
       change: "office-r5t8-r0",
       revision: 1,
       services: officeServices,
+      malware: checked(2318, { at: at(20 * MIN), index: at(7 * HOUR) }),
       summary: "App office is ready to install: look at what it gets, then install it.",
     }),
     deploy("office-f4k2", office, "Failed", 58 * MIN, [
@@ -1505,6 +1553,18 @@ export function cell(now: number, domain: string): Cell {
   ];
 
   return {
+    malware: {
+      ...Object.fromEntries(apps.filter((a) => !["orders", "reports", "handbook"].includes(a.name)).map((a, i) => [a.name, checked(240 + ((i * 337) % 1400))])),
+      paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MiB the check reads." }] }),
+      polls: checked(1106, {
+        found: [badLogger(["app/node_modules/colour-logger-demo/package.json"], { image: "registry.cell-system/apps/polls@sha256:c71d0e4" })],
+        open: 1,
+        exposed: [
+          { what: "CALENDAR_TOKEN (API token of the company calendar)", do: "Make a new one where it is from and enter it on the app's page; then revoke the old one." },
+          { what: "Passwords and keys people saved in the app", do: "It could read all it stores: change each one where it is used." },
+        ],
+      }),
+    },
     files: {
       "f-wiki-shot": { id: "f-wiki-shot", name: "on-call-page.png", mediaType: "image/png", size: wikiShot.length, task: "ask-wiki-edit-r2dn", data: wikiShot },
       "f-rota": { id: "f-rota", name: "rota-december.txt", mediaType: "text/plain", size: rota.length, task: "ask-wiki-edit-r2dn", data: rota },

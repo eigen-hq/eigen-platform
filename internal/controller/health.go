@@ -459,6 +459,8 @@ func headline(r health.Result) string {
 		return "The naming service does not take the cell's address"
 	case "capacity":
 		return "The cell is too full"
+	case "malware-index":
+		return "The list of malicious packages is out of date"
 	}
 	switch kind {
 	case "oom":

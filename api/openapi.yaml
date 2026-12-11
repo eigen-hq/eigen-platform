@@ -416,6 +416,28 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/reconnect:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: reconnectApp
+      description: |
+        An admin puts an app the malware check cut off (E-463) back on the
+        network. With finds still open it takes a reason and, in `accepts`,
+        the keys of the finds they saw; the next nights do not cut the app
+        off for those again. People decide this in the console; an agent, an
+        assistant or an app is refused (403).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/documents:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -818,6 +840,113 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/malware/accept:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: acceptDeployMalware
+      description: |
+        An admin lets a deploy go on although its packages were reported as
+        malicious (E-463), as a false alarm, with a reason that is recorded.
+        `accepts` are the keys of the finds they saw (`malware.found`): 409
+        when another was found since. People decide this in the console; an
+        agent, an assistant or an app is refused (403).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/malware/replace:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: replaceDeployMalware
+      description: |
+        Has the agent replace the malicious packages of a deploy from source
+        (E-463) in the platform's copy of the files: the repository stays as
+        it is. `malware.replacement` follows it, with every edit; the new
+        source is checked again. Once per deploy; 409 when the package is in
+        an image, not in files.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/malware/edits:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: replaceDeployPackages
+      x-agent: true
+      description: |
+        Gives the edits that replace the malicious packages of a deploy, once
+        and all together: each replaces text that is in its file exactly
+        once, or removes the file (a lock file, so the build makes a fresh
+        one). The platform makes them in its own copy of the source, checks
+        the packages again and goes on. Only in the task the platform opened
+        for it.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PackageEdits"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/malware:
+    get:
+      operationId: getMalware
+      x-agent: true
+      x-assistant: true
+      description: |
+        The malware check of the cell (E-463): how fresh its list of known
+        malicious packages is, and every app with what the nightly check
+        found in it, what was cut off from the network and what could not be
+        read, the apps that need a person first. Only packages someone
+        reported are known; ordinary security holes are not part of it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The check., content: {application/json: {schema: {$ref: "#/components/schemas/Malware"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/malware/check:
+    post:
+      operationId: checkPackages
+      x-agent: true
+      x-assistant: true
+      description: |
+        Which of the named packages are known as malicious (E-463): ask it
+        before you suggest or install a package, and from a build job with
+        the packages of its lock file or SBOM. Packages are package URLs
+        (purl), such as pkg:npm/left-pad@1.3.0 or pkg:pypi/requests@2.32.3,
+        for npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven; without a
+        version only packages that are malicious in every version are found.
+        It asks the cell's own copy of the list, so no package name leaves
+        the cell. An empty `found` does not prove a package is harmless: new
+        malicious ones nobody reported yet are not in the list.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PackageCheckRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What is known about them., content: {application/json: {schema: {$ref: "#/components/schemas/PackageCheck"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/users:
     get:
       operationId: listUsers
@@ -4353,7 +4482,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, cutOff]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -4555,6 +4684,151 @@ components:
           type: array
           items: {$ref: "#/components/schemas/PlatformOperation"}
           description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
+        cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
+        malware: {$ref: "#/components/schemas/MalwareCheck"}
+    MalwareAccept:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: string, maxLength: 1000, description: Why it is a false alarm; required while a find is open.}
+        accepts: {type: array, items: {type: string}, description: "The keys of the finds the person saw."}
+    MalwareFind:
+      type: object
+      additionalProperties: false
+      required: [key, id, ecosystem, name, does, files, accepted]
+      properties:
+        key: {type: string, description: "Names this package, version and report."}
+        id: {type: string, description: "The report's id at osv.dev, such as MAL-2026-1234."}
+        ecosystem: {type: string, description: "The registry it is from: npm, PyPI, RubyGems, crates.io, NuGet, Go or Maven."}
+        name: {type: string}
+        version: {type: string, description: "Absent when no file names one."}
+        does: {type: string, description: "What it does, in one plain sentence."}
+        files: {type: array, items: {type: string}, description: The files that bring it in.}
+        image: {type: string, description: "The image it is in; absent for the source."}
+        accepted: {type: boolean, description: An admin let it run.}
+    MalwareCheck:
+      type: object
+      additionalProperties: false
+      description: "What the check of an app's packages found (E-463)."
+      required: [at, packages, unread, found, open]
+      properties:
+        at: {type: string, format: date-time}
+        index: {type: string, format: date-time, description: "When the cell's copy of the list was made that it asked; absent when the cell had none, so nothing was checked."}
+        packages: {type: integer, format: int32, description: How many packages it looked up.}
+        unread:
+          type: array
+          description: The parts it could not read; the rest was checked.
+          items:
+            type: object
+            additionalProperties: false
+            required: [what, why]
+            properties:
+              what: {type: string, description: "source, or an image."}
+              why: {type: string}
+        found: {type: array, items: {$ref: "#/components/schemas/MalwareFind"}}
+        open: {type: integer, description: "Finds nobody accepted."}
+        held: {type: boolean, description: "A started deploy stopped at them."}
+        decision:
+          type: object
+          additionalProperties: false
+          required: [by, at, reason]
+          properties:
+            by: {type: string}
+            at: {type: string, format: date-time}
+            reason: {type: string}
+        replacement:
+          type: object
+          additionalProperties: false
+          description: "The agent's replacement of the packages in the platform's copy of the source."
+          required: [by, at, task, edits, state]
+          properties:
+            by: {type: string}
+            at: {type: string, format: date-time}
+            task: {type: string}
+            status: {type: string, description: How it goes or why it did not work.}
+            why: {type: string, description: "What the agent replaced with what, in its words."}
+            edits: {type: array, items: {$ref: "#/components/schemas/PackageEdit"}}
+            state: {type: string, enum: [working, asking, failed, made], description: "made: the edits are in the copy the platform builds."}
+        exposed:
+          type: array
+          description: "What the app could read while it ran the package, and what to do about each."
+          items:
+            type: object
+            additionalProperties: false
+            required: [what, do]
+            properties:
+              what: {type: string}
+              do: {type: string}
+    PackageEdit:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path: {type: string, description: "The file, from the top of the source."}
+        find: {type: string, description: "The text to replace: in the file exactly once, so give enough around it."}
+        replace: {type: string}
+        remove: {type: boolean, description: "Remove the file instead."}
+    PackageEdits:
+      type: object
+      additionalProperties: false
+      required: [edits, why]
+      properties:
+        edits: {type: array, minItems: 1, maxItems: 40, items: {$ref: "#/components/schemas/PackageEdit"}}
+        why: {type: string, maxLength: 2000, description: "What you replaced with what, for a person who does not program."}
+    MalwareIndex:
+      type: object
+      additionalProperties: false
+      description: "The cell's copy of the list of known malicious packages, refreshed every night."
+      required: [entries, stale]
+      properties:
+        refreshed: {type: string, format: date-time, description: Absent while the cell has none.}
+        entries: {type: integer}
+        stale: {type: boolean, description: "Older than 3 days, or none: what was reported since goes unnoticed."}
+        error: {type: string, description: Why the last refresh failed.}
+    Malware:
+      type: object
+      additionalProperties: false
+      required: [index, apps, testPackage]
+      properties:
+        index: {$ref: "#/components/schemas/MalwareIndex"}
+        checked: {type: string, format: date-time, description: When an app was last checked.}
+        testPackage: {type: string, description: "A made-up npm package that does nothing and is in no registry, which every list marks: name it in a package.json to see a find."}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, cutOff]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              cutOff: {type: boolean}
+              malware: {$ref: "#/components/schemas/MalwareCheck"}
+    PackageCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [packages]
+      properties:
+        packages: {type: array, minItems: 1, maxItems: 20000, items: {type: string}, description: "Package URLs, such as pkg:npm/left-pad@1.3.0."}
+    PackageCheck:
+      type: object
+      additionalProperties: false
+      required: [index, checked, found, unknown, limits]
+      properties:
+        index: {$ref: "#/components/schemas/MalwareIndex"}
+        checked: {type: integer, description: How many it looked up.}
+        found:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [package, id, does]
+            properties:
+              package: {type: string, description: As you named it.}
+              id: {type: string}
+              does: {type: string}
+        unknown: {type: array, items: {type: string}, description: "Not looked up: no package URL, or of a registry the list does not cover."}
+        limits: {type: string, description: What the answer does not say.}
     SignInWay:
       type: string
       enum: ["", cell, password, log, file, secret, command, wizard, default]
@@ -4989,6 +5263,7 @@ components:
         commit: {type: string}
         source: {type: string, description: "The fetched files in the cell's registry: sources/<deploy>@<digest>."}
         job: {type: string, description: "The fetch or build Job that runs or ran last."}
+        malware: {$ref: "#/components/schemas/MalwareCheck"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}
@@ -5049,7 +5324,7 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        action: {type: string, enum: [install, update, remove, restore, restart]}
+        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect]}
         requester:
           type: object
           additionalProperties: false

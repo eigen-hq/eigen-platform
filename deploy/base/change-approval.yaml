@@ -11,8 +11,10 @@
 # removed (E-319), recorded by the API (E-205, E-237, E-460);
 # policy:updates, the operator's update of an app to the catalog's version
 # in the cell's update window (E-380); policy:source, the operator's update
-# of a company app to a new build of what its deploy follows (E-385). The
-# change controller checks each again before it runs.
+# of a company app to a new build of what its deploy follows (E-385);
+# policy:malware, the operator cutting off an app that runs a known malicious
+# package (E-463): putting it back is an admin's. The change controller
+# checks each again before it runs.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -34,7 +36,8 @@ spec:
       expression: >-
         has(object.spec.approval.decision) && object.spec.approval.decision == 'Approved' &&
         object.spec.approval.required && has(object.spec.approval.by) &&
-        ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator)) ||
+        ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator) && object.spec.action != 'reconnect') ||
+         (object.spec.approval.by == 'policy:malware' && variables.operator && object.spec.requester.kind == 'Operator' && object.spec.action == 'isolate') ||
          (object.spec.approval.by == 'policy:expiry' && variables.operator && object.spec.action == 'remove') ||
          (object.spec.approval.by == 'policy:autonomy' && variables.api && object.spec.requester.kind == 'Agent' &&
           (object.spec.action in ['update', 'restart', 'install'] || object.spec.action == 'remove' && object.spec.app.endsWith('-copy')) &&

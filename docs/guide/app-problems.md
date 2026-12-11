@@ -50,11 +50,12 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 - It cannot reach a device in your office, or an address such as 192.168.1.20 times out: see Guide: Let an app reach a device in your office.
 - A person gets the cell's page instead of the app: see Guide: Choose who can open an app.
 - **Readiness** says Stopped: a restore failed while replacing data, and the app stays stopped until someone looks. Let Ops diagnose it.
+- The app says **Cut off**: the cell found a malicious package in it and took it off the network. See Guide: Deal with a malicious package.
 - **Mail** says "No mail login yet": the cell's mail server has not given the app a login yet. The app starts once it has.
 
 ## Details
 
-- Readiness: Ready, Waiting (normal while an install, change, restore or update runs), Almost (the app passes its check but the sign-in in front of it does not), Not ready or Stopped. States on the list: Running, Installing, Updating, Rolling back, Restoring, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
+- Readiness: Ready, Waiting (normal while an install, change, restore or update runs), Almost (the app passes its check but the sign-in in front of it does not), Not ready or Stopped. States on the list: Running, Installing, Updating, Rolling back, Restoring, Cut off, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
 - On a cell with more than one machine, **Where it runs** shows the machine and moves the app. **Second copy** shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
 - **What runs** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container card opens its **Log** and the **Events of the pod**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
 - A restart takes no backup and keeps the app's cache running. A manager can approve one for an app open only to their departments.
