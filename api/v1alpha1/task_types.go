@@ -34,8 +34,10 @@ type Task struct {
 type TaskSpec struct {
 	// Kind: diagnose (find the cause of an app's trouble, or without App
 	// the cell's, and propose the repair), package (make a manifest from Input and propose installing
-	// it as App) or ask (do what a person asked in Input, about App if set).
-	// +kubebuilder:validation:Enum=diagnose;package;ask
+	// it as App), ask (do what a person asked in Input, about App if set) or
+	// request (prepare what someone of the company asked for, for an admin:
+	// E-496; the API takes only RequestCalls in it).
+	// +kubebuilder:validation:Enum=diagnose;package;ask;request
 	Kind string `json:"kind"`
 	// App to diagnose, the name the packaged app gets, or the app an ask is
 	// about. A task without one is about the cell: it sees the cell, not
@@ -74,6 +76,14 @@ type TaskSpec struct {
 	// +kubebuilder:validation:MaxItems=4
 	Attachments []TaskAttachment `json:"attachments,omitempty"`
 }
+
+// TaskRequest is the kind of a task that prepares a Request, RequestCalls
+// the operations its agent may call, whatever its tools are: what staff
+// write steers it, so it changes nothing and reads nothing of the company
+// (E-496).
+const TaskRequest = "request"
+
+var RequestCalls = []string{"listCatalog", "getCatalogEntry", "webSearch", "readWebPage", "prepareRequest"}
 
 // TaskAttachment is a file a person sent with a task or a reply (E-209);
 // its data is in the platform database, where it stays 30 days.

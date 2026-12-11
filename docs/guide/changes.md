@@ -7,7 +7,7 @@ icon: changes
 page: /changes
 ---
 
-Some changes need a person: an agent or a colleague proposes them, and they wait until someone with the right says yes. Changes, `https://console.{{domain}}/changes`, shows them on top and the log of every change below. Why some changes wait and others apply by themselves: Guide: How changes happen.
+Some changes need a person: an agent or a colleague proposes them, and they wait until someone with the right says yes. Changes, `https://console.{{domain}}/changes`, shows them on top and the log of every change below. Why some changes wait and others apply by themselves: Guide: How changes happen. What staff ask for waits there too: Guide: Decide what staff ask for.
 
 Before you start: admins decide everything. A manager decides updates, restarts and restores of an app of their department; installs and removals wait for an admin.
 

@@ -270,6 +270,23 @@ spec:
                     maxItems: 32
                     type: array
                     x-kubernetes-list-type: set
+                  platformEvents:
+                    description: |-
+                      PlatformEvents is where the app hears that something of a person who
+                      may open it changed on the platform (E-495): CloudEvents signed as
+                      Standard Webhooks with the key "secret" of the Secret
+                      {{ .auth.platformEvents.secretName }}. What changed it reads with
+                      PlatformAPI, with that person's rights.
+                    properties:
+                      path:
+                        description: Path of the app's service that takes the events
+                          by POST.
+                        maxLength: 200
+                        pattern: ^/[A-Za-z0-9._~/-]*$
+                        type: string
+                    required:
+                    - path
+                    type: object
                   port:
                     format: int32
                     type: integer
@@ -373,6 +390,10 @@ spec:
                     gateway, console, TURN server and object storage)
                   rule: '!(self.subdomain in [''auth'', ''api'', ''mcp'', ''models'',
                     ''console'', ''turn'', ''s3''])'
+                - message: 'platformEvents needs platformApi: an event only says that
+                    something changed, the app reads it with the person''s rights'
+                  rule: '!has(self.platformEvents) || (has(self.platformApi) && size(self.platformApi)
+                    > 0)'
                 - message: each host has a subdomain of its own, not the app's
                   rule: '!has(self.hosts) || self.hosts.all(h, h.subdomain != self.subdomain
                     && self.hosts.exists_one(g, g.subdomain == h.subdomain))'

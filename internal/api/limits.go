@@ -55,7 +55,9 @@ func init() {
 		// Model money has its budgets (E-169); this stops a loop that opens
 		// tasks long before a budget would.
 		{"tasks for agents", 120, time.Hour, 30}: {"POST /v0/tasks", "POST /v0/agents/{name}/a2a", "POST /v0/agents/{name}/messages"},
-		{"voice requests", 600, time.Hour, 60}:   {"POST /v0/transcriptions", "POST /v0/speech"},
+		// A few are what a person needs at once (E-494).
+		{"requests", 20, 24 * time.Hour, 20}:   {"POST /v0/me/requests"},
+		{"voice requests", 600, time.Hour, 60}: {"POST /v0/transcriptions", "POST /v0/speech"},
 		{"calls to services outside the cell", 1200, time.Hour, 120}: {
 			"POST /v0/mcp-servers/{name}/tools/{tool}", "POST /v0/remote-agents/{name}/messages",
 		},

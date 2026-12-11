@@ -44,7 +44,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | Approve and reject changes | running | |
-| Approve requests of staff (an app from the catalog or elsewhere, an own app for the company) | open | Requests API |
 | See before approval which data and permissions an app gets | from the manifest built (E-222); open: data it reads from other apps | Data access per app |
 | Improve changes, preview, undo with one call | open | |
 | Four-eyes principle | open | O-12 |
@@ -233,8 +232,6 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Requests API. Use cases: someone in the office needs a tool, says what for and for whom, and sees at any time what became of it; the admin gets one clear question in the console, with what the app would get, and says yes, no or asks back; an own app is proposed for the company the same way. The request lives in the platform; the office UI shows it, a person's own assistant can ask too, and there is no further UI for it (E-486). With group of people and data access; before someone sends one, it names the apps they may open that do the job already (`listMyApps` with `for`, E-464) | open | O-27 |
-| Events for apps, the office UI one of them (request approved, app ready) | open | O-27 |
 | Shared login (own client per UI) | open | E-52 |
 | Office UI as a catalog app of the cell, on its own domain; no special path in the platform (E-78) | open | shared login |
 
@@ -282,9 +279,9 @@ Only what the platform provides for it is listed here.
 | Feature | What the platform provides |
 |---|---|
 | Launch the apps one may use | List of apps per person (API running) |
-| Request a new app, for certain people, with certain data access | Requests API, approval in the console |
+| Request a new app, for certain people | Requests (E-494 to E-496, running): `docs/requests.md` is the interface |
 | Give agents jobs in your own words | Tasks through the API |
-| Guided flows: someone joins, someone leaves, a team needs a tool, create a team, give a department an app, something is broken, get something back | Requests API; execution and approval in the platform |
+| Guided flows: someone joins, someone leaves, a team needs a tool, create a team, give a department an app, something is broken, get something back | Requests (`docs/requests.md`) for an app or access to one; execution and approval in the platform |
 | Connect your own assistant | Tool gateway, tokens, your own assistant over MCP (E-140) |
 | Appearance per customer | - |
 | Mail, mailboxes, central launcher for all tools | - |

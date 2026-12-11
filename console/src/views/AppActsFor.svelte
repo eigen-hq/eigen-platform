@@ -23,6 +23,7 @@
   const spec = $derived(obj(app.spec));
   const tools = $derived(!!spec.mcp && obj(obj(spec.access).auth).mode === "oidc");
   const ops = $derived(app.platformApi);
+  const hears = $derived(!!obj(spec.access).platformEvents);
   const pending = $derived(changes.some((c) => open(c) && c.action === "update" && "platformApi" in obj(obj(c.patch).access)));
   let busy = $state("");
   let error = $state("");
@@ -43,7 +44,7 @@
   }
 </script>
 
-{#if tools || ops.length}
+{#if tools || ops.length || hears}
   <section class="sec" aria-labelledby="h-actsfor">
     <div class="sec-head">
       <h2 id="h-actsfor">In people's names</h2>
@@ -100,6 +101,15 @@
               </li>
             {/each}
           </ul>
+        </li>
+      {/if}
+      {#if hears}
+        <li class="row">
+          <ol class="chain" aria-label="How {title} hears of changes">
+            <li><Icon name="cell" size={14} />The platform</li>
+            <li class="end"><Icon name="right" size={13} /><span><Icon name="apps" size={14} />{title}</span></li>
+          </ol>
+          <p class="say">The platform tells {title} when something its people asked for changes: only that it changed and whose it is. {title} reads the rest as that person.</p>
         </li>
       {/if}
     </ul>

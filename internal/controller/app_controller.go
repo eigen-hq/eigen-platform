@@ -1220,6 +1220,13 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			// and where it calls the platform with it (E-445).
 			auth["platformApi"] = map[string]any{"url": "https://" + cfg.Host("api"), "audience": keycloak.PlatformClient, "scope": keycloak.PlatformScope}
 		}
+		if app.Spec.Access.PlatformEvents != nil {
+			// The API reads the key from here at each event (E-495).
+			if _, err := r.ensureSecret(ctx, ns, cell.AppEventsSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppEventsKey: eventsKey()}); err != nil {
+				return err
+			}
+			auth["platformEvents"] = map[string]any{"secretName": cell.AppEventsSecret}
+		}
 		data["auth"] = auth
 		clients := map[string]any{}
 		for _, c := range app.Spec.Access.Clients {
@@ -2333,6 +2340,16 @@ func (r *AppReconciler) generated(ctx context.Context, app *cellv1.App, name str
 		return token(), nil
 	}
 	return string(s.Data["password"]), err
+}
+
+// eventsKey is a new key for an app's events, as Standard Webhooks writes
+// it (E-495).
+func eventsKey() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic(err) // crypto/rand never fails on supported platforms
+	}
+	return "whsec_" + base64.StdEncoding.EncodeToString(b)
 }
 
 func token() string {

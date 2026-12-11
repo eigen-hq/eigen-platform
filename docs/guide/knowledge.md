@@ -2,7 +2,7 @@
 title: "Share knowledge with people and agents"
 summary: "Look around in what the company knows, see what belongs together, share how-tos, policies and links, and choose who reads what."
 area: Agents and changes
-order: 5
+order: 6
 icon: search
 page: /knowledge
 ---

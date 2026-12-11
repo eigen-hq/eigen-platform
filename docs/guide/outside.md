@@ -2,7 +2,7 @@
 title: "Connect outside agents and tools"
 summary: "Let the cell's agents ask agents and call tools of other systems, and let outside agents ask the cell."
 area: Agents and changes
-order: 7
+order: 8
 icon: external
 page: /agents
 ---

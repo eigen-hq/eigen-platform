@@ -17,6 +17,8 @@ export type Cell = {
   apps: S["App"][];
   catalog: S["CatalogEntry"][];
   changes: S["ChangeRequest"][];
+  // What staff ask for (E-496); requests.ts fills it.
+  requests: S["Request"][];
   backups: S["Backup"][];
   nodes: S["Node"][];
   tasks: MockTask[];
@@ -1665,7 +1667,7 @@ export function cell(now: number, domain: string): Cell {
       "f-rota": { id: "f-rota", name: "rota-december.txt", mediaType: "text/plain", size: rota.length, task: "ask-wiki-edit-r2dn", data: rota },
     },
     agents: [
-      { name: "ops", kinds: ["diagnose", "ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
+      { name: "ops", kinds: ["diagnose", "ask", "request"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
       { name: "packer", kinds: ["package"], apps: ["*"], tools: ["*"], allTools: agentTools, instructions: "", maxTasks: 3, model: "claude-sonnet-5-5" },
       { name: "backups", kinds: ["ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutKinds: [], instructions: "", askFirst: ["restart"] },
     ],
@@ -1687,6 +1689,7 @@ export function cell(now: number, domain: string): Cell {
     remoteAgents: [{ name: "supplier-desk", url: "https://agents.supplier.example/a2a", description: "The supplier's order desk: stock, delivery dates and order status.", agents: ["ops"], credential: true }],
     apps,
     catalog,
+    requests: [],
     changes,
     backups,
     nodes,
