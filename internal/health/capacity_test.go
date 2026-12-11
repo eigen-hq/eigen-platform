@@ -1,8 +1,16 @@
 package health
 
 import (
+	"context"
+	"slices"
 	"strings"
 	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The cell grows when it needs more than 80 % of its memory or processor
@@ -38,5 +46,37 @@ func TestJudgeCapacity(t *testing.T) {
 	// m2's 12 GiB of apps do not fit in the 10 GiB m1 has left.
 	if v = Judge(machines(12*g), nil, nil, nil); v.Spare == nil || v.Spare.Machine != "m2" || v.Spare.Short != 2*g || v.Add.Memory != 2*g {
 		t.Errorf("spare: %+v %+v", v.Spare, v.Add)
+	}
+}
+
+// A cell too full for its week's peak warns; while one of its machines is
+// away the machine's failure is the cause, and the cell opens no second
+// warning for the room that went with it (E-460).
+func TestCapacityWarning(t *testing.T) {
+	peaks := func(_ context.Context, q string) ([]cell.Series, error) {
+		if q == MemoryPeak {
+			return []cell.Series{{Value: []any{1.0, "15032385536"}}}, nil // 14 GiB
+		}
+		return []cell.Series{{Value: []any{1.0, "1"}}}, nil
+	}
+	check := func(memory string, second corev1.ConditionStatus) Result {
+		a, b := node("m1", corev1.ConditionTrue), node("m2", second)
+		for _, n := range []*corev1.Node{a, b} {
+			n.Status.Allocatable = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory), corev1.ResourceCPU: resource.MustParse("4")}
+		}
+		rs := checkCapacity(context.Background(), fake.NewClientBuilder().WithObjects(a, b).Build(), nil, peaks)
+		if len(rs) != 1 {
+			t.Fatalf("results: %+v", rs)
+		}
+		return rs[0]
+	}
+	if r := check("16Gi", corev1.ConditionTrue); r.ID != "capacity" || r.Severity != OK {
+		t.Errorf("room enough: %+v", r)
+	}
+	if r := check("8Gi", corev1.ConditionTrue); r.ID != "capacity" || r.Severity != Warn || !r.Notify || r.Grace != roomGrace {
+		t.Errorf("too full: %+v", r)
+	}
+	if r := check("16Gi", corev1.ConditionFalse); r.Severity != OK || !slices.Contains(r.Keep, "capacity") {
+		t.Errorf("a machine is away: %+v", r)
 	}
 }
