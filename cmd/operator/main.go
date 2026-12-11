@@ -102,6 +102,7 @@ func run() error {
 	if agentImage == "" {
 		return fmt.Errorf("AGENT_IMAGE is not set")
 	}
+	controller.ConnectorImage = agentImage
 	if err := (&controller.AgentTaskReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
 		return err
 	}

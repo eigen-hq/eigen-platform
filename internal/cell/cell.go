@@ -75,6 +75,20 @@ const (
 // AppDocumentsURL is where the app name writes its documents (E-239).
 func AppDocumentsURL(name string) string { return APIURL + "/v0/apps/" + name + "/documents" }
 
+// The connector that brings an app's content into the context index runs
+// as Connector in the app's namespace and answers what a person may read at
+// ConnectorCheckPath (E-479).
+const (
+	Connector          = "cell-connector"
+	ConnectorPort      = 8080
+	ConnectorCheckPath = "/check"
+)
+
+// ConnectorURL is where the API asks the connector of the app name.
+func ConnectorURL(name string) string {
+	return fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", Connector, name, ConnectorPort)
+}
+
 // AgentAccount is the account in the identity of the Agent name with UID
 // uid (E-97). A later Agent of the name is another account, so nothing the
 // earlier one held counts for it.

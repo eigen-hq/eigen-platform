@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -21,7 +22,9 @@ type appIndex interface {
 	contextIndex
 	PutAppEntries(ctx context.Context, app string, es []ContextEntry, gone []string) (int64, error)
 	DropAppEntries(ctx context.Context, keep []string) (int64, error)
-	AppEntryIDs(ctx context.Context, app string) ([]string, error)
+	AppVersions(ctx context.Context, app string) (map[string]string, error)
+	ReportApp(ctx context.Context, app string, w AppWriting) error
+	AppWriting(ctx context.Context, app string) (*AppWriting, error)
 }
 
 func TestMemoryContext(t *testing.T) {
@@ -44,7 +47,7 @@ func TestDBContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_entries, actions, notes, task_items, schema_version"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, schema_version"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.AddContextEntry(ctx, ContextEntry{Title: "No id", Body: "x", Owner: "alice", Readers: []string{}}); err == nil {
@@ -228,8 +231,16 @@ func testAppEntries(t *testing.T, s appIndex) {
 	if err != nil || n != 1 {
 		t.Fatalf("replace and delete: %d %v", n, err)
 	}
-	if ids, err := s.AppEntryIDs(ctx, "wiki"); err != nil || !slices.Equal(ids, []string{"1"}) {
-		t.Fatalf("ids: %v %v", ids, err)
+	if vs, err := s.AppVersions(ctx, "wiki"); err != nil || !maps.Equal(vs, map[string]string{"1": ""}) {
+		t.Fatalf("ids: %v %v", vs, err)
+	}
+	next := doc("1", "Onboarding guide")
+	next.Version = "v2"
+	if _, err := s.PutAppEntries(ctx, "wiki", []ContextEntry{next}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if vs, err := s.AppVersions(ctx, "wiki"); err != nil || !maps.Equal(vs, map[string]string{"1": "v2"}) {
+		t.Fatalf("versions: %v %v", vs, err)
 	}
 	got, err := s.ContextEntries(ctx, all)
 	if err != nil || len(got) != 1 || got[0].ID != was[0].ID || got[0].Title != "Onboarding guide" || !got[0].UpdatedAt.After(was[0].UpdatedAt) {
@@ -246,6 +257,28 @@ func testAppEntries(t *testing.T, s appIndex) {
 	if err := s.DeleteContextEntry(ctx, was[0].ID, "a1"); !errors.Is(err, ErrNoEntry) {
 		t.Errorf("a person deleted an app's entry: %v", err)
 	}
+	// How its writing goes: a problem keeps its start while it lasts.
+	report := func(w AppWriting) AppWriting {
+		t.Helper()
+		if err := s.ReportApp(ctx, "tickets", w); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.AppWriting(ctx, "tickets")
+		if err != nil || got == nil || got.Entries != 1 || got.Total != w.Total || got.Problem != w.Problem || got.Detail != w.Detail || (got.ProblemSince != nil) != (w.Problem != "") {
+			t.Fatalf("report %+v: %+v %v", w, got, err)
+		}
+		return *got
+	}
+	if w, err := s.AppWriting(ctx, "tickets"); err != nil || w != nil {
+		t.Fatalf("before the first report: %+v %v", w, err)
+	}
+	first := report(AppWriting{Total: 1})
+	away := report(AppWriting{Problem: "away", Detail: "no route"})
+	still := report(AppWriting{Problem: "away", Detail: "timeout"})
+	if !still.ProblemSince.Equal(*away.ProblemSince) || !still.Since.Equal(first.Since) || !still.At.After(first.At) {
+		t.Errorf("first %+v, away %+v, still %+v", first, away, still)
+	}
+	report(AppWriting{Total: 2})
 	person, err := s.AddContextEntry(ctx, ContextEntry{Title: "Mine", Body: "x", Owner: "alice", OwnerID: "a1", Readers: []string{}})
 	if err != nil {
 		t.Fatal(err)
@@ -255,6 +288,9 @@ func testAppEntries(t *testing.T, s appIndex) {
 	}
 	if n, err := s.DropAppEntries(ctx, nil); err != nil || n != 1 {
 		t.Fatalf("drop all: %d %v", n, err)
+	}
+	if w, err := s.AppWriting(ctx, "tickets"); err != nil || w != nil {
+		t.Fatalf("after the drop: %+v %v", w, err)
 	}
 	if got, err := s.ContextEntries(ctx, ContextQuery{User: "a1", Principals: []string{ReadersAll}, Limit: 10}); err != nil || len(got) != 1 || got[0].ID != person.ID {
 		t.Fatalf("left: %+v %v", got, err)

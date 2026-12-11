@@ -892,6 +892,68 @@ func cacheWorkload(app *cellv1.App) []client.Object {
 	}
 }
 
+// ConnectorImage is the platform's image, which holds the connectors, set
+// once at start from AGENT_IMAGE.
+var ConnectorImage string
+
+// connectorWorkload is the app's connector (E-479): a Deployment and
+// Service cell-connector that reads the app at url, which people open at
+// address. A pod of its own: an update of the platform replaces it without
+// a restart of the app. It holds the app's context key and its own access
+// to the app, nothing of the cluster.
+func connectorWorkload(app *cellv1.App, url, address string) []client.Object {
+	pods := map[string]string{componentLabel: cell.Connector}
+	port := intstr.FromInt32(cell.ConnectorPort)
+	secret := func(env, name, key string) corev1.EnvVar {
+		return corev1.EnvVar{Name: env, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
+			LocalObjectReference: corev1.LocalObjectReference{Name: name}, Key: key}}}
+	}
+	return []client.Object{
+		&appsv1.Deployment{
+			ObjectMeta: meta(app, cell.Connector),
+			Spec: appsv1.DeploymentSpec{
+				Replicas: ptr(int32(1)),
+				Selector: &metav1.LabelSelector{MatchLabels: pods},
+				// Two would read the app twice.
+				Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
+				Template: corev1.PodTemplateSpec{
+					ObjectMeta: metav1.ObjectMeta{Labels: pods},
+					Spec: corev1.PodSpec{
+						AutomountServiceAccountToken: ptr(false), EnableServiceLinks: ptr(false), InitContainers: networkGate(),
+						// The platform image is on the first machine.
+						NodeSelector: map[string]string{serverLabel: "true"},
+						Containers: []corev1.Container{{
+							Name: "connector", Image: ConnectorImage, ImagePullPolicy: corev1.PullIfNotPresent,
+							Command: []string{"/connector", app.Spec.Connector.Name},
+							Env: []corev1.EnvVar{
+								{Name: "APP_ADDRESS", Value: url},
+								{Name: "APP_URL", Value: address},
+								secret("APP_SECRET", "secret-"+app.Spec.Connector.Secret, "password"),
+								{Name: "DOCUMENTS_URL", Value: cell.AppDocumentsURL(app.Name)},
+								secret("CONTEXT_KEY", cell.AppContextSecret, cell.AppContextKey),
+							},
+							Ports:          []corev1.ContainerPort{{Name: "http", ContainerPort: cell.ConnectorPort}},
+							ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/healthz", Port: port}}},
+							Resources: corev1.ResourceRequirements{
+								Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("5m"), corev1.ResourceMemory: resource.MustParse("16Mi")},
+								Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("256Mi")},
+							},
+							SecurityContext: &corev1.SecurityContext{
+								AllowPrivilegeEscalation: ptr(false), ReadOnlyRootFilesystem: ptr(true),
+								Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
+							},
+						}},
+					},
+				},
+			},
+		},
+		&corev1.Service{
+			ObjectMeta: meta(app, cell.Connector),
+			Spec:       corev1.ServiceSpec{Selector: pods, Ports: []corev1.ServicePort{{Name: "http", Port: cell.ConnectorPort, TargetPort: port}}},
+		},
+	}
+}
+
 // serverLabel marks the cell's first machine, where the platform runs
 // (E-61, E-240).
 const serverLabel = "node-role.kubernetes.io/control-plane"

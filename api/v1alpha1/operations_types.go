@@ -555,15 +555,15 @@ func (a *App) Backed() bool {
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,
-// people's mailboxes (E-446) and call server (E-448). An app on a shared
-// database has no copy (E-372).
+// people's mailboxes (E-446), call server (E-448) and connector (E-479). An
+// app on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
 	spec.CopyOf = &CopyOf{App: a.Name, Backup: backup}
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients = nil, nil, "", nil, nil
-	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU = nil, false, false, false, nil
+	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Connector = nil, false, false, false, nil, nil
 	return *spec
 }
 

@@ -106,8 +106,9 @@
     const byTitle = (graph?.entries ?? []).filter((e) => words.every((w) => e.title.toLowerCase().includes(w)) && !found!.hits.some((h) => h.id === e.id));
     return [...found.hits, ...byTitle.slice(0, 60)];
   });
-  // What the person looks at: what the search found, or one group.
-  let shown = $state<string | null>(null);
+  // What the person looks at: what the search found, or one group, which
+  // an app's page names in the address (/knowledge#bookstack).
+  let shown = $state<string | null>(decodeURIComponent(location.hash.slice(1)) || null);
   const members = $derived(!hits && shown ? (graph?.entries ?? []).filter((e) => groupOf(e) === shown) : null);
   // Where the keys go on when what had them is gone: the way back of a group,
   // the group one came from, the entry opened from the list and the list again.

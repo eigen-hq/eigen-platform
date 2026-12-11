@@ -454,7 +454,9 @@ paths:
         who reads it: an author the cell does not know makes it the app's,
         readers the cell does not know are left out, and none keeps it to
         its author. Everyone in an app with access groups is those groups.
-        At most 1 MiB per call; all or nothing.
+        At most 1 MiB per call; all or nothing. An app that cannot tell
+        what changed compares the versions of listAppDocuments with its own
+        and sends the difference (E-480).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppDocuments"}}}
@@ -480,8 +482,9 @@ paths:
       security: []
       description: >-
         The ids of the documents the app wrote to the context index (E-241),
-        so it can delete those it no longer holds; same key as
-        putAppDocuments.
+        each with the version it gave, so it sends what changed and deletes
+        what it no longer holds without a list of its own (E-480); same key
+        as putAppDocuments.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -492,9 +495,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [ids]
+                required: [ids, versions]
                 properties:
                   ids: {type: array, items: {type: string}}
+                  versions: {type: object, additionalProperties: {type: string}, description: "The version of each id, empty when the app gave none."}
         "401": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/capabilities:
@@ -4689,6 +4693,7 @@ components:
         database: {type: string, enum: [postgres, mariadb, mysql], description: "The engine of the database the cell gives it; absent without one."}
         storage: {type: string, description: "Size of the volumes the cell gives it, such as 10Gi; absent without any."}
         bucket: {type: boolean, description: "It gets a bucket of its own in the cell's object storage."}
+        knowledge: {type: boolean, description: "What people write in it arrives in the cell's Knowledge (E-479), where each finds what they may read in the app."}
         downloads:
           type: array
           description: "The vendor's apps for people's computers and phones (E-358)."
@@ -4934,6 +4939,7 @@ components:
         cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
+        knowledge: {$ref: "#/components/schemas/AppKnowledge"}
     MalwareAccept:
       type: object
       additionalProperties: false
@@ -7688,6 +7694,24 @@ components:
               to: {type: string}
               by: {type: string, enum: [person, app, rule]}
         more: {type: boolean, description: "Whether the caller reads more entries than these."}
+    AppKnowledge:
+      type: object
+      additionalProperties: false
+      required: [connector, off, entries]
+      description: "How the app's content reaches Knowledge, the context index (E-479); absent in a list, for viewers, and for an app that brings none."
+      properties:
+        connector: {type: boolean, description: "The platform reads the app (spec.connector); otherwise the app writes by itself (E-239)."}
+        off: {type: boolean, description: "An admin keeps its content out: the patch {connector: {off: true}}; {connector: {off: null}} brings it back. Its entries go within a minute."}
+        entries: {type: integer, description: "How many entries Knowledge holds of it."}
+        total: {type: integer, description: "How many documents the app has, as last counted; absent when it does not say."}
+        since: {type: string, format: date-time, description: "When the first of it came; absent before."}
+        at: {type: string, format: date-time, description: "When it was last looked at; a connector looks every 5 minutes."}
+        problem:
+          type: string
+          enum: [away, refused, failed, silent]
+          description: "What keeps changes from arriving; absent for none. away: the app does not answer, it goes on by itself once it does. refused: the app does not let the connector in; a restart of the app sets its access up again. failed: something else, see detail. silent: the connector itself has not reported for 20 minutes. While an app is asked per person who may read (E-241) and does not answer, its entries show to nobody."
+        detail: {type: string, description: "The error behind the problem."}
+        problemSince: {type: string, format: date-time}
     AppDocuments:
       type: object
       additionalProperties: false
@@ -7702,13 +7726,22 @@ components:
             properties:
               id: {type: string, minLength: 1, maxLength: 200, description: "The app's id of it. Where people use a number for it, such as INV-2041, that number: entries of other apps that name it are linked with it (E-466)."}
               kind: {type: string, enum: [document, ticket, person, company], description: "A person's or a company's title is its name, and other entries that hold it in full are linked with it (E-466)."}
-              title: {type: string, minLength: 1, maxLength: 200}
-              body: {type: string, description: "At most 20,000 bytes; link a longer document by url. A document needs a body, a url or both."}
+              title: {type: string, minLength: 1, description: "Cut after 200 characters."}
+              body: {type: string, description: "Markdown, cut after 20,000 bytes with a word on where the rest is; give the url of a longer one. A document needs a body, a url or both."}
               url: {type: string, maxLength: 2048, description: "An http or https URL where it lives in the app."}
               author: {type: string, description: "The username of the person who wrote it."}
               readers: {type: array, maxItems: 50, items: {type: string}, description: "Who reads it besides its author: *, group:<name>, user:<username>."}
               refs: {type: array, maxItems: 50, items: {type: string, minLength: 1, maxLength: 200}, description: "The ids of the app's other documents it refers to: each is a link (E-466), also to one sent later."}
               check: {type: boolean, description: "For an app that cannot say who reads it: the app's contextCheck answers at each read whether the person may (E-241); readers are then ignored and the app's access groups bound who is asked."}
+              version: {type: string, maxLength: 200, description: "The app's own word for this state of it, such as when it last changed; listAppDocuments answers it back (E-480)."}
+        report:
+          type: object
+          additionalProperties: false
+          description: "How it goes, for the app's page (E-480). A call with only a report says that nothing changed."
+          properties:
+            total: {type: integer, minimum: 0, description: "How many documents the app has."}
+            problem: {type: string, enum: ["", away, refused, failed], description: "What keeps the rest from coming: the app does not answer, refuses the connector, or something else."}
+            detail: {type: string, description: "The error behind it, cut after 500 bytes."}
         deleted: {type: array, maxItems: 1000, items: {type: string, minLength: 1, maxLength: 200}, description: "The ids of documents deleted in the app."}
     ContextEntryRequest:
       type: object

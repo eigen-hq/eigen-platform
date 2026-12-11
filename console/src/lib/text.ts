@@ -59,5 +59,14 @@ export function opens(ref?: string) {
   }
 }
 
+/** What an app wrote, in Markdown, for Prose: a heading is bold, a link its words, a picture gone. */
+export const readable = (md: string) =>
+  md
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g, "$1")
+    .replace(/^#{1,6}\s+(.+?)\s*$/gm, "\n**$1**\n")
+    .replace(/\\([\\`*_{}[\]()#+.!|<>~-])/g, "$1")
+    .trim();
+
 /** A count with its noun: "1 app", "3 apps", "2 people". */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
