@@ -258,7 +258,9 @@ const (
 // apps that would not fit if a machine failed are no trouble yet: the
 // Machines page shows both. The pods counted are those of the apps and the
 // cell's own services, as on that page. metrics, nil outside the cell,
-// answers the peaks; while it does not, an open warning stays.
+// answers the peaks; while it does not, an open warning stays. So it does
+// while a machine is away: its own failure tells of that, and the week's
+// peak against the machines left is no second cause.
 func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metrics Query) []Result {
 	r := Result{ID: "capacity", Layer: Platform, Component: "machines", Severity: OK}
 	var nodes corev1.NodeList
@@ -270,6 +272,11 @@ func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metr
 	if err != nil {
 		r.ID, r.Severity, r.Detail, r.Keep = "capacity-check", Warn, "reading the machines' room: "+err.Error(), []string{"capacity"}
 		return []Result{r}
+	}
+	// silent leaves an open warning as it is and opens none.
+	silent := []Result{{ID: "capacity-check", Layer: Platform, Component: "machines", Severity: OK, Keep: []string{"capacity"}}}
+	if slices.ContainsFunc(nodes.Items, func(n corev1.Node) bool { return !cell.NodeReady(&n) && said[n.Name].Leaving == "" }) {
+		return silent
 	}
 	var pods []corev1.Pod
 	for _, p := range all {
@@ -285,7 +292,7 @@ func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metr
 		list, err := metrics(ctx, q)
 		if err != nil {
 			// The metrics warning tells of the store.
-			return []Result{{ID: "capacity-check", Layer: Platform, Component: "machines", Severity: OK, Keep: []string{"capacity"}}}
+			return silent
 		}
 		for _, s := range list {
 			if _, v, ok := cell.Sample(s.Value); ok {

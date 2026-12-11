@@ -311,6 +311,11 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	create := funcs.Create
 	funcs.Create = func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.CreateOption) error {
 		withUID(o)
+		// As admission (deploy/base/change-approval.yaml): a person's
+		// decision is never part of the change as it is recorded.
+		if cr, ok := o.(*cellv1.ChangeRequest); ok && cr.Spec.Approval.Decision != "" && !strings.HasPrefix(cr.Spec.Approval.By, "policy:") {
+			return apierrors.NewForbidden(cellv1.GroupVersion.WithResource("changerequests").GroupResource(), cr.Name, errors.New("a change is recorded without a decision"))
+		}
 		if create != nil {
 			return create(ctx, c, o, opts...)
 		}
@@ -1047,10 +1052,11 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	ended := func(name, by string, phase cellv1.RunPhase, at time.Time) {
 		t.Helper()
 		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name},
-			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Task: "elsewhere", Approval: cellv1.Approval{Decision: "Approved", By: by}}}
+			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Task: "elsewhere"}}
 		if err := h.kube.Create(ctx, cr); err != nil {
 			t.Fatal(err)
 		}
+		cr.Spec.Approval = cellv1.Approval{Decision: "Approved", By: by}
 		cr.Status.Phase, cr.Status.FinishedAt = phase, &metav1.Time{Time: at}
 		if err := h.kube.Update(ctx, cr); err != nil {
 			t.Fatal(err)

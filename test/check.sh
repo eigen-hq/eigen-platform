@@ -39,6 +39,10 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
     go vet $PKGS
     golangci-lint run $PKGS
     go test $PKGS
+    # These passed without their envtest tests: say so at the end.
+    for p in $PKGS; do
+      if grep -qs KUBEBUILDER_ASSETS "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
+    done
   fi
   if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
 fi
@@ -54,4 +58,5 @@ SH=$(grep -E '\.sh$' <<<"$CODE" | while read -r f; do [ -f "$f" ] && echo "$f"; 
 for f in $SH; do bash -n "$f"; done
 if has '^deploy/lib(_test)?\.sh$'; then step deploy/lib_test.sh; deploy/lib_test.sh; fi
 
+[ -z "${NOTRUN:-}" ] || echo "check: skipped the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them)"
 echo "check: ok"

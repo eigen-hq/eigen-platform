@@ -1871,7 +1871,7 @@ func TestDeployImageByPacker(t *testing.T) {
 		t.Fatalf("packer's task: %v %q", err, task.Spec.Input)
 	}
 	task.Status.Phase, task.Status.Result = cellv1.RunCompleted, "Nothing to add: the image runs as it is."
-	if err := cl.Update(ctx, &task); err != nil {
+	if err := cl.Status().Update(ctx, &task); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.step(ctx, d); err != nil || d.Status.Change != "dep-chat-r0" || d.Status.Revision != 0 {
@@ -1893,7 +1893,7 @@ func TestDeployImageByPacker(t *testing.T) {
 		t.Fatalf("packer's task names no port: %v %q", err, task.Spec.Input)
 	}
 	task.Status.Phase, task.Status.Result = cellv1.RunCompleted, "Nothing to add."
-	if err := cl.Update(ctx, &task); err != nil {
+	if err := cl.Status().Update(ctx, &task); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.step(ctx, noport); err != nil || noport.Status.Stage != cellv1.DeployFailed || !strings.Contains(noport.Status.Summary, "give the port") {

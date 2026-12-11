@@ -96,7 +96,11 @@ func TestDefaultWarningsOpenOneTaskEach(t *testing.T) {
 			return nil
 		},
 		// The app is near its limit too: the same incident, one task, one mail.
-		Metrics: func(context.Context, string) ([]cell.Series, error) {
+		// The machine has room (its peaks answer nothing).
+		Metrics: func(_ context.Context, q string) ([]cell.Series, error) {
+			if q == health.MemoryPeak || q == health.CPUPeak {
+				return nil, nil
+			}
 			return []cell.Series{{Metric: map[string]string{"namespace": "app-a", "pod": "a-1", "container": "side"}, Value: []any{1.0, used}}}, nil
 		}}
 	for _, at := range []time.Duration{0, time.Minute, 2 * time.Minute} {

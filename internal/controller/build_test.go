@@ -317,7 +317,7 @@ func TestDeployBuildThenPacker(t *testing.T) {
 
 	task.Status.Assignee = cell.AgentAccount("packer", "uid-p")
 	task.Status.Phase = cellv1.RunRunning
-	if err := c.Update(ctx, &task); err != nil {
+	if err := c.Status().Update(ctx, &task); err != nil {
 		t.Fatal(err)
 	}
 	spec := cellv1.AppSpec{Version: "2.1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "apps.cell.internal/apps/office", Tag: "latest",

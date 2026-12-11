@@ -2660,7 +2660,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	spec := cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: "Undo of " + cr.Name, Risk: patchRisk(patch),
 		Patch:     &apiextensionsv1.JSON{Raw: patch},
 		Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID},
-		Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: c.Username, At: &metav1.Time{Time: s.now()}}}
+		Approval:  cellv1.Approval{Required: true}}
 	// A merge patch removes what it sets to null: one the old manifest
 	// held is written whole.
 	if got, err := jsonpatch.MergePatch(cur, patch); err != nil || !jsonpatch.Equal(got, prev) {
@@ -2673,6 +2673,18 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	affects(r.Context(), "change/"+undo.Name)
+	// Recorded without a decision and decided in a call of its own, as
+	// admission asks of every person's decision. Should that call fail, the
+	// undo waits for an approval like any change.
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if undo, err = s.change(r.Context(), undo.Name); err != nil {
+			return err
+		}
+		undo.Spec.Approval.Decision, undo.Spec.Approval.By, undo.Spec.Approval.ByID, undo.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
+		return s.Kube.Update(r.Context(), undo)
+	}); err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusAccepted, viewChange(undo))
 	return nil
 }
