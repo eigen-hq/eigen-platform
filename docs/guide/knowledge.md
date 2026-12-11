@@ -7,7 +7,7 @@ icon: search
 page: /knowledge
 ---
 
-Knowledge is the cell's shared notebook: how-tos, policies, decisions, links to documents. The people you pick find what you share, and so do their own assistants (see Guide: Connect your own assistant) and, within limits, the agents. Then "how do we restore a deleted file?" gets the company's answer, not a guess.
+Knowledge is the cell's shared notebook: how-tos, policies, decisions, links to documents, and what your company writes in apps such as its wiki. The people you pick find what you share, and so do their own assistants (see Guide: Connect your own assistant) and, within limits, the agents. Then "how do we restore a deleted file?" gets the company's answer, not a guess.
 
 Everyone with an account can open Knowledge, `https://console.{{domain}}/knowledge`, also a person without a role.
 
@@ -25,6 +25,8 @@ Knowledge opens as a cloud: every point is an entry, and what is near each other
 ## Find something
 
 Type in the search box. A moment after your last key, what matches lights up in the cloud, and the matches are listed under the search box; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
+
+What a colleague wrote in BookStack is found here too, with **Open in** as the way to the page. You need not know which app it is in, nor have opened that app before.
 
 ## Say what belongs together
 
@@ -48,6 +50,15 @@ Result: everyone who reads both entries sees the change. A link someone removed 
 8. Press **Share**.
 
 Result: the entry opens in its place in the cloud, linked with what it names, and its readers find it in the search.
+
+## What apps bring
+
+The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
+
+An admin sees how it goes on the app's page, under **Knowledge**: how many entries, since when, and when it last looked.
+
+1. To leave an app out, open it under Apps and press **Keep it out of Knowledge**, then **Yes, keep it out**. Its entries leave for everyone. In the app nothing changes.
+2. To let it in again, press **Bring it into Knowledge**.
 
 ## Ask about an entry
 
@@ -73,6 +84,8 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - You see the list and no choice of **Cloud**: the window is narrow, or the browser has no WebGL 2 (often switched off with the graphics acceleration). The list holds the same.
 - An entry you expected is not linked: the two do not name each other. Connect them.
 - **Nothing shared with you matches**: the word is in an entry you may not read, or the search needs fewer or other words.
+- A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
+- The app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
 - An agent does not know something you shared: it is not about the whole cell or the app of its task, not for everyone or the admins, or a non-admin wrote it. Ask an admin to share it for everyone in their name, or put it into a note (see Guide: Read what the agents remember).
 - A task no longer writes notes or searches the web: it read an entry only its person reads, and became private. Start a new task to do the rest without it.
@@ -90,4 +103,4 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - An agent reads as its person only while that account is active, and a task handed on to another agent keeps the same view.
 - A private task writes no note, calls no outside tool, messages no outside agent, and neither searches nor reads the web (see Guide: Let agents look things up on the web). Only the person it works for replies to it or decides what it proposes.
 - An assistant reads as its person, into the person's own client.
-- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. A removed app's entries go within ten minutes. Agents read only those an admin or the person themselves wrote; what an app writes as itself never reaches an agent.
+- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack the cell does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Agents read only those an admin or the person themselves wrote; what an app writes as itself never reaches an agent.

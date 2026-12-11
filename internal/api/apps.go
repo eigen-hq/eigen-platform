@@ -97,6 +97,8 @@ type catalogEntry struct {
 	Database string `json:"database,omitempty"`
 	Storage  string `json:"storage,omitempty"`
 	Bucket   bool   `json:"bucket,omitempty"`
+	// Knowledge: its content arrives in the cell's Knowledge (E-479).
+	Knowledge bool `json:"knowledge,omitempty"`
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
@@ -107,7 +109,7 @@ type catalogEntry struct {
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
-		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket,
+		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a))}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
@@ -221,6 +223,9 @@ type appView struct {
 	Malware *malwareView `json:"malware,omitempty"`
 	// Purpose is what the app is for (E-464), for an app of the map.
 	Purpose *readJobs `json:"purpose,omitempty"`
+	// Knowledge is how its content reaches the context index (E-479); nil
+	// for viewers. Only the app alone carries it.
+	Knowledge *knowledgeView `json:"knowledge,omitempty"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -461,6 +466,9 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 			return err
 		}
 		v.Purpose = read(a).seenBy(c)
+	}
+	if !forViewer(c) {
+		v.Knowledge = s.knowledgeOf(r.Context(), a)
 	}
 	if a.Status.Malware != nil && !forViewer(c) {
 		var deploys cellv1.DeployList

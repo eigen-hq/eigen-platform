@@ -283,7 +283,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.MeterKeys(ctx, time.Minute)
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
-	go platform.SweepAppEntries(ctx, 10*time.Minute)
+	go platform.SweepAppEntries(ctx, time.Minute)
 	// What belongs together goes by the rules of this release (E-466).
 	go func() {
 		_ = retry(ctx, log, "the links in the context index", func() error {

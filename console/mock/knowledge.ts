@@ -135,17 +135,19 @@ const nextcloud: Row[] = [
 ];
 
 const bookstack: Row[] = [
-  ["pg-10", "document", "Swap a battery", "Key to off, two bolts, slide to the left. Note the lot number in orders.", "tom", 5, "pg-12"],
-  ["pg-12", "document", "Store batteries", "Dry, 10 to 20 degrees, at half charge, never on top of each other.", "tom", 26],
-  ["pg-14", "document", "Build a K2 wheel", "36 spokes, 1,100 newton. Takes 40 minutes.", "tom", 71],
-  ["pg-15", "document", "Bleed the brake", "From the caliper up. Mineral oil only.", "tom", 64],
-  ["pg-16", "document", "Mount the box", "Four bolts, 12 newton metres, washer under the hinge since BIKE-190.", "tom", 18, "pg-17"],
-  ["pg-17", "document", "Torque table", "All bolts of K1 and K2 on one page.", "tom", 80],
-  ["pg-20", "document", "Final check before delivery", "Brake, light, play in the headset, display, test ride of two kilometres.", "mira", 30, "pg-15 pg-17"],
-  ["pg-22", "document", "Update the firmware", "With the service cable and a laptop, seven minutes. Version 2.4 for the cold.", "mira", 3, "pg-10"],
-  ["pg-25", "document", "Accident in the workshop", "First aid box at the gate. Write it into the book, tell Jonas Keller the same day.", "jonas", 100],
-  ["pg-28", "document", "Coat a frame", "Degrease, two coats, 180 degrees for 20 minutes. Agreed with Rahmenbau Vogt.", "tom", 22],
-  ["pg-30", "document", "Pack a bike for the truck", "Handlebar turned, battery out, two straps. Stadtwerke Ahrfeld wants no foil.", "tom", 39],
+  // A page as the connector brings it (E-479): Markdown made of the wiki's HTML.
+  ["pg-40", "document", "Travel policy", "Tags: Policy, Owner: Jonas Keller\n\n## Before you book\n\nTrains up to four hours, planes only with a reason. Ask your team lead from **EUR 500** on.\n\n- Second class, with a seat\n- Hotels up to EUR 120 a night\n- Book through the travel desk, see [Who decides what](https://outline.localhost/doc/doc-20)\n\n## On the way\n\nKeep every receipt. A photo is enough. Meals are paid by the day, EUR 28 for a full one.\n\n1. Open the form in the first week after the trip\n2. Add the photos of the receipts\n3. Name the customer, such as Nordwind Logistics\n\n## When something goes wrong\n\nMissed the last train? Take a hotel near the station and write to the office in the morning. Nobody sleeps on a platform to save money. If you are ill on the way, call the insurance first: the number is on the back of the card, and they speak English and German.\n\n## A bike on the way\n\nWho visits a customer with one of our bikes packs it as in Pack a bike for the truck. The battery travels apart, with the sheet of the maker. On a train it needs a ticket of its own, which we pay.\n\n## After the trip\n\nThe money comes with the next salary. If it does not, ask Lea Hoffmann, and have the number of the form ready. Trips that a customer pays go on the invoice of the order, so write down the order's number from the start.", "app:bookstack", 3, "pg-30"],
+  ["pg-10", "document", "Swap a battery", "Key to off, two bolts, slide to the left. Note the lot number in orders.", "app:bookstack", 5, "pg-12"],
+  ["pg-12", "document", "Store batteries", "Dry, 10 to 20 degrees, at half charge, never on top of each other.", "app:bookstack", 26],
+  ["pg-14", "document", "Build a K2 wheel", "36 spokes, 1,100 newton. Takes 40 minutes.", "app:bookstack", 71],
+  ["pg-15", "document", "Bleed the brake", "From the caliper up. Mineral oil only.", "app:bookstack", 64],
+  ["pg-16", "document", "Mount the box", "Four bolts, 12 newton metres, washer under the hinge since BIKE-190.", "app:bookstack", 18, "pg-17"],
+  ["pg-17", "document", "Torque table", "All bolts of K1 and K2 on one page.", "app:bookstack", 80],
+  ["pg-20", "document", "Final check before delivery", "Brake, light, play in the headset, display, test ride of two kilometres.", "app:bookstack", 30, "pg-15 pg-17"],
+  ["pg-22", "document", "Update the firmware", "With the service cable and a laptop, seven minutes. Version 2.4 for the cold.", "app:bookstack", 3, "pg-10"],
+  ["pg-25", "document", "Accident in the workshop", "First aid box at the gate. Write it into the book, tell Jonas Keller the same day.", "app:bookstack", 100],
+  ["pg-28", "document", "Coat a frame", "Degrease, two coats, 180 degrees for 20 minutes. Agreed with Rahmenbau Vogt.", "app:bookstack", 22],
+  ["pg-30", "document", "Pack a bike for the truck", "Handlebar turned, battery out, two straps. Stadtwerke Ahrfeld wants no foil.", "app:bookstack", 39],
 ];
 
 const memos: Row[] = [
@@ -196,7 +198,7 @@ export function knowledge(now: number, domain: string, first: number, many?: num
   const apps: Record<string, Row[]> = { orders, paperless, outline, forgejo, meet, nextcloud, bookstack, memos, handbook };
   const out: Omit<Known, "id">[] = [
     ...Object.entries(apps).flatMap(([app, rows]) =>
-      rows.map(([id, kind, title, text, owner, days, refs]) => ({ app, externalId: id, kind, title, body: body(text, domain), owner, readers: ["*"], ref: `https://${app}.${domain}/doc/${id}`, createdAt: at(days + 3), updatedAt: at(days), refs: refs?.split(" ") })),
+      rows.map(([id, kind, title, text, owner, days, refs]) => ({ app, externalId: id, kind, title, body: body(text, domain), owner, readers: app === "bookstack" ? ["*", "check"] : ["*"], ref: `https://${app}.${domain}/doc/${id}`, createdAt: at(days + 3), updatedAt: at(days), refs: refs?.split(" ") })),
     ),
     ...shared.map(([title, text, owner, readers, days, app, ref]) => ({ title, body: body(text, domain), owner, readers: [readers], app, ref, createdAt: at(days + 1), updatedAt: at(days) })),
   ];

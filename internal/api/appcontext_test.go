@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -194,7 +196,7 @@ func TestAppDocumentsChecked(t *testing.T) {
 	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &task); err != nil || !task.Status.Private {
 		t.Errorf("the agent's task is not private: %v", err)
 	}
-	if es := h.server.checked(context.Background(), slices.Clone(es), ""); len(es) != 0 {
+	if es := h.server.checked(context.Background(), slices.Clone(es), nil); len(es) != 0 {
 		t.Errorf("no one to ask for reads %+v", es)
 	}
 	broken = true
@@ -207,5 +209,97 @@ func TestAppDocumentsChecked(t *testing.T) {
 	}
 	if code, body := h.do("GET", "/v0/apps/notes/documents", "notes-key", nil); code != 200 || len(field(body, "ids").([]any)) != 3 {
 		t.Errorf("ids: %d %v", code, body)
+	}
+}
+
+// A connector writes for its app and answers the check for it, by the
+// person's account and groups; the app's page says how it goes, and
+// switched off its entries go (E-479, E-480).
+func TestConnectedApp(t *testing.T) {
+	ctx := context.Background()
+	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Title: "Wiki", Needs: cellv1.Needs{Context: true, Secrets: []string{"reader"}},
+		Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}, Connector: &cellv1.Connector{Name: "bookstack", Secret: "reader"}}}
+	h := newHarness(t, wiki, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: cell.AppContextSecret}, Data: map[string][]byte{cell.AppContextKey: []byte("wiki-key")}})
+	h.server.ContextIndex = &store.Memory{}
+	var asked asker
+	conn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			asker
+			IDs []string `json:"ids"`
+		}
+		if r.URL.Path != cell.ConnectorCheckPath || json.NewDecoder(r.Body).Decode(&req) != nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		asked = req.asker
+		_ = json.NewEncoder(w).Encode(map[string][]string{"ids": req.IDs})
+	}))
+	t.Cleanup(conn.Close)
+	h.server.Apps = conn.URL
+	put := func(body map[string]any) {
+		t.Helper()
+		if code, got := h.do("POST", "/v0/apps/wiki/documents", "wiki-key", body); code != 200 {
+			t.Fatalf("write: %d %v", code, got)
+		}
+	}
+	knowledge := func(token string) map[string]any {
+		t.Helper()
+		code, body := h.do("GET", "/v0/apps/wiki", token, nil)
+		if code != 200 {
+			t.Fatalf("the app: %d %v", code, body)
+		}
+		k, _ := field(body, "knowledge").(map[string]any)
+		return k
+	}
+	if k := knowledge("admin"); k["connector"] != true || k["entries"] != float64(0) || k["since"] != nil {
+		t.Errorf("before the first call: %v", k)
+	}
+	// One page is longer than an entry may be: its end is cut.
+	put(map[string]any{"report": map[string]any{"total": 3}, "documents": []any{
+		map[string]any{"id": "page/1", "kind": "document", "title": strings.Repeat("T", 400), "body": strings.Repeat("A long line.\n", 5000), "check": true, "version": "v1"}}})
+	es, _ := h.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{Principals: []string{"*"}, Limit: 10})
+	if len(es) != 1 || len(es[0].Body) > maxEntryBody || !strings.HasSuffix(es[0].Body, "A long line.\n\nThe rest is in Wiki.") || len(es[0].Title) != maxEntryTitle {
+		t.Errorf("a long page: %d %+v", len(es), es)
+	}
+	if code, body := h.do("GET", "/v0/apps/wiki/documents", "wiki-key", nil); code != 200 || fmt.Sprint(body) != "map[ids:[page/1] versions:map[page/1:v1]]" {
+		t.Errorf("its list: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/context", "viewer", nil); code != 200 || len(body.([]any)) != 1 || asked.ID != "uid-viewer-user" || asked.User != "viewer-user" || asked.Groups == nil {
+		t.Errorf("a person's search: %d %v, asked about %+v", code, body, asked)
+	}
+	if k := knowledge("admin"); k["entries"] != float64(1) || k["total"] != float64(3) || k["since"] == nil || k["problem"] != nil {
+		t.Errorf("while it reads: %v", k)
+	}
+	if k := knowledge("viewer"); k != nil {
+		t.Errorf("someone who does not run the cell reads %v", k)
+	}
+	put(map[string]any{"report": map[string]any{"problem": "away", "detail": "no route to host"}})
+	if k := knowledge("admin"); k["problem"] != "away" || k["detail"] != "no route to host" || k["problemSince"] == nil || k["entries"] != float64(1) {
+		t.Errorf("while the app is away: %v", k)
+	}
+	h.server.Now = func() time.Time { return time.Now().Add(time.Hour) }
+	if k := knowledge("admin"); k["problem"] != "silent" {
+		t.Errorf("after an hour without a word: %v", k)
+	}
+	if code, _ := h.do("POST", "/v0/apps/wiki/documents", "wiki-key", map[string]any{"report": map[string]any{"problem": "odd"}}); code != 400 {
+		t.Errorf("an unknown problem: %d", code)
+	}
+
+	var a cellv1.App
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "wiki"}, &a); err != nil {
+		t.Fatal(err)
+	}
+	a.Spec.Connector.Off = true
+	if err := h.kube.Update(ctx, &a); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.sweepAppEntries(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if k := knowledge("admin"); k["off"] != true || k["entries"] != float64(0) || k["problem"] != nil {
+		t.Errorf("switched off: %v", k)
+	}
+	if code, _ := h.do("GET", "/v0/apps/wiki/documents", "wiki-key", nil); code != 401 {
+		t.Errorf("a connector that is off lists: %d", code)
 	}
 }
