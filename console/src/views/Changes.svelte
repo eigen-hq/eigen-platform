@@ -2,7 +2,8 @@
   // Every change of the cell: what waits for a decision on top, then the
   // change log with who asked, who decided and how it ended; one change
   // opens as its own page under /changes/<name>. Export gives the shown
-  // rows of the log as CSV.
+  // rows of the log as CSV. What staff ask for (E-496) waits here too, with
+  // what became of it below; one request opens under /changes/requests/<id>.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { backupOf, checkLine, deciders, checkState, ended, groupsOf, headline, onFail, open as underWay, people, pinOf, reading, safety, trail, type Change } from "../lib/change";
@@ -10,6 +11,7 @@
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
+  import { names, standing, type Request } from "../lib/request";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { ago, byDay, clock24, lastDays } from "../lib/time";
@@ -19,6 +21,8 @@
   import Tag from "../lib/ui/Tag.svelte";
   import Slip from "./Slip.svelte";
   import GuideHelp from "./GuideHelp.svelte";
+  import RequestPage from "./RequestPage.svelte";
+  import RequestSlip from "./RequestSlip.svelte";
 
   type App = components["schemas"]["App"];
 
@@ -26,20 +30,27 @@
   let changes = $state<Change[] | null>(null);
   let apps = $state<App[]>([]);
   let titles = $state<Map<string, string>>(new Map());
+  // What staff asked for, for admins; loads counts the reloads, which the
+  // page of one request follows.
+  let requests = $state.raw<Request[]>([]);
+  let loads = $state(0);
+  let allRequests = $state(false);
   let failed = $state("");
   let filter = $state<"all" | "people" | "agents" | "not">("all");
 
   const guard = newest();
   async function load() {
     try {
-      const answer = await guard(Promise.all([api.GET("/v0/changes"), api.GET("/v0/apps"), api.GET("/v0/catalog")]));
+      const answer = await guard(Promise.all([api.GET("/v0/changes"), api.GET("/v0/apps"), api.GET("/v0/catalog"), admin ? api.GET("/v0/requests") : null]));
       if (answer === STALE) return;
-      const [c, a, k] = answer;
+      const [c, a, k, q] = answer;
+      requests = q?.data ?? [];
+      loads++;
       changes = must(c).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       apps = must(a);
       // cell-mail is the own mail server, whose store a restore brings back (E-276).
       titles = new Map([["cell-mail", "Mailboxes"], ...must(k).map((e) => [e.name, e.title] as const), ...apps.map((x) => [x.name, x.title || x.name] as const)]);
-      failed = "";
+      failed = q && !q.data ? "What staff ask for cannot be read right now; the changes below can." : "";
     } catch (e) {
       failed = e instanceof Error ? e.message : String(e);
     }
@@ -76,6 +87,9 @@
 
   let waiting = $derived((changes ?? []).filter((c) => c.phase === "WaitingForApproval"));
   let log = $derived((changes ?? []).filter((c) => c.phase !== "WaitingForApproval"));
+  const wanted = $derived(requests.filter((r) => r.waits));
+  const asked = $derived(requests.filter((r) => !r.waits));
+  const request = $derived(open?.startsWith("requests/") ? open.slice("requests/".length) : undefined);
   const filters = [
     ["all", "All"],
     ["people", "By people"],
@@ -127,7 +141,8 @@
     if (!changes) return "";
     const month = changes.filter((c) => Date.now() - new Date(c.createdAt).getTime() < 30 * 86400_000).length;
     const running = changes.filter((c) => underWay(c) && c.phase !== "WaitingForApproval").length;
-    const wait = waiting.length ? `${waiting.length === 1 ? "One waits" : `${waiting.length} wait`} for a decision from ${deciders(waiting)}` : "Nothing waits for a decision";
+    const n = waiting.length + wanted.length;
+    const wait = n ? `${n === 1 ? "One waits" : `${n} wait`} for a decision from ${wanted.length ? "you" : deciders(waiting)}` : "Nothing waits for a decision";
     return `${wait}${running ? `, ${running} under way` : ""}. ${plural(month, "change")} in the last 30 days.`;
   });
 
@@ -168,7 +183,9 @@
 
 {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
 
-{#if open !== undefined}
+{#if request}
+  <RequestPage id={request} apps={byName} seen={loads} onchange={load} />
+{:else if open !== undefined}
   <a class="go back" href="/changes"><span class="flip"><Icon name="right" size={13} stroke={2} /></span>All changes</a>
   {#if current}
     {@const c = current}
@@ -260,17 +277,48 @@
   <section class="sec" aria-labelledby="h-waiting">
     <div class="sec-head">
       <h2 id="h-waiting">Waiting for a decision</h2>
-      <span>{waiting.length ? `${waiting.length} for ${deciders(waiting)}, newest first` : ""}</span>
+      <span>{waiting.length + wanted.length ? `${waiting.length + wanted.length} for ${wanted.length ? "you" : deciders(waiting)}, newest first` : ""}</span>
     </div>
     <ul class="list">
+      {#each wanted as r (r.id)}<li><RequestSlip request={r} apps={byName} ondecided={load} /></li>{/each}
       {#each waiting as c (c.name)}
         <!-- keyed by the change: a newer request must not inherit a half-made decision -->
         <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>
       {:else}
-        <li class="empty">Nothing waits for a decision. New requests from people and agents show up here.</li>
+        {#if !wanted.length}<li class="empty">Nothing waits for a decision. New requests from people and agents show up here.</li>{/if}
       {/each}
     </ul>
   </section>
+
+  {#if admin}
+    <section class="sec" aria-labelledby="h-requests">
+      <div class="sec-head">
+        <h2 id="h-requests">Requests</h2>
+        <span>what staff asked for, and what became of it</span>
+        <span class="end"><GuideHelp slug="requests" here="/changes" {admin} /></span>
+      </div>
+      {#if asked.length}
+        <ul class="log" aria-labelledby="h-requests">
+          {#each allRequests ? asked : asked.slice(0, 6) as r, i (r.id)}
+            {@const s = standing(r)}
+            <li class:first={i === 0}>
+              <a class="row" href="/changes/requests/{encodeURIComponent(r.id)}">
+                <span class="d">{ago(r.changedAt)}</span>
+                <Logo app={r.app ? (byName.get(r.app.name) ?? { name: r.app.name }) : undefined} keys={r.app ? undefined : [r.product ?? r.title]} title={r.title} size={24} />
+                <span class="dt">{r.title}</span>
+                <span class="by person"><span aria-hidden="true"></span>{names(r)}</span>
+                <span class="how wide"><Tag tone={s.tone}>{s.label}</Tag></span>
+                <Icon name="right" size={13} stroke={2} />
+              </a>
+            </li>
+          {/each}
+        </ul>
+        {#if asked.length > 6}<p class="more"><Button kind="plain" size="sm" onclick={() => (allRequests = !allRequests)}>{allRequests ? "Show fewer" : `Show all ${asked.length}`}</Button></p>{/if}
+      {:else}
+        <p class="empty plain">{wanted.length ? "Nothing decided yet." : "Nobody asked for an app yet. Staff ask in the tool they work in, or through their own assistant."}</p>
+      {/if}
+    </section>
+  {/if}
 
   <section class="sec" aria-labelledby="h-log">
     <div class="sec-head">
@@ -420,6 +468,12 @@
     display: flex;
     justify-content: flex-end;
     width: 96px;
+  }
+  .how.wide {
+    width: 148px;
+  }
+  .more {
+    margin: 8px 0 0;
   }
   .fill {
     flex: 1;
@@ -788,7 +842,8 @@
     .d:empty {
       display: none;
     }
-    .how {
+    .how,
+    .how.wide {
       width: auto;
     }
     .sheet {

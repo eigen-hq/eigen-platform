@@ -70,7 +70,7 @@ Show `says` as it is, and a button for each entry of `next`. Then you need no ta
 | `declined` | No, with the reason in `why` | |
 | `withdrawn` | Taken back, or the account is gone | |
 
-`ready`, `declined` and `withdrawn` are final. When an install fails, the request goes back to `looking`: an admin looks at it again, and the person has nothing to do.
+`ready`, `declined` and `withdrawn` are final. When an install fails, the request goes back to `looking`: an admin looks at it again, and the person has nothing to do. A yes can still end in `declined`, from `setup`: the admin let in others who asked for the same, and `says` tells the person to ask for access.
 
 A person has at most 5 open requests and sends at most 20 a day (429 says when to try again). Closed requests stay for a year.
 

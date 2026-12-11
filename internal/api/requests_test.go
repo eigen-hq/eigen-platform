@@ -329,6 +329,8 @@ func TestRequestShare(t *testing.T) {
 	}{
 		"as shown":           {nil, "Approved"},
 		"wants the internet": {[]cellv1.Outbound{{Port: 25, Purpose: "send mail itself"}}, ""},
+		"open to more":       {nil, ""},
+		"another admin":      {nil, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			own := installed("invoices", "proxy")
@@ -363,6 +365,12 @@ func TestRequestShare(t *testing.T) {
 				t.Errorf("state: %v", s)
 			}
 			d.Spec.Start.Settle(&spec)
+			switch name { // the deploy was adjusted after the yes
+			case "open to more":
+				spec.Access.Groups = nil
+			case "another admin":
+				d.Spec.Start.ByID = "uid-someone"
+			}
 			raw, _ := json.Marshal(spec)
 			cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: dep + "-r0"}, Spec: cellv1.ChangeRequestSpec{App: "invoices-2", Action: "install",
 				Patch: &apiextensionsv1.JSON{Raw: raw}, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user"}, Approval: cellv1.Approval{Required: true}}}
@@ -683,6 +691,97 @@ func TestRequestGroupGone(t *testing.T) {
 	var spec cellv1.AppSpec
 	if err := json.Unmarshal(h.changes("vikunja")[0].Spec.Patch.Raw, &spec); err != nil || !slices.Equal(spec.Access.Groups, []string{"vikunja-users"}) {
 		t.Errorf("groups: %v %v", spec.Access.Groups, err)
+	}
+}
+
+// Who the admin did not let in hears it once the app runs, and may ask anew.
+func TestRequestNotLetIn(t *testing.T) {
+	app := installed("board", "oidc")
+	app.Spec.Title, app.Spec.Access.Groups = "Board", []string{"management"}
+	h := newRequests(t, app)
+	h.id.groups["management"] = []string{"dan"}
+	ids := map[string]string{}
+	for _, who := range []string{"ana", "cai"} {
+		ids[who] = field(h.as("person:"+who, "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "board"}, 201), "id").(string)
+	}
+	h.as("admin", "POST", "/v0/requests/"+ids["ana"]+"/decision", map[string]any{"outcome": "yes", "revision": h.view(ids["ana"])["revision"], "access": []string{"group:sales"}}, 200)
+	// It took longer than the sign-in may: the time counts from its end.
+	h.now = h.now.Add(2 * letInWithin)
+	cr := h.changes("board")[0]
+	cr.Status.FinishedAt = &metav1.Time{Time: h.now}
+	h.ends(&cr, cellv1.RunSucceeded, "")
+	h.id.access[[2]string{"ana", "board"}] = true
+	h.tick()
+	if a, c := h.mine("ana", ids["ana"])["state"], h.mine("cai", ids["cai"])["state"]; a != "ready" || c != "setup" {
+		t.Errorf("at first: ana %v, cai %v", a, c)
+	}
+	h.now = h.now.Add(letInWithin)
+	h.tick()
+	if q := h.mine("cai", ids["cai"]); q["state"] != "declined" || !strings.Contains(q["says"].(string), "Board runs now") {
+		t.Errorf("not let in: %v", q)
+	}
+	h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "board"}, 201)
+}
+
+// What an admin names from outside the catalog shows who gets in before the
+// yes, and a yes holds only for that.
+func TestRequestSource(t *testing.T) {
+	h := newRequests(t)
+	ask := func(who string, more map[string]any) string {
+		more["kind"], more["product"] = "app", "Acme Tool"
+		return field(h.as("person:"+who, "POST", "/v0/me/requests", more, 201), "id").(string)
+	}
+	id := ask("ana", map[string]any{})
+	decide := func(revision any, code int) {
+		t.Helper()
+		h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "yes", "revision": revision, "instead": map[string]any{"source": map[string]any{"kind": "image", "url": "ghcr.io/acme/tool:1"}}}, code)
+	}
+	look := func() any {
+		return h.as("admin", "GET", "/v0/requests/"+id+"?image=ghcr.io/acme/tool:1", nil, 200)
+	}
+	v := look()
+	if field(v, "plan", "way") != "source" || len(field(v, "plan", "access").([]any)) < 2 {
+		t.Errorf("plan: %v", field(v, "plan"))
+	}
+	h.as("admin", "GET", "/v0/requests/"+id+"?git=http://example.com/x", nil, 400)
+	decide("", 409)
+	ask("ben", map[string]any{"for": "everyone"})
+	decide(field(v, "revision"), 409)
+	decide(field(look(), "revision"), 200)
+}
+
+// A deploy follows its request: adjusted, the request follows it; closed
+// before its start, nobody waits for it.
+func TestRequestDeploys(t *testing.T) {
+	read := func(name string) *cellv1.Deploy { return understoodDeploy(name) }
+	adjusted := read("dep-old")
+	adjusted.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", Name: "tool", Mode: "company", Groups: []string{"sales"}}
+	adjusted.Status.Stage = cellv1.DeployWaitingForApproval
+	h := newRequests(t, adjusted, read("dep-read"))
+	ctx := context.Background()
+	ask := func(who, product, deploy string) string {
+		id := field(h.as("person:"+who, "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": product}, 201), "id").(string)
+		if _, err := h.server.onRequest(ctx, id, func(q *cellv1.Request) error { q.Status.Deploy = deploy; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	moved, shared, last := ask("ana", "Acme Tool", "dep-old"), ask("ana", "Acme Widgets", "dep-read"), ask("ben", "Acme Widgets", "dep-read")
+	next := field(h.as("admin", "POST", "/v0/deploys/dep-old/adjust", map[string]any{"name": "tool-two", "mode": "company"}, 201), "name")
+	var q cellv1.Request
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: moved}, &q); err != nil || q.Status.Deploy != next {
+		t.Errorf("the request follows %s, want %v: %v", q.Status.Deploy, next, err)
+	}
+	for _, x := range []struct {
+		who, id string
+		ends    bool
+	}{{"ana", shared, false}, {"ben", last, true}} {
+		h.as("person:"+x.who, "POST", "/v0/me/requests/"+x.id+"/withdraw", nil, 200)
+		h.tick()
+		var d cellv1.Deploy
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "dep-read"}, &d); err != nil || d.Spec.Cancelled != x.ends {
+			t.Errorf("after %s took theirs back: cancelled %v, want %v (%v)", x.who, d.Spec.Cancelled, x.ends, err)
+		}
 	}
 }
 

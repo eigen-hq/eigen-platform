@@ -184,7 +184,7 @@ If a check fails on a change that no task belongs to, for example one made by ha
 
 **Today** every agent has an account of its own, made from an `Agent` resource: the kinds of tasks it takes, the apps whose tasks it takes, the tools it may call and instructions for its prompt (E-97). The cell comes with two:
 
-- *Ops* diagnoses apps and answers asks, for every app, with every tool.
+- *Ops* diagnoses apps and answers asks, for every app, with every tool. It also looks for what staff ask for when no rule knows it (E-496): such a task can only search the catalog and the web and name what it found, whatever the agent's tools say, because staff wrote its text.
 - *Packer* packages Compose files: it reads the catalog and an app and proposes an install, and cannot restart, restore or remove an app.
 
 Within what its `Agent` allows, an agent may:

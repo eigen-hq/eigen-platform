@@ -17,6 +17,8 @@ export type Cell = {
   apps: S["App"][];
   catalog: S["CatalogEntry"][];
   changes: S["ChangeRequest"][];
+  // What staff ask for (E-496); requests.ts fills it.
+  requests: S["Request"][];
   backups: S["Backup"][];
   nodes: S["Node"][];
   tasks: MockTask[];
@@ -1664,6 +1666,7 @@ export function cell(now: number, domain: string): Cell {
     remoteAgents: [{ name: "supplier-desk", url: "https://agents.supplier.example/a2a", description: "The supplier's order desk: stock, delivery dates and order status.", agents: ["ops"], credential: true }],
     apps,
     catalog,
+    requests: [],
     changes,
     backups,
     nodes,
