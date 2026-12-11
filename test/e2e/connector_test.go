@@ -21,8 +21,8 @@ type wiki struct {
 
 var wikiToken = regexp.MustCompile(`<meta name="token" content="([^"]+)"`)
 
-// send fills in a form of BookStack and returns the path it leads to.
-func (w wiki) send(t *testing.T, method, path string, form url.Values) string {
+// token is what BookStack wants to see in each form.
+func (w wiki) token(t *testing.T) string {
 	t.Helper()
 	resp, err := w.b.Get(w.base + "/books")
 	if err != nil {
@@ -32,12 +32,35 @@ func (w wiki) send(t *testing.T, method, path string, form url.Values) string {
 	if m == nil {
 		t.Fatalf("BookStack's page has no form token (HTTP %d at %s)", resp.StatusCode, resp.Request.URL)
 	}
+	return m[1]
+}
+
+// signIn is the address at the identity where BookStack sends the browser to
+// sign in: its sign-in page submits a form by script.
+func (w wiki) signIn(t *testing.T) string {
+	t.Helper()
+	b := *w.b
+	b.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := b.PostForm(w.base+"/oidc/login", url.Values{"_token": {w.token(t)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := readBody(t, resp); resp.StatusCode != http.StatusFound {
+		t.Fatalf("BookStack starts no sign-in: HTTP %d %.300s", resp.StatusCode, page)
+	}
+	return resp.Header.Get("Location")
+}
+
+// send fills in a form of BookStack and returns the path it leads to.
+func (w wiki) send(t *testing.T, method, path string, form url.Values) string {
+	t.Helper()
 	if form == nil {
 		form = url.Values{}
 	}
-	form.Set("_token", m[1])
+	form.Set("_token", w.token(t))
 	form.Set("_method", method)
-	if resp, err = w.b.PostForm(w.base+path, form); err != nil {
+	resp, err := w.b.PostForm(w.base+path, form)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if page := readBody(t, resp); resp.StatusCode != http.StatusOK {
@@ -72,7 +95,7 @@ func TestWikiInKnowledge(t *testing.T) {
 	}
 	writer, reader := person(t, admin, "writer", "cell-admins"), person(t, admin, "reader")
 	w := wiki{base: strings.TrimSuffix(field(app, "url").(string), "/"), b: tc.browser(t)}
-	readBody(t, tc.login(t, w.b, w.base+"/login", writer.username, writer.password))
+	readBody(t, tc.login(t, w.b, w.signIn(t), writer.username, writer.password))
 
 	word := fmt.Sprintf("e2e%d", time.Now().UnixNano()%1e9)
 	book := w.send(t, http.MethodPost, "/books", url.Values{"name": {"Handbook " + word}})
