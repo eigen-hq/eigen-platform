@@ -867,7 +867,7 @@
     <Tile icon="pulse" tone="warn" size={30} />
     <div>
       <h2 id="h-wrong">What is wrong</h2>
-      {#each trouble as c (c.type)}<p><strong>{c.reason || c.type}</strong> {c.message}</p>{/each}
+      {#each trouble as c (c.type)}<p>{#if c.reason !== "OwnApp"}<strong>{c.reason || c.type}</strong> {/if}{c.message}</p>{/each}
     </div>
     {#if admin}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>

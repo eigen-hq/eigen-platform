@@ -50,7 +50,7 @@ Result: the cell installs the app and checks that it answers on its address.
 - A link may name a branch, a tag or a commit, and a folder. Page links of GitHub, GitLab, Forgejo and Gitea work. A Compose file or manifest is pasted or chosen as a file, up to 65,536 characters.
 - A separate job fetches a repository: https and git only, no submodules, limits on size, number of files and time, only public addresses. A source is never run while it is read.
 - The cell sorts the variables it finds: what only you enter, what it generates, and what it provides itself (a database, a cache, a bucket, mail, a login). A Compose file's own Postgres or Redis becomes the cell's.
-- The packer tries a manifest up to 5 times for a personal app. Images are built in the cell and pinned by their digest, so what you approved is what runs.
+- The packer tries a manifest up to 5 times for a personal app. Images are built in the cell, in the sandbox that own apps run in, and pinned by their digest, so what you approved is what runs.
 - An app that does not answer on its health address within 3 minutes fails the deploy. It stays installed so an agent can find out why. The deploy keeps a history, so a restart of the cell or a closed browser loses nothing.
 - A name is lowercase letters, digits and dashes, starts with a letter, has at most 40 characters and does not start with `cell-`. An update may be at most 1 MiB as the cluster stores it.
 - A company app is a new image, which counts as high risk: an admin approves it, and no setting turns that off. A manager cannot approve a deploy or its updates. An app just for you installs at once. Agents only propose a deploy; once you approve it in the task, it is yours. They never see secret values.

@@ -1544,6 +1544,16 @@ export function cell(now: number, domain: string): Cell {
       commit: "51b0d3e2aa",
       start: started("notes", 3 * HOUR - MIN),
     }),
+    deploy("filebox-p4d7", { kind: "git", url: "https://github.com/example/filebox" }, "Failed", 50 * MIN, [["Reading", 50 * MIN], ["Understood", 49 * MIN], ["Build", 48 * MIN], ["Start", 46 * MIN], ["Check", 45 * MIN], ["Failed", 42 * MIN, "The app needs something of the machine that own apps do not get, as they run in a sandbox (\"/dev/fuse: not permitted\"). An admin can run this one as a company app."]], {
+      summary: "The app needs something of the machine that own apps do not get, as they run in a sandbox (\"/dev/fuse: not permitted\"). An admin can run this one as a company app.",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 8080 },
+      commit: "7be20c114d",
+      image: "registry.cell-system/apps/filebox@sha256:77c1",
+      start: started("filebox", 49 * MIN, "personal"),
+      app: "filebox",
+      appUID: "uid-filebox",
+      revision: 1,
+    }),
     deploy("standup-a1b2", { kind: "git", url: "https://github.com/lea/standup", ref: "main" }, "Ready", 2 * DAY, [["Reading", 2 * DAY], ["Understood", 2 * DAY - MIN], ["Build", 2 * DAY - 2 * MIN], ["Start", 2 * DAY - 3 * MIN], ["Check", 2 * DAY - 4 * MIN], ["Ready", 2 * DAY - 5 * MIN]], {
       summary: "A Dockerfile that listens on port 8000.",
       detected: { kind: "dockerfile", path: "Dockerfile", port: 8000 },

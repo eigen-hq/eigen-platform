@@ -1820,6 +1820,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		if cr.Status.Phase == cellv1.RunFailed && cr.Status.PreviousSpec == nil && cr.Status.AppliedAt == nil {
 			return r.fail(d, failure+" Run the deploy again.")
 		}
+		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
+			return r.fail(d, why+".")
+		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
 			return r.fail(d, failure+" That was the last of five manifests.")
 		}

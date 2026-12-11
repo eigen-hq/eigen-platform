@@ -90,6 +90,9 @@ export const takesCredentials = (d: Deploy) => !!d.start && !d.cancelled && d.cr
 /** The credentials the deploy still waits for. */
 export const missing = (d: Deploy) => d.credentials.filter((c) => !c.set && !c.optional);
 
+/** An own app the sandbox cannot run: its way out is to run as a company app (E-490). */
+export const outside = (d: Deploy) => d.stage === "Failed" && d.start?.mode === "personal" && !!d.app && /run this one as a company app/.test(d.summary ?? "");
+
 /**
  * How the deploy runs again (E-195): read anew, with a new version of its
  * file, with new files, or not at all (catalog apps update from the catalog).

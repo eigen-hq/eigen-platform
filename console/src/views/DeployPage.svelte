@@ -10,7 +10,7 @@
   import { api, must } from "../lib/api/client";
   import { grants, type Change } from "../lib/change";
   import type { components } from "../lib/api/schema";
-  import { addNote, again, andList, deployState, ended, focus, given, missing, phases, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { addNote, again, andList, deployState, ended, focus, given, made, missing, outside, phases, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { badPackages } from "../lib/malware";
@@ -273,6 +273,13 @@
   let overview = $state<DeployOverview>();
   const sg = $derived(serviceGroups(d?.services));
 
+  // The sandbox of own apps cannot run it (E-490): its image runs as it is
+  // for the company, once an admin installs it there.
+  function toCompany() {
+    const app = d?.start?.name;
+    if (app) act(async () => onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name)));
+  }
+
   // Ops looks into a failure as an ask task of its own.
   function ask() {
     if (!d) return;
@@ -391,7 +398,7 @@
     <div style:--above="24px"><AlreadyHere ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} /></div>
   {/if}
   {#if d.stage === "Failed" && failedPhase}
-    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
+    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} oncompany={outside(d) ? toCompany : undefined} /></div>
   {:else if prepares}
     <p class="note now" role="status"><span class="spinner" aria-hidden="true"></span>Preparing {title}: the platform starts it and the packer reads what it needs.</p>
   {:else if startable(d) && !bad}

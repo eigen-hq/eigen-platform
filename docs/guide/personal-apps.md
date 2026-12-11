@@ -21,6 +21,12 @@ Result: it installs at once. Its page says "Personal app of" with your name and 
 
 Warning: a personal app has no backups. Removing it, or letting it expire, deletes its data.
 
+## It runs in a sandbox
+
+Your own apps run in a sandbox, a wall around each app. Nobody has to read the code of a tool an AI wrote for you first: whatever is wrong with it cannot reach the cell's machines or anyone else's app. You notice nothing of it. The image of every app, also a company app's, is built inside the same wall.
+
+A few programs need something of the machine that the sandbox does not give, such as their own network device or a disk they mount. Such an app says so on its page and on its deploy, and the way out is to run it as a company app (below), which an admin decides.
+
 ## Keep it, or let it go
 
 A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**. It goes at once.
@@ -52,6 +58,8 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 - "Ask an admin": personal apps are for admins in this cell. Ask an admin to start it for you.
 - The app vanished: it expired. A new deploy of the same source makes it again, with fresh data.
 - A change waits: it asked for outbound port 25, every port, or a device in the company's own network. An admin decides it under Changes, `https://console.{{domain}}/changes`.
+- "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.
+- "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
 - The name is taken: pick another name when you start it.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 

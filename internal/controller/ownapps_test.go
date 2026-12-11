@@ -40,8 +40,8 @@ func TestOwnAppInSandbox(t *testing.T) {
 func TestOwnAppWhy(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Owner: "ada"}}
 	for _, c := range []struct{ reason, log, want string }{
-		{"Error", "OSError: [Errno 38] Function not implemented", "an admin can run this one as a company app"},
-		{"Error", "Error: ENOSYS: function not implemented, futimes", "an admin can run this one as a company app"},
+		{"Error", "OSError: [Errno 38] Function not implemented", "An admin can run this one as a company app."},
+		{"Error", "Error: ENOSYS: function not implemented, futimes", "An admin can run this one as a company app."},
 		{"Error", "ioctl /dev/kvm: no such file", "company app"},
 		{"OOMKilled", "", "more memory"},
 		{"Error", "TypeError: x is not a function", ""},
@@ -53,6 +53,10 @@ func TestOwnAppWhy(t *testing.T) {
 		got, err := r.ownAppWhy(t.Context(), app)
 		if err != nil || (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s %q: %q, %v", c.reason, c.log, got, err)
+		}
+		// The deploy ends with the sentence alone.
+		if in := sandboxStops.FindString("unhealthy after 3m0s (" + got + "); the app stays installed"); strings.Contains(got, "company app") && in+"." != got {
+			t.Errorf("a deploy reads %q of %q", in, got)
 		}
 	}
 }
