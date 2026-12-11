@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"fmt"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -171,7 +172,7 @@ func TestAppForThat(t *testing.T) {
 	read := func(name, uid, id string) *cellv1.Deploy {
 		d := understoodDeploy(name)
 		d.Status.AppUID = uid
-		d.Spec.Capabilities = &cellv1.AppCapabilities{Picks: []cellv1.CapabilityPick{{Capability: id}}}
+		d.Spec.Capabilities = &cellv1.AppCapabilities{Picks: []cellv1.CapabilityPick{{Capability: id, File: "README.md"}}}
 		return d
 	}
 	ask := func(name string, r cellv1.Requester) *cellv1.Task {
@@ -210,6 +211,14 @@ func TestAppForThat(t *testing.T) {
 	delete(id.access, [2]string{"admin-user", "payroll"})
 	if code, body := h.do("GET", "/v0/apps?for=personio", "admin", nil); code != 200 || len(body.([]any)) != 1 || field(nth(body, 0), "name") != "payroll" {
 		t.Errorf("the apps that do a job: %d %v", code, body)
+	}
+	// A viewer reads what an app is for, not which file of its source shows it.
+	for _, path := range []string{"/v0/apps/handbook", "/v0/apps?for=wiki", "/v0/me/apps?for=wiki"} {
+		for who, sees := range map[string]bool{"admin": true, "viewer": false} {
+			if code, body := h.do("GET", path, who, nil); code != 200 || !strings.Contains(fmt.Sprint(body), "wiki") || strings.Contains(fmt.Sprint(body), "README.md") != sees {
+				t.Errorf("%s reads %s: %d %v", who, path, code, body)
+			}
+		}
 	}
 	h.agentTask = "viewer-ask"
 	if got := names("agent", "human+resources") + names("agent", "wiki"); got != "handbook" {

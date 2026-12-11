@@ -236,7 +236,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Requests API: new app, feature request, personal trial version, with group of people and data access; status for the requesters | open | O-27 |
+| Requests API: new app, feature request, personal trial version, with group of people and data access; status for the requesters; before someone sends one, it names the apps they may open that do the job already (`listMyApps` with `for`, E-464) | open | O-27 |
 | Events for apps, the office UI one of them (request approved, app ready) | open | O-27 |
 | Shared login (own client per UI) | open | E-52 |
 | Office UI as a catalog app of the cell, on its own domain; no special path in the platform (E-78) | open | shared login |

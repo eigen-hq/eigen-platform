@@ -47,7 +47,7 @@
 <div aria-live="polite">
   {#if found.length}
     <div class="here">
-      <p><strong>You already have {found.length === 1 ? "an app" : `${found.length} apps`} for {part ? "part of this" : "that"}.</strong> Adding another works too, and leaves people two places to look.</p>
+      <p><strong>You already have {found.length === 1 ? "an app" : `${found.length} apps`} for {part ? "part of this" : "that"}.</strong> Adding another works too; it is one more place to look.</p>
       <ul>
         {#each found.slice(0, 4) as { app, jobs } (app.name)}
           <li>

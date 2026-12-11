@@ -434,7 +434,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			return err
 		}
 		if mapped(a) {
-			v.Purpose = new(read(a))
+			v.Purpose = read(a).seenBy(c)
 		}
 		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
 			continue
@@ -460,7 +460,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 		if err != nil {
 			return err
 		}
-		v.Purpose = new(read(a))
+		v.Purpose = read(a).seenBy(c)
 	}
 	if a.Status.Malware != nil && !forViewer(c) {
 		var deploys cellv1.DeployList

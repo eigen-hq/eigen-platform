@@ -63,6 +63,20 @@ type readJobs struct {
 	Read []job `json:"read,omitempty"`
 }
 
+// seenBy is what c reads of them: people who do not run the cell learn what
+// an app is for, not who said so, which files of its source show it or what
+// the packer wrote beside the list (E-63).
+func (r readJobs) seenBy(c *Caller) *readJobs {
+	if !forViewer(c) {
+		return &r
+	}
+	jobs := []job{}
+	for _, j := range r.Capabilities {
+		jobs = append(jobs, job{Capability: j.Capability, Title: j.Title})
+	}
+	return &readJobs{Basis: r.Basis, Capabilities: jobs, Gaps: []cellv1.CapabilityGap{}}
+}
+
 func (j readJobs) ids() []string {
 	out := []string{}
 	for _, p := range j.Capabilities {
