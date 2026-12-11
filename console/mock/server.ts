@@ -1286,7 +1286,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const mine = about(e.title, e.body);
       const linked = relations(c, e.id);
       return c.context
-        .filter((x) => x.id !== e.id && readable(x) && x.kind !== "reference" && said.get(pair(x.id, e.id)) !== "" && !linked.some((l) => l.id === x.id) && about(x.title, x.body).some((t) => mine.includes(t)))
+        .filter((x) => x.id !== e.id && readable(x) && x.kind !== "reference" && x.kind !== "guide" && said.get(pair(x.id, e.id)) !== "" && !linked.some((l) => l.id === x.id) && about(x.title, x.body).some((t) => mine.includes(t)))
         .slice(0, 3)
         .map((x) => ({ id: x.id, title: x.title, app: x.app, kind: x.kind, updatedAt: x.updatedAt, why: ["About the same"], by: "meaning" }));
     }

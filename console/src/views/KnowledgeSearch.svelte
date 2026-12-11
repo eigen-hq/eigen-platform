@@ -24,8 +24,9 @@
   // svelte-ignore state_referenced_locally
   let model = $state(wayOf(search.with) === "provider" ? search.with.slice(search.with.indexOf("/") + 1) : "");
   const by = $derived(pick === "provider" ? `${provider}/${model.trim()}` : pick);
-  // What the platform chose by itself is not chosen yet: an admin may say so.
-  const changed = $derived(by !== search.with);
+  // Words only while nobody chose lasts until the platform starts a model
+  // by itself: an admin may say that it stays.
+  const changed = $derived(by !== search.with || (by === "off" && !search.by));
   const host = $derived(search.providers.find((p) => p.name === provider)?.host ?? "");
 
   let busy = $state(false);
@@ -110,7 +111,7 @@
       {#if changed}
         <div class="apply">
           <Button type="submit" disabled={busy || (pick === "provider" && !model.trim())}>{busy ? "One moment" : pick === "provider" ? `Send the texts to ${host || provider}` : pick === "cell" ? "Let the cell read them" : "Find words only"}</Button>
-          <p>{pick === "off" ? "What it has read stays out of use until you turn it on again." : "It reads everything once; the search keeps working meanwhile."}</p>
+          <p>{pick === "off" ? "It stays so until you choose another way." : "It reads everything once; the search keeps working meanwhile."}</p>
         </div>
       {/if}
     </form>

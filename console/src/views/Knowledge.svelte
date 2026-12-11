@@ -127,7 +127,7 @@
   );
   $effect(() => {
     if (me.role !== "admin") return;
-    const look = () => api.GET("/v0/knowledge-search").then((a) => (search = must(a))).catch(() => (search = null));
+    const look = () => api.GET("/v0/knowledge-search").then((a) => (search = must(a))).catch(() => {}); // what it last said stays
     if (!search) untrack(look);
     const t = setInterval(look, search?.state === "on" || search?.state === "off" ? 60_000 : 3_000);
     return () => clearInterval(t);

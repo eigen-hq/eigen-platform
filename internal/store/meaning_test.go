@@ -278,3 +278,16 @@ func testMeaning(t *testing.T, ix interface {
 		t.Errorf("taken apart, offered again: %v", got)
 	}
 }
+
+func TestNumbers(t *testing.T) {
+	for text, want := range map[string]string{
+		"status of INV-2041?":           "INV-2041",
+		"holiday rules for 2026":        "",
+		"Q4 plan, 14 days":              "",
+		"ticket 4711 from (2026-12-11)": "4711 2026-12-11",
+	} {
+		if got := strings.Join(numbers(text), " "); got != want {
+			t.Errorf("%q names %q, want %q", text, got, want)
+		}
+	}
+}

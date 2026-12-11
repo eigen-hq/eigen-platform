@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -61,13 +62,21 @@ const (
 			and not exists (select 1 from context_links r where r.kind = 'removed' and r.from_id = least(id, $14) and r.to_id = greatest(id, $14)))`
 )
 
-// numbers are the words of text that hold a digit: an invoice, a ticket, a
-// date. Who names one means that one.
+var year = regexp.MustCompile(`^(19|20)\d\d$`)
+
+// numbers are the words of text that name one thing: an invoice, a ticket, a
+// date. A year or a number below 100 stands in too many entries for that.
 func numbers(text string) []string {
 	out := []string{}
 	for _, w := range strings.Fields(text) {
 		w = strings.TrimFunc(w, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
-		if strings.ContainsFunc(w, unicode.IsNumber) {
+		digits := 0
+		for _, r := range w {
+			if unicode.IsNumber(r) {
+				digits++
+			}
+		}
+		if digits > 2 && !year.MatchString(w) {
 			out = append(out, w)
 		}
 	}

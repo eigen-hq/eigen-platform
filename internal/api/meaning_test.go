@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -124,7 +125,7 @@ func (l *linkHarness) read() {
 // find is what a search of token finds: titles, the similar ones with a ~.
 func (l *linkHarness) find(token, q string) string {
 	l.t.Helper()
-	code, out := l.do("GET", "/v0/context?q="+strings.ReplaceAll(q, " ", "+"), token, nil)
+	code, out := l.do("GET", "/v0/context?q="+url.QueryEscape(q), token, nil)
 	if code != 200 {
 		l.t.Fatalf("search %q: %d %v", q, code, out)
 	}
@@ -203,6 +204,9 @@ func TestSearchByMeaning(t *testing.T) {
 		{"viewer", "Beschwerde", "~Ticket 5,~Invoice INV-2042"},
 		{"none", "Beschwerde", "~Invoice INV-2042"},
 		{"viewer", "something else entirely", ""},
+		// Who says which words gets those alone.
+		{"viewer", "heating -boiler", ""},
+		{"viewer", "\"sick leave\"", ""},
 	} {
 		if got := l.find(c.token, c.q); got != c.want {
 			t.Errorf("%s searches %q: %s, want %s", c.token, c.q, got, c.want)
@@ -318,6 +322,19 @@ func TestKnowledgeSearchSetting(t *testing.T) {
 	}
 	if got := l.find("viewer", "sick leave"); got != "~Absence" {
 		t.Errorf("with the cell's model: %s", got)
+	}
+
+	// While its model is away the search finds words and says so.
+	for ready, want := range []string{"|cell|starting", "|cell|on"} {
+		m = runs(l)
+		m.Status.Ready = int32(ready)
+		if err := l.kube.Update(ctx, m); err != nil {
+			t.Fatal(err)
+		}
+		l.read()
+		if got := state(); got != want {
+			t.Errorf("with %d copies: %s", ready, got)
+		}
 	}
 
 	for _, by := range []string{"", "on", "claude/embed", "openai/embed", "mistral/", "mistral/unknown"} {

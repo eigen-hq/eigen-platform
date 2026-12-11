@@ -154,8 +154,9 @@ func TestModelsConfig(t *testing.T) {
 	if m[1].Transformation["model"] != `llmRequest.model.regexReplace("^anthropic/", "")` || m[0].Health != nil {
 		t.Errorf("model %+v", m[1])
 	}
-	agents := `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-") || apiKey.account == "cell-api"`
-	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != agents || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
+	agents := `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
+	named := agents + ` || apiKey.account == "cell-api"`
+	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != named || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
 		t.Errorf("authorization %+v", m)
 	}
 	if v := conf.LLM.VirtualModels; len(v) != 1 || v[0].Name != cell.ModelAlias || len(v[0].Routing.Failover.Targets) != 1 || v[0].Routing.Failover.Targets[0].Model != "default:anthropic" {
@@ -532,7 +533,8 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		t.Errorf("virtual models %v", virtual)
 	}
 	type entry struct{ name, model, baseURL, allow string }
-	const agents = `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-") || apiKey.account == "cell-api"`
+	const agents = `apiKey.account.startsWith("cell-agent-") || apiKey.account.startsWith("client-")`
+	const named = agents + ` || apiKey.account == "cell-api"`
 	got := []entry{}
 	for _, m := range conf.LLM.Models {
 		e := entry{m.Name, m.Params["model"], m.Params["baseUrl"], ""}
@@ -549,9 +551,9 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{"cell-qwen", "cell-qwen", cell.ModelURL("qwen"), ""},
 		{"cell-*", "", nowhere, post},
 		{"default:main", "m-default", "", ""},
-		{"main/*", "", "", agents},
+		{"main/*", "", "", named},
 		{"default:spare", "m-spare", spare, ""},
-		{"spare/*", "", spare, agents},
+		{"spare/*", "", spare, named},
 		// Audio of an app with speech goes to the cell by its path,
 		// whatever model it names.
 		{cell.TranscriptionModel, cell.SpeechModelName, cell.SpeechURL + "/v1", speakers + ` && request.path == "/v1/audio/transcriptions"`},

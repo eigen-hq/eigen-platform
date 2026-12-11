@@ -415,7 +415,11 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	// hosted is the first provider of the internet: names of no provider
 	// go there.
 	var hosted *cell.ModelProvider
-	agents := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q) || apiKey.account == %q", cell.AgentPrefix, cell.ClientPrefix, cell.PlatformAccount)}}}
+	allow := fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q)", cell.AgentPrefix, cell.ClientPrefix)
+	agents := map[string]any{"rules": []any{map[string]any{"allow": allow}}}
+	// The platform reaches a provider by its name alone: once the one an
+	// admin chose for the knowledge is gone, no other gets its texts (E-483).
+	named := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s || apiKey.account == %q", allow, cell.PlatformAccount)}}}
 	var targets []any
 	for i, p := range m.Providers {
 		kind, params := gatewayProvider(p, routes)
@@ -441,7 +445,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		// configuration and no reload; the provider gets its own name.
 		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": map[string]any{},
 			"transformation": map[string]any{"model": fmt.Sprintf("llmRequest.model.regexReplace(%q, \"\")", "^"+p.Name+"/")},
-			"authorization":  agents})
+			"authorization":  named})
 	}
 	// An app reaches each model it declared under its own name for it
 	// (E-447), and the first one under any other name: software that sends

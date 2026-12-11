@@ -180,11 +180,12 @@ func distance(a, b []float32) float64 {
 }
 
 // means is what a search for text looks near to, or nil to find its words
-// alone: no model, one that does not answer in time, or a text of numbers,
-// which mean themselves.
+// alone: no model, one that does not answer in time, a text of numbers,
+// which mean themselves, or one that says which words with quotes or a minus.
 func (s *Server) means(ctx context.Context, text string) *store.Meaning {
 	m := s.meaning.Load()
-	if m == nil || !slices.ContainsFunc(strings.Fields(text), func(w string) bool {
+	exact := strings.Contains(text, `"`) || slices.ContainsFunc(strings.Fields(text), func(w string) bool { return len(w) > 1 && w[0] == '-' })
+	if m == nil || exact || !slices.ContainsFunc(strings.Fields(text), func(w string) bool {
 		return len([]rune(w)) > 2 && !strings.ContainsFunc(w, unicode.IsNumber)
 	}) {
 		return nil
@@ -200,10 +201,11 @@ func (s *Server) means(ctx context.Context, text string) *store.Meaning {
 }
 
 // readableEntries are the first limit entries of q that its app's check lets the
-// reader read (E-241). It looks on while a check leaves some out: how many
-// there are and which says nothing of those.
+// reader read (E-241). While a check leaves some out it looks on, once and
+// through all a graph would: how many there are says nothing of those, and
+// an app that hangs is waited for twice at most.
 func (s *Server) readableEntries(ctx context.Context, ix ContextIndex, q store.ContextQuery, as string, limit int) ([]store.ContextEntry, error) {
-	for q.Limit = 3 * limit; ; q.Limit *= 5 {
+	for q.Limit = 3 * limit; ; q.Limit = maxScan {
 		found, err := ix.ContextEntries(ctx, q)
 		if err != nil {
 			return nil, err
@@ -384,7 +386,8 @@ func (s *Server) readKnowledge(ctx context.Context) (more bool, err error) {
 			return false, err
 		}
 	case inCell && runs.Status.Ready == 0:
-		return false, nil // it downloads, or waits for room
+		s.meaning.Store(nil) // it downloads, waits for room or restarts
+		return false, nil
 	}
 	if with == "" {
 		return false, nil

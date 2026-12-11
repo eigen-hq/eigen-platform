@@ -100,7 +100,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 ## Details
 
-- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first. A search for a number alone looks for nothing similar.
+- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
 - The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. A provider needs an OpenAI-compatible API (see Guide: Choose the AI models).
 - Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
