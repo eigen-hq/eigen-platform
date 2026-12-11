@@ -686,6 +686,66 @@ func TestRequestGroupGone(t *testing.T) {
 	}
 }
 
+// Who the admin did not let in hears it once the app runs, and may ask anew.
+func TestRequestNotLetIn(t *testing.T) {
+	app := installed("board", "oidc")
+	app.Spec.Title, app.Spec.Access.Groups = "Board", []string{"management"}
+	h := newRequests(t, app)
+	h.id.groups["management"] = []string{"dan"}
+	ids := map[string]string{}
+	for _, who := range []string{"ana", "cai"} {
+		ids[who] = field(h.as("person:"+who, "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "board"}, 201), "id").(string)
+	}
+	h.as("admin", "POST", "/v0/requests/"+ids["ana"]+"/decision", map[string]any{"outcome": "yes", "revision": h.view(ids["ana"])["revision"], "access": []string{"group:sales"}}, 200)
+	h.ends(&h.changes("board")[0], cellv1.RunSucceeded, "")
+	h.id.access[[2]string{"ana", "board"}] = true
+	h.tick()
+	if a, c := h.mine("ana", ids["ana"])["state"], h.mine("cai", ids["cai"])["state"]; a != "ready" || c != "setup" {
+		t.Errorf("at first: ana %v, cai %v", a, c)
+	}
+	h.now = h.now.Add(letInWithin)
+	h.tick()
+	if q := h.mine("cai", ids["cai"]); q["state"] != "declined" || !strings.Contains(q["says"].(string), "Board runs now") {
+		t.Errorf("not let in: %v", q)
+	}
+	h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "board"}, 201)
+}
+
+// A deploy follows its request: adjusted, the request follows it; closed
+// before its start, nobody waits for it.
+func TestRequestDeploys(t *testing.T) {
+	read := func(name string) *cellv1.Deploy { return understoodDeploy(name) }
+	adjusted := read("dep-old")
+	adjusted.Spec.Start = &cellv1.DeployStart{By: "admin-user", ByID: "uid-admin-user", Name: "tool", Mode: "company", Groups: []string{"sales"}}
+	adjusted.Status.Stage = cellv1.DeployWaitingForApproval
+	h := newRequests(t, adjusted, read("dep-read"))
+	ctx := context.Background()
+	ask := func(who, product, deploy string) string {
+		id := field(h.as("person:"+who, "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": product}, 201), "id").(string)
+		if _, err := h.server.onRequest(ctx, id, func(q *cellv1.Request) error { q.Status.Deploy = deploy; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	moved, shared, last := ask("ana", "Acme Tool", "dep-old"), ask("ana", "Acme Widgets", "dep-read"), ask("ben", "Acme Widgets", "dep-read")
+	next := field(h.as("admin", "POST", "/v0/deploys/dep-old/adjust", map[string]any{"name": "tool-two", "mode": "company"}, 201), "name")
+	var q cellv1.Request
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: moved}, &q); err != nil || q.Status.Deploy != next {
+		t.Errorf("the request follows %s, want %v: %v", q.Status.Deploy, next, err)
+	}
+	for _, x := range []struct {
+		who, id string
+		ends    bool
+	}{{"ana", shared, false}, {"ben", last, true}} {
+		h.as("person:"+x.who, "POST", "/v0/me/requests/"+x.id+"/withdraw", nil, 200)
+		h.tick()
+		var d cellv1.Deploy
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "dep-read"}, &d); err != nil || d.Spec.Cancelled != x.ends {
+			t.Errorf("after %s took theirs back: cancelled %v, want %v (%v)", x.who, d.Spec.Cancelled, x.ends, err)
+		}
+	}
+}
+
 // A field of the manifest is either in what an admin reads before a yes, or
 // here with why not: a new one fails until somebody decided.
 func TestGainsKnowEveryField(t *testing.T) {

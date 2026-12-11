@@ -616,7 +616,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	case waySource:
 		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
 		p.Access = d.access(g, nil, nil)
-		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here, and you read who makes it.")
+		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here. Check who makes it before you say yes.")
 		var dep *cellv1.Deploy
 		if slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Status.Found != nil && q.Status.Found.Source == t.Source }) {
 			var err error // what the agent named is read; what an admin names is after their yes
@@ -856,9 +856,6 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 			err = s.putDecision(ctx, g, func(q *cellv1.Request) {
 				q.Status.State, q.Status.Why, q.Status.Decision = cellv1.RequestDeclined, text, &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: now}
 			})
-			if err == nil {
-				s.dropDeploy(ctx, c, g)
-			}
 			break
 		}
 		_, err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
@@ -1202,17 +1199,6 @@ func (s *Server) readSource(ctx context.Context, c *Caller, in deployRequest) (s
 	var d struct{ Name string }
 	err := s.as(ctx, c, s.createDeploy, nil, in, &d)
 	return d.Name, err
-}
-
-// dropDeploy ends the reading of what was declined.
-func (s *Server) dropDeploy(ctx context.Context, c *Caller, g []*cellv1.Request) {
-	dep, err := s.deployOf(ctx, g)
-	if err == nil && dep != nil && dep.Spec.Start == nil {
-		err = s.as(ctx, c, s.cancelDeploy, map[string]string{"name": dep.Name}, nil, nil)
-	}
-	if err != nil {
-		s.log().Warn("the deploy of a declined request stays", "request", g[0].Name, "error", err)
-	}
 }
 
 // answer keeps what an operation writes.

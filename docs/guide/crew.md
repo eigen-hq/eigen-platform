@@ -2,7 +2,7 @@
 title: "Control what the agents may do"
 summary: "Pause an agent, make it ask first, or change its model, instructions, kinds of work and tools."
 area: Agents and changes
-order: 3
+order: 4
 icon: shield
 page: /agents
 ---

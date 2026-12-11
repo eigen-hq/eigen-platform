@@ -68,14 +68,14 @@
   async function count() {
     try {
       const answer = await guard(
-        Promise.all([api.GET("/v0/apps"), api.GET("/v0/nodes"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null]),
+        Promise.all([api.GET("/v0/apps"), api.GET("/v0/nodes"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null]),
       );
       if (answer === STALE) return;
-      const [a, n, c, t] = answer;
+      const [a, n, c, t, r] = answer;
       counts = {
         apps: must(a).length,
         machines: must(n).length,
-        waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length,
+        waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length + (r?.data?.length ?? 0),
         working: t ? must(t).filter((x) => x.phase === "Pending" || x.phase === "Running").length : undefined,
         asking: t ? must(t).filter((x) => x.phase === "WaitingForInput" || needsYou(x)).length : undefined,
       };

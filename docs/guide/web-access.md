@@ -2,7 +2,7 @@
 title: "Let agents look things up on the web"
 summary: "Turn on web access so agents can search the web and read pages, and know what leaves the cell when they do."
 area: Agents and changes
-order: 6
+order: 7
 icon: globe
 page: /agents
 ---
