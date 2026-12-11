@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -45,11 +46,17 @@ func TestOwnAppWhy(t *testing.T) {
 		{"Error", "ioctl /dev/kvm: no such file", "company app"},
 		{"OOMKilled", "", "more memory"},
 		{"Error", "TypeError: x is not a function", ""},
+		{"Error", "[emerg] io_setup() failed (38: Function not implemented)\n[emerg] unknown directive", ""},
 	} {
 		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "x-1", Namespace: Namespace("x"), Labels: map[string]string{cellv1.LabelApp: "x"}}}
 		pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "app", LastTerminationState: corev1.ContainerState{
 			Terminated: &corev1.ContainerStateTerminated{ExitCode: 1, Reason: c.reason, Message: c.log}}}}
-		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), pod)}
+		// The version before stopped for another reason.
+		old := pod.DeepCopy()
+		old.Name, old.CreationTimestamp = "x-0", metav1.NewTime(time.Now().Add(-time.Hour))
+		old.Status.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}
+		pod.CreationTimestamp = metav1.Now()
+		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), pod, old)}
 		got, err := r.ownAppWhy(t.Context(), app)
 		if err != nil || (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s %q: %q, %v", c.reason, c.log, got, err)

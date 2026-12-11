@@ -21,6 +21,10 @@ import (
 // gVisor answers ENOSYS to a system call it does not have.
 var notInSandbox = regexp.MustCompile(`(?i)function not implemented|\bENOSYS\b|os error 38\b|/dev/(kvm|fuse|net/tun|nvidia\w*)\b.*(no such|not found|denied|not permitted)`)
 
+// harmless are lines a program survives: many ask for asynchronous disk
+// access and go on without it.
+var harmless = regexp.MustCompile(`(?i)io_setup|io_uring|\bwarn`)
+
 // reasonOwnApp is the reason of the workload's condition when ownAppWhy
 // knows why: its message is a whole sentence.
 const reasonOwnApp = "OwnApp"
@@ -32,25 +36,36 @@ const cannotRun = `The app needs something of the machine that own apps do not g
 
 var sandboxStops = regexp.MustCompile(strings.Replace(regexp.QuoteMeta(cannotRun), "%s", ".*", 1))
 
-// ownAppWhy says why the pods of a person's own app do not stay up, ""
-// when the logs show none of the causes it knows.
+// lastWords is the end of a program's log, where it says why it stopped,
+// without what it survived.
+func lastWords(log string) string {
+	lines := strings.Split(strings.TrimSpace(log), "\n")
+	lines = slices.DeleteFunc(lines[max(0, len(lines)-12):], harmless.MatchString)
+	return strings.Join(lines, "\n")
+}
+
+// ownAppWhy says why a person's own app does not stay up, "" when the log
+// of its newest pod shows none of the causes it knows: an older pod may
+// still run the version before.
 func (r *AppReconciler) ownAppWhy(ctx context.Context, app *cellv1.App) (string, error) {
 	var pods corev1.PodList
 	if err := r.List(ctx, &pods, client.InNamespace(Namespace(app.Name)), client.MatchingLabels{cellv1.LabelApp: app.Name}); err != nil {
 		return "", err
 	}
-	for _, p := range pods.Items {
-		for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses) {
-			for _, t := range []*corev1.ContainerStateTerminated{c.State.Terminated, c.LastTerminationState.Terminated} {
-				if t == nil || t.ExitCode == 0 {
-					continue
-				}
-				if t.Reason == "OOMKilled" {
-					return "The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.", nil
-				}
-				if m := notInSandbox.FindString(t.Message); m != "" {
-					return fmt.Sprintf(cannotRun, m) + ".", nil
-				}
+	if len(pods.Items) == 0 {
+		return "", nil
+	}
+	p := slices.MaxFunc(pods.Items, func(a, b corev1.Pod) int { return a.CreationTimestamp.Compare(b.CreationTimestamp.Time) })
+	for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses) {
+		for _, t := range []*corev1.ContainerStateTerminated{c.State.Terminated, c.LastTerminationState.Terminated} {
+			if t == nil || t.ExitCode == 0 {
+				continue
+			}
+			if t.Reason == "OOMKilled" {
+				return "The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.", nil
+			}
+			if m := notInSandbox.FindString(lastWords(t.Message)); m != "" {
+				return fmt.Sprintf(cannotRun, m) + ".", nil
 			}
 		}
 	}

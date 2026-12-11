@@ -382,8 +382,10 @@ if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   sandbox_runtime "$sandbox" >"$runtimes"
   changed=1
 fi
+# ls ends with 1 here: a kernel thread has no program.
+running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || true)
 for old in "$sandboxes"/*; do
-  [ "$old" = "$sandbox" ] || ls -l /proc/[0-9]*/exe 2>/dev/null | grep -F " $old/" >/dev/null || rm -rf "$old"
+  [ "$old" = "$sandbox" ] || grep -qF " $old/" <<<"$running" || rm -rf "$old"
 done
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
@@ -695,8 +697,9 @@ if [ -n "$node_ip6" ]; then
 fi
 # Only a machine that has the sandbox takes pods that run in it (RuntimeClass
 # cell-sandbox): the other machines of a cell get it one after the other.
-for _ in $(seq 30); do
-  watchdog_kubectl label --overwrite node "$node" cell.internal/sandbox=true >/dev/null 2>&1 && break
+for try in $(seq 30); do
+  watchdog_kubectl label --overwrite node "$node" cell.internal/sandbox=true >/dev/null && break
+  [ "$try" -lt 30 ] || die "the cluster does not know yet that this machine has the sandbox of own apps: run this again"
   sleep 2
 done
 rm -f /run/cell-node.updating
