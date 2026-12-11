@@ -323,3 +323,32 @@ func TestAssistantContract(t *testing.T) {
 		}
 	}
 }
+
+// YAML reads an unquoted off, on, yes or no as true or false: the gateway
+// refuses the contract then and does not start.
+func TestAssistantContractWords(t *testing.T) {
+	var doc any
+	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(path string, v any)
+	walk = func(path string, v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			for k, e := range v {
+				if k == "true" || k == "false" {
+					t.Errorf("%s: a name YAML reads as %s, quote it", path, k)
+				}
+				walk(path+"/"+k, e)
+			}
+		case []any:
+			for _, e := range v {
+				if _, ok := e.(bool); ok && (strings.HasSuffix(path, "/required") || strings.HasSuffix(path, "/enum")) {
+					t.Errorf("%s: a word YAML reads as %v, quote it", path, e)
+				}
+				walk(path, e)
+			}
+		}
+	}
+	walk("", doc)
+}
