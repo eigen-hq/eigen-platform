@@ -8,16 +8,21 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/controller"
 )
 
 // topics is what the stand-in model understands: the words of one line
@@ -367,5 +372,46 @@ func TestKnowledgeSearchSetting(t *testing.T) {
 	}
 	if got := l.find("viewer", "sick leave"); got != "" {
 		t.Errorf("words alone find %s", got)
+	}
+}
+
+// The model the cell runs for its search passes admission as the API makes
+// it, and the operator serves it: against a real API server (E-482).
+func TestSearchModelRuns(t *testing.T) {
+	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
+		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/api RUN=TestSearchModelRuns runs this)")
+	}
+	ctx := context.Background()
+	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd"}, ErrorIfCRDPathMissing: true}
+	cfg, err := env.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = env.Stop() })
+	h := newHarness(t)
+	kube, err := client.NewWithWatch(cfg, client.Options{Scheme: h.kube.Scheme()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.server.Kube = kube
+	if err := kube.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.SystemNamespace}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.runSearchModel(ctx); err != nil {
+		t.Fatal(err)
+	}
+	m, err := h.server.searchModel(ctx)
+	if err != nil || m == nil || !m.Spec.Embeddings || *m.Spec.Replicas != 1 {
+		t.Fatalf("the model: %+v, %v", m, err)
+	}
+	if _, err := (&controller.ModelReconciler{Client: kube, Image: "llama:1"}).Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(m)}); err != nil {
+		t.Fatal(err)
+	}
+	var sts appsv1.StatefulSet
+	if err := kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelPrefix + cell.SearchModel}, &sts); err != nil {
+		t.Fatal(err)
+	}
+	if args := strings.Join(sts.Spec.Template.Spec.Containers[0].Args, " "); !strings.Contains(args, "--embeddings") || !strings.Contains(args, cell.SearchModelFile) {
+		t.Errorf("it runs %s", args)
 	}
 }

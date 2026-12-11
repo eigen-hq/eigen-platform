@@ -59,7 +59,8 @@ func TestCapabilityMap(t *testing.T) {
 // TestKnowledgeMeaning: with the model the cell runs, a German policy is
 // found by an English question in other words, after what holds the words,
 // and offered beside an entry about the same; a number finds its entry alone
-// (E-482 to E-484). It leaves the search as it was.
+// (E-482 to E-484). It leaves the search as it was;
+// where nobody had chosen and nothing ran, as words only.
 func TestKnowledgeMeaning(t *testing.T) {
 	admin := newTestCell(t).adminAPI(t)
 	setting := func() any { return admin.do(t, http.MethodGet, "/v0/knowledge-search", nil, http.StatusOK) }
