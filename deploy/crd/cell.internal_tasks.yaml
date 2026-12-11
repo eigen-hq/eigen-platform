@@ -137,11 +137,14 @@ spec:
                 description: |-
                   Kind: diagnose (find the cause of an app's trouble, or without App
                   the cell's, and propose the repair), package (make a manifest from Input and propose installing
-                  it as App) or ask (do what a person asked in Input, about App if set).
+                  it as App), ask (do what a person asked in Input, about App if set) or
+                  request (prepare what someone of the company asked for, for an admin:
+                  E-496; the API takes only RequestCalls in it).
                 enum:
                 - diagnose
                 - package
                 - ask
+                - request
                 type: string
               model:
                 description: |-

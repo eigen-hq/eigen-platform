@@ -52,6 +52,10 @@ const (
 	UserHeader = "X-Auth-Request-Preferred-Username"
 	// APIURL is the platform API inside the cell.
 	APIURL = "http://cell-api.cell-system.svc.cluster.local"
+	// AppEventsSecret holds, in key AppEventsKey, the key the platform signs
+	// an app's events with (E-495), as Standard Webhooks writes it.
+	AppEventsSecret = "cell-events"
+	AppEventsKey    = "secret"
 	// AppContextSecret holds, in key AppContextKey, the key an app that
 	// needs.context writes to the context index with (E-239), in the
 	// app's namespace.

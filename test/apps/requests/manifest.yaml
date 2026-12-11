@@ -1,0 +1,45 @@
+# A tiny workspace tool: whoever signs in asks for software in it and hears
+# what became of it (docs/requests.md). A test of the interface, not an app
+# to use; the test adds app.py (test/e2e/requests_test.go).
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: t-requests
+spec:
+  title: Requests test
+  version: "3.15.3-alpine"
+  # Digest of the multi-arch index, verified 2026-12-11.
+  digests:
+    "3.15.3-alpine": sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
+  source:
+    image:
+      repository: python
+      command: [python, /app/app.py]
+      env:
+        - {name: APP_URL, value: "{{ .access.url }}"}
+        - {name: AUTHORIZE_URL, value: "{{ .auth.authorizeUrl }}"}
+        - {name: TOKEN_URL, value: "{{ .auth.tokenUrl }}"}
+        - {name: CLIENT_ID, value: "{{ .auth.clientId }}"}
+        - name: CLIENT_SECRET
+          valueFrom: {secretKeyRef: {name: "{{ .auth.secretName }}", key: clientSecret}}
+        - {name: PLATFORM_URL, value: "{{ .auth.platformApi.url }}"}
+        - {name: PLATFORM_AUDIENCE, value: "{{ .auth.platformApi.audience }}"}
+        - {name: PLATFORM_SCOPE, value: "{{ .auth.platformApi.scope }}"}
+        - name: EVENTS_KEY
+          valueFrom: {secretKeyRef: {name: "{{ .auth.platformEvents.secretName }}", key: secret}}
+      resources:
+        requests: {memory: 32Mi}
+        limits: {memory: 128Mi}
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: t-requests
+    port: 8080
+    auth:
+      mode: oidc
+      redirectPaths: [/callback]
+    platformApi: [findSoftware, createMyRequest, listMyRequests, getMyRequest, answerMyRequest, withdrawMyRequest]
+    platformEvents:
+      path: /hooks/platform
+  health:
+    path: /health

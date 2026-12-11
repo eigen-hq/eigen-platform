@@ -302,7 +302,7 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 		return k
 	}
-	loadNamed(t, admin, "change-approval.yaml", "cell-change-approval", "cell-deploy-spec")
+	loadNamed(t, admin, "change-approval.yaml", "cell-change-approval", "cell-deploy-spec", "cell-requests")
 	api, operator, person := as("system:serviceaccount:cell-system:cell-api"), as("system:serviceaccount:cell-system:cell-operator"), as("ada")
 	ctx := context.Background()
 
@@ -422,6 +422,33 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 
 	// The API only checks an app's change (a dry run); the operator
 	// applies it after approval.
+	// Only the API writes what staff ask for, and nobody changes the words (E-494).
+	request := func(name string) *cellv1.Request {
+		return &cellv1.Request{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.RequestSpec{Kind: cellv1.RequestApp, What: "Plan the fair", For: "me",
+			Person: cellv1.Requester{Kind: "Human", Name: "ada", ID: "1"}}}
+	}
+	for name, c := range map[string]client.Client{"operator": operator, "a person": person} {
+		if err := c.Create(ctx, request("r")); err == nil || !strings.Contains(err.Error(), "cell-requests") {
+			t.Errorf("%s writes a request: %v", name, err)
+		}
+	}
+	q := request("r")
+	if err := api.Create(ctx, q); err != nil {
+		t.Fatalf("the API writes a request: %v", err)
+	}
+	q.Status.State, q.Status.ChangedAt = cellv1.RequestSent, metav1.NowMicro()
+	if err := api.Status().Update(ctx, q); err != nil {
+		t.Errorf("the API writes its state: %v", err)
+	}
+	q.Status.State = cellv1.RequestApproved
+	if err := person.Status().Update(ctx, q); err == nil || !strings.Contains(err.Error(), "cell-requests") {
+		t.Errorf("a person approves a request past the API: %v", err)
+	}
+	q.Spec.What = "Something else"
+	if err := api.Update(ctx, q); err == nil || !strings.Contains(err.Error(), "immutable") {
+		t.Errorf("the words of a request change: %v", err)
+	}
+
 	loadNamed(t, admin, "api.yaml", "cell-api-dry-run")
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Version: "1",
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/notes"}},

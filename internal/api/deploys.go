@@ -452,7 +452,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	if other != "" {
 		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
 	}
-	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup}
+	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups}
 	var app cellv1.App
 	switch err := s.Kube.Get(ctx, client.ObjectKey{Name: st.Name}, &app); {
 	case apierrors.IsNotFound(err):
@@ -998,6 +998,9 @@ type startRequest struct {
 	Setup *cellv1.DeploySetup `json:"setup"`
 	// Note is what the person tells the packer (E-414), as on run again.
 	Note string `json:"note"`
+	// Groups are who opens the company app (E-496); none: what its manifest
+	// says. An adjusted deploy that names no field keeps its own.
+	Groups []string `json:"groups"`
 }
 
 // startDeploy is the person's go: the name, and "Just me" (personal, E-189)
@@ -1063,6 +1066,9 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "port: 1 to 65535")
 	}
+	if len(req.Groups) > 0 && req.Mode != "company" {
+		return errorf(http.StatusBadRequest, "groups: a personal app opens to its owner only")
+	}
 	if req.Note = strings.TrimSpace(req.Note); len(req.Note) > 2000 {
 		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
 	}
@@ -1120,7 +1126,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1158,8 +1164,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		old.Status.Stage == cellv1.DeployStartStage || old.Status.Stage == cellv1.DeployCheck:
 		return errorf(http.StatusConflict, "deploy %s is past its install: %s", old.Name, old.Status.Summary)
 	}
+	if req.Groups == nil && req.Mode == "company" {
+		req.Groups = old.Spec.Start.Groups
+	}
 	// Nothing changed: what it prepared stays, ready to install.
-	if st := old.Spec.Start; req.Note == "" && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
+	if st := old.Spec.Start; req.Note == "" && slices.Equal(req.Groups, st.Groups) && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}

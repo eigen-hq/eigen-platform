@@ -92,3 +92,29 @@ metadata:
 spec:
   policyName: cell-deploy-spec
   validationActions: [Deny]
+---
+# A request holds who asked for what, in their words, and what an admin
+# decided (E-494): only the platform API writes it, which checks the person.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cell-requests
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cell.internal]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [requests, requests/status]
+  validations:
+    - expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
+      message: "only the platform API writes a request"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cell-requests
+spec:
+  policyName: cell-requests
+  validationActions: [Deny]
