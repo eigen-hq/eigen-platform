@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"slices"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -141,6 +142,10 @@ type TaskStatus struct {
 	// (E-461), oldest first.
 	// +kubebuilder:validation:MaxItems=10
 	Todos []TaskTodo `json:"todos,omitempty"`
+	// Rights are what the agent was refused in the task and asked an admin
+	// for (E-462), oldest first, with the answers.
+	// +kubebuilder:validation:MaxItems=10
+	Rights []TaskRight `json:"rights,omitempty"`
 	// Stopped tells who stopped the task and when (E-101); a reply clears
 	// it.
 	Stopped *TaskStop `json:"stopped,omitempty"`
@@ -153,6 +158,52 @@ type TaskStatus struct {
 	// (E-145). Only the last MaxRuns are kept.
 	// +kubebuilder:validation:MaxItems=20
 	Runs []TaskRun `json:"runs,omitempty"`
+}
+
+// The states of a right an agent asked for.
+const (
+	RightOpen    = "open"    // waits for an admin
+	RightTask    = "task"    // given for this task
+	RightAlways  = "always"  // given for good: the Agent holds it (spec.rights)
+	RightRefused = "refused" // an admin said no
+	RightTaken   = "taken"   // given for the task and taken back
+	RightEnded   = "ended"   // the task ended before an answer, or with the right
+)
+
+// MaxRights is the most rights a task asks for (status.rights MaxItems).
+const MaxRights = 10
+
+// TaskRight is a right the agent asked for after the API refused it
+// (E-462). The API derives the tool and the app from the refusal; What and
+// Why are the agent's words.
+type TaskRight struct {
+	// ID numbers the task's requests from 1.
+	// +kubebuilder:validation:Minimum=1
+	ID    int32 `json:"id"`
+	Right `json:",inline"`
+	// What the agent wants to do, in a few words.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=120
+	What string `json:"what"`
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=600
+	Why string `json:"why"`
+	// +kubebuilder:validation:Enum=open;task;always;refused;taken;ended
+	State   string      `json:"state"`
+	AskedAt metav1.Time `json:"askedAt"`
+	// By answered it, or took it back, at At.
+	By string       `json:"by,omitempty"`
+	At *metav1.Time `json:"at,omitempty"`
+}
+
+// EndRights ends the rights in one of these states: the ones given for the
+// task, the requests nobody answered, or both.
+func (s *TaskStatus) EndRights(states ...string) {
+	for i := range s.Rights {
+		if r := &s.Rights[i]; slices.Contains(states, r.State) {
+			r.State = RightEnded
+		}
+	}
 }
 
 // The states of a to-do.
@@ -295,6 +346,9 @@ func (s *TaskStatus) GoOn(r *TaskReply) {
 func (s *TaskStatus) EndRun() {
 	if s.Phase != RunSucceeded && s.Phase != RunFailed {
 		return
+	}
+	if s.Phase == RunFailed {
+		s.EndRights(RightTask)
 	}
 	result := []rune(s.Result)
 	if len(result) > 4096 {

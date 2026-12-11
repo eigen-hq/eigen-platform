@@ -679,6 +679,66 @@ spec:
                   plain text.
                 maxLength: 16384
                 type: string
+              rights:
+                description: |-
+                  Rights are what the agent was refused in the task and asked an admin
+                  for (E-462), oldest first, with the answers.
+                items:
+                  description: |-
+                    TaskRight is a right the agent asked for after the API refused it
+                    (E-462). The API derives the tool and the app from the refusal; What and
+                    Why are the agent's words.
+                  properties:
+                    app:
+                      description: App is empty for tasks about the whole cell.
+                      pattern: ^([a-z]([a-z0-9-]{0,38}[a-z0-9])?)?$
+                      type: string
+                    askedAt:
+                      format: date-time
+                      type: string
+                    at:
+                      format: date-time
+                      type: string
+                    by:
+                      description: By answered it, or took it back, at At.
+                      type: string
+                    id:
+                      description: ID numbers the task's requests from 1.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    state:
+                      enum:
+                      - open
+                      - task
+                      - always
+                      - refused
+                      - taken
+                      - ended
+                      type: string
+                    tool:
+                      description: Tool is the operationId of a call marked x-agent.
+                      pattern: ^[a-zA-Z]+$
+                      type: string
+                    what:
+                      description: What the agent wants to do, in a few words.
+                      maxLength: 120
+                      minLength: 1
+                      type: string
+                    why:
+                      maxLength: 600
+                      minLength: 1
+                      type: string
+                  required:
+                  - askedAt
+                  - id
+                  - state
+                  - tool
+                  - what
+                  - why
+                  type: object
+                maxItems: 10
+                type: array
               runs:
                 description: |-
                   Runs are the task's ended runs, oldest first: a reply to an answered

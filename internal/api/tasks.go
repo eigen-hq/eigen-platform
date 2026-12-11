@@ -101,6 +101,11 @@ type taskRef struct {
 	Key, Ran string
 	// UID keys the task's steps and transcript.
 	UID string
+	// Rights are what the agent was given past its spec (E-462); Op is the
+	// operation of this call, and Reads says that it only reads.
+	Rights []cellv1.Right
+	Op     string
+	Reads  bool
 }
 
 // callAnnotation names, on a child task, the key of the call that asked for
@@ -173,7 +178,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	if err != nil {
 		return nil, err
 	}
-	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate()}
+	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t)}
 	if t.Status.Phase != cellv1.RunRunning || t.Status.Assignee != c.Username {
 		return nil, errorf(http.StatusConflict, "task %s is not running for you (phase %s, assignee %q)", name, t.Status.Phase, t.Status.Assignee)
 	}
@@ -320,6 +325,8 @@ type taskView struct {
 	Proposal *proposalView `json:"proposal"`
 	// Todos are what only a person can do for the task (E-461).
 	Todos []todoView `json:"todos"`
+	// Rights are what the agent asked an admin for in the task (E-462).
+	Rights []rightView `json:"rights"`
 	// Stopped: who stopped the task, while it stays stopped (E-101).
 	Stopped *stopView `json:"stopped"`
 	// StepCount is how many API calls the agent made in the task, over all
@@ -364,7 +371,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t)}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -389,7 +396,7 @@ func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
-		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Todos = nil, nil, []replyView{}, "", nil, []todoView{}
+		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Todos, v.Rights = nil, nil, []replyView{}, "", nil, []todoView{}, []rightView{}
 	}
 	return v
 }
@@ -859,6 +866,12 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 				t.Status.GoOn(nil)
 				t.Status.Proposal = nil
 			}
+		}
+		// A right given for the task ends with it (E-462).
+		if over, err := s.over(r.Context(), t); err != nil {
+			return err
+		} else if over {
+			t.Status.EndRights(cellv1.RightTask)
 		}
 		err = s.Kube.Status().Update(r.Context(), t)
 		if apierrors.IsInvalid(err) {
@@ -1452,6 +1465,7 @@ func (s *Server) stopOne(ctx context.Context, c *Caller, name string, check func
 		// What people sent while it ran is stopped with it (E-218).
 		t.Status.Queued = nil
 		t.Status.CloseTodos("the task was stopped", c.Username, now.Time)
+		t.Status.EndRights(cellv1.RightTask, cellv1.RightOpen)
 		return s.Kube.Status().Update(ctx, t)
 	})
 	return t, err

@@ -72,6 +72,29 @@ type AgentSpec struct {
 	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z]+$`
 	// +listType=set
 	WithoutTools []string `json:"withoutTools,omitempty"`
+	// Rights are what an admin gave the agent for good when it asked
+	// (E-462), past Tools, WithoutTools and the app of its task. A release's
+	// manifest never sets them, so they outlast each release.
+	// +kubebuilder:validation:MaxItems=100
+	Rights []AgentRight `json:"rights,omitempty"`
+}
+
+// Right is one tool about one app: the agent may call Tool about App, and
+// read App with the reading tools it has (E-462).
+type Right struct {
+	// Tool is the operationId of a call marked x-agent.
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z]+$`
+	Tool string `json:"tool"`
+	// App is empty for tasks about the whole cell.
+	// +kubebuilder:validation:Pattern=`^([a-z]([a-z0-9-]{0,38}[a-z0-9])?)?$`
+	App string `json:"app,omitempty"`
+}
+
+// AgentRight is a right an admin gave, and when.
+type AgentRight struct {
+	Right `json:",inline"`
+	By    string      `json:"by"`
+	At    metav1.Time `json:"at"`
 }
 
 // Takes tells whether the agent takes a task of this kind about app (""

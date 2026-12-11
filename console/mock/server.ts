@@ -352,6 +352,44 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       }, 6000);
     return d;
   }
+  if (a === "tasks" && d === "rights" && e) {
+    const task = find(c.tasks, b!, "task");
+    const r = task.rights.find((x) => String(x.id) === e);
+    if (!r) throw new Refused(404, `task ${b} has no request ${e} for a right`);
+    if (method === "DELETE") {
+      if (r.state !== "task") throw new Refused(409, `request ${e} gives no right now (${r.state})`);
+      return Object.assign(r, { state: "taken", by: me.username, at: now });
+    }
+    if (r.state !== "open") throw new Refused(409, `request ${e} does not wait any more (${r.state})`);
+    const state = ({ task: "task", always: "always", no: "refused" } as const)[body.answer as "task" | "always" | "no"];
+    Object.assign(r, { state, by: me.username, at: now });
+    if (state === "always") {
+      const x = find(c.agents, r.agent, "agent");
+      x.rights = [...(x.rights ?? []), { tool: r.tool, app: r.app, by: me.username, at: now }];
+    }
+    task.phase = "Running";
+    task.startedAt = now;
+    task.finishedAt = null;
+    task.reply = { by: me.username, at: now, text: state === "refused" ? `${me.username} said no to your request to call ${r.tool} about app ${r.app}.` : `${me.username} gave you the right to call ${r.tool} about app ${r.app}, ${state === "task" ? "in this task only" : "in every task from now on"}.` };
+    tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+    setTimeout(() => {
+      task.phase = "Succeeded";
+      task.finishedAt = new Date().toISOString();
+      if (r.state === "task") r.state = "ended";
+      task.answer = {
+        ...task.answer,
+        summary: state === "refused" ? "Without a look at Nextcloud the cause stays a guess: Paperless gets no answer from it since 08:40. Open Nextcloud's page and check that its app password for Paperless still works." : "Nextcloud refused Paperless: its app password ended this morning. Make a new one in Nextcloud and enter it in Paperless; new scans then come in again.",
+      };
+      tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+    }, 8000);
+    return r;
+  }
+  if (method === "DELETE" && a === "agents" && d === "rights" && e) {
+    const x = find(c.agents, b!, "agent");
+    const app = query.get("app") ?? "";
+    x.rights = (x.rights ?? []).filter((r) => r.tool !== e || r.app !== app);
+    return x;
+  }
   switch (key) {
     case "GET whoami":
       return me;
@@ -1286,6 +1324,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         reply: null,
         proposal: null,
         todos: [],
+        rights: [],
         stopped: null,
         steps: [{ at: now, call: "GET /v0/apps" }],
         attempt: 0,

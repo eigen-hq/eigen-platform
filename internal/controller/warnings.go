@@ -221,6 +221,11 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	case t.Status.Proposal != nil && t.Status.Phase != cellv1.RunRunning:
 		return "The agent proposed a setting, which waits for your approval."
 	}
+	for _, x := range t.Status.Rights {
+		if x.State == cellv1.RightOpen {
+			return "The agent asks for a right it lacks: " + oneLine(x.What, 120) + ". Give it or say no in the task."
+		}
+	}
 	for _, d := range t.Status.Todos {
 		if d.State == cellv1.TodoOpen {
 			return "It needs you: " + oneLine(d.Title, 120) + " (" + oneLine(d.Who, 120) + "). The task says how."

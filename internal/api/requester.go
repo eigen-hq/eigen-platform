@@ -190,6 +190,7 @@ func (s *Server) taint(ctx context.Context, name string) error {
 			return err
 		}
 		t.Status.Private = true
+		othersWords(&t)
 		t.Status.Queued = slices.DeleteFunc(t.Status.Queued, func(r cellv1.TaskReply) bool { return others(&t, r) })
 		// So does one the next run has yet to read; one a run took up
 		// just before stays out of its transcript (dropped).
@@ -207,6 +208,31 @@ func (s *Server) taint(ctx context.Context, name string) error {
 		}
 		return s.Kube.Status().Update(ctx, &t)
 	})
+}
+
+// othersWords takes out of t what someone else than its person wrote into
+// the platform's messages and next to their decisions: the decision stays,
+// the words go.
+func othersWords(t *cellv1.Task) {
+	me := t.Spec.Requester
+	for _, r := range append([]*cellv1.TaskReply{t.Status.Reply}, pointers(t.Status.Queued)...) {
+		if r != nil && r.Via == ViaPlatform && r.ByID != "" && r.ByID != me.ID {
+			r.Text, _, _ = strings.Cut(r.Text, theySay)
+		}
+	}
+	for _, d := range pointers(t.Status.Todos) {
+		if (d.State == cellv1.TodoDone || d.State == cellv1.TodoDeclined) && d.By != me.Name {
+			d.Note = ""
+		}
+	}
+}
+
+func pointers[T any](list []T) []*T {
+	out := make([]*T, len(list))
+	for i := range list {
+		out[i] = &list[i]
+	}
+	return out
 }
 
 // ViaPlatform marks a reply the platform writes for a person (E-236).

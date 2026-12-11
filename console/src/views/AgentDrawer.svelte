@@ -6,11 +6,13 @@
   // call, the rest from its next task.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
+  import { rightDoes } from "../lib/rights";
+  import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
 
   type Agent = components["schemas"]["Agent"];
-  let { agent, title, onclose, onsaved }: { agent: Agent; title: string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
+  let { agent, title, appTitle, onclose, onsaved }: { agent: Agent; title: string; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
 
   const MAX = 8192;
   const values = (a: Agent) => ({
@@ -61,6 +63,25 @@
     ...(!same(base.withoutTools, form.withoutTools) && { withoutTools: form.withoutTools }),
   });
   const changed = $derived(Object.keys(body).length > 0);
+
+  // What it was given for good when it asked (E-462): taken back at once,
+  // apart from the form.
+  // svelte-ignore state_referenced_locally
+  let rights = $state(agent.rights ?? []);
+  async function takeBack(r: { tool: string; app: string }) {
+    busy = true;
+    note = null;
+    try {
+      const a = must(await api.DELETE("/v0/agents/{name}/rights/{tool}", { params: { path: { name: agent.name, tool: r.tool }, query: r.app ? { app: r.app } : {} } }));
+      rights = a.rights ?? [];
+      note = { text: `Taken back: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.` };
+      onsaved(a);
+    } catch (err) {
+      note = { text: err instanceof Error ? err.message : String(err), bad: true };
+    } finally {
+      busy = false;
+    }
+  }
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -117,6 +138,17 @@
       {/each}
       <small>Unticked, it takes no new task of that kind: one addressed to it is refused, others go to another agent that takes them, or wait.</small>
     </fieldset>
+    {#if rights.length}
+      <fieldset class="field asks">
+        <legend>Given when it asked</legend>
+        <ul class="rights">
+          {#each rights as r (`${r.tool}/${r.app}`)}
+            <li><span><strong>{rightDoes(r, appTitle)}</strong><small>{r.app ? "Given" : "In tasks about the whole cell, given"} by {r.by} {ago(r.at)}</small></span><Button kind="outline" size="sm" disabled={busy} onclick={() => takeBack(r)}>Take back</Button></li>
+          {/each}
+        </ul>
+        <small>Rights an admin gave it for good, past its tools below and the app of its task. With one about an app it also reads that app.</small>
+      </fieldset>
+    {/if}
     {#if agent.allTools?.length}
       <fieldset class="field asks">
         <legend>Tools <span class="count">{agent.allTools.length - form.withoutTools.filter((t) => agent.allTools?.includes(t)).length} of {agent.allTools.length} on</span></legend>
@@ -159,6 +191,30 @@
     color: var(--color-muted);
     font-weight: normal;
     margin-left: 6px;
+  }
+  .rights {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block: 1px solid var(--color-line);
+  }
+  .rights li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .rights li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  .rights strong,
+  .rights small {
+    display: block;
+  }
+  .rights strong {
+    font-weight: 500;
   }
   .tools {
     display: grid;
