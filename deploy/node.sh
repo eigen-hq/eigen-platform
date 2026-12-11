@@ -227,7 +227,10 @@ mkdir -p /etc/rancher/k3s
 # fd43::/112, the IPv6 twins of k3s's defaults (cellv1.CellRanges), and
 # leave through the machine's address; one WireGuard tunnel carries both
 # families between the machines' IPv4 addresses (flannel's Mode ipv4), so
-# their network needs no IPv6 and no second port.
+# their network needs no IPv6 and no second port. Pods ask the cluster's DNS
+# over IPv4 alone (cluster-dns): it knows a pod's namespace only by the pod's
+# IPv4 address, and the names it answers per namespace (bootstrap.sh, views
+# copies and mailboxes) need that. It answers IPv6 addresses all the same.
 flannel=/etc/rancher/k3s/flannel.json
 flannel_conf() { printf '{"Network": "10.42.0.0/16", "EnableIPv4": true, "EnableIPv6": true, "IPv6Network": "fd42::/56", "Backend": {"Type": "wireguard", "PersistentKeepaliveInterval": 25, "Mode": "ipv4"}}\n'; }
 if [ "$role" = server ]; then
@@ -235,7 +238,7 @@ if [ "$role" = server ]; then
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
   want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\nembedded-registry: true\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
-  [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
+  [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
   want=$(printf 'node-ip: %s\nflannel-iface: %s\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
   [ -z "$node_ip6" ] || want+=$(printf '\nflannel-conf: %s' "$flannel")
