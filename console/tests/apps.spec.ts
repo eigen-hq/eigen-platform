@@ -51,10 +51,11 @@ test("the deploy box needs a link, files or a Compose file", async ({ page, base
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/apps");
   await page.getByRole("button", { name: "Add an app" }).click();
   const drawer = page.getByRole("dialog", { name: "Add an app" });
-  const submit = drawer.getByRole("button", { name: "Read it" });
+  // It finds an app by its name, also while the field is empty (E-319), and reads a file.
+  const submit = drawer.getByRole("button", { name: /^(Find|Read) it$/ });
   await expect(submit).toBeDisabled();
   await drawer.getByRole("button", { name: "A file" }).click();
-  await drawer.getByLabel("or paste it").fill("services:\n  wiki:\n    image: ghcr.io/requarks/wiki:2.5\n");
+  await drawer.getByRole("textbox").fill("services:\n  wiki:\n    image: ghcr.io/requarks/wiki:2.5\n");
   await expect(submit).toBeEnabled();
   expect(errors).toEqual([]);
 });
