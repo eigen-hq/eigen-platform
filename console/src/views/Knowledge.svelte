@@ -113,7 +113,7 @@
   const told = $derived.by(() => {
     if (!hits) return "";
     if (!hits.length) return "Nothing shared with you matches.";
-    if (close === hits.length) return "Nothing has these words. This comes closest:";
+    if (close === hits.length) return "No exact match. This comes closest:";
     return plural(hits.length - close, "match", "matches") + (close ? `, ${close} similar` : "");
   });
   const turns = (list: Row[], i: number) => !!hits && !!list[i]?.similar && i > 0 && !list[i - 1]?.similar;
