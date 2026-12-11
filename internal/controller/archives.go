@@ -106,14 +106,13 @@ func purgeJob(app *cellv1.App, image, archive string) *batchv1.Job {
 		return corev1.EnvVar{Name: env, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: backupSecret}, Key: key}}}
 	}
-	l := labels(app)
 	return &batchv1.Job{
-		ObjectMeta: metav1.ObjectMeta{Name: jobName("purge", archive), Namespace: Namespace(app.Name), Labels: l},
+		ObjectMeta: meta(app, jobName("purge", archive)),
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(2)),
 			TTLSecondsAfterFinished: ptr(int32(24 * 3600)),
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: runLabels(l, componentLabel, backupClient)},
+				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
 					Name:    "purge",
 					Image:   image,

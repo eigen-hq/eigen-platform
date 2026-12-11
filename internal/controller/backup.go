@@ -309,15 +309,13 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 			PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: c, ReadOnly: readOnly}}})
 		container.VolumeMounts = append(container.VolumeMounts, corev1.VolumeMount{Name: v, MountPath: resticDataRoot + "/" + c, ReadOnly: readOnly})
 	}
-	l := labels(app)
-	pod := runLabels(l, componentLabel, backupClient)
 	return &batchv1.Job{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: Namespace(app.Name), Labels: l},
+		ObjectMeta: meta(app, name),
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(1)),
 			TTLSecondsAfterFinished: ptr(int32(7 * 24 * 3600)),
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: pod},
+				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				// Where the app may run (E-350): it reads and writes the app's
 				// data. onNode replaces it with the node holding the volumes,
 				// where the app's own pod ran.
@@ -347,15 +345,13 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 		return corev1.EnvVar{Name: env, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: backupSecret}, Key: key}}}
 	}
-	l := labels(app)
-	pod := runLabels(l, componentLabel, backupClient)
 	return &batchv1.Job{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: Namespace(app.Name), Labels: l},
+		ObjectMeta: meta(app, name),
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(1)),
 			TTLSecondsAfterFinished: ptr(int32(7 * 24 * 3600)),
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: pod},
+				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
 					Name:    "barman",
 					Image:   image,
