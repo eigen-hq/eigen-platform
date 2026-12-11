@@ -47,7 +47,8 @@ spec:
 // mailClient is a mail client in the app's pod: it logs in to IMAP and SMTP
 // on mail.<domain> with mechanism mech and, on "send", mails itself and
 // reads that mail back. It prints "ok", or "refused" for a login the server
-// turned down; everything else is an error.
+// turned down; everything else is an error. A deploy of main takes the mail
+// server away for a minute or two, so a connection that fails is tried again.
 const mailClient = `
 import base64, imaplib, smtplib, ssl, sys, time
 do, mech, host, user, secret, subject, ca = sys.argv[1:8]
@@ -71,25 +72,35 @@ def imap():
     i = imaplib.IMAP4_SSL(host, 993, ssl_context=ctx, timeout=30)
     i.authenticate(mech, lambda c: answer().encode())
     return i
-out = []
-for name, login in ("imap", imap), ("smtp", smtp):
+def run():
+    out = []
+    for name, login in ("imap", imap), ("smtp", smtp):
+        try:
+            c = login()
+            out.append(name + " ok")
+        except (imaplib.IMAP4.abort, smtplib.SMTPServerDisconnected): raise
+        except (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError) as e:
+            out.append(f"{name} refused")
+            print(name, e, file=sys.stderr)
+    if do == "send":
+        smtp().sendmail(user, [user], f"From: {user}\r\nTo: {user}\r\nSubject: {subject}\r\nDate: {time.strftime('%a, %d %b %Y %H:%M:%S +0000', time.gmtime())}\r\nMessage-ID: <{subject}@{host}>\r\n\r\nhello\r\n")
+        i, found = imap(), False
+        for _ in range(30):
+            for box in "INBOX", '"Junk Mail"':
+                if i.select(box, readonly=True)[0] == "OK" and i.search(None, "SUBJECT", f'"{subject}"')[1][0]: found = box
+            if found: break
+            time.sleep(2)
+        out.append(f"read in {found}" if found else "not delivered")
+    return ", ".join(out)
+end = time.monotonic() + 180
+while True:
     try:
-        c = login()
-        out.append(name + " ok")
-    except (imaplib.IMAP4.abort, smtplib.SMTPServerDisconnected): raise
-    except (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError) as e:
-        out.append(f"{name} refused")
-        print(name, e, file=sys.stderr)
-if do == "send":
-    smtp().sendmail(user, [user], f"From: {user}\r\nTo: {user}\r\nSubject: {subject}\r\nDate: {time.strftime('%a, %d %b %Y %H:%M:%S +0000', time.gmtime())}\r\nMessage-ID: <{subject}@{host}>\r\n\r\nhello\r\n")
-    i, found = imap(), False
-    for _ in range(30):
-        for box in "INBOX", '"Junk Mail"':
-            if i.select(box, readonly=True)[0] == "OK" and i.search(None, "SUBJECT", f'"{subject}"')[1][0]: found = box
-        if found: break
-        time.sleep(2)
-    out.append(f"read in {found}" if found else "not delivered")
-print(", ".join(out))
+        print(run())
+        break
+    except (OSError, imaplib.IMAP4.abort, smtplib.SMTPServerDisconnected) as e:
+        if time.monotonic() > end: raise
+        print("again:", repr(e), file=sys.stderr)
+        time.sleep(5)
 `
 
 // appToken signs a person in to app's own login client, as the app does:
