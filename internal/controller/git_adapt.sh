@@ -36,8 +36,10 @@ git remote add copy "$URL"
 as copy git fetch -q --no-tags --filter=blob:none copy "+${REF:-HEAD}:refs/cell/copy"
 copy=$(git rev-parse "refs/cell/copy^{commit}")
 as copy git checkout -q --detach "$copy"
-git config remote.copy.promisor false # its files are here; the rest are the project's
+# Its files are here; the rest are the project's, and nobody else is asked.
+git remote remove copy
 git remote add project "$PROJECT"
+git config extensions.partialClone project
 as project git fetch -q --filter=blob:none project '+refs/tags/*:refs/tags/*' '+HEAD:refs/cell/project'
 if [ -n "${BRANCH:-}" ]; then
 	as project git fetch -q --no-tags --filter=blob:none project "+refs/heads/$BRANCH:refs/cell/project"

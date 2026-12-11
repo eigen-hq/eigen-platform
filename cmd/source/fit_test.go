@@ -86,8 +86,10 @@ func adapt(t *testing.T, copied, project repo, env ...string) (*cellv1.DeployFit
 	}
 	cmd := exec.Command("sh", "-c", script)
 	cmd.Env = append(gitEnv(), append([]string{"SIGNIN=" + work, "URL=file://" + copied.dir, "REF=main", "PROJECT=file://" + project.dir, "BASE="}, env...)...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("the script failed: %v\n%s", err, out)
+	// Neither repository is asked for the other's files: each time would be
+	// a failed request, without the other's sign-in.
+	if out, err := cmd.CombinedOutput(); err != nil || strings.Contains(string(out), "not our ref") {
+		t.Fatalf("the script: %v\n%s", err, out)
 	}
 	fit, err := readFit(filepath.Join(work, "fit"))
 	if err != nil {
