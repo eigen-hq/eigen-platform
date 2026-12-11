@@ -1,7 +1,7 @@
 // The two sources of an adapted app in words (E-497), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collision, page, repo, steps } from "../src/lib/adapted.ts";
+import { collision, page, repo, standing, steps } from "../src/lib/adapted.ts";
 
 test("a repository reads the same from its https, ssh and short link", () => {
   for (const url of ["https://git.example.org/team/wiki.git", "ssh://git@git.example.org/team/wiki", "git@git.example.org:team/wiki.git"]) assert.deepEqual(repo(url), { host: "git.example.org", path: "team/wiki" }, url);
@@ -28,4 +28,9 @@ test("a collision reads as what happened, whatever Git calls it", () => {
   assert.match(collision("modify/delete"), /deleted/);
   assert.match(collision("contents"), /same place/);
   assert.match(collision("something new"), /same place/);
+});
+
+test("the list says up to date only of what runs", () => {
+  const of = (state: Parameters<typeof standing>[0]["state"], behind = 0) => standing({ state, behind, line: "", security: 0 });
+  assert.deepEqual([of("current"), of("build"), of("back"), of("pushed"), of("collides", 1), of("new", 3)], ["Up to date", "Needs a look", "Under way", "New commits", "1 version behind", "3 versions behind"]);
 });

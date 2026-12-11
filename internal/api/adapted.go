@@ -861,12 +861,9 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 			return errorf(http.StatusBadRequest, "project: nobody says which project this is a copy of: name its repository")
 		}
 	}
-	project, err := gitInput(raw, "", "")
+	project, err := projectInput(raw, in.URL)
 	if err != nil {
 		return err
-	}
-	if cell.GitRepo(project.URL) == cell.GitRepo(in.URL) {
-		return errorf(http.StatusBadRequest, "url: this is the project itself. Make a copy of it first, change that, and name the copy here")
 	}
 	refs, err := s.refs(ctx, project.URL)
 	if err != nil {
@@ -955,6 +952,16 @@ func gitInput(link, ref, dir string) (in cellv1.DeployInput, err error) {
 	return in, err
 }
 
+// projectInput reads the link to the project the repository at copied is a
+// copy of.
+func projectInput(link, copied string) (cellv1.DeployInput, error) {
+	in, err := gitInput(link, "", "")
+	if err == nil && cell.GitRepo(in.URL) == cell.GitRepo(copied) {
+		err = errorf(http.StatusBadRequest, "url: this is the project itself. Make a copy of it first, change that, and name the copy here")
+	}
+	return in, err
+}
+
 // removeAdaptation goes back to the original: the published image the app
 // ran before, or the project's own source, at the version that runs now, as
 // the app's data is from that one.
@@ -989,7 +996,7 @@ func (s *Server) removeAdaptation(w http.ResponseWriter, r *http.Request, c *Cal
 		if err != nil {
 			return err
 		}
-		err = s.update(w, r, c, app, updateRequest{Patch: patch, Reason: "Back to the original " + o.Repository + ", without the changes of " + d.Spec.Input.URL + ". Data and settings stay."})
+		err = s.update(w, r, c, app, updateRequest{Patch: patch, Reason: backTo + o.Repository + ", without the changes of " + d.Spec.Input.URL + ". Data and settings stay."})
 		if err != nil {
 			return errors.Join(err, s.setOff(ctx, d.Name, false))
 		}
@@ -1034,6 +1041,33 @@ func originalPatch(o *cellv1.OriginalImage, on string) (json.RawMessage, error) 
 		patch["digests"] = map[string]string{version: o.Digest}
 	}
 	return json.Marshal(patch)
+}
+
+// backTo begins the reason of the change that leads back to the original.
+const backTo = "Back to the original "
+
+// stillAdapted keeps the changes of an app whose way back did not work: it
+// was refused, failed or rolled back, and the app runs the copy as before.
+func (s *Server) stillAdapted(ctx context.Context, d *cellv1.Deploy) error {
+	var app cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: d.Spec.Start.Name}, &app); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &changes); err != nil {
+		return err
+	}
+	var back *cellv1.ChangeRequest
+	for i := range changes.Items {
+		cr := &changes.Items[i]
+		if cr.Spec.App == app.Name && strings.HasPrefix(cr.Spec.Reason, backTo) && (back == nil || back.CreationTimestamp.Before(&cr.CreationTimestamp)) {
+			back = cr
+		}
+	}
+	if !builtHere(&app) || back == nil || !slices.Contains([]cellv1.RunPhase{cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, back.Status.Phase) {
+		return nil
+	}
+	return s.setOff(ctx, d.Name, false)
 }
 
 func (s *Server) setOff(ctx context.Context, name string, off bool) error {

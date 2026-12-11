@@ -83,7 +83,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 		if adapts == nil {
 			commit, what, err = s.followed(ctx, d, byName, &in, updates)
 		} else if adapts.Off {
-			continue
+			err = s.stillAdapted(ctx, d)
 		} else if err = s.lookAdapted(ctx, d, byName); err == nil {
 			adapts, what = adaptedDue(d, byName, s.now())
 		}

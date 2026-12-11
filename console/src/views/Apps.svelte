@@ -8,7 +8,7 @@
   import { deployState, ended, given, madeBy, type Deploy } from "../lib/deploy";
   import { appState, isUp } from "../lib/home";
   import { follow } from "../lib/live";
-  import { misfits } from "../lib/adapted";
+  import { misfits, standing } from "../lib/adapted";
   import { sourceMark } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
@@ -236,7 +236,7 @@
             <a class="own row" href="{itemPath("/apps", a.name)}#changes">
               <Logo app={a} title={a.title || a.name} size={30} />
               <span class="who"><strong>{a.title || a.name}</strong><small class="line">{x.line}</small></span>
-              <span class="state {misfits(x.state) ? "warn" : x.state === "current" ? "ok" : ""}"><span class="dot" aria-hidden="true"></span>{x.behind ? plural(x.behind, "version behind", "versions behind") : "Up to date"}</span>
+              <span class="state {misfits(x.state) ? "warn" : x.state === "current" ? "ok" : ""}"><span class="dot" aria-hidden="true"></span>{standing(x)}</span>
               <span class="meta"><Icon name="user" size={13} stroke={2} />{x.keeper || "nobody yet"}</span>
               <Icon name="right" size={14} stroke={2} />
             </a>

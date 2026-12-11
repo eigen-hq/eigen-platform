@@ -485,7 +485,7 @@
     <p class="note own">
       <Icon name="branch" size={16} stroke={2} />
       <span>
-        A changed copy of <a class="mono" href={page(d.adapts.project)} target="_blank" rel="noopener noreferrer">{repoOf(d.adapts.project).path}</a>{#if takes}, put on its version {takes}{:else if d.fit?.version}, on its version {d.fit.version}{/if}{#if d.fit?.commitCount}: {d.fit.commitCount} {d.fit.commitCount === 1 ? "commit" : "commits"} of yours, {d.fit.fileCount ?? 0} {d.fit.fileCount === 1 ? "file" : "files"} changed{/if}.
+        A changed copy of <a class="mono" href={page(d.adapts.project)} target="_blank" rel="noopener noreferrer">{repoOf(d.adapts.project).path}</a>{#if takes}, {d.fit && d.fit.result !== "Fits" ? "tried with" : "put on"} its version {takes}{:else if d.fit?.version}, on its version {d.fit.version}{/if}{#if d.fit?.commitCount}: {d.fit.commitCount} {d.fit.commitCount === 1 ? "commit" : "commits"} of yours, {d.fit.fileCount ?? 0} {d.fit.fileCount === 1 ? "file" : "files"} changed{/if}.
         {#if !d.start?.appUID}The cell keeps your changes over the project's new versions.{/if}
       </span>
       {#if d.start?.appUID}<a class="go" href="{itemPath("/apps", d.start.name)}#changes">How your changes stand<Icon name="right" size={13} stroke={2} /></a>{/if}

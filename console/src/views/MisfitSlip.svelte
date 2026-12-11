@@ -15,7 +15,7 @@
     <strong>Your changes to {title} need a look</strong>
     <small>{app.adapted?.line}{app.adapted?.keeper ? ` ${app.adapted.keeper} looks after them.` : ""}</small>
   </span>
-  <span class="go">See the task<Icon name="right" size={13} stroke={2} /></span>
+  <span class="go">{app.adapted?.state === "unrelated" ? "Name the version" : "See the task"}<Icon name="right" size={13} stroke={2} /></span>
 </a>
 
 <style>

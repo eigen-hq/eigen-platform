@@ -48,6 +48,9 @@ const trialDeploy = "cell.internal/trial"
 // before the new version counts as one that does not run.
 const trialEarly = 10 * time.Minute
 
+// trialWell is how long a trial waits for the cell to be well.
+const trialWell = time.Hour
+
 // clone fetches the deploy's repository: its commit, or for a changed copy
 // the copy's changes on the project's version.
 func (b *Builder) clone(d *cellv1.Deploy) corev1.Container {
@@ -309,6 +312,11 @@ func (r *DeployReconciler) startTrial(ctx context.Context, d *cellv1.Deploy, app
 		return "", "", err
 	}
 	if st.State != health.StateOK {
+		// Something else that stays broken must not keep the update away.
+		at := slices.IndexFunc(d.Status.History, func(e cellv1.DeployEvent) bool { return e.Stage == cellv1.DeployTry })
+		if at >= 0 && r.now().Sub(d.Status.History[at].At.Time) > trialWell {
+			return "the cell was not well for an hour", "", nil
+		}
 		return "", "Waits until the cell is well again before it tries the new version on a copy.", nil
 	}
 	room, longhorn, err := health.Room(ctx, r.Reader)

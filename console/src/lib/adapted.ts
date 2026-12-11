@@ -11,6 +11,14 @@ export type GitAccess = components["schemas"]["GitAccess"];
 /** The changes do not fit: somebody has to solve it in the copy. */
 export const misfits = (s: Adapted["state"]) => s === "collides" || s === "build" || s === "copy" || s === "unrelated";
 
+/** How far behind its project it is, or what keeps it busy, in a few words. */
+export function standing(a: Adapted): string {
+  if (a.behind) return `${a.behind} ${a.behind === 1 ? "version" : "versions"} behind`;
+  if (a.state === "current") return "Up to date";
+  if (a.state === "pushed") return "New commits";
+  return a.state === "checking" || a.state === "waits" || a.state === "back" ? "Under way" : "Needs a look";
+}
+
 /** The host and the path of a repository's link, https or ssh. */
 export function repo(url = ""): { host: string; path: string } {
   const m = /^(?:https?:\/\/|ssh:\/\/(?:[^@/]+@)?|[\w.-]+@)([^/:]+)(?::\d+)?[/:](.+)$/.exec(url.trim());

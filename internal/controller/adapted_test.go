@@ -281,6 +281,22 @@ func TestAdaptedTry(t *testing.T) {
 		t.Errorf("without a backup: %s %+v %q", a.d.Status.Stage, a.d.Status.Fit.Trial, cr.Spec.Reason)
 	}
 
+	// Another app that stays broken keeps the update waiting for an hour.
+	a = newAdapted(t, fits)
+	raw, _ := json.Marshal(health.Status{State: health.StateDegraded, Checked: a.now})
+	if err := a.c.Update(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap}, Data: map[string]string{health.Key: string(raw)}}); err != nil {
+		t.Fatal(err)
+	}
+	a.built()
+	if a.d.Status.Stage != cellv1.DeployTry || a.get(&cr, "board-2-r0") {
+		t.Fatalf("an unwell cell: %s %s", a.d.Status.Stage, a.d.Status.Summary)
+	}
+	a.now = a.now.Add(trialWell + time.Minute)
+	a.steps()
+	if !a.get(&cr, "board-2-r0") || !strings.Contains(cr.Spec.Reason, "Not tried on a copy: the cell was not well for an hour") {
+		t.Errorf("still unwell: %s %s", a.d.Status.Stage, a.d.Status.Summary)
+	}
+
 	a = newAdapted(t, fits)
 	a.built()
 	if !a.get(&cellv1.App{}, "board-rtest") {

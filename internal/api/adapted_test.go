@@ -316,6 +316,21 @@ func TestAdaptation(t *testing.T) {
 	if patch, _ = originalPatch(&cellv1.OriginalImage{Repository: "x/y", Tag: "v2.9.0-alpine", Version: "2.9.0"}, "v2.10.0"); !strings.Contains(string(patch), `"tag":"v2.10.0-alpine"`) {
 		t.Errorf("the tag back: %s", patch)
 	}
+	// A way back that rolled back leaves the app on the copy, and its
+	// changes are looked after again.
+	back := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "board-back"}, Spec: cellv1.ChangeRequestSpec{App: "board", Action: "update", Reason: backTo + "x/y"}}
+	if err := errors.Join(h.server.setOff(ctx, d.Name, true), h.kube.Create(ctx, back)); err != nil {
+		t.Fatal(err)
+	}
+	for phase, off := range map[cellv1.RunPhase]bool{cellv1.RunRunning: true, cellv1.RunRolledBack: false} {
+		back.Status.Phase = phase
+		if err := errors.Join(h.kube.Update(ctx, back), h.server.setOff(ctx, d.Name, true), h.server.stillAdapted(ctx, &d), h.kube.Get(ctx, client.ObjectKey{Name: d.Name}, &d)); err != nil {
+			t.Fatal(err)
+		}
+		if d.Spec.Adapts.Off != off {
+			t.Errorf("a way back that is %s: off %v", phase, d.Spec.Adapts.Off)
+		}
+	}
 }
 
 // An app built from the project's own source goes back by building that.

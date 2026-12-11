@@ -190,7 +190,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		// A changed copy of a project keeps its changes over the project's
 		// updates (E-497): the person names the project, or the copy's host.
 		if p := strings.TrimSpace(req.Project); p != "" {
-			project, err := gitInput(p, "", "")
+			project, err := projectInput(p, in.URL)
 			if err != nil {
 				return err
 			}
