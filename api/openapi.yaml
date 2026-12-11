@@ -5207,7 +5207,7 @@ components:
             copied: {type: integer, description: Volumes with a healthy copy on two machines.}
             secondCopy:
               type: string
-              enum: [Off, Copying, On, Waiting]
+              enum: ["Off", Copying, "On", Waiting]
               description: "Off: one copy. Copying: the second copy is being made. On: every volume has a copy on two machines. Waiting: for a second machine the app can run on."
             machines: {type: array, items: {type: string}, description: "The machines holding a healthy copy of the app's volumes (E-350)."}
         mail:
@@ -8123,11 +8123,11 @@ components:
     AppKnowledge:
       type: object
       additionalProperties: false
-      required: [connector, off, entries]
+      required: [connector, "off", entries]
       description: "How the app's content reaches Knowledge, the context index (E-479); absent in a list, for viewers, and for an app that brings none."
       properties:
         connector: {type: boolean, description: "The platform reads the app (spec.connector); otherwise the app writes by itself (E-239)."}
-        off: {type: boolean, description: "An admin keeps its content out: the patch {connector: {off: true}}; {connector: {off: null}} brings it back. Its entries go within a minute."}
+        "off": {type: boolean, description: "An admin keeps its content out: the patch {connector: {off: true}}; {connector: {off: null}} brings it back. Its entries go within a minute."}
         entries: {type: integer, description: "How many entries Knowledge holds of it."}
         total: {type: integer, description: "How many documents the app has, as last counted; absent when it does not say."}
         since: {type: string, format: date-time, description: "When the first of it came; absent before."}
