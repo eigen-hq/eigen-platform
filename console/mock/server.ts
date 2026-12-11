@@ -13,6 +13,7 @@ import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, mockDigest, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { guide } from "./guide.ts";
+import { knowledge, ties, type Known } from "./knowledge.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -105,7 +106,41 @@ function asRead(e: Cell["context"][number], c: Cell) {
   for (const u of c.users) names[`user:id-${u.username}`] = u.username;
   const readers = e.readers.filter((r) => !r.startsWith("user:") || names[r]);
   const named = Object.fromEntries(readers.filter((r) => names[r]).map((r) => [r, names[r]]));
-  return { ...e, readers, ...(Object.keys(named).length ? { names: named } : {}), mine: e.owner === me.username && !e.externalId };
+  const { refs: _, ...said } = e; // the API keeps them to itself (E-466)
+  return { ...said, readers, ...(Object.keys(named).length ? { names: named } : {}), mine: e.owner === me.username && !e.externalId };
+}
+// What people connected or took apart (E-467), by the pair's ids.
+const said = new Map<string, string>();
+const pair = (a: string, b: string) => [a, b].sort().join(" ");
+// The links of what the person reads, each pair once for the graph; the
+// reasons in the API's words for the entry they are read at.
+function linksOf(c: Cell) {
+  const seen = c.context.filter(readable);
+  const all = ties(seen, domain).filter((t) => said.get(pair(t.from, t.to)) !== "");
+  const ids = new Set(seen.map((e) => e.id));
+  for (const [k, by] of said) {
+    const [from = "", to = ""] = k.split(" ");
+    if (by && ids.has(from) && ids.has(to)) all.push({ from, to, kind: "connected", key: by });
+  }
+  return { seen, all };
+}
+const says = (kind: string) => (kind === "connected" ? "person" : kind === "refs" ? "app" : "rule");
+const order = ["person", "app", "rule"];
+function relations(c: Cell, id: string): S["ContextLink"][] {
+  const { seen, all } = linksOf(c);
+  const out = new Map<string, S["ContextLink"]>();
+  for (const t of all) {
+    if (t.from !== id && t.to !== id) continue;
+    const ours = t.from === id;
+    const e = seen.find((x) => x.id === (ours ? t.to : t.from))!;
+    const l = out.get(e.id) ?? { id: e.id, title: e.title, app: e.app, kind: e.kind, updatedAt: e.updatedAt, why: [], by: says(t.kind) as S["ContextLink"]["by"] };
+    const verb = { refs: ["refers to it", "refers to this entry"], address: ["links to it", "links to this entry"], number: [`names ${t.key}`, `names ${t.key}`], person: [`names ${t.key}`, `names ${t.key}`], connected: ["", ""] }[t.kind];
+    const why = t.kind === "connected" ? `Connected by ${t.key}` : ours ? `This entry ${verb[0]}` : `It ${verb[1]}`;
+    if (!l.why.includes(why)) l.why.push(why);
+    if (order.indexOf(says(t.kind)) < order.indexOf(l.by)) l.by = says(t.kind) as S["ContextLink"]["by"];
+    out.set(e.id, l);
+  }
+  return [...out.values()].sort((a, b) => order.indexOf(a.by) - order.indexOf(b.by) || b.updatedAt.localeCompare(a.updatedAt));
 }
 // Ids only grow, as the database's: past the highest ever given.
 let lastEntry = 0;
@@ -198,7 +233,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
   ...a,
 });
-const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -323,7 +358,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   const now = new Date().toISOString();
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
-  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e, f && ":id"].filter(Boolean).join("/")}`;
+  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e, f && ":id"].filter(Boolean).join("/")}`;
   if (method === "DELETE" && a === "me" && b === "assistants" && d) {
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
@@ -1063,9 +1098,26 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         .map(({ body, ...e }) => ({ ...asRead(e, c), ...(asked.length && body ? { snippet: body.split("\n")[0] } : {}) }));
     }
     case "GET context/:name": {
+      if (b === "graph") {
+        const { seen: es, all } = linksOf(c);
+        const links = new Map<string, S["ContextGraph"]["links"][number]>();
+        for (const t of all) {
+          const was = links.get(pair(t.from, t.to));
+          const by = says(t.kind) as S["ContextLink"]["by"];
+          if (!was || order.indexOf(by) < order.indexOf(was.by)) links.set(pair(t.from, t.to), { from: t.from, to: t.to, by });
+        }
+        return { entries: es.map(({ id, title, app, kind, externalId, owner, updatedAt }) => ({ id, title, app, kind, externalId, mine: owner === me.username && !externalId, updatedAt })), links: [...links.values()], more: false };
+      }
       const e = c.context.find((x) => x.id === b && readable(x));
       if (!e) throw new Refused(404, `There is no entry ${b} that ${me.username} may read.`);
-      return asRead(e, c);
+      return { ...asRead(e, c), links: relations(c, e.id) };
+    }
+    case "PUT context/:name/links/:id":
+    case "DELETE context/:name/links/:id": {
+      for (const id of [b, e]) if (!c.context.some((x) => x.id === id && readable(x))) throw new Refused(404, `no entry ${id} that ${me.username} may read`);
+      if (b === e) throw new Refused(400, "an entry is not linked to itself");
+      said.set(pair(b!, e!), method === "PUT" ? me.username : "");
+      return undefined;
     }
     case "POST context": {
       seen(c);
@@ -1370,7 +1422,11 @@ export function mock(): Plugin {
           state = cell(Date.now(), domain);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
-          state.context.push(...guide(domain).sections.map((g) => ({ id: `guide-${g.slug}`, title: `Guide: ${g.title}`, owner: "platform", readers: ["*"], externalId: g.slug, kind: "guide" as const, body: `${g.summary}\n\n${g.body}`, createdAt: at, updatedAt: at })));
+          const { sections } = guide(domain);
+          const refs = (g: (typeof sections)[number]) => sections.filter((o) => o !== g && g.body.includes(`Guide: ${o.title}`)).map((o) => o.slug);
+          if (process.env.MOCK_ENTRIES) state.context = [];
+          state.context.push(...knowledge(Date.now(), domain, 8, process.env.MOCK_ENTRIES ? Number(process.env.MOCK_ENTRIES) : undefined));
+          if (process.env.MOCK_GUIDE !== "no") state.context.push(...sections.map((g): Known => ({ id: `guide-${g.slug}`, title: `Guide: ${g.title}`, owner: "platform", readers: ["*"], externalId: g.slug, kind: "guide", body: `${g.summary}\n\n${g.body}`, createdAt: at, updatedAt: at, refs: refs(g) })));
         }
         const send = (status: number, body: unknown) => {
           const text = typeof body === "string";
