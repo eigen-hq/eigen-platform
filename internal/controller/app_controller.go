@@ -418,8 +418,13 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		return
 	}
 	reason := "Unhealthy"
-	if strings.HasPrefix(msg, loginProxyPrefix) {
+	switch {
+	case strings.HasPrefix(msg, loginProxyPrefix):
 		reason = reasonLoginProxy
+	case strings.Contains(msg, limitUsedUp):
+		reason = reasonCertLimit
+	case strings.HasPrefix(msg, certPrefix):
+		reason = reasonCertPending
 	}
 	r.condition(app, condReady, false, reason, msg)
 	if act.phase != "" {
@@ -455,6 +460,17 @@ const (
 	// loginProxyGrace is the extra time such an app gets: its login proxy
 	// may still be pulled or starting, which is not the app's fault (E-75).
 	loginProxyGrace = 10 * time.Minute
+
+	// certPrefix starts the message of an app that runs and has no
+	// certificate for its address yet; with reasonCertLimit only time helps
+	// (E-477).
+	certPrefix        = "certificate: "
+	reasonCertPending = "CertificatePending"
+	reasonCertLimit   = "CertificateLimit"
+
+	// probeAnswered starts the message of an app that answered its health
+	// check, with an error.
+	probeAnswered = "health check: HTTP "
 
 	// fluxPrefix starts the message of a Helm app whose chart source or
 	// release Flux is not done with for the current spec yet: a Helm
@@ -667,8 +683,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, "", err
 		}
 		data["sfu"] = sfu
-	} else if err := r.dropSFU(ctx, app); err != nil {
-		return false, "", err
+	} else if app.Spec.CopyOf == nil { // a copy never had one (copyWithout)
+		if err := r.dropSFU(ctx, app); err != nil {
+			return false, "", err
+		}
 	}
 	if app.Spec.Needs.Certificate {
 		c, wait, err := r.ensureAppCert(ctx, app, cfg, append([]string{host}, served.names()...))
@@ -777,6 +795,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "login: " + err.Error(), err
 	}
 
+	if err := r.copyWithout(ctx, app, data); err != nil {
+		return false, "", err
+	}
 	ready, msg, err := r.ensureWorkload(ctx, app, cfg, data)
 	if err != nil || !ready {
 		reason := "Waiting"
@@ -805,8 +826,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err := r.ensureOutside(ctx, app, cfg); err != nil {
 		return false, "", err
 	}
-	if err := ensureACMEAccount(ctx, r.Client, cfg, host); err != nil {
-		return false, "", err
+	if !app.Hidden() {
+		if err := ensureACMEAccount(ctx, r.Client, cfg, host); err != nil {
+			return false, "", err
+		}
 	}
 	keep := []string{"host-" + app.Spec.Access.Subdomain}
 	if app.Spec.Needs.SFU != nil {
@@ -892,6 +915,14 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, "", err
 		}
 	}
+	if app.Hidden() {
+		// Nobody opens a restore test's copy: no route, no certificate and
+		// no login in front of it (E-476).
+		objs = nil
+	}
+	if err := r.takeCertificates(ctx, objs...); err != nil {
+		return false, "", err
+	}
 	published, err := r.apply(ctx, objs...)
 	if err != nil {
 		return false, "", err
@@ -911,10 +942,12 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err := r.release(ctx, hostLabel, app.Name, keep...); err != nil {
 		return false, "", err
 	}
-	app.Status.URL = "https://" + addr
+	if !app.Hidden() {
+		app.Status.URL = "https://" + addr
+	}
 	if c := findKind(published, "Certificate"); c != nil {
-		if ok, msg, err := readyCondition(c); err != nil || !ok {
-			return false, "certificate: " + msg, err
+		if ok, msg, err := r.issued(ctx, c); err != nil || !ok {
+			return false, certPrefix + msg, err
 		}
 	}
 	app.Status.Hosts = hostStates(open, served.hosts)
@@ -934,7 +967,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Spec.MCP != nil {
 		app.Status.MCPEndpoint = fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, ns, app.Spec.Access.Port, app.Spec.MCP.Path)
 	}
-	if proxied(app) {
+	if proxied(app) && !app.Hidden() {
 		var d appsv1.Deployment
 		if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(published, "Deployment").Object, &d); err != nil {
 			return false, "", err
@@ -954,13 +987,17 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 // cluster keeps its recovery bootstrap.
 func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, target *backupTarget) (bool, string, error) {
 	ns := Namespace(app.Name)
+	password, err := r.generated(ctx, app, dbCredentials)
+	if err != nil {
+		return false, "", err
+	}
 	if _, err := r.ensureSecret(ctx, ns, dbCredentials, corev1.SecretTypeBasicAuth,
-		map[string]string{"username": dbName(app), "password": token()}); err != nil {
+		map[string]string{"username": dbName(app), "password": password}); err != nil {
 		return false, "", err
 	}
 	cluster := &unstructured.Unstructured{}
 	cluster.SetGroupVersionKind(gvkCluster)
-	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
+	err = r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
 	if apierrors.IsNotFound(err) {
 		archive := ""
 		if target != nil && app.Backed() {
@@ -1058,7 +1095,11 @@ func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool,
 		}
 		return true, "", nil
 	}
-	if _, err := r.ensureSecret(ctx, ns, cacheName, corev1.SecretTypeOpaque, map[string]string{"password": token()}); err != nil {
+	password, err := r.generated(ctx, app, cacheName)
+	if err != nil {
+		return false, "", err
+	}
+	if _, err := r.ensureSecret(ctx, ns, cacheName, corev1.SecretTypeOpaque, map[string]string{"password": password}); err != nil {
 		return false, "", err
 	}
 	applied, err := r.apply(ctx, cacheWorkload(app)...)
@@ -1493,7 +1534,7 @@ func (r *AppReconciler) probe(ctx context.Context, url, host string) error {
 	}
 	_ = resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
+		return fmt.Errorf("HTTP %d", resp.StatusCode) // probeAnswered
 	}
 	return nil
 }
@@ -1746,6 +1787,14 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			// What another app left behind (the install refused it) is not
 			// this app's to delete.
 			hasNamespace = false
+		}
+	}
+	// Its certificates wait for an app of the same names (E-477).
+	if hasNamespace {
+		for _, name := range []string{app.Name + "-tls", sfuName + "-tls", appCert(app)} {
+			if err := r.keepCertificate(ctx, ns, name); err != nil {
+				return ctrl.Result{}, err
+			}
 		}
 	}
 	// A personal app's data is a trial's (E-189): its namespace goes with
@@ -2184,9 +2233,53 @@ func (r *AppReconciler) restoreCopy(ctx context.Context, app *cellv1.App) error 
 	return client.IgnoreAlreadyExists(r.Create(ctx, &rs))
 }
 
+// copyWithout gives the templates of a copy empty values for what its
+// original has and a copy goes without (E-318): its call server, people's
+// mailboxes, extra hosts and clients on devices. The app then starts as one
+// that goes without an optional need does (E-444).
+func (r *AppReconciler) copyWithout(ctx context.Context, app *cellv1.App, data map[string]any) error {
+	if app.Spec.CopyOf == nil {
+		return nil
+	}
+	var orig cellv1.App
+	if err := r.Get(ctx, client.ObjectKey{Name: app.Spec.CopyOf.App}, &orig); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	empty := func(keys ...string) map[string]any {
+		m := map[string]any{}
+		for _, k := range keys {
+			m[k] = ""
+		}
+		return m
+	}
+	if orig.Spec.Needs.Mailboxes {
+		data["mailboxes"] = empty("imapHost", "imapPort", "smtpHost", "smtpPort", "domain", "scope")
+	}
+	if orig.Spec.Needs.SFU != nil {
+		sfu := empty("url", "apiUrl", "tcpPort", "udpPort")
+		sfu["secretName"] = sfuName
+		data["sfu"] = sfu
+		if _, err := r.ensureSecret(ctx, Namespace(app.Name), sfuName, corev1.SecretTypeOpaque, map[string]string{"apiKey": "", "apiSecret": ""}); err != nil {
+			return err
+		}
+	}
+	if hosts, ok := data["access"].(map[string]any)["hosts"].(map[string]any); ok {
+		for _, h := range orig.Spec.Access.Hosts {
+			hosts[h.Name] = ""
+		}
+	}
+	if clients, ok := data["clients"].(map[string]any); ok {
+		for _, c := range orig.Spec.Access.Clients {
+			clients[c.Name] = empty("clientId")
+		}
+	}
+	return nil
+}
+
 // generated is the value a generated secret of the app starts with: a new
-// one, or for a copy its original's (E-318), whose data may need it (a key
-// that encrypts what the database holds).
+// one, or for a copy its original's (E-318), whose data may need it: a key
+// that encrypts what the database holds, or the password of the database
+// itself, which an app may have written into its files (E-476).
 func (r *AppReconciler) generated(ctx context.Context, app *cellv1.App, name string) (string, error) {
 	if app.Spec.CopyOf == nil {
 		return token(), nil

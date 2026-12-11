@@ -359,7 +359,7 @@ func TestDatabaseOutside(t *testing.T) {
 	admin := tc.adminAPI(t)
 	const app = "t-s2-pg"
 	ns := "app-" + app
-	admin.testApp(t, app, strings.Replace(pgApp, "subdomain: t-s2-pg", "subdomain: "+freshHost(app), 1), 10*time.Minute)
+	admin.testApp(t, app, pgApp, 10*time.Minute)
 	m := marker{t: t, app: app}
 	m.sql("create table if not exists cell_marker (v text); delete from cell_marker; insert into cell_marker values ('app')")
 
@@ -580,7 +580,7 @@ spec:
   needs:
     sharedDatabase: t-s2-db
   access:
-    subdomain: ` + freshHost(name) + `
+    subdomain: ` + name + `
     port: 80
     auth: {mode: proxy}
   health:
@@ -669,10 +669,4 @@ psql "host=db-rw.app-t-s2-db.svc.cluster.local dbname=t_s2_db user=t_s2_db conne
 		t.Errorf("the app that still shares it: %q", got)
 	}
 	t.Logf("%s shared by %s and %s: tables shared, only sharers admitted, backup and restore its own", block, a, b)
-}
-
-// freshHost is a subdomain for a test app, new each run: Let's Encrypt
-// issues at most five certificates a week for the same name.
-func freshHost(app string) string {
-	return app + "-" + strconv.FormatInt(time.Now().UnixNano()%1e9, 36)
 }

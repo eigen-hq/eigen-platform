@@ -126,8 +126,12 @@ func (r *AppReconciler) ensureMySQL(ctx context.Context, app *cellv1.App) (map[s
 	}
 	// Its own Secret: one a Postgres of the namespace left stays Postgres's.
 	// The root password apart: a chart may take the app's Secret whole.
+	password, err := r.generated(ctx, app, mysqlName)
+	if err != nil {
+		return nil, "", err
+	}
 	cred, err := r.ensureSecret(ctx, ns, mysqlName, corev1.SecretTypeOpaque,
-		map[string]string{"username": mysqlUser(app), "password": token()})
+		map[string]string{"username": mysqlUser(app), "password": password})
 	if err != nil {
 		return nil, "", err
 	}

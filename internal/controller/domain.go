@@ -176,6 +176,9 @@ func (r *AppReconciler) dropDomains(ctx context.Context, app *cellv1.App) error 
 	}
 	for i := range certs.Items {
 		c := &certs.Items[i]
+		if err := r.keepCertificate(ctx, c.GetNamespace(), c.GetName()); err != nil {
+			return err
+		}
 		if err := client.IgnoreNotFound(r.Delete(ctx, c)); err != nil {
 			return err
 		}
@@ -210,6 +213,9 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 			return st, nil
 		}
 	}
+	if err := r.takeCertificates(ctx, cert); err != nil {
+		return nil, err
+	}
 	published, err := r.apply(ctx, cert)
 	if err != nil {
 		return nil, err
@@ -218,15 +224,8 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	ok, _, err := readyCondition(c)
 	if err != nil || !ok {
 		st.State = cellv1.DomainIssuing
-		conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
-		if st.Detail = failedIssuing(conds); st.Detail != "" {
-			st.Message = issueProblem(name, st.Detail)
-		} else if err == nil {
-			// Let's Encrypt was not asked yet: the cell's own check holds
-			// the name up.
-			if st.Detail, err = ch.reason(ctx, name); st.Detail != "" {
-				st.Message = selfCheckProblem(name)
-			}
+		if err == nil {
+			st.Message, st.Detail, err = notIssued(ctx, c, ch)
 		}
 		return st, err
 	}
@@ -234,13 +233,24 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	return st, nil
 }
 
+// notIssuedYet is all there is to say about a failure nobody named yet.
+const notIssuedYet = "Let's Encrypt did not issue the certificate yet; the cell tries again by itself"
+
+// limitUsedUp starts the message of a certificate that waits for Let's
+// Encrypt's limit alone: nobody can do anything about it.
+const limitUsedUp = "Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself"
+
 // issueProblem says in plain words why Let's Encrypt did not issue the
-// certificate of name, from cert-manager's message, and what to do.
-func issueProblem(name, detail string) string {
+// certificate of name, from cert-manager's message, and what to do; next
+// is when the cell asks again after a used up limit, zero when unknown.
+func issueProblem(name, detail string, next time.Time) string {
 	d := strings.ToLower(detail)
 	switch {
 	case strings.Contains(d, "ratelimit") || strings.Contains(d, "rate limit") || strings.Contains(d, "too many"):
-		return "Let's Encrypt's limit of new certificates for this domain is used up for now; the cell tries again by itself, within a week at most"
+		if next.IsZero() {
+			return limitUsedUp + ", within a week at most"
+		}
+		return limitUsedUp + " on " + next.UTC().Format(cell.Stamp)
 	case strings.Contains(d, "connection") || strings.Contains(d, "timeout") || strings.Contains(d, "unauthorized") || strings.Contains(d, "invalid response") || strings.Contains(d, "404"):
 		return "Let's Encrypt could not reach the cell at " + name + " on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself"
 	case strings.Contains(d, "rejectedidentifier") || strings.Contains(d, "forbidden by policy"):
@@ -248,7 +258,7 @@ func issueProblem(name, detail string) string {
 	case strings.Contains(d, "caa"):
 		return "a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself"
 	}
-	return "Let's Encrypt did not issue the certificate yet; the cell tries again by itself"
+	return notIssuedYet
 }
 
 // selfCheckProblem says what to do when cert-manager's own check of name,
@@ -343,24 +353,43 @@ const certDir = "/etc/cell/tls"
 // a renewal or a change of names it goes on with the one it has, and its
 // pods restart once the new one is there.
 func (r *AppReconciler) ensureAppCert(ctx context.Context, app *cellv1.App, cfg cell.Config, names []string) (map[string]any, string, error) {
-	if err := ensureACMEAccount(ctx, r.Client, cfg, names[0]); err != nil {
-		return nil, "", err
-	}
-	published, err := r.apply(ctx, certificate(app, appCert(app), names))
-	if err != nil {
-		return nil, "", err
-	}
-	ok, msg, err := readyCondition(findKind(published, "Certificate"))
-	if err != nil {
-		return nil, "", err
-	}
-	app.Status.Certificate = &cellv1.CertificateStatus{SecretName: appCert(app), Names: names, Ready: ok}
-	if !ok {
-		app.Status.Certificate.Message = msg
+	var msg string
+	if !app.Hidden() {
+		if err := ensureACMEAccount(ctx, r.Client, cfg, names[0]); err != nil {
+			return nil, "", err
+		}
+		cert := certificate(app, appCert(app), names)
+		if err := r.takeCertificates(ctx, cert); err != nil {
+			return nil, "", err
+		}
+		published, err := r.apply(ctx, cert)
+		if err != nil {
+			return nil, "", err
+		}
+		ok, why, err := r.issued(ctx, findKind(published, "Certificate"))
+		if err != nil {
+			return nil, "", err
+		}
+		msg = why
+		app.Status.Certificate = &cellv1.CertificateStatus{SecretName: appCert(app), Names: names, Ready: ok, Message: why}
 	}
 	var sec corev1.Secret
-	if err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: appCert(app)}, &sec); client.IgnoreNotFound(err) != nil {
+	err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: appCert(app)}, &sec)
+	if client.IgnoreNotFound(err) != nil {
 		return nil, "", err
+	}
+	if err != nil && app.Hidden() {
+		// Nobody opens a restore test's copy (E-476): one it signs itself
+		// lets the app start.
+		crt, key, err := serverCert(names...)
+		if err != nil {
+			return nil, "", err
+		}
+		sec = corev1.Secret{ObjectMeta: meta(app, appCert(app)), Type: corev1.SecretTypeTLS,
+			Data: map[string][]byte{corev1.TLSCertKey: []byte(crt), corev1.TLSPrivateKeyKey: []byte(key)}}
+		if err := r.Create(ctx, &sec); err != nil {
+			return nil, "", err
+		}
 	}
 	if len(sec.Data[corev1.TLSCertKey]) == 0 {
 		return nil, "certificate for its own TLS: " + cmp.Or(msg, "being issued"), nil

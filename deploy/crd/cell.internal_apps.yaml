@@ -2847,6 +2847,20 @@ spec:
                 - backup
                 - passed
                 type: object
+              restoreTestHeld:
+                description: |-
+                  RestoreTestHeld is why the last try since could not run, nil once a
+                  test ran: the cell tries again within a day (E-476).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  message:
+                    type: string
+                required:
+                - at
+                - message
+                type: object
               sfu:
                 description: |-
                   SFU is where callers reach the app's call server (E-448); set

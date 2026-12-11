@@ -500,7 +500,9 @@
             <Logo app={p.app} title={title(p.app.name)} size={32} />
             <span class="an">
               <strong>{title(p.app.name)}</strong>
-              <small>{p.count === 0 ? "No copy yet" : `${p.count} ${p.count === 1 ? "backup" : "backups"}`}{#if p.app.restoreTest}{@const rt = p.app.restoreTest}<span class="rtest" class:failed={!rt.passed} title={rt.message}>{rt.passed ? `, restore tested ${ago(rt.at)}` : `, restore test failed ${ago(rt.at)}`}</span>{/if}</small>
+              <small>{p.count === 0 ? "No copy yet" : `${p.count} ${p.count === 1 ? "backup" : "backups"}`}{#if p.app.restoreTest}{@const rt = p.app.restoreTest}<span class="rtest" class:failed={!rt.passed}>{rt.passed ? `, restore tested ${ago(rt.at)}` : `, restore test failed ${ago(rt.at)}`}</span>{/if}</small>
+              {#if p.app.restoreTest && !p.app.restoreTest.passed && p.app.restoreTest.message}<small class="msg">{p.app.restoreTest.message[0]?.toUpperCase()}{p.app.restoreTest.message.slice(1)}. The cell tests the newest backup again within a day.</small>{/if}
+              {#if p.app.restoreTestHeld}<small class="held">The last restore test could not run: {p.app.restoreTestHeld.message}. This says nothing about the backup; the cell tries again within a day.</small>{/if}
             </span>
             <span class="days" role="img" aria-label="The last {DAYS} days: {count(p.days, 'ok')} backed up, {count(p.days, 'warn')} failed">
               {#each p.days as d (d.day)}<span class={d.mark} title="{d.day}: {marks[d.mark]}"></span>{/each}
@@ -948,6 +950,10 @@
   .an small {
     font-size: 12.5px;
     color: var(--color-muted);
+  }
+  .an .held {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
   }
   .an .msg {
     margin-top: 4px;

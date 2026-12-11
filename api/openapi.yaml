@@ -4617,6 +4617,14 @@ components:
             backup: {type: string}
             passed: {type: boolean, description: The copy came up healthy.}
             message: {type: string}
+        restoreTestHeld:
+          type: object
+          additionalProperties: false
+          description: "Why the last restore test could not run (E-476), such as no room for the copy: it says nothing about the backup, restoreTest keeps the last result, and the cell tries again a day later. Absent once a test ran."
+          required: [at, message]
+          properties:
+            at: {type: string, format: date-time}
+            message: {type: string}
         conditions: {type: array, items: {$ref: "#/components/schemas/Condition"}}
         ports:
           type: array
