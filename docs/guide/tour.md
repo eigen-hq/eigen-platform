@@ -23,6 +23,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its pages r
 
 - **Guide**, at the top right: this guide.
 - Your initials open the account menu: **Organization** (people, groups, sign-in, mail, models and budgets), **Audit log**, **Your assistant**, **Outside agents**, **Outside tools**, the night or paper tone, and signing out.
+- **Plan and bills**, in the same menu and on Organization, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
 ## Help where you are
 

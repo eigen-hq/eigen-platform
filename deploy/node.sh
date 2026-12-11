@@ -29,7 +29,7 @@ set -euo pipefail
 # The join script carries ui.sh in front of this file.
 # shellcheck source=ui.sh
 declare -F step >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
-[ "$(id -u)" -eq 0 ] || die "run as root (sudo)"
+[ "$(id -u)" -eq 0 ] || refuse "run as root (sudo)"
 # The machine's watchdog leaves k3s alone while this runs (watchdog_run).
 echo $$ >/run/cell-node.updating
 : "${K3S_VERSION:?K3S_VERSION must be set}" "${K3S_INSTALL_SHA256:?K3S_INSTALL_SHA256 must be set}" \
@@ -66,7 +66,7 @@ CELL_INGRESS_IP=${CELL_INGRESS_IP:-$CELL_NODE_IP}
 # WireGuard would leave through the public one (E-57).
 node_iface() { awk -v ip="$1" '{split($4, a, "/"); if (a[1] == ip) {print $2; exit}}'; }
 iface=$(ip -o -4 addr show | node_iface "$CELL_NODE_IP")
-[ -n "$iface" ] || die "$CELL_NODE_IP is not an address of this machine (CELL_NODE_IP)"
+[ -n "$iface" ] || refuse "$CELL_NODE_IP is not an address of this machine (CELL_NODE_IP)"
 
 # The cell runs IPv6 from its install on (E-432, E-435), also on a machine
 # without an IPv6 address: k3s takes it on later only with the whole cell
@@ -93,7 +93,7 @@ elif [ "$role" = agent ]; then
 else
   ipv6=${CELL_IPV6:-1}
 fi
-[ "$ipv6" = 0 ] || [ "$ipv6" = 1 ] || die "CELL_IPV6 is 1 (the cell runs IPv6 too) or 0 (IPv4 only, for good), not $ipv6"
+[ "$ipv6" = 0 ] || [ "$ipv6" = 1 ] || refuse "CELL_IPV6 is 1 (the cell runs IPv6 too) or 0 (IPv4 only, for good), not $ipv6"
 node_ip6=""
 if [ "$ipv6" = 1 ]; then
   node_ip6=$(node_ip6 "$CELL_NODE_IP")
@@ -101,10 +101,10 @@ if [ "$ipv6" = 1 ]; then
   off="CELL_IPV6=0 on a first install keeps the cell on IPv4, for good"
   [ "$role" = server ] || off="this machine cannot join this cell without it"
   [ -d /proc/sys/net/ipv6 ] ||
-    die "IPv6 is switched off in this machine's kernel (ipv6.disable=1 in its boot settings). The cell runs IPv6 inside, also without an IPv6 address: remove ipv6.disable=1 from GRUB_CMDLINE_LINUX in /etc/default/grub, run update-grub, restart the machine and run this again ($off)"
+    refuse "IPv6 is switched off in this machine's kernel (ipv6.disable=1 in its boot settings). The cell runs IPv6 inside, also without an IPv6 address: remove ipv6.disable=1 from GRUB_CMDLINE_LINUX in /etc/default/grub, run update-grub, restart the machine and run this again ($off)"
   for dev in all lo "$iface"; do
     [ "$(sysctl -n "net/ipv6/conf/$dev/disable_ipv6" 2>/dev/null)" != 1 ] ||
-      die "IPv6 is switched off on this machine (net.ipv6.conf.$dev.disable_ipv6 = 1). The cell runs IPv6 inside, also without an IPv6 address: remove that setting from /etc/sysctl.conf or /etc/sysctl.d, run sysctl --system and run this again ($off)"
+      refuse "IPv6 is switched off on this machine (net.ipv6.conf.$dev.disable_ipv6 = 1). The cell runs IPv6 inside, also without an IPv6 address: remove that setting from /etc/sysctl.conf or /etc/sysctl.d, run sysctl --system and run this again ($off)"
   done
 fi
 
@@ -137,15 +137,15 @@ if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-ag
   else min_mem=5500 min_disk=30 min_text="6 GB of memory (8 recommended) and 30 GB of free disk (80 recommended)"; fi
   for tool in apt-get dpkg systemctl; do
     command -v "$tool" >/dev/null && continue
-    die "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
+    refuse "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
   done
-  [ -d /run/systemd/system ] || die "this machine does not run systemd: create it again with Ubuntu 24.04 LTS"
+  [ -d /run/systemd/system ] || refuse "this machine does not run systemd: create it again with Ubuntu 24.04 LTS"
   untested=$(os_untested </etc/os-release)
   [ -z "$untested" ] || note "$untested is not tested: Ubuntu 24.04 LTS and 26.04 are. It should work on Ubuntu 22.04 and Debian 12 or 13; if the install fails, create the machine with Ubuntu 24.04"
   found=$(mem_short "$min_mem" </proc/meminfo)
-  [ -z "$found" ] || die "this machine has $found of memory, the cell needs $min_text. Choose a bigger machine at the hoster, or add memory"
+  [ -z "$found" ] || refuse "this machine has $found of memory, the cell needs $min_text. Choose a bigger machine at the hoster, or add memory"
   found=$(df -Pk /var/lib | disk_short "$min_disk")
-  [ -z "$found" ] || die "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
+  [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
 fi
 
 step "System packages"
@@ -213,7 +213,7 @@ taken_ports() {
 if [ "$role" = server ]; then
   for addr in "$CELL_INGRESS_IP" ${CELL_INGRESS_IP6:-}; do
     busy=$(taken_ports "$addr") || die "could not check ports 80, 443, 3478 and 41478 on $addr (ss failed)"
-    [ -z "$busy" ] || die "ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on $addr are taken by another program ($busy). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)"
+    [ -z "$busy" ] || refuse "ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on $addr are taken by another program ($busy). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)"
   done
 fi
 
@@ -344,7 +344,7 @@ install_k3s() {
   case $(uname -m) in
     x86_64) file=k3s sum=$K3S_SHA256_AMD64 ;;
     aarch64) file=k3s-arm64 sum=$K3S_SHA256_ARM64 ;;
-    *) die "k3s has no pinned build for $(uname -m)" ;;
+    *) refuse "k3s has no pinned build for $(uname -m)" ;;
   esac
   script=$(fetch "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" "$K3S_INSTALL_SHA256") || return
   fetch "https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}/$file" "$sum" >"$2/k3s.new" || return

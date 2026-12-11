@@ -19,6 +19,8 @@ Before you start: you need an admin role. Everything here is under Organization,
 
 Within half a minute the account is locked and shows under **Support from outside** with "Locked: signs in nowhere".
 
+Note: when a company hosts your cell for you, its support account may be there from the first day, locked the same way. It gets in only when you press **Let in**. If you do not want it, press **Remove** on its row under **People**: it does not come back.
+
 ## Let them in
 
 1. Under **Support from outside**, press **Let in** on their row.

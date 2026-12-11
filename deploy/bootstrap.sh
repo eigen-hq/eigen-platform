@@ -56,6 +56,15 @@
 #                      and without one agent tasks wait). Set, it replaces the
 #                      provider on every run; unset, the provider stays.
 #   CELL_AGENT_MODEL   the Anthropic model (default: claude-opus-5-5)
+#   CELL_MAIL_HOST, CELL_MAIL_PORT, CELL_MAIL_USERNAME, CELL_MAIL_PASSWORD,
+#   CELL_MAIL_FROM, CELL_MAIL_TLS
+#                      the mail server the cell sends through (E-474), as an
+#                      admin sets it in the console. Set, it replaces theirs;
+#                      unset, theirs stays. install.sh checks it first.
+#   CELL_PLAN_NAME, CELL_PLAN_URL, CELL_SUPPORT_NAME, CELL_SUPPORT_EMAIL
+#                      the hosting profile (E-473), only on a cell somebody
+#                      hosts for its company: where the plan is managed, and
+#                      who supports it. Kept until set anew, empty for none
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=versions.env
@@ -64,7 +73,7 @@ source "$here/versions.env"
 : "${CELL_DOMAIN:?CELL_DOMAIN must be set}"
 : "${OPERATOR_IMAGE:?OPERATOR_IMAGE must be set}"
 export BRIDGE_IMAGE=${BRIDGE_IMAGE:-}
-case $CELL_DOMAIN in *.localhost | localhost) [ -n "$BRIDGE_IMAGE" ] || die "BRIDGE_IMAGE must be set for *.localhost cells" ;; esac
+case $CELL_DOMAIN in *.localhost | localhost) [ -n "$BRIDGE_IMAGE" ] || refuse "BRIDGE_IMAGE must be set for *.localhost cells" ;; esac
 export CELL_JOIN_SERVER=${CELL_JOIN_SERVER:-}
 export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION BUSYBOX_VERSION
 export CELL_TLS=${CELL_TLS:-selfsigned}
@@ -136,7 +145,7 @@ case $CELL_STORAGE in
     # Longhorn is the default StorageClass; local-path stays for k3s internals.
     kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite >/dev/null
     ;;
-  *) die "unknown CELL_STORAGE=$CELL_STORAGE" ;;
+  *) refuse "unknown CELL_STORAGE=$CELL_STORAGE" ;;
 esac
 
 # App ports open on the cell's address (E-214); the local cell has none, as
@@ -182,7 +191,7 @@ elif [ "$s3_set" -eq "${#s3_vars[@]}" ]; then
     "$CELL_BACKUP_S3_ENDPOINT" "$CELL_BACKUP_S3_ACCESS_KEY" "$CELL_BACKUP_S3_SECRET_KEY" "${CELL_BACKUP_S3_REGION:-us-east-1}")
   root="$CELL_BACKUP_S3_BUCKET/$prefix"
 elif [ "$s3_set" -ne 0 ]; then
-  die "an S3 backup target needs all of: ${s3_vars[*]}"
+  refuse "an S3 backup target needs all of: ${s3_vars[*]}"
 fi
 # A cell with a gateway keeps its target; one named again goes through
 # the operator's checked switch (E-69), below.
@@ -226,7 +235,7 @@ esac
 case $CELL_TLS in
   selfsigned) retry apply issuer-selfsigned.yaml ;;
   acme)
-    [ -n "$CELL_ACME_EMAIL" ] || die "CELL_TLS=acme needs CELL_ACME_EMAIL"
+    [ -n "$CELL_ACME_EMAIL" ] || refuse "CELL_TLS=acme needs CELL_ACME_EMAIL"
     retry apply issuer-acme.yaml
     ;;
   names)
@@ -241,7 +250,7 @@ case $CELL_TLS in
     apply_secret <<<"$accounts" >/dev/null
     retry apply issuer-names.yaml
     ;;
-  *) die "unknown CELL_TLS=$CELL_TLS" ;;
+  *) refuse "unknown CELL_TLS=$CELL_TLS" ;;
 esac
 [ -z "$wildcard" ] || retry apply tls-wildcard.yaml
 
@@ -255,11 +264,14 @@ ensure_secret cell-system identity-platform Opaque token="$(rand)"
 # The MCP gateway's client exchanges a person's token for an app's (E-445).
 ensure_secret cell-system cell-mcp-client Opaque client-secret="$(rand)"
 # The login pages and mails in the console's look; server-side apply keeps
-# the font out of the size-limited last-applied annotation.
-theme=("$BASE_DIR"/identity-theme/*)
-kubectl -n cell-system create configmap identity-theme "${theme[@]/#/--from-file=}" --dry-run=client -o yaml |
+# the font out of the size-limited last-applied annotation. The mails'
+# subjects name the cell.
+theme=() subjects=email.messages_en.properties
+for f in "$BASE_DIR"/identity-theme/*; do [ "${f##*/}" = "$subjects" ] || theme+=("$f"); done
+kubectl -n cell-system create configmap identity-theme "${theme[@]/#/--from-file=}" \
+  --from-file="$subjects"=<(render "identity-theme/$subjects") --dry-run=client -o yaml |
   kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
-IDENTITY_THEME_SUM=$(cat "${theme[@]}" | shasum | cut -c1-12)
+IDENTITY_THEME_SUM=$( (cat "${theme[@]}" && render "identity-theme/$subjects") | shasum | cut -c1-12)
 export IDENTITY_THEME_SUM
 retry apply identity.yaml
 progress "starting its database"
@@ -301,7 +313,10 @@ for i in $(seq 120); do
   why=""
   # A failed query is tried again with the next round; its error is in the log.
   [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "auth.$CELL_DOMAIN") || why=""
-  case $why in invalid:*) cert_failed "${why#invalid: }" ;; esac
+  case $why in
+    invalid:*) cert_failed "${why#invalid: }" ;;
+    limit:*) cert_limit "${why#limit: }" ;;
+  esac
   if [ "$i" -eq 120 ]; then
     [ -z "$why" ] || cert_failed "${why#*: }"
     login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
@@ -315,7 +330,10 @@ if [ -n "$wildcard" ]; then
   for i in $(seq 60); do
     wildcard_ready 2>/dev/null && break
     why=$(acme_reason "$CELL_DOMAIN") || why=""
-    case $why in invalid:*) die "Let's Encrypt refused the certificate for *.$CELL_DOMAIN: ${why#invalid: }" ;; esac
+    case $why in
+      invalid:*) die "Let's Encrypt refused the certificate for *.$CELL_DOMAIN: ${why#invalid: }" ;;
+      limit:*) cert_limit "${why#limit: }" ;;
+    esac
     [ "$i" -lt 60 ] || die "the certificate for *.$CELL_DOMAIN did not come within 10 minutes${why:+: ${why#*: }}. Run again later: kubectl -n cell-system describe certificate cell-wildcard"
   done
 fi
@@ -444,6 +462,22 @@ apply host-ports.yaml
 apply bucket.yaml
 kubectl -n cell-system rollout status deployment/cell-operator --timeout=5m >/dev/null
 [ -z "$backup_request" ] || request_backup_target
+if [ -n "${CELL_MAIL_HOST:-}" ]; then
+  data_manifest cell-system cell-mail host="$CELL_MAIL_HOST" port="$CELL_MAIL_PORT" username="${CELL_MAIL_USERNAME:-}" \
+    password="${CELL_MAIL_PASSWORD:-}" from="$CELL_MAIL_FROM" tls="$CELL_MAIL_TLS" | apply_secret >/dev/null
+fi
+# The hosting profile (E-473): the API reads it and makes the support account.
+profile=()
+for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
+  key=${kv%%=*} var=${kv#*=}
+  if [ -n "${!var+set}" ]; then value=${!var}; else value=$(config_value cell-system cell-hosting "$key"); fi
+  [ -z "$value" ] || profile+=("$key=$value")
+done
+if [ "${#profile[@]}" -gt 0 ]; then
+  config_manifest cell-system cell-hosting "${profile[@]}" | kubectl apply -f - >/dev/null
+else
+  kubectl -n cell-system delete configmap cell-hosting --ignore-not-found >/dev/null
+fi
 
 # Only a cell whose mail leaves from its own public address has its own mail
 # server (E-122): receivers check that address (SPF, PTR). It is the route's
@@ -659,7 +693,7 @@ if [ -n "${CELL_LLM_API_KEY:-}" ]; then
   kubectl get models.cell.internal "${open#cell-}" -o name >/dev/null 2>&1 && open=
   own=$(kubectl get agents.cell.internal -o jsonpath='{range .items[*]}{.metadata.name}={.spec.model}{"\n"}{end}' |
     awk -F= -v open="$open" '$2 != "" && $2 !~ /^anthropic\// && ($2 !~ /^cell-/ || $2 == open) { printf "%s ", $1 }')
-  [ -z "$own" ] || die "agents ${own% } use models of providers set in the console; give them another model under Agents, or install without CELL_LLM_API_KEY"
+  [ -z "$own" ] || refuse "agents ${own% } use models of providers set in the console; give them another model under Agents, or install without CELL_LLM_API_KEY"
   llm_args=(order=anthropic anthropic.provider=anthropic anthropic.apiKey="$CELL_LLM_API_KEY")
   [ -n "${CELL_AGENT_MODEL:-}" ] && llm_args+=(anthropic.model="$CELL_AGENT_MODEL")
   llm=$(secret_manifest cell-system cell-agent-llm Opaque "${llm_args[@]}")

@@ -3095,6 +3095,22 @@ paths:
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/hosting:
+    get:
+      operationId: hosting
+      x-agent: true
+      description: |
+        Who hosts this cell for the company (E-473): `plan` is where its plan
+        is managed, the name of who does and their web address. Plans, bills
+        and payment are there, not in the cell: for such a question, give the
+        address and say that it leaves the console. Without `plan` nobody
+        hosts the cell for the company, and there is no plan to ask about.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Where the plan is managed., content: {application/json: {schema: {$ref: "#/components/schemas/Hosting"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/nodes/{name}/removal:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -6712,6 +6728,18 @@ components:
         size: {type: number, description: "On the ready machines: bytes of memory, or cores."}
         reserved: {type: number, description: What the pods of the apps and the platform request.}
         peak: {type: number, description: The most in use at once over the last 7 days; absent without the metrics store.}
+    Hosting:
+      type: object
+      additionalProperties: false
+      properties:
+        plan:
+          type: object
+          additionalProperties: false
+          description: Absent when nobody hosts the cell for the company.
+          required: [name, url]
+          properties:
+            name: {type: string, description: Who manages the plan.}
+            url: {type: string, description: Their https address for it.}
     Capacity:
       type: object
       additionalProperties: false
