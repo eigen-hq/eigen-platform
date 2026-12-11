@@ -335,6 +335,12 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 		return cr
 	}
+	// The malware check's, decided by policy:malware (E-463).
+	check := func(action string, accepts ...string) *cellv1.ChangeRequest {
+		cr := change(action, cellv1.PolicyMalware)
+		cr.Spec.Requester, cr.Spec.Accepts = cellv1.Requester{Kind: "Operator", Name: "malware-check"}, accepts
+		return cr
+	}
 	create := func(k client.Client, o client.Object) error { return k.Create(ctx, o, client.DryRunAll) }
 	// The policy takes a moment to apply.
 	deadline := time.Now().Add(30 * time.Second)
@@ -371,6 +377,11 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"source without its deploy", operator, fromSource("update", false), true},
 		{"source installs", operator, fromSource("install", true), true},
 		{"source by the API", api, fromSource("update", true), true},
+		{"the malware check cuts off", operator, check("isolate"), false},
+		{"the malware check puts back", operator, check("reconnect"), false},
+		{"the malware check accepts a find", operator, check("reconnect", "npm/x@1 MAL-1"), true},
+		{"the malware check restarts", operator, check("restart"), true},
+		{"the malware check by the API", api, check("reconnect"), true},
 	} {
 		err := create(c.k, c.cr)
 		if c.deny != (err != nil) || err != nil && !strings.Contains(err.Error(), "cell-change-approval") {

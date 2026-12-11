@@ -38,7 +38,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
-  if (kind === "malware") return `${who} is cut off: it brings a malicious package`;
+  if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
   if (kind === "mail") return "The cell's mail is at risk";
   if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
   return names[f.id] ?? f.id;

@@ -7,6 +7,7 @@
 //	source push <layout> <repo:tag> a built OCI layout as an image
 //	source image <ref> <file>       an image's layers as one file, to be read
 //	source packages <scan> <tag>    the package list the scanner made of it
+//	source list <dir> <tag> [path]  the package list the scanner made of a source
 //	source malware <dir>            a fresh copy of the malware index (E-463)
 //	source edit <dir>               the agent's edits (EDITS) in an unpacked source
 //
@@ -31,6 +32,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -59,7 +61,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|malware|edit <args>")
+		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|list|malware|edit <args>")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -73,9 +75,11 @@ func run(args []string) error {
 	case cmd == "push" && len(args) == 2:
 		return push(ctx, registry(), args[0], args[1])
 	case cmd == "image" && len(args) == 2:
-		return image(ctx, args[0], args[1])
+		return image(ctx, args[0], runtime.GOARCH, args[1])
 	case cmd == "packages" && len(args) == 2:
 		return packages(ctx, registry(), args[0], args[1])
+	case cmd == "list" && (len(args) == 2 || len(args) == 3):
+		return sourcePackages(ctx, registry(), args[0], args[1], strings.Join(args[2:], ""))
 	case cmd == "malware" && len(args) == 1:
 		return index(ctx, registry(), args[0])
 	case cmd == "edit" && len(args) == 1:

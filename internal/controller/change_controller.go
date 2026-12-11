@@ -1105,10 +1105,12 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	}
 	if by == cellv1.PolicyMalware {
 		switch {
-		case cr.Spec.Action != actionIsolate || cr.Spec.Requester.Kind != "Operator":
-			return by + " only cuts an app off"
+		case cr.Spec.Action != actionIsolate && cr.Spec.Action != actionReconnect || cr.Spec.Requester.Kind != "Operator":
+			return by + " only cuts an app off and puts it back after a false alarm"
 		case !gone && cr.Spec.Approval.AppUID != string(app.UID):
 			return "app " + cr.Spec.App + " was installed again after " + by + " decided"
+		case cr.Spec.Action == actionReconnect && (app.Status.Malware == nil || !app.Status.Malware.FalseAlarm || len(cr.Spec.Accepts) > 0):
+			return by + " puts an app back only after a false alarm: an admin decides"
 		}
 		return ""
 	}
