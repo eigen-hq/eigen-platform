@@ -26,21 +26,39 @@
 # The settings above (not the secrets) are kept in /etc/cell/install.env: a
 # later run, as an update, needs none of them again. Command output goes to
 # /var/log/cell-install.log; the terminal shows the steps.
+#
+# Without a person (E-474): CELL_SETTINGS_FILE names a file, root's alone,
+# with the settings, secrets included, one KEY=VALUE per line; it goes once
+# the cell is ready. The run ends with 0 (ready), 2 (refused: the same run
+# fails again until a setting or the machine changes) or 1 (trying again can
+# help), and keeps its state for a program in CELL_RESULT_FILE.
+# docs/installation.md has the whole contract.
 set -euo pipefail
+# cloud-init and systemd start it without one.
+export HOME=${HOME:-/root}
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 source "$here/versions.env"
 source "$here/lib.sh"
-[ "$(id -u)" -eq 0 ] || die "run as root (sudo)"
+[ "$(id -u)" -eq 0 ] || refuse "run as root (sudo)"
 # One run at a time: a second one would change the cell under the first.
 hold_lock /run/cell-install.lock || die "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
+export CELL_RESULT_FILE=/var/lib/cell/install.json CELL_STARTED_AT
+CELL_STARTED_AT=$(date -u +%FT%TZ)
+mkdir -p "${CELL_RESULT_FILE%/*}"
+# get.sh writes the release into VERSION; a clone names its commit.
+version=$(cat "$repo/VERSION" 2>/dev/null || git -c safe.directory="$repo" -C "$repo" describe --tags --always --dirty 2>/dev/null || echo dev)
+export CELL_RELEASE=$version
 settings=/etc/cell/install.env
+[ -f "$settings" ] && action=Updating || action=Installing
+# A file that is gone did its work: the cell has its settings.
+if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
+  if [ -e "$CELL_SETTINGS_FILE" ] || [ "$action" = Installing ]; then settings_file "$CELL_SETTINGS_FILE"; else CELL_SETTINGS_FILE=""; fi
+fi
+settings_ok
 saved=(CELL_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP)
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
-# get.sh writes the release into VERSION; a clone names its commit.
-version=$(cat "$repo/VERSION" 2>/dev/null || git -c safe.directory="$repo" -C "$repo" describe --tags --always --dirty 2>/dev/null || echo dev)
-[ -f "$settings" ] && action=Updating || action=Installing
 ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$action" "$ui_off" "$ui_dim" "$version" "$ui_off"
 
 : "${CELL_DOMAIN:=}"
@@ -65,8 +83,14 @@ if [ -t 0 ]; then
   ui '\n'
 fi
 [ -n "$CELL_DOMAIN" ] || [ -n "${CELL_NAME:-}" ] || [ -f /etc/cell/names.env ] ||
-  die "no domain: run in a terminal to be asked, or set CELL_DOMAIN=<domain>"
-[ -z "$CELL_DOMAIN" ] || [[ $CELL_DOMAIN =~ $domain_re ]] || die "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
+  refuse "no domain: run in a terminal to be asked, or set CELL_DOMAIN=<domain>"
+[ -z "$CELL_DOMAIN" ] || [[ $CELL_DOMAIN =~ $domain_re ]] || refuse "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
+[ -z "${CELL_ACME_EMAIL:-}" ] || email_ok "$CELL_ACME_EMAIL" || refuse "CELL_ACME_EMAIL=$CELL_ACME_EMAIL is not a mail address"
+if [ -z "$CELL_DOMAIN" ] && [ ! -f /etc/cell/names.env ]; then
+  [ -n "${CELL_NAMES_URL:-}" ] && [ -n "${CELL_NAMES_KEY:-}" ] || refuse "CELL_NAME needs CELL_NAMES_URL (the naming service) and CELL_NAMES_KEY (a registration key)"
+  web_address_ok "$CELL_NAMES_URL" || refuse "CELL_NAMES_URL is the https address of the naming service"
+  [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]] || refuse "CELL_NAME: lowercase letters, digits and inner dashes, at most 30"
+fi
 [ -n "${CELL_ACME_EMAIL:-}" ] && : "${CELL_TLS:=acme}"
 export CELL_DOMAIN CELL_ACME_EMAIL CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_TLS=${CELL_TLS:-selfsigned}
 start=$(date +%s)
@@ -105,6 +129,17 @@ if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
   # install would wait on certificates that never come. Another address is
   # fine behind a router that forwards the ports.
   got=$(getent ahostsv4 "dns-check.$CELL_DOMAIN" | awk 'NR == 1 {print $1}') || true
+  # Whoever starts machines by program knows the address only once the
+  # machine is there, so the record may come after it (E-474). A person sees
+  # the record to set at once; so does an update, whose cell runs already.
+  if [ "$action" = Installing ] && [ ! -t 0 ]; then
+    until [ "$got" = "$CELL_INGRESS_IP" ] || { [ -n "$got" ] && [ "$got" = "${CELL_PUBLIC_IP:-}" ]; } || [ "$SECONDS" -ge 900 ]; do
+      progress "waiting up to 15 minutes for *.$CELL_DOMAIN A $CELL_INGRESS_IP (now: ${got:-none})"
+      sleep 15
+      ! command -v resolvectl >/dev/null || resolvectl flush-caches || true
+      got=$(getent ahostsv4 "dns-check.$CELL_DOMAIN" | awk 'NR == 1 {print $1}') || true
+    done
+  fi
   [ -n "$got" ] || die "*.$CELL_DOMAIN has no DNS record. Add the record *.$CELL_DOMAIN A $CELL_INGRESS_IP at your DNS provider, wait a few minutes and run again."
   # A proxy (Cloudflare) passes only the web ports: only a router that
   # forwards the apps' ports too may be the address apps announce (E-214).
@@ -130,16 +165,16 @@ fi
 if [ -n "${OPERATOR_IMAGE:-}" ]; then
   # A tag may name another image later, which a rerun would not roll out.
   [ -n "${OPERATOR_IMAGE_TAR:-}" ] || [[ $OPERATOR_IMAGE == *@sha256:* ]] ||
-    die "OPERATOR_IMAGE needs a digest (name@sha256:...), as a pulled tag may change"
+    refuse "OPERATOR_IMAGE needs a digest (name@sha256:...), as a pulled tag may change"
 else
-  [ -z "${OPERATOR_IMAGE_TAR:-}" ] || die "OPERATOR_IMAGE_TAR needs OPERATOR_IMAGE, the name of the image in it"
+  [ -z "${OPERATOR_IMAGE_TAR:-}" ] || refuse "OPERATOR_IMAGE_TAR needs OPERATOR_IMAGE, the name of the image in it"
   if [ -f "$repo/IMAGE" ]; then
     OPERATOR_IMAGE=$(cat "$repo/IMAGE")
   else
     commit=$(git -c safe.directory="$repo" -C "$repo" rev-parse HEAD 2>/dev/null) ||
-      die "$repo is neither a release (no IMAGE file) nor a git clone: install with get.sh, or set OPERATOR_IMAGE"
+      refuse "$repo is neither a release (no IMAGE file) nor a git clone: install with get.sh, or set OPERATOR_IMAGE"
     [ -z "$(git -c safe.directory="$repo" -C "$repo" status --porcelain)" ] ||
-      die "the clone has uncommitted changes, which the image of commit ${commit:0:12} does not hold: commit and push them, or set OPERATOR_IMAGE"
+      refuse "the clone has uncommitted changes, which the image of commit ${commit:0:12} does not hold: commit and push them, or set OPERATOR_IMAGE"
     OPERATOR_IMAGE=$PLATFORM_IMAGE:$commit
   fi
 fi
@@ -160,12 +195,15 @@ if [ "$(flux version --client 2>/dev/null | awk '{print $2}')" != "v$FLUX_VERSIO
   case $arch in
     amd64) flux_sum=$FLUX_SHA256_AMD64 ;;
     arm64) flux_sum=$FLUX_SHA256_ARM64 ;;
-    *) die "the Flux CLI has no pinned build for $arch" ;;
+    *) refuse "the Flux CLI has no pinned build for $arch" ;;
   esac
   fetch "https://github.com/fluxcd/flux2/releases/download/v$FLUX_VERSION/flux_${FLUX_VERSION}_linux_$arch.tar.gz" "$flux_sum" |
     tar xz -C /usr/local/bin flux
 fi
-
+if [ -n "${CELL_MAIL_HOST:-}" ]; then
+  step "Mail server $CELL_MAIL_HOST"
+  mail_ok
+fi
 
 # An address from the naming service (E-55): registered once, kept in
 # /etc/cell/names.env (root only); every run points it at this cell.
@@ -173,11 +211,15 @@ names=/etc/cell/names.env foundpublic=""
 # The operator sends the same each day (internal/controller/namesaddress.go).
 names_at="\"address\":\"${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}"
 if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
-  : "${CELL_NAMES_URL:?CELL_NAME needs CELL_NAMES_URL}" "${CELL_NAMES_KEY:?CELL_NAME needs CELL_NAMES_KEY (a registration key)}"
-  [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "CELL_NAME: lowercase letters, digits and inner dashes"
   step "Cell address $CELL_NAME from $CELL_NAMES_URL"
-  reg=$(curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$CELL_NAME\",$names_at}" "$CELL_NAMES_URL/v0/cells") || die "the naming service refused the registration"
+  reg=$(curl -sS -w '\n%{http_code}' -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
+    -d "{\"name\":\"$CELL_NAME\",$names_at}" "$CELL_NAMES_URL/v0/cells") || die "the naming service $CELL_NAMES_URL did not answer"
+  code=${reg##*$'\n'} reg=${reg%$'\n'*}
+  case $code in
+    2??) ;;
+    400 | 401 | 403) refuse "the naming service refused the registration ($code): $reg" ;;
+    *) die "the naming service did not register the cell ($code): $reg" ;;
+  esac
   mkdir -p /etc/cell
   # The answer becomes a file that later runs source as root: only checked
   # values, quoted.
@@ -252,10 +294,17 @@ CELL_JOIN_SERVER=$CELL_NODE_IP "$here/bootstrap.sh"
 if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
   k3s crictl images --no-trunc | old_images "${full%:*}" "${full##*:}" | xargs -r k3s crictl rmi >/dev/null
 fi
+# The first person can come in only now that everything stands: one mail, with
+# a link that works (E-474).
+if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then
+  step "First invite"
+  invite_first
+fi
 step_end
 
 ui '\n  %s%s✓ Cell ready%s %sin %s%s\n\n' "$ui_bold" "$ui_ok" "$ui_off" "$ui_dim" "$(duration $(($(date +%s) - start)))" "$ui_off"
 ui '  %-11s %s\n' Console "https://console.$CELL_DOMAIN"
+[ -z "${CELL_INVITED:-}" ] || ui '  %-11s %s\n' Invite "sent to $CELL_ADMIN_EMAIL"
 # Each password is shown once, after the first run that completes with it.
 [ -f /etc/cell/login-shown ] || ui '  %-11s %s\n' User admin
 show_once /etc/cell/login-shown Password cell-system identity-admin password \
@@ -317,4 +366,7 @@ printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=o
 printf '[Unit]\nDescription=Looks for a new address of the cell, every 3 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitInactiveSec=3min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-address.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-address.timer; } || note "could not turn on the look for a new address: the next update tries again"
 step_end
+# The secrets this run got are in the cell now: their file goes.
+[ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
+report ready
 ui '\n'

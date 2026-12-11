@@ -279,6 +279,13 @@ type RestoreTest struct {
 	Message string `json:"message,omitempty"`
 }
 
+// RestoreTestHeld is a restore test that could not run: what stood in its
+// way says nothing about the backup (E-476).
+type RestoreTestHeld struct {
+	At      metav1.Time `json:"at"`
+	Message string      `json:"message"`
+}
+
 // Archive is a WAL archive of an app's database in the backup target.
 type Archive struct {
 	Name  string      `json:"name"`
@@ -1241,6 +1248,9 @@ type AppStatus struct {
 	LastBackup *LastBackup `json:"lastBackup,omitempty"`
 	// RestoreTest is how the app's last restore test went (E-275).
 	RestoreTest *RestoreTest `json:"restoreTest,omitempty"`
+	// RestoreTestHeld is why the last try since could not run, nil once a
+	// test ran: the cell tries again within a day (E-476).
+	RestoreTestHeld *RestoreTestHeld `json:"restoreTestHeld,omitempty"`
 	// Archives are the WAL archives the app's database wrote to, oldest
 	// first, each with when it became the one written to; the last is in
 	// use. An earlier one goes once no backup needs it (E-269).

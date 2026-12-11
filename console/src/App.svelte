@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import { finishSignIn, signIn, signOut, token } from "./lib/api/auth";
   import { api, must, type Caller } from "./lib/api/client";
+  import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
   import { needsYou } from "./lib/rights";
   import { route } from "./lib/route";
@@ -93,6 +94,20 @@
   // The cell takes the first admin's time zone without asking (E-416).
   $effect(() => {
     if (screen.kind === "ready" && admin) adoptZone();
+  });
+
+  // Where the plan of a hosted cell is managed (E-473); a cell nobody hosts
+  // for its company has none and shows nothing of it.
+  let hosting = $state<{ plan?: components["schemas"]["Hosting"]["plan"]; failed?: string }>({});
+  $effect(() => {
+    if (screen.kind !== "ready" || !(admin || role === "auditor")) return;
+    (async () => {
+      try {
+        hosting = { plan: must(await api.GET("/v0/hosting")).plan };
+      } catch (e) {
+        hosting = { failed: e instanceof Error ? e.message : String(e) };
+      }
+    })();
   });
 
   type Tab = { href: string; label: string; icon: IconName; count?: number; live?: boolean };
@@ -204,6 +219,11 @@
             <p class="who"><strong>{me.username}</strong><span>{roles[role]?.is ?? "Shares knowledge with the cell"}</span></p>
             {#if admin || role === "auditor"}<a href="/organization"><Icon name="users" />Organization</a>{/if}
             {#if admin || role === "auditor"}<a href="/audit"><Icon name="logs" />Audit log</a>{/if}
+            {#if hosting.plan && admin}
+              <a class="plan" href={hosting.plan.url} target="_blank" rel="noopener noreferrer" onclick={() => (menu = false)}>
+                <Icon name="external" /><span>Plan and bills<small>opens {new URL(hosting.plan.url).host}</small></span>
+              </a>
+            {/if}
             <a href="/assistant"><Icon name="spark" />Your assistant</a>
             {#if admin}<button onclick={() => { remote = true; menu = false; }}><Icon name="globe" />Outside agents</button>{/if}
             {#if admin}<button onclick={() => { outsideTools = true; menu = false; }}><Icon name="wrench" />Outside tools</button>{/if}
@@ -237,7 +257,7 @@
     {:else if section === "/changes"}
       <Changes open={rest} {admin} />
     {:else if section === "/organization" && (admin || role === "auditor")}
-      <Organization open={rest} {admin} onnavigate={navigate} />
+      <Organization open={rest} {admin} {hosting} onnavigate={navigate} />
     {:else if section === "/audit" && (admin || role === "auditor")}
       <Audit />
     {:else if section === "/agents" && admin}
@@ -415,6 +435,20 @@
     border-radius: var(--radius-control);
     background: none;
     text-align: left;
+  }
+  .menu .plan {
+    height: auto;
+    padding: 7px 10px;
+  }
+  .plan span {
+    display: grid;
+    min-width: 0;
+  }
+  .plan small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    color: var(--color-muted);
   }
   .menu a:hover,
   .menu button:hover {

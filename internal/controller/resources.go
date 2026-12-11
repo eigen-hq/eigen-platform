@@ -475,9 +475,9 @@ func ingressPolicy(app *cellv1.App) *networkingv1.NetworkPolicy {
 		peer := networkingv1.NetworkPolicyPeer{NamespaceSelector: &metav1.LabelSelector{
 			MatchLabels: map[string]string{corev1.LabelMetadataName: ns},
 		}}
-		if app.CutOff() {
-			// Cut off (E-463): no visitor and no agent, only the operator's
-			// health check.
+		if app.CutOff() || app.Hidden() {
+			// Cut off (E-463), or a restore test's copy (E-476): no visitor
+			// and no agent, only the operator's health check.
 			switch ns {
 			case "kube-system":
 				continue

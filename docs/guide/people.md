@@ -29,7 +29,7 @@ Tip: to give someone a role in the cell, tick its group too, such as `cell-admin
 
 The invite lets the person choose their own password, and set up a second factor when the cell asks for one. It comes one of two ways:
 
-- By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. Their row says "Invite mailed to <address>" and when it runs out.
+- By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. The mail names their username and where they sign in. Their row says "Invite mailed to <address>" and when it runs out.
 - As a one-time password: without mail or an email, the console shows it once on their row. Press **Copy**, hand it to the person with the address `https://console.{{domain}}`, then press **Done**. At their first sign-in they choose a password of their own.
 
 To send an invite again, press **Invite** on their row. A new invite replaces the open one.
