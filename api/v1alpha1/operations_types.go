@@ -947,6 +947,12 @@ func GrantsPlatformAPI(before, after Access) bool {
 // ports on the cell's address (E-448), so an admin decides.
 func AddsSFU(before, after *AppSpec) bool { return before.Needs.SFU == nil && after.Needs.SFU != nil }
 
+// AddsMailboxes tells whether after lets the app read and send people's
+// mail where before does not: an admin decides (E-446).
+func AddsMailboxes(before, after *AppSpec) bool {
+	return !before.Needs.Mailboxes && after.Needs.Mailboxes
+}
+
 // OpensPorts tells whether app's access after holds a port or an extra
 // host (E-228) that access before does not, as it reaches it: one opened or
 // moved, also onto the pods of another service, skips the cell login and

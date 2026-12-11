@@ -336,6 +336,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if ok && cellv1.GrantsPlatformAPI(now.Spec.Access, spec.Access) {
 					return end(cellv1.RunFailed, "the change lets app "+app.Name+" call more of the platform for people, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}
+				if ok && cellv1.AddsMailboxes(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "the change lets app "+app.Name+" read and send people's mail, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
+				}
 			}
 			if !ok {
 				return end(cellv1.RunFailed, "app "+app.Name+" is no longer open only to the departments of "+cr.Spec.Approval.By+", who approved: propose the change again for an admin")
