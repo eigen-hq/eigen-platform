@@ -191,9 +191,9 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 		own := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
 		// Names asked of the DNS leave the cell too, and malicious packages
 		// send what they steal that way: while one is in a cut off app, it
-		// asks none, and may stop working. A new version asks again, to show
-		// that it runs.
-		if copied || !carriesMalware(app) || app.Status.Phase == cellv1.PhaseUpdating || app.Status.Phase == cellv1.PhaseRestoring {
+		// asks none, and may stop working. Other images ask again, to show
+		// that they run (activity).
+		if copied || !carriesMalware(app) || app.Status.Phase == cellv1.PhaseUpdating {
 			own = append(own, dns)
 		}
 		egress = []networkingv1.NetworkPolicyEgressRule{{To: own}}

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -252,9 +251,16 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 				a.phase = cellv1.PhaseInstalling
 			case cr.Status.Restore != "":
 				a.phase = cellv1.PhaseRollingBack
-			case app.CutOff() && !bringsImage(cr.Spec.Patch):
-				// The cut itself, a restart, a setting: the app stays cut off
-				// as it is, names included (network).
+			case app.CutOff():
+				// Only other images open a cut off app's names again
+				// (network): not the cut itself, a restart or a setting.
+				ok, err := renewed(cr, app)
+				if err != nil {
+					return a, err
+				}
+				if ok {
+					a.phase = cellv1.PhaseUpdating
+				}
 			default:
 				a.phase = cellv1.PhaseUpdating
 			}
@@ -428,20 +434,30 @@ func brokenRestores(restores []cellv1.Restore, app *cellv1.App) []*cellv1.Restor
 	return holding
 }
 
-// bringsImage is whether a change's patch touches what the app runs, not
-// only how.
-func bringsImage(patch *apiextensionsv1.JSON) bool {
-	if patch == nil {
-		return false
+// renewed is whether running change cr already gave app other images than
+// it had before, not only other settings.
+func renewed(cr *cellv1.ChangeRequest, app *cellv1.App) (bool, error) {
+	if cr.Status.PreviousSpec == nil {
+		return false, nil
 	}
-	var spec map[string]json.RawMessage
-	if json.Unmarshal(patch.Raw, &spec) != nil {
-		return false
+	var before cellv1.AppSpec
+	if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &before); err != nil {
+		return false, fmt.Errorf("change %s: its previous spec: %w", cr.Name, err)
 	}
-	for _, k := range []string{"version", "digests", "source", "containers"} {
-		if _, ok := spec[k]; ok {
-			return true
+	return !slices.Equal(imagesOf(&before), imagesOf(&app.Spec)), nil
+}
+
+// imagesOf names what s runs: its images as written, or its chart.
+func imagesOf(s *cellv1.AppSpec) []string {
+	out := []string{s.Version, string(s.Digests[s.Version])}
+	if h := s.Source.Helm; h != nil {
+		out = append(out, h.Repo, h.Chart, h.Version)
+	}
+	if img := s.Source.Image; img != nil {
+		out = append(out, img.Repository, img.Tag)
+		for _, c := range img.Containers {
+			out = append(out, c.Repository, c.Tag)
 		}
 	}
-	return false
+	return out
 }
