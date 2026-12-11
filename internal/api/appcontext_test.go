@@ -254,6 +254,19 @@ func TestConnectedApp(t *testing.T) {
 	if k := knowledge("admin"); k["connector"] != true || k["entries"] != float64(0) || k["since"] != nil {
 		t.Errorf("before the first call: %v", k)
 	}
+	// Nothing heard yet: only a connector that ran for long counts as silent.
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "conn", Labels: map[string]string{"app.kubernetes.io/component": cell.Connector}, CreationTimestamp: metav1.Now()}}
+	if err := h.kube.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if k := knowledge("admin"); k["problem"] != nil {
+		t.Errorf("just started: %v", k)
+	}
+	h.server.Now = func() time.Time { return time.Now().Add(time.Hour) }
+	if k := knowledge("admin"); k["problem"] != "silent" {
+		t.Errorf("never heard of for an hour: %v", k)
+	}
+	h.server.Now = nil
 	// One page is longer than an entry may be: its end is cut.
 	put(map[string]any{"report": map[string]any{"total": 3}, "documents": []any{
 		map[string]any{"id": "page/1", "kind": "document", "title": strings.Repeat("T", 400), "body": strings.Repeat("A long line.\n", 5000), "check": true, "version": "v1"}}})
@@ -285,9 +298,19 @@ func TestConnectedApp(t *testing.T) {
 		t.Errorf("an unknown problem: %d", code)
 	}
 
+	// Opened to a group only, the others no longer find what came before.
 	var a cellv1.App
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "wiki"}, &a); err != nil {
 		t.Fatal(err)
+	}
+	a.Spec.Access.Groups = []string{GroupAdmins}
+	if err := h.kube.Update(ctx, &a); err != nil {
+		t.Fatal(err)
+	}
+	for token, want := range map[string]int{"viewer": 0, "assistant": 1} {
+		if code, body := h.do("GET", "/v0/context", token, nil); code != 200 || len(body.([]any)) != want {
+			t.Errorf("%s once the app is the admins': %d %v", token, code, body)
+		}
 	}
 	a.Spec.Connector.Off = true
 	if err := h.kube.Update(ctx, &a); err != nil {

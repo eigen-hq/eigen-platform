@@ -82,8 +82,9 @@ func (b *bookStack) List(ctx context.Context) ([]Item, error) {
 					return nil, err
 				}
 				last = row.ID
-				// The whole row: a page moves with its book's address.
-				sum := sha256.Sum256(append([]byte(bookStackVersion), raw...))
+				// The whole row: a page moves with its book's address, and
+				// all of them with the app's.
+				sum := sha256.Sum256(append([]byte(bookStackVersion+b.url), raw...))
 				d := Document{ID: fmt.Sprint(kind, "/", row.ID), Kind: "document", Title: row.Name, Check: true, Version: hex.EncodeToString(sum[:16])}
 				switch kind {
 				case "book":

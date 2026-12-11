@@ -204,7 +204,7 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 				q.User, q.Principals, q.Owners = u.UID, append(q.Principals, p...), append(q.Owners, u.UID)
 				// The app answers for the whole person, past the cap.
 				if len(groups) == len(u.Groups) {
-					as = &asker{ID: u.UID, User: u.Username, Groups: u.Groups}
+					as = &asker{ID: u.UID, User: u.Username, Groups: u.Groups, reads: p}
 				}
 			} else if slices.Contains(u.Groups, GroupAdmins) {
 				q.Owners = append(q.Owners, u.UID)
@@ -216,7 +216,7 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 		return store.ContextQuery{}, nil, errorf(http.StatusForbidden, "%s has no account id", c.Username)
 	}
 	p, err := s.principals(ctx, c.ID, c.Groups)
-	return store.ContextQuery{User: c.ID, Principals: p}, &asker{ID: c.ID, User: c.Username, Groups: c.Groups}, err
+	return store.ContextQuery{User: c.ID, Principals: p}, &asker{ID: c.ID, User: c.Username, Groups: c.Groups, reads: p}, err
 }
 
 // principals are whom an account reads as: everyone, itself, its groups

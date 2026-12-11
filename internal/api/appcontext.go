@@ -18,8 +18,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	apimeta "k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -201,6 +199,9 @@ type asker struct {
 	ID     string   `json:"id"`
 	User   string   `json:"user"`
 	Groups []string `json:"groups"`
+	// reads are the readers they count as (principals): themselves, their
+	// groups and the groups above.
+	reads []string
 }
 
 // checked leaves out the entries their app checks per person (E-241) that
@@ -245,6 +246,11 @@ func (s *Server) askApp(ctx context.Context, name string, as asker, ids []string
 	c := app.Spec.ContextCheck
 	if !app.WritesContext() || c == nil && app.Spec.Connector == nil {
 		return nil, fmt.Errorf("the app names no contextCheck and no connector")
+	}
+	// Whom the app is open to now, not when the entry was written: it may
+	// know nothing of that.
+	if open := app.Spec.Access.Groups; len(open) > 0 && !slices.ContainsFunc(open, func(g string) bool { return slices.Contains(as.reads, store.Group(g)) }) {
+		return nil, nil
 	}
 	var sec corev1.Secret
 	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + name, Name: cell.AppContextSecret}, &sec); err != nil {
@@ -377,7 +383,7 @@ func (s *Server) appEntries(ctx context.Context, app *cellv1.App, docs []appDocu
 		}
 		for _, rd := range e.Readers {
 			switch name, isUser := strings.CutPrefix(rd, person); {
-			case rd == store.ReadersAll && len(app.Spec.Access.Groups) > 0:
+			case rd == store.ReadersAll && len(app.Spec.Access.Groups) > 0 && !d.Check:
 				for _, g := range app.Spec.Access.Groups {
 					readers = append(readers, store.Group(g))
 				}
@@ -449,16 +455,21 @@ func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView 
 	}
 	c := a.Spec.Connector
 	v := &knowledgeView{Connector: c != nil, Off: c != nil && c.Off}
-	// Its connector starts with the app: the first report is due after that.
 	var heard time.Time
-	if ready := apimeta.FindStatusCondition(a.Status.Conditions, "Ready"); ready != nil && ready.Status == metav1.ConditionTrue {
-		heard = ready.LastTransitionTime.Time
-	}
 	if w != nil {
 		v.Entries, v.Total, v.Since, v.At = w.Entries, w.Total, &w.Since, &w.At
 		v.Problem, v.Detail, v.ProblemSince = w.Problem, w.Detail, w.ProblemSince
-		if w.At.After(heard) {
-			heard = w.At
+		heard = w.At
+	} else if a.Connected() {
+		// Its first report is due once its connector runs.
+		var pods corev1.PodList
+		if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil {
+			s.log().Error("context index: an app's connector", "app", a.Name, "error", err)
+		}
+		for _, p := range pods.Items {
+			if p.Labels["app.kubernetes.io/component"] == cell.Connector {
+				heard = p.CreationTimestamp.Time
+			}
 		}
 	}
 	if a.Connected() && !heard.IsZero() && s.now().Sub(heard) > connectorSilent {

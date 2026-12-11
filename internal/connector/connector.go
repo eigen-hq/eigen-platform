@@ -17,6 +17,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -103,7 +104,7 @@ func (e *statusError) Is(target error) bool {
 		return target == ErrRefused
 	case http.StatusNotFound:
 		return target == ErrGone
-	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	case http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return target == ErrAway
 	}
 	return false
@@ -177,6 +178,9 @@ type Connector struct {
 	// people first.
 	Pace time.Duration
 	Log  *slog.Logger
+	// failed is what went wrong in the last round with some documents: said
+	// until a round ends without, so the page can tell since when.
+	failed report
 }
 
 const (
@@ -185,6 +189,8 @@ const (
 	again = time.Minute
 	// A call to the API takes 100 documents and 1 MiB.
 	perCall, callBytes = 25, 700 << 10
+	// maxFailed documents that cannot be read end a round: the app is ill.
+	maxFailed = 20
 	// maxBody is past what the index keeps of a text, which cuts it.
 	maxBody = 30000
 )
@@ -215,7 +221,10 @@ func (c *Connector) send(ctx context.Context, what call) error {
 func (c *Connector) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		wait := every
-		if total, err := c.round(ctx); err != nil && ctx.Err() == nil {
+		total, err := c.round(ctx)
+		if err == nil {
+			c.failed = report{}
+		} else if ctx.Err() == nil {
 			wait = again
 			c.Log.Error("bringing the app's content", "error", err)
 			problem := "failed"
@@ -229,7 +238,11 @@ func (c *Connector) Run(ctx context.Context) {
 				problem = "refused"
 			}
 			if problem != "" {
-				if err := c.send(ctx, call{Report: report{Total: total, Problem: problem, Detail: err.Error()}}); err != nil {
+				now := report{Total: total, Problem: problem, Detail: err.Error()}
+				if c.failed = (report{}); problem == "failed" {
+					c.failed = now
+				}
+				if err := c.send(ctx, call{Report: now}); err != nil {
 					c.Log.Error("reporting it", "error", err)
 				}
 			}
@@ -270,22 +283,23 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 	for id := range have.Versions {
 		gone = append(gone, id)
 	}
-	for len(gone) > 1000 {
-		if err := c.send(ctx, call{Deleted: gone[:1000], Report: report{Total: total}}); err != nil {
+	still := report{Total: total, Problem: c.failed.Problem, Detail: c.failed.Detail}
+	for ids := range slices.Chunk(gone, 1000) {
+		if err := c.send(ctx, call{Deleted: ids, Report: still}); err != nil {
 			return total, fmt.Errorf("%w: %w", errIndex, err)
 		}
-		gone = gone[1000:]
 	}
-	next, size := call{Deleted: gone, Report: report{Total: total}}, 0
-	var refused error
+	next, size := call{Report: still}, 0
+	var failed error
+	unread := 0
 	flush := func() error {
 		err := c.send(ctx, next)
 		var bad *statusError
-		if errors.As(err, &bad) && bad.code == http.StatusBadRequest && len(next.Documents) > 0 {
+		if errors.As(err, &bad) && bad.code == http.StatusBadRequest {
 			// One of them is not taken: the others are, one by one.
 			for _, d := range next.Documents {
 				if err = c.send(ctx, call{Documents: []json.RawMessage{d}, Report: next.Report}); errors.As(err, &bad) && bad.code == http.StatusBadRequest {
-					refused, err = err, nil
+					failed, err = err, nil
 				} else if err != nil {
 					break
 				}
@@ -294,7 +308,7 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 		if err != nil {
 			return fmt.Errorf("%w: %w", errIndex, err)
 		}
-		next, size = call{Report: next.Report}, 0
+		next, size = call{Report: still}, 0
 		return nil
 	}
 	for _, it := range changed {
@@ -305,8 +319,17 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 			if err := c.App.Read(ctx, &it.Document); errors.Is(err, ErrGone) {
 				continue
 			} else if err != nil {
-				// What was read already is not read again.
-				return total, cmp.Or(flush(), err)
+				unread++
+				if errors.Is(err, ErrAway) || errors.Is(err, ErrRefused) || ctx.Err() != nil || unread > maxFailed {
+					// What was read already is not read again.
+					if len(next.Documents) > 0 {
+						err = cmp.Or(flush(), err)
+					}
+					return total, err
+				}
+				// One that cannot be read keeps no other out.
+				failed = err
+				continue
 			}
 		}
 		it.Body = strings.ToValidUTF8(it.Body[:min(len(it.Body), maxBody)], "")
@@ -321,11 +344,19 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 			}
 		}
 	}
-	// Also with nothing new: the app's page shows that it was looked at.
-	if err := flush(); err != nil {
-		return total, err
+	if len(next.Documents) > 0 {
+		if err := flush(); err != nil {
+			return total, err
+		}
 	}
-	return total, refused
+	if failed != nil {
+		return total, failed
+	}
+	// Also with nothing new: the app's page shows that it was looked at.
+	if err := c.send(ctx, call{Report: report{Total: total}}); err != nil {
+		return total, fmt.Errorf("%w: %w", errIndex, err)
+	}
+	return total, nil
 }
 
 // ServeHTTP answers the API's context check (E-241) with the app's word.

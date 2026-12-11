@@ -85,6 +85,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - An entry you expected is not linked: the two do not name each other. Connect them.
 - **Nothing shared with you matches**: the word is in an entry you may not read, or the search needs fewer or other words.
 - A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
+- Someone who just joined a group finds its wiki pages here after they signed in to BookStack again: only then does BookStack know. Someone who left one no longer finds them, at once.
 - The app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
 - An agent does not know something you shared: it is not about the whole cell or the app of its task, not for everyone or the admins, or a non-admin wrote it. Ask an admin to share it for everyone in their name, or put it into a note (see Guide: Read what the agents remember).

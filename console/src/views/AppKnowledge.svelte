@@ -3,7 +3,8 @@
   // a picture, how much is there and since when, and when it stopped why
   // and what to do. An admin keeps the app out of it, or lets it in again.
   import type { components } from "../lib/api/schema";
-  import { obj, open, type Change } from "../lib/change"; import { itemPath } from "../lib/route";
+  import { obj, open, type Change } from "../lib/change";
+  import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
@@ -48,19 +49,18 @@
 
   type Trouble = { says: string; why: string; next?: "restart" | "ask" };
   const trouble = $derived.by((): Trouble | null => {
-    switch (k?.off ? undefined : k?.problem) {
+    if (!k?.problem || k.off) return null;
+    if (!up) return { says: `Waits for ${title}`, why: `It goes on by itself once ${title} runs.` };
+    switch (k.problem) {
       case "away":
-        return up
-          ? { says: `${title} does not answer`, why: `Changes wait, and nobody finds its entries meanwhile: only ${title} says who may read them. It goes on by itself once ${title} answers.`, next: "ask" }
-          : { says: `Waits for ${title}`, why: `It goes on by itself once ${title} runs.` };
+        return { says: `${title} does not answer`, why: `Changes wait, and nobody finds its entries meanwhile: only ${title} says who may read them. It goes on by itself once ${title} answers.`, next: "ask" };
       case "refused":
         return { says: `${title} does not let Knowledge in`, why: `The account Knowledge reads with was changed or deleted in ${title}. A restart of ${title} sets it up again.`, next: "restart" };
       case "failed":
         return { says: "Some of it did not arrive", why: "It tries again every minute. If this stays, let Ops look at it.", next: "ask" };
-      case "silent":
+      default:
         return { says: "It stopped looking for changes", why: `What is there stays, what changes in ${title} does not arrive. Let Ops find out why.`, next: "ask" };
     }
-    return null;
   });
 </script>
 

@@ -101,6 +101,7 @@ spec:
             # New accounts get the Editor role; the cell's admins (group
             # cell-admins in the token) get the Admin role.
             set -eu
+            install -D -m 644 /cell/functions.php /config/www/themes/cell/functions.php
             db() { mariadb -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -p"$DB_PASSWORD" "$DB_DATABASE"; }
             db <<'SQL'
             INSERT INTO settings (setting_key, value, type, created_at, updated_at)
@@ -128,7 +129,9 @@ spec:
               SELECT 'Knowledge of the cell', 'cell-connector', '$hash', id, '2999-12-31', NOW(), NOW() FROM users WHERE external_auth_id = 'cell-connector'
               ON DUPLICATE KEY UPDATE secret = VALUES(secret), user_id = VALUES(user_id), expires_at = VALUES(expires_at);
             SQL
-        - path: /config/www/themes/cell/functions.php
+        # The start hook puts it into the theme: the image sets the owner of
+        # everything under /config, which fails on a file that only reads.
+        - path: /cell/functions.php
           content: |
             <?php
 
@@ -174,15 +177,16 @@ spec:
                     $id = (string) $request->json('id');
                     abort_if($id === '', 400);
                     $person = User::query()->where('external_auth_id', '=', $id)->first();
-                    if (!$person) {
-                        // Not signed in here yet: the roles their first
-                        // sign-in gives them, by BookStack's own matching.
-                        $groups = (array) $request->json('groups', []);
-                        $roles = (fn () => $this->matchGroupsToSystemsRoles($groups))->call(app(GroupSyncService::class));
-                        $roles->push((int) setting('registration-role'));
-                        $person = (new User())->setRelation('roles', Role::query()->whereIn('id', $roles)->get());
-                    }
-                    $sees = new PermissionApplicator($person);
+                    // With the roles their next sign-in gives them, by
+                    // BookStack's own matching: they may not have signed in
+                    // here yet, or left a group since.
+                    $groups = (array) $request->json('groups', []);
+                    $roles = (fn () => $this->matchGroupsToSystemsRoles($groups))->call(app(GroupSyncService::class));
+                    $roles->push((int) setting('registration-role'));
+                    $next = $person ? clone $person : new User();
+                    $next->setRelation('roles', Role::query()->whereIn('id', $roles)->get());
+                    // What they see here now and still do after that.
+                    $sees = array_map(fn ($as) => new PermissionApplicator($as), array_filter([$person, $next]));
                     $may = [];
                     foreach (['page' => Page::class, 'chapter' => Chapter::class, 'book' => Book::class] as $type => $class) {
                         $asked = [];
@@ -191,7 +195,11 @@ spec:
                                 $asked[] = (int) $m[1];
                             }
                         }
-                        foreach ($sees->restrictEntityQuery($class::query()->whereIn('id', $asked))->pluck('id') as $found) {
+                        $query = $class::query()->whereIn('id', $asked);
+                        foreach ($sees as $one) {
+                            $query = $one->restrictEntityQuery($query);
+                        }
+                        foreach ($query->pluck('id') as $found) {
                             $may[] = "$type/$found";
                         }
                     }

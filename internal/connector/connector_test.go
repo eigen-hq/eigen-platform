@@ -64,6 +64,8 @@ type wiki struct {
 	// limited answers 429 once.
 	limited bool
 	read    []string
+	// broken is the page it fails on, at its own address.
+	broken, at string
 }
 
 func (b *wiki) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -101,6 +103,10 @@ func (b *wiki) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, id := range slices.Sorted(maps.Keys(b.pages)) {
 		p := maps.Clone(b.pages[id])
 		if r.URL.Path == fmt.Sprint("/api/pages/", id) {
+			if b.broken == fmt.Sprint(id) {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
 			b.read = append(b.read, fmt.Sprint(id))
 			say(p)
 			return
@@ -139,6 +145,7 @@ func setup(t *testing.T) (*Connector, *wiki, *index) {
 	app, api := httptest.NewServer(b), httptest.NewServer(x)
 	t.Cleanup(app.Close)
 	t.Cleanup(api.Close)
+	b.at = app.URL
 	part, err := New("bookstack", app.URL, "https://wiki.example.org/", "secret")
 	if err != nil {
 		t.Fatal(err)
@@ -178,11 +185,19 @@ func TestRound(t *testing.T) {
 	if _, err := c.round(ctx); err != nil || !slices.Equal(b.read, []string{"3"}) || x.docs["page/3"].Title != "Travelling" || x.docs["page/4"].ID != "" {
 		t.Errorf("a change and a deletion: %v, read %v, %v", err, b.read, x.docs)
 	}
-	// One the API does not take keeps no other out, and is reported.
-	b.pages[8], b.pages[9] = page(8, "Odd", "<p>x</p>"), page(9, "Even", "<p>y</p>")
-	x.refuse = "page/8"
-	if _, err := c.round(ctx); err == nil || x.docs["page/9"].ID == "" {
-		t.Errorf("one refused: %v, %v", err, x.docs)
+	// One the API does not take, or the app does not give, keeps no other
+	// out, nor a deletion, and is reported.
+	b.pages[7], b.pages[8], b.pages[9] = page(7, "Broken", ""), page(8, "Odd", "<p>x</p>"), page(9, "Even", "<p>y</p>")
+	delete(b.pages, 3)
+	b.broken, x.refuse = "7", "page/8"
+	if _, err := c.round(ctx); err == nil || x.docs["page/9"].ID == "" || x.docs["page/3"].ID != "" || len(x.docs) != 3 {
+		t.Errorf("one refused, one broken: %v, %v", err, x.docs)
+	}
+	// At a new address every link is new.
+	b.broken, x.refuse = "", ""
+	c.App, _ = New("bookstack", b.at, "https://wiki.example.com", "secret")
+	if _, err := c.round(ctx); err != nil || x.docs["page/9"].URL != "https://wiki.example.com/books/handbook/page/even" {
+		t.Errorf("after a move: %v, %v", err, x.docs["page/9"])
 	}
 }
 
