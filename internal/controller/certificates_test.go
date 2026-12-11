@@ -9,7 +9,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -92,58 +91,6 @@ func hiddenCopy(t *testing.T, name string, spec cellv1.AppSpec) []corev1.EnvVar 
 		}
 	}
 	return d.Spec.Template.Spec.Containers[0].Env
-}
-
-// A copy's database and cache start with their original's passwords: an
-// app may have written them into its files, which the backup brings back
-// (Nextcloud's config.php, E-476).
-func TestCopyKeepsDatabaseLogin(t *testing.T) {
-	ctx := context.Background()
-	for engine, secret := range map[string]string{"postgres": dbCredentials, "mariadb": mysqlName} {
-		name := "till-" + engine
-		for _, o := range []client.Object{
-			&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-" + name}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-" + name, Name: secret}, Data: map[string][]byte{"password": []byte("in-the-files")}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-" + name, Name: cacheName}, Data: map[string][]byte{"password": []byte("cached")}},
-		} {
-			if err := k8s.Create(ctx, o); err != nil {
-				t.Fatal(err)
-			}
-		}
-		spec := plainSpec(name)
-		spec.Needs = cellv1.Needs{Cache: &cellv1.Cache{}, Database: &cellv1.Database{Engine: engine, Size: resource.MustParse("1Gi")}}
-		original := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}
-		// The operator reaches the original's namespace with its grants there.
-		if err := k8s.Create(ctx, original); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { removeApp(t, original) })
-		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name + "-copy"}, Spec: original.CopySpec(name+"-1", "-copy", "copy")}
-		if err := k8s.Create(ctx, app); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { removeApp(t, app) })
-		has := func(secret, want string) {
-			t.Helper()
-			eventually(t, func() error {
-				var s corev1.Secret
-				if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-" + app.Name, Name: secret}, &s); err != nil {
-					return err
-				}
-				if string(s.Data["password"]) != want {
-					t.Fatalf("%s: password %q, want its original's", secret, s.Data["password"])
-				}
-				return nil
-			})
-		}
-		has(secret, "in-the-files")
-		if engine == "postgres" {
-			db, err := get(ctx, gvkCluster, "app-"+app.Name, dbCluster)
-			eventually(t, func() error { db, err = get(ctx, gvkCluster, "app-"+app.Name, dbCluster); return err })
-			setReady(t, db)
-			has(cacheName, "cached")
-		}
-	}
 }
 
 // A removed app's certificate waits for its next installation,

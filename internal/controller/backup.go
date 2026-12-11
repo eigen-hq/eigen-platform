@@ -302,7 +302,8 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 		// A copy's key only reads (E-318): restic must not write a lock.
 		container.Env = append(container.Env, corev1.EnvVar{Name: "NO_LOCK", Value: "--no-lock"})
 	}
-	volumes := []corev1.Volume{{Name: "cell", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}}}
+	// In memory: a backup stages the app's keys there (E-500).
+	volumes := []corev1.Volume{{Name: "cell", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{Medium: corev1.StorageMediumMemory}}}}
 	for i, c := range claims {
 		v := fmt.Sprintf("v%d", i)
 		volumes = append(volumes, corev1.Volume{Name: v, VolumeSource: corev1.VolumeSource{
@@ -382,6 +383,8 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 const (
 	backupScript = `restic cat config >/dev/null 2>&1 || restic init
 printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
+mkdir -p /data/.cell/keys
+[ ! -d ` + keysMount + ` ] || cp -RL ` + keysMount + `/. /data/.cell/keys/
 keep=""
 for k in $KEEP_BACKUPS; do keep="$keep --keep-tag backup=$k"; done
 listed=""
@@ -406,14 +409,14 @@ for k in $(cat /tmp/keeps); do
   restic snapshots --json --host "$APP" --tag "backup=$k" --latest 1 > /tmp/kept.json 2> /dev/null || continue
   grep -q '"id"' /tmp/kept.json || continue
   n=$((n + 1))
-  printf 'kept %s %s\n' "$k" "$(grep -oE '"(id|time)":"[^"]*"|"db-(server|backup)=[^"]*"' /tmp/kept.json | tr -d '"' | tr '\n' ' ')" >> /dev/termination-log
+  printf 'kept %s %s\n' "$k" "$(grep -oE '"(id|time)":"[^"]*"|"db-(server|backup)=[^"]*"|"keys=recorded"' /tmp/kept.json | tr -d '"' | tr '\n' ' ')" >> /dev/termination-log
 done
 claims=""
 for c in $CLAIMS; do claims="$claims --tag claim=$c"; done
 copy=0
 [ -z "${BUCKET:-}" ] || claims="$claims --tag bucket=recorded"
 [ -z "${DUMP:-}" ] || claims="$claims --tag dump=$DUMP"
-restic backup --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded $claims /data 2> /tmp/backup.err || copy=$?
+restic backup --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
 if [ "$copy" -ne 0 ]; then
   printf 'backup failed: exit %s: %s\n' "$copy" "$(tail -c 500 /tmp/backup.err)" >> /dev/termination-log
 else

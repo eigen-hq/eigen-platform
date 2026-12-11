@@ -313,7 +313,7 @@ echo "$@" >> "$LOG"
 case "$*" in
 "snapshots "*"--json --host notes.keeps") [ "$LISTS" != fail ] || exit 1; echo "$LISTS" ;;
 "dump "*"--host notes.keeps latest /keeps") printf '%s\n' "" $LISTED ;;
-"snapshots --json --host notes --tag backup=notes-old --latest 1") echo '[{"time":"2026-10-01T05:00:00Z","tags":["backup=notes-old","db-server=pg-0","db-backup=b0"],"id":"'"$OLD"'"}]' ;;
+"snapshots --json --host notes --tag backup=notes-old --latest 1") echo '[{"time":"2026-10-01T05:00:00Z","tags":["backup=notes-old","db-server=pg-0","db-backup=b0","keys=recorded"],"id":"'"$OLD"'"}]' ;;
 "snapshots --json --host notes --tag backup=notes-gone --latest 1") echo '[]' ;;
 snapshots*) echo '[{"id":"s3"}]' ;;
 esac
@@ -339,7 +339,7 @@ func TestBackupScriptRetention(t *testing.T) {
 		many[i] = fmt.Sprintf("%064x", i+1)
 	}
 	dry := "forget --dry-run --json --retry-lock 5m --host notes --keep-within 10d"
-	backup := "backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded /data"
+	backup := "backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data"
 	report := "snapshots --json --host notes --tag backup=notes-3 --latest 1"
 	lists := "snapshots --json --host notes.keeps"
 	calls := func(lines ...string) string {
@@ -385,21 +385,28 @@ func TestBackupScriptRetention(t *testing.T) {
 			t.Fatal(err)
 		}
 		// The job's scratch files stay out of /data, which the copy archives.
-		cell, scratch := filepath.Join(dir, "cell"), filepath.Join(dir, "tmp")
-		for _, d := range []string{cell, scratch} {
-			if err := os.Mkdir(d, 0o755); err != nil {
+		cell, scratch, keys := filepath.Join(dir, "cell"), filepath.Join(dir, "tmp"), filepath.Join(dir, "keys")
+		for _, d := range []string{cell, scratch, filepath.Join(keys, "secret-key")} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
 				t.Fatal(err)
 			}
 		}
-		script := strings.NewReplacer("/data/.cell/", cell+"/", "/tmp/", scratch+"/", "/dev/termination-log", filepath.Join(dir, "out")).Replace(backupScript)
+		if err := os.WriteFile(filepath.Join(keys, "secret-key", "password"), []byte("the-key"), 0o400); err != nil {
+			t.Fatal(err)
+		}
+		script := strings.NewReplacer("/data/.cell/", cell+"/", keysMount, keys, "/tmp/", scratch+"/", "/dev/termination-log", filepath.Join(dir, "out")).Replace(backupScript)
 		cmd := exec.Command("sh", "-c", resticPrelude+script)
 		cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "LOG=" + filepath.Join(dir, "log"), "APP=notes", "BACKUP=notes-3",
 			"DB_SERVER=", "DB_BACKUP=", "CLAIMS=", "KEEP_DAYS=10", "KEEP_BACKUPS=" + c.keep, "FORGOT=" + c.forgot, "KNOWN=", "LISTS=[]"}
 		if run, err := cmd.CombinedOutput(); (err != nil) != (c.failed != "") || (c.failed != "" && cmd.ProcessState.ExitCode() != 11) {
 			t.Fatalf("%v: %s", err, run)
 		}
-		if files, err := os.ReadDir(cell); err != nil || len(files) != 1 || files[0].Name() != "backup.json" {
+		if files, err := os.ReadDir(cell); err != nil || len(files) != 2 || files[0].Name() != "backup.json" || files[1].Name() != "keys" {
 			t.Errorf("files in /data/.cell: %v, %v", files, err)
+		}
+		// The app's keys travel in the snapshot and show nowhere else (E-500).
+		if key, err := os.ReadFile(filepath.Join(cell, "keys", "secret-key", "password")); err != nil || string(key) != "the-key" {
+			t.Errorf("the app's key in the snapshot: %q %v", key, err)
 		}
 		if log, err := os.ReadFile(filepath.Join(dir, "log")); err != nil || string(log) != c.calls {
 			t.Errorf("keep %q: restic calls:\n%s\nwant:\n%s%v", c.keep, log, c.calls, err)
@@ -407,6 +414,9 @@ func TestBackupScriptRetention(t *testing.T) {
 		out, err := os.ReadFile(filepath.Join(dir, "out"))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if strings.Contains(string(out), "the-key") {
+			t.Errorf("the report holds the app's key: %q", out)
 		}
 		if len(out) > 4096 {
 			t.Errorf("report of %d bytes, past the termination message's limit", len(out))
@@ -446,7 +456,7 @@ func TestBackupScriptKeepsListed(t *testing.T) {
 				"forget --dry-run --json --retry-lock 5m --host notes --keep-within 10d --keep-tag backup=notes-1 --keep-tag backup=notes-old --keep-tag backup=notes-1 --keep-tag backup=notes-gone",
 				"forget --retry-lock 5m " + b, "forget --retry-lock 5m --host notes.keeps --keep-last 1",
 				"snapshots --json --host notes --tag backup=notes-old --latest 1", "snapshots --json --host notes --tag backup=notes-gone --latest 1"},
-			[]string{b}, []keptBackup{{name: "notes-old", snapshot: old, server: "pg-0", backupID: "b0", at: time.Date(2026, 10, 1, 5, 0, 0, 0, time.UTC)}}},
+			[]string{b}, []keptBackup{{name: "notes-old", snapshot: old, server: "pg-0", backupID: "b0", at: time.Date(2026, 10, 1, 5, 0, 0, 0, time.UTC), keys: true}}},
 		{"fail", "", "", nil, nil, nil},
 	} {
 		dir := t.TempDir()
@@ -459,7 +469,7 @@ func TestBackupScriptKeepsListed(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		script := strings.NewReplacer("/data/.cell/", cell+"/", "/tmp/", scratch+"/", "/dev/termination-log", filepath.Join(dir, "out")).Replace(backupScript)
+		script := strings.NewReplacer("/data/.cell/", cell+"/", keysMount, filepath.Join(dir, "none"), "/tmp/", scratch+"/", "/dev/termination-log", filepath.Join(dir, "out")).Replace(backupScript)
 		cmd := exec.Command("sh", "-c", resticPrelude+script)
 		cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "LOG=" + filepath.Join(dir, "log"), "APP=notes", "BACKUP=notes-3",
 			"DB_SERVER=", "DB_BACKUP=", "CLAIMS=", "KEEP_DAYS=10", "KEEP_BACKUPS=notes-1", "FORGOT=" + forgot,
@@ -468,7 +478,7 @@ func TestBackupScriptKeepsListed(t *testing.T) {
 			t.Fatalf("%v: %s", err, run)
 		}
 		calls := append(append([]string{"cat config", "snapshots --json --host notes.keeps"}, c.calls...),
-			"backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded /data",
+			"backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data",
 			"snapshots --json --host notes --tag backup=notes-3 --latest 1")
 		if len(c.removed) > 0 {
 			calls = append(calls, "prune --retry-lock 5m")

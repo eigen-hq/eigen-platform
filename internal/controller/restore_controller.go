@@ -37,6 +37,7 @@ const (
 	stepLookup   = "lookup"
 	stepCheck    = "check"
 	stepStop     = "stop"
+	stepKeys     = "keys"
 	stepVolumes  = "volumes"
 	stepDatabase = "database"
 	stepStart    = "start"
@@ -78,6 +79,10 @@ type RestoreReconciler struct {
 	Restored func(app string)
 	// Exec runs the app's after-backup hooks once it runs again (E-402).
 	Exec Exec
+	// Run reads the app's keys out of a backup (E-500).
+	Run Run
+	// Buckets makes the bucket a backup names; Garage's admin API if nil.
+	Buckets Buckets
 }
 
 func (r *RestoreReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -266,7 +271,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	// Removing the app waits for a restore that is replacing data; one that
 	// has not touched data yet gives way.
-	if removing && (rs.Status.Step == stepLookup || rs.Status.Step == stepCheck || rs.Status.Step == stepStop) {
+	if removing && (rs.Status.Step == stepLookup || rs.Status.Step == stepCheck || rs.Status.Step == stepStop || rs.Status.Step == stepKeys) {
 		return fail("app " + app.Name + " is being removed")
 	}
 	ns := Namespace(app.Name)
@@ -346,6 +351,15 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if c := missingClaim(resolved, present); c != "" && !move {
 			return fail("volume " + c + " of the backup does not exist in the app")
 		}
+		// On another installation the data needs the keys it was written
+		// with, and only the backup has them (E-500).
+		if !resolved.Keys && !move {
+			if same, err := r.sameInstall(ctx, &app, resolved); err != nil {
+				return ctrl.Result{}, err
+			} else if !same {
+				return fail("backup " + resolved.Backup + " holds no keys of the app, so this installation may not open its data: only the one that made the backup can restore it")
+			}
+		}
 		rs.Status.Resolved = resolved
 		if database {
 			return next(stepCheck, "finding the base backup in its archive")
@@ -396,9 +410,35 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			}
 			return wait, r.Status().Update(ctx, &rs)
 		}
+		if rs.Status.Resolved.Keys && !move {
+			return next(stepKeys, "putting the app's keys back")
+		}
+		return next(stepVolumes, "restoring volumes")
+
+	case stepKeys:
+		done, why, err := r.restoreKeys(ctx, &rs, &app)
+		if err != nil {
+			// The cause stays on the restore for when its time is up.
+			if msg := keysFailed + err.Error(); rs.Status.Message != msg {
+				rs.Status.Message = msg
+				return ctrl.Result{}, errors.Join(err, r.Status().Update(ctx, &rs))
+			}
+			return ctrl.Result{}, err
+		}
+		if why != "" {
+			return fail("the app's keys: " + why)
+		}
+		if !done {
+			return wait, nil
+		}
 		return next(stepVolumes, "restoring volumes")
 
 	case stepVolumes:
+		if rs.Status.Resolved.Keys && !move {
+			if err := r.endKeys(ctx, &rs); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
 		present, err := dataClaims(ctx, r, &app)
 		if err != nil {
 			return ctrl.Result{}, err
@@ -649,7 +689,7 @@ func (r *RestoreReconciler) lookup(ctx context.Context, rs *cellv1.Restore, app 
 	}
 	resolved := &cellv1.ResolvedBackup{Backup: snap.tag("backup"), VolumesSnapshot: snap.ID,
 		Claims: snap.tags("claim"), ClaimsRecorded: snap.tag("claims") == "recorded", Bucket: snap.tag("bucket") == "recorded",
-		Dump: snap.tag("dump")}
+		Dump: snap.tag("dump"), Keys: snap.tag("keys") == "recorded"}
 	if sn := snap.tag("db-server"); sn != "" {
 		resolved.Database = &cellv1.DatabaseBackup{ServerName: sn, BackupID: snap.tag("db-backup")}
 	}
@@ -658,7 +698,7 @@ func (r *RestoreReconciler) lookup(ctx context.Context, rs *cellv1.Restore, app 
 	// say (E-403).
 	if record != nil && record.Labels[labelAdopted] == "" {
 		resolved = &cellv1.ResolvedBackup{Backup: record.Name, VolumesSnapshot: record.Status.VolumesSnapshot, Database: record.Status.Database,
-			Claims: record.Status.Claims, ClaimsRecorded: record.Status.ClaimsRecorded, Bucket: record.Status.Bucket, Dump: record.Status.Dump}
+			Claims: record.Status.Claims, ClaimsRecorded: record.Status.ClaimsRecorded, Bucket: record.Status.Bucket, Dump: record.Status.Dump, Keys: record.Status.Keys}
 	}
 	return resolved, true, nil
 }

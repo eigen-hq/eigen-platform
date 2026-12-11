@@ -606,11 +606,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	secrets := map[string]any{}
 	for _, name := range app.Spec.Needs.Secrets {
-		value, err := r.generated(ctx, app, "secret-"+name)
-		if err != nil {
-			return false, "", err
-		}
-		if _, err := r.ensureSecret(ctx, ns, "secret-"+name, corev1.SecretTypeOpaque, map[string]string{"password": value}); err != nil {
+		if _, err := r.ensureSecret(ctx, ns, "secret-"+name, corev1.SecretTypeOpaque, map[string]string{"password": token()}); err != nil {
 			return false, "", err
 		}
 		secrets[name] = "secret-" + name
@@ -995,17 +991,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 // cluster keeps its recovery bootstrap.
 func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, target *backupTarget) (bool, string, error) {
 	ns := Namespace(app.Name)
-	password, err := r.generated(ctx, app, dbCredentials)
-	if err != nil {
-		return false, "", err
-	}
 	if _, err := r.ensureSecret(ctx, ns, dbCredentials, corev1.SecretTypeBasicAuth,
-		map[string]string{"username": dbName(app), "password": password}); err != nil {
+		map[string]string{"username": dbName(app), "password": token()}); err != nil {
 		return false, "", err
 	}
 	cluster := &unstructured.Unstructured{}
 	cluster.SetGroupVersionKind(gvkCluster)
-	err = r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
+	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
 	if apierrors.IsNotFound(err) {
 		archive := ""
 		if target != nil && app.Backed() {
@@ -1103,11 +1095,7 @@ func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool,
 		}
 		return true, "", nil
 	}
-	password, err := r.generated(ctx, app, cacheName)
-	if err != nil {
-		return false, "", err
-	}
-	if _, err := r.ensureSecret(ctx, ns, cacheName, corev1.SecretTypeOpaque, map[string]string{"password": password}); err != nil {
+	if _, err := r.ensureSecret(ctx, ns, cacheName, corev1.SecretTypeOpaque, map[string]string{"password": token()}); err != nil {
 		return false, "", err
 	}
 	applied, err := r.apply(ctx, cacheWorkload(app)...)
@@ -2071,8 +2059,7 @@ func findKind(objs []*unstructured.Unstructured, kind string) *unstructured.Unst
 // ponytail: a corrected value reaches the app at its next reconcile.
 func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) (version, missing string, err error) {
 	var store corev1.Secret
-	// A copy reads what people entered for its original (E-318).
-	err = r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(app.BackupApp(), app.Spec.Owner)}, &store)
+	err = r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(app.Name, app.Spec.Owner)}, &store)
 	if client.IgnoreNotFound(err) != nil {
 		return "", "", err
 	}
@@ -2087,6 +2074,9 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 			// to every key.
 			data[c.Name] = []byte{}
 			app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "credential", Name: c.Name, Message: credentialWithout(c)})
+		case app.Spec.CopyOf != nil:
+			// Its backup brings what people entered for its original (E-500).
+			data[c.Name] = []byte{}
 		default:
 			absent = append(absent, c.Name)
 		}
@@ -2307,22 +2297,6 @@ func (r *AppReconciler) copyWithout(ctx context.Context, app *cellv1.App, data m
 		}
 	}
 	return nil
-}
-
-// generated is the value a generated secret of the app starts with: a new
-// one, or for a copy its original's (E-318), whose data may need it: a key
-// that encrypts what the database holds, or the password of the database
-// itself, which an app may have written into its files (E-476).
-func (r *AppReconciler) generated(ctx context.Context, app *cellv1.App, name string) (string, error) {
-	if app.Spec.CopyOf == nil {
-		return token(), nil
-	}
-	var s corev1.Secret
-	err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.BackupApp()), Name: name}, &s)
-	if apierrors.IsNotFound(err) || err == nil && len(s.Data["password"]) == 0 {
-		return token(), nil
-	}
-	return string(s.Data["password"]), err
 }
 
 func token() string {

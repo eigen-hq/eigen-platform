@@ -286,6 +286,9 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if app.MySQL() {
 		withDump(job, &app, false)
 	}
+	if err := withKeys(ctx, apiReader(r.Reader, r), job, &app); err != nil {
+		return ctrl.Result{}, err
+	}
 	onNode(&job.Spec.Template.Spec, node)
 	job.Labels = runLabels(job.Labels, labelBackup, b.Name)
 	if ok, err := ensureChild(ctx, r, job, string(b.UID)); err != nil || !ok {
@@ -327,6 +330,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	b.Status.ClaimsRecorded = snap.tag("claims") == "recorded"
 	b.Status.Bucket = snap.tag("bucket") == "recorded"
 	b.Status.Dump = snap.tag("dump")
+	b.Status.Keys = snap.tag("keys") == "recorded"
 	msg := fmt.Sprintf("%d volumes", len(b.Status.Claims))
 	if b.Status.Dump != "" {
 		msg += ", the database"

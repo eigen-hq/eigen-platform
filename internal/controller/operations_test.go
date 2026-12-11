@@ -107,7 +107,7 @@ func completeBackup(t *testing.T, ns, name, dbID, snapshotID string) *cellv1.Bac
 	eventually(t, func() error {
 		return k8s.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: jobName("backup", name)}, &job)
 	})
-	tags := []string{"backup=" + name, "claims=recorded"}
+	tags := []string{"backup=" + name, "claims=recorded", "keys=recorded"}
 	for _, e := range job.Spec.Template.Spec.Containers[0].Env {
 		if e.Name == "CLAIMS" {
 			for _, c := range strings.Fields(e.Value) {
@@ -564,7 +564,7 @@ func TestRestoresTakeTurnsAndFailSafe(t *testing.T) {
 		t.Errorf("second restore waits for %q", r2.Status.Message)
 	}
 	completeJob(t, "app-vault", jobName("lookup", "vault-r1"),
-		`[{"id":"snap-9","tags":["backup=b9","db-server=db-x","db-backup=id-9"]}]`)
+		`[{"id":"snap-9","tags":["backup=b9","keys=recorded","db-server=db-x","db-backup=id-9"]}]`)
 	checked(t, "app-vault", "vault-r1")
 	eventually(t, func() error {
 		if n := replicasOf(t, "app-vault", "vault"); n != 0 {
@@ -769,7 +769,7 @@ func TestRollbackNotBlockedByQueuedRestore(t *testing.T) {
 	// stopped although the (later created) rollback succeeded.
 	restorePhase(t, "atlas-manual", cellv1.RunRunning)
 	completeJob(t, "app-atlas", jobName("lookup", "atlas-manual"),
-		`[{"id":"snap-m","tags":["backup=m","db-server=db-m","db-backup=id-m","claims=recorded","claim=files"]}]`)
+		`[{"id":"snap-m","tags":["backup=m","keys=recorded","db-server=db-m","db-backup=id-m","claims=recorded","claim=files"]}]`)
 	checked(t, "app-atlas", "atlas-manual")
 	failJob(t, "app-atlas", jobName("restore", "atlas-manual"), "restic: repository unreachable")
 	restorePhase(t, "atlas-manual", cellv1.RunFailed)
@@ -1053,7 +1053,7 @@ func TestDeletingRunningRestoreWaits(t *testing.T) {
 		t.Fatal(err)
 	}
 	completeJob(t, "app-ledgerx", jobName("lookup", "ledgerx-r"),
-		`[{"id":"snap-l","tags":["backup=l","db-server=db-l","db-backup=id-l","claims=recorded","claim=files"]}]`)
+		`[{"id":"snap-l","tags":["backup=l","keys=recorded","db-server=db-l","db-backup=id-l","claims=recorded","claim=files"]}]`)
 	checked(t, "app-ledgerx", "ledgerx-r")
 	eventually(t, func() error {
 		var rs cellv1.Restore
@@ -1212,7 +1212,7 @@ func TestReusedRunNames(t *testing.T) {
 	ctx := context.Background()
 	app := readyDataApp(t, "relic")
 	defer removeApp(t, app)
-	lookup := `[{"id":"snap-r","tags":["backup=r","db-server=db-r","db-backup=id-r","claims=recorded","claim=files"]}]`
+	lookup := `[{"id":"snap-r","tags":["backup=r","keys=recorded","db-server=db-r","db-backup=id-r","claims=recorded","claim=files"]}]`
 	runRestore := func() {
 		if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "relic-again"}, Spec: cellv1.RestoreSpec{App: "relic", Backup: "latest"}}); err != nil {
 			t.Fatal(err)
@@ -1322,7 +1322,7 @@ func TestRemovalWaitsForRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	completeJob(t, "app-plume", jobName("lookup", "plume-r"),
-		`[{"id":"snap-q","tags":["backup=q","db-server=db-q","db-backup=id-q","claims=recorded","claim=files"]}]`)
+		`[{"id":"snap-q","tags":["backup=q","keys=recorded","db-server=db-q","db-backup=id-q","claims=recorded","claim=files"]}]`)
 	checked(t, "app-plume", "plume-r")
 	eventually(t, func() error {
 		return k8s.Get(ctx, client.ObjectKey{Namespace: "app-plume", Name: jobName("restore", "plume-r")}, &batchv1.Job{})
@@ -1369,7 +1369,7 @@ func TestRestoreWaitsForFluxToPause(t *testing.T) {
 	if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "atlas-r"}, Spec: cellv1.RestoreSpec{App: "atlas", Backup: "latest"}}); err != nil {
 		t.Fatal(err)
 	}
-	completeJob(t, "app-atlas", jobName("lookup", "atlas-r"), `[{"id":"snap-a","tags":["backup=a","claims=recorded"]}]`)
+	completeJob(t, "app-atlas", jobName("lookup", "atlas-r"), `[{"id":"snap-a","tags":["backup=a","keys=recorded","claims=recorded"]}]`)
 	eventually(t, func() error {
 		rs := restorePhase(t, "atlas-r", cellv1.RunRunning)
 		if rs.Status.Message != "waiting for Flux to pause the Helm release" {
@@ -1432,7 +1432,7 @@ func TestRestoreStartNeedsDeployedRelease(t *testing.T) {
 	if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "beacon-r"}, Spec: cellv1.RestoreSpec{App: "beacon", Backup: "latest"}}); err != nil {
 		t.Fatal(err)
 	}
-	completeJob(t, "app-beacon", jobName("lookup", "beacon-r"), `[{"id":"snap-b","tags":["backup=b","claims=recorded"]}]`)
+	completeJob(t, "app-beacon", jobName("lookup", "beacon-r"), `[{"id":"snap-b","tags":["backup=b","keys=recorded","claims=recorded"]}]`)
 	var hr *unstructured.Unstructured
 	flux := func(conds ...map[string]any) {
 		t.Helper()
@@ -2240,7 +2240,7 @@ func TestStoppedAppGetsNewBackupResources(t *testing.T) {
 	}
 	restorePhase(t, "cairn-r1", cellv1.RunRunning)
 	completeJob(t, "app-cairn", jobName("lookup", "cairn-r1"),
-		`[{"id":"snap-9","tags":["backup=b9","db-server=db-x","db-backup=id-9"]}]`)
+		`[{"id":"snap-9","tags":["backup=b9","keys=recorded","db-server=db-x","db-backup=id-9"]}]`)
 	checked(t, "app-cairn", "cairn-r1")
 	failJob(t, "app-cairn", jobName("restore", "cairn-r1"), "restic: repository unreachable")
 	restorePhase(t, "cairn-r1", cellv1.RunFailed)

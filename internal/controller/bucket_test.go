@@ -215,7 +215,7 @@ func TestBucketApp(t *testing.T) {
 	if len(init) != 1 || init[0].Image != "rclone:test" || strings.Join(init[0].Args, " ") != "sync bucket:$(BUCKET) "+bucketStage {
 		t.Fatalf("backup init containers %+v", init)
 	}
-	raw, _ := json.Marshal([]map[string]any{{"id": "snap-p", "tags": []string{"backup=pail-b1", "claims=recorded", "bucket=recorded"}}})
+	raw, _ := json.Marshal([]map[string]any{{"id": "snap-p", "tags": []string{"backup=pail-b1", "claims=recorded", "keys=recorded", "bucket=recorded"}}})
 	completeJob(t, ns, jobName("backup", "pail-b1"), string(raw))
 	var b cellv1.Backup
 	eventually(t, func() error {

@@ -1044,8 +1044,11 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 		"serviceAccountName": helmDeployer,
 		// Never left suspended by the operator, and drift (e.g. workloads a
 		// restore scaled to zero) is put back to the chart's state.
-		"suspend":        false,
-		"driftDetection": map[string]any{"mode": "enabled"},
+		"suspend": false,
+		// Not what a chart's Secrets hold: a restore on another cell puts back
+		// the keys the chart had made up there (E-500).
+		"driftDetection": map[string]any{"mode": "enabled",
+			"ignore": []any{map[string]any{"paths": []any{"/data"}, "target": map[string]any{"kind": "Secret"}}}},
 		// A failed install or upgrade is tried again every five minutes
 		// instead of stalling for good: the cause is often gone by then (a
 		// volume that attaches again, E-243).

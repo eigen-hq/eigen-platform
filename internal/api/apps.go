@@ -1767,6 +1767,8 @@ type backupView struct {
 	Kept         bool   `json:"kept,omitempty"`
 	KeepMessage  string `json:"keepMessage,omitempty"`
 	FormerTarget bool   `json:"formerTarget,omitempty"`
+	// Holds are the parts of the app a completed backup has (E-500).
+	Holds []string `json:"holds,omitempty"`
 }
 
 // labelBatch marks the backups started together by one request (E-401).
@@ -1777,9 +1779,27 @@ func viewBackup(b *cellv1.Backup) backupView {
 	if s := b.Status.StartedAt; s != nil && s.Time.Before(created) {
 		created = s.Time // a kept backup the cell found in the target (E-403)
 	}
-	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase),
+	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase), Holds: holds(&b.Status),
 		Message: b.Status.Message, CreatedAt: created, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks,
 		Keep: b.Spec.Keep, Kept: b.Kept(), KeepMessage: b.Status.KeepMessage, FormerTarget: b.Labels[cellv1.LabelFormerTarget] == "true"}
+}
+
+// holds names the parts of its app a completed backup has. Without the
+// keys, a new cell may not open the rest (E-500).
+func holds(b *cellv1.BackupStatus) []string {
+	if b.Phase != cellv1.RunCompleted {
+		return nil
+	}
+	var out []string
+	for _, p := range []struct {
+		name string
+		has  bool
+	}{{"files", len(b.Claims) > 0}, {"database", b.Database != nil || b.Dump != ""}, {"bucket", b.Bucket}, {"keys", b.Keys}} {
+		if p.has {
+			out = append(out, p.name)
+		}
+	}
+	return out
 }
 
 // keepBackup keeps a completed backup beyond the retention until it is
@@ -1910,7 +1930,8 @@ type backupGap struct {
 // listBackupGaps lists the apps without a working backup by the rule the
 // health warnings use (E-262), whatever their schedule: no copy an hour
 // after the install, the last backup failed, or the newest copy is older
-// than the schedule allows. Personal apps keep no backups (E-189).
+// than the schedule allows or lacks the app's keys (E-500). Personal apps
+// keep no backups (E-189).
 func (s *Server) listBackupGaps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
 	if err := agentApp(r.Context(), c, &only); err != nil {
