@@ -22,7 +22,7 @@ Result: you see at a glance what the app costs in AI and where its requests go.
 ## Switch a model
 
 1. On the app's page, under **AI**, press **Change model** beside the name.
-2. Pick the model: the cell's model, a provider's own model, a model the cell runs itself, or **Another model of a provider**, which you type as provider and model, such as `anthropic/claude-haiku-4-5`.
+2. Pick the model: the cell's usual model, its fast one for short, simple work, a provider's own model, a model the cell runs itself, or **Another model of a provider**, which you type as provider and model, such as `anthropic/claude-haiku-4-5`.
 3. Press **Switch**.
 
 Result: a change of the app, which may wait for approval like any other. Once it runs, the app's next request goes to the new model. The app keeps sending the same name, so it does not restart.

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -291,7 +290,8 @@ func (s *Server) recordUsage(ctx context.Context, t *cellv1.Task, key string, re
 		return nil
 	}
 	model := req.Usage.Model
-	if model == "" {
+	// Its provider left out which model answered: the first that may.
+	if model == "" || model == cell.FastAlias {
 		v, _, err := s.models(ctx)
 		if err != nil {
 			return err
@@ -300,7 +300,9 @@ func (s *Server) recordUsage(ctx context.Context, t *cellv1.Task, key string, re
 		if err != nil {
 			return err
 		}
-		model = cell.ProviderModel(cmp.Or(m, v.Model))
+		if of := v.Answering(m); len(of) > 0 {
+			model = of[0]
+		}
 	}
 	// A person's task counts toward their departments (E-284).
 	requester := ""

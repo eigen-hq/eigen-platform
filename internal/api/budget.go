@@ -235,13 +235,7 @@ func (b Budget) checkFor(agents []cellv1.Agent, v cell.ModelsView) error {
 		if !b.bounds(agents[i].Name) {
 			continue
 		}
-		if m := modelOf(&agents[i], ""); m != "" {
-			used = append(used, cell.ProviderModel(m))
-		} else {
-			for _, p := range v.Providers {
-				used = append(used, p.Model)
-			}
-		}
+		used = append(used, v.Answering(modelOf(&agents[i], ""))...)
 		if v.LongContext != nil {
 			used = append(used, cell.ProviderModel(v.LongContext.Model))
 		}

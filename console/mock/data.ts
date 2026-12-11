@@ -61,6 +61,8 @@ export type Cell = {
   // What each provider lists that makes vectors: name and dollars per million
   // tokens (E-483).
   embedders: Record<string, [string, number][]>;
+  // What each provider lists, the newest first, and the usual one suggested (E-485).
+  offers: Record<string, { usual: string; models: S["OfferedModels"]["models"] }>;
   // How the knowledge is searched (E-483): what an admin chose, what it uses, and since when.
   knowledgeSearch: { by: string; with: string; since: number };
   actions: S["Action"][];
@@ -112,6 +114,7 @@ export function knowledgeStates(now: number): Record<string, Partial<S["AppKnowl
 
 /** The cell as it stands at `now`, for the domain the console was opened on. */
 // The model the cell runs for the search of the knowledge (E-482).
+const chats = (of: [string, number, number][]) => of.map(([name, input, output]) => ({ name, kind: "chat" as const, input, output }));
 export const searchModel = (ready: number): S["CellModel"] => ({ name: "bekko-embedding-v1-a25m", model: "cell-bekko-embedding-v1-a25m", file: "https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m-GGUF/resolve/e66a79ccc629ecce20a9c54c55bf3d5a8d7a4b13/bekko-embedding-v1-a25m-Q8_0.gguf", replicas: 1, memory: "288Mi", storage: "1Gi", ready, apps: [], agents: [], embeddings: true, search: true });
 
 export function cell(now: number, domain: string): Cell {
@@ -1677,6 +1680,11 @@ export function cell(now: number, domain: string): Cell {
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
     webAccess: { enabled: false },
+    offers: {
+      anthropic: { usual: "claude-opus-5-5", models: chats([["claude-haiku-5-5", 0.1, 0.5], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5-5", 2, 10], ["claude-fable-5-2", 8, 40], ["claude-haiku-4-5-20251001", 1, 5]]) },
+      openai: { usual: "gpt-6-sol", models: [...chats([["gpt-6-luna", 0.1, 0.5], ["gpt-6-sol", 2, 10], ["gpt-6-astra", 10, 50]]), { name: "text-embedding-3-small", kind: "embedding" as const, input: 0.02, output: 0 }] },
+      openrouter: { usual: "", models: chats([["openai/gpt-6-luna", 0.1, 0.5], ["openai/gpt-6-sol", 2, 10], ["anthropic/claude-haiku-5-5", 0.1, 0.5], ["anthropic/claude-opus-5-5", 4, 20], ["google/gemini-3-flash", 0.3, 2.5], ["google/gemini-3-pro", 2, 12], ["mistralai/mistral-small-4", 0.1, 0.3], ["mistralai/mistral-large-3", 0.5, 1.5]]) },
+    },
     embedders: { openrouter: [["perplexity/pplx-embed-v1-0.6b", 0.004], ["baai/bge-m3", 0.01], ["qwen/qwen3-embedding-8b", 0.01], ["openai/text-embedding-3-small", 0.02], ["mistralai/mistral-embed-2312", 0.1]] },
     knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
@@ -1812,7 +1820,7 @@ export function cell(now: number, domain: string): Cell {
       source: "https://github.com/BerriAI/litellm",
       commit: "07cea9e2d4a1ef5b7bd9c981be824a7133718280",
       prices: {
-        anthropic: { "claude-opus-5-5": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, "claude-haiku-4-5": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 } },
+        anthropic: { "claude-opus-5-5": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, "claude-haiku-4-5": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }, "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }, "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
         openrouter: { "openai/gpt-6-sol": { input: 2, output: 10 }, "openai/gpt-6-luna": { input: 0.1, output: 0.5 } },
       },
     },

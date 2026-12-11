@@ -66,8 +66,8 @@ type TaskSpec struct {
 	// +kubebuilder:validation:Enum=low;medium;high
 	Effort string `json:"effort,omitempty"`
 	// Model is the model the task asks for, by its name in the model
-	// gateway: <provider>/<model> or a model the cell runs; empty for its
-	// agent's (E-280).
+	// gateway: <provider>/<model>, a model the cell runs or fast (E-485);
+	// empty for its agent's (E-280).
 	// +kubebuilder:validation:MaxLength=200
 	Model string `json:"model,omitempty"`
 	// Attachments are the files the person sent with an ask (E-209).

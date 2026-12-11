@@ -103,8 +103,9 @@ func TestModelsWithoutKey(t *testing.T) {
 	})
 }
 
-// fakeModel is an OpenAI-compatible provider for the test: it lists model
-// fake-1 and answers each call, but fails one that says "fail".
+// fakeModel is an OpenAI-compatible provider for the test: it lists models
+// fake-1 and fake-2 and answers each call as the model asked for, but fails
+// one that says "fail".
 const fakeModel = `import http.server, json
 class H(http.server.BaseHTTPRequestHandler):
     def send(self, code, body):
@@ -126,11 +127,12 @@ class H(http.server.BaseHTTPRequestHandler):
             out += self.rfile.read(n)
             self.rfile.readline()
     def do_GET(self):
-        self.send(200, {"object": "list", "data": [{"id": "fake-1", "object": "model", "owned_by": "e2e"}]})
+        self.send(200, {"object": "list", "data": [{"id": m, "object": "model", "owned_by": "e2e"} for m in ("fake-1", "fake-2")]})
     def do_POST(self):
-        if b"fail" in self.body():
+        asked = self.body()
+        if b"fail" in asked:
             return self.send(503, {"error": {"message": "down for the test", "type": "server_error"}})
-        self.send(200, {"id": "e2e", "object": "chat.completion", "created": 0, "model": "fake-1",
+        self.send(200, {"id": "e2e", "object": "chat.completion", "created": 0, "model": json.loads(asked)["model"],
             "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
 http.server.ThreadingHTTPServer(("", 8080), H).serve_forever()
@@ -138,7 +140,8 @@ http.server.ThreadingHTTPServer(("", 8080), H).serve_forever()
 
 // Failover between providers (E-280): a provider that fails twice in a row
 // pauses for a minute while the next one answers, then serves again. A fake
-// provider goes first; the cell's own provider is the next.
+// provider goes first; the cell's own provider is the next. A call for fast
+// gets its fast model, and its usual one once it has none (E-485).
 func TestModelFailover(t *testing.T) {
 	tc := newTestCell(t)
 	ctx := context.Background()
@@ -193,8 +196,12 @@ func TestModelFailover(t *testing.T) {
 	if len(order) == 0 {
 		t.Fatal("the cell has no provider to fail over to")
 	}
-	admin.do(t, http.MethodPut, "/v0/models", map[string]any{"name": "fake", "provider": "openai",
-		"baseUrl": "http://fake." + ns + ".svc.cluster.local/v1", "model": "fake-1", "apiKey": "e2e-not-a-key"}, http.StatusOK)
+	fake := map[string]any{"name": "fake", "provider": "openai",
+		"baseUrl": "http://fake." + ns + ".svc.cluster.local/v1", "model": "fake-1", "fast": "fake-2", "apiKey": "e2e-not-a-key"}
+	if offer := admin.do(t, http.MethodPost, "/v0/models/offered", fake, http.StatusOK); len(field(offer, "models").([]any)) != 2 {
+		t.Errorf("the provider's list: %v", offer)
+	}
+	admin.do(t, http.MethodPut, "/v0/models", fake, http.StatusOK)
 	t.Cleanup(func() {
 		if code, body := admin.call(t, http.MethodDelete, "/v0/models/providers/fake", nil); code/100 != 2 {
 			t.Errorf("remove the fake provider: %d %v", code, body)
@@ -205,9 +212,9 @@ func TestModelFailover(t *testing.T) {
 
 	key := field(admin.do(t, http.MethodPost, "/v0/models/keys", map[string]any{"name": "e2e-failover"}, http.StatusCreated), "key").(string)
 	t.Cleanup(func() { admin.call(t, http.MethodDelete, "/v0/models/keys/e2e-failover", nil) })
-	call := func(say string) (int, string) {
+	ask := func(model, say string) (int, string) {
 		t.Helper()
-		b, _ := json.Marshal(map[string]any{"model": cell.ModelAlias, "max_tokens": 5, "messages": []any{map[string]any{"role": "user", "content": say}}})
+		b, _ := json.Marshal(map[string]any{"model": model, "max_tokens": 5, "messages": []any{map[string]any{"role": "user", "content": say}}})
 		req, _ := http.NewRequest(http.MethodPost, "https://"+tc.cfg.Host("models")+"/v1/chat/completions", bytes.NewReader(b))
 		req.Header.Set("Authorization", "Bearer "+key)
 		req.Header.Set("Content-Type", "application/json")
@@ -225,11 +232,15 @@ func TestModelFailover(t *testing.T) {
 		}
 		return resp.StatusCode, out.Model
 	}
+	call := func(say string) (int, string) { return ask(cell.ModelAlias, say) }
 	// The gateway takes the new settings and its first provider answers.
 	waitFor(t, 3*time.Minute, func() error {
 		code, model := call("Answer with ok.")
 		return check(code == http.StatusOK && model == "fake-1", "the fake provider does not answer yet: %d %.200s", code, model)
 	})
+	if code, model := ask(cell.FastAlias, "Answer with ok."); code != http.StatusOK || model != "fake-2" {
+		t.Errorf("fast: %d %.200s", code, model)
+	}
 	for range 2 {
 		if code, model := call("fail now"); code < 500 {
 			t.Fatalf("the fake provider did not fail: %d %.200s", code, model)
@@ -244,5 +255,12 @@ func TestModelFailover(t *testing.T) {
 	waitFor(t, 3*time.Minute, func() error {
 		code, model := call("Answer with ok.")
 		return check(code == http.StatusOK && model == "fake-1", "the fake provider does not serve again: %d %.200s", code, model)
+	})
+	// Without a fast model the usual one answers for it.
+	delete(fake, "fast")
+	admin.do(t, http.MethodPut, "/v0/models", fake, http.StatusOK)
+	waitFor(t, 3*time.Minute, func() error {
+		code, model := ask(cell.FastAlias, "Answer with ok.")
+		return check(code == http.StatusOK && model == "fake-1", "fast without a fast model: %d %.200s", code, model)
 	})
 }

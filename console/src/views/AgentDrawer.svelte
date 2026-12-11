@@ -4,6 +4,7 @@
   // a person where they would apply themselves (E-205), and the kinds of
   // task and tools taken from it (E-224). A model counts from its next
   // call, the rest from its next task.
+  import { fastModel } from "../lib/aimodels";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { rightDoes } from "../lib/rights";
@@ -44,15 +45,22 @@
   let form = $state(values(agent));
   let note = $state<{ text: string; bad?: boolean } | null>(null);
   let busy = $state(false);
-  // The cell's model, as the empty field's hint. No list of models: a price
-  // list holds retired ones too.
-  let cellModel = $state("");
+  // The cell's usual and fast model (E-485), by what answers each now; any
+  // other is typed: a price list holds retired ones too.
+  let models = $state<components["schemas"]["Models"] | null>(null);
   $effect(() => {
     api
       .GET("/v0/models")
-      .then((m) => (cellModel = must(m).model ?? ""))
+      .then((m) => (models = must(m)))
       .catch(() => {}); // Only the hint.
   });
+  const LEVELS = ["", "fast"];
+  // svelte-ignore state_referenced_locally
+  let other = $state(!LEVELS.includes(agent.model ?? ""));
+  function pickModel(v: string) {
+    other = v === "other";
+    form.model = other ? (LEVELS.includes(base.model) ? "" : base.model) : v;
+  }
 
   const body = $derived({
     ...(form.model.trim() !== base.model && { model: form.model.trim() }),
@@ -114,9 +122,19 @@
   <form class="form" onsubmit={save}>
     {#if note}<p class="note" class:fail={note.bad} role="status">{note.text}</p>{/if}
     <label class="field">Model
-      <input class="mono" bind:value={form.model} maxlength="128" pattern="[A-Za-z0-9._:\/@\-]+" placeholder={cellModel ? `${cellModel}, the cell's model` : "The cell's model"} disabled={busy} />
-      <small>Empty for the cell's model. A provider's model as provider/model, such as anthropic/claude-sonnet-5-5, or a model the cell runs (cell- and its name); while a budget is set, it needs a price under Organization, Models.</small>
+      <select value={other ? "other" : form.model} onchange={(e) => pickModel(e.currentTarget.value)} disabled={busy}>
+        <option value="">Usual: thinks things through{models?.model ? ` (${models.model})` : ""}</option>
+        <option value="fast">Fast: short, simple work, cheaper{models?.model ? ` (${fastModel(models)})` : ""}</option>
+        <option value="other">Another model</option>
+      </select>
+      <small>{other ? "It stays on this one when the cell changes its provider." : "Both follow the cell's providers, set under Organization, Models."}</small>
     </label>
+    {#if other}
+      <label class="field">Its name
+        <input class="mono" bind:value={form.model} required maxlength="128" pattern="[A-Za-z0-9._:\/@\-]+" placeholder="anthropic/claude-sonnet-5-5" disabled={busy} />
+        <small>A provider's model as provider/model, or a model the cell runs (cell- and its name); while a budget is set, it needs a price under Organization, Budget.</small>
+      </label>
+    {/if}
     <label class="field">Instructions
       <textarea bind:value={form.instructions} maxlength={MAX} rows="6" placeholder="Added to what it is told for every task: e.g. Answer in German; restarts only after 18:00." disabled={busy}></textarea>
       <small>{form.instructions.length} of {MAX} characters</small>

@@ -917,9 +917,10 @@ spec:
                       properties:
                         model:
                           description: |-
-                            Model answers it: default for the cell's model (the default), cell-<name>
-                            for a model the cell runs, <provider>/<model> or a model of the
-                            cell's first hosted provider by its name.
+                            Model answers it: default for the cell's usual model (the default),
+                            fast for its model for short, simple work (E-485), cell-<name> for a
+                            model the cell runs, <provider>/<model> or a model of the cell's first
+                            hosted provider by its name.
                           maxLength: 128
                           minLength: 1
                           pattern: ^[A-Za-z0-9._:/@-]+$

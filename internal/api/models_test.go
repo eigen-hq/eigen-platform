@@ -21,7 +21,7 @@ import (
 // An admin sets providers by name; a kept key stays, another provider's
 // goes; the order decides which serves the cell's model (E-280).
 func TestSetModels(t *testing.T) {
-	h := newHarness(t)
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}})
 	ctx := context.Background()
 	// An agent gets budgetReached even then: it tells that usage counts.
 	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != false || field(body, "budgetReached") != "" {
@@ -281,7 +281,7 @@ func TestModelsUsageAndLimit(t *testing.T) {
 	}
 	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(metrics) }))
 	defer gw.Close()
-	h := newHarness(t)
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}})
 	h.server.ModelsMetrics = gw.URL
 	if code, _ := h.do("GET", "/v0/models/usage", "agent", nil); code != 403 {
 		t.Errorf("agent reads usage: %d", code)

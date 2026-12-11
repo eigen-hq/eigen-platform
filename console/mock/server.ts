@@ -393,6 +393,17 @@ function fileType(d: Uint8Array): S["TaskAttachment"]["mediaType"] | "" {
   return d.includes(0) ? "" : "text/plain";
 }
 
+// offered is what a provider has (E-485): the suggestion is the newest
+// small model of the usual one's maker, as the API picks it.
+function offered(c: Cell, p: { name: string; provider: string; baseUrl?: string; model: string }): S["OfferedModels"] {
+  const models = c.offers[p.provider === "anthropic" ? "anthropic" : p.baseUrl?.includes("openrouter") ? "openrouter" : "openai"]!;
+  const usual = p.model || models.usual;
+  const maker = (n: string) => n.slice(0, n.lastIndexOf("/") + 1);
+  const of = models.models.find((m) => m.name === usual);
+  const fast = models.models.find((m) => of && m.kind === "chat" && maker(m.name) === maker(of.name) && m.output! < 5 && m.output! <= of.output! / 4);
+  return { name: p.name, models: models.models, usual: usual || undefined, fast: fast?.name };
+}
+
 // settle shows saved providers pending until the gateway runs them, a few
 // seconds (E-211, E-280).
 function settle(c: Cell, v: S["Models"]): S["Models"] {
@@ -948,12 +959,19 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PUT models": {
       // The mock checks no key. Providers are pending until the gateway runs
       // them (E-211, E-280): a few seconds.
-      const { provider = "anthropic", baseUrl, model } = body as S["ModelsRequest"];
+      const { provider = "anthropic", baseUrl, model, fast } = body as S["ModelsRequest"];
       const cell = provider === "cell";
       const name = (body as S["ModelsRequest"]).name || (cell ? "open" : provider);
-      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ?? (cell ? "cell-qwen3-4b-instruct-2507" : "claude-opus-5-5") };
+      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ?? (cell ? "cell-qwen3-4b-instruct-2507" : "claude-opus-5-5"), ...(fast && { fast }) };
       const providers = c.models.providers.some((x) => x.name === name) ? c.models.providers.map((x) => (x.name === name ? p : x)) : [...c.models.providers, p];
       return settle(c, { ...c.models, providers });
+    }
+    case "GET models/offered":
+      return c.models.providers.filter((p) => p.provider !== "cell").map((p) => offered(c, p));
+    case "POST models/offered": {
+      const { provider = "anthropic", baseUrl, model = "", apiKey, name } = body as S["ModelsRequest"];
+      if (apiKey === "wrong") throw new Refused(400, "model provider check failed: the model provider answered 401: invalid x-api-key");
+      return offered(c, { name: name || provider, provider, baseUrl, model });
     }
     case "PUT models/routing": {
       const { order, tokensPerHour, longContext } = body as S["ModelRoutingRequest"];

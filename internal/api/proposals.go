@@ -250,7 +250,7 @@ func proposeModels(body []byte) (any, []string, error) {
 		return nil, nil, err
 	}
 	// The person approves what applies, defaults too.
-	q.Name, q.Provider, q.BaseURL, q.Model = p.Name, p.Provider, p.Address(), p.Model
+	q.Name, q.Provider, q.BaseURL, q.Model, q.Fast = p.Name, p.Provider, p.Address(), p.Model, p.Fast
 	// The cell's own model takes no key.
 	if q.Provider == cell.ProviderCell {
 		return q, nil, nil

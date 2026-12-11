@@ -51,7 +51,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 
 - What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; a key from outside (see Guide: Let outside tools use the cell's models); the knowledge search. Each amount is more than 0, and only departments, apps and keys that exist can have one.
 - A task may overshoot by one model call. An app or key at its budget gets `401` until next month or a higher budget.
-- The prices the console asks for are those of every model that may answer agents: each agent's own model, each provider's model and the model for long conversations.
+- The prices the console asks for are those of every model that may answer agents: each agent's own model, each provider's usual model (its fast one for an agent that uses that) and the model for long conversations.
 - A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** and **Add a price**.
 - Agents report their tokens after each call; apps and keys are counted from the gateway once a minute. A budget can be passed by about one call or one minute of use.
 - Not counted: the tokens of a call that fails, of a task that ends without another report, and of apps and keys while the API was down.

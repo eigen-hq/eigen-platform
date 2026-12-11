@@ -97,8 +97,9 @@ spec:
                 type: integer
               model:
                 description: |-
-                  Model is the model of the cell's provider the agent uses, such as
-                  claude-sonnet-5-5; empty for the cell's model (E-201).
+                  Model is the model the agent uses: <provider>/<model>, cell-<name> for
+                  one the cell runs, or fast for the cell's model for short, simple work
+                  (E-485); empty for the cell's usual model (E-201).
                 maxLength: 128
                 pattern: ^[A-Za-z0-9._:/@-]+$
                 type: string

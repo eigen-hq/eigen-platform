@@ -942,9 +942,10 @@ type AppModel struct {
 	// Name is the app's own name for it, such as default or fast.
 	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9]{0,39}$`
 	Name string `json:"name"`
-	// Model answers it: default for the cell's model (the default), cell-<name>
-	// for a model the cell runs, <provider>/<model> or a model of the
-	// cell's first hosted provider by its name.
+	// Model answers it: default for the cell's usual model (the default),
+	// fast for its model for short, simple work (E-485), cell-<name> for a
+	// model the cell runs, <provider>/<model> or a model of the cell's first
+	// hosted provider by its name.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=128
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._:/@-]+$`
