@@ -53,6 +53,6 @@ Under **See details**:
 - Staff ask with `findSoftware` and `createMyRequest` through their assistant: "I need something to plan our trade fair". They see what they can open already first. One person has at most five requests open at a time and sends at most 20 a day.
 - A request of a person whose account is locked or gone closes by itself. What a yes set up stays.
 - A closed request is deleted after a year.
-- Who asked but is not among those you let in reads that the app runs, whom it is open to, and that they can ask for access.
+- Who asked but is not among those you let in reads that the app runs but is not open to them, and that they can ask for access.
 - Assistants never decide a request.
 - For whoever builds a tool where staff ask: `docs/requests.md` in the platform's repository.

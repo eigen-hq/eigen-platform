@@ -87,7 +87,8 @@ export function facts(r: Request, plan: Plan | undefined): { icon: IconName; tex
   const out: ReturnType<typeof facts> = [];
   if (r.same.length) out.push({ icon: "apps", text: `${r.same.map((s) => s.title).join(", ")} ${r.same.length === 1 ? "does" : "do"} this already`, warn: true });
   if (plan?.reading) out.push({ icon: "search", text: "The platform still reads it" });
-  if (plan && plan.way !== "access" && !plan.reading) {
+  else if (plan?.way === "source" && !plan.gets.length) out.push({ icon: "search", text: "The platform has not read it yet" });
+  else if (plan && plan.way !== "access") {
     const wide = plan.gets.filter((g) => g.wide);
     out.push(wide.length ? { icon: "globe", text: `${wide[0]!.says}${wide.length > 1 ? `, and ${wide.length - 1} more` : ""}` } : { icon: "shield", text: "Keeps to itself" });
   }

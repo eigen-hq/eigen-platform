@@ -6,7 +6,7 @@
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { mark } from "../lib/logos";
-  import { facts, forWhom, names, pick, project, question, sourceOf, standing, wants, yes, type Request, type Source } from "../lib/request";
+  import { facts, names, pick, project, question, sourceOf, standing, wants, yes, type Request, type Source } from "../lib/request";
   import { itemPath } from "../lib/route";
   import Avatar from "../lib/ui/Avatar.svelte";
   import Button from "../lib/ui/Button.svelte";
@@ -43,7 +43,7 @@
     void revision;
     return untrack(() => plan?.access.filter((a) => a.recommended).map((a) => a.id) ?? []);
   });
-  const ready = $derived(source ? true : !!plan && !plan.reading && (!plan.access.length || picked.length > 0));
+  const ready = $derived(!!plan && !plan.reading && (!plan.access.length || picked.length > 0));
 
   let wanted = 0;
   async function choose(next: Instead | null) {
@@ -51,9 +51,11 @@
     instead = next;
     preview = null;
     failed = "";
-    if (!next || next.source) return;
+    if (!next) return;
+    const from = next.source;
+    const query = from ? (from.kind === "git" ? { git: from.url } : { image: from.url }) : next.app ? { app: next.app } : { catalog: next.catalog };
     try {
-      const got = must(await api.GET("/v0/requests/{id}", { params: { path: { id: r.id }, query: next.app ? { app: next.app } : { catalog: next.catalog } } }));
+      const got = must(await api.GET("/v0/requests/{id}", { params: { path: { id: r.id }, query } }));
       if (mine === wanted) preview = got;
     } catch (e) {
       if (mine !== wanted) return;
@@ -94,7 +96,7 @@
       ondecided();
     } catch (e) {
       ondecided(); // it may have changed since: show what it is now
-      if (instead && !instead.source) await choose(instead);
+      if (instead) await choose(instead);
       failed = e instanceof Error ? e.message : String(e);
     } finally {
       busy = false;
@@ -134,7 +136,7 @@
     </div>
     <div class="act">
       {#if !saying}
-        {#if plan || source}<Button disabled={busy || !ready} onclick={() => decide("yes")}>{yes(source ? undefined : plan)}</Button>{:else}<Button disabled={busy} onclick={() => (more = true)}>Pick an app</Button>{/if}
+        {#if plan}<Button disabled={busy || !ready} onclick={() => decide("yes")}>{yes(plan)}</Button>{:else}<Button disabled={busy} onclick={() => (more = true)}>Pick an app</Button>{/if}
         <Button kind="outline" disabled={busy} onclick={() => say("ask")}>Ask back</Button>
         <Button kind="outline" disabled={busy} onclick={() => say("no")}>Decline</Button>
         <Button kind="plain" aria-expanded={more} onclick={() => (more = !more)}>{more ? "Less" : "See details"}</Button>
@@ -192,7 +194,7 @@
           <div>
             <dt>What it would be</dt>
             <dd class="stack">
-              {#if plan?.source || source}<p class="mono src">{(source ?? plan?.source)?.url}</p>{:else if plan?.description}<p>{plan.description}</p>{:else if !plan}<p>{instead ? "Looking at it" : "Nobody knows yet what would do this. Pick an app, or say where it comes from."}</p>{/if}
+              {#if plan?.source}<p class="mono src">{plan.source.url}</p>{:else if plan?.description}<p>{plan.description}</p>{:else if !plan}<p>{instead ? "Looking at it" : "Nobody knows yet what would do this. Pick an app, or say where it comes from."}</p>{/if}
               {#if others.length || !r.plan}
                 <div class="chips" role="group" aria-label="What to set up">
                   {#if r.plan}<button type="button" aria-pressed={!instead} onclick={() => choose(null)}>{r.plan.title}</button>{/if}
@@ -207,10 +209,6 @@
               </form>
             </dd>
           </div>
-        {/if}
-        {#if source}
-          <div><dt>What it gets</dt><dd>The platform reads it after your yes and prepares it. If it wants anything past itself, you are asked again before it runs.</dd></div>
-          <div><dt>Who gets in</dt><dd>As they asked: {r.people.map((p) => `${p.username} ${forWhom(p)}`).join(", ")}.</dd></div>
         {/if}
         {#if gets.length}<div><dt>What it gets</dt><dd><Grants items={gets} /></dd></div>{/if}
         {#if plan?.room}<div><dt>Room</dt><dd class:con={!plan.room.fits}>{plan.room.says}</dd></div>{/if}
@@ -229,7 +227,7 @@
           </div>
         {/if}
         <!-- Read to the end, the yes is right here. -->
-        {#if !saying && (plan || source)}<div><dt></dt><dd><Button disabled={busy || !ready} onclick={() => decide("yes")}>{yes(source ? undefined : plan)}</Button></dd></div>{/if}
+        {#if !saying && plan}<div><dt></dt><dd><Button disabled={busy || !ready} onclick={() => decide("yes")}>{yes(plan)}</Button></dd></div>{/if}
       </dl>
     {/if}
   </div>

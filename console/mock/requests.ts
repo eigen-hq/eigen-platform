@@ -96,10 +96,15 @@ export function requests(c: Cell, now: number): S["Request"][] {
   ];
 }
 
-/** What a yes with another app does, as GET /v0/requests/{id}?catalog= and ?app=. */
-export function withInstead(c: Cell, r: S["Request"], catalog: string | null, app: string | null): S["Request"] {
+/** What a yes with something else does, as GET /v0/requests/{id}?catalog=, ?app=, ?git= and ?image=. */
+export function withInstead(c: Cell, r: S["Request"], { catalog, app, source }: { catalog?: string | null; app?: string | null; source?: S["RequestSource"] }): S["Request"] {
   const who = r.people.map((p) => p.username).join(" and ");
   if (catalog) return { ...r, revision: `${r.id}-${catalog}`, plan: install(c, catalog, [only(who), everyone]) };
+  if (source) {
+    const gets = source.kind === "image" ? [gain(`image/${source.url}`, `Runs ${source.url}`, true)] : [];
+    const concerns = ["It is not from the catalog: nobody tested it here. Check who makes it before you say yes.", "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."];
+    return { ...r, revision: `${r.id}-${source.url}`, plan: { way: "source", title: source.url, source, gets, concerns, access: [only(who), everyone] } };
+  }
   const a = c.apps.find((x) => x.name === app);
   if (a) return { ...r, revision: `${r.id}-${app}`, plan: { way: "access", app: a.name, title: a.title || a.name, gets: [], concerns: [], access: a.groups.length ? [only(who), everyone] : [] } };
   return r;

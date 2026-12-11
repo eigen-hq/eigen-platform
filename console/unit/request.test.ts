@@ -46,4 +46,5 @@ test("what an admin weighs first", () => {
   const said = facts(r, plan("catalog", { gets: [{ id: "mail", says: "Sends mail", wide: true }, { id: "login", says: "Signs in", wide: false }], room: { fits: false, says: "" } }));
   assert.deepEqual(said.map((f) => f.text), ["Board does this already", "Sends mail", "There is no room"]);
   assert.deepEqual(said.map((f) => !!f.warn), [true, false, true]);
+  assert.deepEqual(facts(request(), plan("source")).map((f) => f.text), ["The platform has not read it yet"]);
 });

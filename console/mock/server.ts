@@ -1520,10 +1520,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (!b) return c.requests.filter((x) => query.get("waits") !== "true" || x.waits).sort((x, y) => y.changedAt.localeCompare(x.changedAt));
       const asked = c.requests.find((x) => x.people.some((p) => p.request === b));
       if (!asked) throw new Refused(404, `no request "${b}"`);
-      if (method === "GET") return withInstead(c, asked, query.get("catalog"), query.get("app"));
+      if (method === "GET") {
+        const git = query.get("git");
+        const url = git ?? query.get("image");
+        return withInstead(c, asked, { catalog: query.get("catalog"), app: query.get("app"), source: url ? { kind: git ? "git" : "image", url } : undefined });
+      }
       if (asked.decision) throw new Refused(409, `request ${b} is ${asked.state} already`);
       const instead = body.instead as { catalog?: string; app?: string; source?: S["RequestSource"] } | undefined;
-      const seen = withInstead(c, asked, instead?.catalog ?? null, instead?.app ?? null);
+      const seen = withInstead(c, asked, instead ?? {});
       const said = String(body.text ?? "").trim();
       const moved = (to: Partial<S["Request"]>, state = to.state!) => {
         Object.assign(asked, to, { changedAt: new Date().toISOString() });
@@ -1539,7 +1543,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       } else if (body.outcome === "no") {
         moved({ state: "declined", waits: false, decision: { outcome: "no", by: me.username, at: now, why: said } });
       } else {
-        if (!instead?.source && body.revision !== seen.revision) throw new Refused(409, `request ${b} changed since you looked at it: look at it again`);
+        if (body.revision !== seen.revision) throw new Refused(409, `request ${b} changed since you looked at it: look at it again`);
         const app = { name: seen.plan?.app ?? "app", title: instead?.source ? instead.source.url : (seen.plan?.title ?? "") };
         moved({ state: "setup", waits: false, decision: { outcome: "yes", by: me.username, at: now }, app });
         setTimeout(() => moved({ state: "ready", app: { ...app, url: `https://${app.name}.example.org` } }), 12000);
