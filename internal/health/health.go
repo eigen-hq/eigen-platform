@@ -175,7 +175,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkBackups(ctx, rd, now)...)
-	out = append(out, checkMalware(ctx, rd, now)...)
+	out = checkMalware(ctx, rd, now, out)
 	hold(out)
 	return out
 }

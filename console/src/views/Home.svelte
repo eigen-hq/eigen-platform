@@ -26,6 +26,7 @@
   import Composer from "./Composer.svelte";
   import Slip from "./Slip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
+  import CutOffSlip from "./CutOffSlip.svelte";
   import Trends from "./Trends.svelte";
 
   type App = components["schemas"]["App"];
@@ -124,7 +125,9 @@
   // What only a person can do for an agent's task (E-461), a private one's
   // for its person alone.
   let todos = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.todos.filter((d) => d.state === "open")).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
-  let needs = $derived(waiting.length + todos.length + asking.length);
+  // Apps cut off for a malicious package (E-463): an admin brings them back.
+  let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
+  let needs = $derived(cutOff.length + waiting.length + todos.length + asking.length);
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
@@ -201,6 +204,7 @@
         <span class="end"><a href="/changes">All changes</a></span>
       </div>
       <ul class="list">
+        {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} /></li>{/each}
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->
           <li><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></li>

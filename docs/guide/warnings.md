@@ -39,6 +39,7 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 
 - An agent looks into every warning first. You are mailed when it asks you, leaves you a to-do, leaves a change for your approval or cannot finish, when the app stops answering, when no agent finished within an hour, and when the warning is still there a day later. What it solved by itself is on Overview, not in your mail.
 - Once a day the admins get a mail with the changes agents applied by themselves. A quiet day sends none.
+- An app cut off because it brings a malicious package is mailed at once, with what to do (Guide: Deal with a malicious package).
 - Budget mails go to the person concerned (Guide: Set budgets for AI).
 - A warning counts as told once it went out anywhere, so nobody gets it twice. With neither mail nor a channel, the console is all you get.
 

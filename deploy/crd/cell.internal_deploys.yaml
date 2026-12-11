@@ -942,6 +942,14 @@ spec:
                     description: Replaced says how the agent's replacement of the
                       deploy's packages goes.
                     type: string
+                  replacing:
+                    description: Replacing is where that stands; empty once the new
+                      source is checked.
+                    enum:
+                    - working
+                    - asking
+                    - failed
+                    type: string
                   revision:
                     description: Revision of the deploy's manifest whose images it
                       looked at.

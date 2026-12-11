@@ -61,8 +61,8 @@ func TestOperations(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getModelRoom", "getModels", "getRemoteTask", "grantSupport", "installApp", "keepBackup", "listAllBackups",
-		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listNodes", "listPods", "listRemoteAgents", "listTodos", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "restartApp",
+	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "getAgentTask", "getApp", "getBackupTarget", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getRemoteTask", "grantSupport", "installApp", "keepBackup", "listAllBackups",
+		"listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDeployFiles", "listMCPServers", "listMCPTools", "listNodes", "listPods", "listRemoteAgents", "listTodos", "nodeUsage", "readWebPage", "removalPlan", "removeApp", "replaceDeployPackages", "restartApp",
 		"restoreApp", "searchContext", "sendRemoteMessage", "setAppSetup", "setBackupTarget", "setCellModel", "setDeployManifest", "setMail", "setMailDomain", "setModels", "trends", "updateApp", "updateNote", "webSearch"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %q, want %q", names, want)

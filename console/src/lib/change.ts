@@ -41,6 +41,10 @@ export function headline(c: Change, title: string): string {
       return `Bring back ${title} from a backup`;
     case "restart":
       return `Restart ${title}`;
+    case "isolate":
+      return `Cut ${title} off from the network`;
+    case "reconnect":
+      return `Put ${title} back on the network`;
     case "update": {
       // A version comes with the digest it was fixed to and the machines
       // its image runs on (E-417).
@@ -66,6 +70,10 @@ export function steps(c: Change): string[] {
     restore: ["Back up the current state", "Bring the backup back", "Health check", "Done"],
     restart: ["Start new pods", "Health check", "Done"],
     remove: ["Backup", "Remove", "Done"],
+    // A malicious package in a running app (E-463): first the cut, so
+    // nothing leaves while the backup runs.
+    isolate: ["Cut off", "Stop what it ran", "Backup", "Done"],
+    reconnect: ["Put back", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -197,6 +205,8 @@ export const safety = (c: Change): string =>
     restore: "The current state is backed up first",
     restart: "Settings and data stay as they are; nothing to roll back",
     // A copy or a personal app keeps no backups (E-189, E-318).
+    isolate: "Its data stays as it is; an admin puts it back on the network with one click",
+    reconnect: "Settings and data stay as they are; every night its packages are checked again",
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 
@@ -234,6 +244,8 @@ export function people(c: Change): string {
   if (d === "Approved" && c.approval.by === "policy:autonomy") return `${asked}, approved automatically (undoable)`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
+  // The nightly check found a malicious package in it (E-463).
+  if (d === "Approved" && c.approval.by === "policy:malware") return `${asked}, applied by itself (undoable)`;
   // Another option of the same answer was approved (E-247).
   if (d === "Rejected" && c.approval.by === "policy:exclusive") return `${asked}, set aside: another option was chosen`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}` : asked;
@@ -244,14 +256,14 @@ export function trail(c: Change): { step: string; state: "done" | "failed" | "op
   const all = steps(c);
   const last = all.length - 1;
   // The controller writes backup "none" when there was nothing to back up.
-  const ran = (step: string, i: number) => ({ step, state: i === 0 && c.backup === "none" && c.action !== "install" && c.action !== "restart" ? ("skipped" as const) : ("done" as const) });
+  const ran = (step: string) => ({ step, state: /^Back ?up/.test(step) && c.backup === "none" ? ("skipped" as const) : ("done" as const) });
   // A failed check means the health check passed; the checks failed the change.
   const at = all.indexOf("Checks");
   const checked = at >= 0 && c.checks.some((k) => k.state === "Failed");
-  const upTo = (i: number) => [...all.slice(0, i).map(ran), { step: all[i]!, state: "failed" as const }];
+  const upTo = (i: number) => [...all.slice(0, i).map((step) => ran(step)), { step: all[i]!, state: "failed" as const }];
   switch (c.phase) {
     case "Succeeded":
-      return all.map((step, i) => (i === at && !c.checkedFrom ? { step, state: "skipped" as const } : ran(step, i)));
+      return all.map((step, i) => (i === at && !c.checkedFrom ? { step, state: "skipped" as const } : ran(step)));
     case "RolledBack":
       // The change ran and failed its health check or a check; the platform went back.
       return [...upTo(checked ? at : all.indexOf("Health check")), { step: "Rolled back", state: "done" }];
@@ -261,7 +273,7 @@ export function trail(c: Change): { step: string; state: "done" | "failed" | "op
     default:
       if (rollingBack(c)) return [...upTo(checked ? at : all.indexOf("Health check")), { step: "Rolling back", state: "open" }];
       // Checks under way: everything before them ran.
-      return all.map((step, i) => (c.phase === "Running" && c.checkedFrom && i < at ? ran(step, i) : { step, state: "open" }));
+      return all.map((step, i) => (c.phase === "Running" && c.checkedFrom && i < at ? ran(step) : { step, state: "open" }));
   }
 }
 

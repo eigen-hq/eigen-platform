@@ -38,7 +38,7 @@
   import { marksOf } from "../lib/audit";
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
-import AppActsFor from "./AppActsFor.svelte";
+  import AppActsFor from "./AppActsFor.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
   import ContainerPanel from "./ContainerPanel.svelte";
@@ -47,6 +47,8 @@ import AppActsFor from "./AppActsFor.svelte";
   import DeployStart from "./DeployStart.svelte";
   import FirstSignIn from "./FirstSignIn.svelte";
   import AppKeys from "./AppKeys.svelte";
+  import AppMalware from "./AppMalware.svelte";
+  import MalwareLimits from "./MalwareLimits.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -69,6 +71,8 @@ import AppActsFor from "./AppActsFor.svelte";
   let changes = $state<Change[]>([]);
   let events = $state<AppEvent[]>([]);
   let pods = $state<Pod[] | null>(null);
+  // The nightly check of its packages (E-463), which the list of apps leaves out.
+  let malware = $state<App["malware"]>();
   let failed = $state("");
   let note = $state<{ text: string; bad?: boolean; task?: string } | null>(null);
   let confirming = $state("");
@@ -86,13 +90,15 @@ import AppActsFor from "./AppActsFor.svelte";
           // Pods and events show what runs inside: for admins only (E-63).
           admin ? api.GET("/v0/apps/{name}/pods", path) : null,
           admin ? api.GET("/v0/apps/{name}/events", path) : null,
+          admin ? api.GET("/v0/apps/{name}", path) : null,
         ]),
       );
       if (answer === STALE) return;
-      const [b, c, p, e] = answer;
+      const [b, c, p, e, a] = answer;
       backups = must(b).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       changes = must(c).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       pods = p ? must(p) : null;
+      malware = a ? must(a).malware : undefined;
       events = e ? must(e).sort((x, y) => y.last.localeCompare(x.last)) : [];
       failed = "";
     } catch (e) {
@@ -675,6 +681,7 @@ import AppActsFor from "./AppActsFor.svelte";
   // a change, a restore or the login proxy keep Ready false while they run.
   const readiness = $derived.by(() => {
     if (app.phase === "Removing") return { word: "Waiting", sub: "It is being removed." };
+    if (app.cutOff) return { word: "Cut off", sub: "Nobody opens it, and it reaches nothing outside." };
     if (isUp(app)) return { word: "Ready", sub: "It passes its readiness checks. An update that breaks them rolls back by itself." };
     // A restore that failed while replacing data keeps the app stopped.
     if (ready?.reason === "NeedsAttention")
@@ -691,7 +698,11 @@ import AppActsFor from "./AppActsFor.svelte";
     };
     return { word: "Waiting", sub: why[app.phase] ?? "It has not passed its readiness checks yet." };
   });
+  // What cut it off, and whether a way back is under way.
+  const cut = $derived(changes.find((c) => c.action === "isolate"));
+  const returning = $derived(changes.some((c) => c.action === "reconnect" && open(c)));
   const sentence = $derived.by(() => {
+    if (app.cutOff) return `${title} is cut off from the network.`;
     if (isDown(app)) return `${title} is down.`;
     if (app.phase === "Ready" && !isUp(app)) return `${title} does not answer.`;
     if (app.phase === "NeedsAttention") return `${title} needs a look.`;
@@ -715,7 +726,9 @@ import AppActsFor from "./AppActsFor.svelte";
   const count = $derived(pods?.reduce((n, p) => n + p.containers.length, 0) ?? 0);
   // What an admin may want to ask Ops about this app right now.
   const asks = $derived(
-    wantsMailboxes && mailboxesWait
+    app.cutOff
+      ? [{ text: `What could the malicious package in ${title} have read?`, icon: "shield" as const }]
+      : wantsMailboxes && mailboxesWait
       ? [{ text: `Why can't ${title} reach people's mailboxes?`, icon: "mail" as const }]
       : trouble.length || !isUp(app)
       ? [
@@ -791,7 +804,7 @@ import AppActsFor from "./AppActsFor.svelte";
         {/each}
       </div>
     {/if}
-    {#if app.url}
+    {#if app.url && !app.cutOff}
       <a class="open" href={app.url} target="_blank" rel="noopener noreferrer">Open {title}<Icon name="external" size={14} stroke={2} /></a>
     {/if}
   </div>
@@ -806,7 +819,13 @@ import AppActsFor from "./AppActsFor.svelte";
   </p>
 {/if}
 
-{#if trouble.length}
+{#if app.cutOff}
+  {#if admin}
+    <AppMalware {app} {title} check={malware} {source} {cut} {returning} offered={offered && offered !== app.version ? offered : ""} onupdate={() => (nextVersion = offered)} {onnavigate} onchange={() => (load(), onchange())} />
+  {:else}
+    <p class="note">The platform found a malicious package in it and took it off the network. Its data is untouched; an admin decides when it comes back.</p>
+  {/if}
+{:else if trouble.length}
   <section class="trouble" aria-labelledby="h-wrong">
     <Tile icon="pulse" tone="warn" size={30} />
     <div>
@@ -817,7 +836,7 @@ import AppActsFor from "./AppActsFor.svelte";
   </section>
 {/if}
 
-{#if (admin || (!!me && app.owner === me)) && app.url}
+{#if (admin || (!!me && app.owner === me)) && app.url && !app.cutOff}
   <FirstSignIn {app} {title} onsetup={finishSetup} />
 {/if}
 
@@ -842,6 +861,7 @@ import AppActsFor from "./AppActsFor.svelte";
     {:else if imageApp && runs === app.version}
       <span class="pinned"><Icon name="clock" size={12} stroke={2.2} />Runs by its tag: a new version fixes its image</span>
     {/if}
+    {#if malware && !app.cutOff}<div class="checked"><MalwareLimits check={malware} /></div>{/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
         {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
@@ -1983,6 +2003,9 @@ import AppActsFor from "./AppActsFor.svelte";
     margin-top: 6px;
     font-size: 13px;
     color: var(--color-text);
+  }
+  .checked {
+    margin-top: 8px;
   }
   .pinned {
     display: flex;

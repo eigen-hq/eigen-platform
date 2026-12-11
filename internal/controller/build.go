@@ -644,6 +644,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	d.Status.Manifest, d.Status.Image, d.Status.Detected.Platforms = &apiextensionsv1.JSON{Raw: raw}, imageOf(spec), out.Platforms
 	// A run again keeps what its app's last deploy put in place and takes
 	// the new image: rules alone; the packer only if it fails (E-316).
 	if d.Spec.Start.AppUID != "" {
@@ -668,7 +669,6 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		}
 		return r.record(ctx, d, 0, raw)
 	}
-	d.Status.Manifest, d.Status.Image, d.Status.Detected.Platforms = &apiextensionsv1.JSON{Raw: raw}, imageOf(spec), out.Platforms
 	brief, err := packerBrief(d, fmt.Sprintf("image %s, which the platform built from %s. The app's own container runs it: start from the manifest below, keep its source.image repository and tag, and add what the app needs to run", d.Status.Image, d.Status.Detected.Path))
 	if err != nil {
 		return ctrl.Result{}, err

@@ -878,7 +878,8 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 			r.to(d, d.Status.Stage, wait)
 			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 		}
-		if open := openFinds(d); len(open) > 0 {
+		// Of these very images, also when a newer manifest came meanwhile.
+		if open := d.Status.Malware.Open(d.Accepts()); len(open) > 0 {
 			r.hold(d, open)
 			return ctrl.Result{}, nil
 		}
@@ -1725,8 +1726,10 @@ func (r *DeployReconciler) changes(ctx context.Context, d *cellv1.Deploy) ([]cel
 // follow follows the deploy's latest change, records a new manifest once
 // that change ended, and hands a failure to the packer.
 func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.Result, error) {
-	// Built once: the packer's task holds the deploy after the build.
-	if d.Status.Change == "" && builds(d) && d.Status.Task == "" {
+	// Built once: the packer's task holds the deploy after the build, and so
+	// does a manifest someone gave since.
+	given := d.Status.Image != "" && d.Spec.Revision > d.Status.Revision
+	if d.Status.Change == "" && builds(d) && d.Status.Task == "" && !given {
 		return r.build(ctx, d)
 	}
 	var cr *cellv1.ChangeRequest

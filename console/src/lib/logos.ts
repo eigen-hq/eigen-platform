@@ -11,7 +11,7 @@ import {
   siOpenjdk, siPnpm, siPocketbase, siPoetry, siPrettier, siPrisma, siQdrant, siReact, siRedhat, siRemix, siResend,
   siRuby, siRubyonrails, siRust, siSass, siSentry, siSolid, siSpring, siSqlite, siStripe, siSupabase, siSvelte,
   siSwift, siTailwindcss, siTemporal, siTerraform, siToml, siTypescript, siUbuntu, siVite, siVuedotjs, siWebrtc,
-  siYaml, siYarn, siZig,
+  siYaml, siYarn, siZig, siPypi, siRubygems, siNuget,
   siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
   siAdguard,
   siApache,
@@ -111,6 +111,8 @@ const brands = new Map(
     siRuby, siRubyonrails, siRust, siSass, siSentry, siSolid, siSpring, siSqlite, siStripe, siSupabase, siSvelte,
     siSwift, siTailwindcss, siTemporal, siTerraform, siToml, siTypescript, siUbuntu, siVite, siVuedotjs, siWebrtc,
     siYaml, siYarn, siZig,
+    // The registries packages are from (E-463).
+    siPypi, siRubygems, siNuget,
     // People's own assistants (E-423): the rest are files in logos/.
     siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
   ].map((i) => [i.slug, { path: i.path, hex: i.hex, title: i.title }]),

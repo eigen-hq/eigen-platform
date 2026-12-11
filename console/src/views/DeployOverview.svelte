@@ -58,6 +58,8 @@
   export function openServices() {
     open = "services";
   }
+  /** Opens the files at path, from the top of the source: a find's own file (E-463). */
+  export const showFile = (path: string) => openFile(path);
   $effect(() => {
     if (open === "setup" && section) document.getElementById(`setup-${section}`)?.scrollIntoView({ block: "start" });
   });

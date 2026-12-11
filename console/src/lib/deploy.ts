@@ -71,6 +71,8 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
 };
 
 export const deployState = (d: Deploy) => {
+  // A malicious package holds it (E-463), started or not.
+  if (d.malware?.open && !ended(d)) return { label: "Stopped", tone: "bad" as const };
   const [label, tone] = stages[d.stage];
   return { label, tone };
 };
@@ -444,7 +446,7 @@ export type Phase = {
 
 export const PHASES: { key: PhaseKey; title: string; does: string }[] = [
   { key: "read", title: "Fetch", does: "The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell." },
-  { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. No AI is involved; the setup it proposes waits for a start." },
+  { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. Every package it brings is compared with the known malicious ones. No AI is involved; the setup it proposes waits for a start." },
   { key: "prepare", title: "Prepare", does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },
   { key: "install", title: "Install", does: "A person looks at what the app gets and installs it, entering credentials only they know. The platform takes a snapshot first and can roll it back." },
   { key: "check", title: "Check", does: "The platform checks that the app starts, answers at its address and stays healthy." },
@@ -481,14 +483,15 @@ export function phases(d: Deploy): Phase[] {
   let now: PhaseKey = "read";
   let last: PhaseKey | null = null;
   for (const h of d.history) {
-    const k: PhaseKey = phaseOf(h.stage, h.note) ?? now;
+    // Stopped at a malicious package, it stays in the phase that found it.
+    const k: PhaseKey = (h.stage === "WaitingForYou" && /malicious package/.test(h.note ?? "") ? null : phaseOf(h.stage, h.note)) ?? now;
     const p = at(k);
     p.entries.push(h);
     if (k !== last) p.runs++;
     last = now = k;
   }
   // A stage the history has not caught up with yet (a fresh deploy).
-  const live = phaseOf(d.stage, d.stage === "WaitingForYou" && missing(d).length ? "credentials" : "");
+  const live = d.malware?.held ? null : phaseOf(d.stage, d.stage === "WaitingForYou" && missing(d).length ? "credentials" : "");
   if (live) now = live;
   const i = PHASES.findIndex((p) => p.key === now);
   out.forEach((p, j) => {

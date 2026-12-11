@@ -13,6 +13,7 @@
   import { addNote, again, andList, deployState, ended, focus, given, missing, phases, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
+  import { badPackages } from "../lib/malware";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
@@ -24,10 +25,12 @@
   import Mark from "../lib/ui/Mark.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import DeployFailure from "./DeployFailure.svelte";
+  import DeployMalware from "./DeployMalware.svelte";
   import DeployOverview from "./DeployOverview.svelte";
   import DeployPipeline from "./DeployPipeline.svelte";
   import DeployStart from "./DeployStart.svelte";
   import Grants from "./Grants.svelte";
+  import MalwareLimits from "./MalwareLimits.svelte";
   import TaskView from "./TaskView.svelte";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
@@ -81,7 +84,9 @@
   const PREPARES = new Set(["git", "upload", "image", "compose", "manifest", "catalog"]);
   let preparing = false;
   let prepareProblem = $state("");
-  const prepares = $derived(!!d && startable(d) && !prepareProblem && d.requester.name === me && PREPARES.has(d.input.kind) && Date.now() - Date.parse(d.createdAt) < 15 * 60_000);
+  // Stopped at packages known as malicious (E-463): nothing starts.
+  const bad = $derived(d && !ended(d) ? (d.malware?.open ?? 0) : 0);
+  const prepares = $derived(!!d && startable(d) && !bad && !prepareProblem && d.requester.name === me && PREPARES.has(d.input.kind) && Date.now() - Date.parse(d.createdAt) < 15 * 60_000);
   $effect(() => {
     if (!d || !prepares || preparing) return;
     preparing = true;
@@ -234,6 +239,7 @@
       onnavigate(itemPath("/deploys", next.name));
     });
   }
+  const cancel = () => act(async () => must(await api.POST("/v0/deploys/{name}/cancel", path())));
   function openRerun() {
     if (!d) return;
     ref = d.input.ref ?? "";
@@ -283,6 +289,7 @@
   // In a person's words: where it stands now.
   const status = $derived.by(() => {
     if (!d) return "";
+    if (bad) return `It brings ${badPackages(bad)}.`;
     if (prepares) return `Preparing it as ${d.proposedName || d.name}.`;
     switch (d.stage) {
       case "Queued":
@@ -360,11 +367,28 @@
   {#if note}<p class={note.bad ? "fail" : "note"} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
 
   <!-- What waits for a person, first. -->
+  {#if d.malware && !ended(d)}
+    {@const m = d.malware}
+    {#if m.open || m.replacement || m.decision}
+      <div class="now">
+        <DeployMalware
+          {d}
+          check={m}
+          {busy}
+          onreplace={() => act(async () => must(await api.POST("/v0/deploys/{name}/malware/replace", path())))}
+          onaccept={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/malware/accept", { ...path(), body })))}
+          onfile={d.source && overview ? (p) => overview?.showFile(p) : undefined}
+          onwork={() => onnavigate(itemPath("/agents", m.replacement!.task))}
+          oncancel={cancel}
+        />
+      </div>
+    {/if}
+  {/if}
   {#if d.stage === "Failed" && failedPhase}
     <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
   {:else if prepares}
     <p class="note now" role="status"><span class="spinner" aria-hidden="true"></span>Preparing {title}: the platform starts it and the packer reads what it needs.</p>
-  {:else if startable(d)}
+  {:else if startable(d) && !bad}
     {#if prepareProblem}<p class="fail" role="alert">{prepareProblem}</p>{/if}
     <div class="now"><DeployStart {d} {busy} onstart={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/start", { ...path(), body })))} /></div>
   {:else if d.stage === "WaitingForApproval" && d.change && !adjusting}
@@ -397,10 +421,11 @@
         {/if}
       </ul>
       {#if approving && grants(approving).length}<Grants items={grants(approving)} />{/if}
+      {#if d.malware}<MalwareLimits check={d.malware} />{/if}
     </section>
   {/if}
 
-  {#if d.stage === "WaitingForYou" && d.task && d.question && !missing(d).length}
+  {#if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
     <section class="now card asks" aria-labelledby="h-asks">
       <div class="ch">
         <span class="badge agent" aria-hidden="true"><Icon name="agents" size={17} stroke={2} /></span>
@@ -417,7 +442,7 @@
     <div class="now"><DeployStart {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} /></div>
   {/if}
 
-  {#if takesCredentials(d) && (missing(d).length || d.stage === "WaitingForYou")}
+  {#if takesCredentials(d) && !bad && (missing(d).length || d.stage === "WaitingForYou")}
     <section class="now card creds" aria-labelledby="h-creds">
       <div class="ch">
         <span class="badge" aria-hidden="true"><Icon name="key" size={17} stroke={2} /></span>
@@ -486,6 +511,7 @@
                   {#if d.detected.scan?.variables?.length}<div><dt>Settings</dt><dd>{d.detected.scan.variables.length} found</dd></div>{/if}
                   {#if d.detected.platforms?.length}<div><dt>Runs on</dt><dd class="mono">{d.detected.platforms.join(", ")}</dd></div>{/if}
                   {#if d.proposedName}<div><dt>Name</dt><dd class="mono">{d.proposedName}</dd></div>{/if}
+                  {#if d.malware}<div><dt>Packages</dt><dd><MalwareLimits check={d.malware} /></dd></div>{/if}
                 {:else}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
               {:else if shown.key === "prepare"}
                 <div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} of at most 5` : "not yet"}</dd></div>
@@ -541,7 +567,7 @@
       </dl>
       <div class="acts">
         {#if again(d) !== "none" && !rerun}<Button kind="outline" disabled={busy} onclick={openRerun}><Icon name="restart" size={14} stroke={2} />Run again</Button>{/if}
-        {#if !ended(d)}<Button kind="warn" disabled={busy} onclick={() => act(async () => must(await api.POST("/v0/deploys/{name}/cancel", path())))}>Cancel deploy</Button>{/if}
+        {#if !ended(d)}<Button kind="warn" disabled={busy} onclick={cancel}>Cancel deploy</Button>{/if}
       </div>
     </div>
 
@@ -568,7 +594,7 @@
       </div>
     {/if}
 
-    {#if d.stage === "WaitingForYou" && d.start}
+    {#if d.stage === "WaitingForYou" && d.start && !bad}
       <details class="manual">
         <summary>Write its manifest yourself</summary>
         <form class="card" onsubmit={give}>

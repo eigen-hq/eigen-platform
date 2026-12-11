@@ -4649,7 +4649,7 @@ components:
           type: object
           additionalProperties: false
           description: "The agent's replacement of the packages in the platform's copy of the source."
-          required: [by, at, task, edits, made]
+          required: [by, at, task, edits, state]
           properties:
             by: {type: string}
             at: {type: string, format: date-time}
@@ -4657,7 +4657,7 @@ components:
             status: {type: string, description: How it goes or why it did not work.}
             why: {type: string, description: "What the agent replaced with what, in its words."}
             edits: {type: array, items: {$ref: "#/components/schemas/PackageEdit"}}
-            made: {type: boolean, description: "The edits are in the copy the platform builds."}
+            state: {type: string, enum: [working, asking, failed, made], description: "made: the edits are in the copy the platform builds."}
         exposed:
           type: array
           description: "What the app could read while it ran the package, and what to do about each."
