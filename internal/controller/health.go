@@ -351,9 +351,11 @@ func (h *HealthChecker) taskOf(ctx context.Context, tasks *cellv1.TaskList, st *
 			fresh.Annotations[cellv1.AnnotationFinding] = f.ID
 		}
 	} else {
+		// An ended task wakes nobody: a cause back after it opens a new one.
 		cause := causeOf(f.ID)
 		for i, t := range tasks.Items {
-			if t.Spec.Requester.Kind == "Operator" && t.Spec.App == "" && causeOf(t.Annotations[cellv1.AnnotationFinding]) == cause && now.Sub(t.CreationTimestamp.Time) <= sameCause {
+			if t.Spec.Requester.Kind == "Operator" && t.Spec.App == "" && causeOf(t.Annotations[cellv1.AnnotationFinding]) == cause && now.Sub(t.CreationTimestamp.Time) <= sameCause &&
+				t.Status.Phase != cellv1.RunSucceeded && t.Status.Phase != cellv1.RunFailed {
 				task = &tasks.Items[i]
 			}
 		}

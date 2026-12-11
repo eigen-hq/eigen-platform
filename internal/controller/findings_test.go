@@ -78,6 +78,25 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	if n := count(); n != 3 {
 		t.Errorf("%d tasks a day later", n)
 	}
+	// One whose task ended opens a new one the same day: the ended task
+	// wakes nobody (E-460).
+	var later cellv1.Task
+	if err := c.Get(ctx, client.ObjectKey{Name: st.Findings[0].Task}, &later); err != nil {
+		t.Fatal(err)
+	}
+	later.CreationTimestamp = metav1.NewTime(now)
+	if err := c.Update(ctx, &later); err != nil {
+		t.Fatal(err)
+	}
+	later.Status.Phase = cellv1.RunSucceeded
+	if err := c.Status().Update(ctx, &later); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Hour)
+	st.Findings = []health.Finding{warning("mail/mta-sts", health.Platform, "mail", now)}
+	if n := count(); n != 4 || st.Findings[0].Task == later.Name {
+		t.Errorf("%d tasks, the one back after its task ended has %q", n, st.Findings[0].Task)
+	}
 	// None of them is the task of an incident that starts now.
 	if err := h.askAgent(ctx, health.Status{State: health.StateDegraded, Since: now, Findings: st.Findings}); err != nil {
 		t.Fatal(err)
