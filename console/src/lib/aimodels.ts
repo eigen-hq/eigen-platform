@@ -12,14 +12,22 @@ export const target = (m: AppModel) => m.model || "default";
 /** The provider's name for the model that answers target, as usage names it. */
 export function answering(target: string, models: Models | null): string {
   if (target === "default") return models?.providers[0]?.model ?? models?.model ?? "";
+  if (target === "fast") return models?.providers[0]?.fast ?? answering("default", models);
   if (target.startsWith("cell-")) return target;
   const slash = target.indexOf("/");
   return slash < 0 ? target : target.slice(slash + 1);
 }
 
+/** What answers the cell's fast model first (E-485), as provider/model: the usual one where the provider has no fast one. */
+export function fastModel(models: Models | null): string {
+  const p = models?.providers[0];
+  return p?.fast ? `${p.name}/${p.fast}` : (models?.model ?? "");
+}
+
 /** Who answers target, in words. */
 export function answeredBy(target: string, models: Models | null): string {
   if (target === "default") return models?.model ? `the cell's model, ${models.model}` : "the cell's model";
+  if (target === "fast") return models?.model ? `the cell's fast model, ${fastModel(models)}` : "the cell's fast model";
   if (target.startsWith("cell-")) return `${target}, which the cell runs itself`;
   const slash = target.indexOf("/");
   if (slash > 0) return `${target.slice(slash + 1)} from ${target.slice(0, slash)}`;

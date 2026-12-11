@@ -47,14 +47,20 @@
     { value: "high", label: "Thorough", hint: "Thorough: up to 40 steps, thinks longest, finds a second piece of evidence for the cause and checks each change" },
   ] as const;
   // The model a new task asks for (E-280): the agent's own or the cell's
-  // by default, or one provider's model. Shown once there is a choice.
+  // by default, its fast one for short work (E-485), or one provider's
+  // model. Shown once there is a choice.
   let model = $state("");
   let models = $state<string[]>([]);
+  let fast = $state(false);
   $effect(() => {
     if (reply) return;
     api
       .GET("/v0/models")
-      .then((m) => (models = (must(m).providers ?? []).map((p) => (p.provider === "cell" ? p.model : `${p.name}/${p.model}`))))
+      .then((m) => {
+        const ps = must(m).providers ?? [];
+        fast = ps.some((p) => p.fast);
+        models = ps.map((p) => (p.provider === "cell" ? p.model : `${p.name}/${p.model}`));
+      })
       .catch(() => {}); // Only the choice.
   });
   let busy = $state(false);
@@ -342,10 +348,11 @@
           {/each}
         {/if}
         <span class="space"></span>
-        {#if !reply && models.length > 1}
+        {#if !reply && (fast || models.length > 1)}
           <select class="model" bind:value={model} aria-label="Model for this task" title="The model this task asks for">
             <option value="">Usual model</option>
-            {#each models as m (m)}<option value={m}>{m}</option>{/each}
+            {#if fast}<option value="fast">Fast model, for short work</option>{/if}
+            {#if models.length > 1}{#each models as m (m)}<option value={m}>{m}</option>{/each}{/if}
           </select>
         {/if}
         {#if !reply}

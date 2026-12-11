@@ -159,7 +159,7 @@ func TestModelsConfig(t *testing.T) {
 	if r := m[1].Authorization.Rules; len(r) != 1 || r[0].Allow != named || len(m[2].Authorization.Rules) != 1 || m[2].Authorization.Rules[0].Allow != agents || len(m[0].Authorization.Rules) != 0 {
 		t.Errorf("authorization %+v", m)
 	}
-	if v := conf.LLM.VirtualModels; len(v) != 1 || v[0].Name != cell.ModelAlias || len(v[0].Routing.Failover.Targets) != 1 || v[0].Routing.Failover.Targets[0].Model != "default:anthropic" {
+	if v := conf.LLM.VirtualModels; len(v) != 2 || v[0].Name != cell.ModelAlias || v[1].Name != cell.FastAlias || v[1].Routing.Failover.Targets[0].Model != "default:anthropic" || len(v[0].Routing.Failover.Targets) != 1 || v[0].Routing.Failover.Targets[0].Model != "default:anthropic" {
 		t.Errorf("virtual models %+v", v)
 	}
 	var cm corev1.ConfigMap
@@ -470,7 +470,7 @@ func TestOpenModel(t *testing.T) {
 // E-447). The speech model and the voice answer only apps that declared
 // speech.
 func TestModelsConfigPinsApps(t *testing.T) {
-	p := cell.Models{Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "m-default", APIKey: "pk"},
+	p := cell.Models{Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "m-default", Fast: "m-quick", APIKey: "pk"},
 		{Name: "spare", Provider: cell.ProviderOpenAI, BaseURL: "https://spare.example.com/v1", Model: "m-spare"}}}
 	one := func(model string) []cellv1.AppModel { return []cellv1.AppModel{{Name: "default", Model: model}} }
 	keys := []modelsKey{
@@ -482,7 +482,8 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{account: "app-local", key: []byte("l"), app: "local", models: one("cell-qwen")},
 		{account: "app-gone", key: []byte("g"), app: "gone", models: one("cell-gone")},
 		{account: "app-nokey", app: "nokey", models: one("m-small"), speech: true},
-		{account: "app-office", key: []byte("o"), app: "office", models: []cellv1.AppModel{{Name: "default"}, {Name: "fast", Model: "spare/vendor/fast"}}, speech: true},
+		{account: "app-office", key: []byte("o"), app: "office", models: []cellv1.AppModel{{Name: "default"}, {Name: "fast", Model: "spare/vendor/fast"}, {Name: "tags", Model: "fast"}}, speech: true},
+		{account: "app-tagger", key: []byte("t"), app: "tagger", models: one("fast")},
 		{account: "app-dictate", key: []byte("d"), app: "dictate", speech: true},
 		{account: "client-laptop", hash: "sha256:abc"},
 	}
@@ -527,9 +528,11 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		if len(v.Routing.Failover.Targets) != 2 {
 			t.Errorf("virtual model %s: %+v", v.Name, v.Routing)
 		}
-		virtual = append(virtual, v.Name)
+		// The second provider has no fast model: its usual one takes over.
+		virtual = append(virtual, v.Name+" "+v.Routing.Failover.Targets[0].Model+" "+v.Routing.Failover.Targets[1].Model)
 	}
-	if !slices.Equal(virtual, []string{"default", "wiki/default", "office/default"}) {
+	if !slices.Equal(virtual, []string{"default default:main default:spare", "fast fast:main default:spare", "wiki/default default:main default:spare",
+		"office/default default:main default:spare", "office/tags fast:main default:spare", "tagger/default fast:main default:spare"}) {
 		t.Errorf("virtual models %v", virtual)
 	}
 	type entry struct{ name, model, baseURL, allow string }
@@ -551,6 +554,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{"cell-qwen", "cell-qwen", cell.ModelURL("qwen"), ""},
 		{"cell-*", "", nowhere, post},
 		{"default:main", "m-default", "", ""},
+		{"fast:main", "m-quick", "", ""},
 		{"main/*", "", "", named},
 		{"default:spare", "m-spare", spare, ""},
 		{"spare/*", "", spare, named},
@@ -572,6 +576,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{"*", "", nowhere, app("gone")},
 		{"*", "m-default", "", app("office")},
 		{"office/fast", "vendor/fast", spare, app("office")},
+		{"*", "m-quick", "", app("tagger")},
 		{"*", "", "", agents},
 		{cell.TranscriptionModel, "", nowhere, post},
 		{cell.SpeechModel, "", nowhere, post},

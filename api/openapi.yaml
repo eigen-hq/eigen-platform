@@ -2053,6 +2053,39 @@ paths:
         "200": {description: The price list., content: {application/json: {schema: {$ref: "#/components/schemas/ModelPriceList"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/models/offered:
+    get:
+      operationId: getOfferedModels
+      description: |
+        What each provider set has (E-485): the models of its own list, as
+        of the cell's daily look at it, with what they are for and cost where
+        the list or the price list of this release says so, and the two the
+        platform suggests as its usual and its fast model. One whose list
+        the cell has not read yet is left out.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What they have., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/OfferedModels"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: askOfferedModels
+      description: |
+        The same of one provider, asked now with the key in the request,
+        which is kept nowhere: before setModels, to choose its models.
+        Without a key a provider that is set answers from the cell's last
+        look at its list. A model in the request is taken as its usual one,
+        and the fast one suggested for it.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ModelsRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What it has., content: {application/json: {schema: {$ref: "#/components/schemas/OfferedModels"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/models/budget:
     get:
       operationId: getModelsBudget
@@ -3852,7 +3885,7 @@ paths:
                   type: string
                   maxLength: 128
                   pattern: "^[A-Za-z0-9._:/@-]*$"
-                  description: "A model of the cell's provider, such as claude-sonnet-5-5; empty for the cell's model. Under a budget it needs a price."
+                  description: "<provider>/<model> of a provider set, a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work; empty for the cell's usual model. Under a budget it needs a price."
                 instructions: {type: string, maxLength: 8192, description: "Added to the agent's system prompt."}
                 maxTasks: {type: integer, minimum: 1, maximum: 20}
                 askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none."}
@@ -6579,7 +6612,7 @@ components:
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) but not the inside of an app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons, how many model calls it gets (15, 25, 40) and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
-        model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>). Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
+        model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
         attachments: {$ref: "#/components/schemas/AttachmentIDs"}
     AttachmentIDs:
       type: array
@@ -7293,7 +7326,8 @@ components:
         name: {type: string, description: "Its models are <name>/<model> in the model gateway."}
         provider: {type: string, enum: [anthropic, openai, cell]}
         baseUrl: {type: string}
-        model: {type: string, description: "Its model for the cell's model."}
+        model: {type: string, description: "Its usual model, which serves the cell's model (default)."}
+        fast: {type: string, description: "Its model for short, simple work, which serves fast; absent, the usual one does (E-485)."}
     LongContext:
       type: object
       additionalProperties: false
@@ -7530,14 +7564,35 @@ components:
                     requests: {type: integer, format: int64, description: Answered requests; failed ones count nothing.}
                     inputTokens: {type: integer, format: int64}
                     outputTokens: {type: integer, format: int64}
+    OfferedModels:
+      type: object
+      additionalProperties: false
+      required: [name, models]
+      properties:
+        name: {type: string, description: The provider's name in the cell.}
+        problem: {type: string, description: Why its list is not there.}
+        usual: {type: string, description: "The usual model: the one set, or for a provider without one the suggestion. Absent where there is none to suggest, such as at a provider of many makers' models."}
+        fast: {type: string, description: "The suggestion for its fast model: the newest one of the same maker that calls tools and costs at most a quarter of the usual one. Absent where there is none."}
+        models:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, kind]
+            properties:
+              name: {type: string}
+              kind: {type: string, enum: [chat, embedding, other, ""], description: "chat: it talks. embedding: it makes vectors. Empty where nothing says."}
+              input: {type: number, minimum: 0, description: US dollars per million tokens it reads.}
+              output: {type: number, minimum: 0, description: US dollars per million tokens it writes.}
     ModelsRequest:
       type: object
       additionalProperties: false
       properties:
-        name: {type: string, description: "Names the provider: its models are <name>/<model> in the model gateway. Lowercase letters, digits and dashes, up to 24, not default and not starting with cell. A new name comes last in the order. Default: the provider's type, open for cell."}
+        name: {type: string, description: "Names the provider: its models are <name>/<model> in the model gateway. Lowercase letters, digits and dashes, up to 24, not default or fast and not starting with cell. A new name comes last in the order. Default: the provider's type, open for cell."}
         provider: {type: string, enum: [anthropic, openai, cell], description: "Default: anthropic. openai means any OpenAI-compatible API (baseUrl required). cell runs the open model cell-qwen3-4b-instruct-2507 in the cell, without baseUrl or apiKey (E-211); agents get it once it runs."}
         baseUrl: {type: string, description: "Default for anthropic: https://api.anthropic.com. For anthropic the address without /v1 (a trailing /v1 is dropped); for openai the address the API answers under, such as https://api.openai.com/v1."}
-        model: {type: string, description: "The provider's model name; default for anthropic: claude-opus-5-5."}
+        model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5."}
+        fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: the usual model does that too."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
     ModelRoutingRequest:
       type: object

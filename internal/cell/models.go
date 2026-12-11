@@ -67,6 +67,9 @@ const (
 	// ModelAlias is the model name agents ask for; the gateway sends the
 	// configured model.
 	ModelAlias = "default"
+	// FastAlias is the name for short, simple work (E-485): the gateway
+	// sends each provider's fast model, or its usual one where it has none.
+	FastAlias = "fast"
 
 	ProviderAnthropic = "anthropic"
 	ProviderOpenAI    = "openai"
@@ -141,7 +144,10 @@ type ProviderView struct {
 	Name     string `json:"name"`
 	Provider string `json:"provider"`
 	BaseURL  string `json:"baseUrl,omitempty"`
-	Model    string `json:"model"`
+	// Model is its usual model, Fast the one for FastAlias; empty, the
+	// usual one does both.
+	Model string `json:"model"`
+	Fast  string `json:"fast,omitempty"`
 }
 
 // LongContext is the model for long conversations and how many tokens it
@@ -154,13 +160,13 @@ type LongContext struct {
 // ModelProvider is one provider in ModelSettings: its models are
 // <Name>/<model> in the gateway (E-280).
 type ModelProvider struct {
-	Name, Provider, BaseURL, APIKey, Model string
+	Name, Provider, BaseURL, APIKey, Model, Fast string
 }
 
 // Models is what Secret ModelSettings holds: one data key per field, so
 // the API changes a field by merge patch without reading the Secret. Key
 // ModelsOrder names the providers in their order; a provider's fields are
-// <name>.provider, .baseUrl, .model and .apiKey.
+// <name>.provider, .baseUrl, .model, .fast and .apiKey.
 type Models struct {
 	Providers     []ModelProvider
 	TokensPerHour int64
@@ -184,7 +190,7 @@ func ReadModels(data map[string][]byte) Models {
 	var m Models
 	for _, name := range strings.Fields(string(data[ModelsOrder])) {
 		f := func(k string) string { return string(data[name+"."+k]) }
-		p := ModelProvider{Name: name, Provider: f("provider"), BaseURL: f("baseUrl"), APIKey: f("apiKey"), Model: f("model")}
+		p := ModelProvider{Name: name, Provider: f("provider"), BaseURL: f("baseUrl"), APIKey: f("apiKey"), Model: f("model"), Fast: f("fast")}
 		m.Providers = append(m.Providers, p.WithDefaults())
 	}
 	// An unreadable number is caught by Check.
@@ -217,17 +223,17 @@ func (p ModelProvider) WithDefaults() ModelProvider {
 
 // Check tells what is wrong with the provider, or nil.
 func (p ModelProvider) Check() error {
-	if !ProviderName.MatchString(p.Name) || p.Name == ModelAlias || strings.HasPrefix(p.Name, "cell") {
-		return fmt.Errorf("name: lowercase letters, digits and dashes, up to 24, not %s and not starting with cell", ModelAlias)
+	if !ProviderName.MatchString(p.Name) || p.Name == ModelAlias || p.Name == FastAlias || strings.HasPrefix(p.Name, "cell") {
+		return fmt.Errorf("name: lowercase letters, digits and dashes, up to 24, not %s or %s and not starting with cell", ModelAlias, FastAlias)
 	}
 	switch p.Provider {
 	case ProviderAnthropic, ProviderOpenAI:
-		if strings.HasPrefix(p.Model, LocalModelPrefix) {
+		if strings.HasPrefix(p.Model, LocalModelPrefix) || strings.HasPrefix(p.Fast, LocalModelPrefix) {
 			return fmt.Errorf("model: names starting with %s are the cell's own models", LocalModelPrefix)
 		}
 	case ProviderCell:
-		if p.Model != OpenModel || p.BaseURL != "" || p.APIKey != "" {
-			return fmt.Errorf("provider %s: runs %s in the cell, without address or key", ProviderCell, OpenModel)
+		if p.Model != OpenModel || p.Fast != "" || p.BaseURL != "" || p.APIKey != "" {
+			return fmt.Errorf("provider %s: runs %s in the cell, without address, key or a fast model", ProviderCell, OpenModel)
 		}
 	default:
 		return fmt.Errorf("provider: %s, %s or %s", ProviderAnthropic, ProviderOpenAI, ProviderCell)
@@ -340,7 +346,7 @@ func (m Models) View() ModelsView {
 			v.Model = p.Gateway()
 		}
 		v.Configured = v.Configured || p.Hosted()
-		v.Providers = append(v.Providers, ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL, Model: p.Model})
+		v.Providers = append(v.Providers, ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL, Model: p.Model, Fast: p.Fast})
 	}
 	if m.LongContext.Model != "" {
 		lc := m.LongContext
@@ -349,11 +355,33 @@ func (m Models) View() ModelsView {
 	return v
 }
 
+// Answering is every model that may answer a call for name, by its
+// provider's own name, the first in turn first: the providers' usual or
+// fast ones for the aliases ("" is ModelAlias), else the one named.
+func (v ModelsView) Answering(name string) []string {
+	if name != "" && name != ModelAlias && name != FastAlias {
+		return []string{ProviderModel(name)}
+	}
+	var out []string
+	for _, p := range v.Providers {
+		m := p.Model
+		if name == FastAlias && p.Fast != "" {
+			m = p.Fast
+		}
+		out = append(out, m)
+	}
+	// Never none while a model answers: a budget checks each of them.
+	if out == nil && v.Model != "" {
+		out = []string{ProviderModel(v.Model)}
+	}
+	return out
+}
+
 // Settings are the settings v tells, without keys.
 func (v ModelsView) Settings() Models {
 	m := Models{TokensPerHour: v.TokensPerHour}
 	for _, p := range v.Providers {
-		m.Providers = append(m.Providers, ModelProvider{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL, Model: p.Model})
+		m.Providers = append(m.Providers, ModelProvider{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL, Model: p.Model, Fast: p.Fast})
 	}
 	if v.LongContext != nil {
 		m.LongContext = *v.LongContext

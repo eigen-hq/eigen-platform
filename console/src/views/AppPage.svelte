@@ -16,7 +16,7 @@
   import { cores, mb, type Container, type Pod } from "../lib/container";
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
-  import { answeredBy, answering, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
+  import { answeredBy, answering, fastModel, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
   import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
@@ -447,10 +447,11 @@
   });
   const heard = $derived(aiView?.usage.filter((u) => u.operation === "transcription") ?? []);
   const spoken = $derived(aiView?.usage.filter((u) => u.operation === "speech") ?? []);
-  // The models an admin may pick: the cell's, each provider's own, and the
-  // models the cell runs; any other model of a provider by its name.
+  // The models an admin may pick: the cell's usual and fast one (E-485),
+  // each provider's own, and the models the cell runs; any other model of a provider by its name.
   const aiChoices = $derived([
-    { value: "default", model: "The cell's model", by: aiView?.models?.model ? `now ${aiView.models.model}` : "" },
+    { value: "default", model: "The cell's usual model", by: `thinks things through${aiView?.models?.model ? `, now ${aiView.models.model}` : ""}` },
+    { value: "fast", model: "The cell's fast model", by: `short, simple work${aiView?.models?.model ? `, now ${fastModel(aiView.models)}` : ""}` },
     ...(aiView?.models?.providers.filter((p) => p.provider !== "cell").map((p) => ({ value: `${p.name}/${p.model}`, model: p.model, by: `from ${p.name}` })) ?? []),
     ...(aiView?.cell.filter((m) => !m.embeddings).map((m) => ({ value: m.model, model: m.model, by: "runs in the cell" })) ?? []),
   ]);
@@ -1210,7 +1211,7 @@
                 {#each aiChoices as c (c.value)}
                   <label class="pick" class:on={aiEditing.pick === c.value}>
                     <input type="radio" name="ai-pick" value={c.value} bind:group={aiEditing.pick} />
-                    <span class:mono={c.value !== "default"}>{c.model}</span><small>{c.by}</small>
+                    <span class:mono={c.value !== "default" && c.value !== "fast"}>{c.model}</span><small>{c.by}</small>
                   </label>
                 {/each}
                 <label class="pick" class:on={aiEditing.pick === "other"}>

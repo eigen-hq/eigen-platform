@@ -34,3 +34,15 @@ export function prefill(
   }
   return filled;
 }
+
+type Priced = { input?: number; output?: number };
+const usd = (n: number) => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+/** What a model costs, in words; the lists are in US dollars. */
+export const perMillion = (p: Priced) => `${usd(p.input ?? 0)} USD in, ${usd(p.output ?? 0)} USD out per million tokens`;
+
+/** How much less a model costs than another, by what each writes; empty if it does not. */
+export function cheaper(p: Priced, than?: Priced): string {
+  if (p.output == null || !than?.output || p.output >= than.output) return "";
+  return `${Math.round((1 - p.output / than.output) * 100)}% cheaper`;
+}

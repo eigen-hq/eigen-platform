@@ -95,12 +95,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// one for long ones (E-280).
 	reached := ""
 	if v.Configured || v.Pending {
-		gated := []string{cell.ProviderModel(cmp.Or(m, v.Model))}
-		if m == "" {
-			for _, p := range v.Providers {
-				gated = append(gated, p.Model)
-			}
-		}
+		gated := v.Answering(m)
 		// A long call goes to the model for long ones alone.
 		if long {
 			gated = []string{cell.ProviderModel(v.LongContext.Model)}
@@ -125,7 +120,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 }
 
 // modelFor is the model agent a calls in task: the task's, its own, or ""
-// for the cell's (E-280).
+// for the cell's (E-280); fast is the cell's too (E-485).
 func (s *Server) modelFor(ctx context.Context, a *cellv1.Agent, task string) (string, error) {
 	var t cellv1.Task
 	if task != "" {
@@ -138,11 +133,11 @@ func (s *Server) modelFor(ctx context.Context, a *cellv1.Agent, task string) (st
 }
 
 // checkModel checks a model an agent or a task names: empty for the
-// cell's, a model the cell runs, or <provider>/<model> of a provider set
-// (E-280).
+// cell's usual, fast for its fast one, a model the cell runs, or
+// <provider>/<model> of a provider set (E-280).
 func checkModel(name string, v cell.ModelsView) error {
 	switch {
-	case name == "":
+	case name == "", name == cell.FastAlias:
 		return nil
 	case name == cell.ModelAlias:
 		return errorf(http.StatusBadRequest, "model: %s is reserved; leave it empty for the cell's model", cell.ModelAlias)
@@ -157,7 +152,7 @@ func checkModel(name string, v cell.ModelsView) error {
 			names = append(names, p.Name)
 		}
 	}
-	return errorf(http.StatusBadRequest, "model: <provider>/<model> of a provider set (%s), or a model the cell runs (%s<name>); empty for the cell's model", strings.Join(names, ", "), cell.LocalModelPrefix)
+	return errorf(http.StatusBadRequest, "model: <provider>/<model> of a provider set (%s), fast for the cell's fast model, or a model the cell runs (%s<name>); empty for the cell's usual one", strings.Join(names, ", "), cell.LocalModelPrefix)
 }
 
 // models is the providers, and the version of the settings they are of:
@@ -204,6 +199,8 @@ type modelsRequest struct {
 	Provider string `json:"provider"`
 	BaseURL  string `json:"baseUrl"`
 	Model    string `json:"model"`
+	// Fast is its model for short, simple work (E-485); empty for none.
+	Fast string `json:"fast"`
 	// APIKey empty keeps the key set before, for the same provider and
 	// address.
 	APIKey string `json:"apiKey"`
@@ -217,7 +214,7 @@ func (req modelsRequest) provider() (cell.ModelProvider, error) {
 		// The gateway adds the Anthropic API's /v1 itself.
 		req.BaseURL = strings.TrimSuffix(req.BaseURL, "/v1")
 	}
-	p := cell.ModelProvider{Name: req.Name, Provider: req.Provider, BaseURL: req.BaseURL, Model: req.Model, APIKey: req.APIKey}.WithDefaults()
+	p := cell.ModelProvider{Name: req.Name, Provider: req.Provider, BaseURL: req.BaseURL, Model: req.Model, Fast: req.Fast, APIKey: req.APIKey}.WithDefaults()
 	if p.Name == "" {
 		p.Name = p.Provider
 		if p.Provider == cell.ProviderCell {
@@ -264,6 +261,20 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
 		return err
 	}
+	// The list's prices of both models go along, so the cost counts from the
+	// first call and nobody types what is known (E-485).
+	view := cell.ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL}
+	priced := false
+	for _, m := range []string{p.Model, p.Fast} {
+		if m == "" || p.Provider == cell.ProviderCell {
+			continue
+		}
+		took, err := s.takePrice(r.Context(), view, m, &b)
+		if err != nil {
+			return err
+		}
+		priced = priced || took
+	}
 	if err := b.checkFor(agents.Items, next.View()); err != nil {
 		return errorf(http.StatusBadRequest, "budget: %v; set its price under Budget first", err)
 	}
@@ -286,16 +297,15 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// A kept key was checked when it was set; a new one is checked now. The
 	// open model in the cell has none and starts once it is set.
 	if !keep && p.Provider != cell.ProviderCell {
-		list := s.ListModels
-		if list == nil {
-			list = func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error) { return p.List(ctx) }
-		}
-		if _, err := list(r.Context(), p); err != nil {
+		if _, err := s.listModels(r.Context(), p); err != nil {
 			return errorf(http.StatusBadRequest, "model provider check failed: %v", err)
 		}
 	}
 	f := p.Name + "."
-	data := map[string]any{f + "provider": []byte(p.Provider), f + "model": []byte(p.Model), f + "baseUrl": nil}
+	data := map[string]any{f + "provider": []byte(p.Provider), f + "model": []byte(p.Model), f + "fast": nil, f + "baseUrl": nil}
+	if p.Fast != "" {
+		data[f+"fast"] = []byte(p.Fast)
+	}
 	if p.BaseURL != "" {
 		data[f+"baseUrl"] = []byte(p.BaseURL)
 	}
@@ -308,6 +318,11 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	if old == nil {
 		data[cell.ModelsOrder] = []byte(order(next))
+	}
+	if priced {
+		if err := s.saveBudget(r.Context(), b); err != nil {
+			return err
+		}
 	}
 	return s.writeModels(w, r, data, version, before, next)
 }
@@ -423,7 +438,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	if len(next.Providers) == 0 {
 		data[cell.ModelsOrder] = nil
 	}
-	for _, f := range []string{"provider", "baseUrl", "model", "apiKey"} {
+	for _, f := range []string{"provider", "baseUrl", "model", "fast", "apiKey"} {
 		data[name+"."+f] = nil
 	}
 	return s.writeModels(w, r, data, version, before, next)
@@ -663,8 +678,13 @@ func (s *Server) checkTaskModel(ctx context.Context, model string) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := b.price(cell.ProviderModel(model)); !ok && (b.Monthly > 0 || len(b.Agents) > 0) {
-		return errorf(http.StatusBadRequest, "model: no price for %s while a budget bounds the agents; an admin sets one under Budget first", cell.ProviderModel(model))
+	if b.Monthly == 0 && len(b.Agents) == 0 {
+		return nil
+	}
+	for _, m := range v.Answering(model) {
+		if _, ok := b.price(m); !ok {
+			return errorf(http.StatusBadRequest, "model: no price for %s while a budget bounds the agents; an admin sets one under Budget first", m)
+		}
 	}
 	return nil
 }
