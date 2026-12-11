@@ -86,7 +86,7 @@
           <p><Tag>Off</Tag><strong>Kept out of Knowledge</strong></p>
           <p class="why">{k.entries ? "Its entries leave within a minute. " : ""}Nobody finds {title}'s content there or through their assistant. In {title} itself nothing changed.</p>
         {:else if trouble}
-          <p><Tag tone={up ? "warn" : "neutral"}>{up ? "Stopped" : "Waiting"}</Tag><strong>{trouble.says}</strong>{#if up && k.problemSince}<span class="when">{ago(k.problemSince)}</span>{/if}</p>
+          <p><Tag tone={up ? "warn" : "neutral"}>{!up ? "Waiting" : k.problem === "failed" ? "Incomplete" : "Stopped"}</Tag><strong>{trouble.says}</strong>{#if up && k.problemSince}<span class="when">{ago(k.problemSince)}</span>{/if}</p>
           <p class="why">{trouble.why}</p>
           {#if k.detail && up}
             <details><summary>The error</summary><code>{k.detail}</code></details>
@@ -236,6 +236,11 @@
     justify-content: flex-end;
     padding-block: 10px;
     border-top: 1px solid var(--color-line);
+  }
+  .next a {
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .track {
     display: block;
