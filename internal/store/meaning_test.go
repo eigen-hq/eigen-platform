@@ -146,7 +146,7 @@ func testMeaning(t *testing.T, ix interface {
 	ContextToRead(ctx context.Context, model string, limit int) ([]ContextEntry, error)
 	SetMeaning(ctx context.Context, e ContextEntry, model string, ps []Passage, vectors []string) error
 	ContextMeaning(ctx context.Context, id int64, model string) (string, error)
-	ContextRead(ctx context.Context, model, owner string) (int, int, bool, error)
+	ContextRead(ctx context.Context, model, owner string) (Reading, error)
 	ContextLinks(ctx context.Context, ids []int64) ([]ContextLink, error)
 	ConnectContext(ctx context.Context, a, b int64, author, authorID string) error
 	DisconnectContext(ctx context.Context, a, b int64, author, authorID string) error
@@ -187,8 +187,8 @@ func testMeaning(t *testing.T, ix interface {
 			t.Fatal(err)
 		}
 	}
-	if read, all, shared, err := ix.ContextRead(ctx, "m", "platform"); err != nil || read != all || all != 10 || !shared {
-		t.Errorf("read %d of %d, shared %v, %v", read, all, shared, err)
+	if r, err := ix.ContextRead(ctx, "m", "platform"); err != nil || r.Read != r.All || r.All != 10 || !r.Shared || r.Bytes < 100 {
+		t.Errorf("read %+v, %v", r, err)
 	}
 	searches := map[string]string{}
 	for _, s := range data.Searches {

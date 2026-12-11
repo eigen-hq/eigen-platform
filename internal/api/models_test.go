@@ -31,12 +31,14 @@ func TestSetModels(t *testing.T) {
 	if code, _ := h.do("PUT", "/v0/models", "agent", map[string]any{"apiKey": "k1"}); code != 400 {
 		t.Errorf("agent sends the key: %d", code)
 	}
-	h.server.CheckModels = func(context.Context, cell.ModelProvider) error { return errors.New("refused the key (401)") }
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
+		return nil, errors.New("refused the key (401)")
+	}
 	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 {
 		t.Errorf("failed check: %d", code)
 	}
 	checks := 0
-	h.server.CheckModels = func(context.Context, cell.ModelProvider) error { checks++; return nil }
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { checks++; return nil, nil }
 	// A cell- name is one the cell runs: a hosted model under it would be
 	// counted free and never reached (E-230). A provider's name never
 	// looks like one of the cell's.
@@ -270,32 +272,6 @@ func TestSetModels(t *testing.T) {
 	}
 }
 
-// The check lists models where the gateway sends: the Anthropic API under
-// /v1, an OpenAI-compatible one under its own address.
-func TestCheckModels(t *testing.T) {
-	var paths []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		paths = append(paths, r.URL.Path)
-		if r.Header.Get("x-api-key") == "bad" {
-			w.WriteHeader(http.StatusUnauthorized)
-		}
-	}))
-	defer srv.Close()
-	ctx := context.Background()
-	if err := checkModels(ctx, cell.ModelProvider{Provider: cell.ProviderAnthropic, BaseURL: srv.URL, APIKey: "k"}); err != nil {
-		t.Error(err)
-	}
-	if err := checkModels(ctx, cell.ModelProvider{Provider: cell.ProviderOpenAI, BaseURL: srv.URL + "/v1"}); err != nil {
-		t.Error(err)
-	}
-	if err := checkModels(ctx, cell.ModelProvider{Provider: cell.ProviderAnthropic, BaseURL: srv.URL, APIKey: "bad"}); err == nil {
-		t.Error("a refused key passes")
-	}
-	if len(paths) != 3 || paths[0] != "/v1/models" || paths[1] != "/v1/models" {
-		t.Errorf("paths %v", paths)
-	}
-}
-
 // Usage sums the gateway's token counts per account; the limit is stored
 // and 0 takes it away.
 func TestModelsUsageAndLimit(t *testing.T) {
@@ -322,7 +298,7 @@ func TestModelsUsageAndLimit(t *testing.T) {
 		t.Errorf("usage: %d %s", code, got)
 	}
 
-	h.server.CheckModels = func(context.Context, cell.ModelProvider) error { return nil }
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 200 {
 		t.Fatalf("provider: %d", code)
 	}

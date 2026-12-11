@@ -258,7 +258,7 @@
     }
   }
   const money = (n: number) => n.toLocaleString("en", { style: "currency", currency: budget?.currency || "USD" });
-  let bounded = $derived(!!budget && (budget.monthly > 0 || Object.keys(budget.agents).length > 0 || Object.keys(budget.keys).length > 0 || Object.keys(budget.apps).length > 0 || Object.keys(budget.departments).length > 0));
+  let bounded = $derived(!!budget && (budget.monthly > 0 || Object.keys(budget.agents).length > 0 || Object.keys(budget.keys).length > 0 || Object.keys(budget.apps).length > 0 || Object.keys(budget.departments).length > 0 || budget.knowledge > 0));
   let allReached = $derived(!!budget?.spent.reached);
   // At 80 percent the admins get a mail (E-176); the screen says it too.
   let allNearly = $derived(!!budget?.spent.nearly && !allReached);
@@ -899,7 +899,7 @@
   type PriceField = { input: number | null; output: number | null };
   let editingBudget = $state(false);
   let budgetAgents = $state<string[]>([]);
-  let budgetForm = $state({ currency: "USD", monthly: null as number | null, agents: {} as Record<string, number | null>, keys: {} as Record<string, number | null>, apps: {} as Record<string, number | null>, departments: {} as Record<string, number | null>, prices: {} as Record<string, PriceField> });
+  let budgetForm = $state({ currency: "USD", monthly: null as number | null, agents: {} as Record<string, number | null>, keys: {} as Record<string, number | null>, apps: {} as Record<string, number | null>, departments: {} as Record<string, number | null>, knowledge: null as number | null, prices: {} as Record<string, PriceField> });
   let budgetKeys = $state<string[]>([]);
   let budgetApps = $state<string[]>([]);
   let budgetDepartments = $state<string[]>([]);
@@ -929,7 +929,7 @@
     const m = newModel.trim();
     if (m && !budgetForm.prices[m]) {
       budgetForm.prices[m] = { input: null, output: null };
-      prefilled = [...prefilled, ...prefill({ [m]: budgetForm.prices[m] }, budgetForm.currency, priceList, models?.providers[0]?.provider)];
+      prefilled = [...prefilled, ...prefill({ [m]: budgetForm.prices[m] }, budgetForm.currency, priceList)];
     }
     newModel = "";
   }
@@ -940,7 +940,7 @@
     for (const m of [...chain(), bare(models?.longContext?.model ?? ""), ...Object.keys(b?.prices ?? {}), ...(b?.spent.unpriced ?? [])].filter((m) => m && !m.startsWith("cell-"))) {
       prices[m] = { input: b?.prices[m]?.input ?? null, output: b?.prices[m]?.output ?? null };
     }
-    budgetForm = { currency: b?.currency ?? "USD", monthly: b?.monthly || null, agents: { ...(b?.agents ?? {}) }, keys: { ...(b?.keys ?? {}) }, apps: { ...(b?.apps ?? {}) }, departments: { ...(b?.departments ?? {}) }, prices };
+    budgetForm = { currency: b?.currency ?? "USD", monthly: b?.monthly || null, agents: { ...(b?.agents ?? {}) }, keys: { ...(b?.keys ?? {}) }, apps: { ...(b?.apps ?? {}) }, departments: { ...(b?.departments ?? {}) }, knowledge: b?.knowledge || null, prices };
     budgetAgents = Object.keys(budgetForm.agents).sort();
     budgetKeys = [...new Set([...Object.keys(budgetForm.keys), ...(modelKeys ?? []).map((k) => k.name)])].sort();
     // Apps that call models with a key of their own (needs.models).
@@ -952,7 +952,7 @@
     editingBudget = true;
     try {
       priceList = must(await api.GET("/v0/models/prices")).prices;
-      prefilled = prefill(budgetForm.prices, budgetForm.currency, priceList, models?.providers[0]?.provider);
+      prefilled = prefill(budgetForm.prices, budgetForm.currency, priceList);
     } catch (err) {
       budgetNote = { text: msg(err), bad: true };
     }
@@ -960,7 +960,7 @@
       const list = must(await api.GET("/v0/agents"));
       agentModels = Object.fromEntries(list.map((a) => [a.name, a.model && a.model !== "default" ? bare(a.model) : ""]));
       for (const m of Object.values(agentModels)) if (m && !budgetForm.prices[m] && !basePriced(m)) budgetForm.prices[m] = { input: null, output: null };
-      prefilled = [...prefilled, ...prefill(budgetForm.prices, budgetForm.currency, priceList, models?.providers[0]?.provider)];
+      prefilled = [...prefilled, ...prefill(budgetForm.prices, budgetForm.currency, priceList)];
       budgetAgents = [...new Set([...budgetAgents, ...list.map((a) => a.name)])].sort();
     } catch (err) {
       budgetNote = { text: msg(err), bad: true };
@@ -983,7 +983,7 @@
       for (const [name, v] of Object.entries(f.departments)) if (v) departments[name] = v;
       const prices: Record<string, { input: number; output: number }> = {};
       for (const [m, p] of Object.entries(f.prices)) if (p.input != null && p.output != null) prices[m] = { input: p.input, output: p.output };
-      budget = must(await api.PUT("/v0/models/budget", { body: { currency: f.currency.trim().toUpperCase(), monthly: f.monthly || 0, agents, keys, apps: appCaps, departments, prices } }));
+      budget = must(await api.PUT("/v0/models/budget", { body: { currency: f.currency.trim().toUpperCase(), monthly: f.monthly || 0, agents, keys, apps: appCaps, departments, knowledge: f.knowledge || 0, prices } }));
       // A guarded reload: a poll started before the save cannot bring the old budget back.
       loadBudget();
       loadModelKeys();
@@ -1888,7 +1888,7 @@
   <section class="sec" aria-labelledby="h-budget">
     <div class="sec-head">
       <h2 id="h-budget">Budget</h2>
-      <span>what agents, departments, apps and keys from outside may spend on models each month</span>
+      <span>what agents, departments, apps, keys from outside and the knowledge search may spend on models each month</span>
       <!-- Only from a loaded budget: an empty form would replace it. -->
       <span class="end"><GuideHelp slug="budget" here="/organization" {admin} />{#if budget}<Button kind="outline" size="sm" onclick={editBudget} disabled={savingBudget}>{bounded ? "Change" : "Set up"}</Button>{/if}</span>
     </div>
@@ -1950,6 +1950,15 @@
                 <small class="mono" class:over={r.reached || r.nearly}>{money(r.spent)}{r.cap ? ` of ${money(r.cap)}` : ""}{r.reached ? ", stopped" : r.nearly ? ", nearly used" : ""}</small>
               </li>
             {/each}
+          </ul>
+        {/if}
+        {#if b.knowledge || b.spent.knowledge}
+          <ul class="usage" aria-label="Spend of the knowledge search this month">
+            <li>
+              <span class="acct">knowledge search</span>
+              <span class="bar" aria-hidden="true"><span class="spend" class:reached={b.spent.knowledgeReached || b.spent.knowledgeNearly} style:width="{b.knowledge ? Math.min(1, b.spent.knowledge / b.knowledge) * 100 : 0}%"></span></span>
+              <small class="mono" class:over={b.spent.knowledgeReached || b.spent.knowledgeNearly}>{b.spent.knowledge > 0 && b.spent.knowledge < 0.01 ? `under ${money(0.01)}` : money(b.spent.knowledge)}{b.knowledge ? ` of ${money(b.knowledge)}` : ""}{b.spent.knowledgeReached ? ", finds words alone" : b.spent.knowledgeNearly ? ", nearly used" : ""}</small>
+            </li>
           </ul>
         {/if}
         {#if b.spent.unpriced.length}
@@ -2226,6 +2235,7 @@
         {#each budgetApps as name (name)}
           <label class="field">{name} app<input type="number" min="0" step="0.01" bind:value={budgetForm.apps[name]} placeholder="no budget" /><small>a month for its own model calls, apart from the agents' budget</small></label>
         {/each}
+        <label class="field">Knowledge search<input type="number" min="0" step="0.01" bind:value={budgetForm.knowledge} placeholder="no budget" /><small>a month, when a provider reads the texts for it; at it the search finds words alone</small></label>
         {#each budgetKeys as name (name)}
           <label class="field">{name} key<input type="number" min="0" step="0.01" bind:value={budgetForm.keys[name]} placeholder="no budget" /><small>a month, apart from the agents' budget</small></label>
         {/each}

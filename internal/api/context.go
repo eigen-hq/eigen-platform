@@ -36,7 +36,7 @@ type ContextIndex interface {
 	ContextToRead(ctx context.Context, model string, limit int) ([]store.ContextEntry, error)
 	SetMeaning(ctx context.Context, e store.ContextEntry, model string, ps []store.Passage, vectors []string) error
 	ContextMeaning(ctx context.Context, id int64, model string) (string, error)
-	ContextRead(ctx context.Context, model, owner string) (read, all int, shared bool, err error)
+	ContextRead(ctx context.Context, model, owner string) (store.Reading, error)
 }
 
 // Bounds of an entry: a body stays under what one agent tool call hands

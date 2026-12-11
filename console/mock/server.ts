@@ -168,7 +168,13 @@ function searchView(c: Cell): S["KnowledgeSearch"] {
     memory: 288 * 2 ** 20,
     free: free(best),
     machine: best.name,
-    providers: c.models.providers.filter((p) => p.provider === "openai").map((p) => ({ name: p.name, host: new URL(p.baseUrl!).host })),
+    room: w !== "cell" && free(best) < 288 * 2 ** 20 ? `it needs 288 MiB; the most a machine has free is ${Math.round(free(best) / 2 ** 20)} MiB (${best.name})` : undefined,
+    decide: w === "off" && !by,
+    providers: c.models.providers.filter((p) => p.provider !== "cell").map((p) => {
+      const has = p.provider === "anthropic" ? [] : c.embedders[p.name];
+      const price = has?.[0]?.[1];
+      return { name: p.name, host: new URL(p.baseUrl || "https://api.anthropic.com").host, has: !has ? "unknown" : has.length ? "yes" : "no", models: (has ?? []).map(([m]) => m), price, cost: price === undefined ? undefined : (c.context.reduce((n, e) => n + e.title.length + (e.body ?? "").length, 0) / 3e6) * price };
+    }),
   };
 }
 const says = (kind: string) => (kind === "connected" ? "person" : kind === "refs" ? "app" : "rule");
@@ -1100,8 +1106,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.modelsBudget;
     case "PUT models/budget": {
       // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, departments = {}, prices = {} } = body as S["ModelsBudget"];
-      c.modelsBudget = { currency, monthly, agents, keys, apps, departments, prices, spent: c.modelsBudget.spent };
+      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
+      const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
+      c.modelsBudget = { currency, monthly, agents, keys, apps, departments, knowledge, prices, spent };
       return c.modelsBudget;
     }
     case "GET backup-gaps":
@@ -1329,10 +1336,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET knowledge-search":
       return searchView(c);
     case "PUT knowledge-search": {
-      const by = String(body.by ?? "");
-      const [name, model] = by.split("/");
-      if (!["cell", "off"].includes(by) && !(model && searchView(c).providers.some((p) => p.name === name))) throw new Refused(400, `by: "${by}" is no model of an OpenAI-compatible provider set under Organization, Models`);
-      if (model && !/embed/.test(by)) throw new Refused(400, `${by} makes no vectors: the model answered 404: no such model`);
+      let by = String(body.by ?? "");
+      const name = by.split("/")[0]!;
+      if (!["cell", "off"].includes(by)) {
+        const has = searchView(c).providers.find((p) => p.name === name);
+        if (!has) throw new Refused(400, "by: off, cell, or a provider set under Organization, Models, with or without /<model>");
+        if (has.has === "no") throw new Refused(400, `${name} has no model that makes vectors, which the search needs`);
+        if (by.includes("/") && !/embed|bge/.test(by)) throw new Refused(400, `${by} makes no vectors: the model answered 404: no such model`);
+        if (by === name) by = `${name}/${has.models[0]}`;
+        const model = by.slice(name.length + 1);
+        c.modelsBudget.prices[model] ??= { input: c.embedders[name]?.find(([m]) => m === model)?.[1] ?? 0, output: 0 };
+        c.modelsBudget.spent.knowledge = 0.0003;
+      }
       c.knowledgeSearch = { by, with: by, since: Date.now() };
       c.cellModels = c.cellModels.filter((m) => !m.search);
       if (by === "cell") c.cellModels.unshift(searchModel(0));
@@ -1674,6 +1689,14 @@ export function mock(): Plugin {
           const { sections } = guide(domain);
           const refs = (g: (typeof sections)[number]) => sections.filter((o) => o !== g && g.body.includes(`Guide: ${o.title}`)).map((o) => o.slug);
           if (process.env.MOCK_ENTRIES) state.context = [];
+          // MOCK_FULL=1 shows a cell without memory to spare (E-483);
+          // MOCK_FULL=alone one whose provider has nothing for the search.
+          if (process.env.MOCK_FULL) {
+            for (const m of state.machineRoom) m.requested = m.memory - 180 * 2 ** 20;
+            state.knowledgeSearch = { by: "", with: "off", since: 0 };
+            state.cellModels = state.cellModels.filter((m) => !m.search);
+            if (process.env.MOCK_FULL === "alone") state.models.providers.length = 1;
+          }
           // MOCK_KNOWLEDGE=away shows an app whose content stopped coming.
           Object.assign(state.apps.find((a) => a.name === "bookstack")?.knowledge ?? {}, knowledgeStates(Date.now())[process.env.MOCK_KNOWLEDGE ?? ""]);
           state.context.push(...knowledge(Date.now(), domain, 8, process.env.MOCK_ENTRIES ? Number(process.env.MOCK_ENTRIES) : undefined));

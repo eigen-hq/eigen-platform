@@ -58,6 +58,9 @@ export type Cell = {
   security: S["Security"];
   loginPolicy: S["LoginPolicy"];
   webAccess: S["WebAccess"];
+  // What each provider lists that makes vectors: name and dollars per million
+  // tokens (E-483).
+  embedders: Record<string, [string, number][]>;
   // How the knowledge is searched (E-483): what an admin chose, what it uses, and since when.
   knowledgeSearch: { by: string; with: string; since: number };
   actions: S["Action"][];
@@ -1674,6 +1677,7 @@ export function cell(now: number, domain: string): Cell {
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
     webAccess: { enabled: false },
+    embedders: { openrouter: [["perplexity/pplx-embed-v1-0.6b", 0.004], ["baai/bge-m3", 0.01], ["qwen/qwen3-embedding-8b", 0.01], ["openai/text-embedding-3-small", 0.02], ["mistralai/mistral-embed-2312", 0.1]] },
     knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
       // A change made in the identity's own console, imported and mailed (E-264).
@@ -1809,7 +1813,7 @@ export function cell(now: number, domain: string): Cell {
       commit: "07cea9e2d4a1ef5b7bd9c981be824a7133718280",
       prices: {
         anthropic: { "claude-opus-5-5": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, "claude-haiku-4-5": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 } },
-        openai: { "gpt-4o": { input: 2.5, output: 10, cacheRead: 1.25 } },
+        openrouter: { "openai/gpt-6-sol": { input: 2, output: 10 }, "openai/gpt-6-luna": { input: 0.1, output: 0.5 } },
       },
     },
     modelsBudget: {
@@ -1819,6 +1823,7 @@ export function cell(now: number, domain: string): Cell {
       keys: { ci: 20, laptop: 50 },
       apps: { nextcloud: 15 },
       departments: { finance: 60 },
+      knowledge: 0,
       prices: { "claude-opus-5-5": { input: 5, output: 25 } },
       spent: {
         // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
@@ -1840,6 +1845,9 @@ export function cell(now: number, domain: string): Cell {
         appsNearly: ["nextcloud"],
         departmentsReached: [],
         departmentsNearly: [],
+        knowledge: 0,
+        knowledgeReached: false,
+        knowledgeNearly: false,
       },
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },

@@ -3,6 +3,8 @@
   // it makes of a word, whether it has read everything, and the three ways
   // it can work, each with where the texts go and what it takes. Nothing
   // changes before the button is pressed: the arrow keys walk the choices.
+  // Without memory to spare the admin is asked once: the cell is picked if its
+  // model just fits, else the first provider that has one.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { bytes } from "../lib/change";
@@ -17,17 +19,26 @@
 
   const wayOf = (with_: string): Way => (with_ === "cell" || with_ === "off" ? with_ : "provider");
   const now = $derived(wayOf(search.with));
+  // A provider that has no model for it is no choice, and named as such.
+  const able = $derived(search.providers.filter((p) => p.has !== "no"));
+  const unable = $derived(search.providers.filter((p) => p.has === "no").map((p) => p.name));
+  const ready = $derived(search.providers.find((p) => p.has === "yes"));
+  // The cell's own model comes first wherever it fits, if only just.
   // svelte-ignore state_referenced_locally
-  let pick = $state<Way>(wayOf(search.with));
+  let pick = $state<Way>(!search.decide ? wayOf(search.with) : !search.room ? "cell" : ready ? "provider" : "off");
   // svelte-ignore state_referenced_locally
-  let provider = $state(search.providers.find((p) => search.with.startsWith(`${p.name}/`))?.name ?? search.providers[0]?.name ?? "");
+  let provider = $state(search.providers.find((p) => search.with.startsWith(`${p.name}/`))?.name ?? ready?.name ?? able[0]?.name ?? "");
   // svelte-ignore state_referenced_locally
   let model = $state(wayOf(search.with) === "provider" ? search.with.slice(search.with.indexOf("/") + 1) : "");
-  const by = $derived(pick === "provider" ? `${provider}/${model.trim()}` : pick);
+  const chosen = $derived(search.providers.find((p) => p.name === provider));
+  // Without a name the platform takes the provider's small model for this.
+  const by = $derived(pick !== "provider" ? pick : model.trim() ? `${provider}/${model.trim()}` : provider);
+  const unnamed = $derived(pick === "provider" && !model.trim() && chosen?.has !== "yes");
   // Words only while nobody chose lasts until the platform starts a model
   // by itself: an admin may say that it stays.
   const changed = $derived(by !== search.with || (by === "off" && !search.by));
-  const host = $derived(search.providers.find((p) => p.name === provider)?.host ?? "");
+  const host = $derived(chosen?.host ?? "");
+  const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${v.toFixed(2)}`);
 
   let busy = $state(false);
   let failed = $state("");
@@ -38,6 +49,8 @@
     failed = "";
     try {
       search = must(await api.PUT("/v0/knowledge-search", { body: { by } }));
+      // The model it found for itself is the one in use now.
+      if (pick === "provider") model = search.with.slice(search.with.indexOf("/") + 1);
     } catch (err) {
       failed = err instanceof Error ? err.message : String(err);
     } finally {
@@ -60,14 +73,16 @@
     <div class="state" class:bad={!!search.problem} role="status">
       {#if search.problem}
         <p><strong>It finds words, and by meaning only what it has read so far.</strong> {search.problem}</p>
-        <p>It tries again by itself. {now === "provider" ? "If it stays like this, check the provider under Organization, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}</p>
+        <p>It tries again by itself. {now === "provider" ? "If it stays like this, look at the provider and the budget under Organization, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}</p>
       {:else if search.state === "on"}
-        <p><strong>It finds by meaning.</strong> It has read everything, and reads what is new or changed within a minute.</p>
+        <p><strong>It finds by meaning.</strong> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts under <a href="/organization#h-budget">Organization, Budget</a>.{/if}</p>
       {:else if search.state === "reading"}
         <p><strong>It is reading: {search.read}%.</strong> What it has not read yet is found by its words.</p>
         <span class="track" aria-hidden="true"><span style:width="{Math.max(2, search.read)}%"></span></span>
       {:else if search.state === "starting"}
         <p><strong>{now === "cell" ? "Its model is on the way." : "It is getting ready."}</strong> {now === "cell" ? (search.room ? `It waits for memory: ${search.room}.` : "The cell downloads it once, about 140 MB.") : ""} Until then the search finds words.</p>
+      {:else if search.decide}
+        <p><strong>It finds words only.</strong> To find by meaning, something has to read the texts once, and no machine of the cell has the memory to spare. {#if !search.room}So you decide: its model just fits on {search.machine}, {ready ? "a provider reads them, " : ""}or nobody does.{:else if ready}So you decide: a provider reads them, or nobody does.{:else}Two things would turn it on: a machine with {bytes(3 * search.memory)} of memory free, then it starts by itself; or a model provider that can do this{unable.length ? `, which ${unable.join(" and ")} cannot` : ""}.{/if}</p>
       {:else}
         <p><strong>It finds words only.</strong> {search.by === "" ? "It starts to understand meaning by itself once people or apps have shared something and a machine has plenty of memory free." : ""}</p>
       {/if}
@@ -86,19 +101,28 @@
             {:else}<small>Takes {bytes(search.memory)} of memory{#if search.machine}; {search.machine} has {bytes(search.free)} free{/if}.</small>{/if}
           </span>
         </label>
-        <label class:on={pick === "provider"} class:closed={!search.providers.length}>
-          <input type="radio" name="way" value="provider" bind:group={pick} disabled={!search.providers.length} />
+        <label class:on={pick === "provider"} class:closed={!able.length}>
+          <input type="radio" name="way" value="provider" bind:group={pick} disabled={!able.length} />
           <span class="mark">{#if provider}<Logo keys={[provider]} icon="globe" size={20} title={provider} />{:else}<Icon name="globe" size={18} />{/if}</span>
           <span class="what">
             <strong>A provider</strong>
-            {#if search.providers.length}<span>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</span>
-            {:else}<span>None of the cell's providers can do this. One with an OpenAI-compatible API can: <a href="/organization#h-models">add it under Organization</a>.</span>{/if}
+            {#if able.length}
+              <span>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</span>
+              {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}, with a small model it has for this.</small>{/if}
+            {:else}<span>{unable.length ? `${unable.join(" and ")} ${unable.length > 1 ? "have" : "has"} no model for this.` : "The cell has no model provider."} Many others do: <a href="/organization#h-models">add one under Organization</a>.</span>{/if}
           </span>
         </label>
         {#if pick === "provider"}
           <div class="model">
-            {#if search.providers.length > 1}<label>Provider<select bind:value={provider}>{#each search.providers as p (p.name)}<option value={p.name}>{p.name}</option>{/each}</select></label>{/if}
-            <label>Its model for embeddings<input bind:value={model} required maxlength="150" placeholder="as the provider names it, such as mistral-embed" autocomplete="off" spellcheck="false" /></label>
+            {#if able.length > 1}<label>Provider<select bind:value={provider} onchange={() => (model = "")}>{#each able as p (p.name)}<option value={p.name}>{p.name}</option>{/each}</select></label>{/if}
+            {#snippet name()}
+              <label>Its model for embeddings
+                <input bind:value={model} required={chosen?.has !== "yes"} maxlength="150" list="embedders" placeholder={chosen?.models[0] ?? "as the provider names it"} autocomplete="off" spellcheck="false" />
+                <small>{chosen?.has === "yes" ? "Empty: the cheapest one that knows what German and English texts have in common." : chosen?.problem ? `Its list of models is not there: ${chosen.problem}.` : "Its list of models does not say which one does this: its documentation does."}</small>
+              </label>
+            {/snippet}
+            {#if chosen?.has === "yes"}<details open={now === "provider"}><summary>Name the model yourself</summary>{@render name()}</details>{:else}{@render name()}{/if}
+            <datalist id="embedders">{#each chosen?.models ?? [] as m (m)}<option value={m}></option>{/each}</datalist>
           </div>
         {/if}
         <label class:on={pick === "off"}>
@@ -110,7 +134,7 @@
       {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
       {#if changed}
         <div class="apply">
-          <Button type="submit" disabled={busy || (pick === "provider" && !model.trim())}>{busy ? "One moment" : pick === "provider" ? `Send the texts to ${host || provider}` : pick === "cell" ? "Let the cell read them" : "Find words only"}</Button>
+          <Button type="submit" disabled={busy || unnamed}>{busy ? (pick === "provider" && !model.trim() ? "Trying its models" : "One moment") : pick === "provider" ? `Send the texts to ${host || provider}` : pick === "cell" ? "Let the cell read them" : "Find words only"}</Button>
           <p>{pick === "off" ? "It stays so until you choose another way." : "It reads everything once; the search keeps working meanwhile."}</p>
         </div>
       {/if}
@@ -291,6 +315,7 @@
   .what small.warn {
     color: var(--color-warn-text);
   }
+  .state a,
   .what a {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -307,8 +332,16 @@
     gap: 6px;
     font-size: 13px;
   }
-  .model label:last-child {
-    flex-grow: 3;
+  .model details {
+    flex: 1 1 100%;
+  }
+  .model details label {
+    margin-top: 10px;
+  }
+  .model small {
+    color: var(--color-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
   }
   .model input,
   .model select {

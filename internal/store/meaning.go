@@ -201,15 +201,25 @@ func (d *DB) ContextMeaning(ctx context.Context, id int64, model string) (string
 	return v, err
 }
 
-// ContextRead counts the entries model has read of all, and says whether
-// any is not owner's: there is more than the platform's own pages.
-func (d *DB) ContextRead(ctx context.Context, model, owner string) (read, all int, shared bool, err error) {
+// Reading is how much of the entries a model has read.
+type Reading struct {
+	Read, All int
+	// Shared says that any is not the owner's asked for: there is more than
+	// the platform's own pages.
+	Shared bool
+	// Bytes is how long all texts are together.
+	Bytes int64
+}
+
+// ContextRead counts the entries model has read of all.
+func (d *DB) ContextRead(ctx context.Context, model, owner string) (r Reading, err error) {
 	if err := d.migrate(ctx); err != nil {
-		return 0, 0, false, err
+		return r, err
 	}
-	err = d.pool.QueryRow(ctx, "select count(*) filter (where embedded = $1), count(*), coalesce(bool_or(owner_id <> $2), false) from context_entries where "+unread,
-		model, owner).Scan(&read, &all, &shared)
-	return read, all, shared, err
+	err = d.pool.QueryRow(ctx, `select count(*) filter (where embedded = $1), count(*), coalesce(bool_or(owner_id <> $2), false),
+		coalesce(sum(octet_length(title) + octet_length(body)), 0)::bigint from context_entries where `+unread,
+		model, owner).Scan(&r.Read, &r.All, &r.Shared, &r.Bytes)
+	return r, err
 }
 
 // The double: the same rules over vectors kept in memory.
@@ -300,18 +310,19 @@ func (m *Memory) ContextMeaning(_ context.Context, id int64, model string) (stri
 	return "", nil
 }
 
-func (m *Memory) ContextRead(_ context.Context, model, owner string) (read, all int, shared bool, err error) {
+func (m *Memory) ContextRead(_ context.Context, model, owner string) (r Reading, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, e := range m.entries {
 		if e.Kind == "reference" {
 			continue
 		}
-		all++
-		shared = shared || e.OwnerID != owner
+		r.All++
+		r.Shared = r.Shared || e.OwnerID != owner
+		r.Bytes += int64(len(e.Title) + len(e.Body))
 		if m.vectors[e.ID].of(e) == model {
-			read++
+			r.Read++
 		}
 	}
-	return read, all, shared, nil
+	return r, nil
 }

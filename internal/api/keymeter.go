@@ -67,7 +67,9 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 func keysGrown(last, now map[series]sums) []store.GatewayUsage {
 	var out []store.GatewayUsage
 	for k, t := range now {
-		if !strings.HasPrefix(k.account, cell.ClientPrefix) && !strings.HasPrefix(k.account, cell.AppAccountPrefix) {
+		// The platform's own search, where a provider reads for it (E-483).
+		search := k.account == cell.PlatformAccount && !strings.HasPrefix(k.model, cell.LocalModelPrefix)
+		if !search && !strings.HasPrefix(k.account, cell.ClientPrefix) && !strings.HasPrefix(k.account, cell.AppAccountPrefix) {
 			continue
 		}
 		if l, ok := last[k]; ok && t.input >= l.input && t.output >= l.output {
@@ -98,6 +100,8 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	if err != nil {
 		return err
 	}
+	// The API is the one who calls for the search: it stops itself.
+	s.searchSpent.Store(sp.KnowledgeReached)
 	cm, err := s.modelKeysMap(ctx)
 	if err != nil || cm.Name == "" {
 		return err

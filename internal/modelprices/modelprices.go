@@ -6,30 +6,72 @@ package modelprices
 import (
 	_ "embed"
 	"encoding/json"
+	"regexp"
+	"strings"
+	"sync"
 )
 
 //go:embed prices.json
 var file []byte
 
 // List is the content of prices.json: prices per million tokens, by provider
-// and model name.
+// and model name, and the hosts each provider answers at.
 type List struct {
 	Source string                      `json:"source"`
 	Commit string                      `json:"commit"`
+	Hosts  map[string][]string         `json:"hosts"`
 	Prices map[string]map[string]Price `json:"prices"`
 }
 
-// Price is what a model costs per million tokens.
+// Embedding is the Mode of a model that makes vectors; one that talks has
+// none.
+const Embedding = "embedding"
+
+// Price is what a model costs per million tokens, and what the list knows
+// of it besides: whether it calls tools and the day it ends.
 type Price struct {
 	Input      float64 `json:"input"`
 	Output     float64 `json:"output"`
 	CacheRead  float64 `json:"cacheRead,omitempty"`
 	CacheWrite float64 `json:"cacheWrite,omitempty"`
+	Mode       string  `json:"mode,omitempty"`
+	Tools      bool    `json:"tools,omitempty"`
+	Until      string  `json:"until,omitempty"`
 }
 
 // Get reads the embedded list.
-func Get() (List, error) {
+var Get = sync.OnceValues(func() (List, error) {
 	var l List
 	err := json.Unmarshal(file, &l)
 	return l, err
+})
+
+// At is the prices of the provider that answers at host, nil for one the
+// list does not know.
+func (l List) At(host string) map[string]Price {
+	for name, hosts := range l.Hosts {
+		for _, h := range hosts {
+			// A region is a host below it: eu.api.openai.com.
+			if host == h || strings.HasSuffix(host, "."+h) {
+				return l.Prices[name]
+			}
+		}
+	}
+	return nil
+}
+
+var dated = regexp.MustCompile(`^(.+)-(\d{4}-\d{2}-\d{2}|\d{8})$`)
+
+// Of is model's price in prices: its own, or that of the name without the
+// date of its version.
+func Of(prices map[string]Price, model string) (Price, bool) {
+	model = strings.TrimPrefix(model, "models/") // as Google lists its own
+	if p, ok := prices[model]; ok {
+		return p, true
+	}
+	if m := dated.FindStringSubmatch(model); m != nil {
+		p, ok := prices[m[1]]
+		return p, ok
+	}
+	return Price{}, false
 }

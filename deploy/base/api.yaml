@@ -404,7 +404,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-models-status, cell-models-room, cell-malware, cell-scan-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-config]
+    resourceNames: [cell-models-status, cell-models-offered, cell-models-room, cell-malware, cell-scan-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-config]
     verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
