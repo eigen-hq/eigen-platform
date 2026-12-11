@@ -13,6 +13,7 @@ metadata:
   annotations:
     cell.internal/description: Watch your websites and services around the clock and see the moment one goes down.
     cell.internal/category: Websites and IT
+    cell.internal/capabilities: monitoring
 spec:
   title: Uptime Kuma
   version: "2.5.13"

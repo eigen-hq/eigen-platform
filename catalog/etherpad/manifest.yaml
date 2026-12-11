@@ -10,6 +10,7 @@ metadata:
   annotations:
     cell.internal/description: Write documents together in real time, everyone's text in their own color, with chat beside it.
     cell.internal/category: Writing and knowledge
+    cell.internal/capabilities: notes
 spec:
   title: Etherpad
   version: "3.3.22"

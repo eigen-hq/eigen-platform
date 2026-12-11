@@ -99,14 +99,16 @@ type catalogEntry struct {
 	Bucket   bool   `json:"bucket,omitempty"`
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
-	Manifest  json.RawMessage   `json:"manifest,omitempty"`
+	// Capabilities are the jobs it does (E-464).
+	Capabilities []string        `json:"capabilities"`
+	Manifest     json.RawMessage `json:"manifest,omitempty"`
 }
 
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket,
-		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...)}
+		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: catalogJobs(a)}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
 	}

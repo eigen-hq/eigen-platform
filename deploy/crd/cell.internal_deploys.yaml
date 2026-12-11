@@ -63,6 +63,52 @@ spec:
                   CancelledBy is the person who cancelled it; the operator stops the
                   packer's task in their name.
                 type: string
+              capabilities:
+                description: Capabilities is what the packer read the app is for (E-464).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  by:
+                    description: By is the agent that read it.
+                    type: string
+                  gaps:
+                    description: Gaps are jobs the list does not name.
+                    items:
+                      properties:
+                        file:
+                          maxLength: 300
+                          type: string
+                        what:
+                          maxLength: 160
+                          type: string
+                      required:
+                      - what
+                      type: object
+                    maxItems: 5
+                    type: array
+                  picks:
+                    items:
+                      description: |-
+                        CapabilityPick is a job of the list and the file of the source it rests
+                        on; none for an app known only by its image.
+                      properties:
+                        capability:
+                          maxLength: 40
+                          type: string
+                        file:
+                          maxLength: 300
+                          type: string
+                      required:
+                      - capability
+                      type: object
+                    maxItems: 8
+                    type: array
+                required:
+                - at
+                - by
+                - picks
+                type: object
               input:
                 description: 'DeployInput is what the person gave: a link, a file
                   or a name.'

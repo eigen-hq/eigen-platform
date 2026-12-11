@@ -254,6 +254,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-updates]
     verbs: [get, patch]
+  # What admins said an app is for (E-464).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-capabilities]
+    verbs: [get, patch]
   - apiGroups: [""]
     resources: [secrets]
     verbs: [create]
@@ -363,6 +368,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-updates
+  namespace: cell-system
+---
+# What admins said an app is for (E-464); ships without data, so an update
+# keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-capabilities
   namespace: cell-system
 ---
 # The model provider (E-80): the API reads what the operator tells about it

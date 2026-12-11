@@ -47,6 +47,9 @@ var (
 	// plain words what the app is for and where the catalog files it.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
+	// AnnotationCapabilities on a catalog entry names the jobs the app does
+	// (E-464), ids of internal/capability with commas between.
+	AnnotationCapabilities = GroupVersion.Group + "/capabilities"
 	// AnnotationOwner names the owner of a personal app's namespace (E-189);
 	// an annotation, since a username need not be a valid label value.
 	AnnotationOwner = GroupVersion.Group + "/owner"

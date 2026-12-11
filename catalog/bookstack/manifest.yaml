@@ -12,6 +12,7 @@ metadata:
   annotations:
     cell.internal/description: A wiki for your team, with shelves, books and pages that everyone can read and edit.
     cell.internal/category: Writing and knowledge
+    cell.internal/capabilities: wiki
 spec:
   title: BookStack
   version: "26.09.3"

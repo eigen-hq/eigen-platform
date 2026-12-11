@@ -12,6 +12,7 @@ metadata:
   annotations:
     cell.internal/description: Jot down quick notes, links and to-dos, keep them private or share them with your team.
     cell.internal/category: Writing and knowledge
+    cell.internal/capabilities: notes
 spec:
   title: Memos
   version: "26.11.3"

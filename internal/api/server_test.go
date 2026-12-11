@@ -71,6 +71,8 @@ type fakeIdentity struct {
 	inviting, release chan struct{}
 	// changes are what admins changed in the identity itself.
 	changes []keycloak.AdminChange
+	// signedIn are the accounts that signed in to each app (E-464).
+	signedIn map[string][]string
 }
 
 func newFakeIdentity() *fakeIdentity {

@@ -3,11 +3,14 @@ package catalog
 import (
 	"io/fs"
 	"path"
+	"slices"
+	"strings"
 	"testing"
 
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/capability"
 )
 
 // Every entry reads as the API reads it, under its folder's name.
@@ -30,6 +33,11 @@ func TestManifests(t *testing.T) {
 		}
 		if app.Annotations[cellv1.AnnotationDescription] == "" || app.Annotations[cellv1.AnnotationCategory] == "" {
 			t.Errorf("%s: the catalog shows a description and a category", f)
+		}
+		// What it is for, only by the fixed list (E-464).
+		jobs := strings.Split(app.Annotations[cellv1.AnnotationCapabilities], ", ")
+		if !slices.Equal(jobs, capability.Sort(jobs)) {
+			t.Errorf("%s: capabilities %q are not ids of the list, in its order", f, jobs)
 		}
 	}
 }
