@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -147,7 +146,7 @@ func TestCopyKeepsDatabaseLogin(t *testing.T) {
 	}
 }
 
-// A removed app's certificate waits for the next app of the same names,
+// A removed app's certificate waits for its next installation,
 // which then asks Let's Encrypt for none (E-477); one of the cell's own
 // authority, which has no limit, goes.
 func TestCertificateKept(t *testing.T) {
@@ -158,10 +157,9 @@ func TestCertificateKept(t *testing.T) {
 	for _, public := range []bool{true, false} {
 		name := fmt.Sprintf("kiosk-%v", public)
 		host := name + ".cell.localhost"
-		install := func(name string) *cellv1.App {
+		install := func() *cellv1.App {
 			t.Helper()
 			app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: plainSpec(name)}
-			app.Spec.Access.Subdomain = strings.TrimSuffix(name, "-two")
 			if err := k8s.Create(ctx, app); err != nil {
 				t.Fatal(err)
 			}
@@ -169,7 +167,7 @@ func TestCertificateKept(t *testing.T) {
 			kubelet(t, "app-"+name, name)
 			return app
 		}
-		app := install(name)
+		app := install()
 		issued(t, name, host)
 		crt, key, err := serverCert(host)
 		if err != nil {
@@ -186,25 +184,27 @@ func TestCertificateKept(t *testing.T) {
 			t.Fatal(err)
 		}
 		removeApp(t, app)
-		kept := client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: keptName([]string{host})}
+		kept := client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: keptName(name+"-tls", []string{host})}
 		if err := k8s.Get(ctx, kept, &corev1.Secret{}); (err == nil) != public {
 			t.Fatalf("%s kept: %v", name, err)
 		}
 		if !public {
 			continue
 		}
+		// Nor does the web address take the one whose key the app reads.
+		if keptName(name+"-cert", []string{host}) == kept.Name {
+			t.Error("one slot for the app's own certificate and its address's")
+		}
 		gone(t, sec.DeepCopy())
 
-		// The next one of the address, under another name of its own.
-		app = install(name + "-two")
+		app = install()
 		t.Cleanup(func() { removeApp(t, app) })
-		sec.Namespace, sec.Name = "app-"+app.Name, app.Name+"-tls"
 		eventually(t, func() error {
 			var s corev1.Secret
 			if err := k8s.Get(ctx, client.ObjectKeyFromObject(sec), &s); err != nil {
 				return err
 			}
-			if string(s.Data[corev1.TLSCertKey]) != crt || string(s.Data[corev1.TLSPrivateKeyKey]) != key || s.Annotations["cert-manager.io/issuer-name"] != cell.Issuer || s.Annotations[certificateName] != s.Name {
+			if string(s.Data[corev1.TLSCertKey]) != crt || string(s.Data[corev1.TLSPrivateKeyKey]) != key || s.Annotations["cert-manager.io/issuer-name"] != cell.Issuer {
 				return fmt.Errorf("another certificate: %v", s.Annotations)
 			}
 			return nil

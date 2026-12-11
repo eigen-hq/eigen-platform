@@ -1789,7 +1789,7 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			hasNamespace = false
 		}
 	}
-	// Its certificates wait for an app of the same names (E-477).
+	// Its certificates wait for its next installation (E-477).
 	if hasNamespace {
 		for _, name := range []string{app.Name + "-tls", sfuName + "-tls", appCert(app)} {
 			if err := r.keepCertificate(ctx, ns, name); err != nil {

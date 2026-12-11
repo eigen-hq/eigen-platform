@@ -22,19 +22,17 @@ import (
 
 // Let's Encrypt gives a domain 50 new certificates a week and one set of
 // names 5 (E-477). A removed app's certificate therefore waits in
-// CredentialsNamespace for the next app of the same names: one installed
+// CredentialsNamespace for the app's next installation: one installed
 // again, the next copy of an app, a live test's next run. cert-manager
 // takes a Secret that fits the Certificate as it is and asks for none.
 
-// certificateName is cert-manager's note on a Secret it wrote: for which
-// Certificate.
-const certificateName = "cert-manager.io/certificate-name"
-
 // keptName names the Secret a certificate for names waits in; the stores of
-// credentials hold a dot, so none has the name.
-func keptName(names []string) string {
+// credentials hold a dot, so none has the name. It goes by the certificate's
+// own name too: an app reads the key of the one for its ports (E-442), which
+// must not come to serve another app.
+func keptName(certificate string, names []string) string {
 	names = slices.Sorted(slices.Values(names))
-	h := sha256.Sum256([]byte(strings.Join(names, ",")))
+	h := sha256.Sum256([]byte(certificate + "/" + strings.Join(names, ",")))
 	return "kept-tls-" + hex.EncodeToString(h[:12])
 }
 
@@ -49,7 +47,7 @@ func (r *AppReconciler) keepCertificate(ctx context.Context, ns, name string) er
 		return client.IgnoreNotFound(err)
 	}
 	block, _ := pem.Decode(s.Data[corev1.TLSCertKey])
-	if s.Annotations[certificateName] != name || len(s.Data["ca.crt"]) > 0 || block == nil {
+	if s.Annotations["cert-manager.io/certificate-name"] != name || len(s.Data["ca.crt"]) > 0 || block == nil {
 		return nil
 	}
 	leaf, err := x509.ParseCertificate(block.Bytes)
@@ -57,7 +55,7 @@ func (r *AppReconciler) keepCertificate(ctx context.Context, ns, name string) er
 		return nil // cert-manager replaces such a one, so nobody misses it
 	}
 	kept := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: keptName(leaf.DNSNames), Annotations: map[string]string{}},
+		ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: keptName(name, leaf.DNSNames), Annotations: map[string]string{}},
 		Type:       s.Type, Data: s.Data,
 	}
 	for k, v := range s.Annotations {
@@ -91,14 +89,13 @@ func (r *AppReconciler) takeCertificates(ctx context.Context, objs ...client.Obj
 			return err
 		}
 		var kept corev1.Secret
-		err = r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: keptName(names)}, &kept)
+		err = r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: keptName(u.GetName(), names)}, &kept)
 		if apierrors.IsNotFound(err) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		kept.Annotations[certificateName] = u.GetName()
 		if err := r.Create(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{Namespace: u.GetNamespace(), Name: u.GetName(), Labels: u.GetLabels(), Annotations: kept.Annotations},
 			Type:       kept.Type, Data: kept.Data,

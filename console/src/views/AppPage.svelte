@@ -837,7 +837,7 @@
   {:else}
     <p class="note">The platform found a malicious package in it and took it off the network. Its data is untouched; an admin decides when it comes back.</p>
   {/if}
-{:else if certWait && trouble.every((c) => c.type === "Ready")}
+{:else if certWait}
   <section class="trouble" class:calm={certCalm} aria-labelledby="h-cert">
     <Tile icon="lock" tone={certCalm ? "neutral" : "warn"} size={30} />
     <div>

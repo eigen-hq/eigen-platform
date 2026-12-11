@@ -360,6 +360,11 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
+	// How the restore test went, not what the machines or the app said.
+	if rt := v.RestoreTest; rt != nil {
+		v.RestoreTest = &cellv1.RestoreTest{At: rt.At, Backup: rt.Backup, Passed: rt.Passed}
+	}
+	v.RestoreTestHeld = nil
 	// Whether calls get through, not where its events go inside the cell.
 	if s := v.SFU; s != nil {
 		v.SFU = &cellv1.SFUStatus{URL: s.URL, Ready: s.Ready, TCPPort: s.TCPPort, UDPPort: s.UDPPort, Address: s.Address, Reach: s.Reach}
