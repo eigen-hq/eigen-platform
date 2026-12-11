@@ -4,13 +4,17 @@
   // else the platform's sentence), the ways on (each option of the packer
   // runs it again with that option as a note for the packer, or the
   // person's own words), and the evidence one click deeper.
-  import { again, type Deploy, type Phase } from "../lib/deploy";
+  import { api } from "../lib/api/client";
+  import type { GitAccess } from "../lib/adapted";
+  import { itemPath } from "../lib/route";
+  import { again, failure, ownUpdate, type Deploy, type Phase } from "../lib/deploy";
   import type { Task } from "../lib/task";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Prose from "../lib/ui/Prose.svelte";
   import Tag from "../lib/ui/Tag.svelte";
+  import Access from "./GitAccess.svelte";
 
   let {
     d,
@@ -28,7 +32,8 @@
   const when = $derived(record?.at ?? d.history.at(-1)?.at ?? d.createdAt);
   // A note goes with a run again of a started deploy that reads anew (an
   // upload takes new files instead).
-  const notes = $derived(!!d.start && (again(d) === "read" || again(d) === "text"));
+  const misfit = $derived(!!d.fit && d.fit.result !== "Fits");
+  const notes = $derived(!!d.start && !d.adapts && (again(d) === "read" || again(d) === "text"));
   const rerun = $derived(again(d) === "read" || again(d) === "text");
   let note = $state("");
   const WHAT: Record<string, string> = {
@@ -39,6 +44,24 @@
     check: "The app did not answer as it should.",
     run: "The app stopped running.",
   };
+  // A private repository (E-499): the first of its sources the cell cannot
+  // read is the one to give access to.
+  let closed = $state("");
+  const asksAccess = $derived(phase.key === "read" && d.input.kind === "git" && /may not read/.test(d.summary));
+  async function look() {
+    closed = "";
+    for (const url of [d.input.url, d.adapts?.project]) {
+      if (!url) continue;
+      const r = await api.GET("/v0/git-access", { params: { query: { url } } });
+      if (r.data?.read === "private") return void (closed = url);
+    }
+  }
+  $effect(() => {
+    if (asksAccess) look().catch(() => {});
+  });
+  // Access given for another way in than the deploy's link takes a new one.
+  const given = (a: GitAccess) => (a.url.startsWith("ssh:") === closed.startsWith("ssh:") ? onagain("") : (other = a.url));
+  let other = $state("");
   const findings = $derived(ans?.findings ?? []);
 </script>
 
@@ -46,8 +69,8 @@
   <div class="fh">
     <span class="badge" aria-hidden="true"><Icon name="alert" size={18} stroke={2} /></span>
     <div>
-      <h2 id="fail-h">{phase.title} failed</h2>
-      <p>{phase.key === "prepare" && ans ? "The packer could not write a manifest that runs." : WHAT[phase.key]} <time datetime={when}>{ago(when)}</time></p>
+      <h2 id="fail-h">{failure(d, phase)}</h2>
+      <p>{ownUpdate(d) ? "Nothing changed: the app runs as before." : phase.key === "prepare" && ans ? "The packer could not write a manifest that runs." : WHAT[phase.key]} <time datetime={when}>{ago(when)}</time></p>
     </div>
   </div>
 
@@ -66,7 +89,25 @@
 
   <div class="ways">
     <h3>What you can do</h3>
+    {#if other}
+      <p class="said plain">The cell can read it now as <span class="mono">{other}</span>. Deploy that link: this one keeps asking for a token.</p>
+    {:else if closed}
+      <div class="access"><Access url={closed} onread={given} /></div>
+    {/if}
     <ol>
+      {#if misfit && d.start?.appUID}
+        <li class="rec">
+          {#if d.fit?.result === "Unrelated"}
+            <div class="wt"><strong>Say which version the copy started from</strong></div>
+            <p class="hint">With that version the cell knows what you changed, and puts it on each new version from then on.</p>
+            <div class="go"><Button size="sm" href="{itemPath("/apps", d.start.name)}#changes">Name the version</Button></div>
+          {:else}
+            <div class="wt"><strong>Solve it in your copy</strong></div>
+            <p class="hint">The app's page has what does not fit and the task for your coding tool. Once the solution is pushed, the cell goes on by itself.</p>
+            <div class="go"><Button size="sm" href="{itemPath("/apps", d.start.name)}#changes">See the task</Button></div>
+          {/if}
+        </li>
+      {/if}
       {#if rerun}
         {#each ans?.options ?? [] as o, i (i)}
           <li class:rec={o.recommended}>
@@ -219,6 +260,9 @@
   }
   .ways li.rec {
     background: var(--color-surface-2);
+  }
+  .access {
+    margin-bottom: 12px;
   }
   .wt {
     display: flex;

@@ -11,6 +11,8 @@ metadata:
   name: memos
   annotations:
     cell.internal/description: Jot down quick notes, links and to-dos, keep them private or share them with your team.
+    cell.internal/source: https://github.com/usememos/memos
+    cell.internal/source-not-built: Its image is put together outside the usual recipe (no Dockerfile at the root of its source), so the cell cannot build a changed copy by itself.
     cell.internal/category: Writing and knowledge
     cell.internal/capabilities: notes
 spec:

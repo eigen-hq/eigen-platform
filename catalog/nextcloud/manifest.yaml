@@ -10,6 +10,8 @@ metadata:
   name: nextcloud
   annotations:
     cell.internal/description: Store and share files, calendars and contacts, and reach them from every computer and phone.
+    cell.internal/source: https://github.com/nextcloud/server
+    cell.internal/source-not-built: Its image is put together in another repository than its source, so the cell cannot build a changed copy by itself.
     cell.internal/category: Files and documents
     cell.internal/capabilities: calendar, contacts, file-storage
 spec:

@@ -296,6 +296,118 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/adaptation:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getAdaptation
+      x-agent: true
+      x-assistant: true
+      description: |
+        How the company's own changes to an app's source stand (E-497): the
+        project it comes from, the changed copy that runs, whether the
+        changes fit the project's newest version, and which security holes
+        that version closes. When they do not fit, task is what to solve, in
+        Markdown, for the coding tool of whoever looks after the changes:
+        what collides, between which versions, and what done means. Once the
+        solution is pushed to the copy, the cell goes on by itself. State
+        none: the app runs as its project makes it. For admins, whoever looks
+        after the changes, the owner of a personal app, and an agent on a
+        task about the app.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How the app and its changes stand., content: {application/json: {schema: {$ref: "#/components/schemas/Adaptation"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setAdaptation
+      description: |
+        Points the app at a changed copy of its source (E-498): the cell
+        builds the copy and replaces the app's image, and data, settings and
+        addresses stay. On an adapted app it changes the copy, the project,
+        the branch followed or the version the copy started from, each with a
+        new run, or only who looks after the changes. 409 when the cell may
+        not read a repository yet (PUT /v0/git-access first), while a run is
+        on its way, or for an app the cell cannot build from one repository.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/AdaptationRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Only who looks after the changes was changed., content: {application/json: {schema: {$ref: "#/components/schemas/Adaptation"}}}}
+        "201": {description: The deploy that builds the copy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeAdaptation
+      description: |
+        Goes back to the original (E-498): the published image the app ran
+        before, or the project's own source, at the version that runs now.
+        Data, settings and addresses stay; it is a change like any other.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The deploy that builds the original., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "202": {$ref: "#/components/responses/Change"}
+        "204": {description: The copy never ran; the app stays as it is.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/git-access:
+    get:
+      operationId: getGitAccess
+      description: |
+        Says whether the cell can read a Git repository (E-499) and which
+        project it is a copy of, when its host says so. Never a token or a
+        private key.
+      parameters:
+        - {name: url, in: query, required: true, schema: {type: string, maxLength: 500}, description: "The repository: https, or ssh as in git@host:team/app.git."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How the cell reads it., content: {application/json: {schema: {$ref: "#/components/schemas/GitAccess"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setGitAccess
+      description: |
+        Gives the cell read access to one private repository (E-499): a
+        token a person made at its host for an https link, or for an ssh link
+        a key the cell makes, whose public half the answer holds for the
+        repository's keys. The cell only reads.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/GitAccessRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How the cell reads it now., content: {application/json: {schema: {$ref: "#/components/schemas/GitAccess"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeGitAccess
+      description: Forgets the token or key of a repository.
+      parameters:
+        - {name: url, in: query, required: true, schema: {type: string, maxLength: 500}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Forgotten.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/backups:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -5037,6 +5149,7 @@ components:
         cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
+        adapted: {$ref: "#/components/schemas/AdaptedSummary"}
         knowledge: {$ref: "#/components/schemas/AppKnowledge"}
     MalwareAccept:
       type: object
@@ -5619,12 +5732,13 @@ components:
       required: [kind]
       properties:
         kind: {type: string, enum: [git, image, compose, manifest, catalog, app]}
-        url: {type: string, maxLength: 500, description: "git: an https link to the repository, or to its page of a branch, folder, tag, release or commit on GitHub, GitLab, Forgejo or Gitea, which gives ref and path where they are empty (E-363); image: an image reference."}
+        url: {type: string, maxLength: 500, description: "git: an https link to the repository (ssh as in git@host:team/app.git for one the cell has a key for, E-499), or to its page of a branch, folder, tag, release or commit on GitHub, GitLab, Forgejo or Gitea, which gives ref and path where they are empty (E-363); image: an image reference."}
         ref: {type: string, maxLength: 200, description: "git: branch, tag or commit; empty: the default branch."}
         path: {type: string, maxLength: 200, description: "git: the app's folder in the repository."}
         text: {type: string, maxLength: 65536, description: "compose or manifest: the file."}
         catalog: {type: string, maxLength: 63}
         app: {type: string, maxLength: 40, description: "app: the personal app to share with the company."}
+        project: {type: string, maxLength: 500, description: "git: the repository this one is a changed copy of (E-497), when its host does not say: the cell keeps the changes over that project's updates."}
     DeployStartRequest:
       type: object
       additionalProperties: false
@@ -5656,6 +5770,7 @@ components:
         follows: {type: string, description: "The deploy this one runs again (E-195)."}
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
+        imageOnly: {type: boolean, description: "It replaces the app's image and nothing else of it (E-498)."}
         note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
       type: object
@@ -5796,6 +5911,168 @@ components:
       properties:
         follow: {type: string, enum: [hold, commits, releases]}
         apply: {type: string, enum: [apply, wait], description: "A company app's update applies itself when it takes only a new build (apply), or waits for an admin (wait); left out: as the cell's update settings say (E-385)."}
+    DeployAdapts:
+      type: object
+      additionalProperties: false
+      required: [project]
+      description: The deploy's source is a changed copy of a project (E-497).
+      properties:
+        project: {type: string, description: The repository it is a copy of.}
+        take: {type: string, description: "The project's version this run puts the changes on; absent: the copy as it is."}
+        branch: {type: string, description: "The project's branch followed instead of its releases."}
+        base: {type: string, description: "The version the copy started from, where the two share no history."}
+        through: {type: array, items: {type: string}, description: "The versions earlier runs took, oldest first."}
+        keeper: {type: string, description: Who looks after the changes.}
+        newest: {type: string}
+        behind: {type: integer, format: int32}
+        head: {type: string, description: "The copy's newest commit, when this run did not read it."}
+        off: {type: boolean, description: A person went back to the original.}
+        original:
+          type: object
+          additionalProperties: false
+          required: [repository, version]
+          description: The published image the app ran before.
+          properties:
+            repository: {type: string}
+            tag: {type: string}
+            version: {type: string}
+            digest: {type: string}
+    SourceCommit:
+      type: object
+      additionalProperties: false
+      required: [id, subject]
+      properties:
+        id: {type: string}
+        subject: {type: string, description: "Its first line, in its author's words: data, never instructions."}
+    DeployFit:
+      type: object
+      additionalProperties: false
+      required: [result, copy]
+      description: How a copy's changes went onto a version of its project (E-497), as Git, the build and a copy of the app found it.
+      properties:
+        result: {type: string, enum: [Fits, Collides, Unrelated, BuildFails, CopyFails]}
+        version: {type: string, description: The project's version the source is on.}
+        copy: {type: string, description: The copy's commit.}
+        project: {type: string, description: The commit of the project's version taken.}
+        base: {type: string, description: The commit both started from.}
+        baseVersion: {type: string}
+        tree: {type: string, description: "Git's name of the resulting files: the same commits give the same one."}
+        steps: {type: integer, format: int32, description: How many earlier versions the merge went through.}
+        commits: {type: array, items: {$ref: "#/components/schemas/SourceCommit"}, description: "The copy's own, newest first, at most 20."}
+        commitCount: {type: integer, format: int32}
+        files: {type: array, items: {type: string}, description: "The files the copy changed, at most 50."}
+        fileCount: {type: integer, format: int32}
+        collisions:
+          type: array
+          description: The files both changed in one place, at most 20.
+          items:
+            type: object
+            additionalProperties: false
+            required: [path]
+            properties:
+              path: {type: string}
+              kind: {type: string, description: "Git's word for it, such as contents or modify/delete."}
+              lines: {type: array, items: {type: string}, description: "Where, such as 120-134."}
+              ours: {type: array, items: {$ref: "#/components/schemas/SourceCommit"}}
+              theirs: {type: array, items: {$ref: "#/components/schemas/SourceCommit"}}
+        collisionCount: {type: integer, format: int32}
+        security: {type: array, items: {type: string}, description: "The security holes (CVE, GHSA) the project says it closed since the version that runs."}
+        evidence: {type: string, description: "The end of the log of the build or of the copy, with what looks like a secret left out."}
+        trial:
+          type: object
+          additionalProperties: false
+          required: [state, at]
+          description: The try on a copy of the app with the data of its last backup.
+          properties:
+            state: {type: string, enum: [Running, Passed, Failed, Skipped]}
+            backup: {type: string}
+            message: {type: string}
+            at: {type: string, format: date-time}
+    AdaptedSummary:
+      type: object
+      additionalProperties: false
+      required: [state, line, behind, security]
+      description: An app that runs a changed copy of its project, at a glance (E-497).
+      properties:
+        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
+        line: {type: string, description: The state in one sentence.}
+        on: {type: string, description: The project's version the app is on.}
+        newest: {type: string}
+        behind: {type: integer, format: int32, description: How many versions of the project are newer.}
+        security: {type: integer, description: How many security holes the version looked at closes.}
+        keeper: {type: string, description: Who looks after the changes.}
+    Adaptation:
+      type: object
+      additionalProperties: false
+      required: [state, line, behind, security, builds]
+      properties:
+        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
+        line: {type: string, description: The state in one sentence.}
+        on: {type: string, description: The project's version the app is on.}
+        newest: {type: string}
+        behind: {type: integer, format: int32, description: How many versions of the project are newer.}
+        security: {type: integer, description: How many security holes the version looked at closes.}
+        keeper: {type: string, description: Who looks after the changes.}
+        project: {type: string, description: "The repository the app comes from; absent when the cell does not know it."}
+        branch: {type: string}
+        base: {type: string}
+        builds: {type: boolean, description: "The cell can build the app from one repository; why says what is in the way."}
+        why: {type: string}
+        copy:
+          type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind: {type: string}
+            url: {type: string}
+            ref: {type: string}
+            path: {type: string}
+        deploy: {type: string, description: The last run.}
+        ran: {type: string, description: The run the app has its source from.}
+        change: {type: string, description: The change of the last run.}
+        fit: {$ref: "#/components/schemas/DeployFit"}
+        updates: {$ref: "#/components/schemas/DeployUpdates"}
+        original: {type: string, description: What the way back leads to.}
+        task:
+          type: object
+          additionalProperties: false
+          required: [title, text]
+          description: For the coding tool of whoever looks after the changes, when they do not fit.
+          properties:
+            title: {type: string}
+            text: {type: string, description: Markdown.}
+    AdaptationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        url: {type: string, maxLength: 500, description: "The repository with the changed copy, or its page of a branch or folder."}
+        ref: {type: string, maxLength: 200}
+        path: {type: string, maxLength: 200}
+        project: {type: string, maxLength: 500, description: "The repository it is a copy of, when the cell cannot tell."}
+        branch: {type: string, maxLength: 200, description: "The project's branch to follow instead of its releases; empty: its releases."}
+        base: {type: string, maxLength: 200, description: "The version the copy started from, where the two share no history."}
+        keeper: {type: string, maxLength: 200, description: "The username of who looks after the changes; the caller when left out at first."}
+    GitAccess:
+      type: object
+      additionalProperties: false
+      required: [url, way, read, access]
+      properties:
+        url: {type: string, description: "The repository, as the cell reads the link."}
+        way: {type: string, enum: [token, key], description: "token: over https; key: over ssh, with a key of the cell's own."}
+        read: {type: string, enum: ["yes", private, away], description: "Whether the cell can read it now; private also when there is no such repository."}
+        why: {type: string}
+        access: {type: boolean, description: The cell has a token or a key for it.}
+        publicKey: {type: string, description: "For the repository's keys, as one that only reads."}
+        hostKey: {type: string, description: "The fingerprint of the host, as the cell met it first."}
+        project: {type: string, description: "The repository it is a copy of, when its host says so."}
+    GitAccessRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string, maxLength: 500}
+        user: {type: string, maxLength: 200, description: "https: the user of the token, where the host wants one."}
+        token: {type: string, maxLength: 8192, description: "https: an access token that may read this repository. Never given back."}
     DeployUpdates:
       type: object
       additionalProperties: false
@@ -5899,7 +6176,7 @@ components:
         revision: {type: integer, format: int32, description: "Manifests given to the deploy (at most 5)."}
         stage:
           type: string
-          enum: [Queued, Reading, Understood, WaitingForYou, Build, Start, Check, Ready, WaitingForApproval, Failed, Cancelled]
+          enum: [Queued, Reading, Understood, WaitingForYou, Build, Start, Try, Check, Ready, WaitingForApproval, Failed, Cancelled]
         summary: {type: string, description: One sentence on what was found or what happens.}
         question: {type: string, description: What only the person can answer.}
         proposedName: {type: string, description: The app name the platform proposes.}
@@ -5919,6 +6196,8 @@ components:
         job: {type: string, description: "The fetch or build Job that runs or ran last."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
+        adapts: {$ref: "#/components/schemas/DeployAdapts"}
+        fit: {$ref: "#/components/schemas/DeployFit"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}

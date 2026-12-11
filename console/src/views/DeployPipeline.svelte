@@ -10,13 +10,13 @@
 
   let { phases, selected, onselect, id }: { phases: Phase[]; selected: PhaseKey; onselect: (k: PhaseKey) => void; id: string } = $props();
 
-  const ICON: Record<PhaseKey, IconName> = { read: "download", understand: "search", prepare: "spark", install: "box", check: "pulse", run: "check" };
+  const ICON: Record<PhaseKey, IconName> = { read: "download", understand: "search", prepare: "spark", try: "copy", install: "box", check: "pulse", run: "check" };
   const said = (p: Phase): string => {
     switch (p.state) {
       case "done":
         return p.runs > 1 ? `done, ran ${p.runs} times` : "done";
       case "live":
-        return p.key === "prepare" ? "the packer works" : "working";
+        return p.agent ? "the packer works" : "working";
       case "you":
         return "waits for you";
       case "failed":
@@ -44,12 +44,12 @@
   }
 </script>
 
-<ol class="pipe" role="tablist" aria-label="Phases of the deploy">
+<ol class="pipe" style:--n={phases.length} role="tablist" aria-label="Phases of the deploy">
   {#each phases as p, i (p.key)}
     {@const next = phases[i + 1]}
-    <li role="presentation" class={p.state} class:agent={p.key === "prepare"}>
+    <li role="presentation" class={p.state} class:agent={p.agent}>
       <span class="line l" class:on={reached(p)} class:live={p.state === "live"} aria-hidden="true"></span>
-      <span class="line r" class:on={reached(next)} class:live={next?.state === "live"} class:agent-next={next?.key === "prepare"} aria-hidden="true"></span>
+      <span class="line r" class:on={reached(next)} class:live={next?.state === "live"} class:agent-next={next?.agent} aria-hidden="true"></span>
       <button
         type="button"
         role="tab"
@@ -62,7 +62,7 @@
         onkeydown={(e) => key(e, i)}
       >
         <span class="dot" aria-hidden="true">
-          {#if p.state === "live" && p.key === "prepare"}<span class="ring-spin"></span>{/if}
+          {#if p.state === "live" && p.agent}<span class="ring-spin"></span>{/if}
           <span class="face">
             {#if p.state === "done"}<Icon name="check" size={14} stroke={2.4} />
             {:else if p.state === "failed"}<Icon name="alert" size={14} stroke={2.2} />
@@ -81,7 +81,7 @@
 <style>
   .pipe {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;

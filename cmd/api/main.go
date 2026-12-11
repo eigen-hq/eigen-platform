@@ -146,7 +146,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	hc := &http.Client{Timeout: 20 * time.Second}
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
-	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log, RateLimits: true}
+	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf}
 	db, err := store.Open(ctx, dbURI)
 	if err != nil {
 		return fmt.Errorf("platform database: %w", err)

@@ -9,6 +9,7 @@
   import { deciders, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, known, onMachine, plannedLine, plannedTag, plannedWords, told, what, type Health } from "../lib/health";
   import { doneLately, hero, isDown, isUp, lastBackup, looked } from "../lib/home";
+  import { misfits } from "../lib/adapted";
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
@@ -29,6 +30,7 @@
   import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
   import CutOffSlip from "./CutOffSlip.svelte";
+  import MisfitSlip from "./MisfitSlip.svelte";
   import MalwareSlip from "./MalwareSlip.svelte";
   import SearchSlip from "./SearchSlip.svelte";
   import Trends from "./Trends.svelte";
@@ -139,10 +141,12 @@
   let todos = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.todos.filter((d) => d.state === "open")).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
   // Apps cut off for a malicious package (E-463): an admin brings them back.
   let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
+  // Own changes that do not fit a new version (E-497): someone solves it.
+  let misfit = $derived((apps ?? []).filter((a) => a.adapted && misfits(a.adapted.state)));
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
   let malware = $derived((quarantine?.scanner.phase === "noRoom" && !turning(quarantine.scanner)) || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
-  let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
+  let needs = $derived(cutOff.length + misfit.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
@@ -221,6 +225,7 @@
       </div>
       <ul class="list">
         {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} /></li>{/each}
+        {#each misfit as a (a.name)}<li><MisfitSlip app={a} title={title(a.name)} /></li>{/each}
         {#if quarantine && malware}<li><MalwareSlip {quarantine} /></li>{/if}
         {#each waiting.slice(0, 5) as c (c.name)}
           <!-- keyed by the change: a newer request must not inherit a half-made decision -->

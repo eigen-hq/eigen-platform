@@ -178,7 +178,7 @@ func run() error {
 	if builder.BuildKit == "" || builder.Railpack == "" || builder.Source == "" || builder.Scanner == "" || builder.Registry.Password == "" {
 		return fmt.Errorf("BUILDKIT_IMAGE, RAILPACK_IMAGE, SOURCE_IMAGE, OSV_SCANNER_IMAGE and REGISTRY_PASSWORD must be set")
 	}
-	if err := (&controller.DeployReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.DeployReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Logs: r.Logs}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.GatewayReconciler{Client: mgr.GetClient(), Identity: identity, SystemCAs: systemCAs}).SetupWithManager(mgr); err != nil {

@@ -416,12 +416,9 @@ func Public(ip netip.Addr) bool {
 	return true
 }
 
-// SafeClient connects only to public addresses, checked on the address it
-// dials after the name resolved, so a name that resolves to the cell later
-// gets nowhere. It uses no proxy, follows at most five redirects, all
-// https, and gives up after a minute.
-func SafeClient() *http.Client {
-	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
+// PublicDialer connects to public addresses only.
+func PublicDialer() *net.Dialer {
+	return &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
 		host, _, err := net.SplitHostPort(address)
 		if err != nil {
 			return err
@@ -432,6 +429,14 @@ func SafeClient() *http.Client {
 		}
 		return nil
 	}}
+}
+
+// SafeClient connects only to public addresses, checked on the address it
+// dials after the name resolved, so a name that resolves to the cell later
+// gets nowhere. It uses no proxy, follows at most five redirects, all
+// https, and gives up after a minute.
+func SafeClient() *http.Client {
+	dialer := PublicDialer()
 	return &http.Client{
 		Timeout: time.Minute,
 		Transport: &http.Transport{

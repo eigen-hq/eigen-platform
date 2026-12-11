@@ -9,12 +9,14 @@
   import { sourceMark } from "../lib/logos";
   import { MAX_CHARS } from "../lib/package";
   import { itemPath } from "../lib/route";
+  import { repo, type GitAccess } from "../lib/adapted";
   import { utf8 } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
   import AlreadyHere from "./AlreadyHere.svelte";
+  import Access from "./GitAccess.svelte";
 
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let what = $state<"link" | "archive" | "file">("link");
@@ -28,14 +30,21 @@
   let failed = $state("");
 
   const kind = $derived(linkKind(link));
+  // A private repository asks for access before it is read (E-499).
+  let closed = $state("");
+  const locked = $derived(!!closed && closed === link.trim());
+  function opened(a: GitAccess) {
+    if (a.url.startsWith("ssh:") !== /^(ssh:|[\w.-]+@)/.test(link.trim())) link = a.url;
+    closed = "";
+    send();
+  }
   // What the link reads as, said back while it is typed: the host's mark
   // and the repository, the image and its tag, or a name to look up.
   const seen = $derived.by(() => {
     const l = link.trim();
     if (!l) return null;
     if (kind === "git") {
-      const host = /^https?:\/\/([^/]+)/i.exec(l)?.[1] ?? "";
-      const path = l.replace(/^https?:\/\/[^/]+\/?/i, "").replace(/\.git$/, "");
+      const { host, path } = /^https?:\/\/[^/]+\/?$/i.test(l) ? { host: l.replace(/^https?:\/\/|\/$/gi, ""), path: "" } : repo(l);
       const name = { "github.com": "GitHub", "gitlab.com": "GitLab", "codeberg.org": "Codeberg" }[host.toLowerCase()] ?? host;
       return { mark: sourceMark("git", l), text: path ? `A repository on ${name}` : `A link to ${name}`, detail: path };
     }
@@ -85,8 +94,11 @@
     }
   }
 
-  async function submit(e: SubmitEvent) {
+  function submit(e: SubmitEvent) {
     e.preventDefault();
+    send();
+  }
+  async function send() {
     if (busy || !ready) return;
     busy = true;
     failed = "";
@@ -112,6 +124,10 @@
         }
       } else if (what === "link") {
         const url = link.trim();
+        if (kind === "git" && must(await api.GET("/v0/git-access", { params: { query: { url } } })).read === "private") {
+          closed = url;
+          return;
+        }
         d = made(must(await api.POST("/v0/deploys", { body: kind === "git" ? { kind, url, ref: ref.trim() || undefined, path } : { kind: "image", url } })));
       } else {
         d = made(must(await api.POST("/v0/deploys", { body: { kind: as === "detect" ? fileKind(text) : as, text } })));
@@ -151,7 +167,7 @@
       {#if seen}{seen.text}{#if seen.detail}<span class="mono">{seen.detail}</span>{/if}{:else}Paste a link, type a name, or drop a file here.{/if}
     </p>
     <AlreadyHere text={link} />
-    {#if link.trim() && kind === "git"}
+    {#if link.trim() && kind === "git" && !locked}
       <div class="pair">
         <label class="field">Branch, tag or commit<input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch, or what the link shows" /></label>
         <label class="field">Folder of the app<input class="mono" bind:value={folder} autocomplete="off" spellcheck="false" placeholder="the top" /></label>
@@ -195,12 +211,16 @@
   </div>
   {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
 </form>
+{#if locked}<div class="locked"><Access url={link.trim()} onread={opened} /></div>{/if}
 
 <style>
   .deploy {
     display: grid;
     gap: 14px;
     justify-items: stretch;
+  }
+  .locked {
+    margin-top: 14px;
   }
   .deploy > :global(.seg) {
     justify-self: start;

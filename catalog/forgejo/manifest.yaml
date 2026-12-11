@@ -10,6 +10,7 @@ metadata:
   name: forgejo
   annotations:
     cell.internal/description: Keep code in Git repositories, review changes together and run automated builds.
+    cell.internal/source: https://codeberg.org/forgejo/forgejo
     cell.internal/category: Development
     cell.internal/capabilities: code, builds, issues, packages
 spec:
