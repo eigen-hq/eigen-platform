@@ -69,25 +69,31 @@ class App(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def session(self):
-        c = http.cookies.SimpleCookie(self.headers.get("Cookie", "")).get("s")
-        return sessions.get(c.value) if c else None
+    def cookie(self, name):
+        c = http.cookies.SimpleCookie(self.headers.get("Cookie", "")).get(name)
+        return c.value if c else ""
 
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
         if url.path == "/health":
             return self.send(200, "ok")
         if url.path == "/callback":
-            answer = token(grant_type="authorization_code", code=urllib.parse.parse_qs(url.query)["code"][0], redirect_uri=CALLBACK)
+            q = urllib.parse.parse_qs(url.query)
+            # Only the browser that asked for this sign-in ends it.
+            if not self.cookie("state") or not hmac.compare_digest(self.cookie("state"), q.get("state", [""])[0]):
+                return self.send(400, {"error": "start the sign-in again"})
+            answer = token(grant_type="authorization_code", code=q["code"][0], redirect_uri=CALLBACK)
             claims = answer["access_token"].split(".")[1]
             cookie, s = secrets.token_urlsafe(), {"sub": json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["sub"]}
             keep(s, answer)
             sessions[cookie] = s
             return self.send(302, "signed in", Location="/news", Set_Cookie=f"s={cookie}; Path=/; HttpOnly; Secure; SameSite=Lax")
-        s = self.session()
+        s = sessions.get(self.cookie("s"))
         if not s:
-            q = {"response_type": "code", "client_id": E["CLIENT_ID"], "redirect_uri": CALLBACK, "scope": "openid profile", "state": secrets.token_urlsafe()}
-            return self.send(302, "sign in", Location=E["AUTHORIZE_URL"] + "?" + urllib.parse.urlencode(q))
+            state = secrets.token_urlsafe()
+            q = {"response_type": "code", "client_id": E["CLIENT_ID"], "redirect_uri": CALLBACK, "scope": "openid profile", "state": state}
+            return self.send(302, "sign in", Location=E["AUTHORIZE_URL"] + "?" + urllib.parse.urlencode(q),
+                             Set_Cookie=f"state={state}; Path=/callback; Max-Age=600; HttpOnly; Secure; SameSite=Lax")
         if url.path == "/news":
             return self.send(200, {"changed": news.get(s["sub"], [])})
         self.pass_on(s, "GET")
@@ -102,9 +108,11 @@ class App(http.server.BaseHTTPRequestHandler):
                 seen.add(event["id"])
                 news.setdefault(event["data"]["person"], []).append(event["subject"])
             return self.send(200, "taken")
-        s = self.session()
+        if self.headers.get("Origin") != E["APP_URL"]:
+            return self.send(403, {"error": "only this app's own pages send for someone"})
+        s = sessions.get(self.cookie("s"))
         if not s:
-            return self.send(401, "sign in first")
+            return self.send(401, {"error": "sign in first"})
         self.pass_on(s, "POST", body)
 
     def pass_on(self, s, method, body=None):

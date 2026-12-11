@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -631,4 +632,85 @@ func TestRequestMails(t *testing.T) {
 	tell("ana@example.com: Your request: HedgeDoc")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
 	tell("ana@example.com: Your request: HedgeDoc", "ben@example.com: Your request: HedgeDoc")
+}
+
+// A new app inherits nothing from an earlier one of its name: not its data
+// unseen, and not the people who got into it.
+func TestRequestInheritsNothing(t *testing.T) {
+	left := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-vikunja"}}
+	h := newRequests(t, left)
+	h.id.groups["vikunja-users"] = []string{"dan"}
+	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": "Vikunja"}, 201), "id").(string)
+	decide := func(body map[string]any, code int) {
+		t.Helper()
+		body["outcome"] = "yes"
+		h.as("admin", "POST", "/v0/requests/"+id+"/decision", body, code)
+	}
+	v := h.view(id)
+	if c := fmt.Sprint(field(v["plan"], "concerns")); !strings.Contains(c, "left its data here") {
+		t.Errorf("concerns: %s", c)
+	}
+	decide(map[string]any{"instead": map[string]any{"catalog": "vikunja"}}, 409)
+	decide(map[string]any{"revision": v["revision"], "access": []string{"group:management"}}, 400)
+	decide(map[string]any{"revision": v["revision"]}, 200)
+	var spec cellv1.AppSpec
+	if err := json.Unmarshal(h.changes("vikunja")[0].Spec.Patch.Raw, &spec); err != nil || !slices.Equal(spec.Access.Groups, []string{"vikunja-users-2"}) {
+		t.Errorf("groups: %v %v", spec.Access.Groups, err)
+	}
+	if !slices.Equal(h.id.groups["vikunja-users-2"], []string{"ana"}) || !slices.Equal(h.id.groups["vikunja-users"], []string{"dan"}) {
+		t.Errorf("members: %v", h.id.groups)
+	}
+	now, err := h.server.requestsNow(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name, err := h.server.freeName(context.Background(), now, &cellv1.Deploy{Status: cellv1.DeployStatus{Name: "vikunja"}}); err != nil || name != "vikunja-2" {
+		t.Errorf("a name whose data is still here: %q %v", name, err)
+	}
+	for group, own := range map[string]bool{"board-users": true, "board-users-2": true, "board-users-berlin": false, "board-users2": false, "board": false} {
+		if got := ownGroup("board", []string{group}) != ""; got != own {
+			t.Errorf("%s is board's own: %v", group, got)
+		}
+	}
+}
+
+// Who asked for a group that is gone since is let in alone, never everyone.
+func TestRequestGroupGone(t *testing.T) {
+	h := newRequests(t)
+	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": "Vikunja", "for": "groups", "groups": []string{"sales"}}, 201), "id").(string)
+	delete(h.id.groups, "sales")
+	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "yes", "revision": h.view(id)["revision"]}, 200)
+	var spec cellv1.AppSpec
+	if err := json.Unmarshal(h.changes("vikunja")[0].Spec.Patch.Raw, &spec); err != nil || !slices.Equal(spec.Access.Groups, []string{"vikunja-users"}) {
+		t.Errorf("groups: %v %v", spec.Access.Groups, err)
+	}
+}
+
+// A field of the manifest is either in what an admin reads before a yes, or
+// here with why not: a new one fails until somebody decided.
+func TestGainsKnowEveryField(t *testing.T) {
+	reaches := []string{
+		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning",
+		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents",
+		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound",
+		"Host.Subdomain", "Host.Kind", "Host.Domain",
+	}
+	stays := []string{
+		"AppSpec.Owner", "Access.Subdomain", "Access.Groups", // the deploy and the decision set them
+		"AppSpec.Title", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
+		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
+	}
+	for _, v := range []any{cellv1.AppSpec{}, cellv1.Access{}, cellv1.Needs{}, cellv1.Host{}} {
+		x := reflect.TypeOf(v)
+		for i := range x.NumField() {
+			if name := x.Name() + "." + x.Field(i).Name; !slices.Contains(reaches, name) && !slices.Contains(stays, name) {
+				t.Errorf("%s: does it reach past the app? Put it into gains or into this test", name)
+			}
+		}
+	}
+	got := beyond("shop", &cellv1.AppSpec{CopyOf: &cellv1.CopyOf{}, Connector: &cellv1.Connector{}, Provisioning: &cellv1.Provisioning{}, Downloads: []cellv1.Download{{}}, SafeConfig: cellv1.SafeConfig{Env: []string{"A"}},
+		Access: cellv1.Access{Domain: "acme.com", Aliases: []string{"www.acme.com"}, Clients: []cellv1.Client{{Name: "phone"}}, Hosts: []cellv1.Host{{Name: "x", Subdomain: "pay", Domain: "pay.acme.com"}}}}, nil)
+	if len(got) != 10 {
+		t.Errorf("gets %d: %v", len(got), got)
+	}
 }

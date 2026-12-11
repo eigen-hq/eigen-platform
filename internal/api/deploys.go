@@ -452,14 +452,13 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	if other != "" {
 		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
 	}
-	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup}
+	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups}
 	var app cellv1.App
 	switch err := s.Kube.Get(ctx, client.ObjectKey{Name: st.Name}, &app); {
 	case apierrors.IsNotFound(err):
 		if err := s.subdomainFree(ctx, st.Name, st.Name); err != nil {
 			return nil, err
 		}
-		next.Groups = st.Groups // installed again, for the same people
 	case err != nil:
 		return nil, err
 	default:
@@ -1000,7 +999,7 @@ type startRequest struct {
 	// Note is what the person tells the packer (E-414), as on run again.
 	Note string `json:"note"`
 	// Groups are who opens the company app (E-496); none: what its manifest
-	// says.
+	// says. An adjusted deploy that names no field keeps its own.
 	Groups []string `json:"groups"`
 }
 
@@ -1165,8 +1164,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		old.Status.Stage == cellv1.DeployStartStage || old.Status.Stage == cellv1.DeployCheck:
 		return errorf(http.StatusConflict, "deploy %s is past its install: %s", old.Name, old.Status.Summary)
 	}
+	if req.Groups == nil && req.Mode == "company" {
+		req.Groups = old.Spec.Start.Groups
+	}
 	// Nothing changed: what it prepared stays, ready to install.
-	if st := old.Spec.Start; req.Note == "" && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
+	if st := old.Spec.Start; req.Note == "" && slices.Equal(req.Groups, st.Groups) && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}

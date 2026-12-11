@@ -5918,7 +5918,7 @@ components:
         follows: {type: string, description: "The deploy this one runs again (E-195)."}
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
-        groups: {type: array, items: {type: string}, description: "Who opens the company app; absent: what its manifest says."}
+        groups: {type: array, items: {type: string}, description: "Who opens the company app; empty: what its manifest says. Adjusting a deploy without the field keeps its groups."}
         note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
       type: object

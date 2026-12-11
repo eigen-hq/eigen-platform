@@ -11,7 +11,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -55,7 +57,25 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 		wide(fmt.Sprintf("port/%d/%s", p.Port, proto), "Opens port %d (%s) to the internet%s", p.Port, proto, purpose(p.Description))
 	}
 	for _, h := range a.Hosts {
-		wide("host/"+cmp.Or(h.Kind, "http")+"/"+h.Name, "Answers at a second address without the cell's sign-in: %s", h.Subdomain)
+		wide("host/"+cmp.Or(h.Kind, "http")+"/"+h.Subdomain, "Answers at a second address without the cell's sign-in: %s", h.Subdomain)
+	}
+	for _, name := range a.Domains() {
+		wide("domain/"+name, "Answers at %s", name)
+	}
+	for _, x := range a.Clients {
+		wide("client/"+x.Name+"/"+strings.Join(x.RedirectURIs, " "), "Lets its program %s on people's devices sign them in", x.Name)
+	}
+	if s.Provisioning != nil {
+		wide("provisioning", "Learns the name and mail address of everyone who may open it, before they sign in")
+	}
+	if s.CopyOf != nil {
+		wide("copy", "Starts with a copy of another app's data")
+	}
+	if len(s.Downloads) > 0 {
+		wide("downloads", "Offers people programs to install on their devices")
+	}
+	if !reflect.DeepEqual(s.SafeConfig, cellv1.SafeConfig{}) {
+		wide("safeconfig", "Lets agents change some of its settings without asking")
 	}
 	if n.SFU != nil {
 		wide("sfu", "Gets a call server, which opens ports for video and voice")
@@ -89,7 +109,7 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if n.Speech {
 		wide("speech", "Uses the cell's speech models")
 	}
-	if n.Context {
+	if n.Context || s.Connector != nil || s.ContextCheck != nil {
 		wide("context", "Puts its content into Knowledge, for those who may open it")
 	}
 	if n.BucketPublic {
@@ -251,7 +271,9 @@ type requestPlan struct {
 	// Source is where an app outside the catalog comes from.
 	Source *cellv1.RequestSource `json:"source,omitempty"`
 	// Reading says that the platform still reads the source.
-	Reading  bool           `json:"reading,omitempty"`
+	Reading bool `json:"reading,omitempty"`
+	// Reuses says that it takes over what an earlier installation left.
+	Reuses   bool           `json:"-"`
 	Gets     []gain         `json:"gets"`
 	Room     *requestRoom   `json:"room,omitempty"`
 	Concerns []string       `json:"concerns"`
@@ -497,9 +519,12 @@ func revisionOfRequest(g []*cellv1.Request, p *requestPlan) string {
 		_, _ = fmt.Fprintln(h, q.Name)
 	}
 	if p != nil {
-		_, _ = fmt.Fprintln(h, p.Way, p.App, p.Source, p.Reading)
+		_, _ = fmt.Fprintln(h, p.Way, p.App, p.Source, p.Reading, p.Reuses)
 		for _, x := range p.Gets {
 			_, _ = fmt.Fprintln(h, x.ID)
+		}
+		for _, x := range p.Access {
+			_, _ = fmt.Fprintln(h, x.ID, x.Recommended)
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil)[:8])
@@ -551,7 +576,10 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	p := &requestPlan{Way: t.Way, Gets: []gain{}, Concerns: []string{}, Access: []accessChoice{}}
 	switch t.Way {
 	case wayAccess:
-		p.App, p.Title, p.Access = t.App.Name, titleOf(t.App), d.access(g, t.App, nil)
+		p.App, p.Title = t.App.Name, titleOf(t.App)
+		if len(t.App.Spec.Access.Groups) > 0 { // else it is open to everyone who signs in
+			p.Access = d.access(g, t.App, nil)
+		}
 		if !runs(t.App) {
 			p.Concerns = append(p.Concerns, "It does not run right now: look at it on its page, or have Ops repair it. They get in once it runs.")
 		}
@@ -563,8 +591,16 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		e := t.Entry
 		p.App, p.Title, p.Description = e.Name, titleOf(e), e.Annotations[cellv1.AnnotationDescription]
 		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
-		// Its images are the catalog's, which we tested.
-		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool { return strings.HasPrefix(x.ID, "image/") || strings.HasPrefix(x.ID, "chart/") })
+		// What it runs and offers is the catalog's, which we tested.
+		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool {
+			return strings.HasPrefix(x.ID, "image/") || strings.HasPrefix(x.ID, "chart/") || x.ID == "downloads" || x.ID == "safeconfig"
+		})
+		if left, err := s.leftData(ctx, e.Name); err != nil {
+			return nil, err
+		} else if left {
+			p.Reuses = true
+			p.Concerns = append(p.Concerns, "An earlier "+titleOf(e)+" left its data here. The new one takes it over, and who gets in finds it there.")
+		}
 		if e.Spec.Claimable() {
 			p.Concerns = append(p.Concerns, "It needs a first setup by an admin before anyone else gets in.")
 		}
@@ -699,10 +735,13 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 		}
 	}
 	slices.Sort(theirs)
-	out := []accessChoice{{ID: "people", Says: "Only " + people(names), Recommended: alone || !everyone && len(asked) == 0}}
+	out := []accessChoice{{ID: "people", Says: "Only " + people(names), Recommended: alone}}
 	if app != nil {
+		if x := ownGroup(app.Name, app.Spec.Access.Groups); x != "" {
+			out[0].Opens = d.opensToo(x, app.Name)
+		}
 		for _, x := range app.Spec.Access.Groups {
-			if ofCompany(x) && x != usersGroup(app.Name) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
+			if ofCompany(x) && x != ownGroup(app.Name, app.Spec.Access.Groups) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
 				out = append(out, accessChoice{ID: "join:" + x, Says: people(names) + " joins " + x, Opens: d.opensToo(x, app.Name)})
 			}
 		}
@@ -722,6 +761,10 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 			out[i].Recommended = false
 		}
 	}
+	// A group they named is gone, or has it already: the least.
+	if !slices.ContainsFunc(out, func(x accessChoice) bool { return x.Recommended }) {
+		out[0].Recommended = true
+	}
 	return out
 }
 
@@ -736,8 +779,19 @@ func (d *requestDesk) opensToo(group, but string) []string {
 	return out
 }
 
-// usersGroup holds the people who got into an app one by one (E-496).
-func usersGroup(app string) string { return app + "-users" }
+// ownGroup is the one of groups that holds the people who got into app one
+// by one (E-496), <app>-users with a number when the name was taken; empty
+// for none.
+func ownGroup(app string, groups []string) string {
+	for _, x := range groups {
+		rest, ok := strings.CutPrefix(x, app+"-users")
+		n, err := strconv.Atoi(rest) // "-2" reads as a number
+		if ok && (rest == "" || err == nil && n < -1) {
+			return x
+		}
+	}
+	return ""
+}
 
 // --- the decision -----------------------------------------------------------
 
@@ -864,12 +918,18 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	case p.Reading:
 		return errorf(http.StatusConflict, "the platform still reads %s: try again in a moment", p.Source.URL)
 	}
-	access := req.Access
-	if len(access) == 0 {
-		for _, a := range p.Access {
-			if a.Recommended {
-				access = append(access, a.ID)
-			}
+	if p.Reuses && req.Revision == "" {
+		return errorf(http.StatusConflict, "%s takes over the data an earlier one left: look at the request with catalog=%s, and send its revision", p.Title, p.App)
+	}
+	access := slices.Clone(req.Access)
+	for _, a := range p.Access {
+		if len(req.Access) == 0 && a.Recommended {
+			access = append(access, a.ID)
+		}
+	}
+	for _, id := range access {
+		if !slices.ContainsFunc(p.Access, func(a accessChoice) bool { return a.ID == id }) {
+			return errorf(http.StatusBadRequest, "access: %q is none of the request's choices", id)
 		}
 	}
 	dec := &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: metav1.NewTime(s.now()), Way: p.Way, App: p.App}
@@ -1024,27 +1084,45 @@ func (s *Server) whoOpens(ctx context.Context, g []*cellv1.Request, app string, 
 	if pickPeople(access) == "" {
 		return nil
 	}
-	if err := s.addUsers(ctx, usersGroup(app), g); err != nil {
+	if dec.Group, err = s.addUsers(ctx, app, keep, g); err != nil {
 		return err
 	}
-	dec.Group, dec.Groups = usersGroup(app), append(dec.Groups, usersGroup(app))
+	if !slices.Contains(dec.Groups, dec.Group) {
+		dec.Groups = append(dec.Groups, dec.Group)
+	}
 	return nil
 }
 
-// addUsers puts the people of g into a group, which it makes when there is
-// none.
-func (s *Server) addUsers(ctx context.Context, group string, g []*cellv1.Request) error {
+// addUsers puts the people of g into app's own group among those that open
+// it, and makes one when there is none. A group of the name somebody else is
+// in, as an earlier app's, is not this app's: the new one gets a number.
+func (s *Server) addUsers(ctx context.Context, app string, open []string, g []*cellv1.Request) (string, error) {
+	if group := ownGroup(app, open); group != "" {
+		affects(ctx, "group/"+group)
+		return group, s.join(ctx, group, g)
+	}
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {
-		return identityError(err)
+		return "", identityError(err)
 	}
-	if !slices.ContainsFunc(groups, func(x keycloak.Group) bool { return x.Name == group }) {
-		if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group}); err != nil {
-			return identityError(err)
+	group := app + "-users"
+	for n := 2; ; n++ {
+		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == group })
+		if i < 0 {
+			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group}); err != nil {
+				return "", identityError(err)
+			}
+			break
 		}
+		if !slices.ContainsFunc(groups[i].Members, func(m string) bool {
+			return !slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Spec.Person.Name == m })
+		}) {
+			break
+		}
+		group = fmt.Sprintf("%s-users-%d", app, n)
 	}
 	affects(ctx, "group/"+group)
-	return s.join(ctx, group, g)
+	return group, s.join(ctx, group, g)
 }
 
 func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) error {
@@ -1236,6 +1314,10 @@ func (s *Server) prepareRequest(w http.ResponseWriter, r *http.Request, c *Calle
 	found := &cellv1.RequestFound{By: agentOf(ctx).Name, At: metav1.NewTime(s.now()), Catalog: req.Catalog, Source: req.Source, Summary: req.Summary, Concerns: req.Concerns}
 	for _, q := range g {
 		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
+			// An admin who decided meanwhile keeps what they decided on.
+			if !q.Open() || q.Status.Task != task.Name {
+				return errorf(http.StatusConflict, "request %s was decided or taken back meanwhile: end with your answer", q.Name)
+			}
 			q.Status.Found, q.Status.Deploy = found, deploy
 			return nil
 		}); err != nil {

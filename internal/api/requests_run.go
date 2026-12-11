@@ -376,13 +376,16 @@ func (s *Server) carryDeploy(ctx context.Context, now *requestsNow, q *cellv1.Re
 // startRequested starts a deploy as the admin's yes said: under the name
 // the platform proposes, open to those the admin chose.
 func (s *Server) startRequested(ctx context.Context, c *Caller, now *requestsNow, q *cellv1.Request, dep *cellv1.Deploy) error {
-	name, g := freeName(now, dep), now.group(q)
-	dec := q.Status.Decision.DeepCopy()
+	name, err := s.freeName(ctx, now, dep)
+	if err != nil {
+		return err
+	}
+	g, dec := now.group(q), q.Status.Decision.DeepCopy()
 	if dec.Group == "people" {
-		if err := s.addUsers(ctx, usersGroup(name), g); err != nil {
+		if dec.Group, err = s.addUsers(ctx, name, nil, g); err != nil {
 			return err
 		}
-		dec.Group, dec.Groups = usersGroup(name), append(dec.Groups, usersGroup(name))
+		dec.Groups = append(dec.Groups, dec.Group)
 	}
 	if err := s.as(ctx, c, s.startDeploy, map[string]string{"name": dep.Name}, startRequest{Name: name, Mode: "company", Groups: dec.Groups}, nil); err != nil {
 		return err
@@ -399,15 +402,19 @@ func (s *Server) startRequested(ctx context.Context, c *Caller, now *requestsNow
 }
 
 // freeName is the name the platform proposes for dep, with a number when an
-// app has it: a person's own app keeps its name next to the company's.
-func freeName(now *requestsNow, dep *cellv1.Deploy) string {
+// app has it, or left its data under it: a person's own app keeps its name
+// next to the company's, and a new app never takes over another's data.
+func (s *Server) freeName(ctx context.Context, now *requestsNow, dep *cellv1.Deploy) (string, error) {
 	base := cmp.Or(dep.Status.Name, "app")
 	name := base
-	for i := 2; now.apps[name] != nil; i++ {
+	for i := 2; ; i++ {
+		left, err := s.leftData(ctx, name)
+		if err != nil || !left && now.apps[name] == nil {
+			return name, err
+		}
 		n := fmt.Sprintf("-%d", i)
 		name = strings.TrimRight(base[:min(len(base), 40-len(n))], "-") + n
 	}
-	return name
 }
 
 // approveWithin approves the install a yes led to, unless it wants more
@@ -417,8 +424,11 @@ func (s *Server) approveWithin(ctx context.Context, c *Caller, q *cellv1.Request
 	if err != nil {
 		return err
 	}
-	if cr.Spec.Approval.Decision != "" || cr.Spec.Action != "install" || cr.Spec.Patch == nil || strings.Contains(cr.Spec.Reason, reusesData) {
+	if cr.Spec.Approval.Decision != "" || cr.Spec.Action != "install" || cr.Spec.Patch == nil {
 		return nil
+	}
+	if left, err := s.leftData(ctx, cr.Spec.App); err != nil || left {
+		return err
 	}
 	var spec cellv1.AppSpec
 	if err := json.Unmarshal(cr.Spec.Patch.Raw, &spec); err != nil {
@@ -594,7 +604,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if q.Status.Failed != "" {
 			body += "\nThe last yes did not work out: " + q.Status.Failed + "\n"
 		}
-		body += fmt.Sprintf("\nWhat it would be, what it gets and whether there is room: https://%s/requests/%s\n", r.cfg.Host("console"), q.Name)
+		body += fmt.Sprintf("\nWhat it would be, what it gets and whether there is room: https://%s/changes/requests/%s\n", r.cfg.Host("console"), q.Name)
 		if err := r.tell(ctx, s, "Request: "+title+" ("+r.cfg.Domain+")", body); err != nil {
 			return err
 		}
