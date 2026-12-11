@@ -277,6 +277,37 @@ func appPods(t *testing.T, ns string) map[string]bool {
 	return uids
 }
 
+// TestUndoChange: an admin takes an update back with one call (E-221).
+func TestUndoChange(t *testing.T) {
+	tc := newTestCell(t)
+	admin := tc.adminAPI(t)
+	r := &deployRun{tc: tc, admin: admin, owner: admin}
+	app := deployPrefix() + "undo"
+	name := admin.deploy(t, map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"})
+	admin.waitDeploy(t, name, "Understood", 5*time.Minute)
+	r.start(t, admin, name, app, "company")
+	d := admin.waitDeploy(t, name, "WaitingForApproval", 10*time.Minute)
+	admin.approve(t, d["change"].(string))
+	admin.waitDeploy(t, name, "Ready", 10*time.Minute)
+
+	timeout := func() string {
+		return kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.health.timeoutSeconds}")
+	}
+	before := timeout()
+	up := field(admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
+		"reason": "e2e", "patch": map[string]any{"health": map[string]any{"timeoutSeconds": 121}}}, http.StatusAccepted), "name").(string)
+	admin.approve(t, up)
+	admin.waitChange(t, up, 10*time.Minute, "Succeeded")
+	if timeout() != "121" {
+		t.Fatalf("after the update: %s", timeout())
+	}
+	undo := field(admin.do(t, http.MethodPost, "/v0/changes/"+up+"/undo", nil, http.StatusAccepted), "name").(string)
+	admin.waitChange(t, undo, 10*time.Minute, "Succeeded")
+	if got := timeout(); got != before {
+		t.Fatalf("after the undo: %q, want %q", got, before)
+	}
+}
+
 // restartMarks are the restart annotation and generation of each workload.
 func restartMarks(t *testing.T, ns string) map[string]string {
 	t.Helper()
