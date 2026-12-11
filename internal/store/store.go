@@ -184,6 +184,17 @@ var migrations = []string{
 		primary key (from_id, to_id, kind, key),
 		check (from_id <> to_id));
 	create index context_links_to on context_links (to_id)`,
+	// The version an app gives a document, which it gets back to see what
+	// changed, and how each app's writing goes (E-480).
+	`alter table context_entries add column version text not null default '';
+	create table context_apps (
+		app text primary key,
+		since timestamptz not null default now(),
+		at timestamptz not null default now(),
+		total integer not null default 0,
+		problem text not null default '',
+		detail text not null default '',
+		problem_since timestamptz)`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -659,6 +670,7 @@ type Memory struct {
 	actions []Action
 	entries []ContextEntry
 	said    []ContextLink
+	writers map[string]AppWriting
 	usage   []Usage
 	gateway []GatewayUsage
 	files   []memFile

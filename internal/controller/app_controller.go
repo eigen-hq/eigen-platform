@@ -720,6 +720,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		volumes[v.Name] = map[string]any{"claim": v.Name}
 	}
 	data["volumes"] = volumes
+	if err := r.ensureConnector(ctx, app, data, "https://"+addr); err != nil {
+		return false, "", err
+	}
 
 	// An app that stopped sharing a database keeps no login of it, and a
 	// database of its own never takes that login over (E-372).
@@ -1114,6 +1117,29 @@ func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool,
 		return false, "starting", nil
 	}
 	return true, "", nil
+}
+
+// ensureConnector runs the connector that brings the app's content into
+// Knowledge (E-479), or removes one that is off. The app waits for neither:
+// its page says when the connector stops.
+func (r *AppReconciler) ensureConnector(ctx context.Context, app *cellv1.App, data map[string]any, address string) error {
+	if !app.Connected() || ConnectorImage == "" {
+		// ponytail: two deletes per pass that mostly find nothing, as for
+		// the cache.
+		key := metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: cell.Connector}
+		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}} {
+			if err := r.Delete(ctx, o); client.IgnoreNotFound(err) != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	url, err := serviceURL(app, data, "")
+	if err != nil {
+		return err
+	}
+	_, err = r.apply(ctx, connectorWorkload(app, url, address)...)
+	return err
 }
 
 // serviceName is the app's own Service: access.service rendered with data,
@@ -1842,6 +1868,8 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: app.Name}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cacheName}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cacheName}},
+		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.Connector}},
+		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.Connector}},
 		// The call server and its route, released with the host (E-448).
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: sfuName}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: sfuName}},

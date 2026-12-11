@@ -39,6 +39,7 @@
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
   import AppActsFor from "./AppActsFor.svelte";
+  import AppKnowledge from "./AppKnowledge.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
   import ContainerPanel from "./ContainerPanel.svelte";
@@ -234,6 +235,18 @@
     onchange();
     await load();
   }
+
+  // Its content in Knowledge, on or off (E-479): the admin's click is the
+  // approval, as for the setup. It touches nothing of the app itself.
+  const setKnowledge = (on: boolean) =>
+    act(async () => {
+      const reason = on ? "its content comes into Knowledge, from the console" : "its content stays out of Knowledge, from the console";
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { connector: { off: on ? null : true } }, reason } }));
+      const done = must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+      changes = withChange(changes, done);
+      onchange();
+      return { text: on ? `${title}'s content comes into Knowledge in a few minutes.` : `${title}'s content leaves Knowledge in a few minutes.` };
+    });
 
   // Who can open it: the groups ticked, proposed as one change.
   let groups = $state<Group[]>([]);
@@ -975,6 +988,7 @@
 {/if}
 <AppClients {app} />
 <AppActsFor {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+{#if admin && !app.cutOff}<AppKnowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} />{/if}
 
 {#if app.hosts.length}
   <section class="sec" aria-labelledby="h-hosts">

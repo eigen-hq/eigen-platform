@@ -8,11 +8,12 @@
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { newest, STALE } from "../lib/newest";
-  import { opens, plural } from "../lib/text";
+  import { opens, plural, readable } from "../lib/text";
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import GuideText from "../lib/ui/GuideText.svelte";
+  import Prose from "../lib/ui/Prose.svelte";
   import Tag from "../lib/ui/Tag.svelte";
   import Composer from "./Composer.svelte";
 
@@ -111,9 +112,14 @@
   const today = new Date().toISOString().slice(0, 10);
   const due = $derived(!!entry?.reviewBy && entry.reviewBy <= today);
   const who = (e: Entry) => (e.mine ? "You" : guide ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
-  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : r === "check" ? "As the app allows" : (names?.[r] ?? r.replace(/^(group|user):/, "")));
+  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : (names?.[r] ?? r.replace(/^(group|user):/, "")));
   const kinds: Record<string, string> = { document: "Document", ticket: "Ticket", person: "Person", company: "Company", guide: "Platform guide" };
   const from = $derived(!entry ? "" : guide ? "Platform guide" : entry.externalId ? `${kinds[entry.kind ?? "document"]} in ${title(entry.app ?? "")}` : entry.app ? `About ${title(entry.app)}` : "About the whole cell");
+  // What an app wrote is often a long page: its start, and the rest on a
+  // press, so the way to its app and its links stay in reach.
+  const LONG = 1200;
+  const text = $derived(entry?.externalId && !guide ? readable(entry.body ?? "") : "");
+  const start = $derived(text.length > LONG * 1.3 ? text.slice(0, Math.max(text.lastIndexOf("\n", LONG), LONG / 2)) : text);
   const FEW = 8;
   const links = $derived(entry?.links ?? []);
   const shown = $derived(all || links.length <= FEW + 2 ? links : links.slice(0, FEW));
@@ -139,17 +145,22 @@
       <p class="from">{@render mark(entry.app, entry.kind, 22)}{from}</p>
       {#key entry.id}<h2 tabindex="-1" use:land>{entry.title.replace(/^Guide: /, "")}</h2>{/key}
       <p class="quiet">{guide ? "Comes with this release; nobody changes it." : `${who(entry)}, ${ago(entry.updatedAt)}`}{#if entry.reviewBy}; <span class:due>{due ? "review due since" : "review by"} {entry.reviewBy}</span>{/if}</p>
+      <!-- Who found it here goes on in its app: the way there comes before its text. -->
+      {#if entry.externalId && !guide && opens(entry.ref)}<a class="go" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="external" size={14} />Open in {title(entry.app ?? "")}</a>{/if}
     </header>
     {#if entry.body && guide}
       <!-- A page of the guide is long: what it is about, and the rest on a press, so its links stay in reach. -->
       <p class="body">{entry.body.split("\n\n", 1)[0]}</p>
       {#if whole}<GuideText body={entry.body.slice(entry.body.indexOf("\n\n") + 2)} compact />{/if}
+    {:else if text}<div class="said"><Prose text={whole ? text : start} /></div>
     {:else if entry.body}<p class="body">{entry.body}</p>{/if}
     <div class="acts">
       {#if guide}
         {#if !whole}<Button kind="outline" onclick={() => (whole = true)}>Read it here</Button>{/if}
         <a class="go" href="/guide/{entry.externalId}"><Icon name="book" size={14} />Open in the guide</a>
-      {:else if opens(entry.ref)}<a class="go" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="external" size={14} />{entry.externalId ? `Open in ${title(entry.app ?? "")}` : "Open the link"}</a>
+      {:else if !whole && start !== text}<Button kind="outline" onclick={() => (whole = true)}>Read all of it</Button>
+      {:else if opens(entry.ref)}
+        {#if !entry.externalId}<a class="go" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="external" size={14} />Open the link</a>{/if}
       {:else if entry.ref}<code>{entry.ref}</code>{/if}
       {#if entry.mine}
         <Button kind="outline" disabled={busy} onclick={() => onedit(entry!)}>Change</Button>
@@ -186,7 +197,7 @@
       {:else if entry.moreLinks}<p class="quiet">And {entry.moreLinks} more.</p>{/if}
     </section>
 
-    <p class="readers"><span class="quiet">Read by</span>{#if !entry.readers.length}<Tag>Only you</Tag>{/if}{#each entry.readers as r (r)}<Tag>{reader(r, entry.names)}</Tag>{/each}</p>
+    <p class="readers"><span class="quiet">Read by</span>{#if !entry.readers.length}<Tag>Only you</Tag>{/if}{#if entry.readers.includes("check")}<Tag>Who may read it in {title(entry.app ?? "")}</Tag>{:else}{#each entry.readers as r (r)}<Tag>{reader(r, entry.names)}</Tag>{/each}{/if}</p>
     {#if admin && (!entry.externalId || guide)}
       {#key entry.id}
         <!-- Only the id goes to the agent: a title is another person's text, which it may not get (E-227). -->
@@ -250,6 +261,10 @@
     overflow-wrap: anywhere;
     line-height: 1.6;
   }
+  .said {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
   .acts {
     display: flex;
     flex-wrap: wrap;
@@ -270,6 +285,10 @@
     color: var(--color-on-ink);
     font-size: 13px;
     font-weight: 550;
+  }
+  header .go {
+    justify-self: start;
+    margin-top: 6px;
   }
   .acts code {
     overflow-wrap: anywhere;
