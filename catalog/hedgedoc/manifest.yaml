@@ -9,6 +9,7 @@ metadata:
   annotations:
     cell.internal/description: Write notes, agendas and slides together in Markdown and share them with a link.
     cell.internal/category: Writing and knowledge
+    cell.internal/capabilities: notes
 spec:
   title: HedgeDoc
   version: "1.12.3"

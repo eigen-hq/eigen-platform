@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -576,6 +577,29 @@ func (c *Client) LastUse(ctx context.Context, slug, username string) (time.Time,
 		return time.Time{}, err
 	}
 	return *t, nil
+}
+
+// SignedIn are the accounts that signed in to the app slug since then, by
+// id, each once, as far as its newest 5000 sign-ins tell.
+// ponytail: one page; more than 5000 sign-ins to one app in 30 days would
+// miss those who came only early, then page through the log.
+func (c *Client) SignedIn(ctx context.Context, slug string, since time.Time) ([]string, error) {
+	var events []struct {
+		UserID string `json:"userId"`
+	}
+	q := url.Values{"type": {"LOGIN"}, "client": {slug}, "dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)}, "max": {"5000"}}
+	if err := c.do(ctx, http.MethodGet, "events?"+q.Encode(), nil, &events); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, e := range events {
+		if e.UserID != "" && !seen[e.UserID] {
+			seen[e.UserID] = true
+			out = append(out, e.UserID)
+		}
+	}
+	return out, nil
 }
 
 // CheckAccess tells whether a person may sign in to the app slug, as its

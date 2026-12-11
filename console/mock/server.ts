@@ -12,6 +12,7 @@ import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, mockDigest, reach, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
+import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import type { components } from "../src/lib/api/schema";
@@ -429,6 +430,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET whoami":
       return me;
     case "GET me/:name":
+      if (b === "apps") {
+        const q = query.get("for")?.trim() ?? "";
+        const want = asked(q);
+        return c.apps
+          .filter((a) => a.url && !a.copyOf && (!a.owner || a.owner === me.username))
+          .map((a) => ({ name: a.name, title: a.title || a.name, url: a.url!, capabilities: c.purposes[a.name]?.capabilities ?? [] }))
+          .filter((a) => !q || a.capabilities.some((j) => want.includes(j.capability)) || q.toLowerCase().split(/\W+/).includes(a.name));
+      }
       if (!assistants.length && !connecting && Date.now() - lastRead < 6_000)
         connecting = setTimeout(() => {
           const t = Date.now();
@@ -508,12 +517,30 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       find(c.mcpServers, b!, "MCP server");
       return { tools: c.mcpTools[b!] ?? [] };
     // The setup in a deploy's words (E-361), as the API derives it from the manifest.
-    case "GET apps":
-      return c.apps.map(withSetup);
+    case "GET apps": {
+      const q = query.get("for")?.trim() ?? "";
+      const want = asked(q);
+      return c.apps
+        .filter((a) => !q || c.purposes[a.name]?.capabilities.some((j) => want.includes(j.capability)) || (c.purposes[a.name] && q.toLowerCase().split(/\W+/).includes(a.name)))
+        .map((a) => ({ ...withSetup(a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
+    }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}) };
+      return { ...withSetup(a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
+    // What the apps are for (E-464).
+    case "GET capabilities":
+      return map(c.apps, c.purposes);
+    case "PUT apps/:name/capabilities": {
+      const was = c.purposes[find(c.apps, b!, "app").name]!;
+      const of = was.basis === "person" ? (was.read ?? []) : was.capabilities;
+      c.purposes[b!] = { basis: "person", capabilities: jobs(...(body.capabilities as S["Capability"][])), gaps: was.gaps, by: me.username, at: now, ...(of.length ? { read: of } : {}) };
+      return c.purposes[b!];
+    }
+    case "DELETE apps/:name/capabilities":
+      find(c.apps, b!, "app");
+      c.purposes[b!] = unsaid(b!);
+      return c.purposes[b!];
     // The check for malicious packages (E-463).
     case "GET malware":
       return {
@@ -1542,7 +1569,7 @@ export function mock(): Plugin {
         // The cell's domain is the one the console was opened on, as on a real cell.
         if (!state) {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
-          state = cell(Date.now(), domain);
+          state = say(cell(Date.now(), domain));
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

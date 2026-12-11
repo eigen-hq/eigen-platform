@@ -11,6 +11,7 @@ metadata:
   annotations:
     cell.internal/description: Store and share files, calendars and contacts, and reach them from every computer and phone.
     cell.internal/category: Files and documents
+    cell.internal/capabilities: calendar, contacts, file-storage
 spec:
   title: Nextcloud
   version: "34.0.6"

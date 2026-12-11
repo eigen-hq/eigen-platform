@@ -5,6 +5,8 @@
   // approved at once, E-49, E-221). Nothing runs until someone installs it.
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
+  import { alreadyHere } from "../lib/capabilities";
+  import { andList } from "../lib/deploy";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { plural } from "../lib/text";
@@ -147,6 +149,7 @@
     <ul class="grid" aria-label="Apps in the catalog">
       {#each shown as e (e.name)}
         {@const a = installed.get(e.name)}
+        {@const same = a ? [] : alreadyHere(apps, e.capabilities.map((j) => j.capability))}
         <li class="tile">
           <div class="top">
             <Logo app={{ name: e.name }} title={e.title} size={48} />
@@ -173,6 +176,12 @@
             {/each}
           </ul>
           <div class="foot">
+            {#if same.length}
+              <p class="same">
+                <span aria-hidden="true">{#each same.slice(0, 3) as x (x.app.name)}<Logo app={x.app} title={x.app.title || x.app.name} size={22} />{/each}</span>
+                <span>{#each same.slice(0, 3) as x, i (x.app.name)}{i ? (i === Math.min(same.length, 3) - 1 ? " and " : ", ") : ""}<a href="/apps/{encodeURIComponent(x.app.name)}">{x.app.title || x.app.name}</a>{/each} {same.length === 1 ? "is" : "are"} already here for {andList([...new Set(same.flatMap((x) => x.jobs.map((j) => j.title)))])}</span>
+              </p>
+            {/if}
             <p class="at mono">{a?.url?.replace(/^https?:\/\//, "") ?? `${e.subdomain}.${cell}`}</p>
             {#if asked[e.name]?.bad}<p class="fail" role="alert">{asked[e.name]!.text}</p>{/if}
           </div>
@@ -340,6 +349,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* A hint, not a warning: installing it stays one click. */
+  .same {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--color-text);
+  }
+  .same > span:first-child {
+    flex: none;
+    display: flex;
+  }
+  .same > span:first-child > :global(* + *) {
+    margin-left: -7px;
+  }
+  .same a {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .same a:hover {
+    color: var(--color-agent-ink);
   }
   .busy {
     font-size: 12.5px;

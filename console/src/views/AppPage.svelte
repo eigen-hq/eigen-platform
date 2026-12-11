@@ -48,6 +48,7 @@
   import FirstSignIn from "./FirstSignIn.svelte";
   import AppKeys from "./AppKeys.svelte";
   import AppMalware from "./AppMalware.svelte";
+  import AppPurpose from "./AppPurpose.svelte";
   import MalwareLimits from "./MalwareLimits.svelte";
 
   type App = components["schemas"]["App"];
@@ -937,6 +938,13 @@
         <li><Slip change={c} {title} {app} {admin} ondecided={load} /></li>
       {/each}
     </ul>
+  </section>
+{/if}
+
+{#if app.purpose}
+  <section class="sec" aria-labelledby="h-for">
+    <div class="sec-head"><h2 id="h-for">What it is for</h2></div>
+    <AppPurpose app={app.name} {title} purpose={app.purpose} onsaved={admin ? onchange : undefined} />
   </section>
 {/if}
 

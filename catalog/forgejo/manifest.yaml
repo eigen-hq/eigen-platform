@@ -11,6 +11,7 @@ metadata:
   annotations:
     cell.internal/description: Keep code in Git repositories, review changes together and run automated builds.
     cell.internal/category: Development
+    cell.internal/capabilities: code, builds, issues, packages
 spec:
   title: Forgejo
   version: "15.0.12"

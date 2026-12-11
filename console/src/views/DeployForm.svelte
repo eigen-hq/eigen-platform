@@ -14,6 +14,7 @@
   import Icon from "../lib/ui/Icon.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
+  import AlreadyHere from "./AlreadyHere.svelte";
 
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let what = $state<"link" | "archive" | "file">("link");
@@ -149,6 +150,7 @@
     <p class="seen" id="deploy-seen" aria-live="polite">
       {#if seen}{seen.text}{#if seen.detail}<span class="mono">{seen.detail}</span>{/if}{:else}Paste a link, type a name, or drop a file here.{/if}
     </p>
+    <AlreadyHere text={link} />
     {#if link.trim() && kind === "git"}
       <div class="pair">
         <label class="field">Branch, tag or commit<input class="mono" bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch, or what the link shows" /></label>

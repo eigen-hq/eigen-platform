@@ -61,6 +61,41 @@ type DeploySpec struct {
 	// Replace has the agent replace them in the source.
 	// +optional
 	Replace *SourceReplace `json:"replace,omitempty"`
+	// Capabilities is what the packer read the app is for (E-464).
+	// +optional
+	Capabilities *AppCapabilities `json:"capabilities,omitempty"`
+}
+
+// AppCapabilities are the jobs an app does for the company (E-464), by the
+// fixed list of internal/capability, which the API checks them against.
+type AppCapabilities struct {
+	// +kubebuilder:validation:MaxItems=8
+	Picks []CapabilityPick `json:"picks"`
+	// Gaps are jobs the list does not name.
+	// +kubebuilder:validation:MaxItems=5
+	// +optional
+	Gaps []CapabilityGap `json:"gaps,omitempty"`
+	// By is the agent that read it.
+	By string      `json:"by"`
+	At metav1.Time `json:"at"`
+}
+
+// CapabilityPick is a job of the list and the file of the source it rests
+// on; none for an app known only by its image.
+type CapabilityPick struct {
+	// +kubebuilder:validation:MaxLength=40
+	Capability string `json:"capability"`
+	// +kubebuilder:validation:MaxLength=300
+	// +optional
+	File string `json:"file,omitempty"`
+}
+
+type CapabilityGap struct {
+	// +kubebuilder:validation:MaxLength=160
+	What string `json:"what"`
+	// +kubebuilder:validation:MaxLength=300
+	// +optional
+	File string `json:"file,omitempty"`
 }
 
 // DeployUpdates is what a Git deploy follows in its repository (E-363).

@@ -20,7 +20,10 @@
   let pressed = false;
 
   $effect(() => {
+    const from = document.activeElement;
     dialog.showModal();
+    // Back to what opened it, so the keyboard goes on from there.
+    return () => from instanceof HTMLElement && setTimeout(() => from.focus({ preventScroll: true }));
   });
 </script>
 

@@ -152,6 +152,8 @@ paths:
       x-assistant: true
       x-agent: true
       description: "The cell's apps with phase and conditions."
+      parameters:
+        - {name: for, in: query, description: "What somebody wants to do or the product they name, in a few words, such as invoices or Trello: only company apps that do that job (E-464), and the app of that name. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -159,6 +161,7 @@ paths:
           description: Installed apps.
           content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/App"}}}}
         "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: installApp
       x-agent: true
@@ -494,6 +497,38 @@ paths:
                   ids: {type: array, items: {type: string}}
         "401": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/capabilities:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppCapabilities
+      description: |
+        An admin says what an app is for (E-464), by the fixed list; empty
+        when it does none of it. It replaces what the catalog or the packer
+        says, stays when a later version is read, and ends with the app.
+        409 for an app the map does not show: a personal app, a copy, a
+        database.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CapabilitiesRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What the app is for now., content: {application/json: {schema: {$ref: "#/components/schemas/AppPurpose"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: resetAppCapabilities
+      description: Goes back to what the catalog or the packer says an app is for (E-464).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What the app is for now., content: {application/json: {schema: {$ref: "#/components/schemas/AppPurpose"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/access:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -840,6 +875,33 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/capabilities:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setDeployCapabilities
+      x-agent: true
+      description: |
+        Says what the app of a deploy is for (E-464), so the company sees
+        which of its apps do the same. Pick only jobs people would choose
+        this app for, most often one or two, each with the file of the
+        source that shows it, such as README.md (400 when the source has no
+        such file; leave it out for an app known only by its image). What
+        the app is for and no job covers goes into `gaps`, in a few words;
+        never the nearest job instead. A later call replaces this one.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/DeployCapabilitiesRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/deploys/{name}/malware/accept:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -904,6 +966,27 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/capabilities:
+    get:
+      operationId: getCapabilityMap
+      x-agent: true
+      x-assistant: true
+      description: |
+        What the company's apps are for (E-464): the fixed list of jobs,
+        which app does which and where that is from, and the overlaps, the
+        jobs more than one app does, each with the app to keep, what to do
+        with the others and the numbers behind it. The numbers are the
+        platform's own: who may open an app, how many people signed in to
+        it within 30 days, what it takes. What is inside the apps it does
+        not know. Personal apps, copies and databases are not on it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The map., content: {application/json: {schema: {$ref: "#/components/schemas/CapabilityMap"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/malware:
     get:
       operationId: getMalware
@@ -3403,12 +3486,17 @@ paths:
   /v0/me/apps:
     get:
       operationId: listMyApps
+      x-agent: true
       x-assistant: true
       description: >-
-        The apps the caller may open, each with its address. Those whose sign-in lets
-        them in, reachable and not being removed, by title (E-445): for a launcher in the
-        office or an assistant that tells a person where their tools are. Open to
-        everyone signed in.
+        The apps the caller may open, each with its address and the jobs it does. Those
+        whose sign-in lets them in, reachable and not being removed, by title (E-445):
+        for a launcher in the office or an assistant that tells a person where their
+        tools are. Ask it with `for` before you suggest, request, build or install an
+        app: one may be there already (E-464). An agent gets the apps of the person its
+        task works for. Open to everyone signed in.
+      parameters:
+        - {name: for, in: query, description: "What the person wants to do or the product they name, in a few words, such as invoices or Trello: only apps that do that job, and the app of that name. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3419,6 +3507,7 @@ paths:
               schema:
                 type: array
                 items: {$ref: "#/components/schemas/MyApp"}
+        "403": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
   /v0/me/assistants:
     get:
@@ -4358,11 +4447,12 @@ components:
       type: object
       description: An app a person may open (E-445).
       additionalProperties: false
-      required: [name, title, url]
+      required: [name, title, url, capabilities]
       properties:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it.}
+        capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
     PlatformOperation:
       type: object
       description: "An operation of this API an app calls for the person signed in to it (E-445), as its manifest names it in access.platformApi."
@@ -4437,10 +4527,11 @@ components:
     CatalogEntry:
       type: object
       additionalProperties: false
-      required: [name, title, description, category, version, source, auth, subdomain, downloads]
+      required: [name, title, description, category, version, source, auth, subdomain, downloads, capabilities]
       properties:
         name: {type: string}
         title: {type: string}
+        capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
         description: {type: string, description: "What the app is for, in one plain sentence."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
         version: {type: string}
@@ -4686,6 +4777,7 @@ components:
           description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
         cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
+        purpose: {$ref: "#/components/schemas/AppPurpose"}
     MalwareAccept:
       type: object
       additionalProperties: false
@@ -4706,6 +4798,222 @@ components:
         files: {type: array, items: {type: string}, description: The files that bring it in.}
         image: {type: string, description: "The image it is in; absent for the source."}
         accepted: {type: boolean, description: An admin let it run.}
+    Capability:
+      type: string
+      description: |
+        A job an app does for the company, from the platform's fixed list
+        (E-464). Pick what people would choose the app for, not each thing
+        it can also do:
+        - mail: Send, receive and sort mail: a mail server or a mail program.
+        - chat: Write to colleagues in channels and direct messages.
+        - video-calls: Talk by video or voice and share a screen.
+        - calendar: Keep appointments and share calendars with colleagues.
+        - contacts: A shared address book of people and companies.
+        - file-storage: Store files, keep them the same on every device and share them.
+        - office-editing: Write texts, spreadsheets and slides in the browser, also several people at once.
+        - document-archive: Keep scans, letters and receipts and find them again by their text.
+        - wiki: Pages that hold what the company knows: handbooks, how-tos, processes.
+        - notes: Write things down quickly, alone or together in one text.
+        - forms: Ask people something and collect the answers.
+        - e-signature: Have contracts and papers signed online.
+        - projects: Plan work, hand out tasks and see how far they are, as a list or a board.
+        - time-tracking: Record hours worked, by person, project or customer.
+        - whiteboard: Draw and think together on one canvas, or make diagrams.
+        - crm: Keep customers, deals and what was agreed with them.
+        - helpdesk: Answer customers' or colleagues' questions as tickets.
+        - newsletter: Send mailings to many people and see what was read.
+        - website: The company's pages on the internet, or a blog.
+        - shop: Sell goods or services on the internet.
+        - booking: Let others book an appointment, a room or a seat.
+        - invoices: Write offers and invoices and see which are paid.
+        - accounting: Keep the books: accounts, taxes, the year's figures.
+        - expenses: Hand in receipts and travel costs and get them back.
+        - erp: Goods, stock, purchases and orders in one place (ERP).
+        - staff: Who works here, in which role, with their papers.
+        - absences: Ask for leave, report sick and see who is away.
+        - recruiting: Open positions, applications and interviews.
+        - training: Teach: courses, lessons and tests.
+        - dashboards: Turn numbers from other systems into charts and reports.
+        - tables: Build lists and simple tools on a database without code.
+        - automation: Let one system start work in another by itself.
+        - ai-assistant: Ask a language model questions and work with it on texts.
+        - photos: Keep pictures and videos, sort them and show them.
+        - design: Draw screens, graphics and print.
+        - code: Keep source code, with its history and reviews.
+        - builds: Build, test and ship software by itself (CI).
+        - issues: Collect bugs and wishes for software and work them off.
+        - packages: Keep finished builds, packages and container images.
+        - passwords: Keep passwords safe and share them with the right people.
+        - monitoring: Watch websites and systems and warn when one is down.
+        - backup: Copy data of computers and systems to a safe place.
+      enum:
+        - mail
+        - chat
+        - video-calls
+        - calendar
+        - contacts
+        - file-storage
+        - office-editing
+        - document-archive
+        - wiki
+        - notes
+        - forms
+        - e-signature
+        - projects
+        - time-tracking
+        - whiteboard
+        - crm
+        - helpdesk
+        - newsletter
+        - website
+        - shop
+        - booking
+        - invoices
+        - accounting
+        - expenses
+        - erp
+        - staff
+        - absences
+        - recruiting
+        - training
+        - dashboards
+        - tables
+        - automation
+        - ai-assistant
+        - photos
+        - design
+        - code
+        - builds
+        - issues
+        - packages
+        - passwords
+        - monitoring
+        - backup
+    CapabilityPick:
+      type: object
+      additionalProperties: false
+      required: [capability]
+      properties:
+        capability: {$ref: "#/components/schemas/Capability"}
+        file: {type: string, maxLength: 300, description: "The file of the source it rests on, from the top, such as README.md."}
+    CapabilityGap:
+      type: object
+      additionalProperties: false
+      required: [what]
+      properties:
+        what: {type: string, maxLength: 160, description: "What the app is for that no job of the list covers, in a few words."}
+        file: {type: string, maxLength: 300, description: "The file of the source it rests on."}
+    DeployCapabilitiesRequest:
+      type: object
+      additionalProperties: false
+      required: [capabilities]
+      properties:
+        capabilities: {type: array, maxItems: 8, items: {$ref: "#/components/schemas/CapabilityPick"}}
+        gaps: {type: array, maxItems: 5, items: {$ref: "#/components/schemas/CapabilityGap"}}
+    CapabilitiesRequest:
+      type: object
+      additionalProperties: false
+      required: [capabilities]
+      properties:
+        capabilities: {type: array, items: {$ref: "#/components/schemas/Capability"}}
+    AppJob:
+      type: object
+      additionalProperties: false
+      description: A job an app does (E-464).
+      required: [capability, title]
+      properties:
+        capability: {$ref: "#/components/schemas/Capability"}
+        title: {type: string}
+        file: {type: string, description: "The file of its source that shows it."}
+    AppPurpose:
+      type: object
+      additionalProperties: false
+      description: "What an app is for, and who says so (E-464)."
+      required: [basis, capabilities, gaps]
+      properties:
+        basis:
+          type: string
+          enum: [catalog, source, docs, person, none]
+          description: "catalog: set by us for the catalog's image. source: the packer read its files. docs: the packer knew only the docs and labels of its image. person: an admin said so. none: nobody has."
+        capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
+        gaps: {type: array, items: {$ref: "#/components/schemas/CapabilityGap"}}
+        by: {type: string, description: "The admin who said so."}
+        at: {type: string, format: date-time}
+        read: {type: array, description: "What the catalog or the packer says when an admin said otherwise.", items: {$ref: "#/components/schemas/AppJob"}}
+    CapabilityMap:
+      type: object
+      additionalProperties: false
+      required: [groups, capabilities, apps, overlaps]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title]
+            properties:
+              id: {type: string}
+              title: {type: string}
+        capabilities:
+          type: array
+          description: The fixed list, in its order.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, group, title, says]
+            properties:
+              id: {$ref: "#/components/schemas/Capability"}
+              group: {type: string}
+              title: {type: string}
+              says: {type: string}
+              cell: {type: string, description: "What the cell does of it by itself, without an app."}
+        apps: {type: array, items: {$ref: "#/components/schemas/MappedApp"}}
+        overlaps: {type: array, description: "Jobs more than one app does, what can go first.", items: {$ref: "#/components/schemas/CapabilityOverlap"}}
+    MappedApp:
+      type: object
+      additionalProperties: false
+      required: [app, title, basis, capabilities, gaps, use]
+      properties:
+        app: {type: string}
+        title: {type: string}
+        url: {type: string}
+        basis: {type: string, enum: [catalog, source, docs, person, none]}
+        capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
+        gaps: {type: array, items: {$ref: "#/components/schemas/CapabilityGap"}}
+        by: {type: string}
+        at: {type: string, format: date-time}
+        read: {type: array, items: {$ref: "#/components/schemas/AppJob"}}
+        use:
+          type: object
+          additionalProperties: false
+          description: What the platform knows about its use; what is missing is not known.
+          required: [open, storage, installedAt]
+          properties:
+            mayOpen: {type: integer, description: How many people may open it.}
+            open: {type: boolean, description: It has no sign-in with the cell's accounts.}
+            signedIn: {type: integer, description: How many different people signed in to it within 30 days.}
+            unknown: {type: string, description: Why signedIn is missing.}
+            memory: {type: integer, format: int64, description: Bytes of memory it uses now.}
+            storage: {type: integer, format: int64, description: Bytes of storage reserved for it.}
+            installedAt: {type: string, format: date-time}
+    CapabilityOverlap:
+      type: object
+      additionalProperties: false
+      required: [capabilities, keep, why, others]
+      properties:
+        capabilities: {type: array, items: {$ref: "#/components/schemas/Capability"}}
+        keep: {type: string, description: "The app to keep for these jobs, by the platform's numbers."}
+        why: {type: array, items: {type: string}}
+        others:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, advice, why]
+            properties:
+              app: {type: string}
+              advice: {type: string, enum: [remove, merge, agree], description: "remove: the kept app does all it does and nobody used it. merge: the kept app does all it does; move what is in it first. agree: it does more, so both stay; agree on one place for the shared jobs."}
+              why: {type: array, items: {type: string}}
     MalwareCheck:
       type: object
       additionalProperties: false
@@ -5264,6 +5572,7 @@ components:
         source: {type: string, description: "The fetched files in the cell's registry: sources/<deploy>@<digest>."}
         job: {type: string, description: "The fetch or build Job that runs or ran last."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
+        purpose: {$ref: "#/components/schemas/AppPurpose"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}

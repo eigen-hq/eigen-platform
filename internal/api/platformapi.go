@@ -148,11 +148,32 @@ type myApp struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
 	URL   string `json:"url"`
+	// Capabilities are the jobs it does (E-464).
+	Capabilities []job `json:"capabilities"`
 }
 
 // listMyApps answers which apps the caller may open (E-445): each the
-// check of its login lets them in, reachable and not leaving.
+// check of its login lets them in, reachable and not leaving. With ?for=
+// only those that do what the words ask for, so nobody asks for a second
+// app where one is there (E-464). An agent asks for the person its task
+// works for.
 func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	username := c.Username
+	if err := aboutTheCell(r.Context(), c); err != nil {
+		return err
+	}
+	if c.Role == RoleAgent {
+		of := taskOf(r.Context()).Requester
+		if of.Kind != "Human" {
+			return errorf(http.StatusForbidden, "this task works for no person: getCapabilityMap has the company's apps")
+		}
+		username = of.Name
+	}
+	jobs, err := s.jobs(r.Context())
+	if err != nil {
+		return err
+	}
+	asks := wanted(r)
 	var list cellv1.AppList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
@@ -165,12 +186,16 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Access.Auth.Mode == "none" && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 			continue
 		}
-		ok, err := s.mayUse(r.Context(), c.Username, a)
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, Capabilities: jobs(a).seenBy(c).Capabilities}
+		if asks != nil && !asks(a, m.Capabilities) {
+			continue
+		}
+		ok, err := s.mayUse(r.Context(), username, a)
 		if err != nil {
 			return err
 		}
 		if ok {
-			out = append(out, myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL})
+			out = append(out, m)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Title) < strings.ToLower(out[j].Title) })

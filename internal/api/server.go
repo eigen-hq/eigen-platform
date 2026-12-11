@@ -141,6 +141,8 @@ type Identity interface {
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
+	// SignedIn are the ids of who signed in to an app since then (E-464).
+	SignedIn(ctx context.Context, app string, since time.Time) ([]string, error)
 	// SetMailboxes gives the mailbox role to exactly the accounts of these
 	// ids (E-446).
 	SetMailboxes(ctx context.Context, ids []string) error
@@ -363,6 +365,10 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/deploys/{name}/malware/accept", RoleAdmin, s.acceptDeployMalware},
 		{"POST", "/v0/deploys/{name}/malware/replace", RoleAdmin, s.replaceDeployMalware},
 		{"PUT", "/v0/deploys/{name}/malware/edits", RoleAgent, s.replaceDeployPackages},
+		{"GET", "/v0/capabilities", RoleAgent, s.getCapabilityMap},
+		{"PUT", "/v0/apps/{name}/capabilities", RoleAdmin, s.setAppCapabilities},
+		{"DELETE", "/v0/apps/{name}/capabilities", RoleAdmin, s.resetAppCapabilities},
+		{"PUT", "/v0/deploys/{name}/capabilities", RoleAgent, s.setDeployCapabilities},
 		{"GET", "/v0/malware", RoleAgent, s.getMalware},
 		{"POST", "/v0/malware/check", RoleViewer, s.checkPackages},
 		{"POST", "/v0/apps/{name}/reconnect", RoleAdmin, s.reconnectApp},

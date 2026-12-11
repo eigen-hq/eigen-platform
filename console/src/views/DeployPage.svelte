@@ -24,6 +24,8 @@
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Tag from "../lib/ui/Tag.svelte";
+  import AlreadyHere from "./AlreadyHere.svelte";
+  import AppPurpose from "./AppPurpose.svelte";
   import DeployFailure from "./DeployFailure.svelte";
   import DeployMalware from "./DeployMalware.svelte";
   import DeployOverview from "./DeployOverview.svelte";
@@ -384,6 +386,10 @@
       </div>
     {/if}
   {/if}
+  <!-- A second app for a job the company has an app for: said before it is in. -->
+  {#if !ended(d) && !d.start?.follows}
+    <div style:--above="24px"><AlreadyHere ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} /></div>
+  {/if}
   {#if d.stage === "Failed" && failedPhase}
     <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
   {:else if prepares}
@@ -551,6 +557,7 @@
     <section class="sec" aria-labelledby="h-inside">
       <div class="sec-head"><h2 id="h-inside">What is inside</h2><span>{d.detected?.scan?.partial ? "The rules stopped at a limit; the packer reads on." : "One click deeper shows all of it."}</span></div>
       {#if treeFailed}<p class="fail" role="alert">The file tree is not readable now: {treeFailed}</p>{/if}
+      {#if d.purpose}<div class="for"><AppPurpose {title} purpose={d.purpose} onfile={d.source && overview ? (p) => overview?.showFile(p) : undefined} /></div>{/if}
       <DeployOverview bind:this={overview} {d} entries={tree?.files ?? null} truncated={tree?.truncated} {used} {domain} onadd={adds && !busy ? addService : undefined} />
     </section>
   {/if}
@@ -676,6 +683,9 @@
   }
   .now {
     margin-top: 24px;
+  }
+  .for {
+    margin-bottom: 14px;
   }
   .note {
     display: flex;
