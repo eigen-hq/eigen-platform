@@ -1363,6 +1363,13 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			t.Status.Queued = append(t.Status.Queued, r)
 			return s.Kube.Status().Update(ctx, t)
 		}
+		// What kept a right past the answer may have ended since, a to-do
+		// the cell's checks closed, say (E-462).
+		if over, err := s.over(ctx, t); err != nil {
+			return err
+		} else if over {
+			t.Status.EndRights(cellv1.RightTask)
+		}
 		t.Status.GoOn(&r)
 		// A person's reply answers a proposal: it is approved, or it is not
 		// (E-202). A parent agent's answer leaves it to a person.

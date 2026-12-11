@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -269,6 +270,39 @@ func TestRightsNobodyCanGive(t *testing.T) {
 	if code, _ := right("agent-reader", ask("tool", "restartApp")); code != 409 {
 		t.Errorf("a task another agent asked for: %d", code)
 	}
+	// Nor does the child reach what it was given for good: the agent above
+	// it would read it there.
+	var reader cellv1.Agent
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "reader"}, &reader); err != nil {
+		t.Fatal(err)
+	}
+	reader.Spec.Rights = []cellv1.AgentRight{{Right: cellv1.Right{Tool: "getApp", App: "plain"}, By: "admin-user", At: metav1.Now()}}
+	if err := h.kube.Update(ctx, &reader); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := h.do("GET", "/v0/apps/plain", "agent-reader", nil); code != 403 {
+		t.Errorf("a child task uses a right for good: %d", code)
+	}
+	set("reading", func(x *cellv1.Task) { x.Spec.Parent, x.Spec.Ancestors = "", nil })
+	if code, _ := h.do("GET", "/v0/apps/plain", "agent-reader", nil); code != 200 {
+		t.Errorf("a right for good in a task of its own: %d", code)
+	}
+
+	// A right that would open nothing is not asked for.
+	set("reading", func(x *cellv1.Task) { x.Spec.App = "" })
+	if code, _ := right("agent-reader", ask("tool", "restartApp")); code != 409 {
+		t.Errorf("a tool of one app in a task about the cell: %d", code)
+	}
+	h.agentTask = agentWork
+	_, body := h.do("POST", "/v0/apps/plain/copy", "agent", map[string]any{})
+	msg := field(body, "error").(string)
+	step, err := strconv.Atoi(msg[strings.LastIndex(msg, " ")+1:])
+	if err != nil {
+		t.Fatalf("the refusal names no step: %s", msg)
+	}
+	if code, _ := right("agent", ask("step", step)); code != 409 {
+		t.Errorf("a copy of another app: %d", code)
+	}
 }
 
 // A right for the task ends with it: stopped, failed, or answered with
@@ -319,5 +353,23 @@ func TestRightsEndWithTheTask(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/tasks/reading/finish", "agent-reader", map[string]any{"result": "x"}); code != 200 || field(nth(field(body, "rights"), 0), "state") != "ended" {
 		t.Errorf("answered: %d %v", code, body)
+	}
+
+	// One kept for a to-do ends once the to-do closed without the agent and
+	// a person starts anew.
+	h, _, task = rightsHarness(t)
+	h.agentTask = "reading"
+	x = task("reading")
+	x.Status.Phase = cellv1.RunSucceeded
+	x.Status.Rights = []cellv1.TaskRight{{ID: 1, Right: cellv1.Right{Tool: "restartApp", App: "notes"}, What: "x", Why: "x", State: cellv1.RightTask, AskedAt: metav1.Now()}}
+	x.Status.Todos = []cellv1.TaskTodo{{ID: 1, Title: "x", Why: "x", Who: "x", Steps: []string{"x"}, State: cellv1.TodoClosed}}
+	if err := h.kube.Status().Update(ctx, x); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.Transcripts.Append(ctx, string(x.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"assistant"}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/tasks/reading/reply", "admin", map[string]any{"text": "And now?"}); code != 200 || field(nth(field(body, "rights"), 0), "state") != "ended" {
+		t.Errorf("a person goes on later: %d %v", code, body)
 	}
 }

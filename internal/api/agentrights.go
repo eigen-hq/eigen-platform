@@ -31,8 +31,13 @@ import (
 // itself (E-205).
 
 // callRights are what the caller's agent holds past its spec in this call:
-// what it was given for good and for the task.
+// what it was given for good and for the task. In a task another agent
+// asked for, nothing: it may do no more than every agent above it (E-165),
+// and they were not given it.
 func callRights(a *cellv1.Agent, t *cellv1.Task) []cellv1.Right {
+	if t.Spec.Parent != "" {
+		return nil
+	}
 	var out []cellv1.Right
 	for _, r := range a.Spec.Rights {
 		out = append(out, r.Right)
@@ -269,6 +274,12 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 		if _, err := s.app(ctx, app); err != nil {
 			return err
 		}
+		if op.ID == "copyApp" {
+			return errorf(http.StatusConflict, "a copy of app %s is out of this task's reach: say in your answer that a task about %s can try it", app, app)
+		}
+	}
+	if app == "" && pathApp(key) {
+		return errorf(http.StatusConflict, "%s is about one app, and this task is about the whole cell: say in your answer which app to ask about", op.ID)
 	}
 	if task.Private && carriesOut[key] {
 		return errorf(http.StatusForbidden, "task %s read what only %s reads: no right lets that out", task.Name, task.Requester.Name)
@@ -467,10 +478,14 @@ func (s *Server) oneRight(w http.ResponseWriter, r *http.Request, name string, c
 	return nil
 }
 
-// over tells whether nothing brings task t back by itself: it failed, or
+// over tells whether the rights given for task t end now, as nothing brings
+// it back by itself: it failed, or
 // it has its answer and no change, to-do or request of it waits. A person
 // who replies to it later starts anew, without the rights it had.
 func (s *Server) over(ctx context.Context, t *cellv1.Task) (bool, error) {
+	if !slices.ContainsFunc(t.Status.Rights, func(x cellv1.TaskRight) bool { return x.State == cellv1.RightTask }) {
+		return false, nil
+	}
 	switch t.Status.Phase {
 	case cellv1.RunFailed:
 		return true, nil
@@ -488,7 +503,7 @@ func (s *Server) over(ctx context.Context, t *cellv1.Task) (bool, error) {
 	}
 	return !slices.ContainsFunc(changes.Items, func(cr cellv1.ChangeRequest) bool {
 		// Until it ended and the task heard of it (E-109).
-		return cr.Spec.Task == t.Name && (cr.Status.FinishedAt == nil || cr.Status.FollowedBy == "Task" && cr.Status.Told == "")
+		return cr.Spec.Task == t.Name && (cr.Status.FinishedAt == nil || cr.Status.FollowedBy == cellv1.FollowTask && cr.Status.Told == "")
 	}), nil
 }
 
