@@ -75,6 +75,9 @@ func newFakeModel(t *testing.T) *fakeModel {
 				}
 			}
 			v[at] = 1
+			if strings.Contains(text, "in passing") {
+				v[63] = 1 // near, but clearly farther
+			}
 			data = append(data, one{i, v})
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
@@ -167,6 +170,24 @@ func (l *linkHarness) similar(token, title string) string {
 	}
 	slices.Sort(got)
 	return strings.Join(got, ",")
+}
+
+// Past the first three, only what is about as near is shown, and what a
+// reader may not read does not count among them (E-489).
+func TestSearchKeepsTheNearest(t *testing.T) {
+	l, _ := newMeaningHarness(t, 0)
+	l.share("admin", "Minutes", "Someone named the Heizung in passing.", "*")
+	for _, title := range []string{"Boiler", "Radiators"} {
+		l.share("admin", title, "The Heizung is checked in May.", "*")
+	}
+	l.share("admin", "Offer", "A new Heizung.")
+	l.by("mistral/embed")
+	l.read()
+	for token, want := range map[string]string{"viewer": "~Radiators,~Boiler,~Minutes", "admin": "~Offer,~Radiators,~Boiler"} {
+		if got := l.find(token, "heating"); got != want {
+			t.Errorf("%s finds %s, want %s", token, got, want)
+		}
+	}
 }
 
 // The search finds what means the same in other words, after what holds

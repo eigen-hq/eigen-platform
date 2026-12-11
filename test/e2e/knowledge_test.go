@@ -59,7 +59,7 @@ func TestCapabilityMap(t *testing.T) {
 
 // knowledgeSet holds what a small company wrote down, in German and English,
 // and questions in other words than the entries that answer them. The entries
-// about sick leave are the case that went wrong (E-488). "missed" marks what
+// about sick leave are the case that went wrong (E-489). "missed" marks what
 // the small model does not get: it is logged, not failed.
 //
 //go:embed testdata/knowledge.json
@@ -69,7 +69,7 @@ var knowledgeSet []byte
 // and what else the cell holds, the entry that answers a question is among the
 // first three, in German and English, and a question nothing answers shows
 // next to nothing. The entry about the same is offered beside a note; a number
-// finds its entry alone (E-482 to E-484, E-488). It leaves the search as it
+// finds its entry alone (E-482 to E-484, E-489). It leaves the search as it
 // was; where nobody had chosen and nothing ran, as words only.
 func TestKnowledgeMeaning(t *testing.T) {
 	admin := newTestCell(t).adminAPI(t)

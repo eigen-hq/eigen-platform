@@ -4436,8 +4436,12 @@ paths:
         backups); "quotes" ask for a phrase, or for alternatives, -word
         excludes. Where the cell's search understands meaning (E-482), the
         ones that say the same in other words or in another language
-        follow, marked similar: ask in your own words, and for a number
-        or a name write it as it is. Without q, the newest entries. The
+        follow, marked similar, the nearest first: ask in your own words,
+        and for a number or a name write it as it is. In a question of more
+        than three words the nearest come first also where a text holds
+        every word of it. The first three that are near enough are listed,
+        more only about as near as the first, none where nothing is near
+        (E-489). Without q, the newest entries. The
         results carry a snippet, no body: read an entry with
         getContextEntry, whose links then lead on to what belongs to it.
         For all the cell knows about a customer, a person or a case, find
@@ -7773,7 +7777,7 @@ components:
         updatedAt: {type: string, format: date-time}
         reviewBy: {type: string, format: date, description: "The day its owner looks at it again; past it, it may be stale (E-225)."}
         snippet: {type: string, description: "Where the body matched the search, as plain text."}
-        similar: {type: boolean, description: "It does not hold all the words searched for, it means something similar (E-482)."}
+        similar: {type: boolean, description: "Found by its meaning (E-482): it does not hold all the words searched for, or only those of a question."}
         externalId: {type: string, description: "For an entry an app wrote (E-239): the app's id of it. Only the app changes it; owner is its author, or app:<name>."}
         kind: {type: string, enum: [document, ticket, person, company, guide, reference], description: "What an app's entry is; guide for a section of the platform's guide (E-406), reference for the API's own description of a part of it (E-412), both owner platform, which nobody changes."}
         links:

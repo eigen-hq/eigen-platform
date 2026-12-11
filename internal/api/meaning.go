@@ -159,9 +159,8 @@ const (
 	// Shares of the way between the two: after the first three, an entry
 	// this much farther than the nearest is left out, and the platform's own
 	// pages count this much farther than they are, so what the company wrote
-	// comes first between two as near. Set on one half of 198 questions in
-	// German and English over a company's texts and the whole guide, judged
-	// on the other.
+	// comes first between two as near. Set on 198 questions in German and
+	// English over a company's texts and the whole guide (E-489).
 	beyondShare = 0.2
 	guideShare  = 0.1
 )

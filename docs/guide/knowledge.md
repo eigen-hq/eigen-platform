@@ -26,7 +26,7 @@ Knowledge opens as a cloud: every point is an entry, and what is near each other
 
 Type in the search box. A moment after your last key, what matches lights up in the cloud, and the matches are listed under the search box; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
 
-Ask in your own words and your own language. First come the entries that have your words. Under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". An order number or a name finds exactly that.
+Ask in your own words and your own language. Search for a word or two, and first come the entries that have them; under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". Ask a whole question, such as "what to do on sick leave", and the entries that answer it best come first. The list is short: what is only loosely about it is left out, and if nothing fits, you see nothing. An order number or a name finds exactly that.
 
 Your own assistant and the apps that search Knowledge find things the same way.
 
@@ -114,7 +114,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 ## Details
 
-- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
+- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first: three at most, and more only if they are about as near as the first. In a question of more than three words the nearest comes first even if another text has every word, unless a title has them all. Between two about as near, what your company wrote comes before this guide. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
 - The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. Of a provider the platform takes the cheapest model that knows what German and English texts have in common; it tries them with sentences of its own, not with yours. OpenAI, Mistral, Google, Cohere and OpenRouter have such models, Anthropic has none.
 - Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
