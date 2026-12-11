@@ -429,6 +429,8 @@ subjects:
 ---
 # What people enter for their apps (E-199): the API writes it, the
 # operator reads it into the app's namespace and deletes it with the app.
+# The operator also keeps the certificates of removed apps here for the
+# next installation of the same app (E-477).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -444,7 +446,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    verbs: [get, update, delete]
+    verbs: [get, create, update, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

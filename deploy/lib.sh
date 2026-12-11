@@ -95,11 +95,35 @@ wait_ready() {
 
 # acme_reason <host> prints why the certificate for <host> is not there
 # yet, from its ACME challenge: "invalid: <reason>" once the CA refused it,
-# "pending: <reason>" while a check fails. Nothing without a reason.
+# "pending: <reason>" while a check fails; "limit: <reason>" when the CA
+# takes no order at all, as it gives out only so many certificates a week for
+# one registered domain (E-475). Nothing without a reason.
 acme_reason() {
-  kubectl get challenge -A --no-headers -o custom-columns=HOST:.spec.dnsName,STATE:.status.state,WHY:.status.reason |
-    awk -v host="$1" '$1 == host && $2 != "valid" && $3 != "<none>" {state = $2; $1 = $2 = ""; sub(/^ +/, ""); print state ": " $0; exit}' |
-    cut -c1-400
+  local out
+  out=$(kubectl get orders.acme.cert-manager.io -A --no-headers -o custom-columns=HOST:.spec.dnsNames[0],WHY:.status.reason |
+    awk -v host="$1" '($1 == host || $1 == "*." host) && /rateLimited/ {$1 = ""; sub(/^ +/, ""); print "limit: " $0; exit}')
+  [ -n "$out" ] || out=$(kubectl get challenge -A --no-headers -o custom-columns=HOST:.spec.dnsName,STATE:.status.state,WHY:.status.reason |
+    awk -v host="$1" '$1 == host && $2 != "valid" && $3 != "<none>" {state = $2; $1 = $2 = ""; sub(/^ +/, ""); print state ": " $0; exit}')
+  cut -c1-400 <<<"$out"
+}
+
+# forget_limited removes the certificates whose order met that limit, so that
+# a later run asks anew: cert-manager itself waits an hour after a failure,
+# then longer each time, and keeps the old order with its old reason. Their
+# ingresses (or the run) bring them back at once.
+forget_limited() {
+  local ns name
+  kubectl get orders.acme.cert-manager.io -A --no-headers -o 'custom-columns=NS:.metadata.namespace,CERT:.metadata.annotations.cert-manager\.io/certificate-name,WHY:.status.reason' |
+    awk '/rateLimited/ {print $1, $2}' | sort -u | while read -r ns name; do
+    kubectl -n "$ns" delete certificate "$name" --ignore-not-found </dev/null
+  done
+}
+
+# cert_limit <reason> stops: the CA names the time from which it gives out
+# certificates for this domain again.
+cert_limit() {
+  die "Let's Encrypt gives out no more certificates for this domain now: it allows 50 new ones a week for one registered domain, all its subdomains together. Run the installation again after the time it names:
+    $1"
 }
 
 # forward_drops lists nftables chains that drop forwarded traffic, other
@@ -152,6 +176,185 @@ load_settings() {
   if [ -n "$email" ] && [ -z "$tls" ]; then export CELL_TLS=acme; fi
 }
 
+# The settings an installation without questions may name (E-474), each
+# documented in docs/installation.md.
+known_settings=" CELL_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAMES_KEY CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER
+  CELL_STORAGE CELL_INGRESS_IP CELL_INGRESS_IP6 CELL_NODE_IP CELL_PUBLIC_IP CELL_IPV6
+  CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_REGION CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY
+  CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
+  CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
+  CELL_PLAN_NAME CELL_PLAN_URL CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_RESULT_URL CELL_RESULT_TOKEN "
+
+# settings_file exports the settings in file $1 that this run does not set
+# itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
+# of quotes, lines with # are comments. It is read, never run. It holds
+# secrets, so it must be this user's alone; and a key nobody knows is a
+# mistyped one, which would otherwise be missed until much later.
+settings_file() {
+  local line key value n=0 bad=""
+  [ -f "$1" ] && [ ! -L "$1" ] || refuse "CELL_SETTINGS_FILE: $1 is no file"
+  perl -e '@s = stat $ARGV[0]; exit !($s[4] == $> && !($s[2] & 077))' "$1" ||
+    refuse "CELL_SETTINGS_FILE: $1 holds secrets, so only root may own and read it (chown root, chmod 600)"
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1)) line=${line%$'\r'}
+    [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+    key=${line%%=*} value=${line#*=}
+    if [[ $line != *=* ]] || [[ $known_settings != *[[:space:]]"$key"[[:space:]]* ]]; then
+      # Never the line itself: it can hold a secret.
+      [[ $key =~ ^CELL_[A-Z0-9_]+$ ]] || key="the text before ="
+      bad=${bad:-"line $n: $key is no setting of the installation"}
+      continue
+    fi
+    if [[ $value =~ ^\"(.*)\"$ || $value =~ ^\'(.*)\'$ ]]; then value=${BASH_REMATCH[1]}; fi
+    [[ ! $value =~ [[:cntrl:]] ]] || bad=${bad:-"line $n: the value of $key holds control characters"}
+    [ -n "${!key:-}" ] || export "$key=$value"
+  done <"$1"
+  # Last, so that a receiver named in the file hears of it.
+  result_url_ok
+  [ -z "$bad" ] || refuse "CELL_SETTINGS_FILE, $bad"
+}
+
+# email_ok tells whether $1 is a plain mail address.
+email_ok() { local re='^[^][:space:]@<>()[",;:\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; [[ $1 =~ $re ]]; }
+
+# web_address_ok tells whether $1 is an https address; with $2 = private,
+# plain http counts too when its host is an address in a private network.
+web_address_ok() {
+  local re='^(https?)://([A-Za-z0-9.-]+)(:[0-9]+)?(/[^][:space:]"<>\\^`{|}]*)?$'
+  [[ $1 =~ $re ]] || return 1
+  [ "${BASH_REMATCH[1]}" = https ] || { [ "${2:-}" = private ] && private_ip "${BASH_REMATCH[2]}"; }
+}
+
+# result_url_ok checks where the run reports to, before anything is reported:
+# a refused address gets neither the report nor the token.
+result_url_ok() {
+  [ -n "${CELL_RESULT_URL:-}" ] && ! web_address_ok "$CELL_RESULT_URL" private || return 0
+  unset CELL_RESULT_URL
+  refuse "CELL_RESULT_URL is an https address (plain http only to an address in a private network)"
+}
+
+# settings_ok checks the settings of the hosting profile (E-473), the first
+# person and the way to them (E-474), before anything changes. The API checks
+# the profile again when it reads it (cell.ReadHosting).
+settings_ok() {
+  local v value
+  result_url_ok
+  for v in CELL_PLAN_NAME CELL_SUPPORT_NAME CELL_ADMIN_NAME; do
+    value=${!v:-}
+    [[ $value != *[\<\>[:cntrl:]]* ]] && [ "${#value}" -le 80 ] || refuse "$v is a name of at most 80 characters, without < and >"
+  done
+  if [ -n "${CELL_PLAN_NAME:-}${CELL_PLAN_URL:-}" ]; then
+    [ -n "${CELL_PLAN_NAME:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_NAME and CELL_PLAN_URL belong together: who manages the plan, and where"
+    web_address_ok "$CELL_PLAN_URL" || refuse "CELL_PLAN_URL is an https address, such as https://example.com/account"
+  fi
+  [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
+  [ -z "${CELL_SUPPORT_NAME:-}" ] || [ -n "${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_SUPPORT_NAME needs CELL_SUPPORT_EMAIL, the address that gets the invite"
+  if [ -n "${CELL_MAIL_HOST:-}${CELL_MAIL_PORT:-}${CELL_MAIL_USERNAME:-}${CELL_MAIL_PASSWORD:-}${CELL_MAIL_FROM:-}${CELL_MAIL_TLS:-}" ]; then
+    [[ ${CELL_MAIL_HOST:-} =~ ^[A-Za-z0-9.-]+$ ]] || refuse "CELL_MAIL_HOST is the name of the mail server the cell sends through"
+    email_ok "${CELL_MAIL_FROM:-}" || refuse "CELL_MAIL_FROM is the address the cell's mails come from, such as cell@example.com"
+    [ -n "${CELL_MAIL_USERNAME:-}" ] && [ -n "${CELL_MAIL_PASSWORD:-}" ] || [ -z "${CELL_MAIL_USERNAME:-}${CELL_MAIL_PASSWORD:-}" ] ||
+      refuse "CELL_MAIL_USERNAME and CELL_MAIL_PASSWORD belong together"
+    # 465 speaks TLS from the start, every other port turns it on (STARTTLS).
+    [ -n "${CELL_MAIL_TLS:-}" ] || { [ "${CELL_MAIL_PORT:-}" = 465 ] && CELL_MAIL_TLS=true || CELL_MAIL_TLS=false; }
+    case $CELL_MAIL_TLS in true) : "${CELL_MAIL_PORT:=465}" ;; false) : "${CELL_MAIL_PORT:=587}" ;; *) refuse "CELL_MAIL_TLS is true (TLS from the start, port 465) or false (STARTTLS)" ;; esac
+    [[ $CELL_MAIL_PORT =~ ^[0-9]{1,5}$ ]] && [ "$CELL_MAIL_PORT" -ge 1 ] && [ "$CELL_MAIL_PORT" -le 65535 ] || refuse "CELL_MAIL_PORT is a port, 1 to 65535"
+    export CELL_MAIL_PORT CELL_MAIL_TLS
+  fi
+  if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then
+    email_ok "$CELL_ADMIN_EMAIL" || refuse "CELL_ADMIN_EMAIL is a plain mail address, such as anna@example.com"
+    # A new cell has no other way to reach them: many providers block port 25.
+    [ -n "${CELL_MAIL_HOST:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_ADMIN_EMAIL needs CELL_MAIL_HOST: the mail server the invite goes out through"
+    # One account cannot be both: support stays locked until an admin lets it in.
+    [ "$(tr '[:upper:]' '[:lower:]' <<<"$CELL_ADMIN_EMAIL")" != "$(tr '[:upper:]' '[:lower:]' <<<"${CELL_SUPPORT_EMAIL:-}")" ] ||
+      refuse "CELL_ADMIN_EMAIL and CELL_SUPPORT_EMAIL are two people, each with an address of their own"
+  elif [ -n "${CELL_ADMIN_NAME:-}" ]; then refuse "CELL_ADMIN_NAME needs CELL_ADMIN_EMAIL, the address that gets the invite"; fi
+  # Nobody sees the key this run would make, and without it no backup comes back.
+  [ -z "${CELL_SETTINGS_FILE:-}" ] || [ -z "${CELL_BACKUP_S3_ENDPOINT:-}" ] || [ -n "${CELL_BACKUP_PASSWORD:-}" ] || [ -f /etc/cell/install.env ] ||
+    refuse "CELL_BACKUP_S3_* needs CELL_BACKUP_PASSWORD here: the key that encrypts the backups. Keep it outside the cell, a restore into a new cell needs it"
+}
+
+# mail_ok logs in to the mail server of the settings and has it take the
+# sender and the first person's address, without sending anything: a wrong
+# one shows now, not after everything is installed. As cell.Mail.Dial does,
+# only over TLS. The settings come from the environment.
+mail_ok() {
+  local out
+  out=$(python3 - 2>&1 <<'PY'
+import os, smtplib, ssl, sys
+env = os.environ.get
+host, port, sender = env("CELL_MAIL_HOST"), int(env("CELL_MAIL_PORT")), env("CELL_MAIL_FROM")
+tls, name = ssl.create_default_context(), sender.split("@")[1]
+def no(what, e):
+    code, text = getattr(e, "smtp_code", None), getattr(e, "smtp_error", b"")
+    # 4xx is for now; 5xx stays until a setting changes.
+    print(what + ": " + ((str(code) + " " + text.decode("utf-8", "replace")) if code else str(e)))
+    sys.exit(2 if code and code >= 500 else 1)
+try:
+    if env("CELL_MAIL_TLS") == "true":
+        s = smtplib.SMTP_SSL(host, port, local_hostname=name, timeout=20, context=tls)
+    else:
+        s = smtplib.SMTP(host, port, local_hostname=name, timeout=20)
+        s.starttls(context=tls)
+    if env("CELL_MAIL_USERNAME"):
+        s.login(env("CELL_MAIL_USERNAME"), env("CELL_MAIL_PASSWORD"))
+    code, text = s.mail(sender)
+    if code != 250: no("it refuses the sender " + sender, smtplib.SMTPResponseException(code, text))
+    if env("CELL_ADMIN_EMAIL"):
+        code, text = s.rcpt(env("CELL_ADMIN_EMAIL"))
+        if code not in (250, 251): no("it refuses the address " + env("CELL_ADMIN_EMAIL"), smtplib.SMTPResponseException(code, text))
+    s.quit()
+except smtplib.SMTPAuthenticationError as e: no("it refuses the login", e)
+except smtplib.SMTPNotSupportedError as e:
+    print("it offers no TLS or no login (" + str(e) + ")")
+    sys.exit(2)
+except ssl.SSLCertVerificationError as e:
+    print("its certificate is not valid for " + host + " (" + e.verify_message + ")")
+    sys.exit(2)
+except (OSError, smtplib.SMTPException) as e: no("no answer", e)
+PY
+  ) && return 0
+  case $? in
+    2) refuse "the mail server $CELL_MAIL_HOST:$CELL_MAIL_PORT does not work (CELL_MAIL_*): $out" ;;
+    *) die "the mail server $CELL_MAIL_HOST:$CELL_MAIL_PORT does not work (CELL_MAIL_*): $out" ;;
+  esac
+}
+
+# config_manifest prints ConfigMap $2 in namespace $1 with KEY=VALUE pairs.
+config_manifest() {
+  local kv
+  printf 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: %s\n  namespace: %s\ndata:\n' "$2" "$1"
+  shift 2
+  for kv in "$@"; do printf '  %s: %s\n' "${kv%%=*}" "$(json "${kv#*=}")"; done
+}
+
+# config_value prints one key of a ConfigMap; nothing without it.
+config_value() { kubectl -n "$1" get configmap "$2" --ignore-not-found -o "jsonpath={.data.$3}"; }
+
+# invite_first asks the API to make the first person of the settings an
+# admin and to mail them the invite (E-474), and waits until it went out. It
+# declares them in ConfigMap cell-first-admin; the API writes there how it
+# went, with the time of the request it answers. CELL_INVITED is what the
+# run's result says of it, never the link.
+invite_first() {
+  local asked error deadline=$((SECONDS + ${INVITE_WAIT:-300}))
+  asked=$(date -u +%FT%TZ)
+  config_manifest cell-system cell-first-admin email="$CELL_ADMIN_EMAIL" name="${CELL_ADMIN_NAME:-}" asked="$asked" |
+    kubectl apply -f - >/dev/null
+  until [ "$(config_value cell-system cell-first-admin answered)" = "$asked" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      error=$(config_value cell-system cell-first-admin error)
+      die "the cell runs, but the invite to $CELL_ADMIN_EMAIL did not go out: ${error:-the platform API did not answer}"
+    fi
+    sleep "${RETRY_DELAY:-5}"
+  done
+  if [ "$(config_value cell-system cell-first-admin done)" = true ]; then
+    note "no invite needed: they signed in already"
+    return 0
+  fi
+  CELL_INVITED="{\"email\": $(json "$CELL_ADMIN_EMAIL"), \"username\": $(json "$(config_value cell-system cell-first-admin username)"), \"expiresAt\": $(json "$(config_value cell-system cell-first-admin expires)")}"
+  export CELL_INVITED
+}
+
 # questions prints which settings install.sh asks for in a terminal: the
 # domain and the Let's Encrypt email of a cell with its own domain ($1 is
 # the registration file of a cell with an address from the naming service).
@@ -161,22 +364,31 @@ questions() {
   [ -n "${CELL_ACME_EMAIL:-}" ] || [ "${CELL_TLS:-acme}" != acme ] || echo email
 }
 
+# ui_shown: what ui prints goes to a terminal, so to a person.
+ui_shown() { [ -t "$ui_fd" ]; }
+
 # show_once prints a password from a secret on the terminal (never into the
 # log) as "label value", with a note below, once: the marker file stops
-# later prints. Returns 2 if there is none, 1 if it could not be read;
-# neither sets the marker.
+# later prints. Output that is no terminal ends up in a log (cloud-init's,
+# the machine's serial console): there it names the command that shows the
+# password instead (E-474). Returns 2 if there is none, 1 if it could not be
+# read; only a shown password sets the marker.
 # Usage: show_once <marker> <label> <namespace> <secret> <key> [note]
 show_once() {
   local v
   [ ! -f "$1" ] || return 0
   v=$(secret_value "$3" "$4" "$5") || return 1
   [ -n "$v" ] || return 2
+  if ! ui_shown; then
+    ui '  %-11s %s\n' "$2" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n $3 get secret $4 -o jsonpath='{.data.$5}' | base64 -d"
+    return 0
+  fi
   ui '  %-11s %s%s%s\n' "$2" "$ui_bold" "$v" "$ui_off"
   [ -z "${6:-}" ] || ui '              %s%s%s\n' "$ui_dim" "$6" "$ui_off"
   touch "$1"
 }
 
-private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; }
+private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9.]+$ ]]; }
 
 # dns_ports prints the ports of a naming-service DNS server (E-443) as flow
 # YAML: port 53, UDP and TCP, on the IPv4 address $1 and the IPv6 address $2
@@ -271,7 +483,7 @@ mail_address() {
 no_mail_server() {
   local out
   if out=$(kubectl -n cell-system get deployment/mail -o name 2>&1); then
-    die "an earlier run started the cell's own mail server, which now runs only where the cell's mail leaves from its address $CELL_INGRESS_IP (E-122). Make the server send from that address, or use another mail server (console, System mail) and remove the own one: kubectl -n cell-system delete deployment/mail configmap/cell-mail-dns (its mail stays in its volumes). Then run the installer again."
+    refuse "an earlier run started the cell's own mail server, which now runs only where the cell's mail leaves from its address $CELL_INGRESS_IP (E-122). Make the server send from that address, or use another mail server (console, System mail) and remove the own one: kubectl -n cell-system delete deployment/mail configmap/cell-mail-dns (its mail stays in its volumes). Then run the installer again."
   fi
   [[ $out == *NotFound* ]] || die "read deployment cell-system/mail: $out"
 }
@@ -360,10 +572,10 @@ PY
 s3_env_ok() {
   local v bad="[\"'\`%\\#;]"
   for v in CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_S3_REGION; do
-    [[ ${!v:-x} =~ ^[[:graph:]]+$ && ! ${!v:-x} =~ $bad ]] || die "$v holds spaces, control characters or any of $bad"
+    [[ ${!v:-x} =~ ^[[:graph:]]+$ && ! ${!v:-x} =~ $bad ]] || refuse "$v holds spaces, control characters or any of $bad"
   done
   backup_endpoint_ok "$CELL_BACKUP_S3_ENDPOINT" "${CELL_BACKUP_S3_PRIVATE_NETWORK:-false}" ||
-    die "CELL_BACKUP_S3_ENDPOINT must be https; plain http only with CELL_BACKUP_S3_PRIVATE_NETWORK=true and an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7) as its host"
+    refuse "CELL_BACKUP_S3_ENDPOINT must be https; plain http only with CELL_BACKUP_S3_PRIVATE_NETWORK=true and an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7) as its host"
 }
 
 # backup_password_kept stops a run whose CELL_BACKUP_PASSWORD differs from
@@ -372,7 +584,7 @@ backup_password_kept() {
   local kept
   kept=$(secret_value cell-system backup-target password)
   [ -z "${CELL_BACKUP_PASSWORD:-}" ] || [ -z "$kept" ] || [ "$CELL_BACKUP_PASSWORD" = "$kept" ] ||
-    die "CELL_BACKUP_PASSWORD differs from the cell's backup key; the key encrypts the backups and never changes"
+    refuse "CELL_BACKUP_PASSWORD differs from the cell's backup key; the key encrypts the backups and never changes"
 }
 
 # keep_live_backup_target runs after bootstrap chose conf, root and prefix

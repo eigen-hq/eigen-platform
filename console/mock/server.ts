@@ -19,6 +19,7 @@ import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
 
+// MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_ROLE=viewer or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
@@ -715,6 +716,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
     }
+    case "GET hosting":
+      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account" } } : {};
     case "GET capacity": {
       const ready = c.nodes.filter((n) => n.ready && !n.leaving);
       const memory = ready.reduce((s, n) => s + n.memory, 0);

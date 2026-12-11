@@ -12,6 +12,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
@@ -314,8 +315,11 @@ func agentDeployment(name, image string, paused bool, owner metav1.OwnerReferenc
 func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activity) error {
 	// A copy that fails shows what its original's data does (E-318): a
 	// result to read, nothing for an agent to repair. An app cut off for a
-	// malicious package fails because it is cut off (E-463).
-	if app.Status.Phase != cellv1.PhaseNeedsAttention || app.Spec.CopyOf != nil || app.CutOff() {
+	// malicious package fails because it is cut off (E-463). One that runs
+	// and waits for Let's Encrypt's limit alone only needs time (E-477).
+	ready := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
+	if app.Status.Phase != cellv1.PhaseNeedsAttention || app.Spec.CopyOf != nil || app.CutOff() ||
+		ready != nil && ready.Reason == reasonCertLimit {
 		return nil
 	}
 	var seen []string

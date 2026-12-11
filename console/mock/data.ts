@@ -260,7 +260,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       firstSignIn: { way: "file", pending: false },
-      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the copy was not healthy within 1h0m0s: NeedsAttention, migration 0042 failed" },
+      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
@@ -281,7 +281,19 @@ export function cell(now: number, domain: string): Cell {
     }),
     // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
     app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
+      restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
+      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GiB of disk on one machine, and the most any has free for it is 9.2 GiB" },
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }] }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+    }),
+    // Installed while Let's Encrypt's limit is used up (E-477).
+    app("hedgedoc", "HedgeDoc", "1.11.0", { image: { repository: "quay.io/hedgedoc/hedgedoc" } }, [], {
+      phase: "NeedsAttention",
+      lastBackup: null,
+      restoreTest: undefined,
+      conditions: [
+        { type: "Ready", status: "False", reason: "CertificateLimit", message: `certificate: Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself on ${at(-3 * HOUR).slice(0, 16).replace("T", " ")} UTC` },
+        { type: "ChangeSucceeded", status: "False", reason: "ChangeFailed", message: "change hedgedoc-install-4kq2p: Failed (unhealthy after 5m0s)" },
+      ],
     }),
     // A MySQL of the cell on its own that no app uses yet (E-418).
     app("orders", "orders", "mysql", {}, [], {

@@ -51,7 +51,14 @@
   const ADMINS = "cell-admins";
   const AGENTS = "cell-agents";
 
-  let { open, admin, onnavigate }: { open?: string; admin: boolean; onnavigate: (href: string) => void } = $props();
+  // hosting: where the plan of a hosted cell is managed (E-473); empty on
+  // any other cell.
+  let {
+    open,
+    admin,
+    hosting,
+    onnavigate,
+  }: { open?: string; admin: boolean; hosting: { plan?: components["schemas"]["Hosting"]["plan"]; failed?: string }; onnavigate: (href: string) => void } = $props();
   let users = $state<User[] | null>(null);
   let groups = $state<Group[]>([]);
   let apps = $state<App[]>([]);
@@ -1539,6 +1546,25 @@
     {/if}
   </section>
 
+  {#if hosting.plan || hosting.failed}
+    <section class="sec" aria-labelledby="h-plan">
+      <div class="sec-head">
+        <h2 id="h-plan">Plan and bills</h2>
+        <span>on the website of the company that hosts this cell for you</span>
+      </div>
+      {#if hosting.plan}
+        {@const host = new URL(hosting.plan.url).host}
+        <div class="panel hosted">
+          <Tile icon="globe" size={36} />
+          <p><strong>{hosting.plan.name}</strong><small>Change your plan, see your bills and reach your account there. You sign in with the account you ordered with, not with the one of this cell.</small></p>
+          <Button kind="outline" href={hosting.plan.url} external>Open {host}<Icon name="external" size={13} stroke={2} /></Button>
+        </div>
+      {:else}
+        <p class="fail" role="alert">{hosting.failed}</p>
+      {/if}
+    </section>
+  {/if}
+
   <section class="sec" aria-labelledby="h-support">
     <div class="sec-head">
       <h2 id="h-support">Support from outside</h2>
@@ -2522,6 +2548,23 @@
     border-radius: var(--radius-panel);
     background: var(--color-surface-2);
     border: 1px solid var(--color-line);
+  }
+  .hosted {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .hosted p {
+    flex: 1 1 260px;
+    display: grid;
+    gap: 2px;
+    margin: 0;
+  }
+  .hosted small {
+    max-width: 62ch;
+    font-size: 13px;
+    color: var(--color-muted);
   }
   .line {
     display: flex;

@@ -32,7 +32,7 @@ spec:
       command: ["python3", "-m", "http.server", "8080", "--directory", "/srv"]
   ` + needs + `
   access:
-    subdomain: ` + freshHost(name) + `
+    subdomain: ` + name + `
     port: 8080
     auth:
       mode: oidc
