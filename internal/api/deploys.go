@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -79,6 +78,10 @@ type deployView struct {
 	// Purpose is what the packer read the app is for (E-464), absent
 	// before it has.
 	Purpose *readJobs `json:"purpose,omitempty"`
+	// Adapts says its source is a changed copy of a project, and Fit how
+	// the two went together (E-497).
+	Adapts *cellv1.DeployAdapts `json:"adapts,omitempty"`
+	Fit    *cellv1.DeployFit    `json:"fit,omitempty"`
 }
 
 type deployInputView struct {
@@ -106,6 +109,14 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 	}
 	if d.Spec.Capabilities != nil {
 		v.Purpose = new(deployJobs(d))
+	}
+	if a := d.Spec.Adapts; a != nil {
+		v.Adapts = a.DeepCopy()
+		v.Adapts.KeeperID = ""
+	}
+	if f := d.Status.Fit; f != nil {
+		v.Fit = f.DeepCopy()
+		v.Fit.Evidence = cell.WithholdText(f.Evidence)
 	}
 	if st := d.Spec.Start; st != nil {
 		// The starter's account id stays in the cell's record: the API's
@@ -156,6 +167,8 @@ type deployRequest struct {
 	Text    string `json:"text"`
 	Catalog string `json:"catalog"`
 	App     string `json:"app"`
+	// Project is the repository a Git one is a changed copy of (E-497).
+	Project string `json:"project"`
 }
 
 // createDeploy records what a person dropped in the box. Nothing runs yet:
@@ -167,23 +180,23 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	in := cellv1.DeployInput{Kind: req.Kind}
+	var adapts *cellv1.DeployAdapts
 	switch req.Kind {
 	case "git":
-		u, err := url.Parse(strings.TrimSpace(req.URL))
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user")
-		}
-		// A link copied from a forge's page carries its view in the query
-		// (?tab=readme, ?ref_type=heads); the page names the repository and
-		// what to take from it (E-363).
-		u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
-		u, ref, path := forgeLink(u, strings.TrimSpace(req.Ref))
-		in.URL, req.Ref, req.Path = u.String(), cmp.Or(strings.TrimSpace(req.Ref), ref), cmp.Or(strings.TrimSpace(req.Path), path)
-		if in.Ref = strings.TrimSpace(req.Ref); in.Ref != "" && (!gitRef.MatchString(in.Ref) || strings.HasPrefix(in.Ref, "-")) {
-			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit")
-		}
-		if in.Path, err = folder(req.Path); err != nil {
+		var err error
+		if in, err = gitInput(req.URL, req.Ref, req.Path); err != nil {
 			return err
+		}
+		// A changed copy of a project keeps its changes over the project's
+		// updates (E-497): the person names the project, or the copy's host.
+		if p := strings.TrimSpace(req.Project); p != "" {
+			project, err := projectInput(p, in.URL)
+			if err != nil {
+				return err
+			}
+			adapts = &cellv1.DeployAdapts{Project: project.URL}
+		} else {
+			adapts = s.adaptsFound(r.Context(), in.URL)
 		}
 	case "image":
 		ref := strings.TrimSpace(req.URL)
@@ -222,7 +235,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	default:
 		return errorf(http.StatusBadRequest, "kind: git, image, compose, manifest, catalog or app")
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, in, nil, nil)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, cellv1.DeploySpec{Input: in, Adapts: adapts})
 }
 
 // deployText checks the file a compose or manifest deploy reads.
@@ -250,11 +263,12 @@ func folder(p string) (string, error) {
 	return p, nil
 }
 
-// newDeploy records a deploy of in; start, when given, runs another deploy
-// again (E-195): the operator reads the input and goes on by itself, and
-// the new deploy follows what that one followed (E-363).
-func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, in cellv1.DeployInput, start *cellv1.DeployStart, updates *cellv1.DeployUpdates) error {
-	d := &cellv1.Deploy{ObjectMeta: meta, Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: updates}}
+// newDeploy records a deploy for c. One with a start runs another deploy
+// again (E-195) or an app from another source (E-498): the operator reads
+// the input and goes on by itself.
+func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, spec cellv1.DeploySpec) error {
+	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	d, in, start := &cellv1.Deploy{ObjectMeta: meta, Spec: spec}, spec.Input, spec.Start
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
 		case apierrors.IsInvalid(err):
@@ -343,7 +357,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		return errorf(http.StatusBadGateway, "the cell's registry does not take the upload: %v", err)
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, in, start, nil)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, cellv1.DeploySpec{Input: in, Start: start})
 }
 
 type againRequest struct {
@@ -410,7 +424,24 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		start.Note = note
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, in, start, old.Spec.Updates)
+	adapts := old.Spec.Adapts
+	if adapts != nil {
+		// A changed copy takes the project's newest version with it.
+		var list cellv1.DeployList
+		if err := s.Kube.List(r.Context(), &list); err != nil {
+			return err
+		}
+		byName := deploysByName(list.Items)
+		if err := s.lookAdapted(r.Context(), old, byName); err != nil {
+			return unreadable("repository", err)
+		}
+		take := old.Spec.Adapts.Take
+		if n := old.Spec.Adapts.Newest; old.Spec.Adapts.Branch != "" || newer(n, take) && newer(n, runsOn(ranBefore(old, byName))) {
+			take = n
+		}
+		adapts = adaptsAgain(old, take)
+	}
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, cellv1.DeploySpec{Input: in, Start: start, Updates: old.Spec.Updates, Adapts: adapts})
 }
 
 // followName is the name of the deploy that runs old again: one name for
@@ -469,7 +500,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		if !made {
 			return nil, errorf(http.StatusConflict, "app %s is not the one deploy %s made", st.Name, old.Name)
 		}
-		next.AppUID = string(app.UID)
+		next.AppUID, next.ImageOnly = string(app.UID), st.ImageOnly
 	}
 	return next, nil
 }
@@ -1040,6 +1071,12 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 		d.Spec.Start = newStart(c, &req, s.now())
+		if a := d.Spec.Adapts; a != nil {
+			// Whoever started it looks after the changes, and the project's
+			// new versions come by themselves.
+			a.Keeper, a.KeeperID = c.Username, c.ID
+			d.Spec.Updates = cmp.Or(d.Spec.Updates, &cellv1.DeployUpdates{Follow: cellv1.FollowReleases})
+		}
 		return s.Kube.Update(r.Context(), d)
 	})
 	if err != nil {
@@ -1184,7 +1221,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
 	// The new deploy first: one the cluster refuses leaves this one as it was.
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{GenerateName: "deploy-"},
-		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates}}
+		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates, Adapts: old.Spec.Adapts}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "%v", err)
@@ -1314,7 +1351,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	switch req.Follow {
 	case "hold":
 	case cellv1.FollowCommits, cellv1.FollowReleases:
-		refs, err := remoteRefs(r.Context(), d.Spec.Input.URL)
+		refs, err := s.refs(r.Context(), d.Spec.Input.URL)
 		if err != nil {
 			return errorf(http.StatusBadGateway, "the repository's branches and tags do not answer: %v", err)
 		}

@@ -11,7 +11,7 @@ The model is the Cloudron manifest, where database, login and mail are requested
 - The platform fills in the concrete values at install time (placeholders).
 - The customer states only what only the customer can know, for example the desired subdomain.
 
-A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows, and `cell.internal/capabilities` names the jobs it does, by their ids in `internal/capability` with commas between them (E-464): what people pick it for, most often one or two. They stay in the catalog, not on the installed app.
+A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows, and `cell.internal/capabilities` names the jobs it does, by their ids in `internal/capability` with commas between them (E-464): what people pick it for, most often one or two. `cell.internal/source` is the repository the app is made in, where a company that wants to change it starts its copy (E-498), and `cell.internal/source-not-built` says, in a sentence for a person, why the cell cannot build the app from that repository alone; without it, it can. They stay in the catalog, not on the installed app.
 
 ## Example
 
@@ -285,6 +285,10 @@ Besides `App` there are three resources (`api/v1alpha1/operations_types.go`):
 ## A manifest in a repository
 
 A repository or upload that holds `cell.yaml` in the app's folder is deployed by it: a deploy reads the file as the app's manifest instead of detecting Compose, a Dockerfile or a language (E-187). It is an `App` as above that names published images; nothing is built. The deploy pins every image by digest before anyone starts it, and the name a person starts it under replaces `metadata.name` (images named by the app's name are pinned again). A personal start still applies the personal profile (E-189) whatever the file asks for.
+
+## An app built from a changed copy
+
+An app whose deploy has `spec.adapts` runs a company's changed copy of a project (E-497). Its manifest is an app's like any other: `source.image` names the build in the cell's registry, and `version` is the project's version with the copy's commit, such as `2.8.0-3f2a9c1`. Pointing a running app at a copy changes `source.image.repository`, `tag`, `version`, `digests` and `architectures` and nothing else (E-498). A change belongs into the copy only when neither the manifest nor the app's own settings can make it: a setting, a logo or a plugin is setup.
 
 ## Tasks for agents
 

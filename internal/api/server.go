@@ -244,6 +244,9 @@ type Server struct {
 	// Resolve reads an image at its registry (E-417); nil means
 	// oci.Resolver, the cell's built images where its machines pull them.
 	Resolve cell.Resolve
+	// ForkOf asks a repository's host which one it is a copy of (E-497);
+	// nil asks nobody.
+	ForkOf func(ctx context.Context, url, token string) string
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
@@ -361,6 +364,12 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/backups", RoleAgent, s.createBackups},
 		{"PUT", "/v0/backups/{name}/keep", RoleAgent, s.keepBackup},
 		{"DELETE", "/v0/backups/{name}/keep", RoleAdmin, s.releaseBackup},
+		{"GET", "/v0/apps/{name}/adaptation", RoleNone, s.getAdaptation},
+		{"PUT", "/v0/apps/{name}/adaptation", RoleAdmin, s.setAdaptation},
+		{"DELETE", "/v0/apps/{name}/adaptation", RoleAdmin, s.removeAdaptation},
+		{"GET", "/v0/git-access", RoleAdmin, s.getGitAccess},
+		{"PUT", "/v0/git-access", RoleAdmin, s.setGitAccess},
+		{"DELETE", "/v0/git-access", RoleAdmin, s.removeGitAccess},
 		{"GET", "/v0/apps/{name}/backups", RoleViewer, s.listBackups},
 		{"POST", "/v0/apps/{name}/backups", RoleAgent, s.createBackup},
 		{"POST", "/v0/apps/{name}/restore", RoleAgent, s.restoreApp},

@@ -64,7 +64,160 @@ type DeploySpec struct {
 	// Capabilities is what the packer read the app is for (E-464).
 	// +optional
 	Capabilities *AppCapabilities `json:"capabilities,omitempty"`
+	// Adapts says its Git source is a changed copy of a project (E-497).
+	// +optional
+	Adapts *DeployAdapts `json:"adapts,omitempty"`
 }
+
+// DeployAdapts names the project a changed copy of its source comes from,
+// and the version of it this run puts the changes on (E-497). The copy is
+// the deploy's input; the platform only reads both repositories.
+type DeployAdapts struct {
+	// Project is the repository the copy comes from.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=500
+	Project string `json:"project"`
+	// Take is the project's version this run puts the changes on: a release
+	// tag, or a commit when it follows a branch. Empty: the copy as it is.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Take string `json:"take,omitempty"`
+	// Branch of the project to follow instead of its releases, for a
+	// project that tags none.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Branch string `json:"branch,omitempty"`
+	// Base is the project's version the copy started from, named by a
+	// person when the two share no history, as after a download.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Base string `json:"base,omitempty"`
+	// Through are the versions earlier runs put the changes on, oldest
+	// first: a merge that collides with Take goes through them.
+	// +kubebuilder:validation:MaxItems=20
+	// +optional
+	Through []string `json:"through,omitempty"`
+	// Keeper looks after the changes; KeeperID is their account.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Keeper string `json:"keeper,omitempty"`
+	// +kubebuilder:validation:MaxLength=100
+	// +optional
+	KeeperID string `json:"keeperID,omitempty"`
+	// Newest is the project's newest version and Behind how many are newer
+	// than the one that runs, as the API last saw them.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Newest string `json:"newest,omitempty"`
+	// +optional
+	Behind int32 `json:"behind,omitempty"`
+	// Head is the copy's newest commit when it is newer than the one this
+	// run read.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Head string `json:"head,omitempty"`
+	// Off says a person went back to the original: once the app runs that
+	// again, its source is no changed copy any more.
+	// +optional
+	Off bool `json:"off,omitempty"`
+	// Original is the published image the app ran before it was pointed at
+	// the copy; none: it was built from the project's source.
+	// +optional
+	Original *OriginalImage `json:"original,omitempty"`
+}
+
+// OriginalImage is how an app ran its project's published image.
+type OriginalImage struct {
+	// +kubebuilder:validation:MaxLength=300
+	Repository string `json:"repository"`
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Tag string `json:"tag,omitempty"`
+	// +kubebuilder:validation:MaxLength=200
+	Version string `json:"version"`
+	// +optional
+	Digest string `json:"digest,omitempty"`
+}
+
+// Whether a copy's changes fit the project's version (E-497): decided by
+// Git, the build and a copy of the app, never by a model.
+const (
+	FitFits      = "Fits"
+	FitCollides  = "Collides"
+	FitUnrelated = "Unrelated" // the two share no history, and no Base is named
+	FitBuild     = "BuildFails"
+	FitCopy      = "CopyFails"
+)
+
+// DeployFit is how a copy's changes went onto the project's version. Made
+// again from Copy, Project and Base it gives the same Tree.
+type DeployFit struct {
+	// +kubebuilder:validation:Enum=Fits;Collides;Unrelated;BuildFails;CopyFails
+	Result string `json:"result"`
+	// Version is the project's version the source is on: the one taken, or
+	// the newest release the copy holds itself.
+	Version string `json:"version,omitempty"`
+	// Copy, Project and Base are the commits it was made of: the copy's, the
+	// project's version, and what both started from.
+	Copy    string `json:"copy"`
+	Project string `json:"project,omitempty"`
+	Base    string `json:"base,omitempty"`
+	// BaseVersion names Base when it is a release.
+	BaseVersion string `json:"baseVersion,omitempty"`
+	Tree        string `json:"tree,omitempty"`
+	// Steps is how many earlier versions the merge went through.
+	Steps int32 `json:"steps,omitempty"`
+	// Commits are the copy's own, newest first, at most 20 of CommitCount.
+	Commits     []FitCommit `json:"commits,omitempty"`
+	CommitCount int32       `json:"commitCount,omitempty"`
+	// Files the copy changed, at most 50 of FileCount.
+	Files     []string `json:"files,omitempty"`
+	FileCount int32    `json:"fileCount,omitempty"`
+	// Collisions are the files both changed in one place, at most 20 of
+	// CollisionCount.
+	Collisions     []FitCollision `json:"collisions,omitempty"`
+	CollisionCount int32          `json:"collisionCount,omitempty"`
+	// Security are the security holes (CVE, GHSA) the project's own commits
+	// and change log name between the version that runs and this one.
+	Security []string `json:"security,omitempty"`
+	// Evidence is the end of the build's or the copy's log.
+	Evidence string `json:"evidence,omitempty"`
+	// Trial is the try on a copy of the app with its data.
+	Trial *FitTrial `json:"trial,omitempty"`
+}
+
+type FitCommit struct {
+	ID      string `json:"id"`
+	Subject string `json:"subject"`
+}
+
+// FitCollision is a file Git cannot merge by itself.
+type FitCollision struct {
+	Path string `json:"path"`
+	// Kind is Git's word for it: contents, modify/delete, rename/delete.
+	Kind string `json:"kind,omitempty"`
+	// Lines are the places in the copy's file, such as 120-134.
+	Lines []string `json:"lines,omitempty"`
+	// Ours and Theirs are the commits that changed it, newest first.
+	Ours   []FitCommit `json:"ours,omitempty"`
+	Theirs []FitCommit `json:"theirs,omitempty"`
+}
+
+// FitTrial is the try of an update on a copy of its app (E-318).
+type FitTrial struct {
+	// +kubebuilder:validation:Enum=Running;Passed;Failed;Skipped
+	State   string      `json:"state"`
+	Backup  string      `json:"backup,omitempty"`
+	Message string      `json:"message,omitempty"`
+	At      metav1.Time `json:"at"`
+}
+
+const (
+	TrialRunning = "Running"
+	TrialPassed  = "Passed"
+	TrialFailed  = "Failed"
+	TrialSkipped = "Skipped"
+)
 
 // AppCapabilities are the jobs an app does for the company (E-464), by the
 // fixed list of internal/capability, which the API checks them against.
@@ -137,7 +290,7 @@ const MaxDeployRevisions = 5
 type DeployInput struct {
 	// +kubebuilder:validation:Enum=git;image;compose;manifest;catalog;upload;app
 	Kind string `json:"kind"`
-	// URL is a Git repository (https) or an image reference.
+	// URL is a Git repository (https or ssh) or an image reference.
 	// +kubebuilder:validation:MaxLength=500
 	URL string `json:"url,omitempty"`
 	// Ref is a Git branch, tag or commit; empty: the default branch.
@@ -206,6 +359,10 @@ type DeployStart struct {
 	// Setup is what the person chose for the app (E-255).
 	// +optional
 	Setup *DeploySetup `json:"setup,omitempty"`
+	// ImageOnly updates the app's image and nothing else of it: an app
+	// pointed at a changed copy of its source (E-498) keeps all it has.
+	// +optional
+	ImageOnly bool `json:"imageOnly,omitempty"`
 	// Note is what the person who ran it again tells the packer: what to
 	// do differently this time.
 	// +kubebuilder:validation:MaxLength=2000
@@ -248,6 +405,7 @@ const (
 	DeployWaitingForYou      = "WaitingForYou"
 	DeployBuild              = "Build"
 	DeployStartStage         = "Start"
+	DeployTry                = "Try" // an update on a copy of its app (E-497)
 	DeployCheck              = "Check"
 	DeployReady              = "Ready"
 	DeployWaitingForApproval = "WaitingForApproval"
@@ -256,7 +414,7 @@ const (
 )
 
 type DeployStatus struct {
-	// +kubebuilder:validation:Enum=Queued;Reading;Understood;WaitingForYou;Build;Start;Check;Ready;WaitingForApproval;Failed;Cancelled
+	// +kubebuilder:validation:Enum=Queued;Reading;Understood;WaitingForYou;Build;Try;Start;Check;Ready;WaitingForApproval;Failed;Cancelled
 	Stage string `json:"stage,omitempty"`
 	// Summary says in one sentence what was found or what happens.
 	Summary string `json:"summary,omitempty"`
@@ -293,6 +451,10 @@ type DeployStatus struct {
 	// Malware is what the check of its packages found (E-463).
 	// +optional
 	Malware *MalwareCheck `json:"malware,omitempty"`
+	// Fit is how the changes of a copied source went onto the project's
+	// version (E-497).
+	// +optional
+	Fit *DeployFit `json:"fit,omitempty"`
 	// HeldAt is the stage a find stopped it in; it goes on from there once
 	// an admin decided, or the find is gone.
 	// +optional

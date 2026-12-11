@@ -14,6 +14,7 @@ import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, typ
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
+import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import type { components } from "../src/lib/api/schema";
@@ -586,12 +587,42 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const want = asked(q);
       return c.apps
         .filter((a) => !q || c.purposes[a.name]?.capabilities.some((j) => want.includes(j.capability)) || (c.purposes[a.name] && q.toLowerCase().split(/\W+/).includes(a.name)))
-        .map((a) => ({ ...withSetup(a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
+        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
     }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
+      return { ...withSetup(a), adapted: adaptedOf(a.name), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
+    // Changed copies of a project, and the private repositories the cell may read (E-497 to E-499).
+    case "GET apps/:name/adaptation":
+      return adaptation(c, find(c.apps, b!, "app").name);
+    case "PUT apps/:name/adaptation": {
+      const r = body as S["AdaptationRequest"];
+      const v = adaptation(c, find(c.apps, b!, "app").name);
+      if (r.keeper) return keep(c, b!, r.keeper);
+      const project = r.project ?? v.project;
+      if (!project) throw new Refused(400, "project: say which project this is a copy of, its host does not know");
+      const deploy: Cell["deploys"][number] = {
+        name: `${b}-${Math.random().toString(36).slice(2, 6)}`, input: { kind: "git", url: r.url ?? v.copy?.url, ref: "main" }, requester: { kind: "Human", name: me.username }, cancelled: false, revision: 0,
+        stage: "Reading", summary: "", manifest: null, history: [{ stage: "Reading", at: now }], createdAt: now, credentials: [],
+        start: { by: me.username, at: now, name: b!, mode: "company", appUID: `uid-${b}`, imageOnly: true }, adapts: { project, keeper: me.username }, updates: { follow: "releases" },
+      };
+      c.deploys.unshift(deploy);
+      if (b === "vikunja") again(c, deploy, () => tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name }));
+      return deploy;
+    }
+    case "DELETE apps/:name/adaptation":
+      if (adaptation(c, b!).state === "none") throw new Refused(409, `app ${b} runs as its project makes it`);
+      original(c, b!);
+      tell({ type: "MODIFIED", kind: "App", name: b! });
+      return undefined;
+    case "GET git-access":
+      return gitAccess(query.get("url") ?? "");
+    case "PUT git-access":
+      return gitAccess(String(body.url), body as { token?: string });
+    case "DELETE git-access":
+      forgetAccess(query.get("url") ?? "");
+      return undefined;
     // What the apps are for (E-464).
     case "GET capabilities":
       return map(c.apps, c.purposes);
@@ -1285,6 +1316,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (typeof body.text === "string" && body.text) deploy.input = { ...old.input, text: body.text };
       if (typeof body.ref === "string" && body.ref) deploy.input = { ...old.input, ref: body.ref };
       c.deploys.unshift(deploy);
+      if (deploy.adapts && deploy.start?.name === "vikunja") again(c, deploy, () => tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name }));
       return deploy;
     }
     case "PUT deploys/:name/updates": {
@@ -1589,6 +1621,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         made.url = `https://${change.app}.example.org`;
         made.summary = `App ${change.app} runs.`;
         made.history.push({ stage: "Ready", at: now });
+        ran(c, change.name);
       }
       tell({ type: "MODIFIED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
       return change;
@@ -1739,7 +1772,7 @@ export function mock(): Plugin {
         // The cell's domain is the one the console was opened on, as on a real cell.
         if (!state) {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
-          state = say(cell(Date.now(), domain));
+          state = say(adapt(cell(Date.now(), domain), Date.now(), domain));
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();

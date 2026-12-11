@@ -56,6 +56,92 @@ spec:
             type: object
           spec:
             properties:
+              adapts:
+                description: Adapts says its Git source is a changed copy of a project
+                  (E-497).
+                properties:
+                  base:
+                    description: |-
+                      Base is the project's version the copy started from, named by a
+                      person when the two share no history, as after a download.
+                    maxLength: 200
+                    type: string
+                  behind:
+                    format: int32
+                    type: integer
+                  branch:
+                    description: |-
+                      Branch of the project to follow instead of its releases, for a
+                      project that tags none.
+                    maxLength: 200
+                    type: string
+                  head:
+                    description: |-
+                      Head is the copy's newest commit when it is newer than the one this
+                      run read.
+                    maxLength: 64
+                    type: string
+                  keeper:
+                    description: Keeper looks after the changes; KeeperID is their
+                      account.
+                    maxLength: 200
+                    type: string
+                  keeperID:
+                    maxLength: 100
+                    type: string
+                  newest:
+                    description: |-
+                      Newest is the project's newest version and Behind how many are newer
+                      than the one that runs, as the API last saw them.
+                    maxLength: 200
+                    type: string
+                  "off":
+                    description: |-
+                      Off says a person went back to the original: once the app runs that
+                      again, its source is no changed copy any more.
+                    type: boolean
+                  original:
+                    description: |-
+                      Original is the published image the app ran before it was pointed at
+                      the copy; none: it was built from the project's source.
+                    properties:
+                      digest:
+                        type: string
+                      repository:
+                        maxLength: 300
+                        type: string
+                      tag:
+                        maxLength: 200
+                        type: string
+                      version:
+                        maxLength: 200
+                        type: string
+                    required:
+                    - repository
+                    - version
+                    type: object
+                  project:
+                    description: Project is the repository the copy comes from.
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  take:
+                    description: |-
+                      Take is the project's version this run puts the changes on: a release
+                      tag, or a commit when it follows a branch. Empty: the copy as it is.
+                    maxLength: 200
+                    type: string
+                  through:
+                    description: |-
+                      Through are the versions earlier runs put the changes on, oldest
+                      first: a merge that collides with Take goes through them.
+                    items:
+                      type: string
+                    maxItems: 20
+                    type: array
+                required:
+                - project
+                type: object
               cancelled:
                 type: boolean
               cancelledBy:
@@ -165,7 +251,8 @@ spec:
                     maxLength: 65536
                     type: string
                   url:
-                    description: URL is a Git repository (https) or an image reference.
+                    description: URL is a Git repository (https or ssh) or an image
+                      reference.
                     maxLength: 500
                     type: string
                 required:
@@ -345,6 +432,11 @@ spec:
                       type: string
                     maxItems: 32
                     type: array
+                  imageOnly:
+                    description: |-
+                      ImageOnly updates the app's image and nothing else of it: an app
+                      pointed at a changed copy of its source (E-498) keeps all it has.
+                    type: boolean
                   mode:
                     enum:
                     - personal
@@ -921,6 +1013,156 @@ spec:
                 required:
                 - kind
                 type: object
+              fit:
+                description: |-
+                  Fit is how the changes of a copied source went onto the project's
+                  version (E-497).
+                properties:
+                  base:
+                    type: string
+                  baseVersion:
+                    description: BaseVersion names Base when it is a release.
+                    type: string
+                  collisionCount:
+                    format: int32
+                    type: integer
+                  collisions:
+                    description: |-
+                      Collisions are the files both changed in one place, at most 20 of
+                      CollisionCount.
+                    items:
+                      description: FitCollision is a file Git cannot merge by itself.
+                      properties:
+                        kind:
+                          description: 'Kind is Git''s word for it: contents, modify/delete,
+                            rename/delete.'
+                          type: string
+                        lines:
+                          description: Lines are the places in the copy's file, such
+                            as 120-134.
+                          items:
+                            type: string
+                          type: array
+                        ours:
+                          description: Ours and Theirs are the commits that changed
+                            it, newest first.
+                          items:
+                            properties:
+                              id:
+                                type: string
+                              subject:
+                                type: string
+                            required:
+                            - id
+                            - subject
+                            type: object
+                          type: array
+                        path:
+                          type: string
+                        theirs:
+                          items:
+                            properties:
+                              id:
+                                type: string
+                              subject:
+                                type: string
+                            required:
+                            - id
+                            - subject
+                            type: object
+                          type: array
+                      required:
+                      - path
+                      type: object
+                    type: array
+                  commitCount:
+                    format: int32
+                    type: integer
+                  commits:
+                    description: Commits are the copy's own, newest first, at most
+                      20 of CommitCount.
+                    items:
+                      properties:
+                        id:
+                          type: string
+                        subject:
+                          type: string
+                      required:
+                      - id
+                      - subject
+                      type: object
+                    type: array
+                  copy:
+                    description: |-
+                      Copy, Project and Base are the commits it was made of: the copy's, the
+                      project's version, and what both started from.
+                    type: string
+                  evidence:
+                    description: Evidence is the end of the build's or the copy's
+                      log.
+                    type: string
+                  fileCount:
+                    format: int32
+                    type: integer
+                  files:
+                    description: Files the copy changed, at most 50 of FileCount.
+                    items:
+                      type: string
+                    type: array
+                  project:
+                    type: string
+                  result:
+                    enum:
+                    - Fits
+                    - Collides
+                    - Unrelated
+                    - BuildFails
+                    - CopyFails
+                    type: string
+                  security:
+                    description: |-
+                      Security are the security holes (CVE, GHSA) the project's own commits
+                      and change log name between the version that runs and this one.
+                    items:
+                      type: string
+                    type: array
+                  steps:
+                    description: Steps is how many earlier versions the merge went
+                      through.
+                    format: int32
+                    type: integer
+                  tree:
+                    type: string
+                  trial:
+                    description: Trial is the try on a copy of the app with its data.
+                    properties:
+                      at:
+                        format: date-time
+                        type: string
+                      backup:
+                        type: string
+                      message:
+                        type: string
+                      state:
+                        enum:
+                        - Running
+                        - Passed
+                        - Failed
+                        - Skipped
+                        type: string
+                    required:
+                    - at
+                    - state
+                    type: object
+                  version:
+                    description: |-
+                      Version is the project's version the source is on: the one taken, or
+                      the newest release the copy holds itself.
+                    type: string
+                required:
+                - copy
+                - result
+                type: object
               from:
                 description: |-
                   From names what holds the manifest a deploy run again compares with
@@ -1104,6 +1346,7 @@ spec:
                 - Understood
                 - WaitingForYou
                 - Build
+                - Try
                 - Start
                 - Check
                 - Ready
