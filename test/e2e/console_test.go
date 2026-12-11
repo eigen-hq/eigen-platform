@@ -26,7 +26,7 @@ func TestConsoleLogin(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	origin := "https://" + tc.cfg.Host("console")
-	const password = "console-e2e-Pa55word"
+	password := e2ePassword
 	admin.account(t, "e2e-console-admin", password, "cell-admins")
 	admin.account(t, "e2e-console-member", password)
 	admin.account(t, "e2e-console-viewer", password, "cell-viewers")

@@ -129,7 +129,7 @@ func TestReachChecksAndImpact(t *testing.T) {
 		}
 		t.Logf("trends %s: %d shifts", span, len(shifts))
 	}
-	viewer := admin.account(t, "e2e-trends", "e2e-trends-Pw-1", "cell-viewers")
+	viewer := admin.account(t, "e2e-trends", e2ePassword, "cell-viewers")
 	for _, s := range field(viewer.do(t, http.MethodGet, "/v0/trends?range=24h", nil, http.StatusOK), "shifts").([]any) {
 		if target, _ := field(s, "target").(string); len(target) < 5 || target[:5] != "node/" {
 			t.Errorf("viewer sees %v", s)

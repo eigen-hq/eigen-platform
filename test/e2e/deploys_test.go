@@ -24,9 +24,6 @@ import (
 // admin approves; a deploy runs again from its source; credentials only the
 // person knows reach the app and nobody reads them back.
 
-// deployPassword is the test people's password.
-const deployPassword = "e2e-Deploy-owner-1"
-
 // deployPrefix starts the names of the test's apps and people:
 // E2E_APP_PREFIX keeps runs on a shared cell apart.
 func deployPrefix() string { return cmp.Or(os.Getenv("E2E_APP_PREFIX"), "e2e-") }
@@ -50,13 +47,7 @@ func newDeployRun(t *testing.T) *deployRun {
 func person(t *testing.T, admin *apiClient, role string, groups ...string) *apiClient {
 	t.Helper()
 	name := fmt.Sprintf("%s%s-%d", deployPrefix(), role, time.Now().UnixNano()%1e4)
-	a := admin.account(t, name, deployPassword, groups...)
-	t.Cleanup(func() {
-		if code, out := admin.call(t, http.MethodDelete, "/v0/users/"+name+"?now=true", nil); code >= 300 && code != http.StatusNotFound {
-			t.Logf("remove %s: HTTP %d %v", name, code, out)
-		}
-	})
-	return a
+	return admin.account(t, name, e2ePassword, groups...)
 }
 
 // deploy drops req in the box and returns the deploy's name; it starts
@@ -123,7 +114,7 @@ func (r *deployRun) opens(t *testing.T, url, username string) string {
 		}
 		return err
 	})
-	resp := r.tc.login(t, r.tc.browser(t), url+"/", username, deployPassword)
+	resp := r.tc.login(t, r.tc.browser(t), url+"/", username, e2ePassword)
 	body := readBody(t, resp)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("%s opens %s: HTTP %d %.300s", username, url, resp.StatusCode, body)
@@ -134,7 +125,7 @@ func (r *deployRun) opens(t *testing.T, url, username string) string {
 // refused fails unless the cell's login turns username away from url.
 func (r *deployRun) refused(t *testing.T, url, username string) {
 	t.Helper()
-	if _, denied := r.tc.tryLogin(t, r.tc.browser(t), url+"/", username, deployPassword); denied == "" {
+	if _, denied := r.tc.tryLogin(t, r.tc.browser(t), url+"/", username, e2ePassword); denied == "" {
 		t.Fatalf("%s opened %s", username, url)
 	}
 }

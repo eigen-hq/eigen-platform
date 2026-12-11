@@ -15,7 +15,7 @@ import (
 func TestRoles(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const password = "e2e-Passw0rd-not-secret"
+	password := e2ePassword
 	auditor := admin.account(t, "e2e-auditor", password, "cell-auditors")
 	manager := admin.account(t, "e2e-manager", password, "cell-managers")
 	if code, body := admin.call(t, http.MethodPost, "/v0/groups", map[string]any{"name": "e2e-dept", "kind": "department"}); code != http.StatusCreated && code != http.StatusConflict {

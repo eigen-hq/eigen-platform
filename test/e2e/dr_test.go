@@ -35,7 +35,7 @@ func TestRestoreIntoFreshCell(t *testing.T) {
 	m.expect("survives-the-cell")
 
 	// The restored app works with the new cell's identity.
-	const user, password = "e2e-user", "e2e-Passw0rd-not-secret"
+	user, password := "e2e-user", e2ePassword
 	admin.account(t, user, password)
 	br := tc.browser(t)
 	base := "https://" + tc.cfg.Host("git")

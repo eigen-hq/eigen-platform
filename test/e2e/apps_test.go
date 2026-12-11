@@ -100,7 +100,7 @@ var referenceApps = []referenceApp{
 func TestReferenceApps(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const user, password = "e2e-user", "e2e-Passw0rd-not-secret"
+	user, password := "e2e-user", e2ePassword
 	admin.account(t, user, password)
 	for _, ra := range referenceApps {
 		t.Run(ra.name, func(t *testing.T) {
