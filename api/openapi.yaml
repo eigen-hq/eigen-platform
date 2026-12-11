@@ -7592,7 +7592,7 @@ components:
         provider: {type: string, enum: [anthropic, openai, cell], description: "Default: anthropic. openai means any OpenAI-compatible API (baseUrl required). cell runs the open model cell-qwen3-4b-instruct-2507 in the cell, without baseUrl or apiKey (E-211); agents get it once it runs."}
         baseUrl: {type: string, description: "Default for anthropic: https://api.anthropic.com. For anthropic the address without /v1 (a trailing /v1 is dropped); for openai the address the API answers under, such as https://api.openai.com/v1."}
         model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5."}
-        fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: the usual model does that too."}
+        fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: none, and the usual model does that too; a change of a provider that has one sends it again to keep it."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
     ModelRoutingRequest:
       type: object

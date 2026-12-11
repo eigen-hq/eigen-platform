@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -102,6 +103,10 @@ const (
 	fastShare             = 0.25
 )
 
+// nextVersion is what follows a model's name in that of its next version:
+// 5 in claude-sonnet-5-5 after claude-sonnet-5, and no date.
+var nextVersion = regexp.MustCompile(`^\d{1,2}(-|$)`)
+
 // suggest names the usual and the fast model of a provider that has os: the
 // newest of each price range that calls tools. A usual one an admin chose
 // stays, and the fast one is of the same maker. Nothing here knows a
@@ -114,9 +119,10 @@ func suggest(os []offer, usual string) (string, string) {
 			continue
 		}
 		// A date, a trade or a surcharge on top of another one there is no
-		// other model; a cheaper one is.
+		// other model; a cheaper one is, and so is its next version.
 		if slices.ContainsFunc(os, func(b offer) bool {
-			return strings.HasPrefix(o.Name, b.Name+"-") && b.Output != nil && *o.Output >= *b.Output
+			rest, ok := strings.CutPrefix(o.Name, b.Name+"-")
+			return ok && !nextVersion.MatchString(rest) && b.Output != nil && *o.Output >= *b.Output
 		}) && o.Name != usual {
 			continue
 		}

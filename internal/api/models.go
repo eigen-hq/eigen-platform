@@ -252,28 +252,14 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := next.Check(); err != nil {
 		return errorf(http.StatusBadRequest, "%v", err)
 	}
-	// While a budget applies, agents wait on a model without a price (E-169).
-	b, err := s.budget(r.Context())
-	if err != nil {
-		return err
-	}
 	var agents cellv1.AgentList
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
 		return err
 	}
-	// The list's prices of both models go along, so the cost counts from the
-	// first call and nobody types what is known (E-485).
-	view := cell.ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL}
-	priced := false
-	for _, m := range []string{p.Model, p.Fast} {
-		if m == "" || p.Provider == cell.ProviderCell {
-			continue
-		}
-		took, err := s.takePrice(r.Context(), view, m, &b)
-		if err != nil {
-			return err
-		}
-		priced = priced || took
+	// While a budget applies, agents wait on a model without a price (E-169).
+	b, _, err := s.pricedFor(r.Context(), p)
+	if err != nil {
+		return err
 	}
 	if err := b.checkFor(agents.Items, next.View()); err != nil {
 		return errorf(http.StatusBadRequest, "budget: %v; set its price under Budget first", err)
@@ -319,12 +305,36 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if old == nil {
 		data[cell.ModelsOrder] = []byte(order(next))
 	}
-	if priced {
+	// Read anew: the provider took its time to answer, and a budget an admin
+	// saved meanwhile stays.
+	if b, priced, err := s.pricedFor(r.Context(), p); err != nil {
+		return err
+	} else if priced {
 		if err := s.saveBudget(r.Context(), b); err != nil {
 			return err
 		}
 	}
 	return s.writeModels(w, r, data, version, before, next)
+}
+
+// pricedFor is the budget with the list's prices of p's models, so their
+// cost counts from the first call and nobody types what is known (E-485);
+// priced says whether one is new.
+func (s *Server) pricedFor(ctx context.Context, p cell.ModelProvider) (b Budget, priced bool, err error) {
+	if b, err = s.budget(ctx); err != nil || p.Provider == cell.ProviderCell {
+		return b, false, err
+	}
+	for _, m := range []string{p.Model, p.Fast} {
+		if m == "" {
+			continue
+		}
+		took, err := s.takePrice(ctx, cell.ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL}, m, &b)
+		if err != nil {
+			return b, false, err
+		}
+		priced = priced || took
+	}
+	return b, priced, nil
 }
 
 // order is the providers' names in their order, as key ModelsOrder holds

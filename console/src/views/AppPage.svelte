@@ -448,7 +448,8 @@
   const heard = $derived(aiView?.usage.filter((u) => u.operation === "transcription") ?? []);
   const spoken = $derived(aiView?.usage.filter((u) => u.operation === "speech") ?? []);
   // The models an admin may pick: the cell's usual and fast one (E-485),
-  // each provider's own, and the models the cell runs; any other model of a provider by its name.
+  // each provider's own, and the models the cell runs; any other model of a
+  // provider by its name.
   const aiChoices = $derived([
     { value: "default", model: "The cell's usual model", by: `thinks things through${aiView?.models?.model ? `, now ${aiView.models.model}` : ""}` },
     { value: "fast", model: "The cell's fast model", by: `short, simple work${aiView?.models?.model ? `, now ${fastModel(aiView.models)}` : ""}` },

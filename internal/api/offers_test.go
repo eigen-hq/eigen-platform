@@ -61,6 +61,9 @@ func TestSuggest(t *testing.T) {
 		{"gpt-6-luna", 20, 0.1, 0.5, "", false}, {"gpt-6-luna-2026-09-22", 20, 0.1, 0.5, "", false}, {"gpt-6-sol", 19, 2, 10, "", false}, {"gpt-5.4-nano", 5, 0.2, 1.25, "", false},
 		{"gpt-audio-mini", 36, 0.6, 2.4, "", true}, {"text-embedding-3-small", 1, 0.02, 0, cell.ModelEmbeds, false}}
 	many := []m{{"openai/gpt-6-sol", 19, 2, 10, "", false}, {"openai/gpt-6-luna", 20, 0.1, 0.5, "", false}, {"openai/gpt-6-luna:batch", 21, 0.05, 0.25, "", false}, {"qwen/qwen4-35b", 40, 0.02, 0.14, "", false}}
+	// A next version at the price of the one before it, as Anthropic lists them.
+	versions := []m{{"claude-sonnet-5", 30, 2, 10, "", false}, {"claude-sonnet-5-5", 40, 2, 10, "", false}, {"claude-sonnet-5-5-20261201", 41, 2, 10, "", false}, {"claude-opus-5", 25, 5, 25, "", false},
+		{"claude-opus-5-5", 39, 4, 20, "", false}, {"claude-fable-5-2", 42, 8, 40, "", false}, {"claude-haiku-4-5-20251001", 10, 1, 5, "", false}, {"claude-haiku-5-5", 38, 0.1, 0.5, "", false}}
 	for _, c := range []struct {
 		name        string
 		has         []m
@@ -73,6 +76,7 @@ func TestSuggest(t *testing.T) {
 		{"many makers': only for the one chosen, of its maker", many, "openai/gpt-6-sol", "openai/gpt-6-sol", "openai/gpt-6-luna"},
 		{"many makers', nothing chosen", many, "", "", ""},
 		{"only cheap ones", []m{{"v4-pro", 9, 0.4, 1.5, "", false}, {"v4-flash", 8, 0.1, 0.2, "", false}, {"r1", 2, 0.5, 2.1, "", false}}, "", "v4-pro", "v4-flash"},
+		{"the next version of one at its price", versions, "", "claude-sonnet-5-5", "claude-haiku-5-5"},
 		{"one nobody lists", openai, "my-own", "my-own", ""},
 	} {
 		var os []offer
@@ -117,6 +121,14 @@ func TestFastModel(t *testing.T) {
 		t.Errorf("a provider named fast: %d %v", code, body)
 	}
 	set := map[string]any{"name": "claude", "apiKey": "k1", "model": "claude-opus-5-5", "fast": "claude-haiku-5-5"}
+	// A budget an admin saves while the provider answers stays.
+	list := h.server.ListModels
+	h.server.ListModels = func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error) {
+		if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": 7}); code != 200 {
+			t.Errorf("the budget meanwhile: %d %v", code, body)
+		}
+		return list(ctx, p)
+	}
 	code, body = h.do("PUT", "/v0/models", "admin", set)
 	if code != 200 || field(body.(map[string]any)["providers"].([]any)[0], "fast") != "claude-haiku-5-5" {
 		t.Fatalf("set: %d %v", code, body)
@@ -127,7 +139,7 @@ func TestFastModel(t *testing.T) {
 	}
 	// Both prices went into the budget, so one can be set at once.
 	code, body = h.do("GET", "/v0/models/budget", "admin", nil)
-	if code != 200 || field(body, "prices", "claude-haiku-5-5", "output") != 0.5 || field(body, "prices", "claude-opus-5-5", "output") != 20.0 {
+	if code != 200 || field(body, "knowledge") != 7.0 || field(body, "prices", "claude-haiku-5-5", "output") != 0.5 || field(body, "prices", "claude-opus-5-5", "output") != 20.0 {
 		t.Errorf("prices: %d %v", code, body)
 	}
 

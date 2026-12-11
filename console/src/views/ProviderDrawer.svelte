@@ -40,8 +40,10 @@
   let picked = $state(!!provider?.fast);
 
   const own = $derived(f.provider === "cell");
+  // A saved provider at another type or address is asked like a new one.
+  const fresh = $derived(!provider || f.provider !== provider.provider || f.baseUrl.trim() !== (provider.baseUrl ?? ""));
   // Its models show once its list is there; a saved one has them anyway.
-  const choosing = $derived(!own && (known || !!offer));
+  const choosing = $derived(!own && (!fresh || !!offer));
   const list = $derived((offer?.models ?? []).filter((m) => m.kind === "chat" || !m.kind).sort((a, b) => a.name.localeCompare(b.name)));
   const of = (name: string) => offer?.models.find((m) => m.name === name);
   const suggested = $derived(offer?.fast ?? "");
@@ -61,23 +63,28 @@
       (e) => (failed = `Its list of models is not there: ${msg(e)}. Type the names instead.`),
     );
   }
+  // Saving waits for the fast model that goes with another usual one.
+  let following = $state(false);
   async function changeUsual() {
     if (!picked) f.fast = "";
+    following = true;
     try {
       const o = await ask(f.model);
       if (!o) return;
       offer = o;
-      if (!picked && !known) f.fast = o.fast ?? "";
+      if (!picked && fresh) f.fast = o.fast ?? "";
+      following = false;
     } catch (e) {
       failed = msg(e);
+      following = false;
     }
   }
   // Another kind, address or key is another list.
   function reset() {
-    if (!known) offer = null;
+    if (fresh) offer = null;
   }
   function changeKind() {
-    if (f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
+    if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
     reset();
   }
 
@@ -124,7 +131,7 @@
       <p class="note">Runs an open model on the cell's own processors: no key, no provider, nothing leaves the cell. It answers slower than a provider, one task at a time, and its first start downloads 2.5 GB.</p>
     {:else}
       <label class="field">Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} required={f.provider === "openai"} placeholder={f.provider === "openai" ? "https://api.openai.com/v1" : "https://api.anthropic.com"} autocomplete="off" /></label>
-      <label class="field">Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={!known && f.provider === "anthropic"} autocomplete="new-password" placeholder={known ? "empty keeps the key" : ""} /></label>
+      <label class="field">Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /></label>
     {/if}
     {#if choosing}
       <fieldset class="levels" disabled={!!busy}>
@@ -166,7 +173,7 @@
       </fieldset>
     {/if}
     <div class="buttons">
-      <Button type="submit" disabled={!!busy}>{busy === "asking" ? "Asking the provider" : busy ? "Saving" : own ? "Save" : !choosing ? "See its models" : known ? "Save" : "Use these models"}</Button>
+      <Button type="submit" disabled={!!busy || following}>{busy === "asking" ? "Asking the provider" : busy ? "Saving" : own ? "Save" : !choosing ? "See its models" : fresh ? "Use these models" : "Save"}</Button>
       <Button kind="plain" onclick={onclose}>Cancel</Button>
     </div>
   </form>
