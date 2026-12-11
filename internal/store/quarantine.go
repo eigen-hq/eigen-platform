@@ -204,19 +204,32 @@ func (d *DB) FindCopy(ctx context.Context, id string, w io.Writer) error {
 }
 
 // Decide records by's decision about the find id. drop also lets go of the
-// copy, as a deletion always does.
+// copy, as a deletion always does. As a release is for the content, it
+// counts for each held file that is the same, and taking one back takes back
+// every other that would still let the content through.
 func (d *DB) Decide(ctx context.Context, id, state, by string, drop bool) (Quarantined, error) {
 	if err := d.migrate(ctx); err != nil {
 		return Quarantined{}, err
 	}
 	err := pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "update quarantine set state = $2, decided_by = $3, decided_at = now() where id = $1", id, state, by)
-		if err == nil && tag.RowsAffected() == 0 {
+		rows, err := tx.Query(ctx, `with this as (select state, hashes from quarantine where id = $1)
+			update quarantine q set state = $2, decided_by = $3, decided_at = now() from this where q.id = $1
+				or $2 = 'released' and q.state = 'held' and q.find->>'kind' = 'file' and q.hashes <@ this.hashes
+				or $2 = 'deleted' and q.state = 'released' and this.state = 'released' and q.hashes && this.hashes returning q.id`, id, state, by)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err == nil && len(ids) == 0 {
 			err = ErrNoFind
 		}
-		if err == nil && (drop || state == FindDeleted) {
-			_, err = tx.Exec(ctx, "delete from quarantine_pieces where id = $1", id)
+		if err != nil || !drop && state != FindDeleted {
+			return err
 		}
+		if state != FindDeleted {
+			ids = []string{id}
+		}
+		_, err = tx.Exec(ctx, "delete from quarantine_pieces where id = any($1)", ids)
 		return err
 	})
 	if err != nil {
@@ -334,9 +347,18 @@ func (m *Memory) Decide(_ context.Context, id, state, by string, drop bool) (Qua
 		return Quarantined{}, ErrNoFind
 	}
 	now := time.Now().UTC()
-	f.State, f.By, f.Decided = state, by, &now
-	if drop || state == FindDeleted {
-		f.copy = nil
+	was, h := f.State, f.hashes()
+	shared := func(x string) bool { return slices.Contains(h, x) }
+	for i := range m.finds {
+		o := &m.finds[i]
+		if o != f && (state != FindReleased || o.State != FindHeld || o.Kind != cell.ScanFile || slices.ContainsFunc(o.hashes(), func(x string) bool { return !shared(x) })) &&
+			(state != FindDeleted || o.State != FindReleased || was != FindReleased || !slices.ContainsFunc(o.hashes(), shared)) {
+			continue
+		}
+		o.State, o.By, o.Decided = state, by, &now
+		if state == FindDeleted || o == f && drop {
+			o.copy = nil
+		}
 	}
 	return f.view(), nil
 }

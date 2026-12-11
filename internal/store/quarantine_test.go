@@ -91,6 +91,16 @@ func testQuarantine(t *testing.T, q quarantine) {
 	if got, err := q.Decide(ctx, "a", FindReleased, "ada", false); err != nil || got.State != FindReleased || got.By != "ada" || got.Decided == nil || !got.Kept {
 		t.Errorf("release: %+v %v", got, err)
 	}
+	state := func(id string) string {
+		f, err := q.Quarantined(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f.State
+	}
+	if state("c") != FindReleased {
+		t.Error("the same file elsewhere still waits for a decision")
+	}
 	if got := hold("d", "z/offer.pdf", "h1", big); got.State != FindReleased {
 		t.Errorf("after the release: %+v", got)
 	}
@@ -102,8 +112,9 @@ func testQuarantine(t *testing.T, q quarantine) {
 	if got, err := q.Decide(ctx, "c", FindDeleted, "ada", false); err != nil || got.Kept || content("c") != "" {
 		t.Errorf("delete: %+v %v", got, err)
 	}
-	if _, err := q.Decide(ctx, "a", FindDeleted, "ada", false); err != nil {
-		t.Error(err)
+	// Taking one release back takes back all that let the content through.
+	if state("a") != FindDeleted || content("a") != "" {
+		t.Error("the content still passes by its other release")
 	}
 	if got := hold("e", "y/copy.pdf", "h1", "small"); got.ID != "c" || got.State != FindDeleted || got.Times != 2 {
 		t.Errorf("after the deletion: %+v", got)

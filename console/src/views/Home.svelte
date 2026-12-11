@@ -12,7 +12,7 @@
   import { suggest } from "../lib/suggest";
   import { follow } from "../lib/live";
   import { coalesce, newest, STALE } from "../lib/newest";
-  import { heldLately, MALWARE, type Quarantine } from "../lib/malware";
+  import { heldLately, MALWARE, turning, type Quarantine } from "../lib/malware";
   import { itemPath } from "../lib/route";
   import { agentFor, asksAgent, task, taskState, type Task } from "../lib/task";
   import { machineName, plural } from "../lib/text";
@@ -135,7 +135,7 @@
   let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
-  let malware = $derived(quarantine?.scanner.phase === "noRoom" || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
+  let malware = $derived((quarantine?.scanner.phase === "noRoom" && !turning(quarantine.scanner)) || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
   let needs = $derived(cutOff.length + Number(malware) + waiting.length + rights.length + todos.length + asking.length);
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.

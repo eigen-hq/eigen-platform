@@ -71,6 +71,10 @@ func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Read
 			found = append(found, more...)
 		}
 	}
+	// A mail in a mail, or parts too deep: checked in one piece, not told apart.
+	if strings.HasPrefix(kind, "message/") || strings.HasPrefix(kind, "multipart/") {
+		w.partly = true
+	}
 	f, err := s.open("")
 	if err != nil {
 		return nil, err
@@ -81,6 +85,9 @@ func (s *Server) parts(ctx context.Context, h textproto.MIMEHeader, body io.Read
 		body = base64.NewDecoder(base64.StdEncoding, body)
 	case "quoted-printable":
 		body = quotedprintable.NewReader(body)
+	case "", "7bit", "8bit", "binary":
+	default:
+		w.partly = true // an encoding clamd may read and this does not
 	}
 	// Only the spool fails the check: of a part that is not well formed,
 	// what is there is checked.

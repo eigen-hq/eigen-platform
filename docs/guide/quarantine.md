@@ -26,7 +26,7 @@ To clear everything that waits, press **Delete all**. What you leave alone goes 
 1. Open the file, press **It is a false alarm** and read what a release does.
 2. Press **Release it**. A held mail goes to its recipients at once. A file can be uploaded again, or press **Download the copy** and hand it on.
 
-Exactly this content passes from then on, in every app and in mail; a file that differs in one letter is checked anew. Your name stays in the record. Changed your mind? **Stop it again**. Agents and assistants can neither release nor delete.
+Exactly this content passes from then on, in every app and in mail; a file that differs in one letter is checked anew. Your name stays in the record. Changed your mind? **Stop it again** holds for every place the same file was found. Agents and assistants can neither release nor delete.
 
 ## There is no room for the scanner
 
