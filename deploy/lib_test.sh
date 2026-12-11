@@ -147,6 +147,7 @@ addrs4=$'2: eth0    inet 192.0.2.10/32 scope global eth0\n3: enp7s0    inet 10.0
 check "the private network card is found" 10.0.0.2 "$(private_addrs "$tmp/net" <<<"$addrs4")"
 check "no private network, no address" "" "$(private_addrs "$tmp/net" <<<"${addrs4/10.0.0.2/203.0.113.5}")"
 check "172.16/12 is private" 0 "$(private_ip 172.31.0.1; echo $?)"
+check "a name is no private address" 1 "$(private_ip 10.example.com; echo $?)"
 check "172.32 is not private" 1 "$(private_ip 172.32.0.1; echo $?)"
 check "DNS ports on IPv4 alone" '{name: dns-udp, containerPort: 5353, protocol: UDP, hostPort: 53, hostIP: "203.0.113.7"}, {name: dns-tcp, containerPort: 5353, protocol: TCP, hostPort: 53, hostIP: "203.0.113.7"}' "$(dns_ports 203.0.113.7 '')"
 check "DNS ports on IPv6 too" 4 "$(dns_ports 203.0.113.7 2001:db8::7 | grep -o 'hostPort: 53' | wc -l | tr -d ' ')"
@@ -306,6 +307,8 @@ for host in auth.x '*.auth.x'; do
   check "acme_reason tells the CA's weekly limit ($host)" "limit: $limited" "$(FAKE_ORDERS="other.x <none>\n$host $limited\n" FAKE_CHALLENGES="" acme_reason auth.x)"
 done
 check "another order's failure is no limit" "pending: wait" "$(FAKE_ORDERS='auth.x invalid order\n' FAKE_CHALLENGES='auth.x pending wait\n' acme_reason auth.x)"
+kubectl() { case $* in *"get orders"*) printf 'cell-system tls-auth %s\ncell-system tls-auth %s\napp-wiki tls-wiki <none>\n' "$limited" "$limited" ;; *) echo "$*" ;; esac; }
+check "a later run asks again for what met the limit" "-n cell-system delete certificate tls-auth --ignore-not-found" "$(forget_limited)"
 unset -f kubectl
 nft() { cat <<'RULES'
 table ip filter {
@@ -1063,10 +1066,14 @@ check "a whole profile is fine" ok "$(ok_with $relay CELL_ADMIN_EMAIL=anna@examp
 for c in "CELL_PLAN_NAME|CELL_PLAN_NAME=x" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=http://hosting.example" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=javascript:alert(1)" \
   "CELL_SUPPORT_EMAIL|CELL_SUPPORT_EMAIL=support" "CELL_SUPPORT_NAME|CELL_SUPPORT_NAME=x" "CELL_ADMIN_EMAIL|CELL_ADMIN_EMAIL=anna@example.com" "CELL_ADMIN_NAME|CELL_ADMIN_NAME=Anna" \
   "CELL_MAIL_FROM|CELL_MAIL_HOST=smtp.example.com" "CELL_MAIL_USERNAME|$relay CELL_MAIL_USERNAME=x" "CELL_MAIL_PORT|$relay CELL_MAIL_PORT=0" "CELL_MAIL_TLS|$relay CELL_MAIL_TLS=maybe" \
-  "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells"; do
+  "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "CELL_RESULT_URL|CELL_RESULT_URL=http://10.example.com/cells" "CELL_ADMIN_EMAIL|$relay CELL_ADMIN_EMAIL=a@example.com CELL_SUPPORT_EMAIL=A@example.com" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells"; do
   IFS='|' read -r want given <<<"$c"
   check "settings_ok: $given" "$want" "$(ok_with $given)"
 done
+curl() { echo "$*" >>"$tmp/sent"; }
+(: >"$CELL_STEP_FILE"; export CELL_RESULT_FILE=$tmp/refused.json CELL_RESULT_URL=http://203.0.113.5/cells CELL_RESULT_TOKEN=hunter2 CELL_PLAN_NAME=x; settings_ok) >/dev/null 2>&1 || true
+unset -f curl
+check "a refused result address gets no report" "no" "$([ -e "$tmp/sent" ] && echo yes || echo no)"
 check "a backup target without its key stops a run nobody watches" CELL_BACKUP_S3_ "$(ok_with CELL_SETTINGS_FILE=x CELL_BACKUP_S3_ENDPOINT=https://s3.example.com)"
 check "the mail port follows its kind of TLS" "465 true|587 false|465 true" \
   "$(for p in CELL_MAIL_TLS=true CELL_MAIL_TLS= CELL_MAIL_PORT=465; do (export CELL_MAIL_HOST=smtp.example.com CELL_MAIL_FROM=cell@example.com "$p"; settings_ok; echo "$CELL_MAIL_PORT $CELL_MAIL_TLS"); done | paste -sd'|' -)"

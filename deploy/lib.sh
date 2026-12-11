@@ -107,6 +107,18 @@ acme_reason() {
   cut -c1-400 <<<"$out"
 }
 
+# forget_limited removes the certificates whose order met that limit, so that
+# a later run asks anew: cert-manager itself waits an hour after a failure,
+# then longer each time, and keeps the old order with its old reason. Their
+# ingresses (or the run) bring them back at once.
+forget_limited() {
+  local ns name
+  kubectl get orders.acme.cert-manager.io -A --no-headers -o 'custom-columns=NS:.metadata.namespace,CERT:.metadata.annotations.cert-manager\.io/certificate-name,WHY:.status.reason' |
+    awk '/rateLimited/ {print $1, $2}' | sort -u | while read -r ns name; do
+    kubectl -n "$ns" delete certificate "$name" --ignore-not-found </dev/null
+  done
+}
+
 # cert_limit <reason> stops: the CA names the time from which it gives out
 # certificates for this domain again.
 cert_limit() {
@@ -198,6 +210,7 @@ settings_file() {
     [ -n "${!key:-}" ] || export "$key=$value"
   done <"$1"
   # Last, so that a receiver named in the file hears of it.
+  result_url_ok
   [ -z "$bad" ] || refuse "CELL_SETTINGS_FILE, $bad"
 }
 
@@ -212,11 +225,20 @@ web_address_ok() {
   [ "${BASH_REMATCH[1]}" = https ] || { [ "${2:-}" = private ] && private_ip "${BASH_REMATCH[2]}"; }
 }
 
+# result_url_ok checks where the run reports to, before anything is reported:
+# a refused address gets neither the report nor the token.
+result_url_ok() {
+  [ -n "${CELL_RESULT_URL:-}" ] && ! web_address_ok "$CELL_RESULT_URL" private || return 0
+  unset CELL_RESULT_URL
+  refuse "CELL_RESULT_URL is an https address (plain http only to an address in a private network)"
+}
+
 # settings_ok checks the settings of the hosting profile (E-473), the first
 # person and the way to them (E-474), before anything changes. The API checks
 # the profile again when it reads it (cell.ReadHosting).
 settings_ok() {
   local v value
+  result_url_ok
   for v in CELL_PLAN_NAME CELL_SUPPORT_NAME CELL_ADMIN_NAME; do
     value=${!v:-}
     [[ $value != *[\<\>[:cntrl:]]* ]] && [ "${#value}" -le 80 ] || refuse "$v is a name of at most 80 characters, without < and >"
@@ -242,12 +264,13 @@ settings_ok() {
     email_ok "$CELL_ADMIN_EMAIL" || refuse "CELL_ADMIN_EMAIL is a plain mail address, such as anna@example.com"
     # A new cell has no other way to reach them: many providers block port 25.
     [ -n "${CELL_MAIL_HOST:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_ADMIN_EMAIL needs CELL_MAIL_HOST: the mail server the invite goes out through"
+    # One account cannot be both: support stays locked until an admin lets it in.
+    [ "$(tr '[:upper:]' '[:lower:]' <<<"$CELL_ADMIN_EMAIL")" != "$(tr '[:upper:]' '[:lower:]' <<<"${CELL_SUPPORT_EMAIL:-}")" ] ||
+      refuse "CELL_ADMIN_EMAIL and CELL_SUPPORT_EMAIL are two people, each with an address of their own"
   elif [ -n "${CELL_ADMIN_NAME:-}" ]; then refuse "CELL_ADMIN_NAME needs CELL_ADMIN_EMAIL, the address that gets the invite"; fi
   # Nobody sees the key this run would make, and without it no backup comes back.
   [ -z "${CELL_SETTINGS_FILE:-}" ] || [ -z "${CELL_BACKUP_S3_ENDPOINT:-}" ] || [ -n "${CELL_BACKUP_PASSWORD:-}" ] || [ -f /etc/cell/install.env ] ||
     refuse "CELL_BACKUP_S3_* needs CELL_BACKUP_PASSWORD here: the key that encrypts the backups. Keep it outside the cell, a restore into a new cell needs it"
-  [ -z "${CELL_RESULT_URL:-}" ] || web_address_ok "$CELL_RESULT_URL" private ||
-    refuse "CELL_RESULT_URL is an https address (plain http only to an address in a private network)"
 }
 
 # mail_ok logs in to the mail server of the settings and has it take the
@@ -365,7 +388,7 @@ show_once() {
   touch "$1"
 }
 
-private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; }
+private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9.]+$ ]]; }
 
 # dns_ports prints the ports of a naming-service DNS server (E-443) as flow
 # YAML: port 53, UDP and TCP, on the IPv4 address $1 and the IPv6 address $2

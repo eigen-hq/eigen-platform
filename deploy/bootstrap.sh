@@ -252,6 +252,7 @@ case $CELL_TLS in
     ;;
   *) refuse "unknown CELL_TLS=$CELL_TLS" ;;
 esac
+[ "$CELL_TLS" = selfsigned ] || forget_limited
 [ -z "$wildcard" ] || retry apply tls-wildcard.yaml
 
 step "Identity (Keycloak $KEYCLOAK_VERSION)"

@@ -229,8 +229,10 @@ func (s *Server) tryFirst(ctx context.Context, f *cell.FirstAdmin, asked bool) e
 func (s *Server) createAs(ctx context.Context, u keycloak.User, why string) (keycloak.User, error) {
 	var out keycloak.User
 	err := s.asOperator(ctx, "createUser", "user/"+u.Username, why, func() error {
-		var err error
-		out, err = s.Identity.CreateUser(ctx, u, "")
+		err := s.nameFree(ctx, u.Username, u.Email)
+		if err == nil {
+			out, err = s.Identity.CreateUser(ctx, u, "")
+		}
 		return err
 	})
 	return out, err
