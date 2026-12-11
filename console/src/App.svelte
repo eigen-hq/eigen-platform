@@ -219,7 +219,7 @@
     {:else if section === "/assistant"}
       <Assistant {cell} {admin} />
     {:else if !runs || section === "/knowledge"}
-      <Knowledge {me} seesApps={runs} />
+      <Knowledge {me} seesApps={runs} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else if section === "/apps"}
       <Apps open={rest} {admin} me={me.username} onnavigate={navigate} />
     {:else if section === "/catalog" && admin}

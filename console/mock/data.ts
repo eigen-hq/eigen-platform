@@ -2,6 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
+import type { Known } from "./knowledge.ts";
 import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
 
 type S = components["schemas"];
@@ -52,7 +53,7 @@ export type Cell = {
   loginPolicy: S["LoginPolicy"];
   webAccess: S["WebAccess"];
   actions: S["Action"][];
-  context: Omit<S["ContextEntry"], "mine">[];
+  context: Known[];
   remoteAgents: S["RemoteAgent"][];
   mcpServers: S["MCPServer"][];
   // What each outside MCP server's tools/list answers.
@@ -1213,7 +1214,7 @@ export function cell(now: number, domain: string): Cell {
     { id: "4", title: "Restoring a Paperless document", app: "paperless", owner: "anna", readers: ["group:cell-admins", "user:id-jonas"], body: "Restore the nightly backup next to the app, copy the one document over, then delete the copy.", createdAt: at(6 * DAY), updatedAt: at(6 * DAY) },
     { id: "3", title: "Brand guidelines", owner: "lea", readers: ["*"], ref: `https://outline.${domain}/doc/brand`, createdAt: at(12 * DAY), updatedAt: at(12 * DAY) },
     { id: "2", title: "My notes on the office VPN", owner: "anna", readers: [], body: "The VPN profile lives in Vaultwarden under Office VPN.", createdAt: at(20 * DAY), updatedAt: at(20 * DAY) },
-    { id: "1", title: "Travel expenses", app: "outline", owner: "anna", readers: ["*"], externalId: "doc-91", kind: "document", body: "Book trains over flights below 600 km. Hand in receipts within 30 days.", ref: `https://outline.${domain}/doc/travel`, createdAt: at(25 * DAY), updatedAt: at(25 * DAY) },
+    { id: "1", title: "Travel expenses", app: "outline", owner: "anna", readers: ["*"], externalId: "doc-91", kind: "document", body: "Book trains over flights below 600 km. Hand in receipts within 30 days.", ref: `https://outline.${domain}/doc/doc-91`, createdAt: at(25 * DAY), updatedAt: at(25 * DAY) },
   ];
 
   const users: S["User"][] = [

@@ -58,7 +58,7 @@
     max-height: none;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
     border: 0;
     border-radius: var(--radius-panel) 0 0 var(--radius-panel);
