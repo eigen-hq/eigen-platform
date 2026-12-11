@@ -310,28 +310,29 @@ func (s *Server) expireSupport(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// endSupportNow locks a support account for the sweep, recorded first.
+// endSupportNow locks a support account for the sweep.
 func (s *Server) endSupportNow(ctx context.Context, name, detail string) error {
-	var id int64
-	var err error
-	if s.Actions != nil {
-		id, err = s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: "endSupport",
-			Targets: []string{"user/" + name}, StartedAt: s.now().UTC()})
-		if err != nil {
-			return fmt.Errorf("%s not locked: its record in the audit log: %w", name, err)
-		}
+	return s.asOperator(ctx, "endSupport", "user/"+name, detail, func() error {
+		_, err := s.Identity.EndSupport(ctx, name)
+		return err
+	})
+}
+
+// asOperator runs do, a change the platform makes by itself, recorded
+// first: without the record it does not run.
+func (s *Server) asOperator(ctx context.Context, action, target, detail string, do func() error) error {
+	if s.Actions == nil {
+		return do()
 	}
-	_, err = s.Identity.EndSupport(ctx, name)
-	if s.Actions != nil {
-		outcome := store.Succeeded
-		if err != nil {
-			outcome, detail = store.Failed, err.Error()
-		}
-		if eerr := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); eerr != nil {
-			err = errors.Join(err, eerr)
-		}
+	id, err := s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: action, Targets: []string{target}, StartedAt: s.now().UTC()})
+	if err != nil {
+		return fmt.Errorf("%s of %s not done: its record in the audit log: %w", action, target, err)
 	}
-	return err
+	outcome := store.Succeeded
+	if err = do(); err != nil {
+		outcome, detail = store.Failed, err.Error()
+	}
+	return errors.Join(err, s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil))
 }
 
 // supportDone says whom an approval let in, from grantSupport's answer.

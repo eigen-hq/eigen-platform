@@ -8,6 +8,9 @@
 #   note "text"       a line under the current step
 #   step_end          ends the last step
 #   die "text"        marks the step failed, prints the error and the log's end
+#   refuse "text"     die, when the same run fails again until a person changes
+#                     a setting or the machine: ends with 2 instead of 1
+#   report <state>    writes the run for a program to CELL_RESULT_FILE (E-474)
 
 # Errors go to stderr without the log: a die inside $(...) must not vanish.
 if [ -n "${CELL_UI_LOG:-}" ]; then ui_fd=3 ui_efd=3; else ui_fd=1 ui_efd=2; fi
@@ -34,8 +37,8 @@ if [ -n "${CELL_UI_LOG:-}" ]; then
 fi
 # The current step, shared by install.sh and the scripts it runs:
 # "<start> <label>", or "!" once die reported a failure.
-# Its siblings (.notes, .cmd, .progress, .lock) live with it in a private
-# directory.
+# Its siblings (.notes, .cmd, .progress, .lock, .steps, .error) live with it
+# in a private directory.
 if [ -z "${CELL_STEP_FILE:-}" ]; then
   CELL_STEP_DIR=$(mktemp -d)
   CELL_STEP_FILE=$CELL_STEP_DIR/step
@@ -72,6 +75,7 @@ ui_step_end() {
   [ -n "$label" ] || return 0
   # Without a terminal the step's start line stands for it.
   [ -z "$ui_tty" ] || ui '%s  %s✓%s %-40s %s%s%s\n' "$ui_cl" "$ui_ok" "$ui_off" "$label" "$ui_dim" "$(duration $(($(date +%s) - start)))" "$ui_off"
+  printf '%s %s\n' $(($(date +%s) - start)) "$label" >>"$CELL_STEP_FILE.steps"
   ui_notes
   : >"$CELL_STEP_FILE"
   : >"$CELL_STEP_FILE.progress"
@@ -80,6 +84,7 @@ ui_step_end() {
 step() {
   step_end
   ui_locked ui_step "$@"
+  report installing
 }
 
 ui_step() {
@@ -127,14 +132,21 @@ fetch() {
   rm -f "$f"
 }
 
-die() {
-  ui_locked ui_die "$@"
+die() { ui_end 1 "$@"; }
+refuse() { ui_end 2 "$@"; }
+
+# ui_end <exit code> <text> reports the first failure, which is the cause.
+ui_end() {
+  local rc=$1
+  shift
+  ui_locked ui_die "$rc" "$@"
   [ -z "${CELL_UI_LOG:-}" ] || printf 'error: %s\n' "$*"
-  exit 1
+  exit "$rc"
 }
 
 ui_die() {
-  local start label ui_fd=$ui_efd
+  local start label rc=$1 ui_fd=$ui_efd
+  shift
   read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
   [ "$start" != "!" ] || return 0
   [ -z "$label" ] || ui '%s  %s✗%s %s\n' "$ui_cl" "$ui_err" "$ui_off" "$label"
@@ -142,6 +154,52 @@ ui_die() {
   ui '\n  %serror:%s %s\n' "$ui_err$ui_bold" "$ui_off" "$*"
   ui_log_tail
   echo "!" >"$CELL_STEP_FILE"
+  ui_error "$rc" "$label" "$*"
+}
+
+# ui_error <exit code> <step> <text> keeps the failure for report, and
+# reports it.
+ui_error() {
+  printf '%s\n' "$@" >"$CELL_STEP_FILE.error"
+  report failed
+}
+
+# json prints a text as a JSON string.
+json() {
+  TEXT=$1 perl -e '$_ = $ENV{TEXT}; s/[\x00-\x08\x0b-\x1f\x7f]//g; s/(["\\])/\\$1/g; s/\n/\\n/g; s/\t/\\t/g; print "\"$_\""'
+}
+
+# report <installing|ready|failed> writes the run as JSON to CELL_RESULT_FILE
+# (root only, replaced as a whole) and sends it to CELL_RESULT_URL, so that a
+# program follows an installation nobody watches (E-474). It holds no secret.
+# A receiver that does not answer fails no step: the next report says it all
+# again, and the last one is tried for a minute.
+report() {
+  [ -n "${CELL_RESULT_FILE:-}" ] || return 0
+  local start="" seconds label text="" steps="" rc="" step="" now again=()
+  now=$(date -u +%FT%TZ)
+  while read -r seconds label; do
+    steps+="${steps:+, }{\"name\": $(json "$label"), \"state\": \"done\", \"seconds\": $seconds}"
+  done < <([ ! -f "$CELL_STEP_FILE.steps" ] || cat "$CELL_STEP_FILE.steps")
+  read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
+  if [ "$1" = failed ]; then
+    { read -r rc; read -r step; text=$(cat); } <"$CELL_STEP_FILE.error"
+    label=$step
+  fi
+  [ -z "$label" ] || steps+="${steps:+, }{\"name\": $(json "$label"), \"state\": \"$([ "$1" = failed ] && echo failed || echo running)\"}"
+  (umask 077 && {
+    printf '{\n  "state": "%s",\n  "release": %s,\n  "startedAt": "%s",\n  "updatedAt": "%s",\n' "$1" "$(json "${CELL_RELEASE:-}")" "${CELL_STARTED_AT:-$now}" "$now"
+    [ -z "${CELL_DOMAIN:-}" ] || printf '  "domain": %s,\n  "console": %s,\n' "$(json "$CELL_DOMAIN")" "$(json "https://console.$CELL_DOMAIN")"
+    [ "$1" != failed ] || printf '  "error": {"step": %s, "message": %s, "retry": %s},\n' "$(json "$step")" "$(json "$text")" "$([ "$rc" = 2 ] && echo false || echo true)"
+    [ -z "${CELL_INVITED:-}" ] || printf '  "invite": %s,\n' "$CELL_INVITED"
+    printf '  "steps": [%s]\n}\n' "$steps"
+  } >"$CELL_RESULT_FILE.new") && mv "$CELL_RESULT_FILE.new" "$CELL_RESULT_FILE" || echo "could not write $CELL_RESULT_FILE"
+  [ -n "${CELL_RESULT_URL:-}" ] || return 0
+  [ "$1" = installing ] || again=(--retry 6 --retry-all-errors --retry-max-time 60)
+  # The token goes through a pipe, never through the command line.
+  curl -fsS -o /dev/null --max-time 10 ${again[@]+"${again[@]}"} -X POST -H 'Content-Type: application/json' \
+    -H @<([ -z "${CELL_RESULT_TOKEN:-}" ] || printf 'Authorization: Bearer %s\n' "$CELL_RESULT_TOKEN") --data-binary @"$CELL_RESULT_FILE" "$CELL_RESULT_URL" ||
+    echo "CELL_RESULT_URL did not take the report ($1)"
 }
 
 ui_log_tail() {
@@ -231,10 +289,14 @@ ui_exit() {
   if [ "$rc" -ne 0 ]; then
     read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
     if [ "$start" != "!" ]; then
+      # Only refuse says that another run cannot help.
+      [ "$rc" -ne 2 ] || rc=1
       [ -z "$label" ] || ui '%s  %s✗%s %s\n' "$ui_cl" "$ui_err" "$ui_off" "$label"
       ui_notes
       ui '\n  %serror:%s this command failed (exit %s):\n    %s\n' "$ui_err$ui_bold" "$ui_off" "$rc" "$(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)"
       ui_log_tail
+      ui_error "$rc" "$label" "this command failed: $(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)
+$(grep -v '^failed (exit' "$CELL_UI_LOG" 2>/dev/null | tail -n 3)"
     fi
   fi
   if [ -n "${CELL_STEP_DIR:-}" ]; then rm -rf "$CELL_STEP_DIR"; else rm -f "$CELL_STEP_FILE" "$CELL_STEP_FILE".*; fi

@@ -57,6 +57,9 @@ type User struct {
 	Superuser bool
 	// Machine is a service account: agents log in with it.
 	Machine bool
+	// First, on a new account, is the cell's first person: their invite says
+	// that the cell is ready (E-474).
+	First bool
 	// Removed is when a locked person was removed (E-271); nil for anyone
 	// else. DropMailbox: their mailbox goes when they are deleted (E-272).
 	Removed     *time.Time
@@ -67,6 +70,9 @@ type User struct {
 
 // machineAttr marks a machine account; a person has none.
 const machineAttr = "cell-machine"
+
+// firstAttr marks the cell's first person for the invite's text (E-474).
+const firstAttr = "cell-first"
 
 // hiddenUser hides Keycloak's own accounts: every client with a service
 // account (the platform's among them) has one of this name.
@@ -464,6 +470,8 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 	}
 	if u.Machine {
 		rep["attributes"] = map[string][]string{machineAttr: {"true"}}
+	} else if u.First {
+		rep["attributes"] = map[string][]string{firstAttr: {"true"}}
 	}
 	id, err := c.create(ctx, "users", rep)
 	if err != nil {
