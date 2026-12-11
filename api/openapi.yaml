@@ -4013,10 +4013,14 @@ paths:
       operationId: getRequest
       description: >-
         What one or more people asked for, with what a yes would do (admins, E-496). Name
-        another app with catalog or app to see what a yes with it instead would do.
+        something else with one of catalog, app, git or image to see what a yes with it
+        instead would do.
       parameters:
         - {name: catalog, in: query, description: "An app of the catalog, as in instead of decideRequest.", schema: {type: string, maxLength: 63}}
         - {name: app, in: query, description: "An app that runs, as in instead of decideRequest.", schema: {type: string, maxLength: 40}}
+        - {name: git, in: query, description: "An https link to a Git repository, as a source in instead of decideRequest.", schema: {type: string, maxLength: 500}}
+        - {name: image, in: query, description: "An image, as a source in instead of decideRequest.", schema: {type: string, maxLength: 500}}
+        - {name: ref, in: query, description: "The branch or tag of git.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4044,12 +4048,12 @@ paths:
               properties:
                 outcome: {type: string, enum: ["yes", "no", ask]}
                 text: {type: string, maxLength: 2000, description: "The reason of a no (at most 1000 characters) or the question; the person reads it as it is."}
-                revision: {type: string, description: "The request's revision as you saw it, for a yes; 409 if it changed since."}
+                revision: {type: string, description: "For a yes: the revision of the request as you saw it, with instead the one getRequest answered for that; 409 if it changed since."}
                 access: {type: array, items: {type: string, maxLength: 160}, description: "The ids of the plan's ways to let people in. None: the recommended ones."}
                 instead:
                   type: object
                   additionalProperties: false
-                  description: "Something else than the plan, one of these. With the revision getRequest answered for that app, the yes holds only for what you saw."
+                  description: "Something else than the plan, one of these."
                   properties:
                     catalog: {type: string, maxLength: 63, description: "An app of the catalog."}
                     app: {type: string, maxLength: 40, description: "An app that runs: they get access to it."}

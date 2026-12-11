@@ -1228,6 +1228,9 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		return err
 	}
+	if err := s.movedTo(r.Context(), old.Name, d.Name); err != nil {
+		return err
+	}
 	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		cur, err := s.deploy(r.Context(), old.Name)
 		if err != nil || cur.Spec.Cancelled {

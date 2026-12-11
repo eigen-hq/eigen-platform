@@ -16,6 +16,7 @@ import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
+import { requests, withInstead } from "./requests.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -1542,6 +1543,44 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       };
       c.changes.unshift(change);
       return change;
+    }
+    case "GET requests":
+    case "GET requests/:name":
+    case "POST requests/:name/decision": {
+      if (role !== "admin") throw new Refused(403, "Only an admin reads what staff ask for.");
+      if (!c.requests.length) c.requests = requests(c, Date.now());
+      if (!b) return c.requests.filter((x) => query.get("waits") !== "true" || x.waits).sort((x, y) => y.changedAt.localeCompare(x.changedAt));
+      const asked = c.requests.find((x) => x.people.some((p) => p.request === b));
+      if (!asked) throw new Refused(404, `no request "${b}"`);
+      if (method === "GET") {
+        const git = query.get("git");
+        const url = git ?? query.get("image");
+        return withInstead(c, asked, { catalog: query.get("catalog"), app: query.get("app"), source: url ? { kind: git ? "git" : "image", url } : undefined });
+      }
+      if (asked.decision) throw new Refused(409, `request ${b} is ${asked.state} already`);
+      const instead = body.instead as { catalog?: string; app?: string; source?: S["RequestSource"] } | undefined;
+      const seen = withInstead(c, asked, instead ?? {});
+      const said = String(body.text ?? "").trim();
+      const moved = (to: Partial<S["Request"]>, state = to.state!) => {
+        Object.assign(asked, to, { changedAt: new Date().toISOString() });
+        if (body.outcome !== "ask") asked.people.forEach((p) => (p.state = state));
+        tell({ type: "MODIFIED", kind: "Request", name: asked.id, phase: asked.state });
+      };
+      if (body.outcome !== "yes" && !said) throw new Refused(400, "text: the reason of a no or the question, 1 to 2000 characters");
+      if (body.outcome === "ask") {
+        const p = asked.people.find((x) => x.request === b)!;
+        p.messages.push({ at: now, from: "admin", name: me.username, text: said });
+        p.state = "question";
+        moved({ state: "question", waits: false });
+      } else if (body.outcome === "no") {
+        moved({ state: "declined", waits: false, decision: { outcome: "no", by: me.username, at: now, why: said } });
+      } else {
+        if (body.revision !== seen.revision) throw new Refused(409, `request ${b} changed since you looked at it: look at it again`);
+        const app = { name: seen.plan?.app ?? "app", title: instead?.source ? instead.source.url : (seen.plan?.title ?? "") };
+        moved({ state: "setup", waits: false, decision: { outcome: "yes", by: me.username, at: now }, app });
+        setTimeout(() => moved({ state: "ready", app: { ...app, url: `https://${app.name}.example.org` } }), 12000);
+      }
+      return asked;
     }
     case "POST changes/:name/approve":
     case "POST changes/:name/reject": {

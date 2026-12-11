@@ -2,7 +2,7 @@
 title: "Read what the agents remember"
 summary: "Read, add, correct and forget the notes agents keep across tasks."
 area: Agents and changes
-order: 4
+order: 5
 icon: draft
 page: /agents
 ---

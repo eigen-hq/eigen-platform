@@ -399,8 +399,9 @@ func (s *Server) listRequests(w http.ResponseWriter, r *http.Request, _ *Caller)
 	return nil
 }
 
-// getRequest answers one request; with ?catalog= or ?app= its plan is that
-// of a yes with this app instead, so the admin sees what they say yes to.
+// getRequest answers one request; with ?catalog=, ?app=, ?git= or ?image= its
+// plan is that of a yes with this instead, so the admin sees what they say
+// yes to.
 func (s *Server) getRequest(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	d, err := s.desk(r.Context())
 	if err != nil {
@@ -414,7 +415,14 @@ func (s *Server) getRequest(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return err
 	}
-	if in := (insteadBody{Catalog: r.URL.Query().Get("catalog"), App: r.URL.Query().Get("app")}); g[0].Open() && (in.Catalog != "" || in.App != "") {
+	q := r.URL.Query()
+	in := insteadBody{Catalog: q.Get("catalog"), App: q.Get("app")}
+	for _, kind := range []string{"git", "image"} {
+		if from := q.Get(kind); from != "" {
+			in.Source = &cellv1.RequestSource{Kind: kind, URL: from, Ref: q.Get("ref")}
+		}
+	}
+	if g[0].Open() && in != (insteadBody{}) {
 		t, err := s.instead(d, &in)
 		if err != nil {
 			return err
@@ -616,7 +624,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	case waySource:
 		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
 		p.Access = d.access(g, nil, nil)
-		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here, and you read who makes it.")
+		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here. Check who makes it before you say yes.")
 		var dep *cellv1.Deploy
 		if slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Status.Found != nil && q.Status.Found.Source == t.Source }) {
 			var err error // what the agent named is read; what an admin names is after their yes
@@ -641,7 +649,9 @@ func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *req
 	if src.Kind == "image" {
 		p.Gets = append(p.Gets, gain{ID: "image/" + repo(src.URL), Says: "Runs " + repo(src.URL), Wide: true})
 	}
+	const later = "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."
 	if dep == nil {
+		p.Concerns = append(p.Concerns, later)
 		return nil
 	}
 	p.App = dep.Status.Name
@@ -657,7 +667,7 @@ func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *req
 		p.Concerns = append(p.Concerns, "It brings "+open[0].Name+", a package known as malicious.")
 	}
 	if dep.Status.Manifest == nil {
-		p.Concerns = append(p.Concerns, "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.")
+		p.Concerns = append(p.Concerns, later)
 		return nil
 	}
 	var spec cellv1.AppSpec
@@ -856,9 +866,6 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 			err = s.putDecision(ctx, g, func(q *cellv1.Request) {
 				q.Status.State, q.Status.Why, q.Status.Decision = cellv1.RequestDeclined, text, &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: now}
 			})
-			if err == nil {
-				s.dropDeploy(ctx, c, g)
-			}
 			break
 		}
 		_, err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
@@ -913,13 +920,10 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	switch {
 	case p == nil:
 		return errorf(http.StatusConflict, "nobody knows yet what %s would be: send instead with an app of the catalog, one that runs, or where it comes from", g[0].Name)
-	case (req.Instead == nil || req.Revision != "") && req.Revision != revisionOfRequest(g, p):
+	case req.Revision != revisionOfRequest(g, p):
 		return errorf(http.StatusConflict, "request %s changed since you looked at it: look at it again", g[0].Name)
 	case p.Reading:
 		return errorf(http.StatusConflict, "the platform still reads %s: try again in a moment", p.Source.URL)
-	}
-	if p.Reuses && req.Revision == "" {
-		return errorf(http.StatusConflict, "%s takes over the data an earlier one left: look at the request with catalog=%s, and send its revision", p.Title, p.App)
 	}
 	access := slices.Clone(req.Access)
 	for _, a := range p.Access {
@@ -1202,17 +1206,6 @@ func (s *Server) readSource(ctx context.Context, c *Caller, in deployRequest) (s
 	var d struct{ Name string }
 	err := s.as(ctx, c, s.createDeploy, nil, in, &d)
 	return d.Name, err
-}
-
-// dropDeploy ends the reading of what was declined.
-func (s *Server) dropDeploy(ctx context.Context, c *Caller, g []*cellv1.Request) {
-	dep, err := s.deployOf(ctx, g)
-	if err == nil && dep != nil && dep.Spec.Start == nil {
-		err = s.as(ctx, c, s.cancelDeploy, map[string]string{"name": dep.Name}, nil, nil)
-	}
-	if err != nil {
-		s.log().Warn("the deploy of a declined request stays", "request", g[0].Name, "error", err)
-	}
 }
 
 // answer keeps what an operation writes.

@@ -344,6 +344,8 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
       text: `Asks the platform for the person signed in to it, with only their rights: ${ops.map((o) => (o.says || o.operation).replace(/\.$/, "")).join("; ")}`,
       detail: ops.map((o) => [o.operation, o.method ? `${o.method} ${o.path}` : "No such operation"] as [string, string]),
     });
+  // It hears when a request of someone who may open it changes (E-495).
+  if (access.platformEvents) out.push({ icon: "building", text: "Hears when something its people asked the platform for changes: only that it changed and whose it is" });
   // It reads and sends mail as each person who signs in (E-446).
   if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
   // Where its images run, read at the registry (E-360, E-417).

@@ -125,9 +125,48 @@ func (s *Server) moveRequests(ctx context.Context, all bool) error {
 			errs = append(errs, s.moveOpen(ctx, now, q, users, prepared))
 		case all && s.now().Sub(q.Status.ChangedAt.Time) > requestsKept:
 			errs = append(errs, client.IgnoreNotFound(s.Kube.Delete(ctx, q)))
+		case all && q.Status.Deploy != "":
+			errs = append(errs, s.dropRead(ctx, now, q))
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// dropRead ends the reading of a source nobody waits for any more: its
+// request closed without starting it.
+func (s *Server) dropRead(ctx context.Context, now *requestsNow, q *cellv1.Request) error {
+	if slices.ContainsFunc(now.reqs, func(o cellv1.Request) bool {
+		return o.Status.Deploy == q.Status.Deploy && (o.Open() || o.Runs())
+	}) {
+		return nil
+	}
+	var d cellv1.Deploy
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: q.Status.Deploy}, &d); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if d.Spec.Start != nil || d.Spec.Cancelled || d.Status.Stage == cellv1.DeployFailed {
+		return nil
+	}
+	d.Spec.Cancelled = true
+	return s.Kube.Update(ctx, &d) // a conflict: the next round
+}
+
+// movedTo has the requests that deploy old carried out follow the one an
+// admin adjusted it to.
+func (s *Server) movedTo(ctx context.Context, old, next string) error {
+	var list cellv1.RequestList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	for _, q := range list.Items {
+		if q.Status.Deploy != old {
+			continue
+		}
+		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Deploy = next; return nil }); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // everyone answers the cell's accounts, read once a round.
@@ -267,15 +306,20 @@ func (s *Server) carryOut(ctx context.Context, now *requestsNow, q *cellv1.Reque
 			return s.setRequest(ctx, q, cellv1.RequestSetup, "")
 		}
 	}
-	return s.arrive(ctx, now, q, d.App, users)
+	return s.arrive(ctx, now, q, d.App, d.Change, users)
 }
 
 // runs is whether people can work in the app now. An install that failed
 // leaves its app, so there is something to repair.
 func runs(a *cellv1.App) bool { return a.Status.URL != "" && a.Status.Phase == cellv1.PhaseReady }
 
-// arrive closes the request once the person gets into the app.
-func (s *Server) arrive(ctx context.Context, now *requestsNow, q *cellv1.Request, name string, users everyone) error {
+// letInWithin is how long the sign-in may take to let people into an app
+// once the change that brought it is through.
+const letInWithin = 10 * time.Minute
+
+// arrive closes the request once the person gets into the app that change
+// brought, or none when there was nothing to change.
+func (s *Server) arrive(ctx context.Context, now *requestsNow, q *cellv1.Request, name, change string, users everyone) error {
 	a := now.apps[name]
 	if a == nil {
 		return s.backToAdmin(ctx, q, "App "+name+" was removed.")
@@ -295,7 +339,27 @@ func (s *Server) arrive(ctx context.Context, now *requestsNow, q *cellv1.Request
 		// Who got in just now is known once the cached answer is old. Who
 		// left since never gets in: the app is there all the same.
 		if activePerson(all, q.Spec.Person.ID) != nil {
-			return s.setRequest(ctx, q, cellv1.RequestSetup, name)
+			since := q.Status.Decision.At
+			if change != "" {
+				cr, err := s.change(ctx, change)
+				if err != nil {
+					return err
+				}
+				since = *cmp.Or(cr.Status.FinishedAt, &since)
+			}
+			if s.now().Sub(since.Time) < letInWithin {
+				return s.setRequest(ctx, q, cellv1.RequestSetup, name)
+			}
+			if ok, err = s.Identity.CheckAccess(ctx, name, q.Spec.Person.Name); err != nil {
+				return identityError(err)
+			}
+			if !ok {
+				// The admin let others in. Which groups is not theirs to read.
+				why := titleOf(a) + " runs now, but it is not open to you. Ask for access to it if you need it too."
+				return s.move(ctx, q, func(q *cellv1.Request) {
+					q.Status.State, q.Status.App, q.Status.Why = cellv1.RequestDeclined, name, why
+				})
+			}
 		}
 	}
 	return s.setRequest(ctx, q, cellv1.RequestReady, name)
@@ -362,8 +426,8 @@ func (s *Server) carryDeploy(ctx context.Context, now *requestsNow, q *cellv1.Re
 		}
 		return s.setRequest(ctx, q, cellv1.RequestSetup, "")
 	case st == cellv1.DeployReady:
-		return s.arrive(ctx, now, q, dep.Status.App, users)
-	case st == cellv1.DeployWaitingForApproval && dep.Status.Change != "":
+		return s.arrive(ctx, now, q, dep.Status.App, dep.Status.Change, users)
+	case st == cellv1.DeployWaitingForApproval && dep.Status.Change != "" && dep.Spec.Start.ByID == d.ByID: // else another admin adjusted it
 		if c, err := admin(); err != nil || c == nil {
 			return err
 		} else if err := s.approveWithin(ctx, c, q, dep); err != nil {
@@ -441,6 +505,9 @@ func (s *Server) approveWithin(ctx context.Context, c *Caller, q *cellv1.Request
 	}
 	if more := beyond(spec.Access.Subdomain, &spec, gets); len(more) > 0 {
 		return nil
+	}
+	if in := q.Status.Decision.Groups; len(in) > 0 && (len(spec.Access.Groups) == 0 || slices.ContainsFunc(spec.Access.Groups, func(x string) bool { return !slices.Contains(in, x) })) {
+		return nil // open to more people than the admin let in
 	}
 	return s.approveAs(ctx, c, cr.Name)
 }
