@@ -81,6 +81,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
+		w.Header().Set("Docker-Content-Digest", oci.Digest(b))
 		_, _ = w.Write(b)
 	}
 }

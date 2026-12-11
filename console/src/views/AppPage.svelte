@@ -74,6 +74,7 @@
   let pods = $state<Pod[] | null>(null);
   // The nightly check of its packages (E-463), which the list of apps leaves out.
   let malware = $state<App["malware"]>();
+  let read = $state(false);
   let failed = $state("");
   let note = $state<{ text: string; bad?: boolean; task?: string } | null>(null);
   let confirming = $state("");
@@ -100,6 +101,7 @@
       changes = must(c).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       pods = p ? must(p) : null;
       malware = a ? must(a).malware : undefined;
+      read = true;
       events = e ? must(e).sort((x, y) => y.last.localeCompare(x.last)) : [];
       failed = "";
     } catch (e) {
@@ -727,7 +729,7 @@
   const count = $derived(pods?.reduce((n, p) => n + p.containers.length, 0) ?? 0);
   // What an admin may want to ask Ops about this app right now.
   const asks = $derived(
-    app.cutOff
+    app.cutOff && !malware?.falseAlarm
       ? [{ text: `What could the malicious package in ${title} have read?`, icon: "shield" as const }]
       : wantsMailboxes && mailboxesWait
       ? [{ text: `Why can't ${title} reach people's mailboxes?`, icon: "mail" as const }]
@@ -862,7 +864,7 @@
     {:else if imageApp && runs === app.version}
       <span class="pinned"><Icon name="clock" size={12} stroke={2.2} />Runs by its tag: a new version fixes its image</span>
     {/if}
-    {#if malware && !app.cutOff}<div class="checked"><MalwareLimits check={malware} /></div>{/if}
+    {#if !app.cutOff && (malware || (admin && read && !app.copyOf && !block))}<div class="checked"><MalwareLimits check={malware} /></div>{/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
         {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}

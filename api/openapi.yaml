@@ -996,8 +996,10 @@ paths:
         The malware check of the cell (E-463): how fresh its list of known
         malicious packages is, and every app with what the nightly check
         found in it, what was cut off from the network and what could not be
-        read, the apps that need a person first. Only packages someone
-        reported are known; ordinary security holes are not part of it.
+        read, the apps that need a person first. An app without `malware` was
+        not checked yet: what it runs is read once it runs, one app after the
+        other. Only packages someone reported are known; ordinary security
+        holes are not part of it.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5067,6 +5069,7 @@ components:
             properties:
               what: {type: string}
               do: {type: string}
+        falseAlarm: {type: boolean, description: "The app was cut off for nothing: the same images and source bring no known malicious package now, as a report was withdrawn or a rule corrected. The platform puts it back on the network by itself."}
     PackageEdit:
       type: object
       additionalProperties: false

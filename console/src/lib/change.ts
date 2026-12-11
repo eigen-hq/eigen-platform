@@ -244,8 +244,9 @@ export function people(c: Change): string {
   if (d === "Approved" && c.approval.by === "policy:autonomy") return `${asked}, approved automatically (undoable)`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
-  // The nightly check found a malicious package in it (E-463).
-  if (d === "Approved" && c.approval.by === "policy:malware") return `${asked}, applied by itself (undoable)`;
+  // The nightly check found a malicious package in it, or that this was a
+  // false alarm (E-463).
+  if (d === "Approved" && c.approval.by === "policy:malware") return `${asked}, ${c.action === "reconnect" ? "put back by itself after a false alarm" : "applied by itself (undoable)"}`;
   // Another option of the same answer was approved (E-247).
   if (d === "Rejected" && c.approval.by === "policy:exclusive") return `${asked}, set aside: another option was chosen`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}` : asked;

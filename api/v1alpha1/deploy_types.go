@@ -228,7 +228,7 @@ const (
 	// cell lets those apply themselves (E-385).
 	PolicySource = "policy:source"
 	// PolicyMalware cuts an app that runs a known malicious package off from
-	// the network (E-463).
+	// the network, and puts it back after a false alarm (E-463).
 	PolicyMalware = "policy:malware"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
