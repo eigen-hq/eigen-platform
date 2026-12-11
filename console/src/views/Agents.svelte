@@ -201,7 +201,7 @@
           {@const now = count(c, true)}
           <li class:paused={c.paused}>
             <Tile icon={agentIcon(c.name)} tone="agent" size={36} pulse={now > 0 && !c.paused} />
-            <span class="cn"><strong>{c.name}{#if c.paused}<Tag>Paused</Tag>{/if}</strong><small>{c.paused ? "Its tasks wait until it works again" : c.does}{#if c.most && !c.paused}, up to {c.most} at once{/if}{#if c.model}, on <span class="mono">{c.model}</span>{/if}{#if c.asks.length && !c.paused}, asks before {c.asks.map((k) => `${k}s`).join(" and ")}{/if}</small></span>
+            <span class="cn"><strong>{c.name}{#if c.paused}<Tag>Paused</Tag>{/if}</strong><small>{c.paused ? "Its tasks wait until it works again" : c.does}{#if c.most && !c.paused}, up to {c.most} at once{/if}{#if c.model === "fast"}, on the fast model{:else if c.model}, on <span class="mono">{c.model}</span>{/if}{#if c.asks.length && !c.paused}, asks before {c.asks.map((k) => `${k}s`).join(" and ")}{/if}</small></span>
             <span class="nums">
               <span><span class="big">{now}</span>running</span>
               <span><span class="big">{count(c, false)}</span>done</span>

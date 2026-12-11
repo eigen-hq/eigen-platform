@@ -27,7 +27,7 @@ Give the tool the key and the address for the API it speaks:
 - Anthropic's Messages API: `https://models.{{domain}}`
 - The OpenAI-compatible API: `https://models.{{domain}}/v1`
 
-As the model, the tool asks for `default` (the cell's model), a provider's model such as `anthropic/claude-opus-5-5`, or a model the cell runs itself, as `cell-` and its name (see Guide: Run open models in the cell).
+As the model, the tool asks for `default` (the cell's usual model), `fast` (its model for short, simple work), a provider's model such as `anthropic/claude-opus-5-5`, or a model the cell runs itself, as `cell-` and its name (see Guide: Run open models in the cell).
 
 ## Good to know
 

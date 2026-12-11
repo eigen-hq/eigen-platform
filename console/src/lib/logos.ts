@@ -13,6 +13,7 @@ import {
   siSwift, siTailwindcss, siTemporal, siTerraform, siToml, siTypescript, siUbuntu, siVite, siVuedotjs, siWebrtc,
   siYaml, siYarn, siZig, siPypi, siRubygems, siNuget,
   siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
+  siDeepseek, siHuggingface, siOpenrouter, siOvh, siScaleway,
   siAdguard,
   siApache,
   siAuthentik,
@@ -115,6 +116,8 @@ const brands = new Map(
     siPypi, siRubygems, siNuget,
     // People's own assistants (E-423): the rest are files in logos/.
     siClaude, siClaudecode, siGithubcopilot, siGooglegemini, siJetbrains, siMistralai, siOpencode, siPerplexity, siZedindustries,
+    // Model providers (E-485).
+    siDeepseek, siHuggingface, siOpenrouter, siOvh, siScaleway,
   ].map((i) => [i.slug, { path: i.path, hex: i.hex, title: i.title }]),
 );
 
@@ -131,6 +134,9 @@ const alias: Record<string, string> = {
   plausible: "plausibleanalytics",
   rocketchat: "rocketdotchat",
   golang: "go",
+  mistral: "mistralai",
+  gemini: "googlegemini",
+  ovhcloud: "ovh",
   alpine: "alpinelinux",
   eclipsetemurin: "openjdk",
   temurin: "openjdk",

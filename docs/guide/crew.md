@@ -37,7 +37,7 @@ Result: that agent's updates or restarts wait for a person, even where they woul
 
 Result: the drawer says "Saved" and when each part counts. A tool or model counts from the agent's next call, also in running tasks.
 
-- **Model**: empty for the cell's model, or another such as `anthropic/claude-sonnet-5-5`.
+- **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
 - **Tasks at once**: how many tasks it runs in parallel. More run at once and spend faster; the rest queue.
 - **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**.
@@ -68,7 +68,7 @@ Result: the agent's next call is refused, also in a running task.
 ## Details
 
 - Each row shows the tasks an agent runs and has done, and its limits, such as "up to 3 at once", its own model, and "asks before updates and restarts".
-- **Model** takes `provider/model` of a provider set under **Models**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
+- **Another model** takes `provider/model` of a provider set under **Models**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
 - Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever **Ask first** says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.

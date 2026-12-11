@@ -188,6 +188,9 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	var route []string
 	for _, p := range m.Providers {
 		route = append(route, p.Name, p.Provider, p.BaseURL, p.Model, p.APIKey)
+		if p.Fast != "" {
+			route = append(route, "fast", p.Fast)
+		}
 	}
 	rolled, err := r.rollGateway(ctx, strings.Join(route, " "))
 	if err != nil {
@@ -251,24 +254,29 @@ type modelsKey struct {
 }
 
 // appModel renders how the gateway reaches the model an app declared:
-// default for the first provider's, cell-<name> for one the cell runs,
-// <provider>/<model> or a model of the first hosted provider by its name.
+// default and fast for the first provider's, cell-<name> for one the cell
+// runs, <provider>/<model> or a model of the first hosted provider by its
+// name.
 // ok is false for a name no provider set can answer.
 func appModel(target string, m cell.Models, routes map[string]map[string]any, hosted *cell.ModelProvider) (kind any, params map[string]any, ok bool) {
 	provider, model, qualified := strings.Cut(target, "/")
+	alias := target == cell.ModelAlias || target == cell.FastAlias
 	switch {
 	case strings.HasPrefix(target, cell.LocalModelPrefix):
 		if params = maps.Clone(routes[target]); params == nil {
 			params = map[string]any{"baseUrl": nowhere}
 		}
 		return cellModels, params, true
-	case target == cell.ModelAlias && len(m.Providers) > 0:
+	case alias && len(m.Providers) > 0:
 		kind, params = gatewayProvider(m.Providers[0], routes)
 		params["model"] = m.Providers[0].Model
+		if target == cell.FastAlias && m.Providers[0].Fast != "" {
+			params["model"] = m.Providers[0].Fast
+		}
 	case qualified && m.Provider(provider) != nil && m.Provider(provider).Provider != cell.ProviderCell:
 		kind, params = gatewayProvider(*m.Provider(provider), routes)
 		params["model"] = model
-	case !qualified && target != cell.ModelAlias && hosted != nil:
+	case !qualified && !alias && hosted != nil:
 		kind, params = gatewayProvider(*hosted, routes)
 		params["model"] = target
 	default:
@@ -336,11 +344,11 @@ const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : a
 var tokenBucket = fmt.Sprintf(`apiKey.account == %q ? apiKey.account + " " + string(request.startTime).substring(0, 19) : apiKey.account`, cell.PlatformAccount)
 
 // modelsConfig renders the gateway's configuration: the name of a model
-// the cell runs goes to its copies (E-230), the alias to the first
-// provider's model and, while that one fails, to the next one's (E-280),
-// <provider>/<model> to that provider, every other name to the model an
-// app declared or, for an agent or a key from outside, by itself to the
-// first provider of the internet; only a known key gets through, and its
+// the cell runs goes to its copies (E-230), the aliases to the first
+// provider's usual or fast model (E-485) and, while that one fails, to the
+// next one's (E-280), <provider>/<model> to that provider, every other name
+// to the model an app declared or, for an agent or a key from outside, by
+// itself to the first provider of the internet; only a known key gets through, and its
 // tokens count for its account. Without a provider the gateway serves
 // only the cell's models. They are not part of the route a change of which
 // restarts the gateway: it reloads them, and agents go on.
@@ -420,20 +428,29 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	// The platform reaches a provider by its name alone: once the one an
 	// admin chose for the knowledge is gone, no other gets its texts (E-483).
 	named := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s || apiKey.account == %q", allow, cell.PlatformAccount)}}}
-	var targets []any
+	// What serves each alias, in the providers' order.
+	targets := map[string][]any{}
 	for i, p := range m.Providers {
 		kind, params := gatewayProvider(p, routes)
 		// The defaults cache system prompt and messages where the provider
 		// needs it asked (Anthropic, Bedrock); the agent sends none of it (E-94).
-		pinned := maps.Clone(params)
-		pinned["model"] = p.Model
-		target := map[string]any{"name": "default:" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": map[string]any{}}
-		if len(m.Providers) > 1 {
-			target["health"] = map[string]any{"unhealthyExpression": "response.code == 429 || response.code >= 500",
-				"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
+		serves := func(alias, model string) {
+			pinned := maps.Clone(params)
+			pinned["model"] = model
+			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": map[string]any{}}
+			if len(m.Providers) > 1 {
+				target["health"] = map[string]any{"unhealthyExpression": "response.code == 429 || response.code >= 500",
+					"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
+			}
+			models = append(models, target)
+			targets[alias] = append(targets[alias], map[string]any{"model": alias + ":" + p.Name, "priority": i})
 		}
-		models = append(models, target)
-		targets = append(targets, map[string]any{"model": "default:" + p.Name, "priority": i})
+		serves(cell.ModelAlias, p.Model)
+		if p.Fast != "" {
+			serves(cell.FastAlias, p.Fast)
+		} else {
+			targets[cell.FastAlias] = append(targets[cell.FastAlias], map[string]any{"model": cell.ModelAlias + ":" + p.Name, "priority": i})
+		}
 		if p.Provider == cell.ProviderCell {
 			continue
 		}
@@ -492,11 +509,11 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 			if !strings.HasPrefix(am.Target(), cell.LocalModelPrefix) {
 				e["promptCaching"] = map[string]any{}
 			}
-			if am.Target() == cell.ModelAlias {
-				// The cell's model fails over as for everyone (E-280): a
+			if ts := targets[am.Target()]; ts != nil {
+				// The cell's models fail over as for everyone (E-280): a
 				// virtual model of the app's name, which reaches nothing
-				// any key does not reach as default.
-				appVirtual = append(appVirtual, map[string]any{"name": e["name"], "routing": map[string]any{"failover": map[string]any{"targets": targets}}})
+				// any key does not reach as default or fast.
+				appVirtual = append(appVirtual, map[string]any{"name": e["name"], "routing": map[string]any{"failover": map[string]any{"targets": ts}}})
 			} else {
 				models = append(models, e)
 			}
@@ -522,10 +539,14 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		"models":   models,
 		"policies": policies,
 	}
-	// The cell's model, failing over in the providers' order; one
+	// The cell's models, failing over in the providers' order; one
 	// provider alone is never paused.
-	if len(targets) > 0 {
-		llm["virtualModels"] = append([]any{map[string]any{"name": cell.ModelAlias, "routing": map[string]any{"failover": map[string]any{"targets": targets}}}}, appVirtual...)
+	if len(m.Providers) > 0 {
+		virtual := []any{}
+		for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
+			virtual = append(virtual, map[string]any{"name": alias, "routing": map[string]any{"failover": map[string]any{"targets": targets[alias]}}})
+		}
+		llm["virtualModels"] = append(virtual, appVirtual...)
 	}
 	return yaml.Marshal(map[string]any{
 		// Token usage per account, read by the API (GET /v0/models/usage).

@@ -48,6 +48,8 @@ type OfferedModel struct {
 	// says them.
 	Input  *float64 `json:"input,omitempty"`
 	Output *float64 `json:"output,omitempty"`
+	// Tools says that it calls tools, as an agent needs it to.
+	Tools bool `json:"tools,omitempty"`
 }
 
 // anthropicURL is where the Anthropic API answers without an address.
@@ -154,11 +156,13 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 			Capabilities struct {
 				Chat      bool `json:"completion_chat"`
 				Embedding bool `json:"embedding"`
+				Tools     bool `json:"function_calling"`
 			} `json:"capabilities"`
 			Architecture struct {
 				Out []string `json:"output_modalities"`
 			} `json:"architecture"`
-			Pricing struct {
+			Parameters []string `json:"supported_parameters"`
+			Pricing    struct {
 				Prompt     string `json:"prompt"`
 				Completion string `json:"completion"`
 			} `json:"pricing"`
@@ -167,7 +171,8 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 		if err, odd := json.Unmarshal(r, &m), (*json.UnmarshalTypeError)(nil); err != nil && !errors.As(err, &odd) || m.ID == "" {
 			continue
 		}
-		o := OfferedModel{Name: m.ID, Created: int64(m.Created), Input: perMillion(m.Pricing.Prompt), Output: perMillion(m.Pricing.Completion)}
+		o := OfferedModel{Name: m.ID, Created: int64(m.Created), Input: perMillion(m.Pricing.Prompt), Output: perMillion(m.Pricing.Completion),
+			Tools: m.Capabilities.Tools || slices.Contains(m.Parameters, "tools")}
 		if t, err := time.Parse(time.RFC3339, m.CreatedAt); err == nil {
 			o.Created = t.Unix()
 		}
