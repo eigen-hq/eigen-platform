@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -971,14 +972,70 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 // readJSON decodes a request body strictly: unknown fields are an error, so
-// nobody can slip an approval into a request.
+// nobody can slip an approval into a request. An action called without a
+// body reads it as {}, so its own checks say what is missing; a PUT or PATCH
+// sets what its body says and needs one.
 func readJSON(r *http.Request, v any) error {
 	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
+	err := dec.Decode(v)
+	if errors.Is(err, io.EOF) && r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		return nil
 	}
-	return nil
+	return bodyError(err, v)
+}
+
+// bodyError says in plain words why a request body does not decode into v;
+// nil for no error.
+func bodyError(err error, v any) error {
+	if err == nil {
+		return nil
+	}
+	e := &Error{Status: http.StatusBadRequest, Msg: "The request body does not fit this call", Raw: err.Error()}
+	var typ *json.UnmarshalTypeError
+	var syn *json.SyntaxError
+	switch field, unknown := strings.CutPrefix(err.Error(), "json: unknown field "); {
+	case errors.Is(err, io.EOF):
+		e.Msg, e.Detail, e.Raw = "This call needs a JSON body", takes(v), ""
+	case unknown:
+		e.Detail = "It has the field " + field + ", which this call does not take."
+	case errors.As(err, &typ):
+		e.Detail = fmt.Sprintf("The field %q holds a %s, which does not fit it.", typ.Field, typ.Value)
+	case errors.As(err, &syn):
+		e.Detail = "It is not valid JSON."
+	}
+	return e
+}
+
+// takes names the fields a body of v's type has, as a sentence; "" for a
+// body that is not a struct.
+func takes(v any) string {
+	t := reflect.TypeOf(v)
+	for t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t == nil || t.Kind() != reflect.Struct {
+		return ""
+	}
+	var names []string
+	for i := range t.NumField() {
+		f := t.Field(i)
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if !f.IsExported() || name == "-" {
+			continue
+		}
+		if name == "" {
+			name = f.Name
+		}
+		names = append(names, name)
+	}
+	switch len(names) {
+	case 0:
+		return ""
+	case 1:
+		return "It takes " + names[0] + "."
+	}
+	return "It takes " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + "."
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request, _ *Caller) error {

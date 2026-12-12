@@ -487,3 +487,21 @@ func TestOpenRoutesUnrecorded(t *testing.T) {
 		}
 	}
 }
+
+// An action called with no body reads it as {}: its own checks decide. A
+// PUT sets what its body says, so an empty one is refused with the fields
+// the call takes; a field it does not take is named in plain words.
+func TestEmptyBody(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"))
+	if code, body := h.do("POST", "/v0/apps/notes/restart", "admin", nil); code != http.StatusAccepted {
+		t.Errorf("restart without a body: %d %v", code, body)
+	}
+	code, body := h.do("PUT", "/v0/apps/notes/access", "admin", nil)
+	if m, _ := body.(map[string]any); code != http.StatusBadRequest || m["error"] != "This call needs a JSON body" || m["detail"] != "It takes groups and reason." {
+		t.Errorf("access without a body: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/apps/notes/restart", "admin", map[string]any{"reasons": "x"})
+	if m, _ := body.(map[string]any); code != http.StatusBadRequest || m["detail"] != `It has the field "reasons", which this call does not take.` {
+		t.Errorf("unknown field: %d %v", code, body)
+	}
+}
