@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,7 +58,7 @@ func TestRightForATask(t *testing.T) {
 		t.Fatalf("its own app: %d", code)
 	}
 	code, body := h.do("GET", "/v0/apps/plain", "agent", nil) // step 2
-	if code != 403 || !strings.Contains(field(body, "error").(string), "requestRight with step 2") {
+	if code != 403 || !strings.Contains(fmt.Sprint(field(body, "next")), "requestRight with step 2") {
 		t.Fatalf("another app: %d %v", code, body)
 	}
 
@@ -137,10 +138,9 @@ func TestRightForATask(t *testing.T) {
 
 	// A no is a no for this task, and the task hears it.
 	_, body = h.do("GET", "/v0/apps/other", "agent", nil)
-	msg := field(body, "error").(string)
-	n, err := strconv.Atoi(msg[strings.LastIndex(msg, " ")+1:])
+	n, err := refusedStep(body)
 	if err != nil {
-		t.Fatalf("the refusal names no step: %s", msg)
+		t.Fatalf("the refusal names no step: %v", body)
 	}
 	if code, body := right("agent", ask("step", n)); code != 201 {
 		t.Fatalf("another app, step %d: %d %v", n, code, body)
@@ -295,10 +295,9 @@ func TestRightsNobodyCanGive(t *testing.T) {
 	}
 	h.agentTask = agentWork
 	_, body := h.do("POST", "/v0/apps/plain/copy", "agent", map[string]any{})
-	msg := field(body, "error").(string)
-	step, err := strconv.Atoi(msg[strings.LastIndex(msg, " ")+1:])
+	step, err := refusedStep(body)
 	if err != nil {
-		t.Fatalf("the refusal names no step: %s", msg)
+		t.Fatalf("the refusal names no step: %v", body)
 	}
 	if code, _ := right("agent", ask("step", step)); code != 409 {
 		t.Errorf("a copy of another app: %d", code)
@@ -372,4 +371,10 @@ func TestRightsEndWithTheTask(t *testing.T) {
 	if code, body := h.do("POST", "/v0/tasks/reading/reply", "admin", map[string]any{"text": "And now?"}); code != 200 || field(nth(field(body, "rights"), 0), "state") != "ended" {
 		t.Errorf("a person goes on later: %d %v", code, body)
 	}
+}
+
+// refusedStep is the step a refusal's next step asks the right for.
+func refusedStep(body any) (int, error) {
+	text, _ := field(nth(field(body, "next"), 0), "text").(string)
+	return strconv.Atoi(strings.TrimSuffix(text[strings.LastIndex(text, " ")+1:], "."))
 }

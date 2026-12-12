@@ -513,5 +513,7 @@ func askable(a *cellv1.Agent, task taskRef, err error) error {
 	if !errors.As(err, &e) || e.Status != http.StatusForbidden || task.Parent != "" || !a.Spec.MayCall("requestRight") {
 		return err
 	}
-	return &Error{Status: e.Status, Msg: e.Msg, Hint: fmt.Sprintf(". If the task needs it, ask for the right: requestRight with step %d", task.Step)}
+	out := *e
+	out.Next = append([]Step{{Text: fmt.Sprintf("If the task needs it, ask for the right: requestRight with step %d.", task.Step), Operation: "requestRight"}}, e.Next...)
+	return &out
 }

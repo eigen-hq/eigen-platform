@@ -2,6 +2,7 @@
   // A container's log as it grows: the last lines first, then each line as
   // the app prints it. It stays at the newest line until the reader scrolls
   // up. The run before a restart has ended, so it is read once.
+  import Failure from "../lib/ui/Failure.svelte";
   import { untrack } from "svelte";
   import { api } from "../lib/api/client";
   import { addPiece, lineOf } from "../lib/logtail";
@@ -18,7 +19,7 @@
 
   let lines = $state.raw<string[]>([]);
   let phase = $state<"opening" | "live" | "ended" | "failed">("opening");
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let again = $state(0);
   let filter = $state("");
   let copied = $state("");
@@ -94,7 +95,7 @@
         else phase = "ended";
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        failed = e instanceof Error ? e.message : String(e);
+        failed = e;
         phase = "failed";
       }
     })();
@@ -146,7 +147,7 @@
     <label class="find"><span class="vh">Filter the log</span><input type="search" placeholder="Filter lines" bind:value={filter} autocomplete="off" spellcheck="false" /></label>
     <button class="tool" onclick={copy} disabled={!shown.length}><Icon name="copy" size={13} stroke={2} />{copied || "Copy"}</button>
   </div>
-  {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+  {#if failed}<Failure error={failed} />{/if}
   <div class="frame">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="body mono" role="log" aria-label="Log of {container}" tabindex="0" bind:this={box} {onscroll}>

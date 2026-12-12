@@ -5,6 +5,7 @@
   // set an S3 bucket, a Storage Box or SFTP server, a WebDAV folder or an
   // SMB share; the cell checks a new target before it uses it.
   // Shows only what the API delivers.
+  import Failure from "../lib/ui/Failure.svelte";
   import { onMount } from "svelte";
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
@@ -40,8 +41,8 @@
   let backups = $state<Backup[]>([]);
   // The apps without a working backup, by the rule of the health warnings (E-263).
   let gaps = $state<Gap[] | null>(null);
-  let failed = $state("");
-  let failedCopies = $state("");
+  let failed = $state<unknown>("");
+  let failedCopies = $state<unknown>("");
 
   // Two loaders, each with its own guard, so one never drops the other's answer.
   const guardTarget = newest();
@@ -52,7 +53,7 @@
       polled = must(answer);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   const guardCopies = newest();
@@ -70,26 +71,26 @@
       gaps = answer.gaps;
       failedCopies = "";
     } catch (e) {
-      failedCopies = e instanceof Error ? e.message : String(e);
+      failedCopies = e;
     }
   }
 
   // How long copies stay (E-174); only an admin changes it, here.
   let settings = $state<Settings | null>(null);
-  let failedSettings = $state("");
+  let failedSettings = $state<unknown>("");
   async function loadSettings() {
     try {
       settings = must(await api.GET("/v0/backup-settings"));
       failedSettings = "";
     } catch (e) {
-      failedSettings = e instanceof Error ? e.message : String(e);
+      failedSettings = e;
     }
   }
   let days = $state(30);
   let copies = $state(3);
   let editingDays = $state(false);
   let savingDays = $state(false);
-  let daysError = $state("");
+  let daysError = $state<unknown>("");
   function editDays() {
     if (!settings) return;
     days = settings.retentionDays;
@@ -106,7 +107,7 @@
       settings = must(await api.PUT("/v0/backup-settings", { body: { retentionDays: days, keepCopies: copies } }));
       editingDays = false;
     } catch (err) {
-      daysError = err instanceof Error ? err.message : String(err);
+      daysError = err;
     } finally {
       savingDays = false;
     }
@@ -115,7 +116,7 @@
   // The own mail server's mailboxes (E-276), for admins: the nightly upload
   // and the copies an admin restores from. A cell without one has none (409).
   let mail = $state<MailBackup | null>(null);
-  let failedMail = $state("");
+  let failedMail = $state<unknown>("");
   async function loadMail() {
     if (!admin) return;
     try {
@@ -124,14 +125,14 @@
       mail = must(r);
       failedMail = "";
     } catch (e) {
-      failedMail = e instanceof Error ? e.message : String(e);
+      failedMail = e;
     }
   }
   let restoring = $state(false);
   let pick = $state("");
   let restoreWhy = $state("");
   let restoreBusy = $state(false);
-  let restoreError = $state("");
+  let restoreError = $state<unknown>("");
   let restored = $state("");
   function openRestore() {
     pick = mail?.copies[0]?.name ?? "";
@@ -150,7 +151,7 @@
       restored = change.name;
       restoring = false;
     } catch (err) {
-      restoreError = err instanceof Error ? err.message : String(err);
+      restoreError = err;
     } finally {
       restoreBusy = false;
     }
@@ -199,7 +200,7 @@
   let choosing = $state(false);
   let chosen = $state<string[]>([]);
   let batchBusy = $state(false);
-  let batchError = $state("");
+  let batchError = $state<unknown>("");
   let started = $state<Batch | null>(null);
   let backable = $derived((apps ?? []).filter((a) => !a.owner && !a.copyOf));
   function openBatch() {
@@ -217,7 +218,7 @@
       choosing = false;
       void loadCopies();
     } catch (err) {
-      batchError = err instanceof Error ? err.message : String(err);
+      batchError = err;
     } finally {
       batchBusy = false;
     }
@@ -233,7 +234,7 @@
   let form = $state(emptyForm());
   let editing = $state(false);
   let sending = $state(false);
-  let formError = $state("");
+  let formError = $state<unknown>("");
 
   function close() {
     editing = false;
@@ -250,7 +251,7 @@
       asked = applied(await api.PUT("/v0/backup-target", { body: requestOf(form) }));
       close();
     } catch (err) {
-      formError = err instanceof Error ? err.message : String(err);
+      formError = err;
     } finally {
       sending = false;
     }
@@ -295,7 +296,7 @@
   // once; the target holds the mark for a cell after this one.
   let kept = $derived(backups.filter((b) => b.keep));
   let keeping = $state("");
-  let keepError = $state("");
+  let keepError = $state<unknown>("");
   async function setKeep(b: Backup, keep: boolean) {
     keeping = b.name;
     keepError = "";
@@ -304,7 +305,7 @@
       const answer = must(keep ? await api.PUT("/v0/backups/{name}/keep", at) : await api.DELETE("/v0/backups/{name}/keep", at));
       backups = backups.map((x) => (x.name === answer.name ? answer : x));
     } catch (e) {
-      keepError = e instanceof Error ? e.message : String(e);
+      keepError = e;
     } finally {
       keeping = "";
     }
@@ -340,11 +341,11 @@
   {/if}
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
-{#if failedCopies}<p class="fail" role="alert">{failedCopies}</p>{/if}
-{#if failedSettings}<p class="fail" role="alert">{failedSettings}</p>{/if}
-{#if failedMail}<p class="fail" role="alert">{failedMail}</p>{/if}
-{#if keepError}<p class="fail" role="alert">{keepError}</p>{/if}
+{#if failed}<Failure error={failed} onretry={loadTarget} />{/if}
+{#if failedCopies}<div class="failbox"><Failure error={failedCopies} /></div>{/if}
+{#if failedSettings}<div class="failbox"><Failure error={failedSettings} /></div>{/if}
+{#if failedMail}<div class="failbox"><Failure error={failedMail} /></div>{/if}
+{#if keepError}<div class="failbox"><Failure error={keepError} /></div>{/if}
 
 {#if target}
   <section class="sec" aria-labelledby="h-target">
@@ -449,7 +450,7 @@
                 <span class="an">
                   <strong>{title(g.app)}</strong>
                   <small>{why(g)}</small>
-                  {#if g.message}<small class="msg">{g.message}</small>{/if}
+                  {#if g.message}<small class="msg">{g.message.split(" Details: ")[0]}</small>{/if}
                 </span>
                 {#if g.running}<Tag>Backing up now</Tag>{/if}
                 <Tag tone="warn">{gapTag[g.state]}</Tag>
@@ -485,8 +486,9 @@
           {#each batchRows as b (b.name)}
             <li>
               <Logo app={byName.get(b.app) ?? { name: b.app }} title={title(b.app)} size={22} />
-              <span class="pn">{title(b.app)}{#if b.message && b.phase === "Failed"}<small class="msg">{b.message}</small>{/if}</span>
+              <span class="pn">{title(b.app)}</span>
               <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
+              {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} /></div>{/if}
             </li>
           {/each}
           {#each skipped as k (k.app)}
@@ -584,7 +586,6 @@
                   <Logo app={byName.get(b.app) ?? { name: b.app }} title={title(b.app)} size={24} />
                   <span class="ht">
                     <span>{title(b.app)}{#if b.reason}<small>, {b.reason}</small>{/if}</span>
-                    {#if b.message && b.phase === "Failed"}<small class="msg">{b.message}</small>{/if}
                     {#each (b.hooks ?? []).filter((h) => h.phase === "Skipped" || (h.phase === "Failed" && b.phase !== "Failed")) as h (`${h.when}/${h.name}`)}
                       <small class:msg={h.phase === "Failed"}>{h.when === "before" ? "Before" : "After"} the backup, {h.name} {h.phase === "Failed" ? "failed" : "was skipped"}{h.message ? `: ${h.message}` : ""}</small>
                     {/each}
@@ -596,6 +597,7 @@
                       onclick={() => setKeep(b, true)}>Keep</Button
                     >{/if}
                   <Tag tone={tone(b)}>{word(b)}</Tag>
+                  {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} /></div>{/if}
                 </li>
               {/each}
             </ul>
@@ -718,7 +720,7 @@
       {#if target.configured}
         <p class="note">Backups made so far stay in the old target, and the cell restores only from the new one. Once the check passed, the next backups go to the new target.</p>
       {/if}
-      {#if formError}<p class="fail" role="alert">{formError}</p>{/if}
+      {#if formError}<div class="failbox"><Failure error={formError} /></div>{/if}
       <div><Button type="submit" size="lg" disabled={sending || busy}>{busy ? "Checking..." : "Check and use"}</Button></div>
     </form>
   </Drawer>
@@ -741,7 +743,7 @@
         The mail server stops for a few minutes; other servers hold mail for it meanwhile. Mail passwords made after the copy stop working, and those removed since, or of people locked or removed
         since, are revoked again. Until the server runs on the copy, the cell keeps the mailboxes as they are now and goes back to them if it does not start.
       </p>
-      {#if restoreError}<p class="fail" role="alert">{restoreError}</p>{/if}
+      {#if restoreError}<div class="failbox"><Failure error={restoreError} /></div>{/if}
       <div><Button type="submit" size="lg" kind="warn" disabled={restoreBusy || !pick}>{restoreBusy ? "Starting..." : "Restore this copy"}</Button></div>
     </form>
   </Drawer>
@@ -757,7 +759,7 @@
         {/each}
       </fieldset>
       <p class="note">Personal apps and copies keep no backups. Mailboxes and the platform's own records keep their own schedule.</p>
-      {#if batchError}<p class="fail" role="alert">{batchError}</p>{/if}
+      {#if batchError}<div class="failbox"><Failure error={batchError} /></div>{/if}
       <div><Button type="submit" size="lg" disabled={batchBusy || !chosen.length}>{batchBusy ? "Starting..." : chosen.length === backable.length ? "Back up every app" : `Back up ${chosen.length} ${chosen.length === 1 ? "app" : "apps"}`}</Button></div>
     </form>
   </Drawer>
@@ -768,7 +770,7 @@
     <form onsubmit={saveDays}>
       <label class="field">Days<input type="number" min="7" max="365" step="1" required bind:value={days} /><small>7 to 365. Database copies from before a restore stay.</small></label>
       <label class="field">Newest copies kept however old<input type="number" min="1" max="100" step="1" required bind:value={copies} /><small>1 to 100. An app backed up weekly, or whose backups fail, still has these.</small></label>
-      {#if daysError}<p class="fail" role="alert">{daysError}</p>{/if}
+      {#if daysError}<div class="failbox"><Failure error={daysError} /></div>{/if}
       <div><Button type="submit" size="lg" disabled={savingDays}>Save</Button></div>
     </form>
   </Drawer>
@@ -789,6 +791,7 @@
   }
   .per li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 6px 0;
@@ -801,14 +804,6 @@
   .pn {
     flex: 1;
     min-width: 0;
-  }
-  .pn small {
-    display: block;
-    color: var(--color-muted);
-    overflow-wrap: anywhere;
-  }
-  .pn small.msg {
-    color: var(--color-warn-text);
   }
   .picks {
     display: grid;
@@ -1062,6 +1057,7 @@
   }
   .hist {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     min-height: 40px;
@@ -1202,7 +1198,7 @@
     background: var(--color-surface-2);
     border: 1px solid var(--color-line);
   }
-  form .fail {
+  form .failbox {
     margin: 0;
   }
   @media (max-width: 860px) {
@@ -1257,5 +1253,11 @@
     .never {
       min-width: 0;
     }
+  }
+  .wide {
+    flex: 1 0 100%;
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -471,13 +473,37 @@ func (h *harness) validate(req *http.Request, reqBody []byte, resp *http.Respons
 			h.t.Errorf("%s %s: request does not match openapi.yaml: %v", req.Method, req.URL.Path, err)
 		}
 	}
-	json := strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json")
+	isJSON := strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json")
 	out := &openapi3filter.ResponseValidationInput{RequestValidationInput: in, Status: resp.StatusCode, Header: resp.Header,
-		Options: &openapi3filter.Options{IncludeResponseStatus: true, ExcludeResponseBody: !json}}
+		Options: &openapi3filter.Options{IncludeResponseStatus: true, ExcludeResponseBody: !isJSON}}
 	out.SetBodyBytes(respBody)
 	if err := openapi3filter.ValidateResponse(context.Background(), out); err != nil {
 		h.t.Errorf("%s %s: response %d does not match openapi.yaml: %v\n%s", req.Method, req.URL.Path, resp.StatusCode, err, respBody)
 	}
+	// The public health probe answers outside monitors in plain text.
+	if resp.StatusCode >= 400 && req.URL.Path != "/v0/health/public" && !failureShaped(respBody) {
+		h.t.Errorf("%s %s: error %d is not a failure with a headline and a code (E-519): %s", req.Method, req.URL.Path, resp.StatusCode, respBody)
+	}
+}
+
+// failureShaped says whether an error answer has the API's failure shape
+// (E-519): a headline and a code. The errors of the standards some routes
+// speak (OAuth's error_description, the OpenAI API's error object) keep
+// their own shape.
+func failureShaped(body []byte) bool {
+	var e map[string]any
+	if json.Unmarshal(body, &e) != nil {
+		return false
+	}
+	if _, oauth := e["error_description"]; oauth {
+		return true
+	}
+	if _, openai := e["error"].(map[string]any); openai {
+		return true
+	}
+	msg, _ := e["error"].(string)
+	code, _ := e["code"].(string)
+	return msg != "" && code != ""
 }
 
 func field(v any, path ...string) any {
@@ -497,6 +523,33 @@ func nth(v any, i int) any {
 }
 
 // --- contract ---------------------------------------------------------------
+
+// A failure's next step names an operation a client can open or call
+// (E-519): one that exists.
+func TestNextStepsNameOperations(t *testing.T) {
+	spec, err := os.ReadFile("../../api/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob("*.go")
+	named := regexp.MustCompile(`Operation: +"([A-Za-z]+)"`)
+	n := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, _ := os.ReadFile(f)
+		for _, m := range named.FindAllSubmatch(src, -1) {
+			n++
+			if !bytes.Contains(spec, []byte("operationId: "+string(m[1])+"\n")) {
+				t.Errorf("%s: a next step names operation %s, which openapi.yaml does not have", f, m[1])
+			}
+		}
+	}
+	if n == 0 {
+		t.Error("no next step names an operation: the pattern no longer matches")
+	}
+}
 
 // The OpenAPI file is the contract. Every route is documented, every
 // documented operation is served, and every answer in these tests matches

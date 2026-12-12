@@ -4,6 +4,7 @@
   // a token it printed, a file, its chart's Secret, a setup wizard or a
   // well-known default. While the app waits for its setup, only admins
   // reach it: the card walks them in, then opens it to the team.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { authMode } from "../lib/phase";
@@ -21,7 +22,7 @@
   let values = $state<SignIn[]>([]);
   let problem = $state("");
   let loaded = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let shown = $state<Record<string, boolean>>({});
   let copied = $state("");
   let finishing = $state(false);
@@ -116,7 +117,7 @@
     try {
       await onsetup();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       finishing = false;
     }
@@ -227,7 +228,7 @@
     {/if}
   </section>
 {/if}
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 <style>
   .first {

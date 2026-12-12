@@ -2,6 +2,7 @@
   // The Organization page's AI sections, for admins: the model providers
   // and how calls are routed, the models the cell runs, keys from outside
   // and the budget.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { zoneTime } from "../lib/zone";
@@ -36,7 +37,7 @@
   let models = $state<Models | null>(null);
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  let modelsFailed = $state("");
+  let modelsFailed = $state<unknown>("");
   // A provider's own name of a model the gateway names <provider>/<model>: prices go by it.
   const bare = (m: string) => (m.includes("/") ? m.slice(m.indexOf("/") + 1) : m);
   // A poll that started before a provider or routing save may answer after
@@ -51,12 +52,12 @@
       models = must(answer);
       modelsFailed = "";
     } catch (e) {
-      modelsFailed = e instanceof Error ? e.message : String(e);
+      modelsFailed = e;
     }
   }
   // The models the cell runs (E-230), each with the apps and agents that ask for it.
   let cellModels = $state<CellModel[] | null>(null);
-  let cellModelsFailed = $state("");
+  let cellModelsFailed = $state<unknown>("");
   const cellModelsGuard = newest();
   // What memory each machine has for their copies (E-281).
   let room = $state<Room | null>(null);
@@ -68,19 +69,19 @@
       room = must(answer[1]);
       cellModelsFailed = "";
     } catch (e) {
-      cellModelsFailed = e instanceof Error ? e.message : String(e);
+      cellModelsFailed = e;
     }
   }
   // Keys from outside to the cell's models (E-231): the cell keeps only
   // their hashes, so a new key shows once.
   let modelKeys = $state<ModelKey[] | null>(null);
-  let modelKeysFailed = $state("");
+  let modelKeysFailed = $state<unknown>("");
   async function loadModelKeys() {
     try {
       modelKeys = must(await api.GET("/v0/models/keys"));
       modelKeysFailed = "";
     } catch (e) {
-      modelKeysFailed = e instanceof Error ? e.message : String(e);
+      modelKeysFailed = e;
     }
   }
   let keyName = $state<string | null>(null);
@@ -121,7 +122,7 @@
   const usedBy = (m: CellModel) => [...m.apps.map((a) => `app ${a}`), ...m.agents.map((a) => `${a} agent`)];
   // Tokens per agent and app since the gateway last started.
   let usage = $state<Usage | null>(null);
-  let usageFailed = $state("");
+  let usageFailed = $state<unknown>("");
   const usageGuard = newest();
   async function loadUsage() {
     try {
@@ -130,7 +131,7 @@
       usage = must(answer).accounts;
       usageFailed = "";
     } catch (e) {
-      usageFailed = e instanceof Error ? e.message : String(e);
+      usageFailed = e;
     }
   }
   const accountName = (a: string) => (a.startsWith("cell-agent-") ? `${a.slice("cell-agent-".length)} agent` : a.startsWith("client-") ? `${a.slice("client-".length)} key` : a === "cell-api" ? "knowledge search" : a.replace(/^app-/, ""));
@@ -140,7 +141,7 @@
   // What the agents may spend on models per month (E-169), and what they
   // spent this month at the prices set now.
   let budget = $state<Budget | null>(null);
-  let budgetFailed = $state("");
+  let budgetFailed = $state<unknown>("");
   const budgetGuard = newest();
   async function loadBudget() {
     try {
@@ -149,7 +150,7 @@
       budget = must(answer);
       budgetFailed = "";
     } catch (e) {
-      budgetFailed = e instanceof Error ? e.message : String(e);
+      budgetFailed = e;
     }
   }
   const money = (n: number) => n.toLocaleString("en", { style: "currency", currency: budget?.currency || "USD" });
@@ -508,7 +509,7 @@
     </span>
   </div>
   {#if modelsNote && !providerForm && !routingForm}<p class="note" class:fail={modelsNote.bad} role="status">{modelsNote.text}</p>{/if}
-  {#if modelsFailed}<p class="fail" role="alert">{modelsFailed}</p>{/if}
+  {#if modelsFailed}<Failure error={modelsFailed} />{/if}
   <div class="panel">
     {#if models?.configured}
       <p class="line"><Tile icon="spark" tone="agent" size={28} /><span><Tag mono>{models.model}</Tag> is the cell's usual model, for every agent and app; {models.providers.length > 1 ? "a provider that fails twice in a row pauses a minute and the next one serves it" : "add a second provider to take over while it fails"}. {models.tokensPerHour ? `At most ${tokens(models.tokensPerHour)} tokens an hour each.` : "No limit per hour."}</span></p>
@@ -547,7 +548,7 @@
       </ol>
       <p class="hint">{#if models.longContext}A conversation past about 100,000 tokens goes to <span class="mono">{models.longContext.model}</span>, which takes {tokens(models.longContext.tokens)}.{:else}A conversation past about 100,000 tokens drops its oldest tool outputs; under Routing a model for long ones takes it instead.{/if} An agent, a task or an app asks for the fast model as <span class="mono">fast</span>, or for another one as provider/model.</p>
     {/if}
-    {#if usageFailed}<p class="fail" role="alert">{usageFailed}</p>{/if}
+    {#if usageFailed}<Failure error={usageFailed} />{/if}
     {#if usage?.length}
       <ul class="usage" aria-label="Tokens per account since the gateway last started">
         {#each usage as a (a.account)}
@@ -582,7 +583,7 @@
     <span class="end"><GuideHelp slug="cell-models" here="/organization" {admin} /><Button kind="outline" size="sm" onclick={() => editCellModel()}>Add a model</Button></span>
   </div>
   {#if cellNote && !cellForm}<p class="note" class:fail={cellNote.bad} role="status">{cellNote.text}</p>{/if}
-  {#if cellModelsFailed}<p class="fail" role="alert">{cellModelsFailed}</p>{/if}
+  {#if cellModelsFailed}<Failure error={cellModelsFailed} />{/if}
   {#if cellModels}
     <ul class="list">
       {#each cellModels as m (m.name)}
@@ -628,7 +629,7 @@
       </div>
     </div>
   {/if}
-  {#if modelKeysFailed}<p class="fail" role="alert">{modelKeysFailed}</p>{/if}
+  {#if modelKeysFailed}<Failure error={modelKeysFailed} />{/if}
   {#if modelKeys}
     <ul class="list">
       {#each modelKeys as k (k.name)}
@@ -660,7 +661,7 @@
     <span class="end"><GuideHelp slug="budget" here="/organization" {admin} />{#if budget}<Button kind="outline" size="sm" onclick={editBudget} disabled={savingBudget}>{bounded ? "Change" : "Set up"}</Button>{/if}</span>
   </div>
   {#if budgetNote && !editingBudget}<p class="note" class:fail={budgetNote.bad} role="status">{budgetNote.text}</p>{/if}
-  {#if budgetFailed}<p class="fail" role="alert">{budgetFailed}</p>{/if}
+  {#if budgetFailed}<Failure error={budgetFailed} />{/if}
   {#if budget}
     {@const b = budget}
     <div class="panel">

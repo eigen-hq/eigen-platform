@@ -2,6 +2,7 @@
   // The machines of the cell: each one with its load, its apps and its
   // facts, a few key figures, and adding one more (E-44). Shows only what
   // the API delivers.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { healthOf, heldBy, known, onMachine, plannedTag, plannedWords, told, what, type Health } from "../lib/health";
@@ -36,10 +37,10 @@
   let nodes = $state<Node[] | null>(null);
   let apps = $state<Map<string, App>>(new Map());
   let health = $state<Health | null>(null);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let join = $state<Join | null>(null);
   let capacity = $state<Capacity | null>(null);
-  let joinError = $state("");
+  let joinError = $state<unknown>("");
   let joining = $state(false);
 
   const guard = newest();
@@ -56,7 +57,7 @@
       health = h;
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -67,7 +68,7 @@
     try {
       join = must(await api.POST("/v0/nodes/joins"));
     } catch (e) {
-      joinError = e instanceof Error ? e.message : String(e);
+      joinError = e;
     } finally {
       joining = false;
     }
@@ -77,7 +78,7 @@
   // from the last backup what was on it alone (E-229). Irreversible for
   // what no backup holds, so it asks first.
   let confirming = $state("");
-  let goneError = $state("");
+  let goneError = $state<unknown>("");
   const AWAY = 30 * 60_000;
   const canDeclare = (m: Node) => admin && m.role !== "server" && !m.ready && Date.now() - Date.parse(m.since) >= AWAY;
   async function declareGone(name: string) {
@@ -87,7 +88,7 @@
       must(await api.POST("/v0/nodes/{name}/gone", { params: { path: { name } } }));
       await load();
     } catch (e) {
-      goneError = e instanceof Error ? e.message : String(e);
+      goneError = e;
     }
   }
 
@@ -119,7 +120,7 @@
   // failures raise no alarm and no mail until the window ends by itself.
   let planning = $state("");
   let planHours = $state("2");
-  let planError = $state("");
+  let planError = $state<unknown>("");
   const HOURS = [["1", "1 hour"], ["2", "2 hours"], ["4", "4 hours"], ["8", "8 hours"]] as const;
   const fromNow = (hours: string) => new Date(Date.now() + Number(hours) * 3600_000);
   const windowOf = (m: Node) => (m.planned?.kind === "window" ? m.planned : undefined);
@@ -130,7 +131,7 @@
       planning = "";
       await load();
     } catch (e) {
-      planError = e instanceof Error ? e.message : String(e);
+      planError = e;
     }
   }
   // One more hour, never past the day a window may last.
@@ -141,21 +142,21 @@
       must(await api.DELETE("/v0/nodes/{name}/planned", { params: { path: { name } } }));
       await load();
     } catch (e) {
-      planError = e instanceof Error ? e.message : String(e);
+      planError = e;
     }
   }
 
   // Removing a machine that still runs (E-352): the plan first, in plain
   // words, then the cell moves everything off it and lets it go.
   let plan = $state<Plan | null>(null);
-  let removeError = $state("");
+  let removeError = $state<unknown>("");
   const canRemove = (m: Node) => admin && m.role !== "server" && m.ready && !m.gone && !m.leaving;
   async function planRemoval(name: string) {
     removeError = "";
     try {
       plan = must(await api.GET("/v0/nodes/{name}/removal", { params: { path: { name } } }));
     } catch (e) {
-      removeError = e instanceof Error ? e.message : String(e);
+      removeError = e;
     }
   }
   async function remove(name: string) {
@@ -165,7 +166,7 @@
       plan = null;
       await load();
     } catch (e) {
-      removeError = e instanceof Error ? e.message : String(e);
+      removeError = e;
     }
   }
   async function keep(name: string) {
@@ -174,7 +175,7 @@
       must(await api.DELETE("/v0/nodes/{name}/removal", { params: { path: { name } } }));
       await load();
     } catch (e) {
-      removeError = e instanceof Error ? e.message : String(e);
+      removeError = e;
     }
   }
 
@@ -336,11 +337,11 @@
   {/if}
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
-{#if joinError}<p class="fail" role="alert">{joinError}</p>{/if}
-{#if goneError}<p class="fail" role="alert">{goneError}</p>{/if}
-{#if removeError}<p class="fail" role="alert">{removeError}</p>{/if}
-{#if planError}<p class="fail" role="alert">{planError}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
+{#if joinError}<Failure error={joinError} />{/if}
+{#if goneError}<Failure error={goneError} />{/if}
+{#if removeError}<Failure error={removeError} />{/if}
+{#if planError}<Failure error={planError} />{/if}
 
 {#if capacity}
   <section class="sec" aria-labelledby="h-room">

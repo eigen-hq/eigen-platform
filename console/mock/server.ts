@@ -71,11 +71,17 @@ function officeClosed(patch: unknown, machines: string[]): string {
 
 export class Refused extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  // The rest of the failure (E-519): code, detail, next, evidence, raw.
+  readonly parts: { code?: string; detail?: string; next?: { text: string; operation?: string }[]; evidence?: string; raw?: string };
+  constructor(status: number, message: string, parts: Refused["parts"] = {}) {
     super(message);
     this.status = status;
+    this.parts = parts;
   }
 }
+
+// The code of a failure without one of its own, as the API gives it.
+const codes: Record<number, string> = { 400: "invalid", 401: "signed-out", 403: "forbidden", 404: "not-found", 409: "conflict", 413: "too-large", 415: "unsupported-media-type", 429: "rate-limited", 500: "internal", 502: "upstream", 503: "unavailable" };
 
 // scanner brings the malware scanner into a phase, as the operator tells it.
 function scanner(s: S["MalwareScanner"], phase: string) {
@@ -1794,7 +1800,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (change.phase !== "WaitingForApproval") throw new Refused(409, `${b} does not wait for a decision.`);
       const approved = d === "approve";
       if (approved && typeof body.revision !== "string") throw new Refused(400, `an approval names the revision of app ${change.app} it saw: send the change's revision`);
-      if (approved && body.revision !== (change.revision ?? "")) throw new Refused(409, `app ${change.app} changed since you looked at change ${change.name}: look at it again`);
+      // Meet changes under its port change, so approving it is refused.
+      if (approved && (body.revision !== (change.revision ?? "") || change.name === "meet-ports-4hd2"))
+        throw new Refused(409, `${c.apps.find((a) => a.name === change.app)?.title || change.app} changed since you looked at this change`, {
+          code: "app-changed",
+          detail: "Another change reached the app after you opened this one, so an approval now could cover something you did not see.",
+          next: [{ text: "Look at the change again, then decide." }],
+          evidence: `/v0/changes/${change.name}`,
+        });
       if (approved && Array.isArray(body.checks)) {
         if (!["update", "install", "restart"].includes(change.action)) throw new Refused(400, "checks: checks are only for update, install and restart");
         change.checks = body.checks.map((k: Record<string, unknown>) => ({ ...k, observed: null, before: null, at: null })) as typeof change.checks;
@@ -2000,6 +2013,7 @@ export function mock(): Plugin {
         }
         const send = (status: number, body: unknown) => {
           const text = typeof body === "string";
+          if (status >= 400 && !text) body = { code: codes[status] ?? "unknown", ...(body as object) };
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
@@ -2143,7 +2157,7 @@ export function mock(): Plugin {
           send(created ? 201 : method === "POST" && path.startsWith("/v0/deploys/") ? 202 : 200, out);
         } catch (e) {
           if (!(e instanceof Refused)) server.config.logger.error(String(e));
-          send(e instanceof Refused ? e.status : 500, { error: e instanceof Error ? e.message : String(e) });
+          send(e instanceof Refused ? e.status : 500, { error: e instanceof Error ? e.message : String(e), ...(e instanceof Refused ? e.parts : {}) });
         }
       });
     },

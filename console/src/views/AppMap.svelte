@@ -3,6 +3,7 @@
   // two apps do, with what to keep and why, then every job and who does it.
   // A job opens what does it, how much it is used and what could; an app
   // opens its page or the box that corrects what it is for.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { basis, question, used, type Capability, type CapabilityMap, type Mapped, type Overlap, type Purpose } from "../lib/capabilities";
@@ -26,7 +27,7 @@
   let map = $state<CapabilityMap | null>(null);
   let catalog = $state<components["schemas"]["CatalogEntry"][]>([]);
   let apps = $state<components["schemas"]["App"][]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let busy = $state(false);
   let jobId = $state("");
   let editing = $state("");
@@ -41,7 +42,7 @@
       apps = must(answer[2]);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   $effect(() => {
@@ -84,7 +85,7 @@
       const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", app: other.app, input: question(o, other, map!.apps, titleOf, jobTitle) } }));
       onnavigate(itemPath("/agents", t.name));
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -113,7 +114,7 @@
   <GuideHelp slug="app-map" here="/map" admin />
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 {#if map}
   {#if map.overlaps.length}

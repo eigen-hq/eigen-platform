@@ -513,7 +513,12 @@ export function cell(now: number, domain: string): Cell {
         mcp: { path: "/mcp" },
       },
     }),
-    change("office-f4k2-r0", "office", "install", "RolledBack", 41 * MIN, { reason: "Deploy office-f4k2", approval: { required: true, decision: "Approved", by: "anna", at: at(39 * MIN) } }),
+    change("office-f4k2-r0", "office", "install", "RolledBack", 41 * MIN, {
+      reason: "Deploy office-f4k2",
+      approval: { required: true, decision: "Approved", by: "anna", at: at(39 * MIN) },
+      message:
+        "The install of office stopped after 10 minutes: the cell's mail server refused the app's mail login, so the app could not start. The app is removed again; nothing else changed. The packer works on a new manifest. Details: mail server: Account: invalidPatch: Invalid key for object ().",
+    }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       reason: "Nextcloud was ended four times in 24 hours for using more than its 512 MiB (OOMKilled, step 4). The preview generator peaks near 700 MiB. This raises the limit to 1 GiB; m2 has 9 GiB free.",
@@ -632,7 +637,8 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("vaultwarden-update-0e4b", "vaultwarden", "update", "RolledBack", 5 * DAY, {
       patch: { version: "1.36.1" },
-      message: "The health check failed after the update; the state from before is back.",
+      message:
+        "The update of vaultwarden to 1.36.1 stopped after 5 minutes: the new version did not answer its health check. The app is back on 1.35.4, with its data as it was. Ask an agent why the new version does not start. Details: workload: deployment rolling out: 1 updated, 0 available.",
       approval: { required: true, decision: "Approved", by: "jonas", at: at(5 * DAY - MIN) },
       backup: "vaultwarden-pre-update-0e4b",
       restore: "vaultwarden-rollback-0e4b",
@@ -658,7 +664,12 @@ export function cell(now: number, domain: string): Cell {
       app: a.name,
       reason: "scheduled",
       phase: (a.name === "paperless" && d === 2) || (a.name === "memos" && d === 0) ? "Failed" : "Completed",
-      message: a.name === "paperless" && d === 2 ? "The target did not answer in time." : a.name === "memos" && d === 0 ? "volumes: restic: unable to create lock in backend: context deadline exceeded" : undefined,
+      message:
+        a.name === "paperless" && d === 2
+          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again tonight."
+          : a.name === "memos" && d === 0
+            ? "The backup of memos did not finish: the backup target did not answer in time. The app runs as before; the backup from the night before holds its data. Check the backup target, then try again. Details: volumes: restic: unable to create lock in backend: context deadline exceeded."
+            : undefined,
       createdAt: at(5 * HOUR + d * DAY + 4 * MIN),
       completedAt: at(5 * HOUR + d * DAY),
       // Vaultwarden's copies are from before backups held an app's keys (E-501).
@@ -2013,7 +2024,7 @@ export function cell(now: number, domain: string): Cell {
       ],
     },
     backupGaps: [
-      { app: "memos", state: "failed", schedule: "daily", lastCopy: at(DAY + 5 * HOUR), failedAt: at(5 * HOUR), message: "volumes: restic: unable to create lock in backend: context deadline exceeded", running: false },
+      { app: "memos", state: "failed", schedule: "daily", lastCopy: at(DAY + 5 * HOUR), failedAt: at(5 * HOUR), message: "The backup of memos did not finish: the backup target did not answer in time. The app runs as before; the backup from the night before holds its data. Check the backup target, then try again. Details: volumes: restic: unable to create lock in backend: context deadline exceeded.", running: false },
       { app: "vaultwarden", state: "incomplete", schedule: "daily", lastCopy: at(5 * HOUR), running: false },
     ],
     backupTarget: {

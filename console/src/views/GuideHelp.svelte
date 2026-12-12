@@ -2,6 +2,7 @@
   // Help right where the question comes up (E-412, E-427): a quiet button
   // on a page or section that opens the matching page of the guide in
   // place, with its state, its steps and the ask box with it as context.
+  import Failure from "../lib/ui/Failure.svelte";
   import type { Section } from "../lib/guide";
   import { readGuide } from "../lib/guidestate";
   import Drawer from "../lib/ui/Drawer.svelte";
@@ -12,7 +13,7 @@
   let open = $state(false);
   let section = $state<Section | null>(null);
   let more = $state<Section[]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   async function show() {
     open = true;
     try {
@@ -21,7 +22,7 @@
       more = g.sections.filter((s) => s.area === section?.area && s.slug !== slug);
       failed = section ? "" : `The guide has no section ${slug}.`;
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 </script>
@@ -30,7 +31,7 @@
 
 {#if open}
   <Drawer title={section?.title ?? "The guide"} subtitle={section?.summary ?? ""} onclose={() => (open = false)}>
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<Failure error={failed} />{/if}
     {#if section}<GuideSection {section} {here} {admin} {more} head={false} />{/if}
   </Drawer>
 {/if}
@@ -56,8 +57,5 @@
   .help:focus-visible {
     color: var(--color-ink);
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
-  }
-  .fail {
-    color: var(--color-warn-text);
   }
 </style>

@@ -5829,10 +5829,25 @@ components:
         lastUsed: {type: string, format: date-time, description: When it last renewed its access; absent when it holds no lasting sign-in.}
     Error:
       type: object
+      description: "A failure (E-519): what failed, why, what to do, and the evidence one click deeper."
       additionalProperties: false
-      required: [error]
+      required: [error, code]
       properties:
-        error: {type: string}
+        error: {type: string, description: "The headline: what failed, with its subject, in one sentence."}
+        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
+        detail: {type: string, description: The cause in plain words.}
+        next:
+          type: array
+          description: The steps to take, the most likely first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [text]
+            properties:
+              text: {type: string}
+              operation: {type: string, description: The operationId of this API that does the step.}
+        evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
+        raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
     Login:
       type: object
       additionalProperties: false

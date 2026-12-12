@@ -4,6 +4,7 @@
   // opens as its own page under /changes/<name>. Export gives the shown
   // rows of the log as CSV. What staff ask for (E-496) waits here too, with
   // what became of it below; one request opens under /changes/requests/<id>.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { backupOf, checkLine, deciders, checkState, ended, groupsOf, headline, onFail, open as underWay, people, pinOf, reading, safety, trail, type Change } from "../lib/change";
@@ -35,7 +36,7 @@
   let requests = $state.raw<Request[]>([]);
   let loads = $state(0);
   let allRequests = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let filter = $state<"all" | "people" | "agents" | "not">("all");
 
   const guard = newest();
@@ -52,7 +53,7 @@
       titles = new Map([["cell-mail", "Mailboxes"], ...must(k).map((e) => [e.name, e.title] as const), ...apps.map((x) => [x.name, x.title || x.name] as const)]);
       failed = q && !q.data ? "What staff ask for cannot be read right now; the changes below can." : "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -104,6 +105,8 @@
       : true,
     ),
   );
+  // A change that ended without doing what it was for.
+  const bad = (c: Change) => c.phase === "Failed" || c.phase === "RolledBack";
   // A day picked in the chart narrows the log to that day; the chart keeps the month.
   let picked = $state("");
   let shown = $derived(picked ? filtered.filter((c) => new Date(c.createdAt).toDateString() === picked) : filtered);
@@ -174,14 +177,14 @@
       dispatchEvent(new PopStateEvent("popstate"));
       await load();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       undoing = false;
     }
   }
 </script>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 {#if request}
   <RequestPage id={request} apps={byName} seen={loads} onchange={load} />
@@ -216,6 +219,7 @@
         <h2 id="h-state">Where it stands</h2>
         <span>{c.finishedAt ? `ended ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`}</span>
       </div>
+      {#if bad(c) && c.message}<Failure error={c.message} doing={`the ${c.action} of ${title(c.app)}, change ${c.name}`} />{/if}
       <div class="sheet">
         <ol class="trail" aria-label="Steps">
           {#each trail(c) as s, i (i)}
@@ -245,7 +249,7 @@
           {#if c.checkedFrom}<div><dt>Checks from</dt><dd>{full(c.checkedFrom)}</dd></div>{/if}
           {#if c.reason}<div><dt>Why</dt><dd>{c.reason}</dd></div>{/if}
           {#if c.approval.reason}<div><dt>Why declined</dt><dd>{c.approval.reason}</dd></div>{/if}
-          {#if c.message}<div><dt>Message</dt><dd>{c.message}</dd></div>{/if}
+          {#if c.message && !bad(c)}<div><dt>Message</dt><dd>{c.message}</dd></div>{/if}
           {#if c.action === "restore"}<div><dt>Brings back</dt><dd class="mono">{backupOf(c)}</dd></div>{/if}
           {#if groups}<div><dt>Open to</dt><dd>{groups.length ? groups.join(", ") : "everyone"}</dd></div>{/if}
           {#if pinOf(c)}<div><dt>Image</dt><dd><span class="mono">{pinOf(c)}</span>, fixed when it was asked for</dd></div>{/if}

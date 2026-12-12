@@ -3,6 +3,7 @@
   // its last backup; /apps/<name> opens one app's page. New apps come from
   // the catalog or as a deploy of anything else (E-186); deploys under way
   // show above the apps until they end.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deployState, ended, given, madeBy, type Deploy } from "../lib/deploy";
@@ -38,7 +39,7 @@
   let catalog = $state<Entry[]>([]);
   let changes = $state<Change[]>([]);
   let deploys = $state<Deploy[]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let adding = $state(false);
 
   const guard = newest();
@@ -63,7 +64,7 @@
       deploys = de ? must(de).sort((x, y) => y.createdAt.localeCompare(x.createdAt)) : [];
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -123,7 +124,7 @@
   });
 </script>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 {#if open}
   {#if current}

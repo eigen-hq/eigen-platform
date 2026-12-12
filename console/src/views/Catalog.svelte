@@ -3,6 +3,7 @@
   // know them. Each tile says in plain words what the app is for and what
   // the cell gives it; one click installs it (an admin's own install is
   // approved at once, E-49, E-221). Nothing runs until someone installs it.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { alreadyHere } from "../lib/capabilities";
@@ -24,7 +25,7 @@
   let catalog = $state<Entry[] | null>(null);
   let apps = $state<App[]>([]);
   let changes = $state<Change[]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let q = $state("");
   let category = $state("");
   // An install on its way (the request) or refused (why), by catalog name.
@@ -41,7 +42,7 @@
       changes = must(ch);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -130,7 +131,7 @@
   </div>
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 {#if catalog}
   <div class="bar">

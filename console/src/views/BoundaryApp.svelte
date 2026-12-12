@@ -3,6 +3,7 @@
   // open it and who did, how it is reached, the outside places it looked
   // up, what it sent to AI providers. An admin narrows who opens it, cuts
   // or allows its internet, moves its models or asks Ops; an auditor reads.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import {
@@ -40,7 +41,7 @@
   }: { b: Boundary; a: BApp; admin: boolean; onchanged: () => void; onnavigate: (href: string) => void } = $props();
 
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let done = $state("");
   let allPeople = $state(false);
   let groups = $state<components["schemas"]["Group"][] | null>(null);
@@ -65,7 +66,7 @@
       done = await run();
       onchanged();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -79,7 +80,7 @@
       groups = must(await api.GET("/v0/groups"));
       picked = [...a.groups];
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   const toggle = (g: string) => (picked = picked!.includes(g) ? picked!.filter((x) => x !== g) : [...picked!, g]);
@@ -116,7 +117,7 @@
       const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", app: a.name, input } }));
       onnavigate(itemPath("/agents", t.name));
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -125,7 +126,7 @@
 
 {#if failed || done}
   <div class="status">
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<Failure error={failed} />{/if}
     {#if done}<p class="done" role="status"><Icon name="check" size={15} stroke={2} />{done}</p>{/if}
   </div>
 {/if}

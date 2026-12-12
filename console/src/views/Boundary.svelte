@@ -2,6 +2,7 @@
   // Who gets in and what leaves the cell (E-511), for admins and auditors:
   // first the picture, then one drawer per item with its list, its actions
   // and the raw record. Every number is the platform's.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import {
@@ -46,7 +47,7 @@
   let { admin, onnavigate }: { admin: boolean; onnavigate: (href: string) => void } = $props();
   let b = $state<Boundary | null>(null);
   let apps = $state<components["schemas"]["App"][]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let selected = $state("");
   let drawer = $state("");
   let filter = $state<"all" | "new" | "refused">("all");
@@ -60,7 +61,7 @@
       apps = must(answer[1]);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   $effect(() => {
@@ -115,7 +116,7 @@
       moved = c.approval.required && !c.approval.decision ? `Moving ${a.title} to ${target} waits for an approval under Changes.` : `${a.title} moves to ${target} now.`;
       load();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -132,7 +133,7 @@
   <GuideHelp slug="in-and-out" here="/in-and-out" {admin} />
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 {#if b?.problems.length}
   <div class="problems" role="status">
     <Icon name="alert" size={16} />
