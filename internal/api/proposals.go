@@ -126,10 +126,7 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 func strictJSON(body []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
-	}
-	return nil
+	return bodyError(dec.Decode(v), v)
 }
 
 func proposeBackup(body []byte) (any, []string, error) {
@@ -294,11 +291,14 @@ func (s *Server) propose(sp settingProposal) func(http.ResponseWriter, *http.Req
 func (s *Server) proposeSetting(sp settingProposal, w http.ResponseWriter, r *http.Request) error {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
+		return bodyError(err, nil)
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		return bodyError(io.EOF, nil)
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(body, &fields); err != nil {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
+		return bodyError(err, nil)
 	}
 	for _, f := range sp.credentials {
 		if _, ok := fields[f]; ok {

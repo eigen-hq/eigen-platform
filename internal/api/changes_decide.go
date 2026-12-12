@@ -3,9 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -177,12 +175,8 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 		// Checks, when sent, replace the change's checks (E-313).
 		Checks *[]cellv1.Check `json:"checks"`
 	}
-	// As readJSON, but the body is optional: one without a revision is
-	// refused once the caller may decide.
-	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
+	if err := readJSON(r, &req); err != nil {
+		return err
 	}
 	return s.decide(w, r, c, "Approved", "", req.Revision, req.Checks)
 }
@@ -307,11 +301,8 @@ func (s *Server) rejectChange(w http.ResponseWriter, r *http.Request, c *Caller)
 	var req struct {
 		Reason string `json:"reason"`
 	}
-	// As readJSON, but an empty body is no reason.
-	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-		return errorf(http.StatusBadRequest, "request body: %v", err)
+	if err := readJSON(r, &req); err != nil {
+		return err
 	}
 	reason := strings.TrimSpace(req.Reason)
 	if n := utf8.RuneCountInString(reason); n > maxRejectReason {

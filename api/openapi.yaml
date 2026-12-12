@@ -183,7 +183,6 @@ paths:
         when a registry does not answer: nothing is recorded, try again. A
         catalog entry is pinned and checked already and is not read again.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -467,7 +466,6 @@ paths:
       x-agent: true
       description: Proposes to bring back the data of a backup; the current state is backed up first.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -496,7 +494,6 @@ paths:
         restart or removal of the copy applies itself, to try a change
         there before proposing it for the app (E-319).
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -591,7 +588,6 @@ paths:
         data stay as they are, so the change takes no backup and has nothing
         to roll back; pods that do not become healthy in time fail it.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RestartRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -612,7 +608,6 @@ paths:
         off for those again. People decide this in the console; an agent, an
         assistant or an app is refused (403).
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -669,7 +664,6 @@ paths:
         what changed compares the versions of listAppDocuments with its own
         and sends the difference (E-480).
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppDocuments"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -1008,7 +1002,6 @@ paths:
       operationId: allowDeploy
       description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. No agent and no assistant decides this. 409 when it asks for nothing."
       requestBody:
-        required: true
         content:
           application/json:
             schema:
@@ -1193,7 +1186,6 @@ paths:
         when another was found since. People decide this in the console; an
         agent, an assistant or an app is refused (403).
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2513,7 +2505,6 @@ paths:
         look at its list. A model in the request is taken as its usual one,
         and the fast one suggested for it.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2902,7 +2893,6 @@ paths:
       operationId: finishTask
       description: "The agent that works on the task ends it with its answer (a result, or an answer in parts), or with a question to the person (waiting): the task then waits for a reply. With check, the API only checks the answer against the task (400 with what is wrong) and leaves the task as it is."
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskResult"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -3887,7 +3877,6 @@ paths:
         reason. Follow the result with GET /v0/backups?batch=. Mailboxes
         and the platform's own records keep their own schedule.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4158,7 +4147,6 @@ paths:
         from its newest backup that holds its keys (E-522): the apps alone,
         without people, mail, knowledge or settings.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4175,7 +4163,6 @@ paths:
       x-assistant: true
       description: What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes.
       requestBody:
-        required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4309,7 +4296,6 @@ paths:
         may destroy data a person calls. Each call is a step of the task and an
         action record.
       requestBody:
-        required: true
         content:
           application/json:
             schema:
@@ -5466,7 +5452,6 @@ paths:
         The server does not learn who asked. Each call is a step of the task and an
         action record.
       requestBody:
-        required: true
         content:
           application/json:
             schema:

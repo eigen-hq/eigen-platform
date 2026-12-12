@@ -65,7 +65,7 @@ func TestFinishAnswer(t *testing.T) {
 	for _, c := range []struct{ answer, want string }{
 		{`{"summary":" "}`, "needs a summary"},
 		{`{"summary":"` + strings.Repeat("ä", 2001) + `"}`, "2001 characters"},
-		{`{"summary":"x","extra":1}`, "unknown field"},
+		{`{"summary":"x","extra":1}`, "does not fit this call"},
 		{`{"summary":"x","findings":[{"claim":"c","status":"maybe"}]}`, "status must be"},
 		{`{"summary":"x","findings":[{"claim":"c","status":"confirmed","steps":[0]}]}`, "names step 0"},
 		{`{"summary":"x","findings":[{"claim":"c","status":"confirmed","steps":[4]}]}`, "names step 4; the task has steps 1 to 3"},
@@ -290,7 +290,7 @@ func TestFinishBlocks(t *testing.T) {
 		{`{"id":"a","component":"AppState","step":1,"figure":"cpu"}`, "block a: AppState takes no figure"},
 		{`{"id":"a","component":"Containers","step":1,"find":"x"}`, "block a: Containers takes no find"},
 		{`{"id":"a","component":"AppState","step":1,"title":"` + strings.Repeat("t", 121) + `"}`, "block a: the title has 121 characters, at most 120"},
-		{`{"id":"a","component":"AppState","step":1,"read":{}}`, "unknown field"},
+		{`{"id":"a","component":"AppState","step":1,"read":{}}`, "does not fit this call"},
 		{seven, "at most 6 blocks"},
 	} {
 		if code, body := finish(blocks(c.blocks), true); code != 400 || !strings.Contains(fmt.Sprint(field(body, "error")), c.want) || strings.Contains(fmt.Sprint(field(body, "error")), "plain") {
