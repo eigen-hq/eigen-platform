@@ -1,0 +1,224 @@
+package controller
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// ensureLogin registers the app with the identity once per spec generation.
+// hosts are the names people sign in at, the cell's first; launch is the
+// app's address.
+func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg cell.Config, hosts []string, launch string, data map[string]any) error {
+	ns := Namespace(app.Name)
+	authURL := "https://" + cfg.Host("auth")
+	issuer := keycloak.Issuer(authURL)
+	mode := app.Spec.Access.Auth.Mode
+	switch mode {
+	case "oidc":
+		idKey, secretKey, err := secretKeyNames(app)
+		if err != nil {
+			return err
+		}
+		creds, err := r.ensureSecret(ctx, ns, oidcSecret, corev1.SecretTypeOpaque,
+			map[string]string{idKey: app.Name, secretKey: token()})
+		if err != nil {
+			return err
+		}
+		clientID, clientSecret := string(creds[idKey]), string(creds[secretKey])
+		if clientID == "" || clientSecret == "" {
+			return fmt.Errorf("secret %s/%s lacks keys %s and %s", ns, oidcSecret, idKey, secretKey)
+		}
+		authorize, tokenURL, userinfo := keycloak.Endpoints(issuer)
+		auth := map[string]any{
+			"issuer": issuer, "discoveryUrl": issuer + "/.well-known/openid-configuration",
+			"authorizeUrl": authorize, "tokenUrl": tokenURL, "userinfoUrl": userinfo,
+			"clientId": clientID, "secretName": oidcSecret,
+			// The azp of the tokens the MCP gateway sends the app's tools
+			// (E-445): the app pins it.
+			"gatewayClientId": GatewayClient,
+		}
+		if len(app.Spec.Access.PlatformAPI) > 0 {
+			// What the app's client exchanges a person's token at and for,
+			// and where it calls the platform with it (E-445).
+			auth["platformApi"] = map[string]any{"url": "https://" + cfg.Host("api"), "audience": keycloak.PlatformClient, "scope": keycloak.PlatformScope}
+		}
+		if app.Spec.Access.PlatformEvents != nil {
+			// The API reads the key from here at each event (E-495).
+			if _, err := r.ensureSecret(ctx, ns, cell.AppEventsSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppEventsKey: eventsKey()}); err != nil {
+				return err
+			}
+			auth["platformEvents"] = map[string]any{"secretName": cell.AppEventsSecret}
+		}
+		data["auth"] = auth
+		clients := map[string]any{}
+		for _, c := range app.Spec.Access.Clients {
+			clients[c.Name] = map[string]any{"clientId": nativeClient(app, c.Name)}
+		}
+		data["clients"] = clients
+		if r.loginCurrent(app, launch) {
+			return nil
+		}
+		var redirects []string
+		for _, h := range hosts {
+			for _, p := range app.Spec.Access.Auth.RedirectPaths {
+				redirects = append(redirects, "https://"+h+p)
+			}
+		}
+		// The identity posts logout tokens to the app's service inside the
+		// cell (E-428): one address whatever names the app has, no
+		// certificate to trust.
+		var backchannel string
+		sessionRequired := false
+		if b := app.Spec.Access.Auth.BackchannelLogout; b != nil {
+			if backchannel, err = serviceURL(app, data, b.Path); err != nil {
+				return err
+			}
+			sessionRequired = b.SessionRequired
+		}
+		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
+			Slug: app.Name, Title: app.Spec.Title, LaunchURL: "https://" + launch, Origins: origins(hosts),
+			ClientSecret: clientSecret, RedirectURIs: redirects,
+			BackchannelLogoutURL: backchannel, BackchannelSessionRequired: sessionRequired,
+			PlatformAPI: len(app.Spec.Access.PlatformAPI) > 0,
+			Mailboxes:   app.Spec.Needs.Mailboxes,
+		}); err != nil {
+			return err
+		}
+		// The app's own clients on people's devices (E-331): public, their
+		// tokens for the app; each restricted to the app's groups at once.
+		for _, c := range app.Spec.Access.Clients {
+			id := nativeClient(app, c.Name)
+			if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
+				Slug: id, Title: cmp.Or(app.Spec.Title, app.Name) + " (" + c.Name + ")",
+				Public: true, RedirectURIs: clientRedirects(c, hosts), Audience: app.Name,
+			}); err != nil {
+				return err
+			}
+			if err := r.Identity.EnsureAccess(ctx, id, app.Spec.Access.Groups, app.Spec.Owner); err != nil {
+				return fmt.Errorf("access groups of client %s: %w", c.Name, err)
+			}
+		}
+	case "proxy":
+		creds, err := r.ensureSecret(ctx, ns, loginProxy, corev1.SecretTypeOpaque,
+			map[string]string{"client-secret": token(), "cookie-secret": token()[:32]})
+		if err != nil {
+			return err
+		}
+		if r.loginCurrent(app, launch) {
+			return nil
+		}
+		var redirects []string
+		for _, h := range hosts {
+			redirects = append(redirects, "https://"+h+"/oauth2/callback")
+		}
+		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
+			Slug: app.Name, Title: app.Spec.Title, LaunchURL: "https://" + launch, Origins: origins(hosts),
+			ClientSecret: string(creds["client-secret"]), RedirectURIs: redirects,
+		}); err != nil {
+			return err
+		}
+	}
+	if app.Spec.Guarded() && mode != "proxy" && (mode == "oidc" || !r.loginCurrent(app, launch)) {
+		// The proxy in front while the app waits for its setup (E-420).
+		creds, err := r.ensureSecret(ctx, ns, loginProxy, corev1.SecretTypeOpaque,
+			map[string]string{"client-secret": token(), "cookie-secret": token()[:32]})
+		if err != nil {
+			return err
+		}
+		var redirects []string
+		for _, h := range hosts {
+			redirects = append(redirects, "https://"+h+"/oauth2/callback")
+		}
+		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
+			Slug: setupClient(app), Title: cmp.Or(app.Spec.Title, app.Name) + " (setup)", LaunchURL: "https://" + launch, Origins: origins(hosts),
+			ClientSecret: string(creds["client-secret"]), RedirectURIs: redirects,
+		}); err != nil {
+			return err
+		}
+		if err := r.Identity.EnsureAccess(ctx, setupClient(app), accessGroups(app), ""); err != nil {
+			return fmt.Errorf("access during setup: %w", err)
+		}
+	}
+	if mode != "none" {
+		if err := r.Identity.EnsureAccess(ctx, app.Name, accessGroups(app), app.Spec.Owner); err != nil {
+			return fmt.Errorf("access groups: %w", err)
+		}
+		// The gateway opens a restricted app's tools by the access role in
+		// the person's token.
+		if app.Spec.MCP != nil && (len(accessGroups(app)) > 0 || app.Spec.Owner != "") {
+			if err := r.Identity.ScopeAccess(ctx, app.Name); err != nil {
+				return fmt.Errorf("gateway access: %w", err)
+			}
+		}
+	}
+	// Clients the app no longer declares go.
+	var own []cellv1.ClientStatus
+	for _, c := range app.Spec.Access.Clients {
+		own = append(own, cellv1.ClientStatus{Name: c.Name, ClientID: nativeClient(app, c.Name), Issuer: issuer})
+	}
+	for _, c := range app.Status.Clients {
+		if !slices.ContainsFunc(own, func(o cellv1.ClientStatus) bool { return o.ClientID == c.ClientID }) {
+			if err := r.Identity.Delete(ctx, c.ClientID); err != nil {
+				return fmt.Errorf("client %s: %w", c.Name, err)
+			}
+		}
+	}
+	app.Status.Clients = own
+	r.loginSynced.Store(app.Name, loginSync{generation: app.Generation, launch: launch, at: r.now()})
+	r.condition(app, condLogin, true, "Ready", mode)
+	return nil
+}
+
+// secretKeyNames returns the key names of the OIDC client secret. Equal
+// names would store the client secret as the (public) client ID.
+func secretKeyNames(app *cellv1.App) (id, secret string, err error) {
+	id, secret = app.Spec.Access.Auth.SecretKeys.ClientID, app.Spec.Access.Auth.SecretKeys.ClientSecret
+	if id == "" {
+		id = "clientId"
+	}
+	if secret == "" {
+		secret = "clientSecret"
+	}
+	if id == secret {
+		return "", "", fmt.Errorf("access.auth.secretKeys: clientId and clientSecret are both %q", id)
+	}
+	return id, secret, nil
+}
+
+type loginSync struct {
+	generation int64
+	// launch is the address the client was written with: the app's own
+	// domain going live rewrites it.
+	launch string
+	at     time.Time
+}
+
+// origins are the https addresses of hosts.
+func origins(hosts []string) []string {
+	out := make([]string, len(hosts))
+	for i, h := range hosts {
+		out[i] = "https://" + h
+	}
+	return out
+}
+
+// loginResync is how often a login client is rewritten without spec changes.
+const loginResync = 10 * time.Minute
+
+func (r *AppReconciler) loginCurrent(app *cellv1.App, launch string) bool {
+	v, ok := r.loginSynced.Load(app.Name)
+	if !ok {
+		return false
+	}
+	s := v.(loginSync)
+	return s.generation == app.Generation && s.launch == launch && r.now().Sub(s.at) < loginResync
+}
