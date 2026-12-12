@@ -33,12 +33,13 @@ type Actions interface {
 // what an app writes to the
 // context index, which no person or agent calls (E-239), and an
 // assistant's registration, which no one signed in makes and which acts
-// for no one until a person agrees (E-430).
+// for no one until a person agrees (E-430), and the sensor's hits, whose
+// alert and cut-off are on record already (E-515).
 var unrecorded = map[string]bool{
 	"POST /v0/tasks/{name}/claim": true, "POST /v0/tasks/{name}/finish": true, "POST /v0/tasks/{name}/items": true, "POST /v0/tasks/{name}/progress": true,
 	"POST /v0/agents/{name}/a2a": true, "POST /v0/transcriptions": true, "POST /v0/apps/{name}/documents": true,
 	"POST /v0/malware/check": true, "POST /v0/quarantine": true, "POST /v0/models/offered": true,
-	"POST " + RegistrationPath: true,
+	"POST " + RegistrationPath: true, "POST /v0/sensor/hits": true,
 }
 
 // operator is the actor of what the operator runs.
