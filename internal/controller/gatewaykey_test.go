@@ -52,6 +52,20 @@ func TestGatewayBoundsItsMemory(t *testing.T) {
 	}
 }
 
+// An SFTP target allows few sessions in all (a Hetzner Storage Box 10), and
+// the gateway opens its own for each folder its keys reach: each holds a
+// few, closes them soon when idle, and an upload its client left lets go
+// of one within an hour (E-510).
+func TestGatewayStaysWithinTheTargetsSessions(t *testing.T) {
+	c := gatewayContainer(t)
+	n, err := strconv.Atoi(arg(c, "--sftp-connections"))
+	idle, idleErr := time.ParseDuration(arg(c, "--sftp-idle-timeout"))
+	left, leftErr := time.ParseDuration(arg(c, "--multipart-expiry"))
+	if err != nil || n < 1 || n > 2 || idleErr != nil || idle > 10*time.Second || leftErr != nil || left > time.Hour {
+		t.Errorf("the gateway runs with %v", c.Args)
+	}
+}
+
 func gatewayContainer(t *testing.T) corev1.Container {
 	t.Helper()
 	raw, err := os.ReadFile("../../deploy/base/backup-gateway.yaml")

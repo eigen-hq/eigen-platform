@@ -121,8 +121,13 @@ spec:
           # Upload buffers stay well under the memory limit, for all keys
           # together; parts that arrive early hold at most 32 MiB per key,
           # so they never take what the uploads need to drain (E-510).
+          # An SFTP target allows few sessions (a Hetzner Storage Box 10 in
+          # all): each folder the keys reach holds at most 2, closed after
+          # 5 idle seconds, and an upload its client left stops holding one
+          # after an hour (E-510).
           args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080", --dir-cache-time, "1s",
-            --max-buffer-memory, 256M, --multipart-streaming-buffer-total, 32M]
+            --max-buffer-memory, 256M, --multipart-streaming-buffer-total, 32M,
+            --sftp-connections, "2", --sftp-idle-timeout, 5s, --multipart-expiry, 1h]
           env:
             - name: RCLONE_CONFIG
               value: /target/rclone.conf
