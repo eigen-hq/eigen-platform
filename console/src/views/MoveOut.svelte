@@ -366,6 +366,22 @@
         {/each}
       </ul>
     {/if}
+    {#if list.leftovers.length}
+      <div class="unfinished">
+        <p class="lh">
+          <Icon name="alert" size={14} />
+          <span><strong>{plural(list.leftovers.length, "unfinished folder", "unfinished folders")} in the backup target</strong> Nothing uses {list.leftovers.length === 1 ? "it" : "them"}, and no cell can bring {list.leftovers.length === 1 ? "it" : "them"} in. Delete {list.leftovers.length === 1 ? "it" : "one"} unless another cell writes an export into this target right now.</span>
+        </p>
+        <ul class="list older">
+          {#each list.leftovers as l (l.folder)}
+            <li class="row">
+              <span class="pn"><strong class="mono">{l.folder}</strong><small>{l.why}</small></span>
+              <Button kind="plain" size="sm" disabled={removing === l.folder} onclick={() => remove(l.folder)}>{removing === l.folder ? "Deleting..." : "Delete"}</Button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
   </section>
 
   <section class="sec" aria-labelledby="h-in">
@@ -760,6 +776,20 @@
   }
   .older {
     margin-top: 12px;
+  }
+  .unfinished {
+    margin-top: 20px;
+  }
+  .lh {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin: 0 0 4px;
+    color: var(--color-warn-text);
+    font-size: 13px;
+  }
+  .lh strong {
+    margin-right: 4px;
   }
   .row {
     display: flex;

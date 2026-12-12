@@ -47,4 +47,6 @@ Then point your DNS records at the new cell, as **What does not move, and what t
 
 Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.
 
-If something fails: the part or app that failed says why, and the rest goes on. Press **Export everything** again once the cause is fixed. On a move, a failed step shows its reason; press **Bring it all in** again and only what is missing comes.
+If something fails: the part or app that failed says why, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. Press **Export everything** again once the cause is fixed.
+
+Unfinished folders: under the exports, the page lists folders in `exports/` that hold no `export.json`, such as an export that was deleted halfway or never finished. Nothing uses them and no cell can bring them in. Press **Delete** on one, unless another cell writes an export into this target right now: its folder looks the same until it is complete. On a move, a failed step shows its reason; press **Bring it all in** again and only what is missing comes.

@@ -4025,7 +4025,8 @@ paths:
         The cell's exports of everything (E-507), newest first, and the
         complete exports of other cells (or of an earlier installation of
         this one) in the same backup target, which a move brings in
-        (`found`). An export is written to `exports/<folder>` beside the
+        (`found`), and folders an export left without its export.json
+        (`leftovers`). An export is written to `exports/<folder>` beside the
         cell's folder in its backup target, in open formats; it is not
         encrypted. Admins only.
       responses:
@@ -7637,7 +7638,7 @@ components:
               reason: {type: string}
     Exports:
       type: object
-      required: [target, every, exports, found]
+      required: [target, every, exports, found, leftovers]
       properties:
         target:
           type: object
@@ -7661,6 +7662,15 @@ components:
               people: {type: integer}
               mailboxes: {type: integer}
               bytes: {type: integer}
+        leftovers:
+          type: array
+          description: "Folders in exports/ without the export.json of a complete export that no export of this cell names (E-520): one deleted halfway, one that never finished, or another cell's still being written. An admin who knows deletes one with deleteExport."
+          items:
+            type: object
+            required: [folder, why]
+            properties:
+              folder: {type: string}
+              why: {type: string}
         foundError: {type: string, description: Why the exports in the target could not be read.}
     Export:
       type: object

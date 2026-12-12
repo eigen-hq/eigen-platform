@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -69,8 +70,16 @@ func (s *Server) exportsStore(ctx context.Context) (*s3.Client, error) {
 		return nil, err
 	}
 	return &s3.Client{URL: cmp.Or(s.ExportsURL, cell.GatewayURL), Region: cell.GatewayRegion,
-		KeyID: string(sec.Data["accessKeyId"]), Secret: string(sec.Data["secretAccessKey"]), HTTP: &http.Client{}}, nil
+		KeyID: string(sec.Data["accessKeyId"]), Secret: string(sec.Data["secretAccessKey"]), HTTP: s3.Idle(exportStall)}, nil
 }
+
+// The cell's own parts of an export end when their copy to the backup
+// target made no progress for exportStall, and after exportPartLimit in
+// all (E-520).
+const (
+	exportStall     = 10 * time.Minute
+	exportPartLimit = 12 * time.Hour
+)
 
 // exported tells whether an export takes app in, as the operator does.
 func exported(app *cellv1.App) bool {
@@ -146,8 +155,19 @@ type exportsView struct {
 	Every   string        `json:"every"`
 	Exports []exportView  `json:"exports"`
 	Found   []foundExport `json:"found"`
+	// Leftovers are folders in exports/ that hold no export.json and that
+	// no export of this cell names (E-520).
+	Leftovers []leftoverExport `json:"leftovers"`
 	// FoundError says why the target's exports could not be read.
 	FoundError string `json:"foundError,omitempty"`
+}
+
+// leftoverExport is a folder an export left without its export.json: one
+// deleted halfway, one that never finished, or another cell's still being
+// written. Only an admin who knows deletes it.
+type leftoverExport struct {
+	Folder string `json:"folder"`
+	Why    string `json:"why"`
 }
 
 func (s *Server) listExports(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -156,7 +176,7 @@ func (s *Server) listExports(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err != nil {
 		return err
 	}
-	v := exportsView{Exports: []exportView{}, Found: []foundExport{}}
+	v := exportsView{Exports: []exportView{}, Found: []foundExport{}, Leftovers: []leftoverExport{}}
 	v.Target.Configured, v.Target.Where = t.Configured, t.Where
 	if v.Every, err = s.exportEvery(ctx); err != nil {
 		return err
@@ -172,34 +192,42 @@ func (s *Server) listExports(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		mine[list.Items[i].Spec.Folder] = true
 	}
 	if t.Configured {
-		found, err := s.foundExports(ctx, mine)
+		found, left, err := s.foundExports(ctx, mine)
 		if err != nil {
 			v.FoundError = err.Error()
 		}
 		v.Found = append(v.Found, found...)
+		v.Leftovers = append(v.Leftovers, left...)
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }
 
 // foundExports reads the complete exports in the target that the cell
-// has no Export of, newest first, at most 20.
-func (s *Server) foundExports(ctx context.Context, mine map[string]bool) ([]foundExport, error) {
+// has no Export of, newest first, at most 20, and the folders without an
+// export.json of a complete one.
+func (s *Server) foundExports(ctx context.Context, mine map[string]bool) ([]foundExport, []leftoverExport, error) {
 	st, err := s.exportsStore(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	folders, err := st.Buckets(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var out []foundExport
+	var left []leftoverExport
 	for _, f := range folders {
 		if mine[f] || !cell.ValidExportFolder(f) {
 			continue
 		}
 		x, err := readIndex(ctx, st, f)
+		if errors.Is(err, s3.ErrNotFound) {
+			left = append(left, leftoverExport{Folder: f, Why: "It holds no export.json: an export deleted halfway, one that never finished, or another cell's still being written."})
+			continue
+		}
 		if err != nil {
+			left = append(left, leftoverExport{Folder: f, Why: "Its export.json does not read as a complete export: " + err.Error()})
 			continue
 		}
 		e := foundExport{Folder: f, Cell: x.Cell, Completed: x.Completed, Apps: len(x.Apps)}
@@ -218,7 +246,8 @@ func (s *Server) foundExports(ctx context.Context, mine map[string]bool) ([]foun
 		out = append(out, e)
 	}
 	slices.SortFunc(out, func(a, b foundExport) int { return b.Completed.Compare(a.Completed) })
-	return out[:min(len(out), 20)], nil
+	slices.SortFunc(left, func(a, b leftoverExport) int { return strings.Compare(a.Folder, b.Folder) })
+	return out[:min(len(out), 20)], left, nil
 }
 
 func readIndex(ctx context.Context, st *s3.Client, folder string) (*cell.ExportIndex, error) {
@@ -604,6 +633,9 @@ func (s *Server) writeExport(ctx context.Context, ex *cellv1.Export) error {
 func (s *Server) writePart(ctx context.Context, st *s3.Client, ex *cellv1.Export, name string) cellv1.ExportPart {
 	p := cellv1.ExportPart{Name: name, Phase: cellv1.RunCompleted}
 	var err error
+	start := s.now()
+	ctx, cancel := context.WithTimeout(ctx, exportPartLimit)
+	defer cancel()
 	w := &partWriter{ctx: ctx, st: st, folder: ex.Spec.Folder, part: &p}
 	switch name {
 	case "manifests":
@@ -620,9 +652,26 @@ func (s *Server) writePart(ctx context.Context, st *s3.Client, ex *cellv1.Export
 		err = s.exportMail(w)
 	}
 	if err != nil {
-		p.Phase, p.Message = cellv1.RunFailed, err.Error()
+		p.Phase, p.Message = cellv1.RunFailed, partFailure(name, s.now().Sub(start), err)
 	}
 	return p
+}
+
+// partFailure says why a part of the cell's own failed; one that reached a
+// time limit says which (E-520).
+func partFailure(name string, after time.Duration, err error) string {
+	why := ""
+	switch {
+	case errors.Is(err, os.ErrDeadlineExceeded):
+		why = "the copy to the backup target made no progress for " + cell.Took(exportStall)
+	case errors.Is(err, context.DeadlineExceeded):
+		why = "it ran longer than its limit of " + cell.Took(exportPartLimit)
+	default:
+		return err.Error()
+	}
+	f := cell.TimedOut("The export of the "+name, after, why, "The rest of the export goes on without it", "Export again, or ask Ops")
+	f.Raw = err.Error()
+	return f.String()
 }
 
 // partWriter writes the files of one part and counts their bytes.
