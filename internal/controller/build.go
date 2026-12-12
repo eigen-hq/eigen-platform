@@ -576,7 +576,7 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	case "manifest":
 		s, metaName, err := parseManifest(files[file])
 		if err != nil {
-			return r.fail(d, manifestFile+" is not an App: "+err.Error())
+			return r.fail(d, manifestFile+" does not read as an app manifest: "+err.Error()+". Fix it in the repository, then deploy again.")
 		}
 		if why, res, err := r.pin(ctx, d, metaName, s); why != "" || err != nil || !res.IsZero() {
 			return res, err

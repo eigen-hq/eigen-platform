@@ -647,7 +647,7 @@ func TestBackupPrunesRecords(t *testing.T) {
 		{"", true, report(gone) + string(snap), cellv1.RunCompleted, "0 volumes; the prune did not finish (job " + jobName("backup", "quill-4") + " failed)", pruned},
 		{"", false, report() + string(snap), cellv1.RunCompleted, "0 volumes", all},
 		{"", true, report(gone) + copyErr, cellv1.RunFailed,
-			"volume backup: job " + jobName("backup", "quill-4") + " failed: backup failed: exit 11: Fatal: unable to create lock", pruned},
+			"The backup of quill did not finish: the copy of its files failed. The app runs as before; its newest backup, from " + now.Add(-10*day+time.Minute).UTC().Format(cell.Stamp) + ", holds its data. Back it up again from the app's page; if it fails again, ask an agent. Details: job " + jobName("backup", "quill-4") + " failed: backup failed: exit 11: Fatal: unable to create lock.", pruned},
 		{report(gone) + copyErr, false, report() + string(snap), cellv1.RunCompleted, "0 volumes", pruned},
 		{"", false, "removed 1\n" + string(snap), cellv1.RunCompleted, "0 volumes", all},
 		{"", false, "removed 2: " + gone + " " + last[:20] + "\n" + string(snap), cellv1.RunCompleted, "0 volumes", all},

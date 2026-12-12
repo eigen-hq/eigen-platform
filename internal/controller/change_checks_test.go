@@ -300,7 +300,7 @@ func TestChangeCheckFailureRollsBack(t *testing.T) {
 	g.at(start)
 	got := g.at(start.Add(checkSettle + time.Minute))
 	if got.Status.Restore != "none" || got.Status.Checks[0].State != "Failed" ||
-		got.Status.Message != "check memory below 1Gi for 10m0s failed: reached 2Gi, limit 1Gi, rolling back" {
+		!strings.HasSuffix(got.Status.Message, "failed its check memory below 1Gi for 10 minutes: reached 2Gi, limit 1Gi. "+rollingBack) {
 		t.Fatalf("failed check: %q %q %+v", got.Status.Restore, got.Status.Message, got.Status.Checks)
 	}
 	// The rollback goes on as after a failed health check.
@@ -332,7 +332,7 @@ func TestChangeCheckInconclusive(t *testing.T) {
 	}
 	tasks := g.tasks()
 	if len(tasks) != 1 || tasks[0].Spec.Kind != "diagnose" || tasks[0].Spec.App != "probe" ||
-		!strings.Contains(tasks[0].Spec.Input, "check processor below 500m for 5m0s inconclusive") {
+		!strings.Contains(tasks[0].Spec.Input, "check processor below 500m for 5 minutes inconclusive") {
 		t.Fatalf("tasks %+v", tasks)
 	}
 }
@@ -349,7 +349,7 @@ func TestChangeCheckWatch(t *testing.T) {
 		t.Fatalf("verify window: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	got := g.at(from.Add(verifyWindow + checkGrace))
-	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Message != "app healthy with the change; watching no restarts for 1h0m0s" {
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Message != "app healthy with the change; watching no restarts for 1 hour" {
 		t.Fatalf("handed to the watch: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	var held cellv1.App
@@ -369,7 +369,7 @@ func TestChangeCheckWatch(t *testing.T) {
 		t.Fatalf("watched restart: %s %+v", got.Status.Phase, res)
 	}
 	g.at(from.Add(30 * time.Minute))
-	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "change probe-update: check no restarts for 1h0m0s failed") {
+	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "change probe-update: check no restarts for 1 hour failed") {
 		t.Fatalf("tasks %+v", tasks)
 	}
 }
@@ -411,14 +411,14 @@ func TestChangeCheckLateReconcile(t *testing.T) {
 	g.store.late, g.store.lateFrom = 2<<30, from.Add(verifyWindow).Unix()
 	got := g.at(from.Add(40 * time.Minute))
 	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Checks[0].State != "" ||
-		got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1h0m0s" {
+		got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour" {
 		t.Fatalf("late verify: %s %q %+v", got.Status.Phase, got.Status.Message, got.Status.Checks)
 	}
 	got = g.at(from.Add(41 * time.Minute))
 	if res := got.Status.Checks[0]; got.Status.Phase != cellv1.RunSucceeded || res.State != "Failed" || got.Status.Restore != "" {
 		t.Fatalf("watch after the window: %s %q %+v", got.Status.Phase, got.Status.Restore, res)
 	}
-	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "check memory below 1Gi for 1h0m0s failed") {
+	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "check memory below 1Gi for 1 hour failed") {
 		t.Fatalf("tasks %+v", tasks)
 	}
 }
@@ -500,7 +500,7 @@ func TestChangeCheckLateUnhealthy(t *testing.T) {
 			t.Fatalf("unhealthy since %s: %s %q %q", tc.since, got.Status.Phase, got.Status.Restore, got.Status.Message)
 		}
 		if !tc.rollback && (got.Status.Phase != cellv1.RunSucceeded ||
-			got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1h0m0s; unhealthy since 2026-11-29T10:17:30Z, after the checks") {
+			got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour; unhealthy since 2026-11-29T10:17:30Z, after the checks") {
 			t.Fatalf("late unhealthy: %s %q", got.Status.Phase, got.Status.Message)
 		}
 	}
@@ -701,7 +701,7 @@ func TestChangeCheckResponseTime(t *testing.T) {
 	g.store.set(1, probeFailedMs)
 	g.at(start)
 	got = g.at(start.Add(checkSettle + time.Minute))
-	if got.Status.Checks[0].State != "Failed" || got.Status.Message != "check response time below 800ms for 10m0s failed: a probe of the public address failed, rolling back" {
+	if got.Status.Checks[0].State != "Failed" || !strings.HasSuffix(got.Status.Message, "failed its check response time below 800ms for 10 minutes: a probe of the public address failed. "+rollingBack) {
 		t.Fatalf("failed probe: %q %+v", got.Status.Message, got.Status.Checks)
 	}
 }
@@ -754,7 +754,7 @@ func TestChangeCheckLogLine(t *testing.T) {
 
 	g, _ = rig(3, 40)
 	got = g.at(start.Add(checkSettle + time.Minute))
-	if got.Status.Checks[0].State != "Failed" || got.Status.Message != `check no log line with "cache \"full\"" for 5m0s failed: 3 log lines with "cache \"full\"", rolling back` {
+	if got.Status.Checks[0].State != "Failed" || !strings.HasSuffix(got.Status.Message, `failed its check no log line with "cache \"full\"" for 5 minutes: 3 log lines with "cache \"full\"". `+rollingBack) {
 		t.Fatalf("failing: %q %+v", got.Status.Message, got.Status.Checks)
 	}
 

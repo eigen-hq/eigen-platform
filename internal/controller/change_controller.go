@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -455,7 +457,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		switch b.Status.Phase {
 		case cellv1.RunCompleted:
 		case cellv1.RunFailed:
-			return end(cellv1.RunFailed, "backup before the change failed, nothing changed: "+b.Status.Message)
+			return end(cellv1.RunFailed, cell.Failure{What: subject(&cr, &app) + " did not start", Why: "the backup before it failed", State: "Nothing changed"}.String()+" "+b.Status.Message)
 		default:
 			return set(cellv1.RunRunning, "backing up", wait)
 		}
@@ -530,18 +532,19 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 
 	// 3. Health check and checks, or rollback once the app had its time.
 	if cr.Status.Restore == "" {
-		rollback := func(why string) (ctrl.Result, error) {
+		rollback := func(f cell.Failure) (ctrl.Result, error) {
 			// Record the decision first: a restart from here on resumes the
 			// rollback instead of mistaking the reverted app for success.
 			cr.Status.Restore = rollbackRestore(&cr)
-			cr.Status.Message = why + ", rolling back"
+			f.State = rollingBack
 			if cr.Status.Restore == "none" {
 				// From here on the health window of the previous spec.
 				cr.Status.HealthFrom = ptr(metav1.NewTime(r.now()))
 				if cr.Status.Backup != "none" {
-					cr.Status.Message += "; the data stays, backup " + cr.Status.Backup + " holds it from before"
+					f.State += " The data stays as it is; backup " + cr.Status.Backup + " holds it from before."
 				}
 			}
+			cr.Status.Message = f.String()
 			return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
 		}
 		if cr.Status.CheckedFrom != nil || appReadyAt(&app, cr.Status.AppliedGeneration) {
@@ -558,7 +561,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if r.now().Sub(from.Time) < timeout {
 			return set(cellv1.RunRunning, "waiting for the health check", wait)
 		}
-		return rollback(unhealthyWhy(&app, cr.Status.AppliedGeneration, timeout, "the change never reached the app"))
+		return rollback(unhealthy(&cr, &app, cr.Status.AppliedGeneration, timeout))
 	}
 
 	// 4. Rollback: previous spec, then the data of the backup. What the
@@ -592,16 +595,16 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		switch rs.Status.Phase {
 		case cellv1.RunCompleted:
 		case cellv1.RunFailed:
-			return end(cellv1.RunFailed, "rollback failed: "+rs.Status.Message)
+			return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "Putting the data from before back failed too: "+rs.Status.Message+".", 1))
 		default:
 			return ctrl.Result{RequeueAfter: wait}, nil
 		}
 	}
 	if removing {
-		return end(cellv1.RunFailed, cr.Status.Message+"; app "+app.Name+" was removed")
+		return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "The app was removed meanwhile.", 1))
 	}
 	if appReadyAt(&app, app.Generation) && app.Spec.Version == app.Status.Version {
-		return end(cellv1.RunRolledBack, cr.Status.Message+"; back on "+app.Status.Version)
+		return end(cellv1.RunRolledBack, strings.Replace(cr.Status.Message, rollingBack, "The app is back on "+cmp.Or(app.Status.Version, "the version before")+".", 1))
 	}
 	// A move of the app off a gone machine waits for its lock (E-229):
 	// the rollback is done, the app's health comes with the move.
@@ -609,13 +612,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		return end(cellv1.RunFailed, cr.Status.Message+"; app "+app.Name+" moves off "+machine+", which is gone")
+		return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "The previous version is back, and the app moves off "+machine+", which is gone.", 1))
 	}
 	// Without a restore the previous spec may not run on what the change
 	// left: after Flux's grace and its window, as a change gets them
 	// (healthFrom), the change ends, so a person can restore.
 	if cr.Status.Restore == "none" && cr.Status.HealthFrom != nil && r.now().Sub(cr.Status.HealthFrom.Time) >= fluxGrace+healthDeadline(&app, app.Generation) {
-		return end(cellv1.RunFailed, cr.Status.Message+"; the previous spec is not healthy either")
+		return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "The previous version is back, but it is not healthy either. Restore the backup from before the change, or ask an agent.", 1))
 	}
 	return ctrl.Result{RequeueAfter: wait}, nil
 }
@@ -812,8 +815,9 @@ func (r *ChangeReconciler) installer(ctx context.Context, cr *cellv1.ChangeReque
 // does not become healthy stays installed for diagnosis.
 func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	if cr.Status.CheckedFrom != nil || appReadyAt(app, cr.Status.AppliedGeneration) {
-		return r.verify(ctx, cr, app, cr.Status.AppliedGeneration, "app installed and healthy", func(why string) (ctrl.Result, error) {
-			return end(cellv1.RunFailed, why+"; the app stays installed for diagnosis")
+		return r.verify(ctx, cr, app, cr.Status.AppliedGeneration, "app installed and healthy", func(f cell.Failure) (ctrl.Result, error) {
+			f.State = stayForDiagnosis
+			return end(cellv1.RunFailed, f.String())
 		}, set, end)
 	}
 	from, err := r.healthFrom(ctx, cr, app)
@@ -827,22 +831,30 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 	if r.now().Sub(from.Time) < timeout {
 		return set(cellv1.RunRunning, "waiting for the health check", 5*time.Second)
 	}
-	return end(cellv1.RunFailed, unhealthyWhy(app, cr.Status.AppliedGeneration, timeout, "the app never started")+"; the app stays installed for diagnosis")
+	f := unhealthy(cr, app, cr.Status.AppliedGeneration, timeout)
+	f.State = stayForDiagnosis
+	return end(cellv1.RunFailed, f.String())
 }
 
-// unhealthyWhy says why the app missed its health check: a step of the
-// platform before the workload of an image app (what then: notStarted), or
-// the app itself. A chart's workload generation waits for its readiness,
-// so a chart is always the app.
-func unhealthyWhy(app *cellv1.App, gen int64, timeout time.Duration, notStarted string) string {
-	reason := "no condition"
+// stayForDiagnosis is the state a failed install leaves.
+const stayForDiagnosis = "The app stays installed, so an agent can find out why"
+
+// unhealthy says why the app missed its health check (E-519): a step of
+// the platform before the workload of an image app, so the change never
+// reached the app, or the app itself. A chart's workload generation waits
+// for its readiness, so a chart is always the app.
+func unhealthy(cr *cellv1.ChangeRequest, app *cellv1.App, gen int64, timeout time.Duration) cell.Failure {
+	reason := ""
 	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 		reason = c.Message
 	}
+	why, raw := plainCause(reason)
+	f := cell.TimedOut(subject(cr, app), timeout, "the app did not become healthy, because "+why, "", "")
 	if app.Spec.Source.Image != nil && app.Status.WorkloadGeneration < gen {
-		return fmt.Sprintf("%s: the platform could not prepare it within %s (%s)", notStarted, timeout, reason)
+		f.Why = "the platform could not prepare the app (" + why + "), so the change never reached it"
 	}
-	return fmt.Sprintf("unhealthy after %s (%s)", timeout, reason)
+	f.Raw = raw
+	return f
 }
 
 // removeApp deletes the app once its backup is done. The change then lets
@@ -968,7 +980,9 @@ func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 			reason = c.Message
 		}
-		return end(cellv1.RunFailed, fmt.Sprintf("%s, but the app is not healthy after %s (%s); backup %s holds the state before the restore", restored, timeout, reason, cr.Status.Backup))
+		why, raw := plainCause(reason)
+		return end(cellv1.RunFailed, cell.Failure{What: fmt.Sprintf("%s, but the app is not healthy after %s", restored, cell.Took(timeout)), Why: why,
+			State: "Backup " + cr.Status.Backup + " holds the state before the restore", Next: "Ask an agent why the app does not start", Raw: raw}.String())
 	}
 	if rollback {
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
@@ -999,7 +1013,8 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 	// cause names no measured value or health message: a pass that retries
 	// opens no second task.
 	verify := func() (ctrl.Result, error) {
-		return r.verify(ctx, cr, app, app.Generation, "app restarted and healthy", func(why string) (ctrl.Result, error) {
+		return r.verify(ctx, cr, app, app.Generation, "app restarted and healthy", func(f cell.Failure) (ctrl.Result, error) {
+			why := f.String()
 			if cr.Spec.Task == "" {
 				var err error
 				if i := slices.IndexFunc(cr.Status.Checks, func(res cellv1.CheckResult) bool { return res.State == checkFailed }); i >= 0 {
@@ -1011,7 +1026,8 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 					return ctrl.Result{}, err
 				}
 			}
-			return end(cellv1.RunFailed, why+"; spec and data are unchanged, nothing to roll back")
+			f.State = "Its settings and data are as before, so there is nothing to roll back"
+			return end(cellv1.RunFailed, f.String())
 		}, set, end)
 	}
 	if cr.Status.CheckedFrom != nil {
@@ -1083,14 +1099,17 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 	if r.now().Sub(cr.Status.AppliedAt.Time) < timeout {
 		return set(cellv1.RunRunning, "waiting for the new pods and the health check", 5*time.Second)
 	}
-	reason := "new pods not ready"
+	why, raw := "its new pods did not become ready", ""
 	if done {
-		reason = "no health check passed after the rollout"
+		why = "its health check did not pass after its new pods started"
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
-			reason = c.Message
+			why, raw = plainCause(c.Message)
 		}
 	}
-	return end(cellv1.RunFailed, fmt.Sprintf("unhealthy %s after the restart (%s); spec and data are unchanged, nothing to roll back", timeout, reason))
+	f := cell.TimedOut(subject(cr, app), timeout, why,
+		"Its settings and data are as before, so there is nothing to roll back", "")
+	f.Raw = raw
+	return end(cellv1.RunFailed, f.String())
 }
 
 // installed is app, or nil while it is not installed.

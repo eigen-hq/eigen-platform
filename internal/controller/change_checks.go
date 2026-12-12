@@ -84,7 +84,7 @@ func checkSpan(c cellv1.Check) time.Duration { return time.Duration(c.For) * tim
 
 // describe names a check for people: "memory below 512Mi for 10m0s".
 func describe(c cellv1.Check) string {
-	span := checkSpan(c).String()
+	span := cell.Took(checkSpan(c))
 	switch c.Kind {
 	case checkMemory:
 		return "memory below " + checkValue(c.Kind, c.Max) + " for " + span
@@ -438,7 +438,7 @@ func (r *ChangeReconciler) diagnoseCheck(ctx context.Context, cr *cellv1.ChangeR
 // change's message when the app passed its health check; fail ends the
 // change when a check fails or the app turns unhealthy again.
 func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, generation int64,
-	healthy string, fail func(msg string) (ctrl.Result, error), set setFunc, end endFunc) (ctrl.Result, error) {
+	healthy string, fail func(cell.Failure) (ctrl.Result, error), set setFunc, end endFunc) (ctrl.Result, error) {
 	if len(cr.Spec.Checks) == 0 {
 		return end(cellv1.RunSucceeded, healthy)
 	}
@@ -467,7 +467,8 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		case !c.LastTransitionTime.Time.Before(cr.Status.CheckedFrom.Add(window)):
 			later = &c.LastTransitionTime
 		case now.Sub(c.LastTransitionTime.Time) > healthDeadline(app, generation):
-			return fail("unhealthy again while checked (" + c.Message + ")")
+			why, raw := plainCause(c.Message)
+			return fail(cell.Failure{What: subject(cr, app) + " failed while it was checked", Why: "the app turned unhealthy again, because " + why, Raw: raw})
 		}
 	}
 	if now.Before(cr.Status.CheckedFrom.Time) {
@@ -479,7 +480,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		res := cr.Status.Checks[i]
 		switch {
 		case res.State == checkFailed:
-			return fail(fmt.Sprintf("check %s failed: %s", describe(c), res.Message))
+			return fail(cell.Failure{What: fmt.Sprintf("%s failed its check %s", subject(cr, app), describe(c)), Why: res.Message})
 		case res.State == "" && checkSpan(c) <= verifyWindow:
 			open = append(open, describe(c))
 		}

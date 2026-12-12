@@ -199,7 +199,7 @@ func TestChangeWarnings(t *testing.T) {
 	tell()
 	run(cr.Name)
 	run(cr.Name)
-	if len(bodies) != 1 || !strings.Contains(bodies[0], "Cause: check no restarts for 1h0m0s of change wiki-update failed: 1 container restarts\n") ||
+	if len(bodies) != 1 || !strings.Contains(bodies[0], "Cause: check no restarts for 1 hour of change wiki-update failed: 1 container restarts\n") ||
 		!strings.Contains(bodies[0], "The agent that proposed the change is looking into it") {
 		t.Fatalf("failed check: %q", bodies)
 	}
@@ -256,7 +256,7 @@ func TestChangeWarnings(t *testing.T) {
 	}
 	run(failed.Name)
 	run(failed.Name)
-	if len(bodies) != 4 || !strings.Contains(bodies[3], "Cause: change wiki-fix ended RolledBack (check failed); check no restarts for 1h0m0s of change wiki-fix failed: 2 container restarts\n") {
+	if len(bodies) != 4 || !strings.Contains(bodies[3], "Cause: change wiki-fix ended RolledBack (check failed); check no restarts for 1 hour of change wiki-fix failed: 2 container restarts\n") {
 		t.Fatalf("rolled back: %q", bodies)
 	}
 	// Facts older than the warning's hour warn nobody, unwarned as they are,

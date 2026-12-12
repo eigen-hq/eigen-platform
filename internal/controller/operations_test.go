@@ -424,7 +424,7 @@ func TestSelfAppliedRollbackKeepsData(t *testing.T) {
 		var a cellv1.App
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "quill"}, &a)
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "quill-auto"}, cr)
-		if a.Spec.Source.Image.Resources.Limits != nil || cr.Status.Restore != "none" || !strings.Contains(cr.Status.Message, "the data stays, backup quill-auto-pre") {
+		if a.Spec.Source.Image.Resources.Limits != nil || cr.Status.Restore != "none" || !strings.Contains(cr.Status.Message, "The data stays as it is; backup quill-auto-pre") {
 			return fmt.Errorf("app limits %v, restore %q, %s", a.Spec.Source.Image.Resources.Limits, cr.Status.Restore, cr.Status.Message)
 		}
 		return nil
@@ -824,7 +824,7 @@ func TestRollbackResumesAfterInterruption(t *testing.T) {
 		cr.Status = cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.Now()), AppUID: string(app.UID),
 			Backup: "quill-pre-x", PreviousSpec: &apiextensionsv1.JSON{Raw: prev}, BaseGeneration: app.Generation - 1,
 			AppliedGeneration: app.Generation, AppliedAt: ptr(metav1.Now()), Restore: "quill-interrupted-rollback",
-			Message: "unhealthy, rolling back"}
+			Message: "The update stopped. " + rollingBack}
 		return k8s.Status().Update(ctx, cr)
 	})
 	eventually(t, func() error {

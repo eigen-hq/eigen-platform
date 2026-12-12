@@ -62,7 +62,9 @@ func TestOwnAppWhy(t *testing.T) {
 			t.Errorf("%s %q: %q, %v", c.reason, c.log, got, err)
 		}
 		// The deploy ends with the sentence alone.
-		if in := sandboxStops.FindString("unhealthy after 3m0s (" + got + "); the app stays installed"); strings.Contains(got, "company app") && in+"." != got {
+		why, _ := plainCause("workload: " + got)
+		msg := cell.Failure{What: "The install of x stopped after 3 minutes", Why: "the app did not become healthy, because " + why, State: stayForDiagnosis}.String()
+		if in := sandboxStops.FindString(msg); strings.Contains(got, "company app") && in+"." != got {
 			t.Errorf("a deploy reads %q of %q", in, got)
 		}
 	}

@@ -26,6 +26,7 @@ import (
 	"unicode/utf8"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 //go:embed prompt.md
@@ -35,6 +36,9 @@ var systemPrompt string
 // reasoning effort, how many model calls it gets, and what the prompt asks
 // it to check. A task without an effort works at high, as every task did
 // before.
+// effortWord is how the console names an effort.
+var effortWord = map[string]string{"low": "Quick", "medium": "Balanced", "high": "Thorough"}
+
 var efforts = map[string]struct {
 	turns  int
 	prompt string
@@ -396,7 +400,8 @@ func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 		a.isMine(r, true)
 		t, err := a.claim(ctx, r.Name, r.Attempt)
 		if errors.Is(err, errTaken) {
-			err = a.finish(withAttempt(ctx, r.Attempt), r.Name, failed("interrupted: the agent lost the task (restart or lost answer of the API) and could not take it up again ("+err.Error()+"); reply to go on or ask again"))
+			err = a.finish(withAttempt(ctx, r.Attempt), r.Name, failed(platform.Failure{What: "The agent stopped before it finished", Why: "it restarted or lost the platform's answer, and could not take the task up again",
+				Next: "Reply to let it go on, or ask again", Raw: err.Error()}.String()))
 		} else if err == nil {
 			n++
 			a.spawn(ctx, t, done)
@@ -771,7 +776,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		cuts++
 	}
 	if cuts >= 2 {
-		return failed("stopped before an answer (cut off twice in a row)")
+		return failed(platform.Failure{What: "The agent stopped before an answer", Why: "the model broke off its reply twice in a row", Next: "Reply to let it go on, or ask again in a narrower task"}.String())
 	}
 	retooled := false
 	live, unfollow := a.progress(ctx, t.Name)
@@ -828,7 +833,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		// The rest of the turn's text is shown before the turn goes in.
 		live.send(ctx)
 		if err != nil {
-			return failed("model: " + modelError(err))
+			return failed(stoppedByModel(err))
 		}
 		if tr.used.Call == "" {
 			tr.used.Call = rand.Text()
@@ -852,7 +857,8 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 				return failed(err.Error())
 			}
 			if cuts++; cuts == 2 {
-				return failed(fmt.Sprintf("stopped before an answer (%s, twice in a row). %s", stop, text))
+				return failed(platform.Failure{What: "The agent stopped before an answer", Why: "the model broke off its reply twice in a row (" + stop + ")",
+					Next: "Reply to let it go on, or ask again in a narrower task", Raw: text}.String())
 			}
 			continue
 		}
@@ -873,7 +879,8 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		}
 		msgs = append(msgs, outputs...)
 	}
-	return failed(fmt.Sprintf("stopped before an answer (%d model calls at %s effort)", effort.turns, level))
+	return failed(platform.Failure{What: fmt.Sprintf("The agent stopped after %d steps, the most a %s task gets, before it had an answer", effort.turns, effortWord[level]),
+		State: "What it found so far is in its steps", Next: "Reply to let it go on, or ask again in a narrower task"}.String())
 }
 
 // offered are the tools the agent has in task now, with what an admin gave

@@ -96,7 +96,7 @@ func TestBackupHooks(t *testing.T) {
 	if got := phases(b); got != "before export Succeeded, before quiet Failed, after wake Succeeded, after elsewhere Skipped" {
 		t.Errorf("hooks: %s", got)
 	}
-	if b.Status.Phase != cellv1.RunFailed || b.Status.Message != "the cell has no backup target" {
+	if b.Status.Phase != cellv1.RunFailed || !strings.Contains(b.Status.Message, "the cell has no backup target yet") {
 		t.Errorf("backup: %s %q", b.Status.Phase, b.Status.Message)
 	}
 

@@ -62,7 +62,7 @@ func TestEffort(t *testing.T) {
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-1"); turns != 15 || got.Status.Result != "stopped before an answer (15 model calls at low effort)" {
+	if got, _ := c.task(t, "board-diagnose-1"); turns != 15 || !strings.HasPrefix(got.Status.Result, "The agent stopped after 15 steps, the most a Quick task gets") {
 		t.Errorf("%d turns: task %+v", turns, got.Status)
 	}
 }

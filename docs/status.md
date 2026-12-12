@@ -204,6 +204,7 @@ Status 2026-11-19: `cell-api` (E-29), approvals through the API (E-30), `ChangeR
 | Approvals | `make e2e`, `TestChangeApproval` | passed |
 | Access | `make e2e`, `TestAccessGroups` | passed |
 | OpenAPI file up to date | `make test` | passed |
+| Every failure in one shape (E-519): API errors with code, cause, next steps and evidence; change, backup and agent task failures as sentences with the state they left; the console's failure box with Try again and Ask an agent | the API test harness fails on an error without a code (`go test ./internal/api`), `TestUnhealthy`, `TestPlainManifestErrors`; `make console-mock` at /changes/office-f4k2-r0 and /backups | passed |
 | Control logic | `make test` | passed |
 | System mail and invites (E-79) | `go test ./internal/api` `TestMailAndInvites`; `go test ./internal/keycloak` `TestLive` (against a Keycloak); `go test ./deploy`; `npm run check` (`unit/row.test.ts`) | unit tests passed (2026-11-26); test cell (2026-11-26) and console as admin (2026-11-26, v0.3.1-13) passed; not yet: a public mail provider |
 | Model gateway and provider settings (E-80) | `go test ./internal/controller` `TestModelsConfig`, `TestEnsureAgentAccount`; `go test ./internal/api` `TestSetModels`, `TestCheckModels`; `go test ./internal/agent` `TestNoProvider`; `npm run check`; local gateway run | passed (2026-11-26); test cell (2026-11-27) with Anthropic and Haiku 5.5: diagnose task Succeeded in 7 API steps; not yet: parsed mode forwarding Anthropic beta headers, prompt caching and effort; an OpenAI-compatible provider (daily run) |

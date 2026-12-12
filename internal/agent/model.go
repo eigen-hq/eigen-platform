@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Model is the client of the cell's model gateway (E-80). It speaks Chat
@@ -529,6 +531,15 @@ func (e *statusError) Error() string {
 // modelError explains the cell's token limit: the gateway's 429 with none
 // of its tokens left. A provider's 429 carries the gateway's headers too,
 // with tokens left; it and any other error stay as they are.
+// stoppedByModel is a task's end when its model did not answer (E-519).
+func stoppedByModel(err error) string {
+	why := modelError(err)
+	if why != err.Error() {
+		return platform.Failure{What: "The agent stopped", Why: why}.String()
+	}
+	return platform.Failure{What: "The agent stopped", Why: "the model did not answer", Next: "Reply to let it try again; if this keeps happening, check the model provider under Organization, Models", Raw: why}.String()
+}
+
 func modelError(err error) string {
 	var e *statusError
 	if errors.As(err, &e) && e.Code == http.StatusTooManyRequests {

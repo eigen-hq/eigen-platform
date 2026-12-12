@@ -250,7 +250,8 @@ func failTask(ctx context.Context, c client.Client, agents client.Reader, key cl
 		}
 		now := metav1.Now()
 		t.Status.Phase, t.Status.FinishedAt = cellv1.RunFailed, &now
-		t.Status.Result = fmt.Sprintf("interrupted: agent %s was deleted, made again or narrowed before it finished this; ask again", name)
+		t.Status.Result = cell.Failure{What: "The agent stopped before it finished", Why: "agent " + name + " was removed, made again or given fewer rights while it worked",
+			Next: "Ask again in a new task"}.String()
 		t.Status.Answer = nil
 		return c.Status().Update(ctx, &t)
 	})
