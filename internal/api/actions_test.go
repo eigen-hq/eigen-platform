@@ -476,3 +476,14 @@ func TestRegisterAssistant(t *testing.T) {
 		t.Errorf("no metadata: %d %v", code, body)
 	}
 }
+
+// A call without a person behind it has no one to record: every changing
+// route without a role is unrecorded, or its call would break on the
+// missing caller.
+func TestOpenRoutesUnrecorded(t *testing.T) {
+	for _, rt := range (&Server{}).routes() {
+		if op := rt.method + " " + rt.path; rt.role == "" && rt.method != http.MethodGet && !unrecorded[op] {
+			t.Errorf("%s has no caller but is not in unrecorded", op)
+		}
+	}
+}
