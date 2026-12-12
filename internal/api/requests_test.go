@@ -796,6 +796,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 	}
 	stays := []string{
 		"AppSpec.Owner", "Access.Subdomain", "Access.Groups", // the deploy and the decision set them
+		"AppSpec.Assistant", // only a person's switch sets it, a deploy drops it (E-503)
 		"AppSpec.Title", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
 	}

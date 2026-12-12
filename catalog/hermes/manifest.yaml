@@ -17,6 +17,7 @@ metadata:
     cell.internal/source: https://github.com/NousResearch/hermes-agent
     cell.internal/source-not-built: The cell runs it only as each person's assistant, from its published image.
     cell.internal/category: AI assistant
+    cell.internal/capabilities: ai-assistant
     cell.internal/per-person: "true"
 spec:
   title: Hermes Agent

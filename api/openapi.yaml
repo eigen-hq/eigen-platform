@@ -5309,7 +5309,7 @@ components:
       required: [state, paused, limit, maxLimit, spent, reached, currency, unpriced, quietFrom, quietTo, timeZone, software, memory, changing]
       properties:
         state: {type: string, enum: [off, starting, running, paused, stopped, signedOut, failed, removing]}
-        why: {type: string, description: What the state means for the person, in a sentence.}
+        why: {type: string, description: "What the state means for the person, in a sentence."}
         unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
         app: {type: string}
         address: {type: string, description: Its mail address; the person talks to it by mail.}
@@ -5320,7 +5320,7 @@ components:
         spent: {type: number, description: What it spent this month.}
         reached: {type: boolean, description: It gets no answers from the models now.}
         currency: {type: string}
-        unpriced: {type: boolean, description: Its model has no price, so the limit stops it.}
+        unpriced: {type: boolean, description: "Its model has no price, so the limit stops it."}
         quietFrom: {type: string}
         quietTo: {type: string}
         timeZone: {type: string}
@@ -5345,7 +5345,7 @@ components:
         settings: {$ref: "#/components/schemas/AssistantSettings"}
         currency: {type: string}
         timeZone: {type: string}
-        unavailable: {type: string, description: Why nobody can switch one on now, besides the switch.}
+        unavailable: {type: string, description: "Why nobody can switch one on now, besides the switch."}
         people:
           type: array
           items:

@@ -1,0 +1,219 @@
+package api
+
+import (
+	"context"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// A person switches their assistant on with one consent (E-502, E-504):
+// the API hands out the identity's sign-in, takes the code back only for
+// that person, stores the sign-in as the copy's credential and records the
+// install decided by the person; nobody installs it from the catalog, and
+// nobody reads its logs or copies it.
+func TestOwnAssistant(t *testing.T) {
+	ctx := context.Background()
+	hermes, err := os.ReadFile("../../catalog/hermes/manifest.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.test"}}
+	// The cell ships the assistants' settings empty (deploy/base/web.yaml).
+	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}}
+	h := newHarness(t, cfg, settings)
+	h.server.Catalog = fstest.MapFS{"notes/manifest.yaml": {Data: []byte(manifest)}, "hermes/manifest.yaml": {Data: hermes}}
+
+	// Without the cell's own mail server it cannot be switched on, and the
+	// card says why.
+	code, body := h.do("GET", "/v0/me/assistant", "none", nil)
+	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent 1.0.2" {
+		t.Fatalf("without mail: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/me/assistant", "none", nil); code != 409 {
+		t.Fatalf("switch on without mail: %d", code)
+	}
+	for _, o := range []client.Object{
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+			Data: map[string]string{"domain": "example.test", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus},
+			Data: map[string]string{cell.ModelsStatusKey: `{"configured":true,"model":"anthropic/m1","providers":[{"name":"anthropic","provider":"anthropic","model":"m1"}]}`}},
+	} {
+		if err := h.server.Kube.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "unavailable") != nil || field(body, "maxLimit") != 5.0 || field(body, "quietTo") != "07:00" {
+		t.Fatalf("ready to switch on: %d %v", code, body)
+	}
+
+	// The catalog shows it per person and refuses to install it.
+	if code, body := h.do("GET", "/v0/catalog/hermes", "admin", nil); code != 200 || field(body, "perPerson") != true {
+		t.Fatalf("catalog entry: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/apps", "admin", map[string]any{"catalog": "hermes"}); code < 400 {
+		t.Fatalf("install from the catalog: %d", code)
+	}
+
+	signin := func() url.Values {
+		t.Helper()
+		code, body := h.do("POST", "/v0/me/assistant", "none", nil)
+		if code != 200 {
+			t.Fatalf("switch on: %d %v", code, body)
+		}
+		u, err := url.Parse(field(body, "authorizeUrl").(string))
+		if err != nil || u.Host != "auth.example.test" {
+			t.Fatalf("authorize: %v %v", u, err)
+		}
+		q := u.Query()
+		if q.Get("client_id") != keycloak.AssistantPrefix+"assistant-none-user" || q.Get("redirect_uri") != "https://console.example.test/assistant" ||
+			q.Get("code_challenge_method") != "S256" || !strings.Contains(q.Get("scope"), "offline_access") || q.Get("login_hint") != "none-user" {
+			t.Fatalf("authorize query: %v", q)
+		}
+		return q
+	}
+
+	// Someone else's consent, or a state that is not the person's, is refused.
+	q := signin()
+	if code, _ := h.do("POST", "/v0/me/assistant/signin", "viewer", map[string]any{"code": "code-viewer-user", "state": q.Get("state")}); code != 409 {
+		t.Fatalf("another person's state: %d", code)
+	}
+	q = signin()
+	if code, _ := h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-viewer-user", "state": q.Get("state")}); code != 403 {
+		t.Fatalf("another person's consent: %d", code)
+	}
+	if code, _ := h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")}); code != 409 {
+		t.Fatalf("a state used twice: %d", code)
+	}
+
+	q = signin()
+	code, body = h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")})
+	if code != 200 || field(body, "state") != "starting" || field(body, "app") != "assistant-none-user" {
+		t.Fatalf("signed in: %d %v", code, body)
+	}
+	var store corev1.Secret
+	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore("assistant-none-user", "none-user")}, &store); err != nil || string(store.Data["CELL_SIGNIN"]) != "refresh-none-user" {
+		t.Fatalf("its sign-in: %v %v", err, store.Data)
+	}
+	var crs cellv1.ChangeRequestList
+	if err := h.server.Kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	installs := 0
+	for _, cr := range crs.Items {
+		if cr.Spec.App == "assistant-none-user" && cr.Spec.Action == "install" {
+			installs++
+			if cr.Spec.Approval.By != cellv1.PolicyPersonal || cr.Spec.Requester.Name != "none-user" ||
+				!strings.Contains(string(cr.Spec.Patch.Raw), `"owner":"none-user"`) || !strings.Contains(string(cr.Spec.Patch.Raw), `"assistant":{}`) {
+				t.Errorf("install: %+v %s", cr.Spec, cr.Spec.Patch.Raw)
+			}
+		}
+	}
+	if installs != 1 {
+		t.Fatalf("%d installs", installs)
+	}
+	// Signing in again while it installs records no second install.
+	q = signin()
+	if code, body := h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")}); code != 200 || field(body, "state") != "starting" {
+		t.Fatalf("again while installing: %d %v", code, body)
+	}
+
+	// The operator made it: it runs, and its person changes it.
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user"},
+		Spec:   cellv1.AppSpec{Owner: "none-user", Assistant: &cellv1.AssistantSettings{}},
+		Status: cellv1.AppStatus{Phase: cellv1.PhaseReady, Mail: &cellv1.MailStatus{Address: "assistant-none-user@example.test"}}}
+	if err := h.server.Kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	for _, cr := range crs.Items {
+		cr.Status.Phase = cellv1.RunSucceeded
+		if err := h.server.Kube.Update(ctx, &cr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.server.Kube.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
+		t.Fatalf("running: %d %v", code, body)
+	}
+	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 9}); code != 400 {
+		t.Fatalf("a limit above the admin's: %d %v", code, body)
+	}
+	// A change of it is recorded, decided by its person; the operator
+	// applies it within a minute.
+	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"paused": true, "limit": 2, "quietFrom": "21:30"}); code != 200 || field(body, "changing") != true {
+		t.Fatalf("pause: %d %v", code, body)
+	}
+	if err := h.server.Kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	patched := false
+	for _, cr := range crs.Items {
+		if cr.Spec.Action == "update" && cr.Spec.App == app.Name {
+			patched = cr.Spec.Approval.By == cellv1.PolicyPersonal && string(cr.Spec.Patch.Raw) == `{"assistant":{"limit":"2.00","paused":true,"quietFrom":"21:30","quietTo":"07:00"}}`
+			if !patched {
+				t.Errorf("update: %+v %s", cr.Spec, cr.Spec.Patch.Raw)
+			}
+			cr.Status.Phase = cellv1.RunSucceeded
+			if err := h.server.Kube.Update(ctx, &cr); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if !patched {
+		t.Fatal("no update recorded")
+	}
+	app.Spec.Assistant = &cellv1.AssistantSettings{Paused: true, Limit: "2.00", QuietFrom: "21:30", QuietTo: "07:00"}
+	if err := h.server.Kube.Update(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "paused" || field(body, "limit") != 2.0 || field(body, "quietFrom") != "21:30" {
+		t.Fatalf("paused: %d %v", code, body)
+	}
+
+	// An admin sees state and cost, never logs or a copy.
+	if code, body := h.do("GET", "/v0/assistants", "admin", nil); code != 200 || len(field(body, "people").([]any)) != 1 || field(body, "people").([]any)[0].(map[string]any)["state"] != "paused" {
+		t.Fatalf("everyone's: %d %v", code, body)
+	}
+	if code, _ := h.do("GET", "/v0/assistants", "viewer", nil); code != 403 {
+		t.Fatalf("a viewer reads everyone's: %d", code)
+	}
+	if code, _ := h.do("GET", "/v0/apps/assistant-none-user/logs", "admin", nil); code != 403 {
+		t.Fatalf("an admin reads its logs: %d", code)
+	}
+	if code, body := h.do("PUT", "/v0/assistants/settings", "admin", map[string]any{"off": true, "limit": 3, "quietFrom": "20:00", "quietTo": "07:00"}); code != 200 || field(body, "settings", "off") != true {
+		t.Fatalf("switch off: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "stopped" || field(body, "maxLimit") != 3.0 {
+		t.Fatalf("stopped: %d %v", code, body)
+	}
+
+	// Removing it deletes its client and records the removal with its data.
+	if code, _ := h.do("DELETE", "/v0/me/assistant", "none", nil); code != 204 {
+		t.Fatalf("remove: %d", code)
+	}
+	if _, ok := h.server.Identity.(*fakeIdentity).own[keycloak.AssistantPrefix+"assistant-none-user"]; ok {
+		t.Error("its client stays")
+	}
+	if err := h.server.Kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	removed := false
+	for _, cr := range crs.Items {
+		removed = removed || cr.Spec.App == app.Name && cr.Spec.Action == "remove" && cr.Spec.DeleteData
+	}
+	if !removed {
+		t.Error("no removal with its data")
+	}
+}

@@ -41,6 +41,10 @@ func TestCatalogRenders(t *testing.T) {
 			"bucket":   map[string]any{"url": bucketURL, "host": bucketHost, "port": "3900", "name": "b", "region": "us-east-1", "secretName": bucketSecret},
 			"auth":     map[string]any{"issuer": "i", "discoveryUrl": "d", "authorizeUrl": "a", "tokenUrl": "t", "userinfoUrl": "u", "clientId": "c", "secretName": oidcSecret},
 			"cache":    map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
+			"mail":     map[string]any{"host": "mail", "port": "465", "imapPort": "993", "username": "x@cell.test", "secretName": "mail"},
+			"models":   map[string]any{"names": map[string]any{"assistant": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
+			"assistant": map[string]any{"client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P",
+				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
 		}
 		out, err := cell.Render(app.Spec.Source, data)
 		if err != nil {

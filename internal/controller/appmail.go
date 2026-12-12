@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,6 +28,7 @@ type AppMail interface {
 	AppLogin(ctx context.Context, app, have string) (stalwart.Login, error)
 	AssistantLogin(ctx context.Context, app string, person []string, have string) (stalwart.Login, error)
 	RemoveApp(ctx context.Context, app string) error
+	List(ctx context.Context) ([]stalwart.Mailbox, error)
 }
 
 // mailSends: an app that declares mail gets a login that sends, unless it
@@ -83,22 +85,36 @@ func atoi(s string) int {
 }
 
 // personAddresses are where an assistant's person reads mail: their
-// address in the identity and their mailbox on the cell (E-505).
+// mailbox on the cell and their address in the identity (E-505). The first
+// is where it writes: the mailbox in the cell when they have one, so its
+// mail stays in the cell, else their address in the identity.
 func (r *AppReconciler) personAddresses(ctx context.Context, app *cellv1.App, domain string) ([]string, error) {
-	out := []string{strings.ToLower(app.Spec.Owner + "@" + domain)}
-	if r.People == nil {
-		return out, nil
-	}
-	users, err := r.People.ListUsers(ctx)
+	box := strings.ToLower(app.Spec.Owner + "@" + domain)
+	boxes, err := r.Mail.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, u := range users {
-		if u.Username == app.Spec.Owner && u.Email != "" && !strings.EqualFold(u.Email, out[0]) {
-			out = append([]string{strings.ToLower(u.Email)}, out...)
+	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == app.Spec.Owner })
+	email := ""
+	if r.People != nil {
+		users, err := r.People.ListUsers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range users {
+			if u.Username == app.Spec.Owner && !strings.EqualFold(u.Email, box) {
+				email = strings.ToLower(u.Email)
+			}
 		}
 	}
-	return out, nil
+	switch {
+	case email == "":
+		return []string{box}, nil
+	case has:
+		return []string{box, email}, nil
+	default:
+		return []string{email, box}, nil
+	}
 }
 
 // ensureMail keeps the app's login in its Secret cell.AppMailSecret and

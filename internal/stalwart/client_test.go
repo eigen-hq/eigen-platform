@@ -251,6 +251,48 @@ func TestSetupNoReply(t *testing.T) {
 	}
 }
 
+// A person's assistant hears and writes its person alone (E-505): at RCPT
+// its login may send only to them and mail to it only comes from them; at
+// DATA mail from other servers must pass DMARC with their From. Its
+// account is no app's no-reply address, and a new address of its person
+// changes the rules at once.
+func TestAssistantMail(t *testing.T) {
+	objects := settled(t)
+	objects["Account"] = []map[string]any{{"id": "a", "@type": "User", "domainId": "b", "name": "assistant-jane", "emailAddress": "assistant-jane@example.org",
+		"description": assistantMarker + "assistant-jane jane@example.com jane@example.org"}}
+	srv := fakeServer(objects, func() bool { return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true}
+	ctx := context.Background()
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	script := func(name string) string {
+		for _, o := range objects["SieveSystemScript"] {
+			if o["name"] == name {
+				return o["contents"].(string)
+			}
+		}
+		return ""
+	}
+	as := []assistantMail{{login: "assistant-jane", address: "assistant-jane@example.org", person: []string{"jane@example.com", "jane@example.org"}}}
+	if got := script(noReplyScript); got != noReplySieve(nil, as) || !strings.Contains(got, `writes only to its person`) || strings.Contains(got, "only sends an app's notifications") {
+		t.Errorf("RCPT rules: %q", got)
+	}
+	if got := script(assistantInScript); got != assistantInSieve(as) || !strings.Contains(got, `"pass"`) || !strings.Contains(got, `["jane@example.com", "jane@example.org"]`) {
+		t.Errorf("DATA rules: %q", got)
+	}
+	if _, err := c.AssistantLogin(ctx, "assistant-jane", []string{"Jane@New.example"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := script(noReplyScript); !strings.Contains(got, `["jane@new.example"]`) || strings.Contains(got, "jane@example.com") {
+		t.Errorf("after a new address: %q", got)
+	}
+	if _, err := c.AssistantLogin(ctx, "assistant-joe", nil, ""); err == nil {
+		t.Error("an assistant without its person: no error")
+	}
+}
+
 // An app gets an account of its own, marked in a field our build of the
 // server takes, with a password; a person's mailbox of that name stays
 // theirs, and the app's account is no person's mailbox (E-341).

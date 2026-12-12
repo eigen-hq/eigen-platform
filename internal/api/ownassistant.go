@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -177,6 +178,22 @@ func (s *Server) assistantOf(ctx context.Context, username string) (*cellv1.App,
 	return nil, nil
 }
 
+// installing is the name of the caller's assistant whose install is
+// recorded and not done yet: until the operator made it, it starts.
+func (s *Server) installing(ctx context.Context, username string) (string, error) {
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return "", err
+	}
+	for _, cr := range crs.Items {
+		if cr.Spec.Action == "install" && cr.Spec.Requester.Name == username && strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) &&
+			!slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase) {
+			return cr.Spec.App, nil
+		}
+	}
+	return "", nil
+}
+
 // assistantUnavailable says why nobody can switch an assistant on now.
 func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSettings) (string, error) {
 	if set.Off {
@@ -218,6 +235,10 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		return out, err
 	}
 	if a == nil {
+		if out.App, err = s.installing(ctx, username); err != nil || out.App != "" {
+			out.State, out.Why, out.Changing = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", true
+			return out, err
+		}
 		out.Unavailable, err = s.assistantUnavailable(ctx, set)
 		return out, err
 	}
@@ -317,7 +338,9 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 			return errorf(http.StatusConflict, "Your assistant is being removed: switch it on again once it is gone.")
 		}
 		name = a.Name
-	} else {
+	} else if name, err = s.installing(ctx, c.Username); err != nil {
+		return err
+	} else if name == "" {
 		why, err := s.assistantUnavailable(ctx, set)
 		if err != nil {
 			return err
@@ -394,12 +417,18 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	if err != nil {
 		return err
 	}
-	if a == nil {
-		if err := s.installAssistant(ctx, c, p.app); err != nil {
-			return err
-		}
-	} else if err := s.changeAssistant(ctx, c, a, "restart", nil, "sign "+a.Name+" in again as its person"); err != nil {
+	pending, err := s.installing(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	switch {
+	case a == nil && pending == "":
+		err = s.installAssistant(ctx, c, p.app)
+	case a != nil:
 		// A new sign-in reaches its copy at its next start.
+		err = s.changeAssistant(ctx, c, a, "restart", nil, "sign "+a.Name+" in again as its person")
+	}
+	if err != nil {
 		return err
 	}
 	return s.getMyAssistant(w, r, c)

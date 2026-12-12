@@ -157,7 +157,7 @@
       <li><Icon name="spark" size={16} /><span><strong>Mail it what you need.</strong> It works in your apps, keeps schedules and sends a morning brief.</span></li>
     </ol>
     {#if mine.unavailable}
-      <p class="blocked" role="note"><Icon name="lock" size={16} /><span>{mine.unavailable}{#if admin}{" "}<a href="/guide/assistant#everyones-assistants">What an admin changes</a>{/if}</span></p>
+      <p class="blocked" role="note"><Icon name="lock" size={16} /><span>{mine.unavailable}{#if admin}{" "}<a href="/guide/own-assistant#everyone-s-assistants">What an admin changes</a>{/if}</span></p>
     {/if}
     <div class="row">
       <Button size="lg" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={16} stroke={2} />{busy === "on" ? "Opening the sign-in" : "Switch on my assistant"}</Button>
@@ -173,7 +173,7 @@
     {#if mine.state === "signedOut" || mine.state === "failed"}
       <div class="row">
         <Button disabled={!!busy} onclick={switchOn}><Icon name="key" size={15} />{mine.state === "failed" ? "Sign it in and start it again" : "Sign it in again"}</Button>
-        <Button kind="plain" href="/guide/assistant#own-troubleshooting"><Icon name="book" size={15} />What to do</Button>
+        <Button kind="plain" href="/guide/own-assistant#if-it-does-not-work"><Icon name="book" size={15} />What to do</Button>
       </div>
     {/if}
 

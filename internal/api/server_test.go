@@ -73,6 +73,9 @@ type fakeIdentity struct {
 	changes []keycloak.AdminChange
 	// signedIn are the accounts that signed in to each app (E-464).
 	signedIn map[string][]string
+	// own are the clients of people's assistants in the cell and who
+	// agreed to each (E-504); a code redeems as the username it names.
+	own map[string]string
 }
 
 func newFakeIdentity() *fakeIdentity {

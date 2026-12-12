@@ -161,7 +161,7 @@
             </span>
             <span class="act">
               {#if e.perPerson}
-                <Button kind="outline" size="sm" href="/assistant">Each switches on their own<Icon name="right" size={13} stroke={2} /></Button>
+                <Button kind="plain" size="sm" href="/assistant">Switch on<Icon name="right" size={13} stroke={2} /></Button>
               {:else if a && a.phase !== "Installing"}
                 <Button kind="plain" size="sm" href="/apps/{encodeURIComponent(a.name)}">Installed<Icon name="right" size={13} stroke={2} /></Button>
               {:else if underway.has(e.name) || a}
@@ -186,7 +186,7 @@
                 <span>{#each same.slice(0, 3) as x, i (x.app.name)}{i ? (i === Math.min(same.length, 3) - 1 ? " and " : ", ") : ""}<a href="/apps/{encodeURIComponent(x.app.name)}">{x.app.title || x.app.name}</a>{/each} {same.length === 1 ? "is" : "are"} already here for {andList([...new Set(same.flatMap((x) => x.jobs.map((j) => j.title)))])}</span>
               </p>
             {/if}
-            <p class="at mono">{a?.url?.replace(/^https?:\/\//, "") ?? `${e.subdomain}.${cell}`}</p>
+            {#if !e.perPerson}<p class="at mono">{a?.url?.replace(/^https?:\/\//, "") ?? `${e.subdomain}.${cell}`}</p>{/if}
             {#if asked[e.name]?.bad}<p class="fail" role="alert">{asked[e.name]!.text}</p>{/if}
           </div>
         </li>
