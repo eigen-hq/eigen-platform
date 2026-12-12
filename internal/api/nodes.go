@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -16,7 +15,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -490,12 +488,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case !others:
 		return errorf(http.StatusConflict, "no other machine is ready to take the apps of %s", name)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: fmt.Sprintf("%d %s", s.now().Unix(), c.Username)}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesGone}}
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(ctx, cell.MachinesGone, map[string]string{name: fmt.Sprintf("%d %s", s.now().Unix(), c.Username)}); err != nil {
 		return err
 	}
 	node.Gone = true

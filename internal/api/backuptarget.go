@@ -137,12 +137,7 @@ func (s *Server) setBackupSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	if b.KeepCopies < cell.KeepCopiesMin || b.KeepCopies > cell.KeepCopiesMax {
 		return errorf(http.StatusBadRequest, "keepCopies: from %d to %d", cell.KeepCopiesMin, cell.KeepCopiesMax)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{cell.RetentionKey: strconv.Itoa(b.RetentionDays), cell.KeepCopiesKey: strconv.Itoa(b.KeepCopies)}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupSettings}}
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(r.Context(), cell.BackupSettings, map[string]string{cell.RetentionKey: strconv.Itoa(b.RetentionDays), cell.KeepCopiesKey: strconv.Itoa(b.KeepCopies)}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, b)

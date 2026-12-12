@@ -77,7 +77,9 @@ func (s *Server) systemConfig(ctx context.Context, name string) (*corev1.ConfigM
 	return &cm, nil
 }
 
-func (s *Server) patchConfig(ctx context.Context, name string, data map[string]string) error {
+// patchConfig merges data into the cell-system ConfigMap name; a nil value
+// removes its key.
+func (s *Server) patchConfig(ctx context.Context, name string, data any) error {
 	patch, err := json.Marshal(map[string]any{"data": data})
 	if err != nil {
 		return err

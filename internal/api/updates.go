@@ -1,14 +1,8 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
-
-	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -39,12 +33,7 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	if why := win.Valid(); why != "" {
 		return errorf(http.StatusBadRequest, "%s", why)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}}
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(r.Context(), cell.Updates, map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, win)

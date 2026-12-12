@@ -16,12 +16,10 @@ import (
 	"sync"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -701,12 +699,7 @@ func (s *Server) setAssistantSettings(w http.ResponseWriter, r *http.Request, _ 
 	if err := set.Check(); err != nil {
 		return errorf(http.StatusBadRequest, "%v", err)
 	}
-	patch, err := json.Marshal(map[string]any{"data": set.Data()})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}}
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(ctx, cell.Assistants, set.Data()); err != nil {
 		return err
 	}
 	affects(ctx, "assistants")

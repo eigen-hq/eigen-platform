@@ -166,13 +166,7 @@ func (s *Server) removeDBClient(w http.ResponseWriter, r *http.Request, _ *Calle
 }
 
 func (s *Server) patchDBClients(ctx context.Context, key string, value any) error {
-	patch, err := json.Marshal(map[string]any{"data": map[string]any{key: value}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{}
-	cm.Namespace, cm.Name = cell.SystemNamespace, cell.DatabaseClients
-	return s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
+	return s.patchConfig(ctx, cell.DatabaseClients, map[string]any{key: value})
 }
 
 // patchDBPassword sets (value a string) or removes (nil) a client's
