@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -23,7 +24,9 @@ func TestSensorAlerts(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Title: "Shop", Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}}}}
 	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}, Data: map[string][]byte{"key": []byte("sensor-key")}}
 	allowed := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}}
-	h := newHarness(t, app, key, allowed, pod("shop-1", nil), pod("shop-db-1", map[string]string{"cnpg.io/cluster": "shop-db"}))
+	sandboxed := pod("shop-2", nil)
+	sandboxed.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "app", ContainerID: "containerd://c0ffee"}}
+	h := newHarness(t, app, key, allowed, pod("shop-1", nil), sandboxed, pod("shop-db-1", map[string]string{"cnpg.io/cluster": "shop-db"}))
 	ctx := context.Background()
 
 	hit := func(rule, pod, program string) sensor.Hit {
@@ -120,6 +123,35 @@ func TestSensorAlerts(t *testing.T) {
 	var cr cellv1.ChangeRequest
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: field(body, "cut").(string)}, &cr); err != nil || cr.Spec.Action != "isolate" || cr.Spec.Approval.By != "admin-user" || cr.Spec.Approval.AppUID != "uid-shop" {
 		t.Fatalf("cut: %v %+v", err, cr.Spec)
+	}
+
+	// The cut took effect and an admin put the app back: the next time is a
+	// new alert, which cuts it off again. The sandbox names only its
+	// container.
+	now := metav1.Now()
+	cr.Status.AppliedAt = &now
+	if err := h.kube.Update(ctx, &cr); err != nil { // the harness keeps no status apart
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/alerts/"+rs.Name, "admin", nil); code != 200 || field(body, "alert", "state") != "back" {
+		t.Errorf("after the cut, back on the network: %d %v", code, body)
+	}
+	again := sensor.Hit{Rule: sensor.RuleReverseShell, Container: "c0ffee", Program: "/bin/sh", Sandboxed: true, At: time.Date(2026, 11, 19, 13, 0, 0, 0, time.UTC)}
+	if code, _ := h.do("POST", "/v0/sensor/hits", "sensor-key", []sensor.Hit{again}); code != 204 {
+		t.Fatal(code)
+	}
+	var l cellv1.AlertList
+	if err := h.kube.List(ctx, &l); err != nil {
+		t.Fatal(err)
+	}
+	fresh := 0
+	for _, a := range l.Items {
+		if a.Spec.Rule == sensor.RuleReverseShell && a.Name != rs.Name && a.Spec.Pod == "shop-2" && a.Spec.Sandboxed {
+			fresh++
+		}
+	}
+	if fresh != 1 {
+		t.Errorf("no new alert after the app came back: %+v", l.Items)
 	}
 
 	// Allowed for good: no new alert of it for this app.
