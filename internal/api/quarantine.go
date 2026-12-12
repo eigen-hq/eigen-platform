@@ -21,7 +21,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -161,9 +160,7 @@ func (s *Server) setScanner(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if !slices.Contains([]string{cell.ScanAuto, cell.ScanOn, cell.ScanOff}, req.Mode) {
 		return errorf(http.StatusBadRequest, "mode: auto, on or off")
 	}
-	cm := &corev1.ConfigMap{}
-	cm.Namespace, cm.Name = cell.SystemNamespace, cell.Scan
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, fmt.Appendf(nil, `{"data":{%q:%q}}`, cell.ScanKey, req.Mode))); err != nil {
+	if err := s.patchConfig(r.Context(), cell.Scan, map[string]string{cell.ScanKey: req.Mode}); err != nil {
 		return err
 	}
 	affects(r.Context(), "malware-scanner")

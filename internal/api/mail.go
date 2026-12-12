@@ -343,12 +343,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 	if d == o.cellDomain {
 		val = nil
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]any{cell.OwnMailDomain: val}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}}
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(ctx, cell.OwnMail, map[string]any{cell.OwnMailDomain: val}); err != nil {
 		return err
 	}
 	// The cell's own mail goes out from the new domain too.
@@ -648,20 +643,7 @@ func greets(ctx context.Context, dial func(ctx context.Context, network, addr st
 
 // saveMail writes Secret cell-mail and answers with the settings.
 func (s *Server) saveMail(w http.ResponseWriter, r *http.Request, m keycloak.Mail) error {
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}}
-	patch, err := json.Marshal(map[string]any{"data": m.Data()})
-	if err != nil {
-		return err
-	}
-	err = s.Kube.Patch(r.Context(), secret, client.RawPatch(types.MergePatchType, patch))
-	if apierrors.IsNotFound(err) {
-		secret.Type, secret.Data = corev1.SecretTypeOpaque, m.Data()
-		err = s.Kube.Create(r.Context(), secret)
-		if apierrors.IsAlreadyExists(err) {
-			err = s.Kube.Patch(r.Context(), secret, client.RawPatch(types.MergePatchType, patch))
-		}
-	}
-	if err != nil {
+	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.MailSettings, m.Data()); err != nil {
 		return err
 	}
 	s.relayNow(r.Context())

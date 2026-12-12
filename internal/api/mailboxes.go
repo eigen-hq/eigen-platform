@@ -16,7 +16,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -432,12 +431,7 @@ func (s *Server) newMailbox(ctx context.Context, name string, u keycloak.User) (
 		return m, mailboxError(err)
 	}
 	// Without the record the mailbox would be nobody's: take it back.
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: ownerRecord(m, u.UID)}})
-	if err == nil {
-		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailboxOwners}}
-		err = s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
-	}
-	if err != nil {
+	if err := s.patchConfig(ctx, cell.MailboxOwners, map[string]string{name: ownerRecord(m, u.UID)}); err != nil {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 		if rerr := s.Mailboxes.Remove(ctx, name); rerr != nil {

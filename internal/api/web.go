@@ -25,7 +25,6 @@ import (
 	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -149,10 +148,7 @@ func (s *Server) setWebAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if req.Enabled == nil {
 		return errorf(http.StatusBadRequest, "enabled is required")
 	}
-	patch := fmt.Appendf(nil, `{"data":{"enabled":%q}}`, strconv.FormatBool(*req.Enabled))
-	cm := &corev1.ConfigMap{}
-	cm.Namespace, cm.Name = cell.SystemNamespace, cell.WebAccess
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(r.Context(), cell.WebAccess, map[string]string{"enabled": strconv.FormatBool(*req.Enabled)}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, webAccess{Enabled: *req.Enabled})

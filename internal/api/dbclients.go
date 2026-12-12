@@ -13,8 +13,6 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -127,7 +125,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	password := rand.Text()
 	// The password first: the operator acts on the client list.
-	if err := s.patchDBPassword(r.Context(), key, password); err != nil {
+	if err := s.patchDBPassword(r.Context(), key, []byte(password)); err != nil {
 		return err
 	}
 	dc := cell.DatabaseClient{Write: req.Write, Public: req.Public, Created: s.now().UTC().Truncate(time.Second), By: c.Username}
@@ -169,30 +167,10 @@ func (s *Server) patchDBClients(ctx context.Context, key string, value any) erro
 	return s.patchConfig(ctx, cell.DatabaseClients, map[string]any{key: value})
 }
 
-// patchDBPassword sets (value a string) or removes (nil) a client's
-// password; the API writes the Secret and never reads it.
-func (s *Server) patchDBPassword(ctx context.Context, key string, value any) error {
-	data := map[string]any{key: value}
-	if v, ok := value.(string); ok {
-		data[key] = []byte(v) // base64 in JSON, as Secret data is
-	}
-	patch, err := json.Marshal(map[string]any{"data": data})
-	if err != nil {
-		return err
-	}
-	store := &corev1.Secret{}
-	store.Namespace, store.Name = cell.CredentialsNamespace, cell.DatabaseClients
-	err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
-	if apierrors.IsNotFound(err) && value != nil {
-		store.Data = map[string][]byte{key: []byte(value.(string))}
-		if err = s.Kube.Create(ctx, store); apierrors.IsAlreadyExists(err) {
-			err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
-		}
-	}
-	if apierrors.IsNotFound(err) {
-		return nil // nothing to remove
-	}
-	return err
+// patchDBPassword sets or removes (nil) a client's password; the API
+// writes the Secret and never reads it.
+func (s *Server) patchDBPassword(ctx context.Context, key string, value []byte) error {
+	return s.upsertSecret(ctx, cell.CredentialsNamespace, cell.DatabaseClients, map[string][]byte{key: value})
 }
 
 // engineName is how people know a database engine.
