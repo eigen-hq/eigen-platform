@@ -9,6 +9,7 @@
   // go without and a way to add it or ask about it.
   import type { Snippet } from "svelte";
   import { andList, BLOCKS, CELL_GIVES, ENGINES, has, serviceGroups, uniqueServices, type AppService, type Deploy, type Setup } from "../lib/deploy";
+  import { plural } from "../lib/text";
   import type { Entry } from "../lib/files";
   import { imageKeys, mark, serviceKeys, stackOf, type Mark as M } from "../lib/logos";
   import Button from "../lib/ui/Button.svelte";
@@ -173,7 +174,6 @@
   const ports = $derived(found?.ports ?? []);
   const hosts = $derived(found?.hosts ?? []);
 
-  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 </script>
 
 {#snippet tile(icon: IconName, title: string, onclick: () => void, body: Snippet, label: string)}
