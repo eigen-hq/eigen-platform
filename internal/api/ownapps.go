@@ -142,7 +142,16 @@ type myOwnApps struct {
 	PerPerson int          `json:"perPerson"`
 	Apps      []ownAppView `json:"apps"`
 	Waiting   []ownWait    `json:"waiting"`
+	Starting  []ownStart   `json:"starting"`
 	DecideAt  string       `json:"decideAt"`
+}
+
+// ownStart is a start of the person's own app on its way: where it is.
+type ownStart struct {
+	Deploy  string `json:"deploy"`
+	App     string `json:"app"`
+	Stage   string `json:"stage"`
+	Summary string `json:"summary"`
 }
 
 // ownWait is a start of the person's own app that waits for their answer.
@@ -159,7 +168,7 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	out := myOwnApps{May: true, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Waiting: []ownWait{}, DecideAt: "https://" + cfg.Host("console") + "/own"}
+	out := myOwnApps{May: true, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Waiting: []ownWait{}, Starting: []ownStart{}, DecideAt: "https://" + cfg.Host("console") + "/own"}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
@@ -176,15 +185,17 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err := s.Kube.List(ctx, &deploys); err != nil {
 		return err
 	}
-	for _, d := range deploys.Items {
-		if st := d.Spec.Start; st != nil && st.Owner == c.Username && !d.Spec.Cancelled && d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
-			out.Waiting = append(out.Waiting, ownWait{Deploy: d.Name, App: st.Name, Question: d.Status.Question, Asks: d.Status.Asks})
+	for _, d := range starting(deploys.Items, c.Username) {
+		if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
+			out.Waiting = append(out.Waiting, ownWait{Deploy: d.Name, App: d.Spec.Start.Name, Question: d.Status.Question, Asks: d.Status.Asks})
+		} else {
+			out.Starting = append(out.Starting, ownStart{Deploy: d.Name, App: d.Spec.Start.Name, Stage: d.Status.Stage, Summary: d.Status.Summary})
 		}
 	}
 	if err := s.mayStartPersonal(ctx, c, "personal"); err != nil {
 		out.May, out.Why = false, err.Error()
-	} else if len(out.Apps) >= ownAppsPerPerson {
-		out.May, out.Why = false, fmt.Sprintf("You run %d own apps, the most one person runs. Remove one first: %s", len(out.Apps), out.DecideAt)
+	} else if err := s.ownAppsLeft(ctx, c.Username, ""); err != nil {
+		out.May, out.Why = false, err.Error()
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
@@ -262,6 +273,23 @@ func (s *Server) memberWhy(r *http.Request, c *Caller, rt route) string {
 const onlyAdminsStart = "Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps."
 
 // memberOwns is whether d is a deploy of c's own app, or not started yet.
+// A run the cell started for their app, such as a new commit's, is theirs
+// too: it asks them what the new version wants to reach.
 func memberOwns(d *cellv1.Deploy, c *Caller) bool {
-	return d.Spec.Requester.ID == c.ID && (d.Spec.Start == nil || d.Spec.Start.Mode == "personal")
+	st := d.Spec.Start
+	return d.Spec.Requester.ID == c.ID && (st == nil || st.Mode == "personal") ||
+		st != nil && st.Mode == "personal" && st.Owner == c.Username
+}
+
+// starting are person's own apps that are started and neither run nor
+// ended: each counts against their five before it installs.
+func starting(deploys []cellv1.Deploy, person string) []cellv1.Deploy {
+	var out []cellv1.Deploy
+	for _, d := range deploys {
+		st := d.Spec.Start
+		if st != nil && st.Owner == person && !d.Spec.Cancelled && !slices.Contains([]string{cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled}, d.Status.Stage) {
+			out = append(out, d)
+		}
+	}
+	return out
 }

@@ -31,6 +31,9 @@
       const v = await guard(api.GET("/v0/me/own-apps"));
       if (v === STALE) return;
       view = must(v);
+      // An answered start leaves the list once the platform took the answer;
+      // one that asks again later shows again.
+      answered = answered.filter((d) => view!.waiting.some((w) => w.deploy === d));
       failed = "";
     } catch (e) {
       failed = e instanceof Error ? e.message : String(e);
@@ -86,9 +89,9 @@
       <DeployAsks asks={ask.asks} title={ask.app} {busy} later="" ondecide={(allow, refuse) => decide(ask.deploy, allow, refuse)} />
     {/key}
   {/if}
-  {#if answered.length}
-    <p class="note" role="status"><span class="spinner" aria-hidden="true"></span>Installing {view.waiting.filter((w) => answered.includes(w.deploy)).map((w) => w.app).join(", ") || "your app"}: it shows below once it runs, within a few minutes.</p>
-  {/if}
+  {#each view.starting as st (st.deploy)}
+    <p class="note" role="status"><span class="spinner" aria-hidden="true"></span><span><strong>Starting {st.app}.</strong> {st.summary || "It shows below once it runs, within a few minutes."}</span></p>
+  {/each}
 
   <section class="sec" aria-labelledby="h-apps">
     <div class="sec-head">
@@ -167,6 +170,10 @@
     gap: 10px;
     margin: 16px 0 0;
     color: var(--color-text);
+  }
+  .note strong {
+    font-weight: 500;
+    color: var(--color-ink);
   }
   .sec {
     margin-top: 28px;

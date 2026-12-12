@@ -595,9 +595,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           { name: "trip-costs", title: "Trip costs", owner: me.username, phase: "Ready", url: "https://trip-costs.example-apps.com", since: day(9), reaches: [] },
           { name: "price-watch", title: "Price watch", owner: me.username, phase: "Failed", url: "https://price-watch.example-apps.com", since: day(16), reaches: ["Reaches websites and services on the internet"] },
         ].filter((a) => !c.ended?.includes(a.name));
-        const waiting = c.deploys
-          .filter((d) => d.asks?.length && d.start?.owner === "lea" && !d.cancelled)
-          .map((d) => ({ deploy: d.name, app: d.start!.name, question: d.question ?? "", asks: d.asks! }));
+        const mine = c.deploys.filter((d) => d.start?.owner === "lea" && !d.cancelled && !["Ready", "Failed", "Cancelled"].includes(d.stage));
+        const waiting = mine.filter((d) => d.asks?.length).map((d) => ({ deploy: d.name, app: d.start!.name, question: d.question ?? "", asks: d.asks! }));
+        const starting = mine.filter((d) => !d.asks?.length).map((d) => ({ deploy: d.name, app: d.start!.name, stage: d.stage, summary: d.summary }));
         const may = me.role === "admin" || c.ownPolicy?.who === "everyone";
         return {
           may: may && apps.length < 5,
@@ -605,9 +605,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           perPerson: 5,
           apps,
           waiting,
+          starting,
           decideAt: "https://console.cell.example.org/own",
         };
       }
+      // What the caller's own apps may spend on the models (E-492).
+      if (b === "models") return { limit: 10, spent: 1.2, currency: "EUR", reached: false };
       if (b === "apps") {
         const q = query.get("for")?.trim() ?? "";
         const want = asked(q);

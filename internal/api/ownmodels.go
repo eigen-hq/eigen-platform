@@ -107,15 +107,25 @@ func (s *Server) ownAppsLeft(ctx context.Context, person, name string) error {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
 	}
-	var theirs []string
+	var theirs, names []string
 	for _, a := range apps.Items {
 		// A person's assistant is no app they started (E-503).
 		if a.Spec.Owner == person && a.Name != name && !a.Spec.IsAssistant() {
-			theirs = append(theirs, cmp.Or(a.Spec.Title, a.Name))
+			theirs, names = append(theirs, cmp.Or(a.Spec.Title, a.Name)), append(names, a.Name)
+		}
+	}
+	// Starts on their way count too: several at once pass no check alone.
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return err
+	}
+	for _, d := range starting(deploys.Items, person) {
+		if n := d.Spec.Start.Name; n != name && !slices.Contains(names, n) {
+			theirs, names = append(theirs, n), append(names, n)
 		}
 	}
 	if len(theirs) >= ownAppsPerPerson {
-		return errorf(http.StatusConflict, "%s runs %d own apps (%s), the most one person runs: remove one on its page first", person, len(theirs), strings.Join(theirs, ", "))
+		return errorf(http.StatusConflict, "%s runs or starts %d own apps (%s), the most one person runs. Remove one on Your own apps first, or cancel a start", person, len(theirs), strings.Join(theirs, ", "))
 	}
 	return nil
 }

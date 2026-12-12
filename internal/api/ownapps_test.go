@@ -177,4 +177,26 @@ func TestMyOwnApps(t *testing.T) {
 	if code, body := h.do("GET", "/v0/deploys/someone-elses", "none", nil); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "not yours") {
 		t.Errorf("another's deploy: %d %v", code, body)
 	}
+	// A new commit's run of their app is theirs to answer.
+	follow := ownDeploy("follow", "none-user", "personal")
+	follow.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "commit watch"}
+	follow.Spec.Start.At = metav1.Now()
+	if err := h.server.Kube.Create(t.Context(), follow); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/deploys/follow", "none", nil); code != 200 {
+		t.Errorf("a new commit's run of their app: %d %v", code, body)
+	}
+	// Starts on their way count against the five: with the tool, waits,
+	// follow and two more, a sixth is refused.
+	for _, n := range []string{"one", "two"} {
+		d := ownDeploy(n, "none-user", "personal")
+		d.Spec.Start.At = metav1.Now()
+		if err := h.server.Kube.Create(t.Context(), d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != false || !strings.Contains(fmt.Sprint(field(body, "why")), "the most one person runs") || len(field(body, "starting").([]any)) != 3 {
+		t.Errorf("five on their way: %v", body)
+	}
 }

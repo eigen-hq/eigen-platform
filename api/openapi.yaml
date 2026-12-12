@@ -5973,7 +5973,7 @@ components:
     MyOwnApps:
       type: object
       additionalProperties: false
-      required: [may, perPerson, apps, waiting, decideAt]
+      required: [may, perPerson, apps, waiting, starting, decideAt]
       properties:
         may: {type: boolean, description: "Whether the caller may start an own app now."}
         why: {type: string, description: "Why not, and what to do; only when may is false."}
@@ -5993,6 +5993,18 @@ components:
               url: {type: string}
               since: {type: string, format: date-time}
               reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
+        starting:
+          type: array
+          description: "Starts of the caller's own apps on their way, which count against perPerson before they run."
+          items:
+            type: object
+            additionalProperties: false
+            required: [deploy, app, stage, summary]
+            properties:
+              deploy: {type: string}
+              app: {type: string}
+              stage: {type: string}
+              summary: {type: string, description: One sentence on what happens.}
         waiting:
           type: array
           description: "Starts of the caller's own apps that wait for their answer (allowDeploy, at decideAt)."
