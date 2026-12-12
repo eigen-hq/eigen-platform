@@ -75,7 +75,7 @@ func (s *Server) realmMetadata(ctx context.Context) (*metadata, error) {
 func (s *Server) getMetadata(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	m, err := s.realmMetadata(r.Context())
 	if err != nil {
-		return errorf(http.StatusBadGateway, "the identity's metadata: %v", err)
+		return upstream(http.StatusBadGateway, err, "The sign-in service did not answer")
 	}
 	writeJSON(w, http.StatusOK, m.doc)
 	return nil

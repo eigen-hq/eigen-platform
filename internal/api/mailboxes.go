@@ -453,7 +453,7 @@ func (s *Server) newMailbox(ctx context.Context, name string, u keycloak.User) (
 // (SyncMailboxes).
 func (s *Server) noteRemoved(ctx context.Context, name string) error {
 	if err := s.noteRevoked(ctx, name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
-		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mailbox of %s goes: %v", name, err)
+		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the mailbox of %s goes", name)
 	}
 	return nil
 }
@@ -600,7 +600,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	// The next pass revokes every password of a held name, a new one too.
 	_, held, err := s.heldMail(r.Context())
 	if err != nil {
-		return errorf(http.StatusBadGateway, "whose mail passwords wait to be revoked is unknown: %v", err)
+		return upstream(http.StatusBadGateway, err, "whose mail passwords wait to be revoked is unknown")
 	}
 	if slices.Contains(held, name) {
 		return errorf(http.StatusConflict, "the mail passwords of %s wait to be revoked; try again once the mail server has revoked them", name)
@@ -651,7 +651,7 @@ func (s *Server) removeMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	}
 	// Noted first: a restore of an older copy would bring it back (E-276).
 	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.IDs = append(rv.IDs, passwordKey(*p)) }); err != nil {
-		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the password ends: %v", err)
+		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the password ends")
 	}
 	if err := mb.RemovePassword(r.Context(), name, id); err != nil {
 		return mailboxError(err)
@@ -694,7 +694,7 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 	}
 	for _, p := range pods.Items {
 		if p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
-			return false, errorf(http.StatusBadGateway, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying: %v", done, err)
+			return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
 		}
 	}
 	return true, nil
@@ -720,7 +720,7 @@ func (s *Server) holdMail(ctx context.Context, name string) error {
 	}
 	sec, names, err := s.heldMail(ctx)
 	if err != nil {
-		return errorf(http.StatusBadGateway, "nothing is changed: the platform could not note that the mail passwords of %s are to be revoked: %v", name, err)
+		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the mail passwords of %s are to be revoked", name)
 	}
 	if slices.Contains(names, name) {
 		return nil
@@ -728,7 +728,7 @@ func (s *Server) holdMail(ctx context.Context, name string) error {
 	// Every password the name has now ends; a restore must not bring one
 	// back (E-276). None is made while the name is held.
 	if err := setRevoked(sec, name, func(rv *mailRevoked) { rv.Before = s.now() }); err != nil {
-		return errorf(http.StatusBadGateway, "nothing is changed: %v", err)
+		return upstream(http.StatusBadGateway, err, "Nothing is changed: the mail server did not answer")
 	}
 	if err := s.writeHeld(ctx, sec, append(names, name)); err != nil {
 		return errorf(http.StatusBadGateway, "%s is not changed, but their mail passwords may still be revoked: the platform could not confirm its note that they are to be revoked (%v). Check them and try again.", name, err)

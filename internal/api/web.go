@@ -195,7 +195,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return errorf(http.StatusServiceUnavailable, "the cell's search engine does not answer (it starts within a minute of turning web access on): %v", err)
+		return upstream(http.StatusServiceUnavailable, err, "the cell's search engine does not answer (it starts within a minute of turning web access on)")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
@@ -207,7 +207,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		Unresponsive [][]string `json:"unresponsive_engines"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&got); err != nil {
-		return errorf(http.StatusBadGateway, "the cell's search engine: %v", err)
+		return upstream(http.StatusBadGateway, err, "The cell's search engine did not answer as it should")
 	}
 	out := struct {
 		Results []webResult `json:"results"`
@@ -283,7 +283,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,text/plain,text/markdown,application/json;q=0.9,*/*;q=0.1")
 	resp, err := c.Do(req)
 	if err != nil {
-		return errorf(http.StatusBadGateway, "%s: %v", u.Host, err)
+		return upstream(http.StatusBadGateway, err, "%s did not answer", u.Host)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
@@ -291,7 +291,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, pageMax))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "%s: %v", u.Host, err)
+		return upstream(http.StatusBadGateway, err, "%s did not answer", u.Host)
 	}
 	page := webPage{URL: resp.Request.URL.String(), Offset: offset}
 	kind, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
@@ -300,7 +300,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	case kind == "" || kind == "text/html" || kind == "application/xhtml+xml":
 		page.Title, text, err = readable(body, resp.Request.URL)
 		if err != nil {
-			return errorf(http.StatusBadGateway, "%s: %v", page.URL, err)
+			return upstream(http.StatusBadGateway, err, "%s did not answer", page.URL)
 		}
 	case strings.HasPrefix(kind, "text/") || kind == "application/json" || kind == "application/xml":
 		text = string(body)

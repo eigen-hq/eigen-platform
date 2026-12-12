@@ -93,7 +93,7 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string) (read bool, e
 			NextCursor string `json:"nextCursor"`
 		}
 		if err := json.Unmarshal(res, &page); err != nil {
-			return false, errorf(http.StatusBadGateway, "app %s listed no tools: %v", r.PathValue("name"), err)
+			return false, upstream(http.StatusBadGateway, err, "app %s listed no tools", r.PathValue("name"))
 		}
 		for _, t := range page.Tools {
 			if t.Name != tool {
@@ -168,12 +168,12 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 	req.Header.Set(cell.UserHeader, person)
 	res, err := appToolsClient.Do(req)
 	if err != nil {
-		return nil, errorf(http.StatusBadGateway, "app %s: %v", app.Name, err)
+		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
 	defer func() { _ = res.Body.Close() }()
 	data, err := mcpBody(res, 1<<20)
 	if err != nil {
-		return nil, errorf(http.StatusBadGateway, "app %s: %v", app.Name, err)
+		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
 	if (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden) && app.Spec.Access.Auth.Mode == "oidc" {
 		// An app with its own login checks a token of the person, which the

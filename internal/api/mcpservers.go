@@ -264,7 +264,7 @@ func (s *Server) listMCPTools(w http.ResponseWriter, r *http.Request, _ *Caller)
 		Tools []json.RawMessage `json:"tools"`
 	}
 	if err := json.Unmarshal(res, &page); err != nil {
-		return errorf(http.StatusBadGateway, "MCP server %s listed no tools: %v", m.Name, err)
+		return upstream(http.StatusBadGateway, err, "MCP server %s listed no tools", m.Name)
 	}
 	// A tool whose x-mcp-header MCP does not allow is left out, as MCP wants.
 	only := r.URL.Query().Get("tool")
@@ -519,7 +519,7 @@ func mcpParamHeaders(m *cellv1.MCPServer, params map[string]any, tools []json.Ra
 		}
 		paths, err := mcpParams(t.InputSchema)
 		if err != nil {
-			return nil, errorf(http.StatusBadGateway, "MCP server %s: tool %s is not valid MCP: %v", m.Name, tool, err)
+			return nil, upstream(http.StatusBadGateway, err, "MCP server %s: tool %s is not valid MCP", m.Name, tool)
 		}
 		h := http.Header{}
 		for name, path := range paths {
@@ -549,7 +549,7 @@ func mcpTools(m *cellv1.MCPServer, list func(map[string]any) (json.RawMessage, *
 			NextCursor string            `json:"nextCursor"`
 		}
 		if err := json.Unmarshal(res, &page); err != nil {
-			return nil, errorf(http.StatusBadGateway, "MCP server %s listed no tools: %v", m.Name, err)
+			return nil, upstream(http.StatusBadGateway, err, "MCP server %s listed no tools", m.Name)
 		}
 		all = append(all, page.Tools...)
 		if page.NextCursor == "" {
@@ -744,12 +744,12 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 		err = ue.Err // without the URL, which may carry a key
 	}
 	if err != nil {
-		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s did not answer: %v", m.Name, err)
+		return nil, nil, upstream(http.StatusBadGateway, err, "MCP server %s did not answer", m.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, err := mcpBody(resp, 1<<20+1)
 	if err != nil {
-		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s: %v", m.Name, err)
+		return nil, nil, upstream(http.StatusBadGateway, err, "MCP server %s did not answer as MCP", m.Name)
 	}
 	if len(data) > 1<<20 {
 		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s answered more than 1 MiB", m.Name)

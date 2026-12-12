@@ -368,7 +368,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	s.Mailboxes.SetDomain(d)
 	if err := s.Mailboxes.Setup(ctx); err != nil {
-		return errorf(http.StatusBadGateway, "the mail domain is %s now; the mail server takes it on its next pass within 10 minutes: %v", d, err)
+		return upstream(http.StatusBadGateway, err, "the mail domain is %s now; the mail server takes it on its next pass within 10 minutes", d)
 	}
 	return s.getMail(w, r, nil)
 }
@@ -434,7 +434,7 @@ func (s *Server) getRevoking(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	defer cancel()
 	_, names, err := s.heldMail(ctx)
 	if err != nil {
-		return errorf(http.StatusBadGateway, "whose mail passwords wait to be revoked is unknown: %v", err)
+		return upstream(http.StatusBadGateway, err, "whose mail passwords wait to be revoked is unknown")
 	}
 	writeJSON(w, http.StatusOK, map[string][]string{"revoking": append([]string{}, names...)})
 	return nil

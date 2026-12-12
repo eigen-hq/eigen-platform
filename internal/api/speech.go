@@ -84,19 +84,19 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	resp, err := speechClient.Do(req)
 	if err != nil {
-		return errorf(http.StatusBadGateway, "the speech model does not answer: %v", err)
+		return upstream(http.StatusBadGateway, err, "the speech model does not answer")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "the speech model's answer: %v", err)
+		return upstream(http.StatusBadGateway, err, "The speech model's answer could not be read")
 	}
 	if resp.StatusCode != http.StatusOK {
 		return errorf(http.StatusBadGateway, "the speech model answered HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(raw))
 	}
 	out := transcription{Segments: []segment{}}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return errorf(http.StatusBadGateway, "the speech model's answer: %v", err)
+		return upstream(http.StatusBadGateway, err, "The speech model's answer could not be read")
 	}
 	out.Text = strings.TrimSpace(out.Text)
 	for i := range out.Segments {

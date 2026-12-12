@@ -673,7 +673,7 @@ func (s *Server) restOn(ctx context.Context, d *cellv1.Deploy, files []*string) 
 		}
 		return nil
 	}); err != nil {
-		return errorf(http.StatusBadGateway, "reading the source: %v", err)
+		return upstream(http.StatusBadGateway, err, "The source could not be read")
 	}
 	if len(missing) > 0 {
 		return errorf(http.StatusBadRequest, "the source has no file %s: listDeployFiles lists them", strings.Join(slices.Sorted(maps.Keys(missing)), ", "))

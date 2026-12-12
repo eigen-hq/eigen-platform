@@ -390,7 +390,7 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	resp, err := remoteClient.Do(req)
 	if err != nil {
-		return nil, errorf(http.StatusBadGateway, "remote agent %s did not answer: %v", ra.Name, err)
+		return nil, upstream(http.StatusBadGateway, err, "remote agent %s did not answer", ra.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
@@ -398,7 +398,7 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
 	if err != nil {
-		return nil, errorf(http.StatusBadGateway, "remote agent %s: %v", ra.Name, err)
+		return nil, upstream(http.StatusBadGateway, err, "Remote agent %s did not answer as an agent should", ra.Name)
 	}
 	if len(raw) > 1<<20 {
 		return nil, errorf(http.StatusBadGateway, "remote agent %s answered more than 1 MiB", ra.Name)
@@ -508,7 +508,7 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 	}
 	if len(mine) > 0 {
 		if err := s.affectsNow(r.Context(), mine...); err != nil {
-			return errorf(http.StatusServiceUnavailable, "remote task %s (context %s) was accepted, but this task could not record it, so it cannot read it later: %v", run.ID, run.ContextID, err)
+			return upstream(http.StatusServiceUnavailable, err, "remote task %s (context %s) was accepted, but this task could not record it, so it cannot read it later", run.ID, run.ContextID)
 		}
 	}
 	for !run.settled() {

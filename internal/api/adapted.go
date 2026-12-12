@@ -927,7 +927,7 @@ func unreadable(field string, err error) error {
 	if errors.Is(err, errPrivate) {
 		return errorf(http.StatusConflict, "%s: the cell may not read the repository: it is private, or the link is wrong. Give the cell read access first", field)
 	}
-	return errorf(http.StatusBadGateway, "%s: the repository does not answer: %v", field, err)
+	return upstream(http.StatusBadGateway, err, "%s: the repository does not answer", field)
 }
 
 // gitInput reads a link to a repository or to a page of it, with the branch

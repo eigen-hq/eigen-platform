@@ -329,7 +329,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
-		return errorf(http.StatusServiceUnavailable, "the metrics store does not answer: %v", err)
+		return upstream(http.StatusServiceUnavailable, err, "the metrics store does not answer")
 	}
 	byTime := map[time.Time]map[string]any{}
 	for i, res := range results {
@@ -362,7 +362,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	if readsActions(c) && s.Actions != nil {
 		marks, err := s.Actions.Actions(ctx, store.ActionFilter{Target: target, Since: end.Add(-span), Until: end, Limit: maxMarks})
 		if err != nil {
-			return errorf(http.StatusServiceUnavailable, "action record: %v", err)
+			return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
 		}
 		slices.Reverse(marks)
 		out["actions"] = marks
