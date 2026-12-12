@@ -11,6 +11,9 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	fakecorev1 "k8s.io/client-go/kubernetes/typed/core/v1/fake"
+	k8stesting "k8s.io/client-go/testing"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -217,6 +220,17 @@ func TestOwnAssistant(t *testing.T) {
 	}
 	if code, _ := h.do("GET", "/v0/apps/assistant-none-user/logs", "admin", nil); code != 403 {
 		t.Fatalf("an admin reads its logs: %d", code)
+	}
+	// Nor a line of its log as a wish for the internet (E-491).
+	if err := h.server.Kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-none-user", Name: "assistant"},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}}}); err != nil {
+		t.Fatal(err)
+	}
+	h.server.Pods.(*fakecorev1.FakeCoreV1).PrependReactor("get", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		return a.GetSubresource() == "log", &runtime.Unknown{Raw: []byte("my bank pin is 1234: lookup bank.example.com: no such host")}, nil
+	})
+	if code, body := h.do("GET", "/v0/apps/assistant-none-user/wishes", "admin", nil); code != 200 || len(body.([]any)) != 0 {
+		t.Fatalf("an admin reads its log as wishes: %d %v", code, body)
 	}
 	if code, body := h.do("PUT", "/v0/assistants/settings", "admin", map[string]any{"off": true, "limit": 3, "quietFrom": "20:00", "quietTo": "07:00"}); code != 200 || field(body, "settings", "off") != true {
 		t.Fatalf("switch off: %d %v", code, body)
