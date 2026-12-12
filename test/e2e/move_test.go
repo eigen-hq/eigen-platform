@@ -30,7 +30,7 @@ import (
 // it, Forgejo its rows and files, and the person signs in to the Forgejo
 // account they had. The same holds when A is lost: the export in the
 // target is all B needs, and B lists A's app backups by itself too: an app
-// lost again comes back from its backup with one move (E-522).
+// lost again comes back from its newest backup with one move (E-522).
 // Destroys and recreates the local cell; the backup target survives, like a
 // bucket at a provider. Run: make move-test.
 func TestMoveBetweenCells(t *testing.T) {
