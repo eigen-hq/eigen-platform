@@ -1542,6 +1542,11 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 			return errorf(http.StatusBadRequest, "deleteData must be true or false")
 		}
 	}
+	// An own app has no backups (E-189): data it left behind would be
+	// nobody's and still fill the cell's disk.
+	if app.Spec.Owner != "" {
+		deleteData = true
+	}
 	if app.Block() {
 		var apps cellv1.AppList
 		if err := s.Kube.List(r.Context(), &apps); err != nil {

@@ -106,3 +106,30 @@ func TestSetupKeepsCopy(t *testing.T) {
 		t.Errorf("the setup touches the copy: %s", patch)
 	}
 }
+
+// A person removes an own app of theirs whatever their role and whoever
+// may start own apps, with its data and at once; nobody else's (E-500).
+func TestOwnerRemoves(t *testing.T) {
+	h := newHarness(t,
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "my-tool"}, Spec: cellv1.AppSpec{Owner: "none-user"}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "company"}})
+	for _, name := range []string{"their-tool", "company"} {
+		if code, body := h.do("DELETE", "/v0/apps/"+name, "none", nil); code != http.StatusForbidden {
+			t.Errorf("a member removes %s: %d %v", name, code, body)
+		}
+	}
+	if code, body := h.do("DELETE", "/v0/apps/my-tool?deleteData=false", "none", nil); code != http.StatusAccepted {
+		t.Fatalf("the owner removes their app: %d %v", code, body)
+	}
+	var crs cellv1.ChangeRequestList
+	if err := h.server.Kube.List(t.Context(), &crs); err != nil {
+		t.Fatal(err)
+	}
+	if len(crs.Items) != 1 {
+		t.Fatalf("changes: %+v", crs.Items)
+	}
+	if cr := crs.Items[0].Spec; cr.App != "my-tool" || cr.Action != "remove" || !cr.DeleteData || cr.Approval.By != cellv1.PolicyPersonal || cr.Requester.Name != "none-user" {
+		t.Errorf("removal: %+v", cr)
+	}
+}
