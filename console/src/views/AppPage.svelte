@@ -7,25 +7,22 @@
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
-  import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
   import { incomplete } from "../lib/backup";
-  import { again, andList, given, made, money, type Deploy } from "../lib/deploy";
+  import { again, given, made, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
   import { audience, authMode, tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import { cores, mb, type Container, type Pod } from "../lib/container";
-  import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
-  import { answeredBy, answering, fastModel, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
+  import { target } from "../lib/aimodels";
   import { misfits } from "../lib/adapted";
   import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import EventList from "../lib/ui/EventList.svelte";
-  import Flip from "../lib/ui/Flip.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
@@ -60,6 +57,10 @@
   import AppScan from "./AppScan.svelte";
   import AppPurpose from "./AppPurpose.svelte";
   import MalwareLimits from "./MalwareLimits.svelte";
+  import AppModels from "./AppModels.svelte";
+  import AppPorts from "./AppPorts.svelte";
+  import AppReach from "./AppReach.svelte";
+  import AppDataCopy from "./AppDataCopy.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -363,17 +364,6 @@
     asking = false;
   }
 
-  // What it reaches outside the cell (E-381, E-386, E-419): ports on the
-  // internet besides 80 and 443, and devices in the company's network.
-  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
-  const machineIPs = $derived(nodes.flatMap((n) => [n.address, ...(n.address6 ? [n.address6] : [])]));
-  // Apps reach devices at IPv6 addresses once the cell's machines have
-  // IPv6 (E-432, E-435).
-  const ipv6 = $derived(nodes.some((n) => n.address6));
-  const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
-  const internet = $derived(reach.find((r) => !r.office));
-  // A company app reaches websites unless it says no, an own app only once
-  // its owner allowed it (E-491).
   const online = $derived((obj(obj(app.spec).needs).internet as boolean | undefined) ?? !app.owner);
   const onlineAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "internet" in obj(obj(c.patch).needs)));
   const setOnline = (use: boolean) => setup({ internet: { use } });
@@ -392,131 +382,6 @@
       () => {}, // the page itself says when the API does not answer
     );
   });
-  // What the owner's apps together may spend on the models (E-492).
-  let aiLimit = $state<components["schemas"]["MyModels"]>();
-  $effect(() => {
-    if (app.owner === me && aiModels.length) api.GET("/v0/me/models").then((r) => (aiLimit = r.data), () => {});
-  });
-  const devices = $derived(reach.filter((r) => r.office));
-  const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
-  // The devices a change waiting or running would add, shown as asked for.
-  const askedDevices = $derived.by(() => {
-    const list = obj(obj(reachAsked?.patch).needs).outbound;
-    return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs, app.officeNames ?? []).filter((r) => r.office && isNew(r, outbound)) : [];
-  });
-  // The drawer edits a draft of the whole list, proposed as one change:
-  // the patch replaces the list.
-  let reachDraft = $state<Outbound[] | null>(null);
-  const device = () => ({ purpose: "", address: "", ports: "one" as "one" | "every", port: null as number | null, protocol: "TCP" as Proto });
-  let dev = $state(device());
-  const picks: [string, string, number][] = [
-    ["File server", "Office file server", 445],
-    ["Directory (LDAPS)", "Office directory", 636],
-    ["Printer", "Office printer", 631],
-    ["NFS share", "Office NFS share", 2049],
-  ];
-  const devEntry = $derived.by((): Outbound | null => {
-    const address = dev.address.trim();
-    const purpose = dev.purpose.trim();
-    if (!address || !purpose || (dev.ports === "one" && !dev.port)) return null;
-    return dev.ports === "every" ? { address, port: 0, purpose } : { address, port: dev.port ?? 0, protocol: dev.protocol, purpose };
-  });
-  const devClash = $derived(!!devEntry && !!reachDraft?.some((o) => o.address === devEntry.address && o.port === devEntry.port && (o.protocol || "TCP") === (devEntry.protocol || "TCP")));
-  const reachDrafted = $derived(reachDraft ? reachChange(outbound, reachDraft) : "");
-  // The API names the address it refuses first (E-419).
-  const refused = $derived(note?.bad && note.text.startsWith("needs.outbound: ") ? note.text.slice(16).split(/[ :]/)[0] : "");
-  function editReach() {
-    note = null;
-    dev = device();
-    reachDraft = outbound.map((o) => ({ ...o }));
-  }
-  function addDevice(e: SubmitEvent) {
-    e.preventDefault();
-    if (!devEntry || !reachDraft || devClash) return;
-    reachDraft = [...reachDraft, devEntry];
-    dev = device();
-  }
-  async function saveReach() {
-    if (asking || !reachDraft || !reachDrafted) return;
-    asking = true;
-    const list = reachDraft;
-    await act(async () => {
-      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { outbound: list } }, reason: `${reachDrafted.charAt(0).toUpperCase()}${reachDrafted.slice(1)}, from the console` } }));
-      reachDraft = null;
-      return outcome(c);
-    });
-    asking = false;
-  }
-  // The models it calls under names of its own, and the cell's speech
-  // (E-447). An admin points a name at another model: a change of the app
-  // that restarts nothing, since the app sends the same name.
-  const aiModels = $derived.by(() => {
-    const list = obj(obj(app.spec).needs).models;
-    return (Array.isArray(list) ? list.map(obj) : []) as AiModel[];
-  });
-  const speaks = $derived(obj(obj(app.spec).needs).speech === true);
-  const aiAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "models" in obj(obj(c.patch).needs)));
-  // The model a change on its way gives a name, when it gives another.
-  const aiAskedFor = $derived.by(() => {
-    const list = obj(obj(aiAsked?.patch).needs).models;
-    return new Map(((Array.isArray(list) ? list.map(obj) : []) as AiModel[]).map((m) => [m.name, target(m)]));
-  });
-  let aiView = $state<{ models: components["schemas"]["Models"] | null; cell: components["schemas"]["CellModel"][]; usage: ModelUsage[]; failed?: string } | null>(null);
-  $effect(() => {
-    if (!admin || (!aiModels.length && !speaks)) return;
-    const account = `app-${app.name}`;
-    let gone = false;
-    async function read() {
-      try {
-        const [m, c, u] = await Promise.all([api.GET("/v0/models"), api.GET("/v0/models/cell"), api.GET("/v0/models/usage")]);
-        const v = { models: must(m), cell: must(c), usage: must(u).accounts.find((a) => a.account === account)?.models ?? [] };
-        if (!gone) aiView = v;
-      } catch (e) {
-        if (!gone) aiView = { models: null, cell: [], usage: [], failed: why(e) };
-      }
-    }
-    read();
-    const t = setInterval(read, 60000);
-    return () => {
-      gone = true;
-      clearInterval(t);
-    };
-  });
-  const heard = $derived(aiView?.usage.filter((u) => u.operation === "transcription") ?? []);
-  const spoken = $derived(aiView?.usage.filter((u) => u.operation === "speech") ?? []);
-  // The models an admin may pick: the cell's usual and fast one (E-485),
-  // each provider's own, and the models the cell runs; any other model of a
-  // provider by its name.
-  const aiChoices = $derived([
-    { value: "default", model: "The cell's usual model", by: `thinks things through${aiView?.models?.model ? `, now ${aiView.models.model}` : ""}` },
-    { value: "fast", model: "The cell's fast model", by: `short, simple work${aiView?.models?.model ? `, now ${fastModel(aiView.models)}` : ""}` },
-    ...(aiView?.models?.providers.filter((p) => p.provider !== "cell").map((p) => ({ value: `${p.name}/${p.model}`, model: p.model, by: `from ${p.name}` })) ?? []),
-    ...(aiView?.cell.filter((m) => !m.embeddings).map((m) => ({ value: m.model, model: m.model, by: "runs in the cell" })) ?? []),
-  ]);
-  let aiEditing = $state<{ name: string; pick: string; other: string } | null>(null);
-  function editModel(m: AiModel) {
-    const t = target(m);
-    aiEditing = aiChoices.some((c) => c.value === t) ? { name: m.name, pick: t, other: "" } : { name: m.name, pick: "other", other: t };
-  }
-  async function saveModel(e: SubmitEvent) {
-    e.preventDefault();
-    const d = aiEditing;
-    if (asking || !d) return;
-    const model = (d.pick === "other" ? d.other : d.pick).trim();
-    const was = aiModels.find((m) => m.name === d.name);
-    if (!model || !was || model === target(was)) {
-      aiEditing = null;
-      return;
-    }
-    asking = true;
-    const list = aiModels.map((m) => (m.name === d.name ? { name: m.name, ...(model === "default" ? {} : { model }) } : m));
-    await act(async () => {
-      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { models: list } }, reason: `Its ${d.name} model is now ${model}, from the console` } }));
-      aiEditing = null;
-      return outcome(c);
-    });
-    asking = false;
-  }
 
   // Updates from the catalog in the cell's update window (E-380): on for
   // catalog apps of an image, a change of the app to turn off or on.
@@ -608,37 +473,6 @@
   const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
   // A person's own personal app is theirs to grow (E-384): no approval.
   const mine = $derived(!!app.owner && app.owner === me);
-  // A copy of company data in the owner's own app (E-493): asked here, an
-  // admin approves it under Changes.
-  type Source = Awaited<ReturnType<typeof listSources>>[number];
-  const listSources = async (name: string) => must(await api.GET("/v0/apps/{name}/data-copy", { params: { path: { name } } }));
-  const dataCopy = $derived(obj(obj(obj(app.spec).needs).database).copyOf as { app?: string; backup?: string } | undefined);
-  const dataAsked = $derived(changes.find((c) => open(c) && c.action === "update" && !!obj(obj(obj(c.patch).needs).database).copyOf));
-  let sources = $state<Source[] | null>(null);
-  let sourcesFailed = $state("");
-  let askingCopy = $state(false);
-  async function pickSource() {
-    sourcesFailed = "";
-    try {
-      sources = await listSources(app.name);
-    } catch (e) {
-      sourcesFailed = why(e);
-    }
-  }
-  async function askCopy(from: string) {
-    if (askingCopy) return;
-    askingCopy = true;
-    try {
-      must(await api.POST("/v0/apps/{name}/data-copy", { params: { path: { name: app.name } }, body: { from } }));
-      sources = null;
-      onchange();
-      load();
-    } catch (e) {
-      sourcesFailed = why(e);
-    } finally {
-      askingCopy = false;
-    }
-  }
   // A personal app or a copy takes its data along when it goes (E-318).
   const removals = $derived(
     app.owner || app.copyOf
@@ -689,53 +523,6 @@
     await actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))));
   }
 
-  // Ports besides the web address (E-214). The drawer edits a draft of the
-  // whole list, proposed as one change: the patch replaces the list, so a
-  // second change made from the same list would drop the first one's ports.
-  const asked = $derived(askedPorts(changes));
-  const rows = $derived(portRows(app, asked));
-  const declared = $derived(portsIn(app.spec) ?? []);
-  const address = $derived(rows.find((r) => r.address)?.address);
-  const blank = () => ({ port: null as number | null, protocol: "UDP" as Proto, name: "", description: "", targetPort: null as number | null, service: "" });
-  let draft = $state<Port[] | null>(null);
-  let adding = $state(blank());
-  const suggested = $derived(adding.port ? `${adding.protocol.toLowerCase()}-${adding.port}` : "");
-  const candidate = $derived.by((): Port | null => {
-    if (!adding.port) return null;
-    const p: Port = { name: adding.name.trim() || suggested, port: adding.port, protocol: adding.protocol };
-    if (adding.description.trim()) p.description = adding.description.trim();
-    if (adding.targetPort && adding.targetPort !== adding.port) p.targetPort = adding.targetPort;
-    if (adding.service.trim()) p.service = adding.service.trim();
-    return p;
-  });
-  const clash = $derived(candidate && draft?.find((d) => d.name === candidate.name || (d.port === candidate.port && proto(d) === proto(candidate))));
-  const drafted = $derived(draft ? portsChange(declared, draft) : "");
-  function editPorts() {
-    note = null;
-    adding = blank();
-    draft = declared.map((p) => ({ ...p }));
-  }
-  function addPort(e: SubmitEvent) {
-    e.preventDefault();
-    if (!candidate || clash || !draft) return;
-    draft = [...draft, candidate];
-    adding = blank();
-  }
-  async function savePorts() {
-    if (asking || !draft || !drafted) return;
-    asking = true;
-    const ports = draft;
-    await act(async () => {
-      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { access: { ports } }, reason: `${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, from the console` } }));
-      draft = null;
-      return outcome(c);
-    });
-    asking = false;
-  }
-  const portTone = (r: PortRow) => (r.closing ? "neutral" : r.state === "Open" ? "ok" : r.state === "Blocked" ? "warn" : "neutral");
-  const portWord = (r: PortRow) =>
-    r.closing ? "Closing" : ({ Open: "Open", Internal: "Inside the cell", Waiting: "Opening", Blocked: "Blocked", Asked: "Asked for" } as const)[r.state];
-  const leadsTo = (p: Port) => (p.service ? `to ${p.service}` : "to the app's web service");
   // The address to hand out, copied in one click.
   let copied = $state("");
   async function copy(text: string) {
@@ -1271,95 +1058,7 @@
 
 <AppKeys {app} may={admin && !app.copyOf && (!app.owner || app.owner === me)} onsaved={() => (onchange(), load())} />
 
-{#if aiModels.length || speaks}
-  {@const known = aiView?.models ?? null}
-  <section class="sec" aria-labelledby="h-ai">
-    <div class="sec-head">
-      <h2 id="h-ai">AI</h2>
-      <span>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "dictation and reading aloud" : ""].filter(Boolean).join(", ")}, with a key of its own</span>
-      {#if aiAsked}<span class="end"><a class="muted" href={itemPath("/changes", aiAsked.name)}>A change of its models is on its way</a></span>{/if}
-    </div>
-    {#if aiLimit}<p class="hint" class:fail={!!aiLimit.closed || aiLimit.reached}>{aiLimit.closed ?? `Counts toward your AI limit: ${money(aiLimit.spent, aiLimit.currency)} of ${money(aiLimit.limit, aiLimit.currency)} used this month by all your own apps.${aiLimit.reached ? " It is used up: the app gets no answer until next month, or until an admin raises it." : ""}`}</p>{/if}
-    <ul class="list ports">
-      {#each aiModels as m, i (m.name)}
-        {@const t = target(m)}
-        {@const used = sum(usageOf(answering(t, known), aiView?.usage ?? []))}
-        <li class="port reach ai">
-          <span class="plug"><Logo keys={modelLogo(answering(t, known))} icon="spark" size={32} title={t} /></span>
-          <span class="txt">
-            {m.name}
-            <small>Answered by {answeredBy(t, known)}{i === 0 && aiModels.length > 1 ? "; also any name it does not declare" : ""}.</small>
-            {#if aiAsked && aiAskedFor.has(m.name) && aiAskedFor.get(m.name) !== t}
-              <a class="asked" href={itemPath("/changes", aiAsked.name)}><Tag>Asked for</Tag>{answeredBy(aiAskedFor.get(m.name) ?? "", known)}</a>
-            {/if}
-          </span>
-          <span class="where">
-            {#if aiView && !aiView.failed}<small class="use">{used.requests ? usageLine(used) : "No calls since the gateway started"}</small>{/if}
-            {#if admin && !aiAsked && aiEditing?.name !== m.name}
-              <button class="go" onclick={() => editModel(m)}>Change model<Icon name="arrow" size={13} stroke={2.2} /></button>
-            {/if}
-          </span>
-          {#if aiEditing?.name === m.name}
-            <form class="form swap" onsubmit={saveModel}>
-              <fieldset class="picks">
-                <legend class="vh">Model for {m.name}</legend>
-                {#each aiChoices as c (c.value)}
-                  <label class="pick" class:on={aiEditing.pick === c.value}>
-                    <input type="radio" name="ai-pick" value={c.value} bind:group={aiEditing.pick} />
-                    <span class:mono={c.value !== "default" && c.value !== "fast"}>{c.model}</span><small>{c.by}</small>
-                  </label>
-                {/each}
-                <label class="pick" class:on={aiEditing.pick === "other"}>
-                  <input type="radio" name="ai-pick" value="other" bind:group={aiEditing.pick} />
-                  <span>Another model of a provider</span>
-                </label>
-              </fieldset>
-              {#if aiEditing.pick === "other"}
-                <label class="field">
-                  Provider and model
-                  <input class="mono" bind:value={aiEditing.other} required maxlength="128" placeholder="anthropic/claude-haiku-4-5" autocomplete="off" spellcheck="false" />
-                </label>
-              {/if}
-              <small class="muted">{title} keeps sending the name {m.name}, so it switches without a restart.</small>
-              <span class="row">
-                <Button type="submit" size="sm" disabled={asking}>Switch</Button>
-                <Button kind="plain" size="sm" onclick={() => (aiEditing = null)}>Cancel</Button>
-              </span>
-            </form>
-          {/if}
-          <details class="raw">
-            <summary>For its maintainers</summary>
-            <dl>
-              <dt>Name it sends</dt><dd>{app.name}/{m.name}</dd>
-              <dt>Template</dt><dd>{`{{ .models.names.${m.name} }}`}</dd>
-              <dt>Model</dt><dd>{t}</dd>
-            </dl>
-          </details>
-        </li>
-      {/each}
-      {#if speaks}
-        <li class="port reach ai">
-          <span class="plug"><Icon name="mic" size={16} stroke={2} /></span>
-          <span class="txt">
-            Dictation and reading aloud
-            <small>Writes down what is said and reads text aloud, inside the cell.</small>
-          </span>
-          <span class="where">
-            {#if aiView && !aiView.failed}<small class="use">{heard.length || spoken.length ? [...heard, ...spoken].map(usageLine).join(", ") : "Nothing yet since the gateway started"}</small>{/if}
-          </span>
-          <details class="raw">
-            <summary>For its maintainers</summary>
-            <dl>
-              <dt>Transcription</dt><dd>POST {`{{ .speech.url }}`}/audio/transcriptions, model {`{{ .speech.transcriptionModel }}`}</dd>
-              <dt>Voice</dt><dd>POST {`{{ .speech.url }}`}/audio/speech, model {`{{ .speech.speechModel }}`}, WAV</dd>
-            </dl>
-          </details>
-        </li>
-      {/if}
-    </ul>
-    {#if aiView?.failed}<p class="quiet-note tip">Its usage is not readable now: {aiView.failed}</p>{/if}
-  </section>
-{/if}
+<AppModels {app} {admin} {me} {changes} {act} {outcome} bind:asking />
 
 {#if wantsMailboxes}
   <section class="sec" aria-labelledby="h-mailboxes">
@@ -1399,123 +1098,9 @@
   </section>
 {/if}
 
-{#if rows.length || admin}
-  <section class="sec" aria-labelledby="h-ports">
-    <div class="sec-head">
-      <h2 id="h-ports">Ports</h2>
-      <span>{declared.length ? `${plural(declared.length, "port")} besides the web address` : "only the web address"}</span>
-      {#if admin && !app.owner}
-        <span class="end">
-          {#if asked}<span class="muted">A port change is on its way.</span>{:else}<button class="go" onclick={editPorts}>Change ports<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
-        </span>
-      {/if}
-    </div>
-    {#if rows.length}
-      <ul class="list ports">
-        {#each rows as r (`${r.state}:${r.name}`)}
-          <li class="port {portTone(r)}" class:closing={r.closing}>
-            <span class="plug">
-              <Tag mono>{r.protocol}</Tag><b class="num">{r.port}</b>
-              {#if r.targetPort && r.targetPort !== r.port}<Icon name="arrow" size={12} stroke={2} /><span class="num inner">{r.targetPort}</span>{/if}
-            </span>
-            <span class="txt">{r.name}<small>{r.description || leadsTo(r)}</small></span>
-            <span class="where">
-              {#if r.address && !r.closing}
-                <!-- By name first: it outlives a move to another address (E-442). -->
-                {@const at = `${host || r.address}:${r.port}`}
-                <button class="addr" onclick={() => copy(at)} aria-label="Copy {at}" title={host ? `Also ${r.address}:${r.port}` : undefined}>
-                  {at}<Icon name={copied === at ? "check" : "copy"} size={12} stroke={2} />
-                </button>
-              {/if}
-              <Tag tone={portTone(r)}>{portWord(r)}</Tag>
-            </span>
-            {#if !r.closing && (r.state === "Blocked" || r.state === "Internal" || (r.state === "Waiting" && r.message))}
-              <p class="why">{r.message || "An admin sees why."}</p>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      {#if app.certificate}
-        {@const c = app.certificate}
-        <p class="quiet-note tip cert">
-          <Icon name="shield" size={13} stroke={2} />
-          {c.ready
-            ? `${title} encrypts its own connections with a certificate for ${andList(c.names)}, renewed by itself.`
-            : `${title} waits for the certificate it encrypts its own connections with${c.message ? `: ${c.message}` : ""}.`}
-        </p>
-      {/if}
-      {#if rows.some((r) => r.state === "Open")}
-        <p class="quiet-note tip">A firewall your provider runs in front of the machine must let open ports through as well.</p>
-      {/if}
-    {:else if app.owner}
-      <p class="empty plain">A personal app opens no ports: only its owner reaches it, through the cell's login. Make it a company app to open one.</p>
-    {:else}
-      <p class="empty plain">{wantsCalls ? `Besides its call server's ports, ${title} is reached on its web address only.` : `${title} is reached on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.`}</p>
-    {/if}
-  </section>
-{/if}
+<AppPorts {app} {admin} {changes} {act} {outcome} bind:asking {host} {copy} {copied} {wantsCalls} bind:note />
 
-<section class="sec" aria-labelledby="h-reach">
-  <div class="sec-head">
-    <h2 id="h-reach">Outside the cell</h2>
-    <span>{app.copyOf ? "nothing" : devices.length ? `${online || internet ? "the internet and " : ""}${plural(devices.length, "device")} in your network` : online || internet ? "the internet" : "nothing"}</span>
-    {#if admin && !app.copyOf}
-      <span class="end">
-        {#if reachAsked}<a class="muted" href={itemPath("/changes", reachAsked.name)}>A change of what it reaches is on its way</a>{:else}<button class="go" onclick={editReach}>Let it reach a device<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
-      </span>
-    {/if}
-  </div>
-  {#if app.copyOf}
-    <p class="empty plain">A copy reaches nothing outside the cell, so it never touches what {app.copyOf.app} uses.</p>
-  {:else}
-    <ul class="list ports">
-      <li class="port reach">
-        <span class="plug"><Icon name="globe" size={16} stroke={2} /></span>
-        <span class="txt">
-          The internet
-          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `${online ? "Websites on 80 and 443, and " : "Only "}${internet.line}` : online ? "Websites and services, on ports 80 and 443" : "Closed"}</small>
-        </span>
-        {#if onlineAsked}
-          <span class="where"><a href={itemPath("/changes", onlineAsked.name)}><Tag>Changing</Tag></a></span>
-        {:else if mine || admin}
-          <Flip on={online} label="Websites and services on the internet" onflip={() => setOnline(!online)} />
-        {/if}
-        {#if internet}
-          <details class="raw">
-            <summary>Ports</summary>
-            <dl>{#each internet.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
-          </details>
-        {/if}
-      </li>
-      {#each devices as r (r.name + r.line)}
-        <li class="port reach office" class:warn={!!r.problem}>
-          <span class="plug"><Icon name="building" size={16} stroke={2} /></span>
-          <span class="txt">{r.name}<small>{r.line}</small></span>
-          <span class="where"><Tag>Your network</Tag></span>
-          {#if r.problem}<p class="why">{r.problem}</p>{/if}
-          <details class="raw">
-            <summary>Address and ports</summary>
-            <dl>{#each r.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
-          </details>
-        </li>
-      {/each}
-      {#each askedDevices as r (r.name + r.line)}
-        <li class="port reach office asked">
-          <span class="plug"><Icon name="building" size={16} stroke={2} /></span>
-          <span class="txt">{r.name}<small>{r.line}</small></span>
-          <span class="where"><a href={itemPath("/changes", reachAsked!.name)}><Tag>Asked for</Tag></a></span>
-          <details class="raw">
-            <summary>Address and ports</summary>
-            <dl>{#each r.detail as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
-          </details>
-        </li>
-      {/each}
-    </ul>
-    {#if !devices.length && !askedDevices.length}
-      <p class="quiet-note tip">Nothing in your company's own network, such as a file server or a directory. {admin ? "Let it reach a device, or ask the agent when the app cannot reach one." : "An admin can let it reach one."}</p>
-    {/if}
-  {/if}
-</section>
+<AppReach {app} {admin} {nodes} {changes} {act} {outcome} bind:asking {mine} {online} {onlineAsked} {setOnline} bind:note />
 
 {#if mine && needs.database}
   <PersonalDatabase app={app.name} {title} engine={obj(needs.database).engine as string | undefined} />
@@ -1589,27 +1174,7 @@
 {/if}
 
 {#if mine}
-  <section class="sec" aria-labelledby="h-data">
-    <div class="sec-head">
-      <h2 id="h-data">Company data</h2>
-      <span>a copy, never the live data</span>
-    </div>
-    <div class="data">
-      <p>
-        {#if dataCopy}
-          Its database is a copy of the data of {dataCopy.app}, from the backup {dataCopy.backup}. What {title} writes stays in the copy; nobody else sees it, and it goes when {title} goes.
-        {:else if dataAsked}
-          A copy of company data waits for an admin. <a href={itemPath("/changes", dataAsked.name)}>See the request</a>
-        {:else}
-          Try {title} on real data: a copy of a company database from its last backup, in {title}'s own database. An admin reads whose app gets which data and says yes. It replaces what {title}'s database holds now.
-        {/if}
-      </p>
-      {#if !dataCopy && !dataAsked}
-        <button class="go" onclick={pickSource}>Work on a copy of company data<Icon name="arrow" size={13} stroke={2.2} /></button>
-      {/if}
-    </div>
-    {#if sourcesFailed && !sources}<p class="fail" role="alert">{sourcesFailed}</p>{/if}
-  </section>
+  <AppDataCopy {app} {changes} {onchange} {load} />
 {/if}
 
 <div class="main" class:solo={!admin}>
@@ -1785,140 +1350,8 @@
   </Drawer>
 {/if}
 
-{#if admin && draft}
-  <Drawer title="Ports of {title}" subtitle="Each port opens on the cell's address{address ? ` ${address}` : ''} and leads into the app. The new list is a change: it applies once someone approves it." onclose={() => (draft = null)}>
-    <div class="form">
-      {#if draft.length}
-        <ul class="list drafted">
-          {#each draft as p (p.name)}
-            <li class="line">
-              <span class="plug"><Tag mono>{proto(p)}</Tag><b class="num">{p.port}</b></span>
-              <span class="txt">{p.name}<small>{p.description || leadsTo(p)}</small></span>
-              {#if !declared.some((d) => same(d, p))}<Tag>New</Tag>{/if}
-              <button class="x" aria-label="Close port {p.name}" onclick={() => (draft = draft!.filter((d) => d !== p))}><Icon name="x" size={14} stroke={2} /></button>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="hint">No port besides the web address.</p>
-      {/if}
 
-      <form class="add" onsubmit={addPort}>
-        <h3>Add a port</h3>
-        <div class="pair">
-          <label class="field">Port <input class="mono" type="number" min="1" max="65535" required bind:value={adding.port} placeholder="7882" /></label>
-          <span class="field">Protocol <Segmented label="Protocol" bind:value={adding.protocol} options={[["UDP", "UDP"], ["TCP", "TCP"]]} /></span>
-        </div>
-        <label class="field">Name <input class="mono" bind:value={adding.name} placeholder={suggested || "media"} pattern={"[a-z]([a-z0-9\\-]{0,13}[a-z0-9])?"} maxlength="15" autocomplete="off" spellcheck="false" /></label>
-        <label class="field">What it is for <input bind:value={adding.description} maxlength="200" placeholder="Calls from browsers and phones" autocomplete="off" /></label>
-        <details>
-          <summary>The app listens on another port or service</summary>
-          <div class="pair">
-            <label class="field">Port in the app <input class="mono" type="number" min="1" max="65535" bind:value={adding.targetPort} placeholder={adding.port ? String(adding.port) : "same"} /></label>
-            <label class="field">Service <input class="mono" bind:value={adding.service} placeholder="the web service" autocomplete="off" spellcheck="false" /></label>
-          </div>
-          <p class="hint">For an app of several services, such as a chart: the service whose pods take the port. It may read {"{{ .app.name }}"}.</p>
-        </details>
-        {#if candidate}
-          <p class="route" aria-live="polite">
-            <span>{address ?? "cell address"}<b>:{candidate.port}</b>/{proto(candidate).toLowerCase()}</span>
-            <Icon name="arrow" size={13} stroke={2} />
-            <span>{candidate.service ?? title}<b>:{candidate.targetPort ?? candidate.port}</b></span>
-          </p>
-        {/if}
-        {#if clash}<p class="fail" role="alert">The list has {clash.name === candidate?.name ? `a port named ${clash.name}` : `${proto(clash)} ${clash.port}`} already.</p>{/if}
-        <Button type="submit" kind="outline" disabled={!candidate || !!clash}><Icon name="plus" size={14} stroke={2} />Add to the list</Button>
-      </form>
 
-      {#if drafted}<p class="hint">This {drafted}. A firewall your provider runs in front of the machine must let new ports through as well.</p>{/if}
-      {#if note?.bad}<p class="fail" role="alert">{note.text}</p>{/if}
-      <div class="actions">
-        <Button onclick={savePorts} disabled={!drafted || asking}>Propose</Button>
-        <Button kind="plain" onclick={() => (draft = null)}>Cancel</Button>
-      </div>
-    </div>
-  </Drawer>
-{/if}
-
-{#if admin && reachDraft}
-  <Drawer title="What {title} reaches" subtitle="Besides websites, {title} reaches only what this list names. The new list is a change: it applies once an admin approves it." onclose={() => (reachDraft = null)}>
-    <div class="form">
-      {#if reachDraft.length}
-        <ul class="list drafted">
-          {#each reachRows(reachDraft, machineIPs, app.officeNames ?? []) as r (r.name + r.line)}
-            <li class="line" class:refused={!!refused && r.entries.some((o) => o.address === refused)}>
-              <span class="plug"><Icon name={r.office ? "building" : "globe"} size={15} stroke={2} /></span>
-              <span class="txt">{r.name}<small>{r.line}</small></span>
-              {#if isNew(r, outbound)}<Tag>New</Tag>{/if}
-              <button class="x" aria-label="Stop reaching {r.name}" onclick={() => (reachDraft = reachDraft!.filter((o) => !r.entries.includes(o)))}><Icon name="x" size={14} stroke={2} /></button>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="hint">Websites only, on ports 80 and 443.</p>
-      {/if}
-
-      <form class="add" onsubmit={addDevice}>
-        <h3>A device in your network</h3>
-        <div class="kinds" role="group" aria-label="Kind of device">
-          {#each picks as [label, name, port] (label)}
-            <button type="button" class="chip" class:on={dev.port === port && dev.ports === "one"} onclick={() => ((dev.port = port), (dev.protocol = "TCP"), (dev.ports = "one"), dev.purpose || (dev.purpose = name))}>{label}<span class="mono">{port}</span></button>
-          {/each}
-        </div>
-        <label class="field">What it is <input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
-        <label class="field">Address
-          <input class="mono" bind:value={dev.address} oninput={() => (dev.address = dev.address.toLowerCase())} placeholder={ipv6 ? "192.168.1.20, fd00::20 or nas.office.lan" : "192.168.1.20 or nas.office.lan"} title={`An ${ipv6 ? "IPv4 or IPv6" : "IPv4"} address, a range such as 192.168.1.0/24, or a full name such as nas.office.lan`} autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?|[0-9a-f]*:[0-9a-f:.]*(/\\d{1,3})?|([a-z0-9]([a-z0-9\\-]*[a-z0-9])?\\.)+[a-z][a-z0-9\\-]*"} />
-          <small>Its address{ipv6 ? ", IPv4 or IPv6" : ""}, a range such as 192.168.1.0/24 for several devices, or its full name in your network's DNS, such as nas.office.lan: the app follows the name when its address changes. Never the cell's own machines{nodes.length ? ` (${nodes.map((n) => n.address).join(", ")}${ipv6 ? " and their IPv6 addresses" : ""})` : ""}, its internal network or link-local addresses.{ipv6 ? "" : " The cell's machines have no IPv6 address yet, so IPv6 addresses do not work here."}</small>
-        </label>
-        <span class="field">Ports <Segmented label="Ports" bind:value={dev.ports} options={[["one", "One port"], ["every", "Every port"]]} /></span>
-        {#if dev.ports === "one"}
-          <div class="pair">
-            <label class="field">Port <input class="mono" type="number" min="1" max="65535" required bind:value={dev.port} placeholder="445" /></label>
-            <span class="field">Protocol <Segmented label="Protocol" bind:value={dev.protocol} options={[["TCP", "TCP"], ["UDP", "UDP"]]} /></span>
-          </div>
-        {:else}
-          <p class="hint">Every port and protocol, ping included: for a monitor that checks the devices. An admin approves it like any other.</p>
-        {/if}
-        {#if devEntry}
-          <p class="route" aria-live="polite">
-            <span>{title}</span>
-            <Icon name="arrow" size={13} stroke={2} />
-            <span>{devEntry.address}{#if devEntry.port}<b>:{devEntry.port}</b>/{(devEntry.protocol ?? "TCP").toLowerCase()}{:else}<b> every port</b>{/if}</span>
-            <span class="muted">{devEntry.purpose}</span>
-          </p>
-        {/if}
-        {#if devClash}<p class="fail" role="alert">The list has {devEntry?.address}{devEntry?.port ? ` on port ${devEntry.port}` : ""} already.</p>{/if}
-        <Button type="submit" kind="outline" disabled={!devEntry || devClash}><Icon name="plus" size={14} stroke={2} />Add to the list</Button>
-      </form>
-
-      {#if reachDrafted}<p class="hint">This {reachDrafted}.</p>{/if}
-      {#if note?.bad}<p class="fail" role="alert">{refused ? `${note.text.slice(16)}. Take it off the list and propose again.` : note.text}</p>{/if}
-      <div class="actions">
-        <Button onclick={saveReach} disabled={!reachDrafted || asking}>Propose</Button>
-        <Button kind="plain" onclick={() => (reachDraft = null)}>Cancel</Button>
-      </div>
-    </div>
-  </Drawer>
-{/if}
-
-{#if sources}
-  <Drawer title="Which data {title} works on" subtitle="A copy from each database's last backup. An admin approves it; then the copy replaces what {title}'s database holds now." onclose={() => (sources = null)}>
-    {#if sourcesFailed}<p class="fail" role="alert">{sourcesFailed}</p>{/if}
-    {#if !sources.length}
-      <p class="empty plain">No company database has a backup yet. Once an app with a database was backed up, it shows here.</p>
-    {:else}
-      <ul class="list">
-        {#each sources as s (s.app)}
-          <li class="port reach">
-            <span class="plug"><Logo keys={[s.app]} icon="database" size={28} title={s.title} /></span>
-            <span class="txt">{s.title}<small>{s.size}, as of {new Date(s.at).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}</small>{#if !s.fits}<small class="over">No machine has room for it: free disk first.</small>{/if}</span>
-            <Button size="sm" disabled={askingCopy || !s.fits} onclick={() => askCopy(s.app)}>Ask an admin</Button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </Drawer>
-{/if}
 
 {#if admin && room}
   <Drawer title="More room for {title}" subtitle={`A volume or the database only grows: no rollback makes it smaller again. ${mine ? "It is your app: the new sizes apply at once." : "The new sizes are a change: they apply once someone approves it."}`} onclose={() => (room = null)}>
@@ -1940,23 +1373,6 @@
 {/if}
 
 <style>
-  .data {
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-    padding: 18px 20px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-panel);
-    background: var(--color-surface);
-  }
-  .data p {
-    margin: 0;
-    max-width: 70ch;
-  }
-  small.over {
-    white-space: normal;
-    color: var(--color-warn-text);
-  }
   .crumb {
     display: flex;
     gap: 8px;
@@ -2298,11 +1714,6 @@
   .quiet-note.tip {
     margin: 10px 0 0;
   }
-  .quiet-note.cert {
-    display: flex;
-    gap: 6px;
-    align-items: baseline;
-  }
   .line {
     display: flex;
     flex-wrap: wrap;
@@ -2518,15 +1929,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
   }
-  .num.inner {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-text);
-  }
-  .closing .num {
-    color: var(--color-muted);
-    text-decoration: line-through;
-  }
   .where {
     display: inline-flex;
     align-items: center;
@@ -2586,45 +1988,6 @@
   .muted {
     color: var(--color-muted);
   }
-  .x {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: none;
-    color: var(--color-muted);
-  }
-  .x:hover {
-    background: var(--color-hover);
-    color: var(--color-ink);
-  }
-  .drafted,
-  .add {
-    justify-self: stretch;
-  }
-  .add {
-    display: grid;
-    gap: 12px;
-    padding: 16px 18px;
-    border: 1px dashed var(--color-line-strong);
-    border-radius: var(--radius-panel);
-  }
-  .add h3 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .add > :global(.btn) {
-    justify-self: start;
-  }
-  .pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 12px;
-  }
   summary {
     font-size: 13px;
     color: var(--color-text);
@@ -2632,30 +1995,6 @@
   }
   details[open] summary {
     margin-bottom: 12px;
-  }
-  details .hint {
-    margin-top: 10px;
-  }
-  .route {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: 12px 14px;
-    border-radius: var(--radius-control);
-    background: var(--color-surface-2);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--color-text);
-  }
-  .route b {
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  /* What the app reaches: an icon, the name a person gave it, its address. */
-  .port.reach {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
   }
   /* A need of the app: its reason reads in full. */
   .port.need {
@@ -2674,104 +2013,7 @@
       flex-wrap: wrap;
     }
   }
-  /* A model the app calls: what answers its name and what it used. */
-  .ai .use {
-    font-size: 12.5px;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .ai .txt small {
-    white-space: normal;
-  }
-  .ai .asked {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-    font-size: 12.5px;
-    color: var(--color-text);
-  }
-  .ai .swap {
-    grid-column: 2 / -1;
-    gap: 8px;
-    max-width: 520px;
-  }
-  .swap .pick small {
-    font-size: 12px;
-    color: var(--color-muted);
-  }
-  .swap .row {
-    display: inline-flex;
-    gap: 8px;
-  }
   @media (max-width: 640px) {
-    .ai .where {
-      grid-column: 2 / -1;
-      justify-self: start;
-      flex-wrap: wrap;
-    }
-  }
-  .reach .plug {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-control);
-    background: var(--color-surface-2);
-  }
-  .reach.office .plug {
-    color: var(--color-ink);
-  }
-  /* It starts with the device's name, which keeps its case. */
-  .reach .why::first-letter {
-    text-transform: none;
-  }
-  .drafted .refused {
-    box-shadow: inset 3px 0 0 var(--color-warn-edge);
-    background: color-mix(in srgb, var(--color-warn-bg) 45%, transparent);
-  }
-  .reach.asked .plug {
-    color: var(--color-muted);
-    background: none;
-    border: 1px dashed var(--color-line-strong);
-  }
-  .kinds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .kinds .chip {
-    height: 28px;
-    border: 1px solid var(--color-line);
-    font-size: 12.5px;
-    cursor: pointer;
-  }
-  .kinds .chip:hover {
-    border-color: var(--color-line-strong);
-  }
-  .kinds .chip .mono {
-    margin-left: 6px;
-    color: var(--color-muted);
-  }
-  .kinds .chip.on {
-    border-color: var(--color-ink);
-    color: var(--color-ink);
-  }
-  @media (max-width: 640px) {
-    .port.reach {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-    .port.reach .raw {
-      grid-column: 2 / -1;
-    }
-    .port.reach .txt {
-      grid-row: auto;
-      grid-column: 2;
-    }
-    .port.reach .where {
-      grid-row: auto;
-      grid-column: 2 / -1;
-    }
     .port {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -2786,9 +2028,6 @@
     }
     .why {
       grid-column: 1 / -1;
-    }
-    .port.reach .why {
-      grid-column: 2;
     }
   }
   .hint {
