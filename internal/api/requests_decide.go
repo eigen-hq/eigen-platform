@@ -71,6 +71,9 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if s.CopyOf != nil {
 		wide("copy", "Starts with a copy of another app's data")
 	}
+	if d := n.Database; d != nil && d.CopyOf != nil {
+		wide("datacopy/"+d.CopyOf.App, "Works on a copy of the data of %s, from its backup %s", d.CopyOf.App, d.CopyOf.Backup)
+	}
 	if len(s.Downloads) > 0 {
 		wide("downloads", "Offers people programs to install on their devices")
 	}

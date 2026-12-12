@@ -174,7 +174,7 @@ func TestAdaptedApp(t *testing.T) {
 	}
 	shows := func(link string, want ...string) {
 		t.Helper()
-		body := r.opens(t, link, r.admin.username)
+		body := r.opens(t, link, r.owner.username)
 		for _, w := range want {
 			if !strings.Contains(body, w) {
 				t.Fatalf("the app does not show %q: %.500s", w, body)
@@ -228,7 +228,7 @@ func TestAdaptedApp(t *testing.T) {
 	// Back to the project's own.
 	back := r.admin.do(t, http.MethodDelete, "/v0/apps/"+app+"/adaptation", nil, http.StatusCreated)
 	take(field(back, "name").(string))
-	if body := r.opens(t, link, r.admin.username); !strings.Contains(body, "Board 1.2") || strings.Contains(body, "Department") {
+	if body := r.opens(t, link, r.owner.username); !strings.Contains(body, "Board 1.2") || strings.Contains(body, "Department") {
 		t.Fatalf("back on the project's own: %.500s", body)
 	}
 	if st := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+app+"/adaptation", nil, http.StatusOK), "state"); st != "none" {

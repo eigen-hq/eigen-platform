@@ -5,6 +5,8 @@
 #
 # Configuration (environment):
 #   CELL_DOMAIN        apps live under <subdomain>.CELL_DOMAIN (required)
+#   CELL_APPS_DOMAIN   people's own apps live under <name>.CELL_APPS_DOMAIN, another
+#                      registrable domain whose wildcard points at the cell (E-500)
 #   CELL_TLS           selfsigned (default) | acme
 #   CELL_ACME_EMAIL    required for acme
 #   CELL_ACME_SERVER   default: Let's Encrypt production
@@ -165,6 +167,7 @@ data:
   address: "$address"
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
   address6: "${address:+$CELL_INGRESS_IP6}"
+  appsDomain: "${CELL_APPS_DOMAIN:-}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the

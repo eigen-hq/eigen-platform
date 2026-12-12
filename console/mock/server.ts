@@ -1335,6 +1335,28 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
       return deploy;
     }
+    case "GET own-apps": {
+      const day = (d: number) => new Date(Date.now() - d * 86400e3).toISOString();
+      const mine = c.apps.filter((a) => a.owner).map((a, i) => ({ name: a.name, title: a.title || a.name, owner: a.owner!, phase: a.phase, url: a.url, since: day(3 + i), reaches: ["Uses the cell's AI models, which can cost money"] }));
+      const apps = [
+        ...mine,
+        { name: "lead-scorer", title: "Lead scorer", owner: "jonas", phase: "Ready", since: day(1), reaches: ["Reaches websites and services on the internet", "Works on a copy of the data of crm, from its backup crm-20261211-0200"] },
+        { name: "shift-planner", title: "Shift planner", owner: "jonas", phase: "Ready", since: day(12), reaches: [] },
+        { name: "label-printer", title: "Label printer", owner: "mia", phase: "Ready", since: day(30), reaches: ["Reaches Label printer in your own network, port 9100"] },
+      ].filter((a) => !c.ended?.includes(a.name));
+      return { policy: c.ownPolicy ?? { who: "admins", missing: ["the cell has no second domain for own apps (appsDomain)"] }, perPerson: 5, apps, spent: { jonas: 7.4, mia: 0, [me.username]: 1.2 }, limit: 10, currency: "EUR" };
+    }
+    case "PUT own-apps/policy": {
+      const who = String((body as { who?: string }).who);
+      if (who === "everyone" && !c.ownPolicy) throw new Refused(409, "everyone may start own apps once the cell has every wall they need; missing: the cell has no second domain for own apps (appsDomain)");
+      c.ownPolicy = { who: who === "everyone" ? "everyone" : "admins", missing: [] };
+      return c.ownPolicy;
+    }
+    case "DELETE apps/:name": {
+      c.ended = [...(c.ended ?? []), b!];
+      c.apps = c.apps.filter((a) => a.name !== b);
+      return { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, requester: { kind: "Human" as const, name: me.username }, reason: "remove " + b, phase: "Running" as const, createdAt: new Date().toISOString() };
+    }
     case "GET apps/:name/data-copy":
       return [
         { app: "nextcloud", title: "Nextcloud", backup: "nextcloud-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "4Gi", fits: true },

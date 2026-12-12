@@ -4695,6 +4695,40 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/own-apps:
+    get:
+      operationId: listOwnApps
+      description: |
+        Every person's own apps, newest first, for admins (E-500): whose each
+        is, what it reaches past its own walls in plain words, and what each
+        person's own apps spent on models this month. Ends one with
+        removeApp. Also who may start own apps, and what the cell lacks
+        before everyone may.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The own apps., content: {application/json: {schema: {$ref: "#/components/schemas/OwnApps"}}}}
+  /v0/own-apps/policy:
+    put:
+      operationId: setOwnAppsPolicy
+      description: |
+        Says who may start own apps (admins, E-191, E-500): admins, or
+        everyone. Everyone is refused (409) while the cell lacks a wall a
+        member's app needs, such as a second domain.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [who]
+              properties:
+                who: {type: string, enum: [admins, everyone]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The setting., content: {application/json: {schema: {$ref: "#/components/schemas/OwnAppsPolicy"}}}}
   /v0/web-access:
     get:
       operationId: getWebAccess
@@ -5342,6 +5376,37 @@ components:
           description: "The vendor's apps for people's computers and phones (E-358)."
           items: {$ref: "#/components/schemas/Download"}
         manifest: {type: object, description: The app manifest (App spec)., additionalProperties: true}
+    OwnAppsPolicy:
+      type: object
+      additionalProperties: false
+      required: [who, missing]
+      properties:
+        who: {type: string, enum: [admins, everyone], description: "Who may start own apps."}
+        missing: {type: array, items: {type: string}, description: "What the cell lacks before everyone may; only admins may while one is missing."}
+    OwnApps:
+      type: object
+      additionalProperties: false
+      required: [policy, perPerson, apps, spent, limit, currency]
+      properties:
+        policy: {$ref: "#/components/schemas/OwnAppsPolicy"}
+        perPerson: {type: integer, description: "How many own apps one person runs at most."}
+        spent: {type: object, additionalProperties: {type: number}, description: "What each person's own apps spent on models this month."}
+        limit: {type: number, description: "What each person's own apps may spend a month; 0 when no limit is set."}
+        currency: {type: string}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, owner, phase, since, reaches]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              owner: {type: string}
+              phase: {type: string}
+              url: {type: string}
+              since: {type: string, format: date-time}
+              reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
     WebAccess:
       type: object
       additionalProperties: false

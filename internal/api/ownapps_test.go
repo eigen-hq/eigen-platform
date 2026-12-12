@@ -1,0 +1,90 @@
+package api
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+func ownDeploy(name, by, mode string) *cellv1.Deploy {
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "upload"}, Requester: cellv1.Requester{Kind: "Human", Name: by, ID: "uid-" + by}}}
+	if mode != "" {
+		d.Spec.Start = &cellv1.DeployStart{By: by, ByID: "uid-" + by, Name: name, Mode: mode}
+		if mode == "personal" {
+			d.Spec.Start.Owner = by
+		}
+	}
+	return d
+}
+
+func cellConfigWith(apps string) *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.org", "appsDomain": apps}}
+}
+
+// Once everyone may start own apps, a person who is no admin reaches their
+// own deploys, which start as own apps, and nobody else's (E-500).
+func TestMembersDeploy(t *testing.T) {
+	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
+	h := newHarness(t, cellConfigWith("example-apps.com"), everyone,
+		ownDeploy("theirs", "viewer-user", "personal"), ownDeploy("company", "none-user", "company"), ownDeploy("mine", "none-user", ""),
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-notes"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
+	// Sharing an app reads its whole manifest: its owner's act alone.
+	if code, body := h.do("POST", "/v0/deploys", "none", map[string]any{"kind": "app", "app": "their-notes"}); code != http.StatusForbidden {
+		t.Errorf("a member shares another's app: %d %v", code, body)
+	}
+	for key := range memberDeploys {
+		method, path, _ := strings.Cut(key, " ")
+		if !strings.Contains(path, "{name}") {
+			continue
+		}
+		var payload any
+		if method != "GET" {
+			payload = map[string]any{}
+		}
+		for _, name := range []string{"theirs", "company"} {
+			if code, body := h.do(method, strings.Replace(path, "{name}", name, 1), "none", payload); code != http.StatusForbidden {
+				t.Errorf("a member %s %s of %s: %d %v", method, path, name, code, body)
+			}
+		}
+	}
+	if code, body := h.do("GET", "/v0/deploys/mine", "none", nil); code != 200 {
+		t.Errorf("their own deploy: %d %v", code, body)
+	}
+	if _, body := h.do("GET", "/v0/deploys", "none", nil); len(body.([]any)) != 1 {
+		t.Errorf("a member lists %v, want their own deploy only", body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/mine/start", "none", map[string]any{"name": "tool", "mode": "company"}); code != http.StatusForbidden {
+		t.Errorf("a member starts a company app: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/mine/start", "none", map[string]any{"name": "tool", "mode": "personal"}); code == http.StatusForbidden {
+		t.Errorf("a member may not start their own app: %v", body)
+	}
+	if code, _ := h.do("GET", "/v0/own-apps", "none", nil); code != http.StatusForbidden {
+		t.Errorf("a member reads the overview: %d", code)
+	}
+	if code, body := h.do("GET", "/v0/own-apps", "admin", nil); code != 200 || body.(map[string]any)["policy"].(map[string]any)["who"] != "everyone" {
+		t.Errorf("overview: %d %v", code, body)
+	}
+
+	// Admins only: a member reaches no deploy, also not their own.
+	h = newHarness(t, cellConfigWith("example-apps.com"), ownDeploy("mine", "none-user", ""))
+	if code, _ := h.do("GET", "/v0/deploys/mine", "none", nil); code != http.StatusForbidden {
+		t.Errorf("admins only, a member reads their deploy: %d", code)
+	}
+}
+
+// Everyone may start own apps only once they answer under a second domain.
+func TestOwnAppsPolicy(t *testing.T) {
+	for apps, want := range map[string]int{"": http.StatusConflict, "apps.cell.example.org": http.StatusConflict, "example-apps.com": 200} {
+		h := newHarness(t, cellConfigWith(apps), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}})
+		if code, body := h.do("PUT", "/v0/own-apps/policy", "admin", map[string]any{"who": "everyone"}); code != want {
+			t.Errorf("%q: %d %v, want %d", apps, code, body, want)
+		}
+	}
+}

@@ -12,3 +12,8 @@ const Search = "cell-search"
 
 // WebOn says whether the data of ConfigMap WebAccess switches web access on.
 func WebOn(data map[string]string) bool { return data["enabled"] == "true" }
+
+// OwnAppsPolicy is the ConfigMap in SystemNamespace that says who may start
+// own apps (E-191, E-500): key "who", "everyone" or absent for admins only.
+// It ships without data, so an update keeps what an admin set.
+const OwnAppsPolicy = "cell-own-apps"

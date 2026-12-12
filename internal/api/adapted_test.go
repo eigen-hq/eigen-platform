@@ -582,3 +582,24 @@ func TestGitDialer(t *testing.T) {
 		t.Error("an inside address without an ingress")
 	}
 }
+
+// The cell's access to a private repository reads for the company's deploys
+// alone: an admin's, not one a person's request reads for them.
+func TestGitAccessForAdmins(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t)
+	code, out := h.do("POST", "/v0/deploys", "admin", map[string]any{"kind": "git", "url": "https://git.example.com/acme/board"})
+	if code != 201 {
+		t.Fatalf("an admin's deploy: %d %v", code, out)
+	}
+	asked, err := h.server.readSource(ctx, &Caller{Username: "cai", ID: "uid-cai", Role: RoleNone}, deployRequest{Kind: "git", URL: "https://git.example.com/acme/board"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{field(out, "name").(string): true, asked: false} {
+		var d cellv1.Deploy
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: name}, &d); err != nil || d.Spec.Input.SignIn != want {
+			t.Errorf("deploy %s signs in: %v, want %v (%v)", name, d.Spec.Input.SignIn, want, err)
+		}
+	}
+}
