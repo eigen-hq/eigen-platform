@@ -21,7 +21,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -114,23 +113,7 @@ func (s *Server) setCred(ctx context.Context, secretName, name string, c *remote
 
 // setSecretKey sets one key of a Secret of the API, or removes it for nil.
 func (s *Server) setSecretKey(ctx context.Context, secretName, key string, v []byte) error {
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: secretName}}
-	patch, err := json.Marshal(map[string]any{"data": map[string]any{key: v}})
-	if err != nil {
-		return err
-	}
-	err = s.Kube.Patch(ctx, secret, client.RawPatch(types.MergePatchType, patch))
-	if apierrors.IsNotFound(err) {
-		if v == nil {
-			return nil
-		}
-		secret.Type, secret.Data = corev1.SecretTypeOpaque, map[string][]byte{key: v}
-		err = s.Kube.Create(ctx, secret)
-		if apierrors.IsAlreadyExists(err) {
-			err = s.Kube.Patch(ctx, secret, client.RawPatch(types.MergePatchType, patch))
-		}
-	}
-	return err
+	return s.upsertSecret(ctx, cell.SystemNamespace, secretName, map[string][]byte{key: v})
 }
 
 // listRemoteAgents lists the remote agents; an agent sees only those it

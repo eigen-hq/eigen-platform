@@ -10,7 +10,6 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -63,9 +62,7 @@ func (s *Server) setOwnPolicy(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if req.Who == "everyone" && len(p.Missing) > 0 {
 		return errorf(http.StatusConflict, "everyone may start own apps once the cell has every wall they need; missing: %s", strings.Join(p.Missing, "; "))
 	}
-	cm := &corev1.ConfigMap{}
-	cm.Namespace, cm.Name = cell.SystemNamespace, cell.OwnAppsPolicy
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, fmt.Appendf(nil, `{"data":{"who":%q}}`, req.Who))); err != nil {
+	if err := s.patchConfig(r.Context(), cell.OwnAppsPolicy, map[string]string{"who": req.Who}); err != nil {
 		return err
 	}
 	p.Who = req.Who

@@ -572,12 +572,7 @@ func (s *Server) resetAppCapabilities(w http.ResponseWriter, r *http.Request, _ 
 }
 
 func (s *Server) correct(w http.ResponseWriter, r *http.Request, app *cellv1.App, said *string) error {
-	patch, err := json.Marshal(map[string]any{"data": map[string]*string{app.Name: said}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Capabilities}}
-	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(r.Context(), cell.Capabilities, map[string]*string{app.Name: said}); err != nil {
 		return err
 	}
 	affects(r.Context(), "app/"+app.Name)

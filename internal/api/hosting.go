@@ -88,6 +88,33 @@ func (s *Server) patchConfig(ctx context.Context, name string, data any) error {
 	return s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
 }
 
+// upsertSecret merges data into Secret ns/name and makes the Secret when it
+// is missing; a nil value removes its key.
+func (s *Server) upsertSecret(ctx context.Context, ns, name string, data map[string][]byte) error {
+	patch, err := json.Marshal(map[string]any{"data": data})
+	if err != nil {
+		return err
+	}
+	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name}}
+	err = s.Kube.Patch(ctx, secret, client.RawPatch(types.MergePatchType, patch))
+	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	secret.Type, secret.Data = corev1.SecretTypeOpaque, map[string][]byte{}
+	for k, v := range data {
+		if v != nil {
+			secret.Data[k] = v
+		}
+	}
+	if len(secret.Data) == 0 {
+		return nil // nothing to remove
+	}
+	if err = s.Kube.Create(ctx, secret); apierrors.IsAlreadyExists(err) {
+		err = s.Kube.Patch(ctx, secret, client.RawPatch(types.MergePatchType, patch))
+	}
+	return err
+}
+
 // KeepHosting makes the support account of the hosting profile and invites
 // the first person. The installer waits for the invite, so a pass comes
 // every few seconds; it reads two ConfigMaps and, with nothing to do,

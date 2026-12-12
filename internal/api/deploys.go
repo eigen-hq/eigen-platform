@@ -21,12 +21,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
@@ -1547,24 +1545,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 // storeCredentials writes values into the credential store of app and
 // owner (E-199); a nil value takes its name out.
 func (s *Server) storeCredentials(ctx context.Context, app, owner string, data map[string][]byte) error {
-	patch, err := json.Marshal(map[string]any{"data": data})
-	if err != nil {
-		return err
-	}
-	store := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(app, owner)}}
-	err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
-	if apierrors.IsNotFound(err) {
-		store.Data = map[string][]byte{}
-		for k, v := range data {
-			if v != nil {
-				store.Data[k] = v
-			}
-		}
-		if err = s.Kube.Create(ctx, store); apierrors.IsAlreadyExists(err) {
-			err = s.Kube.Patch(ctx, store, client.RawPatch(types.MergePatchType, patch))
-		}
-	}
-	return err
+	return s.upsertSecret(ctx, cell.CredentialsNamespace, cell.CredentialStore(app, owner), data)
 }
 
 // maxCredential is the most one credential holds: a key or a token, not
