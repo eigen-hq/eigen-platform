@@ -76,7 +76,7 @@ func sendWAV(w http.ResponseWriter, wav *os.File) {
 		_, err = wav.Seek(0, io.SeekStart)
 	}
 	if err != nil {
-		http.Error(w, "the sound: "+err.Error(), http.StatusInternalServerError)
+		writeError(w, unexpected(fmt.Errorf("the sound: %w", err)))
 		return
 	}
 	w.Header().Set("Content-Type", "audio/wav")

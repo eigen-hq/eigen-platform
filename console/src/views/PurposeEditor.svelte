@@ -1,6 +1,7 @@
 <script lang="ts">
   // An admin says what an app is for, by the fixed list (E-464). It stays
   // when a later version is read; one press goes back to the reading.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import { basis, type CapabilityMap, type Purpose } from "../lib/capabilities";
   import { andList } from "../lib/deploy";
@@ -17,7 +18,7 @@
   let list = $state<CapabilityMap | undefined>(map);
   let q = $state("");
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   const was = $derived(purpose.capabilities.map((j) => j.capability as string));
   const changed = $derived(picked.length !== was.length || picked.some((id) => !was.includes(id)));
   const shown = $derived.by(() => {
@@ -33,7 +34,7 @@
       try {
         list = must(await api.GET("/v0/capabilities"));
       } catch (e) {
-        failed = e instanceof Error ? e.message : String(e);
+        failed = e;
       }
     })();
   });
@@ -45,7 +46,7 @@
     try {
       onsaved(await what());
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -78,7 +79,7 @@
     <p class="empty plain">Reading the list</p>
   {/if}
   <div class="foot">
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
     <Button disabled={busy || !changed} onclick={save}>Save</Button>
     <Button kind="plain" disabled={busy} onclick={onclose}>Cancel</Button>
     {#if purpose.basis === "person"}<Button kind="plain" disabled={busy} onclick={reset}>Back to what was read{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}</Button>{/if}
@@ -173,8 +174,11 @@
     border-top: 1px solid var(--color-hairline);
     background: var(--color-surface);
   }
-  .foot .fail {
+  .foot .failbox {
     flex: 1 1 100%;
+    margin: 0;
+  }
+  .failbox :global(.failure) {
     margin: 0;
   }
 </style>

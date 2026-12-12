@@ -2,6 +2,7 @@
   // One change waiting for a yes, as a row: who asked, what happens to which
   // app, why; the plan (steps, risk, what protects it) opens below. Who
   // decides is the API's to say (mayDecide): anyone else sees the plan alone.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import { backupOf, checkLine, grants, groupsOf, headline, onFail, pinOf, rollbackLine, safety, shortDigest, steps, triedLine, type Change } from "../lib/change";
   import { itemPath } from "../lib/route";
@@ -27,7 +28,7 @@
   let busy = $state(false);
   let declining = $state(false);
   let plan = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   // Why the person declines, if they say: the agent hears it (E-178).
   let reason = $state("");
   // The checks as the decider edits them, sent with the approval (E-313);
@@ -49,7 +50,7 @@
       );
       ondecided();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
       declining = false;
@@ -99,7 +100,7 @@
       <textarea bind:value={reason} maxlength={1000} rows="2" disabled={busy} placeholder="e.g. Not during office hours; try after 18:00."></textarea>
     </label>
   {/if}
-  {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+  {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
   {#if plan}
     <div class="plan">
       <ol aria-label="What happens after a yes">
@@ -213,7 +214,7 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  .fail,
+  .failbox,
   .reason,
   .plan {
     grid-column: 2 / -1;
@@ -329,7 +330,7 @@
     .in {
       grid-template-columns: minmax(0, 1fr);
     }
-    .fail,
+    .failbox,
     .reason,
     .plan {
       grid-column: 1;
@@ -342,5 +343,8 @@
   }
   .raw pre {
     margin-top: 8px;
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

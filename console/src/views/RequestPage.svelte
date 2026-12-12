@@ -1,6 +1,7 @@
 <script lang="ts">
   // One request under /changes/requests/<id> (E-496): the question while an
   // admin may decide it, then what became of it and where to look on.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { names, open, standing, wants, type Request } from "../lib/request";
@@ -17,7 +18,7 @@
   // seen counts the page's reloads: each reads the request anew.
   let { id, apps, seen, onchange }: { id: string; apps: Map<string, components["schemas"]["App"]>; seen: number; onchange: () => void } = $props();
   let r = $state.raw<Request | null>(null);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   async function load(id: string) {
     try {
@@ -26,7 +27,7 @@
       r = got;
       failed = "";
     } catch (e) {
-      if (id === current) failed = e instanceof Error ? e.message : String(e);
+      if (id === current) failed = e;
     }
   }
   let current = "";
@@ -51,7 +52,7 @@
 </script>
 
 <a class="go back" href="/changes"><span class="flip"><Icon name="right" size={13} stroke={2} /></span>All changes</a>
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 {#if r}
   {@const s = standing(r)}
   <header class="page-head">

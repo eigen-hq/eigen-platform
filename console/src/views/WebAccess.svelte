@@ -2,19 +2,20 @@
   // Web access for agents (E-359), for admins: off until someone turns it
   // on. On, the cell runs its own search engine and agents search the web
   // and read pages; nothing goes through an account anywhere.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import Icon from "../lib/ui/Icon.svelte";
   import Segmented from "../lib/ui/Segmented.svelte";
 
   let on = $state<boolean | null>(null);
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   async function load() {
     try {
       on = must(await api.GET("/v0/web-access")).enabled;
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   async function pick(v: "on" | "off") {
@@ -24,7 +25,7 @@
     try {
       on = must(await api.PUT("/v0/web-access", { body: { enabled: v === "on" } })).enabled;
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -50,7 +51,7 @@
       </p>
       <Segmented label="Web access for agents" value={on ? "on" : "off"} options={[["off", "Off"], ["on", "On"]]} onpick={pick} />
     </div>
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<Failure error={failed} />{/if}
   </section>
 {/if}
 

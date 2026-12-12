@@ -669,7 +669,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		// connection closes after the answer.
 		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && r.ContentLength != 0 {
 			if err := http.NewResponseController(w).SetReadDeadline(time.Now()); err != nil {
-				writeError(w, errorf(http.StatusInternalServerError, "%v", err))
+				writeError(w, unexpected(err))
 				return
 			}
 			_ = r.Body.Close() // fails at once on a body not yet sent; the answer is the same
@@ -836,9 +836,21 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-		apiErr = errorf(http.StatusInternalServerError, "%v", err)
+		apiErr = unexpected(err)
 	}
 	writeError(w, apiErr)
+}
+
+// unexpected is an error the API did not expect, as people read it
+// (E-519): a fixed headline, what to do, and the Go error as the evidence.
+func unexpected(err error) *Error {
+	return &Error{
+		Status: http.StatusInternalServerError,
+		Msg:    "The platform could not finish this request",
+		Detail: "One of its parts failed on its side. The details name which.",
+		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}},
+		Raw:    err.Error(),
+	}
 }
 
 func (s *Server) log() *slog.Logger {
@@ -855,15 +867,31 @@ func (s *Server) now() time.Time {
 	return time.Now()
 }
 
-// Error is an API error with its HTTP status.
+// Error is an API error with its HTTP status, in the shape every failure
+// takes (E-519).
 type Error struct {
 	Status int
-	Msg    string
+	// Code is stable and kebab-case; empty takes the status's (codeOf).
+	Code string
+	// Msg is the headline: what failed, with its subject, in one sentence.
+	Msg string
+	// Detail is the cause in plain words.
+	Detail string
+	// Next are the steps to take, the most likely first.
+	Next []Step
+	// Evidence is the API path of the record that holds the proof.
+	Evidence string
+	// Raw is the technical text: an upstream's answer, a Go error.
+	Raw string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
-	// Hint tells the caller what to do about it; the action record leaves
-	// it out.
-	Hint string
+}
+
+// Step is a next step: text, and the operation that does it if one does.
+type Step struct {
+	Text string `json:"text"`
+	// Operation is the OpenAPI operationId that does the step.
+	Operation string `json:"operation,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Msg }
@@ -872,11 +900,53 @@ func errorf(status int, format string, args ...any) *Error {
 	return &Error{Status: status, Msg: fmt.Sprintf(format, args...)}
 }
 
+// codeOf is the code of an error without one of its own: its status's.
+func codeOf(e *Error) string {
+	if e.Code != "" {
+		return e.Code
+	}
+	switch e.Status {
+	case http.StatusBadRequest:
+		return "invalid"
+	case http.StatusUnauthorized:
+		return "signed-out"
+	case http.StatusForbidden:
+		return "forbidden"
+	case http.StatusNotFound:
+		return "not-found"
+	case http.StatusConflict:
+		return "conflict"
+	case http.StatusRequestEntityTooLarge:
+		return "too-large"
+	case http.StatusTooManyRequests:
+		return "rate-limited"
+	case http.StatusBadGateway:
+		return "upstream"
+	case http.StatusServiceUnavailable:
+		return "unavailable"
+	case http.StatusGatewayTimeout:
+		return "timeout"
+	case http.StatusInternalServerError:
+		return "internal"
+	}
+	return strings.ToLower(strings.ReplaceAll(http.StatusText(e.Status), " ", "-"))
+}
+
+// errorBody is an error as the API answers it (Error in openapi.yaml).
+type errorBody struct {
+	Error    string `json:"error"`
+	Code     string `json:"code"`
+	Detail   string `json:"detail,omitempty"`
+	Next     []Step `json:"next,omitempty"`
+	Evidence string `json:"evidence,omitempty"`
+	Raw      string `json:"raw,omitempty"`
+}
+
 func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, map[string]string{"error": e.Msg + e.Hint})
+	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

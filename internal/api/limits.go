@@ -143,7 +143,9 @@ func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
 		}
 		if wait := s.limits.take(l, who, now); wait > 0 {
 			return &Error{Status: http.StatusTooManyRequests, Retry: wait,
-				Msg: fmt.Sprintf("Too many %s: at most %s. Try again in %s.", l.what, l.per(), waitText(wait))}
+				Msg:    fmt.Sprintf("Too many %s", l.what),
+				Detail: fmt.Sprintf("The cell takes at most %s.", l.per()),
+				Next:   []Step{{Text: fmt.Sprintf("Try again in %s.", waitText(wait))}}}
 		}
 	}
 	return nil

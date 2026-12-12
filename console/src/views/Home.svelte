@@ -4,6 +4,7 @@
   // themselves, the machines with their apps,
   // four numbers, what shifted lately and what was done lately. Everything comes from the API;
   // each part links to the view that holds the details.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deciders, type Change } from "../lib/change";
@@ -69,7 +70,7 @@
   let reader = $state("");
   // What staff ask for and an admin decides (E-496).
   let requests = $state.raw<Request[]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   const guard = newest();
   async function load() {
@@ -103,7 +104,7 @@
       titles = new Map([...answer.k.map((e) => [e.name, e.title] as const), ...answer.list.map((x) => [x.name, x.title || x.name] as const)]);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -209,7 +210,7 @@
   let done = $derived(doneLately(changes, backups, title, who));
 </script>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 {#if apps}
   <header class="page-head">
     <div>

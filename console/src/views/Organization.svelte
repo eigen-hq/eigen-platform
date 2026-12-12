@@ -6,6 +6,7 @@
   // One group opens under /organization/<group> to change its members and
   // its kind; every other form opens in a drawer. An auditor reads people,
   // groups and the security overview without any control to change them.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { authMode } from "../lib/phase";
@@ -56,7 +57,7 @@
   let users = $state<User[] | null>(null);
   let groups = $state<Group[]>([]);
   let apps = $state<App[]>([]);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let mail = $state<Mail | null>(null);
 
   // A poll that started before a save may answer after the reload: drop it.
@@ -71,7 +72,7 @@
       apps = must(a);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
     loadSecurity();
     if (admin && mail?.ownServer) loadBoxes();
@@ -81,7 +82,7 @@
   // sign-in rules; a failure stays in its own panel.
   let security = $state<Security | null>(null);
   let policy = $state<LoginPolicy | null>(null);
-  let securityFailed = $state("");
+  let securityFailed = $state<unknown>("");
   const securityGuard = newest();
   async function loadSecurity() {
     try {
@@ -91,19 +92,19 @@
       policy = must(answer[1]);
       securityFailed = "";
     } catch (e) {
-      securityFailed = e instanceof Error ? e.message : String(e);
+      securityFailed = e;
     }
   }
 
   // Mail settings are for admins only; a failure stays in their panel.
-  let mailFailed = $state("");
+  let mailFailed = $state<unknown>("");
   async function loadMail() {
     try {
       mail = must(await api.GET("/v0/mail"));
       mailFailed = "";
       if (mail.ownServer) loadBoxes();
     } catch (e) {
-      mailFailed = e instanceof Error ? e.message : String(e);
+      mailFailed = e;
     }
   }
   // Whose mail passwords wait to be revoked (E-215), apart from the mail
@@ -705,7 +706,7 @@
 </script>
 
 <!-- A failed poll keeps what is on screen, open edits included. -->
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 {#if users}
   <header class="page-head">
     <div>
@@ -720,7 +721,7 @@
       <span>who can sign in, and how</span>
       <span class="end"><GuideHelp slug="sign-in-rules" here="/organization" {admin} />{#if policy && admin}<Button kind="outline" size="sm" onclick={editPolicy}>Sign-in rules</Button>{/if}</span>
     </div>
-    {#if securityFailed}<p class="fail" role="alert">{securityFailed}</p>{/if}
+    {#if securityFailed}<Failure error={securityFailed} />{/if}
     {#if policyNote && !editingPolicy}<p class="note" class:fail={policyNote.bad} role="status">{policyNote.text}</p>{/if}
     {#if policy}
       <div class="panel">
@@ -899,7 +900,7 @@
       </span>
     </div>
     {#if mailNote && !editingMail}<p class="note" class:fail={mailNote.bad} role="status">{mailNote.text}</p>{/if}
-    {#if mailFailed}<p class="fail" role="alert">{mailFailed}</p>{/if}
+    {#if mailFailed}<Failure error={mailFailed} />{/if}
     {#if waiting.length}<p class="fail" role="alert">The mail passwords of {waiting.join(", ")} are not revoked yet. The platform tries again every 30 seconds.</p>{/if}
     {#if waitingFailed}<p class="fail" role="alert">{waitingFailed}</p>{/if}
     <div class="panel">

@@ -29,13 +29,47 @@ const auth: Middleware = {
 export const api = createClient<paths>({ baseUrl: location.origin });
 api.use(auth);
 
-/** Turns an API answer into its data or throws its error message. */
-export function must<T>(r: { data?: T; error?: { error: string } | unknown; response: Response }): T {
+/** A failure as the API answers it (E-519). */
+export type Problem = components["schemas"]["Error"];
+
+/**
+ * A failure the API answered. Its message is the whole of it in sentences,
+ * for a view that shows text alone; Failure.svelte lays out the parts.
+ */
+export class ApiError extends Error {
+  readonly problem: Problem;
+  constructor(problem: Problem) {
+    super(sentences(problem.error, problem.detail, ...(problem.next ?? []).map((s) => s.text)));
+    this.problem = problem;
+  }
+}
+
+const sentences = (...parts: (string | undefined)[]) =>
+  parts
+    .map((p) => p?.trim())
+    .filter(Boolean)
+    .map((p) => (/[.?!:]$/.test(p!) ? p : `${p}.`))
+    .join(" ");
+
+/** Turns an API answer into its data or throws its failure. */
+export function must<T>(r: { data?: T; error?: unknown; response: Response }): T {
   // 204 No Content (a removal) is a success without a body.
   if (r.data !== undefined || r.response.status === 204) return r.data as T;
-  const msg = (r.error as { error?: string } | undefined)?.error;
-  throw new Error(msg || `The API answered HTTP ${r.response.status}.`);
+  const p = r.error as Partial<Problem> | undefined;
+  if (typeof p?.error === "string") throw new ApiError({ ...p, error: p.error, code: p.code ?? "unknown" });
+  // No failure in the API's shape: a proxy in front of it answered, or it restarts.
+  throw new ApiError({
+    error: "The platform did not answer",
+    code: "unavailable",
+    detail: `The console reached the cell, but the API answered HTTP ${r.response.status} without saying why. It may be starting up.`,
+    next: [{ text: "Try again in a minute." }],
+  });
 }
+
+let caller: Caller | undefined;
+/** Who signed in, for the parts of the console that act on their behalf. */
+export const setCaller = (c: Caller) => (caller = c);
+export const signedIn = () => caller;
 
 type Proposal = components["schemas"]["TaskProposal"];
 const isProposal = (d: object): d is Proposal => "operation" in d && "credentials" in d;

@@ -3,7 +3,7 @@
   // the path picks.
   import { onMount } from "svelte";
   import { finishSignIn, signIn, signOut, token } from "./lib/api/auth";
-  import { api, must, type Caller } from "./lib/api/client";
+  import { api, must, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
   import { needsYou } from "./lib/rights";
@@ -165,6 +165,7 @@
         path = location.pathname; // the login came back to the page it left
         if (!token()) await signIn();
         const me = must(await api.GET("/v0/whoami"));
+        setCaller(me);
         screen = { kind: "ready", me };
       } catch (e) {
         screen = { kind: "error", message: e instanceof Error ? e.message : String(e) };

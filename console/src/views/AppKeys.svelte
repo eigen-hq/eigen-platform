@@ -4,6 +4,7 @@
   // people go without while it is not (E-444). Whoever may enters, replaces
   // or takes one away right here; a value goes straight into the cell and
   // no page or agent reads it back (E-199).
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { plural } from "../lib/text";
@@ -28,7 +29,7 @@
   let editing = $state("");
   let value = $state("");
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let saved = $state("");
 
   function edit(k: Key) {
@@ -48,7 +49,7 @@
       value = "";
       onsaved();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
     busy = false;
   }
@@ -93,7 +94,7 @@
                 <!-- svelte-ignore a11y_autofocus -->
                 <textarea class="value mono" rows="1" autocomplete="off" spellcheck="false" autofocus bind:value></textarea>
               </label>
-              {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+              {#if failed}<Failure error={failed} />{/if}
               <div class="buttons">
                 <Button type="submit" size="sm" disabled={busy || !value.trim()}>Save</Button>
                 {#if set && k.optional}<Button kind="warn" size="sm" disabled={busy} onclick={() => send(k, "")}>Take it away</Button>{/if}

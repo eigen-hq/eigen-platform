@@ -2,6 +2,7 @@
   // People's own apps, for admins (E-500): whose each is, what it reaches
   // past its walls, what its owner's apps spent on AI, and an End for each.
   // Also who may start them.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { money } from "../lib/deploy";
@@ -19,7 +20,7 @@
   type OwnApp = View["apps"][number];
 
   let view = $state<View | null>(null);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   // The app whose End waits for a second click, and the ones ending.
   let ending = $state("");
   let ended = $state<string[]>([]);
@@ -33,7 +34,7 @@
       view = must(v);
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
   $effect(() => {
@@ -55,7 +56,7 @@
     try {
       await f();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -79,7 +80,7 @@
       <h2 id="h-own">People's own apps</h2>
       <span>{view.apps.length ? `${plural(view.apps.length, "app")} of ${plural(people.length, "person", "people")}, ` : "None yet, "}at most {view.perPerson} each</span>
     </div>
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<Failure error={failed} />{/if}
 
     <div class="who-may">
       <Flip on={view.policy.who === "everyone"} label="Everyone may start own apps" disabled={busy || (view.policy.who === "admins" && view.policy.missing.length > 0)} onflip={flip} />

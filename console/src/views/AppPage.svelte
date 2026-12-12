@@ -3,6 +3,7 @@
   // it; what waits for a decision and what changed; its backups; for admins
   // the ask box, the actions and what runs inside (containers with their
   // live logs, events). Every action that changes the app is a change request.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
@@ -86,7 +87,7 @@
   // What the sensor cut it off for (E-516), while it is cut off.
   let sensed = $state<Alert>();
   let read = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   let note = $state<{ text: string; bad?: boolean; task?: string } | null>(null);
   let confirming = $state("");
 
@@ -118,7 +119,7 @@
       events = e ? must(e).sort((x, y) => y.last.localeCompare(x.last)) : [];
       failed = "";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     }
   }
 
@@ -915,7 +916,7 @@
   </div>
 </header>
 
-{#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+{#if failed}<Failure error={failed} />{/if}
 
 {#if note}
   <p class={note.bad ? "fail" : "note"} role={note.bad ? "alert" : "status"}>

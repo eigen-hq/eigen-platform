@@ -2,6 +2,7 @@
   // A right an agent was refused and asks for, as a row (E-462): what it
   // wants to do and why in its words, the right it lacks in the platform's,
   // and the answer in one click. The task goes on after any answer.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import { onlyReads, rightDoes, type Right } from "../lib/rights";
   import { itemPath } from "../lib/route";
@@ -20,7 +21,7 @@
     embedded = false,
   }: { right: Right; title: (app: string) => string; app?: { name: string; spec?: unknown }; ondecided: () => void; closed?: boolean; embedded?: boolean } = $props();
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   async function say(answer: "task" | "always" | "no") {
     busy = true;
@@ -29,7 +30,7 @@
       must(await api.POST("/v0/tasks/{name}/rights/{id}", { params: { path: { name: r.task, id: r.id } }, body: { answer } }));
       ondecided();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -63,7 +64,7 @@
         <Button kind="plain" disabled={busy} onclick={() => say("no")}>No</Button>
       {/if}
     </div>
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
     <p class="ref">
       <span>Always means {r.taskApp === r.app ? where : "every task of this agent"}.{onlyReads(r) ? "" : " What needs your approval still asks for it."}</span>
       {#if !embedded}<a class="go" href={itemPath("/agents", r.task)}>How the agent got there<Icon name="right" size={13} stroke={2} /></a>{/if}
@@ -157,12 +158,12 @@
     font-size: 13px;
     color: var(--color-text);
   }
-  .fail,
+  .failbox,
   .ref {
     grid-column: 2 / -1;
     margin: 0;
   }
-  .embedded :is(.fail, .ref) {
+  .embedded :is(.failbox, .ref) {
     grid-column: 1 / -1;
   }
   .ref {
@@ -180,12 +181,15 @@
     .embedded .in {
       grid-template-columns: minmax(0, 1fr);
     }
-    .fail,
+    .failbox,
     .ref,
-    .embedded :is(.fail, .ref) {
+    .embedded :is(.failbox, .ref) {
       grid-column: 1;
       padding-left: 0;
       margin-top: 0;
     }
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

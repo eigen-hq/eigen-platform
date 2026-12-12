@@ -2,6 +2,7 @@
   // Something only a person can do for an agent's task, as a row (E-461):
   // what, why, who can do it; the way there opens below with each value to
   // copy. "I did this" sends the agent to check it.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { copyable, pageName } from "../lib/guide";
@@ -30,7 +31,7 @@
   let busy = $state(false);
   let declining = $state(false);
   let reason = $state("");
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   async function say(outcome: "done" | "declined") {
     busy = true;
@@ -40,7 +41,7 @@
       must(await api.POST("/v0/tasks/{name}/todos/{id}/answer", { params: { path: { name: d.task, id: d.id } }, body: { outcome, ...(why ? { reason: why } : {}) } }));
       ondecided();
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
       declining = false;
@@ -88,7 +89,7 @@
         <textarea bind:value={reason} maxlength={400} rows="2" disabled={busy} placeholder="e.g. We move that domain next week."></textarea>
       </label>
     {/if}
-    {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+    {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
     {#if how}
       <div class="how">
         <ol>
@@ -194,12 +195,12 @@
     color: var(--color-text);
   }
   .reason,
-  .fail,
+  .failbox,
   .how {
     grid-column: 2 / -1;
     margin: 0;
   }
-  .embedded :is(.reason, .fail, .how) {
+  .embedded :is(.reason, .failbox, .how) {
     grid-column: 1 / -1;
   }
   .reason textarea {
@@ -262,9 +263,12 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .reason,
-    .fail,
+    .failbox,
     .how {
       grid-column: 1;
     }
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

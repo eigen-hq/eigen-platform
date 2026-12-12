@@ -4,6 +4,7 @@
   // the reply box, and every API call it made. A page of its own under
   // /agents/<task>, or embedded in another page (a deploy's packer, E-410)
   // without the page's head and facts.
+  import Failure from "../lib/ui/Failure.svelte";
   import { tick, untrack } from "svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
@@ -134,7 +135,7 @@
   // What became of a right the agent asked for (E-462).
   const RIGHT_ENDED: Record<string, string> = { task: ", for this task, given", always: ", given for good", refused: ", refused", taken: ", taken back", ended: ", ended with the task" };
   let taking = $state(0);
-  let takeFailed = $state("");
+  let takeFailed = $state<unknown>("");
   async function takeBack(task: string, id: number) {
     taking = id;
     takeFailed = "";
@@ -142,7 +143,7 @@
       must(await api.DELETE("/v0/tasks/{name}/rights/{id}", { params: { path: { name: task, id } } }));
       await reloadTask();
     } catch (e) {
-      takeFailed = e instanceof Error ? e.message : String(e);
+      takeFailed = e;
     } finally {
       taking = 0;
     }
@@ -602,7 +603,7 @@
                 </li>
               {/each}
             </ul>
-            {#if takeFailed}<p class="fail" role="alert">{takeFailed}</p>{/if}
+            {#if takeFailed}<Failure error={takeFailed} />{/if}
           {/if}
 
           <!-- What only a person can do for the task (E-461). -->

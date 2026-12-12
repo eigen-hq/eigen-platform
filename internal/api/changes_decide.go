@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -120,13 +121,19 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		// unless it reaches others (E-384, E-491).
 		own := a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
 		if !mine(cr, a) && !own {
-			return errorf(http.StatusForbidden, "change %s to app %s waits for an admin: you decide only on updates, restarts and restores of apps open only to your departments", cr.Name, cr.Spec.App)
+			return &Error{Status: http.StatusForbidden, Code: "decision-not-yours", Msg: "Only an admin decides on this change",
+				Detail:   fmt.Sprintf("You decide on updates, restarts and restores of apps open only to your departments. This %s of %s needs an admin.", cr.Spec.Action, cr.Spec.App),
+				Next:     []Step{{Text: "Ask an admin to decide."}},
+				Evidence: "/v0/changes/" + cr.Name}
 		}
 		switch {
 		case cr.Spec.Approval.Decision != "":
-			return errorf(http.StatusConflict, "change %s was already %s by %s", cr.Name, cr.Spec.Approval.Decision, cr.Spec.Approval.By)
+			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
+				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
+				Evidence: "/v0/changes/" + cr.Name}
 		case cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunSucceeded:
-			return errorf(http.StatusConflict, "change %s already ended: %s", cr.Name, cr.Status.Message)
+			return &Error{Status: http.StatusConflict, Code: "change-ended", Msg: "This change already ended", Detail: cr.Status.Message,
+				Evidence: "/v0/changes/" + cr.Name}
 		}
 		if decision == "Approved" {
 			if err := s.approving(r.Context(), c, mine, cr, revision); err != nil {
@@ -148,7 +155,10 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 	})
 	if err != nil {
 		if apierrors.IsConflict(err) {
-			return errorf(http.StatusConflict, "change %s keeps changing, try again", r.PathValue("name"))
+			return &Error{Status: http.StatusConflict, Code: "change-busy", Msg: "The decision did not go through",
+				Detail:   "The platform updated this change at the same moment, again and again.",
+				Next:     []Step{{Text: "Try again in a few seconds."}},
+				Evidence: "/v0/changes/" + r.PathValue("name")}
 		}
 		if checks != nil && apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "checks: %v", err)
@@ -213,7 +223,14 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 	case revision == nil:
 		return errorf(http.StatusBadRequest, "an approval names the revision of app %s it saw: send the change's revision", cr.Spec.App)
 	case *revision != now:
-		return errorf(http.StatusConflict, "app %s changed since you looked at change %s: look at it again", cr.Spec.App, cr.Name)
+		name := cr.Spec.App
+		if app != nil {
+			name = titleOf(app)
+		}
+		return &Error{Status: http.StatusConflict, Code: "app-changed", Msg: fmt.Sprintf("%s changed since you looked at this change", name),
+			Detail:   "Another change reached the app after you opened this one, so an approval now could cover something you did not see.",
+			Next:     []Step{{Text: "Look at the change again, then decide."}},
+			Evidence: "/v0/changes/" + cr.Name}
 	}
 	if app != nil && cr.Spec.Action != "install" && cr.Annotations[cellv1.AnnotationAppGeneration] == "" {
 		if cr.Annotations == nil {

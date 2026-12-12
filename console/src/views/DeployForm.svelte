@@ -3,6 +3,7 @@
   // an image, an archive of its files, or a Compose file or manifest. The
   // platform reads it, says what it found and waits for its start on the
   // deploy's page (E-186).
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import { fileKind, linkKind, made, uploadProblem, type Deploy } from "../lib/deploy";
   import { size } from "../lib/files";
@@ -27,7 +28,7 @@
   let text = $state("");
   let as = $state<"detect" | "compose" | "manifest">("detect");
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   const kind = $derived(linkKind(link));
   // A private repository asks for access before it is read (E-499).
@@ -90,7 +91,7 @@
       picked = f.name;
       failed = "";
     } catch (err) {
-      failed = err instanceof Error ? err.message : String(err);
+      failed = err;
     }
   }
 
@@ -134,7 +135,7 @@
       }
       onnavigate(itemPath("/deploys", d.name));
     } catch (err) {
-      failed = err instanceof Error ? err.message : String(err);
+      failed = err;
     } finally {
       busy = false;
     }
@@ -209,7 +210,7 @@
     <Button type="submit" disabled={busy || !ready}>{busy ? "Sending" : what === "link" && kind === "name" ? "Find it" : "Read it"}</Button>
     <span class="hint">The platform reads it and prepares the app. Nothing is installed before you say Install.</span>
   </div>
-  {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+  {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
 </form>
 {#if locked}<div class="locked"><Access url={link.trim()} onread={opened} /></div>{/if}
 
@@ -333,7 +334,7 @@
     font-size: 13px;
     color: var(--color-warn-ink);
   }
-  .fail {
+  .failbox {
     margin: 0;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -439,5 +440,8 @@
   .pair {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

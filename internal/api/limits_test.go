@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -59,7 +60,7 @@ func TestRegistrationLimit(t *testing.T) {
 		}
 	}
 	code, b := h.do("POST", RegistrationPath, "", body)
-	if msg, _ := field(b, "error").(string); code != http.StatusTooManyRequests || !strings.Contains(msg, "30 an hour. Try again in") {
+	if msg, _ := field(b, "detail").(string); code != http.StatusTooManyRequests || field(b, "code") != "rate-limited" || !strings.Contains(msg, "30 an hour.") || !strings.Contains(fmt.Sprint(field(b, "next")), "Try again in") {
 		t.Errorf("past the limit: %d %v", code, b)
 	}
 }

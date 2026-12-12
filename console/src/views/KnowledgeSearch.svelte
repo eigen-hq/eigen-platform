@@ -5,6 +5,7 @@
   // changes before the button is pressed: the arrow keys walk the choices.
   // Without memory to spare the admin is asked once: the cell is picked if its
   // model just fits, else the first provider that has one.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { bytes } from "../lib/change";
@@ -41,7 +42,7 @@
   const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${v.toFixed(2)}`);
 
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
   async function use(e: SubmitEvent) {
     e.preventDefault();
     if (busy || !changed) return;
@@ -52,7 +53,7 @@
       // The model it found for itself is the one in use now.
       if (pick === "provider") model = search.with.slice(search.with.indexOf("/") + 1);
     } catch (err) {
-      failed = err instanceof Error ? err.message : String(err);
+      failed = err;
     } finally {
       busy = false;
     }
@@ -131,7 +132,7 @@
           <span class="what"><strong>Nobody, find words only</strong><span>Finds entries that have the words one types. Nothing runs for it.</span></span>
         </label>
       </fieldset>
-      {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+      {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
       {#if changed}
         <div class="apply">
           <Button type="submit" disabled={busy || unnamed}>{busy ? (pick === "provider" && !model.trim() ? "Trying its models" : "One moment") : pick === "provider" ? `Send the texts to ${host || provider}` : pick === "cell" ? "Let the cell read them" : "Find words only"}</Button>
@@ -367,7 +368,7 @@
     color: var(--color-muted);
     font-size: 12.5px;
   }
-  form .fail {
+  form .failbox {
     margin-top: 12px;
     overflow-wrap: anywhere;
   }
@@ -389,5 +390,8 @@
   dd {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>

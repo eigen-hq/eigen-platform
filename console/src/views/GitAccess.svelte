@@ -2,6 +2,7 @@
   // Read access to one private Git repository (E-499): a token over https,
   // or a key the cell makes over ssh. It goes into the cell and nobody reads
   // it back; onread hears once the cell can read the repository.
+  import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import { hostName, repo, tokenWay, type GitAccess } from "../lib/adapted";
   import Button from "../lib/ui/Button.svelte";
@@ -21,7 +22,7 @@
   let user = $state("");
   let key = $state<GitAccess | null>(null);
   let busy = $state(false);
-  let failed = $state("");
+  let failed = $state<unknown>("");
 
   async function ask(what: () => Promise<GitAccess>) {
     if (busy) return;
@@ -37,7 +38,7 @@
         key = a;
       } else failed = a.read === "away" ? `${at.host} does not answer: ${a.why}` : "The host does not let this token in, or there is no repository at the link. Check the link and that the token may read this repository.";
     } catch (e) {
-      failed = e instanceof Error ? e.message : String(e);
+      failed = e;
     } finally {
       busy = false;
     }
@@ -84,7 +85,7 @@
     <p class="hint">The cell makes a key of its own for this repository. You add its public half there; the private half never leaves the cell.</p>
     <div><Button disabled={busy} onclick={save}>{busy ? "Making it" : "Make a key"}</Button></div>
   {/if}
-  {#if failed}<p class="fail" role="alert">{failed}</p>{/if}
+  {#if failed}<div class="failbox"><Failure error={failed} /></div>{/if}
 </section>
 
 <style>
@@ -166,8 +167,11 @@
   li :global(.box) {
     margin-top: 8px;
   }
-  .fail {
+  .failbox {
     margin: 0;
     width: 100%;
+  }
+  .failbox :global(.failure) {
+    margin: 0;
   }
 </style>
