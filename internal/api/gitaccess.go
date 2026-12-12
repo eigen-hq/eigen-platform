@@ -368,7 +368,7 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 		}
 		host, err := meetHost(r.Context(), u.Hostname())
 		if err != nil {
-			return errorf(http.StatusBadGateway, "%s does not answer over ssh: %v", u.Hostname(), err)
+			return upstream(http.StatusBadGateway, err, "%s does not answer over ssh", u.Hostname())
 		}
 		_, private, err := ed25519.GenerateKey(rand.Reader)
 		if err != nil {

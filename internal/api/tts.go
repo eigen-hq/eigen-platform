@@ -62,7 +62,7 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	defer cancel()
 	wav, err := synthesize(ctx, addr, text, voiceFor(text))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "the voice: %v", err)
+		return upstream(http.StatusBadGateway, err, "The voice did not answer")
 	}
 	sendWAV(w, wav)
 	return nil
@@ -289,7 +289,7 @@ func openAISpeech(r *http.Request, addr string) (*os.File, *Error) {
 	defer cancel()
 	wav, err := synthesize(ctx, addr, text, voice)
 	if err != nil {
-		return nil, errorf(http.StatusBadGateway, "the voice: %v", err)
+		return nil, upstream(http.StatusBadGateway, err, "The voice did not answer")
 	}
 	return wav, nil
 }

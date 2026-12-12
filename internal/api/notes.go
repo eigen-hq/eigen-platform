@@ -47,7 +47,7 @@ func (s *Server) notesFor(ctx context.Context, app string) ([]store.Note, error)
 	read, _ := noteScopes(app)
 	notes, err := s.Notes.Notes(ctx, read, false)
 	if err != nil {
-		return nil, errorf(http.StatusServiceUnavailable, "notes: %v", err)
+		return nil, upstream(http.StatusServiceUnavailable, err, "The notes do not answer")
 	}
 	return notes, nil
 }

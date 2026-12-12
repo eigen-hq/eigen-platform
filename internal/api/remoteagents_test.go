@@ -197,7 +197,7 @@ func TestRemoteAgents(t *testing.T) {
 	}
 	// A run the task cannot record fails the send, naming the run.
 	h.server.Actions = noTargets{h.server.Actions.(*store.Memory)}
-	if code, body := h.do("POST", "/v0/remote-agents/peer/messages", "agent", map[string]any{"text": "ping"}); code != 503 || !strings.Contains(fmt.Sprint(field(body, "error")), "remote task r-1 (context c-1) was accepted") {
+	if code, body := h.do("POST", "/v0/remote-agents/peer/messages", "agent", map[string]any{"text": "ping"}); code != 503 || !strings.Contains(fmt.Sprint(field(body, "error")), "Remote task r-1 (context c-1) was accepted") {
 		t.Fatalf("unrecorded run: %d %v", code, body)
 	}
 	h.server.Actions = h.server.Actions.(noTargets).Memory

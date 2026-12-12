@@ -20,6 +20,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -903,6 +904,16 @@ func (e *Error) Error() string { return e.Msg }
 
 func errorf(status int, format string, args ...any) *Error {
 	return &Error{Status: status, Msg: fmt.Sprintf(format, args...)}
+}
+
+// upstream is a request that a part of the cell or an outside service
+// failed (E-519): the headline says which, the next step is to try again,
+// and the part's own error is the evidence.
+func upstream(status int, err error, format string, args ...any) *Error {
+	msg := []rune(fmt.Sprintf(format, args...))
+	msg[0] = unicode.ToUpper(msg[0])
+	return &Error{Status: status, Msg: string(msg), Raw: err.Error(),
+		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}}}
 }
 
 // codeOf is the code of an error without one of its own: its status's.
