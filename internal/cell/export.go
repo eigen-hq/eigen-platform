@@ -10,8 +10,9 @@ import (
 )
 
 // ExportFormat is the version of export.json and the layout around it
-// (E-507). A cell reads only an export of a format it knows.
-const ExportFormat = 1
+// (E-507). A cell reads only an export of a format it knows. Format 2
+// holds each app's keys (E-521).
+const ExportFormat = 2
 
 // ExportIndex is export.json, the last file an export writes: what it
 // holds, and that it is complete. Programs read it; people read README.md.
@@ -65,8 +66,10 @@ func (x *ExportIndex) App(name string) *cellv1.ExportedApp {
 // Check refuses an index the cell cannot bring in.
 func (x *ExportIndex) Check() error {
 	switch {
-	case x.Format != ExportFormat:
-		return fmt.Errorf("export.json has format %d; this cell reads format %d", x.Format, ExportFormat)
+	case x.Format < ExportFormat:
+		return fmt.Errorf("it was made by an older cell (export.json has format %d, this cell reads %d): make a new export there", x.Format, ExportFormat)
+	case x.Format > ExportFormat:
+		return fmt.Errorf("it was made by a newer cell (export.json has format %d, this cell reads %d): update this cell first", x.Format, ExportFormat)
 	case !x.Complete:
 		return fmt.Errorf("the export did not complete")
 	}

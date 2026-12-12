@@ -72,8 +72,9 @@ type ExportedApp struct {
 	Bucket        bool  `json:"bucket,omitempty"`
 	BucketObjects int64 `json:"bucketObjects,omitempty"`
 	BucketBytes   int64 `json:"bucketBytes,omitempty"`
-	// Keys: the app's keys are in keys/ (E-500).
-	Keys bool `json:"keys,omitempty"`
+	// Keys is how many of the app's keys are in keys/<Secret>/<key>: what
+	// the cell made for it and people entered for it (E-501, E-521).
+	Keys int64 `json:"keys,omitempty"`
 	// Hooks are how the app's backup hooks went around its part (E-402).
 	Hooks []HookResult `json:"hooks,omitempty"`
 }

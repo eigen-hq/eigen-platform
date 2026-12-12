@@ -64,8 +64,9 @@ func (r *RestoreReconciler) fromExport(ctx context.Context, rs *cellv1.Restore, 
 	case app.Spec.Needs.Database != nil && e.Database != app.Spec.Needs.Database.Engine:
 		return nil, true, fmt.Errorf("export %s holds no %s database of app %s", rs.Spec.Export, app.Spec.Needs.Database.Engine, app.Name)
 	}
+	// Every export of its format holds the app's keys (E-521).
 	return &cellv1.ResolvedBackup{Backup: "export " + rs.Spec.Export, Claims: e.Volumes, ClaimsRecorded: true,
-		Bucket: e.Bucket, Dump: e.Database}, true, nil
+		Bucket: e.Bucket, Dump: e.Database, Keys: true}, true, nil
 }
 
 // importKey gives the restore's Job the app's read key to its part.

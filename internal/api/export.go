@@ -1030,7 +1030,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	var personal, built, domains, keyed []string
+	var personal, built, domains []string
 	for _, a := range apps.Items {
 		switch {
 		case a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
@@ -1041,19 +1041,11 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		}
 		if exported(&a) {
 			domains = append(domains, a.Spec.Access.Domains()...)
-			if a.HasData() && a.Spec.Owner == "" {
-				keyed = append(keyed, cmpOr(a.Spec.Title, a.Name))
-			}
 		}
 	}
 	if len(built) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "The programs of " + strings.Join(built, ", "), Why: "they were built in this cell; their data and settings are in the export",
 			Todo: "On the new cell, deploy each again from its source under the same name before you bring the export in"})
-	}
-	if len(keyed) > 0 {
-		left = append(left, cellv1.ExportLeft{What: "The passwords and keys the apps made for themselves (" + strings.Join(keyed, ", ") + ")",
-			Why:  "they stay in the cell; the new cell makes new ones, such as each app's database password",
-			Todo: "After a move, open each app once: one that keeps its old database password or encryption key in its own files needs it set again, which its agent can do"})
 	}
 	if len(personal) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(personal, ", "), Why: "each belongs to its person, who tries it alone",
@@ -1113,6 +1105,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p("  - `files/<volume>/`: the app's files as they are, folder by folder. `<volume>.owners` beside it lists each file's owner and rights (`uid gid mode path`). A link is a small file ending in `.rclonelink` that names its target.\n")
 	p("  - `database/<app>.sql`: the app's database as plain SQL. PostgreSQL loads it with `psql -f`, MariaDB and MySQL with `mysql <`.\n")
 	p("  - `bucket/`: the files the app kept in its object storage.\n")
+	p("  - `keys/<name>/<key>`: the passwords and keys the cell made for the app, such as its database password and the key it encrypts with, and what people entered for it. A new cell puts them back, so the app opens its data there. Whoever has them can open the app's data.\n")
 	p("- `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role, and every group with its members. Any spreadsheet opens them. The `.json` files beside them hold the same for programs.\n")
 	p("- `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail opens it with File, Import Mailboxes; Thunderbird with the ImportExportTools NG add-on.\n")
 	p("- `knowledge/`: what people and agents shared, one Markdown file each, with who owns and who reads it on top.\n")

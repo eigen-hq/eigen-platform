@@ -19,17 +19,17 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip; for many gigabytes, copying it straight from the target is faster.
 
-The export is **not encrypted**: whoever can read your backup target can read it. Keep the target closed to others.
+The export is **not encrypted**: whoever can read your backup target or the zip can read it, the apps' keys included. Keep both closed to others.
 
 ## What is in the folder
 
-- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL and its stored objects.
+- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL, its stored objects, and its keys: the passwords and keys the cell made for it and what people entered for it. A new cell puts the keys back, so an app that locked its data with one opens it there.
 - `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role. Any spreadsheet opens them.
 - `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail and Thunderbird import it.
 - `knowledge/`: what people and agents shared, one Markdown file each.
 - `settings/settings.json`: backups, update window, sign-in rules, mail domain.
 
-**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the passwords and keys apps made for themselves, which each app's backup holds (Guide: Restore data from a backup), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
+**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
 
 ## Export by itself
 
