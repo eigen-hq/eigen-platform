@@ -301,6 +301,10 @@ type DeployInput struct {
 	// Path is the folder of the app inside the repository.
 	// +kubebuilder:validation:MaxLength=200
 	Path string `json:"path,omitempty"`
+	// SignIn lets the fetch sign in with the cell's access to the
+	// repository (E-499): a deploy an admin made or ran again, and the
+	// cell's runs that follow it; nobody else's.
+	SignIn bool `json:"signIn,omitempty"`
 	// Text is a Compose file or a manifest.
 	// +kubebuilder:validation:MaxLength=65536
 	Text string `json:"text,omitempty"`
