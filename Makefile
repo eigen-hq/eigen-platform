@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test db-test console console-mock console-browser release mail-image platform-image catalog-malware
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser release mail-image platform-image catalog-malware
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -120,6 +120,9 @@ db-test: ## Platform database queries against a throwaway Postgres (Docker)
 
 dr-test: ## Restore an app into a freshly recreated local cell (destroys the cell)
 	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...
+
+move-test: ## Move a local cell into a new one from its export (destroys the cell)
+	go test -tags 'e2e dr' -count=1 -timeout 150m -run TestMoveBetweenCells -v ./test/e2e/...
 
 LIMACTL := $(BIN)/lima/bin/limactl
 

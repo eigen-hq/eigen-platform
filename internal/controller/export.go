@@ -484,7 +484,14 @@ fail() { head -c 400 "$STAGE/err" > /dev/termination-log; exit 1; }
 `
 	pgDumpScript = pgWait + `pg_dump --no-owner --no-privileges --clean --if-exists -f "$STAGE/dump.sql.part" 2>"$STAGE/err" || fail
 mv "$STAGE/dump.sql.part" "$STAGE/dump.sql"`
-	pgLoadScript = pgWait + `psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$STAGE/dump.sql" 2>"$STAGE/err" || fail`
+	// The owner's password may have just come with the old cell's keys
+	// (E-521); the database takes it up within seconds.
+	pgLoadScript = pgWait + `i=0
+until psql -q -c 'select 1' >/dev/null 2>"$STAGE/err"; do
+  i=$((i + 1)); [ "$i" -lt 60 ] || fail
+  sleep 5
+done
+psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$STAGE/dump.sql" 2>"$STAGE/err" || fail`
 )
 
 // withPostgresDump stages the app's Postgres database as plain SQL in an

@@ -190,6 +190,11 @@ func (r *AppReconciler) ensureSecret(ctx context.Context, ns, name string, typ c
 		Type:       typ,
 		StringData: data,
 	}
+	if name == dbCredentials {
+		// CloudNativePG applies a changed owner password at once only from a
+		// Secret so labeled; a move or restore puts another cell's in (E-521).
+		s.Labels["cnpg.io/reload"] = "true"
+	}
 	if err := r.Create(ctx, &s); err != nil {
 		return nil, err
 	}
