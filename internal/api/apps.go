@@ -454,13 +454,13 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if err != nil {
 			return err
 		}
-		v.Adapted = s.adaptedSummary(a, deploys.Items)
 		if mapped(a) {
 			v.Purpose = read(a).seenBy(c)
 		}
 		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
 			continue
 		}
+		v.Adapted = s.adaptedSummary(a, deploys.Items)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
