@@ -143,15 +143,50 @@ type myOwnApps struct {
 	Apps      []ownAppView `json:"apps"`
 	Waiting   []ownWait    `json:"waiting"`
 	Starting  []ownStart   `json:"starting"`
+	Failed    []ownStart   `json:"failed"`
 	DecideAt  string       `json:"decideAt"`
 }
 
-// ownStart is a start of the person's own app on its way: where it is.
+// ownStart is a start of the person's own app on its way, or one that
+// failed: where it is, and what only they or an admin can do for it.
 type ownStart struct {
-	Deploy  string `json:"deploy"`
-	App     string `json:"app"`
-	Stage   string `json:"stage"`
-	Summary string `json:"summary"`
+	Deploy  string    `json:"deploy"`
+	App     string    `json:"app"`
+	Stage   string    `json:"stage"`
+	Summary string    `json:"summary"`
+	At      time.Time `json:"at"`
+	// Question is what it waits for, when it waits for something other
+	// than a yes or no (those are in waiting).
+	Question string `json:"question,omitempty"`
+	// Credentials are the values it waits for, none set yet: only the
+	// person knows them (setDeployCredentials).
+	Credentials []cellv1.DeployCredential `json:"credentials,omitempty"`
+	// Held: a check of its packages stopped it, and an admin decides.
+	Held bool `json:"held,omitempty"`
+	// Again: againDeploy without a body runs it anew from its source.
+	Again bool `json:"again,omitempty"`
+}
+
+// failedFor is how long a failed start stays on the person's list.
+const failedFor = 7 * 24 * time.Hour
+
+// startOf is where d, a start of an own app, stands.
+func startOf(d *cellv1.Deploy) ownStart {
+	at := d.CreationTimestamp.UTC()
+	if n := len(d.Status.History); n > 0 {
+		at = d.Status.History[n-1].At.UTC()
+	}
+	st := ownStart{Deploy: d.Name, App: d.Spec.Start.Name, Stage: d.Status.Stage, Summary: d.Status.Summary, At: at,
+		Held: d.Status.HeldAt != "", Again: slices.Contains([]string{"git", "image", "app"}, d.Spec.Input.Kind)}
+	if d.Status.Stage == cellv1.DeployWaitingForYou {
+		st.Question = d.Status.Question
+		for _, c := range d.Status.Credentials {
+			if !c.Set && !c.Optional {
+				st.Credentials = append(st.Credentials, c)
+			}
+		}
+	}
+	return st
 }
 
 // ownWait is a start of the person's own app that waits for their answer.
@@ -168,7 +203,7 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	out := myOwnApps{May: true, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Waiting: []ownWait{}, Starting: []ownStart{}, DecideAt: "https://" + cfg.Host("console") + "/own"}
+	out := myOwnApps{May: true, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Waiting: []ownWait{}, Starting: []ownStart{}, Failed: []ownStart{}, DecideAt: "https://" + cfg.Host("console") + "/own"}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
@@ -192,9 +227,10 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 		if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
 			out.Waiting = append(out.Waiting, ownWait{Deploy: d.Name, App: d.Spec.Start.Name, Question: d.Status.Question, Asks: d.Status.Asks})
 		} else {
-			out.Starting = append(out.Starting, ownStart{Deploy: d.Name, App: d.Spec.Start.Name, Stage: d.Status.Stage, Summary: d.Status.Summary})
+			out.Starting = append(out.Starting, startOf(&d))
 		}
 	}
+	out.Failed = failedStarts(deploys.Items, c, time.Now())
 	if err := s.mayStartPersonal(ctx, c, "personal"); err != nil {
 		out.May, out.Why = false, err.Error()
 	} else if err := s.ownAppsLeft(ctx, c.Username, ""); err != nil {
@@ -283,6 +319,29 @@ func memberOwns(d *cellv1.Deploy, c *Caller) bool {
 	st := d.Spec.Start
 	return d.Spec.Requester.ID == c.ID && (st == nil || st.Mode == "personal") ||
 		st != nil && st.Mode == "personal" && st.ByID == c.ID
+}
+
+// failedStarts are c's starts of own apps that failed within failedFor,
+// newest first, each the latest of its app: one tried again since leaves.
+func failedStarts(deploys []cellv1.Deploy, c *Caller, now time.Time) []ownStart {
+	latest := map[string]time.Time{}
+	for _, d := range deploys {
+		if st := d.Spec.Start; st != nil && st.ByID == c.ID && d.CreationTimestamp.After(latest[st.Name]) {
+			latest[st.Name] = d.CreationTimestamp.Time
+		}
+	}
+	out := []ownStart{}
+	for _, d := range deploys {
+		st := d.Spec.Start
+		if st == nil || st.Mode != "personal" || st.ByID != c.ID || d.Status.Stage != cellv1.DeployFailed || d.CreationTimestamp.Time.Before(latest[st.Name]) {
+			continue
+		}
+		if f := startOf(&d); now.Sub(f.At) < failedFor {
+			out = append(out, f)
+		}
+	}
+	slices.SortFunc(out, func(x, y ownStart) int { return y.At.Compare(x.At) })
+	return out
 }
 
 // starting are person's own apps that are started and neither run nor

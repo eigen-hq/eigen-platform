@@ -21,16 +21,18 @@ Result: it installs at once. Its page says "Personal app of" with your name and 
 
 Warning: a personal app has no backups. Removing it, or letting it expire, deletes its data.
 
-## Start one from your office or your assistant
+## Start one through your assistant
 
-Once everyone may, you need no admin and no console to start one: start it in your office, or ask your assistant to put your tool on the cell. Both start it as an app just for you.
+Once everyone may, you need no admin and no console to start one: ask your assistant to put your tool on the cell. It starts it as an app just for you.
 
-What it may reach is yours to decide, signed in yourself, never your assistant's or the office's. When the app wants to reach something outside its walls, they send you to **Your own apps** in the console (also in your account menu at https://console.{{domain}}/own).
+What it may reach is yours to decide, signed in yourself, never your assistant's. When the app wants to reach something outside its walls, your assistant sends you to **Your own apps** in the console (also in your account menu at https://console.{{domain}}/own).
 
 1. Read what it wants to reach, such as the internet or the company's AI models.
 2. Press **Allow and install** when you know why it needs it, or **Install without**.
 
 Result: it installs within a few minutes and shows under Running for you, with its address, what it reaches, and **Open**.
+
+**Your own apps** also shows each start on its way under On their way, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save**; nobody sees it again. A start that failed in the last week stays at the top with what failed, why and what to do, and **Try again** when it can run again from its source.
 
 ## It runs in a sandbox
 
@@ -111,7 +113,8 @@ The switch at the top says who may start own apps. It turns on for everyone only
 ## If it does not work
 
 - "Only admins start own apps in this cell": ask an admin to let everyone, or to start it for you.
-- The office or your assistant says the app waits for you: it wants to reach something outside its walls. Open **Your own apps** and answer there.
+- Your assistant says the app waits for you: it wants to reach something outside its walls, or a value only you know. Open **Your own apps** and answer there.
+- A start on its way says an admin decides: a check found a malicious package in it, or the packer asks something only an admin answers. Wait for them, or press **Cancel start**.
 - The app vanished: it expired. A new deploy of the same source makes it again, with fresh data.
 - A change waits: it asked for outbound port 25, every port, or a device in the company's own network. An admin decides it under Changes, `https://console.{{domain}}/changes`.
 - "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.

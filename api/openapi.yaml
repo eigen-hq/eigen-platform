@@ -5973,7 +5973,7 @@ components:
     MyOwnApps:
       type: object
       additionalProperties: false
-      required: [may, perPerson, apps, waiting, starting, decideAt]
+      required: [may, perPerson, apps, waiting, starting, failed, decideAt]
       properties:
         may: {type: boolean, description: "Whether the caller may start an own app now."}
         why: {type: string, description: "Why not, and what to do; only when may is false."}
@@ -5995,16 +5995,12 @@ components:
               reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
         starting:
           type: array
-          description: "Starts of the caller's own apps on their way, which count against perPerson before they run."
-          items:
-            type: object
-            additionalProperties: false
-            required: [deploy, app, stage, summary]
-            properties:
-              deploy: {type: string}
-              app: {type: string}
-              stage: {type: string}
-              summary: {type: string, description: One sentence on what happens.}
+          description: "Starts of the caller's own apps on their way, which count against perPerson before they run. cancelDeploy ends one."
+          items: {$ref: "#/components/schemas/OwnStart"}
+        failed:
+          type: array
+          description: "Starts of the caller's own apps that failed in the last 7 days, newest first, each the latest of its app. againDeploy runs one anew where again is true; an upload is run anew with its files (uploadDeploy)."
+          items: {$ref: "#/components/schemas/OwnStart"}
         waiting:
           type: array
           description: "Starts of the caller's own apps that wait for their answer (allowDeploy, at decideAt)."
@@ -6024,6 +6020,31 @@ components:
                   properties:
                     key: {type: string}
                     text: {type: string}
+    OwnStart:
+      type: object
+      additionalProperties: false
+      required: [deploy, app, stage, summary, at]
+      properties:
+        deploy: {type: string}
+        app: {type: string}
+        stage: {type: string}
+        summary: {type: string, description: "One sentence on what happens, or for a failed one what failed, why and what to do."}
+        at: {type: string, format: date-time, description: "When it last moved."}
+        question: {type: string, description: "What it waits for, when it waits for something other than a yes or no."}
+        credentials:
+          type: array
+          description: "The values it waits for, none set yet: the person enters them with setDeployCredentials."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: {type: string}
+              description: {type: string}
+              set: {type: boolean}
+              optional: {type: boolean}
+        held: {type: boolean, description: "A check of its packages stopped it (E-463): an admin decides; the person may cancel it."}
+        again: {type: boolean, description: "againDeploy without a body runs it anew from its source."}
     WebAccess:
       type: object
       additionalProperties: false
