@@ -20,6 +20,12 @@ var ModelKeysStopped = cellv1.GroupVersion.Group + "/stopped"
 // refuses their key. Only the API sets it.
 var ModelAppsStopped = cellv1.GroupVersion.Group + "/stopped-apps"
 
+// ModelOwnAppsAllowed is the annotation on ConfigMap ModelKeys with the
+// people's own apps that may call the models now, space separated
+// (E-492): the gateway admits no other own app's key, so one the API has
+// not looked at yet waits. Only the API sets it.
+var ModelOwnAppsAllowed = cellv1.GroupVersion.Group + "/own-apps-allowed"
+
 // The model gateway (E-80). Every agent reaches its model through one
 // gateway in the cell; the provider's key stays there. Bootstrap or the API
 // writes the provider into Secret ModelSettings; the operator renders the

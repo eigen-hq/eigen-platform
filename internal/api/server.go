@@ -284,6 +284,9 @@ type Server struct {
 	meaningFails atomic.Pointer[string]
 	meaningOnce  sync.Once
 	meaningNew   chan struct{}
+	// ownSeen are the own apps with models and their owners at the key
+	// meter's last tick; only the meter's goroutine uses it (E-492).
+	ownSeen map[string]string
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
 

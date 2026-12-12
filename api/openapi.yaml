@@ -5975,6 +5975,7 @@ components:
       properties:
         by: {type: string}
         at: {type: string, format: date-time}
+        assistant: {type: boolean, description: "The person's assistant started it: what its setup switched on for an own app is asked again (E-491)."}
         name: {type: string}
         mode: {type: string, enum: [personal, company]}
         owner: {type: string}

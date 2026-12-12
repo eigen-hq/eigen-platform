@@ -1037,7 +1037,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusConflict, "deploy %s brings %s, known as malicious: have the agent replace it, or an admin decides in the console that it is a false alarm",
 				d.Name, d.Status.Malware.Open(d.Accepts())[0].Name)
 		}
-		if err := s.startFits(r.Context(), d, &req, d.Name); err != nil {
+		if err := s.startFits(r.Context(), c, d, &req, d.Name); err != nil {
 			return err
 		}
 		d.Spec.Start = newStart(c, &req, s.now())
@@ -1092,12 +1092,12 @@ func secretSettings(set *cellv1.DeploySetup) error {
 
 // startFits checks a start against deploy d and the cell: the port, and a
 // name no app, no other deploy than self and no subdomain holds.
-func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequest, self string) error {
+func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req *startRequest, self string) error {
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
 	}
 	if set := req.Setup; req.Mode == "personal" && set != nil && set.Models != nil && set.Models.Use {
-		if err := s.ownModelsOpen(ctx); err != nil {
+		if err := s.ownModelsOpen(ctx, c.Username); err != nil {
 			return err
 		}
 	}
@@ -1178,7 +1178,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}
-	if err := s.startFits(r.Context(), old, &req, old.Name); err != nil {
+	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
 		return err
 	}
 	in := old.Spec.Input

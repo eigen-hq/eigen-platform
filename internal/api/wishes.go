@@ -51,7 +51,7 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			}
 		}
 		if slices.Contains(req.Allow, cellv1.WishModels) {
-			if err := s.ownModelsOpen(r.Context()); err != nil {
+			if err := s.ownModelsOpen(r.Context(), d.Spec.Start.Owner); err != nil {
 				return err
 			}
 		}

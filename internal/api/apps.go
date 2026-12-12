@@ -596,7 +596,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 			return err
 		}
 		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
-			if err := s.ownModelsOpen(ctx); err != nil {
+			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
 				return err
 			}
 		}

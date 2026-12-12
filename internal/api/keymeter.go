@@ -60,6 +60,11 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 	if err != nil {
 		return nil, err
 	}
+	// An app removed, or without models, since the last tick still counts
+	// on its owner for what it spent before (E-492).
+	seen := maps.Clone(own)
+	maps.Copy(own, s.ownSeen)
+	s.ownSeen = seen
 	for i, u := range us {
 		if name, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok && own[name] != "" {
 			us[i].Account = cell.OwnAccountPrefix + own[name] + "/" + name
@@ -116,16 +121,17 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	if err != nil || cm.Name == "" {
 		return err
 	}
-	// People's own apps stop together: at their person's limit, and all of
-	// them while no admin opened the models to them (E-492).
+	// People's own apps are let in, not stopped: the gateway admits none
+	// the API has not looked at. They stop together at their person's
+	// limit, and all of them while no admin opened the models (E-492).
 	own, err := s.ownModelApps(ctx)
 	if err != nil {
 		return err
 	}
-	stopApps := sp.AppsReached
+	var allowed []string
 	for _, name := range slices.Sorted(maps.Keys(own)) {
-		if b.OwnApps <= 0 || slices.Contains(sp.PeopleReached, own[name]) {
-			stopApps = append(stopApps, name)
+		if b.OwnApps > 0 && !slices.Contains(sp.PeopleReached, own[name]) {
+			allowed = append(allowed, name)
 		}
 	}
 	var stop []string
@@ -134,7 +140,8 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 			stop = append(stop, name)
 		}
 	}
-	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(stopApps, " ")}
+	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(sp.AppsReached, " "),
+		cell.ModelOwnAppsAllowed: strings.Join(allowed, " ")}
 	patch := map[string]any{}
 	for k, v := range want {
 		switch {

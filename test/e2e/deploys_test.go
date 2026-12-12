@@ -232,6 +232,7 @@ func TestDeployImage(t *testing.T) {
 		d = r.owner.waitDeploy(t, share, "Ready", 10*time.Minute)
 		// Only admins reach a new company app until its setup is done (E-420).
 		cr := r.admin.do(t, http.MethodPost, "/v0/apps/"+team+"/first-sign-in/done", nil, http.StatusAccepted)
+		r.admin.approve(t, field(cr, "name").(string))
 		r.admin.waitChange(t, field(cr, "name").(string), 5*time.Minute, "Succeeded")
 		// The tested image, by its digest.
 		img, _ := field(d, "image").(string)

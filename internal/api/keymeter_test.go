@@ -258,11 +258,11 @@ func TestOwnAppsLimit(t *testing.T) {
 		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}, &cm); err != nil {
 			t.Fatal(err)
 		}
-		if got := cm.Annotations[cell.ModelAppsStopped]; got != want {
-			t.Fatalf("stopped %q, want %q", got, want)
+		if got := cm.Annotations[cell.ModelOwnAppsAllowed]; got != want {
+			t.Fatalf("let in %q, want %q", got, want)
 		}
 	}
-	tick("first other second")
+	tick("")
 	if _, body := h.do("GET", "/v0/me/models", "viewer", nil); field(body, "closed") == nil {
 		t.Errorf("closed without a limit: %v", body)
 	}
@@ -270,15 +270,17 @@ func TestOwnAppsLimit(t *testing.T) {
 		t.Fatalf("set: %d %v", code, body)
 	}
 	serve("first", 0)
-	tick("")
+	tick("first other second")
 	serve("first", 1_100_000)
-	tick("first second")
-	// Removing the app gives no new month.
+	tick("other")
+	// Removing the app gives no new month, and what it spent since the
+	// last tick still counts on its owner.
 	if err := h.kube.Delete(ctx, first); err != nil {
 		t.Fatal(err)
 	}
-	tick("second")
-	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "people", "viewer-user") != 1.1 {
+	serve("first", 1_200_000)
+	tick("other")
+	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "people", "viewer-user") != 1.2 {
 		t.Errorf("spent %v", field(body, "spent", "people"))
 	}
 }

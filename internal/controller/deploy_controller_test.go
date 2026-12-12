@@ -1874,7 +1874,8 @@ func TestDeploySetup(t *testing.T) {
 	if err := json.Unmarshal(cr.Spec.Patch.Raw, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Needs.Database == nil || len(spec.Needs.Models) > 0 || spec.Access.Auth.Mode != "proxy" || spec.Access.Ports != nil {
+	// The models the owner switched on stay, within their limit (E-492).
+	if spec.Needs.Database == nil || len(spec.Needs.Models) != 1 || spec.Access.Auth.Mode != "proxy" || spec.Access.Ports != nil {
 		t.Errorf("personal needs %+v access %+v", spec.Needs, spec.Access)
 	}
 }

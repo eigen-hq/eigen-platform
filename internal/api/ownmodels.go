@@ -73,12 +73,17 @@ func (s *Server) getMyModels(w http.ResponseWriter, r *http.Request, c *Caller) 
 	return nil
 }
 
-// ownModelsOpen refuses with the reason while own apps may not call the
-// models.
-func (s *Server) ownModelsOpen(ctx context.Context) error {
-	l, err := s.ownLimit(ctx, "")
-	if err == nil && l.Closed != "" {
+// ownModelsOpen refuses with the reason while person's own apps may not
+// call the models: closed, or their limit used up.
+func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
+	l, err := s.ownLimit(ctx, person)
+	switch {
+	case err != nil:
+		return err
+	case l.Closed != "":
 		return errorf(http.StatusConflict, "%s", l.Closed)
+	case l.Reached:
+		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it under Organization, Budget.", l.Limit, l.Currency)
 	}
-	return err
+	return nil
 }
