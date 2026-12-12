@@ -99,8 +99,12 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit) error {
 		return err
 	}
 	var open *cellv1.Alert
+	kept := 0 // of this install of the app
 	for i := range alerts.Items {
 		a := &alerts.Items[i]
+		if a.Spec.AppUID == string(app.UID) {
+			kept++
+		}
 		if a.Labels[labelAlertKey] == key && a.Spec.AppUID == string(app.UID) && !s.closed(ctx, a, app) &&
 			(open == nil || open.CreationTimestamp.Before(&a.CreationTimestamp)) {
 			open = a
@@ -116,7 +120,7 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit) error {
 		return s.Kube.Status().Patch(ctx, open, client.MergeFrom(base))
 	}
 	// A rule that cuts the app off is kept whatever came before.
-	if len(alerts.Items) >= maxAlerts && !cellv1.Acts(h.Rule) {
+	if kept >= maxAlerts && !cellv1.Acts(h.Rule) {
 		s.log().Warn("sensor: too many alerts, this one is not kept", "app", app.Name, "rule", h.Rule)
 		return nil
 	}
