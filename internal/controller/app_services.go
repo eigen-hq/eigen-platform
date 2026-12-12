@@ -1,0 +1,204 @@
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// ensureDatabase creates the app's database cluster once. Afterwards only
+// what the platform adds later is patched in: WAL archiving once the cell
+// has a backup target, the managed owner role, and waking it up after the
+// app was removed; and what the app changes (databaseChanges). A restored
+// cluster keeps its recovery bootstrap.
+func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, target *backupTarget) (bool, string, error) {
+	ns := Namespace(app.Name)
+	if _, err := r.ensureSecret(ctx, ns, dbCredentials, corev1.SecretTypeBasicAuth,
+		map[string]string{"username": dbName(app), "password": token()}); err != nil {
+		return false, "", err
+	}
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(gvkCluster)
+	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
+	if apierrors.IsNotFound(err) {
+		archive := ""
+		if target != nil && app.Backed() {
+			archive = newServerName(r.now())
+		}
+		if err := r.Create(ctx, database(app, archive)); err != nil && !apierrors.IsAlreadyExists(err) {
+			return false, "", err
+		}
+		return false, "creating the database", nil
+	}
+	if err != nil {
+		return false, "", err
+	}
+	patch := map[string]any{}
+	if _, hibernated := cluster.GetAnnotations()[hibernateKey]; hibernated {
+		patch["metadata"] = map[string]any{"annotations": map[string]any{hibernateKey: nil}}
+	}
+	spec := map[string]any{}
+	if target != nil && app.Backed() && serverName(cluster) == "" {
+		spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+	}
+	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); !sameOwner(roles, app) {
+		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}
+	}
+	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
+		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
+	}
+	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
+		spec["imageName"] = PostgresImage
+	}
+	databaseChanges(cluster, app, spec)
+	if len(spec) > 0 {
+		patch["spec"] = spec
+	}
+	if len(patch) > 0 {
+		raw, err := json.Marshal(patch)
+		if err != nil {
+			return false, "", err
+		}
+		if err := r.Patch(ctx, cluster, client.RawPatch(types.MergePatchType, raw)); err != nil {
+			return false, "", err
+		}
+	}
+	return readyCondition(cluster)
+}
+
+// sameOwner is whether the cluster's managed roles are the owner role as
+// the platform declares it.
+func sameOwner(roles []any, app *cellv1.App) bool {
+	if len(roles) != 1 {
+		return false
+	}
+	role, _ := roles[0].(map[string]any)
+	want := ownerRole(app)
+	return role["name"] == want["name"] && equality.Semantic.DeepEqual(role["inRoles"], want["inRoles"])
+}
+
+// databaseChanges adds to the merge patch spec what the app asks of its
+// database cluster and the cluster lacks: more room (it only grows,
+// E-383), other memory, and the app's placement (E-350). The rest of the
+// cluster stays as created.
+func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec map[string]any) {
+	want := database(app, "").Object["spec"].(map[string]any)
+	room := app.Spec.Needs.Database.Room()
+	cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "storage", "size")
+	if q, err := resource.ParseQuantity(cur); err != nil || room.Cmp(q) > 0 {
+		spec["storage"] = map[string]any{"size": room.String()}
+	}
+	// An empty resources is what the cluster holds when none were set.
+	res, _, _ := unstructured.NestedMap(cluster.Object, "spec", "resources")
+	if len(res) == 0 {
+		res = nil
+	}
+	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
+		spec["resources"] = wantRes // nil removes them
+	}
+	na, _, _ := unstructured.NestedMap(cluster.Object, "spec", "affinity", "nodeAffinity")
+	if wantNA := nodeAffinity(app); !sameValues(na, wantNA) {
+		// Replaced as a whole: a merge patch would keep a required term the
+		// app no longer has.
+		patch := map[string]any{"requiredDuringSchedulingIgnoredDuringExecution": nil, "preferredDuringSchedulingIgnoredDuringExecution": nil}
+		maps.Copy(patch, wantNA)
+		spec["affinity"] = map[string]any{"nodeAffinity": patch}
+	}
+}
+
+// sameValues reports whether a and b encode to the same JSON value.
+func sameValues(a, b map[string]any) bool {
+	x, errX := json.Marshal(a)
+	y, errY := json.Marshal(b)
+	return errX == nil && errY == nil && sameJSON(x, y)
+}
+
+// ensureCache runs the app's cache until it answers, or removes one the app
+// no longer needs (its password stays, like generated secrets).
+func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool, string, error) {
+	ns := Namespace(app.Name)
+	if app.Spec.Needs.Cache == nil {
+		// Each pass deletes both, so nothing is left whatever went wrong
+		// before. ponytail: two deletes per pass that mostly find nothing.
+		key := metav1.ObjectMeta{Namespace: ns, Name: cacheName}
+		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}} {
+			if err := r.Delete(ctx, o); client.IgnoreNotFound(err) != nil {
+				return false, "", err
+			}
+		}
+		return true, "", nil
+	}
+	if _, err := r.ensureSecret(ctx, ns, cacheName, corev1.SecretTypeOpaque, map[string]string{"password": token()}); err != nil {
+		return false, "", err
+	}
+	applied, err := r.apply(ctx, cacheWorkload(app)...)
+	if err != nil {
+		return false, "", err
+	}
+	var d appsv1.Deployment
+	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(applied, "Deployment").Object, &d); err != nil {
+		return false, "", err
+	}
+	if !rolledOut(&d) {
+		return false, "starting", nil
+	}
+	return true, "", nil
+}
+
+// ensureConnector runs the connector that brings the app's content into
+// Knowledge (E-479), or removes one that is off. The app waits for neither:
+// its page says when the connector stops.
+func (r *AppReconciler) ensureConnector(ctx context.Context, app *cellv1.App, data map[string]any, address string) error {
+	if !app.Connected() || ConnectorImage == "" {
+		// ponytail: two deletes per pass that mostly find nothing, as for
+		// the cache.
+		key := metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: cell.Connector}
+		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}} {
+			if err := r.Delete(ctx, o); client.IgnoreNotFound(err) != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	url, err := serviceURL(app, data, "")
+	if err != nil {
+		return err
+	}
+	_, err = r.apply(ctx, connectorWorkload(app, url, address)...)
+	return err
+}
+
+// serviceName is the app's own Service: access.service rendered with data,
+// or the app's name.
+func serviceName(app *cellv1.App, data map[string]any) (string, error) {
+	if app.Spec.Access.Service == "" {
+		return app.Name, nil
+	}
+	return cell.Render(app.Spec.Access.Service, data)
+}
+
+// serviceURL is path on the app's own Service and access.port, as the
+// platform reaches it inside the cell.
+func serviceURL(app *cellv1.App, data map[string]any, path string) (string, error) {
+	svc, err := serviceName(app, data)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), app.Spec.Access.Port, path), nil
+}
