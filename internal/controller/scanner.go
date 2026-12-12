@@ -109,12 +109,17 @@ func (s *Scanner) Sync(ctx context.Context) error {
 	case mode == cell.ScanOff:
 		st.Phase = cell.ScanPhaseOff
 	default:
-		if err := s.Reader.List(ctx, &pods); err != nil {
+		// One that runs keeps running: its memory counts already.
+		runs := slices.Contains([]string{cell.ScanPhaseStarting, cell.ScanPhaseOn, cell.ScanPhaseDown}, was.Phase)
+		// Only the room asks for every pod; the engine's own say why it is down.
+		var only []client.ListOption
+		if runs {
+			only = []client.ListOption{client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": scanEngine}}
+		}
+		if err := s.Reader.List(ctx, &pods, only...); err != nil {
 			return err
 		}
 		st.Need = podMemory(&corev1.Pod{Spec: engine.Spec.Template.Spec})
-		// One that runs keeps running: its memory counts already.
-		runs := slices.Contains([]string{cell.ScanPhaseStarting, cell.ScanPhaseOn, cell.ScanPhaseDown}, was.Phase)
 		fits := true
 		if !runs {
 			if fits, err = s.room(ctx, pods.Items, &st); err != nil {
