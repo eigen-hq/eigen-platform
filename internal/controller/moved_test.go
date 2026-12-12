@@ -744,7 +744,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 		Spec: cellv1.ChangeRequestSpec{App: "teal", Patch: rawJSON(t, map[string]string{"version": "2"}),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "admin"}},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: "update-teal-pre", AppUID: "teal-uid", AppliedGeneration: 2,
-			PreviousSpec: rawJSON(t, app.Spec), Restore: "update-teal-rollback", Message: "unhealthy, rolling back"}}
+			PreviousSpec: rawJSON(t, app.Spec), Restore: "update-teal-rollback", Message: "The update of teal stopped. " + rollingBack}}
 	child = &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "update-teal-rollback", Labels: map[string]string{labelRun: "cr-uid"}},
 		Spec:   cellv1.RestoreSpec{App: "teal", Backup: "update-teal-pre", Change: "update-teal"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted}}
@@ -757,7 +757,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 	if err := c.Create(ctx, declared("m2", "1")); err != nil {
 		t.Fatal(err)
 	}
-	if got := step(); got.Status.Phase != cellv1.RunFailed || got.Status.Message != "unhealthy, rolling back; app teal moves off m2, which is gone" {
+	if got := step(); got.Status.Phase != cellv1.RunFailed || got.Status.Message != "The update of teal stopped. The previous version is back, and the app moves off m2, which is gone." {
 		t.Fatalf("rollback with the move waiting: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Name: "teal"}, &a); err != nil || a.Annotations[lockKey] != "" {

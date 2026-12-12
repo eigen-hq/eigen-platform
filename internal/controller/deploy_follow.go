@@ -134,7 +134,7 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 	case cellv1.RunRejected:
 		return r.fail(d, "An admin rejected change "+cr.Name+": "+cr.Status.Message+".")
 	case cellv1.RunFailed, cellv1.RunRolledBack:
-		failure := fmt.Sprintf("Change %s ended %s: %s.", cr.Name, cr.Status.Phase, cr.Status.Message)
+		failure := fmt.Sprintf("Change %s: %s", cr.Name, cr.Status.Message)
 		// One that failed before it touched the app (the app moved on, a
 		// backup failed) is nothing a new manifest fixes.
 		if cr.Status.Phase == cellv1.RunFailed && cr.Status.PreviousSpec == nil && cr.Status.AppliedAt == nil {

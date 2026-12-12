@@ -1158,6 +1158,17 @@ export function cell(now: number, domain: string): Cell {
       stopped: { by: "jonas", at: at(2 * DAY - 2 * MIN) },
       steps: [{ at: at(2 * DAY - 30_000), call: "GET /v0/apps/paperless/pods" }],
     }),
+    // An agent that ran out of steps (E-519).
+    task("diagnose-outline-q7r2", "diagnose", "outline", "Failed", 3 * HOUR, {
+      requester: { kind: "Operator", name: "operator" },
+      input: "outline answers slowly since its update",
+      result:
+        "The agent stopped after 15 steps, the most a Quick task gets, before it had an answer. What it found so far is in its steps. Reply to let it go on, or ask again in a narrower task.",
+      steps: [
+        { at: at(3 * HOUR - 30_000), call: "GET /v0/apps/outline" },
+        { at: at(3 * HOUR - 60_000), call: "GET /v0/apps/outline/usage" },
+      ],
+    }),
   ];
 
   const text = (t: string) => [{ mediaType: "text/plain" as const, text: t }];

@@ -532,7 +532,9 @@
             <div class="work"><Work steps={[...(current?.steps ?? []), ...saying]} live={running(t)} doing={heard.text ? "Writing" : heard.reasoning ? "Thinking" : ""} took={running(t) || !current ? "" : lasted(current)} status={s.label} /></div>
           {/if}
 
-          {#if answer.first}
+          {#if t.phase === "Failed" && !ans && t.result}
+            <Failure error={t.result} doing={`task ${t.name}`} />
+          {:else if answer.first}
             <div class="lead"><Prose steps={t.steps?.length ?? 0} text={answer.first} {known} apps={byName} onstep={(n) => t && toStep(t.name, n)} /></div>
             {#if answer.rest}<div class="more"><Prose steps={t.steps?.length ?? 0} text={answer.rest} {known} apps={byName} onstep={(n) => t && toStep(t.name, n)} /></div>{/if}
           {:else if !running(t)}

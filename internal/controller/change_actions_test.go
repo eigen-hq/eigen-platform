@@ -1454,7 +1454,7 @@ func TestRestartChange(t *testing.T) {
 	skew.Store(int64(2 * time.Minute)) // past the app's health timeout
 	defer skew.Store(0)
 	failed := changePhase(t, "restart-spin-again", cellv1.RunFailed)
-	if !strings.Contains(failed.Status.Message, "health check") || !strings.Contains(failed.Status.Message, "nothing to roll back") {
+	if !strings.Contains(failed.Status.Message, "The restart of spin stopped after") || !strings.Contains(failed.Status.Message, "nothing to roll back") {
 		t.Errorf("change log %q", failed.Status.Message)
 	}
 	skew.Store(0)
@@ -1504,21 +1504,26 @@ func TestInstallStartsBeforeItsApp(t *testing.T) {
 	}
 }
 
-// A change whose app never got its workload says the app never started,
-// with the step's reason; an app that ran is unhealthy.
-func TestUnhealthyWhy(t *testing.T) {
-	app := &cellv1.App{Spec: cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{}}}}
-	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Message: "mail login failed"}}
-	if got := unhealthyWhy(app, 1, time.Minute, "the app never started"); !strings.HasPrefix(got, "the app never started") || !strings.Contains(got, "mail login failed") {
+// A change whose app never got its workload says the change never reached
+// it, with the step's cause in plain words and the step's text as raw; an
+// app that ran is unhealthy (E-519).
+func TestUnhealthy(t *testing.T) {
+	cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "memo", Action: "update"}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo"}, Spec: cellv1.AppSpec{Title: "Memos", Source: cellv1.Source{Image: &cellv1.ImageSource{}}}}
+	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Message: "workload: deployment rolling out: 1 updated, 0 available"}}
+	f := unhealthy(cr, app, 1, 5*time.Minute)
+	if got := f.String(); got != "The update of Memos stopped after 5 minutes: the platform could not prepare the app (its program did not start), so the change never reached it. Details: deployment rolling out: 1 updated, 0 available." {
 		t.Errorf("no workload: %q", got)
 	}
 	app.Status.WorkloadGeneration = 1
-	if got := unhealthyWhy(app, 1, time.Minute, "x"); got != "unhealthy after 1m0s (mail login failed)" {
+	f = unhealthy(cr, app, 1, 90*time.Second)
+	f.State = rollingBack
+	if got := f.String(); got != "The update of Memos stopped after 1 minute 30 seconds: the app did not become healthy, because its program did not start. The platform puts the previous version back. Details: deployment rolling out: 1 updated, 0 available." {
 		t.Errorf("workload: %q", got)
 	}
 	// A chart counts its workload only once ready: it is the app.
 	app.Spec.Source.Image, app.Status.WorkloadGeneration = nil, 0
-	if got := unhealthyWhy(app, 1, time.Minute, "x"); !strings.HasPrefix(got, "unhealthy after") {
+	if got := unhealthy(cr, app, 1, time.Minute).Why; !strings.HasPrefix(got, "the app did not become healthy") {
 		t.Errorf("chart: %q", got)
 	}
 }

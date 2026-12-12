@@ -154,6 +154,15 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		return r.now().Sub(b.Status.StartedAt.Time)
 	}
+	// failed ends a backup that started, as people read it (E-519).
+	failed := func(why, raw string) (ctrl.Result, error) {
+		state, err := r.lastGood(ctx, &app)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return fail(cell.Failure{What: "The backup of " + cmp.Or(app.Spec.Title, app.Name) + " did not finish", Why: why, State: state,
+			Next: "Back it up again from the app's page; if it fails again, ask an agent", Raw: raw}.String())
+	}
 	// restic forgets in the job, before its copy, with the app's
 	// retention: the newest snapshot always stays (E-174, E-268).
 	target, err := loadTarget(ctx, r)
@@ -161,7 +170,8 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, err
 	}
 	if target == nil {
-		return fail("the cell has no backup target")
+		return fail(cell.Failure{What: "The backup of " + b.Spec.App + " did not run", Why: "the cell has no backup target yet", State: "Nothing was copied",
+			Next: "Set one under Backups"}.String())
 	}
 	if appErr != nil {
 		return fail("app " + b.Spec.App + " does not exist")
@@ -256,7 +266,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &b)
 		case "failed":
 			msg, _, _ := unstructured.NestedString(pg.Object, "status", "error")
-			return fail("database backup failed: " + msg)
+			return failed("the copy of its database failed", msg)
 		default:
 			// The database starts its backup soon, and ends it within the
 			// ceiling of a copy; past either it goes (E-520).
@@ -395,7 +405,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			_, rest := removedLine(out)
 			err = fmt.Errorf("job %s failed: %s", job.Name, strings.TrimSpace(rest))
 		}
-		return fail("volume backup: " + err.Error())
+		return failed("the copy of its files failed", err.Error())
 	}
 	// What the snapshot holds, not what the app has now.
 	b.Status.VolumesSnapshot, b.Status.Claims = snap.ID, snap.tags("claim")
@@ -531,4 +541,23 @@ func (r *BackupReconciler) cancel(ctx context.Context, b *cellv1.Backup) (bool, 
 		}
 	}
 	return true, nil
+}
+
+// lastGood says the state a failed backup of app leaves: the app runs on,
+// and since when its newest backup holds its data.
+func (r *BackupReconciler) lastGood(ctx context.Context, app *cellv1.App) (string, error) {
+	var all cellv1.BackupList
+	if err := r.List(ctx, &all); err != nil {
+		return "", err
+	}
+	var newest time.Time
+	for _, b := range all.Items {
+		if b.Spec.App == app.Name && b.Status.Phase == cellv1.RunCompleted && b.Status.CompletedAt != nil && b.Status.CompletedAt.After(newest) {
+			newest = b.Status.CompletedAt.Time
+		}
+	}
+	if newest.IsZero() {
+		return "The app runs as before, and it has no backup yet", nil
+	}
+	return "The app runs as before; its newest backup, from " + newest.UTC().Format(cell.Stamp) + ", holds its data", nil
 }

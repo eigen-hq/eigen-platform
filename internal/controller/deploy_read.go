@@ -75,7 +75,7 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 	case "manifest", "catalog":
 		s, metaName, err := parseManifest(in.Text)
 		if err != nil {
-			return r.fail(d, "The manifest is not an App: "+err.Error())
+			return r.fail(d, "The manifest does not read as an app manifest: "+err.Error()+".")
 		}
 		if why, res, err := r.pin(ctx, d, metaName, s); why != "" || err != nil || !res.IsZero() {
 			return res, err
@@ -295,7 +295,7 @@ func (r *DeployReconciler) named(ctx context.Context, d *cellv1.Deploy) (raw []b
 			return nil, "", err
 		}
 		if s, was, err = parseManifest(text); err != nil {
-			return nil, "The manifest is not an App: " + err.Error(), nil
+			return nil, "The manifest does not read as an app manifest: " + err.Error() + ".", nil
 		}
 	default:
 		return d.Status.Manifest.Raw, "", nil

@@ -1,0 +1,57 @@
+package controller
+
+import (
+	"cmp"
+	"strings"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// The state a change leaves while it puts the previous version back; the
+// end of the rollback says where the app is then (E-519).
+const rollingBack = "The platform puts the previous version back."
+
+// subject names what a change does to which app, as a failure's headline
+// starts: "The update of Nextcloud".
+func subject(cr *cellv1.ChangeRequest, app *cellv1.App) string {
+	title := cr.Spec.App
+	if app != nil {
+		title = cmp.Or(app.Spec.Title, app.Name)
+	}
+	return "The " + cmp.Or(cr.Spec.Action, actionUpdate) + " of " + title
+}
+
+// plainCause says the cause in an app's health message in plain words
+// (E-519): the part of the app that is not ready, and the part's own text
+// as raw where it is a tool's, not ours.
+func plainCause(msg string) (why, raw string) {
+	part, rest, _ := strings.Cut(msg, ": ")
+	if sandboxStops.MatchString(rest) {
+		return "its program cannot run in the sandbox. " + rest, ""
+	}
+	if strings.HasPrefix(rest, "Let's Encrypt") {
+		// Already said for people (issueProblem).
+		return "its certificate is not there yet: " + rest, ""
+	}
+	switch part {
+	case "certificate":
+		return "its certificate was not issued", rest
+	case "workload":
+		return "its program did not start", rest
+	case "database":
+		return "its database did not start", rest
+	case "cache":
+		return "its cache did not start", rest
+	case "mail", "mailboxes", "mail server":
+		return "the cell's mail server did not set up its mail", rest
+	case "access groups":
+		return "its sign-in could not be set up", rest
+	case "credentials":
+		return "keys it needs are missing: " + rest, ""
+	case "login proxy":
+		return "the sign-in in front of it did not start", rest
+	case "":
+		return "it did not report healthy", ""
+	}
+	return "it did not report healthy", msg
+}

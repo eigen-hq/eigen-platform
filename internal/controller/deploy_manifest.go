@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -39,7 +40,7 @@ func parseManifest(text string) (*cellv1.AppSpec, string, error) {
 	dec := json.NewDecoder(bytes.NewReader(js))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&spec); err != nil {
-		return nil, "", err
+		return nil, "", plainJSON(err)
 	}
 	// Nobody's manifest makes an app personal or a person's assistant:
 	// only the switch in internal/api/ownassistant.go sets that (E-503).
@@ -164,4 +165,29 @@ func firstLine(s string) string {
 		s = strings.ToValidUTF8(s[:300], "") + "..."
 	}
 	return s
+}
+
+// plainJSON says what is wrong with a manifest's field in words, not Go's
+// (E-519): "the field needs.models holds a text, where a list belongs".
+func plainJSON(err error) error {
+	var typ *json.UnmarshalTypeError
+	if errors.As(err, &typ) {
+		kinds := map[string]string{"string": "a text", "number": "a number", "object": "a set of fields", "array": "a list", "bool": "true or false"}
+		want := "a set of fields"
+		switch typ.Type.Kind() {
+		case reflect.String:
+			want = "a text"
+		case reflect.Slice, reflect.Array:
+			want = "a list"
+		case reflect.Bool:
+			want = "true or false"
+		case reflect.Int, reflect.Int32, reflect.Int64, reflect.Uint, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
+			want = "a number"
+		}
+		return fmt.Errorf("the field %s holds %s, where %s belongs", typ.Field, cmp.Or(kinds[typ.Value], typ.Value), want)
+	}
+	if f, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+		return fmt.Errorf("the field %s is not part of an app manifest; check its spelling and indentation", f)
+	}
+	return err
 }

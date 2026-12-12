@@ -398,7 +398,7 @@ func TestCutTurn(t *testing.T) {
 			}
 			phase, result := cellv1.RunSucceeded, "Nothing to change."
 			if again {
-				phase, result = cellv1.RunFailed, "stopped before an answer ("+finish+", twice in a row)"
+				phase, result = cellv1.RunFailed, "The agent stopped before an answer: the model broke off its reply twice in a row ("+finish+")."
 			}
 			got, calls := c.task(t, "board-diagnose-1")
 			if got.Status.Phase != phase || !strings.HasPrefix(got.Status.Result, result) || len(calls) != 0 || len(c.changes(t)) != 0 {
@@ -456,7 +456,7 @@ func TestFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"board-diagnose-1", "board-diagnose-4"} {
-		if got, _ := c.task(t, name); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "interrupted") {
+		if got, _ := c.task(t, name); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "stopped before it finished") {
 			t.Errorf("own running task %s %+v", name, got.Status)
 		}
 	}
@@ -485,7 +485,7 @@ func TestFailures(t *testing.T) {
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "model: ") || finishes.Load() != 2 {
+	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "The agent stopped: ") || finishes.Load() != 2 {
 		t.Errorf("task without a model %+v after %d finish requests", got.Status, finishes.Load())
 	}
 }
@@ -1718,7 +1718,7 @@ func TestResumeKeepsItsModelCalls(t *testing.T) {
 	}
 	c.agent.wg.Wait()
 	got, _ := c.task(t, tk.Name)
-	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "stopped before an answer (15 model calls at low effort)") {
+	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "The agent stopped after 15 steps, the most a Quick task gets") {
 		t.Errorf("model called: %v, task %+v", called, got.Status)
 	}
 }

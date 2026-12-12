@@ -77,7 +77,7 @@ func TestChangeFollowedByItsTask(t *testing.T) {
 	woken := g.task("probe-fix")
 	r := woken.Status.Reply
 	if woken.Status.Phase != cellv1.RunPending || woken.Status.FinishedAt != nil || r == nil || r.By != operatorName || r.Change != "probe-update" ||
-		!strings.HasPrefix(r.Text, "Your change probe-update (update of probe) ended: Succeeded (app healthy with the change; watching no restarts for 1h0m0s).") ||
+		!strings.HasPrefix(r.Text, "Your change probe-update (update of probe) ended: Succeeded (app healthy with the change; watching no restarts for 1 hour).") ||
 		!strings.Contains(r.Text, "Its watch goes on") || got.Status.Told != cell.NewsID(r.Text) {
 		t.Fatalf("not woken: %s %+v, told %q", woken.Status.Phase, r, got.Status.Told)
 	}
@@ -96,7 +96,7 @@ func TestChangeFollowedByItsTask(t *testing.T) {
 	g.store.series = []startSeries{{"probe-0", "probe", append(running(f-600, f+105), running(f+120, f+600)...)}}
 	g.at(from.Add(25 * time.Minute))
 	woken = g.task("probe-fix")
-	if woken.Status.Phase != cellv1.RunPending || !strings.Contains(woken.Status.Reply.Text, "\nCheck no restarts for 1h0m0s failed: 1 container restarts") {
+	if woken.Status.Phase != cellv1.RunPending || !strings.Contains(woken.Status.Reply.Text, "\nCheck no restarts for 1 hour failed: 1 container restarts") {
 		t.Fatalf("not told of the failed check: %s %+v", woken.Status.Phase, woken.Status.Reply)
 	}
 	if tasks := g.tasks(); len(tasks) != 1 {
@@ -154,7 +154,7 @@ func TestChangeFollowFallsBackToDiagnose(t *testing.T) {
 			diagnose = append(diagnose, t)
 		}
 	}
-	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "check processor below 500m for 5m0s inconclusive") {
+	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "check processor below 500m for 5 minutes inconclusive") {
 		t.Fatalf("diagnose tasks %+v", diagnose)
 	}
 	if stopped := g.task("probe-fix"); stopped.Status.Phase != cellv1.RunFailed || stopped.Status.Reply != nil {
@@ -494,7 +494,7 @@ func TestFollowedRestartFails(t *testing.T) {
 			diagnose = append(diagnose, t)
 		}
 	}
-	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "change probe-restart: check memory below") {
+	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "change probe-restart: The restart of probe failed its check memory below") {
 		t.Fatalf("diagnose tasks %+v", diagnose)
 	}
 }
