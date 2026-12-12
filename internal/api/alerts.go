@@ -54,12 +54,19 @@ func (s *Server) takeSensorHits(w http.ResponseWriter, r *http.Request, _ *Calle
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&hits); err != nil || len(hits) > 500 {
 		return errorf(http.StatusBadRequest, "hits do not read: %v", err)
 	}
-	// A hit that fails is logged, not retried: the sensor would send the
-	// whole batch again and count the others twice.
+	// The sensor sends the whole batch again after an error, counting the
+	// others twice: worth it only for a rule that cuts the app off.
+	var lost error
 	for _, h := range hits {
 		if err := s.recordHit(ctx, h); err != nil {
 			s.log().Error("sensor: a hit was not recorded", "rule", h.Rule, "pod", h.Pod, "error", err)
+			if cellv1.Acts(h.Rule) {
+				lost = err
+			}
 		}
+	}
+	if lost != nil {
+		return lost
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
