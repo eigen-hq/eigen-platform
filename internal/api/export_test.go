@@ -592,3 +592,30 @@ func TestMoveInFromBackups(t *testing.T) {
 		t.Errorf("after the move: %v", body)
 	}
 }
+
+// A moved cell's settings come only where the settings page would take
+// them: what is out of range stays as this cell has it, and the step says
+// so; the rest comes.
+func TestMoveSettingsChecksRanges(t *testing.T) {
+	ctx := context.Background()
+	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupSettings},
+		Data: map[string]string{cell.RetentionKey: "30", cell.KeepCopiesKey: "3"}}
+	updates := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}}
+	h := newHarness(t, settings, updates)
+	h.server.moving.run = &moveRun{Steps: []moveStep{{Name: "settings"}}}
+	src := &moveSource{settings: &exportSettingsFile{Backups: BackupSettings{RetentionDays: 100000, KeepCopies: 3}, Every: "weekly",
+		Updates: cell.UpdateWindow{Start: 2, Hours: 4, TimeZone: "Europe/Berlin", SourceUpdates: cell.SourceWait}}}
+	err := h.server.moveSettings(ctx, src, nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "retentionDays") || !strings.Contains(err.Error(), "export schedule") {
+		t.Errorf("the step says %v", err)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(settings), settings); err != nil {
+		t.Fatal(err)
+	}
+	if settings.Data[cell.RetentionKey] != "30" || settings.Data[exportEveryKey] != "" {
+		t.Errorf("backup settings %v", settings.Data)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(updates), updates); err != nil || updates.Data["start"] != "2" {
+		t.Errorf("the update window did not come: %v %v", updates.Data, err)
+	}
+}

@@ -51,6 +51,6 @@ If something fails: the part or app that failed says why under its row, and the 
 
 Unfinished folders: under the exports, the page lists folders in `exports/` that hold no `export.json`, such as an export that was deleted halfway or never finished. Nothing uses them and no cell can bring them in. Press **Delete** on one, unless another cell writes an export into this target right now: its folder looks the same until it is complete.
 
-On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes.
+On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes. A cell setting in the export that the settings page would refuse, such as a retention out of range, stays as the new cell has it; the Cell settings step says which.
 
 When the old cell is lost and made no export, its apps still come back from their backups (Guide: Restore data from a backup).
