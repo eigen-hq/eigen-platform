@@ -88,24 +88,24 @@ func (s *Server) KeepRequests(ctx context.Context, every time.Duration) {
 	}
 }
 
-// anyRequest is whether a request is one f looks for, so a round with
-// nothing to do reads nothing else.
-func (s *Server) anyRequest(ctx context.Context, f func(*cellv1.Request) bool) (bool, error) {
+// anyRequest is the requests now when one is what f looks for, nil when not,
+// so a round with nothing to do reads nothing else.
+func (s *Server) anyRequest(ctx context.Context, f func(*cellv1.Request) bool) (*requestsNow, error) {
 	var list cellv1.RequestList
 	if err := s.Kube.List(ctx, &list); err != nil {
-		return false, err
+		return nil, err
 	}
-	return slices.ContainsFunc(list.Items, func(q cellv1.Request) bool { return f(&q) }), nil
+	if !slices.ContainsFunc(list.Items, func(q cellv1.Request) bool { return f(&q) }) {
+		return nil, nil
+	}
+	return s.requestsFrom(ctx, list)
 }
 
 // moveRequests is one round over the requests that run, with all over every
 // one.
 func (s *Server) moveRequests(ctx context.Context, all bool) error {
-	if some, err := s.anyRequest(ctx, func(q *cellv1.Request) bool { return all || q.Runs() }); err != nil || !some {
-		return err
-	}
-	now, err := s.requestsNow(ctx)
-	if err != nil {
+	now, err := s.anyRequest(ctx, func(q *cellv1.Request) bool { return all || q.Runs() })
+	if err != nil || now == nil {
 		return err
 	}
 	var errs []error
@@ -518,11 +518,8 @@ func (s *Server) approveWithin(ctx context.Context, c *Caller, q *cellv1.Request
 // not taken yet.
 func (s *Server) tellRequests(ctx context.Context) error {
 	// Closed ones too, as long as an app may not have heard of them.
-	if some, err := s.anyRequest(ctx, func(q *cellv1.Request) bool { return q.Open() || s.now().Sub(q.Status.ChangedAt.Time) < eventsFor }); err != nil || !some {
-		return err
-	}
-	now, err := s.requestsNow(ctx)
-	if err != nil {
+	now, err := s.anyRequest(ctx, func(q *cellv1.Request) bool { return q.Open() || s.now().Sub(q.Status.ChangedAt.Time) < eventsFor })
+	if err != nil || now == nil {
 		return err
 	}
 	var apps []*cellv1.App

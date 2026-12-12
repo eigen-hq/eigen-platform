@@ -697,6 +697,15 @@ type requestsNow struct {
 }
 
 func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
+	var reqs cellv1.RequestList
+	if err := s.Kube.List(ctx, &reqs); err != nil {
+		return nil, err
+	}
+	return s.requestsFrom(ctx, reqs)
+}
+
+// requestsFrom is requestsNow for requests already read.
+func (s *Server) requestsFrom(ctx context.Context, reqs cellv1.RequestList) (*requestsNow, error) {
 	n := &requestsNow{apps: map[string]*cellv1.App{}}
 	var err error
 	if n.entries, err = s.catalog(); err != nil {
@@ -710,10 +719,6 @@ func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
 		n.apps[apps.Items[i].Name], n.names = &apps.Items[i], append(n.names, apps.Items[i].Name)
 	}
 	slices.Sort(n.names)
-	var reqs cellv1.RequestList
-	if err := s.Kube.List(ctx, &reqs); err != nil {
-		return nil, err
-	}
 	// One without a state is being written right now.
 	n.reqs = slices.DeleteFunc(reqs.Items, func(q cellv1.Request) bool { return q.Status.State == "" })
 	slices.SortFunc(n.reqs, func(a, b cellv1.Request) int { return a.Status.ChangedAt.Compare(b.Status.ChangedAt.Time) })
