@@ -81,10 +81,12 @@ child=$!
 wait "$child"`
 
 // copySteps say what each container of a copy does, for a backup or an
-// export (false) and a restore (true), in the words of a failure.
+// export (false) and a restore (true), in the words of a failure. A
+// database's load is left out: the server builds its indexes while the
+// client waits, which looks like no progress; its ceiling still holds.
 var copySteps = map[bool]map[string]string{
 	false: {"restic": "reaching the backup target", exportMain: "the copy to the export", "database": "the dump of the database", "bucket": "the copy of the app's bucket"},
-	true:  {"restic": "the copy back from the backup target", exportMain: "the copy back from the export", "database": "the load of the database", "bucket": "the copy back into the app's bucket"},
+	true:  {"restic": "the copy back from the backup target", exportMain: "the copy back from the export", "bucket": "the copy back into the app's bucket"},
 }
 
 // limited gives job its ceiling. With watch, its containers named in
