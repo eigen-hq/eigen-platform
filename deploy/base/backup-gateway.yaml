@@ -115,9 +115,14 @@ spec:
           image: rclone/rclone:${RCLONE_VERSION}
           # Each access key id has its own view of the target, and an
           # export's parts are written with other keys than the API's that
-          # reads them back: a view lists a folder as it is now, never as
-          # it was minutes before (E-509).
-          args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080", --dir-cache-time, "0s"]
+          # reads them back: a view lists a folder at most a second old
+          # (E-509). Not 0s: rclone then forgets a folder in a loop while
+          # a file in it is written, and spins (E-510).
+          # Upload buffers stay well under the memory limit, for all keys
+          # together; parts that arrive early hold at most 32 MiB per key,
+          # so they never take what the uploads need to drain (E-510).
+          args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080", --dir-cache-time, "1s",
+            --max-buffer-memory, 256M, --multipart-streaming-buffer-total, 32M]
           env:
             - name: RCLONE_CONFIG
               value: /target/rclone.conf
