@@ -260,6 +260,12 @@ spec:
                       branch.'
                     maxLength: 200
                     type: string
+                  signIn:
+                    description: |-
+                      SignIn lets the fetch sign in with the cell's access to the
+                      repository (E-499): a deploy an admin made or ran again, and the
+                      cell's runs that follow it; nobody else's.
+                    type: boolean
                   source:
                     description: Source is the uploaded source artifact (sources/<deploy>@digest).
                     maxLength: 100

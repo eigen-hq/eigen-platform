@@ -3,6 +3,8 @@ package v1alpha1
 import (
 	"slices"
 	"testing"
+
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 )
 
 // An own app's owner is asked once for each thing outside its walls; what
@@ -60,5 +62,32 @@ func TestSettleOwn(t *testing.T) {
 	// The question tells the port the network opens, not only what the app says.
 	if got := (Outbound{Port: 993, Purpose: "the mailbox"}).text(); got != `any server on the internet on port 993 (it says: "the mailbox")` {
 		t.Error(got)
+	}
+}
+
+// A copy of company data comes in only by an admin's yes and stays over
+// what a deploy or a rollback writes; a company app starts without one
+// (E-493).
+func TestDataCopyStays(t *testing.T) {
+	copyOf := &DataCopy{App: "shop", Backup: "b1"}
+	cur := AppSpec{Owner: "ada", Needs: Needs{Database: &Database{Engine: "postgres", CopyOf: copyOf}}}
+	manifest := &AppSpec{Needs: Needs{Database: &Database{Engine: "postgres", CopyOf: &DataCopy{App: "hr", Backup: "x"}}}}
+	(&DeployStart{Owner: "ada", Name: "tool"}).Settle(manifest)
+	if manifest.Needs.Database.CopyOf != nil {
+		t.Error("a manifest brought a copy in")
+	}
+	company := &AppSpec{Needs: Needs{Database: &Database{Engine: "postgres", CopyOf: copyOf}}}
+	(&DeployStart{Name: "tool"}).Settle(company)
+	if company.Needs.Database.CopyOf != nil {
+		t.Error("a company app keeps the copy")
+	}
+	prev := AppSpec{Needs: Needs{Database: &Database{Engine: "postgres"}}}
+	prev.KeepSizes(cur)
+	if prev.Needs.Database.CopyOf != copyOf {
+		t.Error("a rollback drops the copy")
+	}
+	patch := []byte(`{"needs":{"database":{"engine":"postgres","copyOf":{"app":"shop","backup":"b1"}}}}`)
+	if why := (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: patch}}).ForAdmin(&App{Spec: AppSpec{Owner: "ada"}}); why == "" {
+		t.Error("the owner decides a copy of company data alone")
 	}
 }

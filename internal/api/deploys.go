@@ -196,7 +196,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 				return err
 			}
 			adapts = &cellv1.DeployAdapts{Project: project.URL}
-		} else {
+		} else if usesAccess(c) {
 			adapts = s.adaptsFound(r.Context(), in.URL)
 		}
 	case "image":
@@ -264,11 +264,17 @@ func folder(p string) (string, error) {
 	return p, nil
 }
 
+// usesAccess says whether c's deploys read with the cell's access to
+// private repositories (E-499): an admin gave it, for the company's deploys.
+// A person who asks for a source of their own reads as anyone outside would.
+func usesAccess(c *Caller) bool { return c.Role == RoleAdmin && !forViewer(c) }
+
 // newDeploy records a deploy for c. One with a start runs another deploy
 // again (E-195) or an app from another source (E-498): the operator reads
 // the input and goes on by itself.
 func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, spec cellv1.DeploySpec) error {
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	spec.Input.SignIn = spec.Input.Kind == "git" && usesAccess(c)
 	d, in, start := &cellv1.Deploy{ObjectMeta: meta, Spec: spec}, spec.Input, spec.Start
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
@@ -1222,6 +1228,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if in.Kind == "upload" {
 		in.From = cmp.Or(in.From, old.Name)
 	}
+	in.SignIn = in.Kind == "git" && usesAccess(c)
 	// The console sends what differs from what this deploy prepared, which
 	// holds what the person chose before.
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)

@@ -301,6 +301,10 @@ type DeployInput struct {
 	// Path is the folder of the app inside the repository.
 	// +kubebuilder:validation:MaxLength=200
 	Path string `json:"path,omitempty"`
+	// SignIn lets the fetch sign in with the cell's access to the
+	// repository (E-499): a deploy an admin made or ran again, and the
+	// cell's runs that follow it; nobody else's.
+	SignIn bool `json:"signIn,omitempty"`
 	// Text is a Compose file or a manifest.
 	// +kubebuilder:validation:MaxLength=65536
 	Text string `json:"text,omitempty"`
@@ -611,7 +615,13 @@ func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
 		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases = nil, nil, nil, "", nil
 		left = spec.Needs.Own()
 		spec.Access.Auth.Mode = "proxy"
-	} else if len(s.Groups) > 0 {
+	} else if d := spec.Needs.Database; d != nil && d.CopyOf != nil {
+		// A company app starts with its own data, not a copy (E-493).
+		c := *d
+		c.CopyOf = nil
+		spec.Needs.Database = &c
+	}
+	if s.Owner == "" && len(s.Groups) > 0 {
 		spec.Access.Groups = s.Groups
 		if spec.Access.Auth.Mode == "none" {
 			// Nobody checks a group without a login.
