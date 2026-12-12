@@ -164,13 +164,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone, BarmanImage: barman, Exec: exec}).SetupWithManager(mgr); err != nil {
+	tail, err := controller.PodTail(mgr.GetConfig())
+	if err != nil {
 		return err
 	}
-	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin, Exec: exec, Run: r.Run}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.BackupReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, RcloneImage: rclone, BarmanImage: barman, Exec: exec, Tail: tail}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := (&controller.ExportReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), RcloneImage: rclone, Exec: exec}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin, Exec: exec, Run: r.Run, Tail: tail}).SetupWithManager(mgr); err != nil {
+		return err
+	}
+	if err := (&controller.ExportReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), RcloneImage: rclone, Exec: exec, Tail: tail}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic}).SetupWithManager(mgr); err != nil {

@@ -111,6 +111,8 @@ func purgeJob(app *cellv1.App, image, archive string) *batchv1.Job {
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(2)),
 			TTLSecondsAfterFinished: ptr(int32(24 * 3600)),
+			// A month of a busy database's WAL is many files (E-520).
+			ActiveDeadlineSeconds: ptr(int64(2 * 3600)),
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{

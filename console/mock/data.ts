@@ -657,6 +657,11 @@ export function cell(now: number, domain: string): Cell {
     ...Array.from({ length: 14 }, (_, i) => change(`restart-${i}`, apps[i % apps.length]!.name, "restart", i === 5 ? "Failed" : "Succeeded", 2 * DAY + 3 * HOUR + i * 11 * MIN, { requester: { kind: "Operator", name: "operator" } })),
   ];
 
+  // A backup the watchdog stopped (E-520): the sentence, then its evidence.
+  const MEMOS_STOPPED =
+    "The backup of Memos stopped after 31 minutes: the copy to the backup target made no progress for 10 minutes. Nothing in the app changed. Try again, or ask Ops. " +
+    "Details: Last lines of restic: Save(<data/7c1e9a4b2f>) returned error, retrying after 8.2s: Put \"http://cell-backup-gateway.cell-system:8333/volumes/data/7c/7c1e9a4b2f\": dial tcp 10.43.12.9:8333: i/o timeout " +
+    "Save(<data/7c1e9a4b2f>) returned error, retrying after 13.9s: dial tcp 10.43.12.9:8333: i/o timeout";
   const backups = apps.flatMap((a) =>
     // A night each for two weeks; Outline came nine days ago.
     Array.from({ length: a.name === "outline" ? 9 : 14 }, (_, d): S["Backup"] => ({
@@ -668,7 +673,7 @@ export function cell(now: number, domain: string): Cell {
         a.name === "paperless" && d === 2
           ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again tonight."
           : a.name === "memos" && d === 0
-            ? "The backup of memos did not finish: the backup target did not answer in time. The app runs as before; the backup from the night before holds its data. Check the backup target, then try again. Details: volumes: restic: unable to create lock in backend: context deadline exceeded."
+            ? MEMOS_STOPPED
             : undefined,
       createdAt: at(5 * HOUR + d * DAY + 4 * MIN),
       completedAt: at(5 * HOUR + d * DAY),
