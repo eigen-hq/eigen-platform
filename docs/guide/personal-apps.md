@@ -82,8 +82,20 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 ## Good to know
 
 - You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
+- An own app takes at most 10 GB for each volume and for its database, 30 GB together, and 8 GB of memory. A larger size in its manifest is cut to that, and its change says so.
 - With the internet switched on, it reaches websites and services on ports 80 and 443. Other ports it names, such as 993 to read a mailbox, are asked for in the same way.
 - Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
+
+## See and end people's own apps (admins)
+
+Admins see every person's own apps on the Apps page, under **People's own apps**: whose each one is, what it reaches past its own walls, and what each person's own apps spent on AI this month.
+
+1. Open **Apps**, then scroll to **People's own apps**.
+2. Press **End** beside an app, then confirm.
+
+Result: the app stops and its data goes with it. Own apps keep no backups.
+
+The switch at the top says who may start own apps. It turns on for everyone only once the cell has a second domain for them (`CELL_APPS_DOMAIN`, see installation), so an own app never shares the console's cookies.
 
 ## If it does not work
 
@@ -96,6 +108,8 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
 - Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it under Budget, `https://console.{{domain}}/organization`.
 - The name is taken: pick another name when you start it.
+- "the most one person runs": you have five own apps. Remove one on its page first.
+- The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 
 ## Details

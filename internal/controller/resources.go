@@ -101,6 +101,43 @@ func grants(app *cellv1.App) []client.Object {
 	return []client.Object{bind("cell-operator", "cell-operator-app"), bind("cell-api", "cell-api-app")}
 }
 
+// ownLimits wall a person's own app in its namespace (E-500): a container
+// that names no limits gets them, none takes more than 2 CPUs or 4 GiB of
+// disk beside its volumes, and the app's pods together hold at most 8 GiB
+// of memory beside its database's and 30 GiB on volumes beside a copy of
+// company data an admin approved. Each volume and the database's memory
+// are bounded where they are declared (cellv1.OwnRoom,
+// cellv1.OwnDatabaseMemory), and it makes no pods of its own.
+func ownLimits(app *cellv1.App) []client.Object {
+	if app.Spec.Owner == "" {
+		return nil
+	}
+	mem, disk := resource.MustParse("8Gi"), resource.MustParse("30Gi")
+	if d := app.Spec.Needs.Database; d != nil && d.Memory != nil {
+		mem.Add(*d.Memory)
+	}
+	if d := app.Spec.Needs.Database; d != nil && d.CopyOf != nil {
+		disk.Add(d.Room())
+	}
+	q := func(cpu, memory, disk string) corev1.ResourceList {
+		l := corev1.ResourceList{corev1.ResourceCPU: resource.MustParse(cpu), corev1.ResourceEphemeralStorage: resource.MustParse(disk)}
+		if memory != "" {
+			l[corev1.ResourceMemory] = resource.MustParse(memory)
+		}
+		return l
+	}
+	return []client.Object{
+		&corev1.LimitRange{ObjectMeta: meta(app, ownLimitsName), Spec: corev1.LimitRangeSpec{Limits: []corev1.LimitRangeItem{{
+			Type: corev1.LimitTypeContainer, Default: q("1", "512Mi", "2Gi"), DefaultRequest: q("50m", "64Mi", "64Mi"), Max: q("2", "", "4Gi"),
+		}}}},
+		&corev1.ResourceQuota{ObjectMeta: meta(app, ownLimitsName), Spec: corev1.ResourceQuotaSpec{Hard: corev1.ResourceList{
+			corev1.ResourceLimitsMemory: mem, corev1.ResourcePods: resource.MustParse("20"), corev1.ResourceRequestsStorage: disk,
+		}}},
+	}
+}
+
+const ownLimitsName = "own-limits"
+
 // namespaceObj is the app's namespace. Pods in it may not be privileged or
 // use the host's paths, network or processes, whoever writes them (the
 // operator or a chart): an app cannot reach past its namespace.

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // An own app's owner is asked once for each thing outside its walls; what
@@ -58,6 +59,12 @@ func TestSettleOwn(t *testing.T) {
 	}
 	if w := s.Wishes(); len(w) != 1 || w[0].Key != WishModels {
 		t.Errorf("it asks for %v", w)
+	}
+	// No volume or database of an own app holds more than OwnRoom (E-500).
+	big := &AppSpec{Needs: Needs{Database: &Database{Size: resource.MustParse("50Gi")}, Volumes: []Volume{{Name: "data", Size: resource.MustParse("200Gi")}, {Name: "small", Size: resource.MustParse("1Gi")}}}}
+	left = (&DeployStart{Owner: "ada", Name: "tool"}).Settle(big)
+	if v := big.Needs.Volumes; v[0].Size.Cmp(OwnRoom) != 0 || v[1].Size.String() != "1Gi" || big.Needs.Database.Size.Cmp(OwnRoom) != 0 || len(left) != 2 {
+		t.Errorf("sizes %v %v, left out %v", v, big.Needs.Database.Size, left)
 	}
 	// The question tells the port the network opens, not only what the app says.
 	if got := (Outbound{Port: 993, Purpose: "the mailbox"}).text(); got != `any server on the internet on port 993 (it says: "the mailbox")` {
