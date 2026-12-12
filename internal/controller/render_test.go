@@ -353,12 +353,17 @@ func TestPersonalEgress(t *testing.T) {
 
 // A person's assistant (E-503) reaches its sign-in at the identity's HTTPS
 // port, the MCP gateway through the ingress and its mailbox, besides the
-// AI models; never the identity's plain port nor the internet. Paused, it
-// runs no pod.
+// AI models; never the identity's plain port nor the internet; its backup
+// jobs reach the backup gateway. Paused, it runs no pod.
 func TestAssistantEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{}, Needs: cellv1.Needs{Mail: true, Models: []cellv1.AppModel{{Name: "assistant"}}}}}
 	app.Name = "assistant-ada"
-	np := network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	objs := network(app, cellv1.Network{})
+	// Its backup jobs reach the gateway and the DNS (E-503).
+	if len(objs) != 3 || objs[1].GetName() != backupClient {
+		t.Fatalf("no policy for its backup jobs: %v", objs)
+	}
+	np := objs[2].(*networkingv1.NetworkPolicy)
 	reaches := map[string]bool{}
 	for _, rule := range np.Spec.Egress {
 		for _, to := range rule.To {
