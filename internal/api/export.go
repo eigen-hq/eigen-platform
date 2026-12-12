@@ -355,23 +355,27 @@ func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Calle
 		}
 		return errorf(http.StatusConflict, "export %s: %v", folder, err)
 	}
-	objects, err := st.List(r.Context(), folder, "")
-	if err != nil {
-		return err
-	}
-	actionDetail(r.Context(), fmt.Sprintf("%d files", len(objects)))
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+folder+`.zip"`)
 	w.WriteHeader(http.StatusOK)
-	zw := zip.NewWriter(w)
-	for _, o := range objects {
-		if err := copyToZip(r.Context(), zw, st, folder, o); err != nil {
-			// The status went out: the cut-off zip tells the browser.
-			s.log().Warn("export download cut off", "folder", folder, "file", o.Key, "error", err)
-			return nil
-		}
+	// The answer starts at once, and each page of the listing goes into the
+	// zip as it comes: a folder of many files lists for minutes.
+	if err := http.NewResponseController(w).Flush(); err != nil {
+		s.log().Warn("export download cut off", "folder", folder, "error", err)
+		return nil
 	}
-	if err := zw.Close(); err != nil {
+	zw := zip.NewWriter(w)
+	files := 0
+	err = st.Each(r.Context(), folder, "", func(o s3.Object) error {
+		files++
+		return copyToZip(r.Context(), zw, st, folder, o)
+	})
+	actionDetail(r.Context(), fmt.Sprintf("%d files", files))
+	if err == nil {
+		err = zw.Close()
+	}
+	if err != nil {
+		// The status went out: the cut-off zip tells the browser.
 		s.log().Warn("export download cut off", "folder", folder, "error", err)
 	}
 	return nil
@@ -380,7 +384,7 @@ func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Calle
 func copyToZip(ctx context.Context, zw *zip.Writer, st *s3.Client, folder string, o s3.Object) error {
 	body, _, err := st.Get(ctx, folder, o.Key)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", o.Key, err)
 	}
 	defer func() { _ = body.Close() }()
 	h := &zip.FileHeader{Name: folder + "/" + o.Key, Method: zip.Deflate, Modified: time.Now()}
