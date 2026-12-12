@@ -145,7 +145,8 @@ Status 2026-11-19: backups through barman-cloud and restic (E-23 to E-28), local
 
 | Check | How | Result |
 |---|---|---|
-| Restore in a fresh cell | `make dr-test` | passed; about 12 min including rebuild of the cell |
+| Restore in a fresh cell, also of an app that opens its data only with the keys its cell made (E-500) | `make dr-test` | passed (2026-12-12): `t-sealed` reads its sealed note, the value a person entered, its bucket and object in the fresh cell, and so does its copy; before the fix it stopped at `Access denied`. About 22 min |
+| A backup holds the app's keys (its generated secrets and passwords, what people entered, what its chart made up), a restore on another cell and a copy put them back before the data, and Backups lists an app whose newest copy lacks them as Incomplete (E-500) | `make test-pkg PKG=./internal/controller RUN='TestBackupTakesKeys\|TestRestorePutsKeysBack\|TestRestoreWithoutKeys\|TestRestoreKeysFail\|TestCopyOfApp\|TestBackupScript'`; `make test-pkg PKG=./internal/api RUN='TestBackupGaps\|TestBackupHolds'`; `make dr-test`; `make console-mock` (Backups, Vaultwarden) | passed locally (2026-12-12); not yet on the test cell |
 | Restore in the same cell | `make e2e`, `TestBackupAndRestore` | passed; about 100 s each for Forgejo and Nextcloud |
 | Backups through the gateway (E-47) | `make e2e`, `TestBackupAndRestore`, `TestAppSecret` | passed (2026-11-25) |
 | Failed update | `make e2e`, `TestFailedUpdateRollsBack` | passed; rollback after the 90 s health deadline |
