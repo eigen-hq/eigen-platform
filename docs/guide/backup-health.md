@@ -22,12 +22,13 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 
 ## If it does not work
 
-- **Failed**: read the reason in **History**. A full target, a refused login or a timeout. A target that refuses its login needs you: fix the key at the target, or set a new one (Guide: Set where backups go).
+- **Failed**: read the reason in **History**. A full target, a refused login or a timeout. A target that refuses its login needs you: fix the key at the target, or set a new one (Guide: Set where backups go). Under the reason, **Try again** starts a new backup of that app, and **Ask an agent** hands the failure to Ops.
+- A reason that says the backup **stopped** after a time: it reached a limit, so it did not wait for good. The reason says which step, after how long and what it waited for: a copy that made no progress for 10 minutes (the target or the way to it stopped answering), a job that did not start within 15 minutes (no machine had room), or 12 hours in all. Nothing in the app changed, and an update or pause that waited behind the backup goes on. **Details** shows the job's last lines. When the target answers again, press **Try again**.
 - **Late** with a working target: the app was not healthy, or a change was running, and a backup waits for both. Check the app first (Guide: Fix an app that has a problem).
 - **Incomplete**: the copy was made before backups took the app's keys along. The next backup on schedule has them; press **Back up now** to have it at once.
 - **restore test failed**: the backup is there, but the app did not come back from it. Read the line below it, start a new backup with **Back up now**, and ask the agents about the cause. The cell tests the newest backup again within a day, and the warning ends once a test passes.
 - **The last restore test could not run**: nothing is wrong with the backup, and the cell tries again within a day. When it names missing disk space or memory each time, the machines are too full for a second app beside yours (Guide: Add a machine).
-- A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`.
+- A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`. A running backup never holds the app for good: it stops once it made no progress for 10 minutes, and after 12 hours at the latest.
 - The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention with **Change**.
 
 ## Details

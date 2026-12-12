@@ -1,0 +1,230 @@
+package controller
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	batchv1 "k8s.io/api/batch/v1"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// The watchdog ends a command that uses no CPU and moves no bytes, puts
+// what it did last in the termination message and exits 124; a command
+// that ends by itself keeps its exit code (E-520).
+func TestWatchdogScript(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		t.Helper()
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	cpu := write("cpu.stat", "usage_usec 1000\nuser_usec 800\n")
+	net := write("net.dev", "Inter-|   Receive\n face |bytes\n  eth0:     152       2    0    0    0     0          0         0       42       1    0    0    0     0       0          0\n")
+	// The container's PID 1 and all its processes are this shell and its
+	// command here, never the machine's.
+	script := strings.NewReplacer("/sys/fs/cgroup/cpu.stat", cpu, "/proc/net/dev", net, "/tmp/", dir+"/",
+		"/dev/termination-log", filepath.Join(dir, "log"), "kill -TERM -1", ":", "kill -KILL -1", ":").Replace(watchdogScript)
+	if strings.Contains(script, " -1") {
+		t.Fatal("the script would signal every process of the machine")
+	}
+	run := func(command string) (int, string) {
+		t.Helper()
+		_ = os.Remove(filepath.Join(dir, "log"))
+		_ = os.Remove(filepath.Join(dir, "stalled"))
+		cmd := exec.Command("sh", "-c", script, "watchdog", "the copy to the export", "sh", "-c", command)
+		cmd.Env = append(os.Environ(), "STALL=2", "TICK=1", "STEP="+filepath.Join(dir, "step"))
+		err := cmd.Run()
+		code := 0
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			code = exit.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		log, _ := os.ReadFile(filepath.Join(dir, "log"))
+		return code, string(log)
+	}
+	if code, log := run(`printf %s "the copy of volume data" > "$STEP"; sleep 30`); code != stalledExit || !strings.HasSuffix(log, "\nstalled 2 the copy of volume data\n") {
+		t.Errorf("a stalled copy: exit %d, %q", code, log)
+	}
+	if code, log := run("exit 3"); code != 3 || log != "" {
+		t.Errorf("a failed command: exit %d, %q", code, log)
+	}
+	// What the command reported stays first.
+	if code, log := run("echo partial > " + filepath.Join(dir, "log") + "; sleep 30"); code != stalledExit || !strings.HasPrefix(log, "partial\n") {
+		t.Errorf("a report before the stall: exit %d, %q", code, log)
+	}
+	if _, step, idle := cutStalled("removed 0: \n{\"x\":1}\nstalled 600 the copy to the backup target\n"); step != "the copy to the backup target" || idle != 10*time.Minute {
+		t.Errorf("cutStalled: %q %v", step, idle)
+	}
+	if rest, step, _ := cutStalled("restic says: installed 3"); step != "" || rest != "restic says: installed 3" {
+		t.Errorf("a message without the line: %q %q", rest, step)
+	}
+}
+
+// A backup whose copy made no progress ends Failed with what happened, and
+// lets the app go; one whose pod never started ends too, its Job gone
+// (E-520).
+func TestBackupStopsAtTimeLimit(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", UID: "quill-uid"},
+		Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
+	run := func(t *testing.T, end func(c client.Client, job *batchv1.Job)) (*cellv1.Backup, client.Client) {
+		t.Helper()
+		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
+		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pvc.DeepCopy(), b).
+			WithStatusSubresource(&cellv1.Backup{}, &batchv1.Job{}).Build()
+		clock := now
+		r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return clock }}
+		reconcile := func() {
+			t.Helper()
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(b)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var job batchv1.Job
+		for range 6 {
+			reconcile()
+			if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: jobName("backup", b.Name)}, &job); err == nil {
+				break
+			}
+		}
+		if job.Spec.ActiveDeadlineSeconds == nil || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) || job.Spec.PodFailurePolicy == nil {
+			t.Fatalf("the backup's Job has no limits: %+v", job.Spec)
+		}
+		if cmd := job.Spec.Template.Spec.Containers[0].Command; len(cmd) < 5 || cmd[2] != watchdogScript || cmd[4] != "reaching the backup target" {
+			t.Fatalf("the copy runs without the watchdog: %q", cmd)
+		}
+		clock = now.Add(30 * time.Minute)
+		end(c, &job)
+		for range 3 {
+			reconcile()
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(b), b); err != nil {
+			t.Fatal(err)
+		}
+		return b, c
+	}
+
+	t.Run("no progress", func(t *testing.T) {
+		b, c := run(t, func(c client.Client, job *batchv1.Job) {
+			job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue, Reason: batchv1.JobReasonPodFailurePolicy}}
+			if err := c.Status().Update(ctx, job); err != nil {
+				t.Fatal(err)
+			}
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: job.Name + "-x", Labels: map[string]string{"batch.kubernetes.io/controller-uid": string(job.UID)}},
+				Status: corev1.PodStatus{Phase: corev1.PodFailed, ContainerStatuses: []corev1.ContainerStatus{{Name: "restic", State: corev1.ContainerState{
+					Terminated: &corev1.ContainerStateTerminated{ExitCode: stalledExit, Message: "removed 0: \n\nstalled 600 the copy to the backup target\n"}}}}}}
+			if err := c.Create(ctx, pod); err != nil {
+				t.Fatal(err)
+			}
+		})
+		want := "The backup of Quill stopped after 30 minutes: the copy to the backup target made no progress for 10 minutes. Nothing in the app changed. Try again, or ask Ops."
+		if b.Status.Phase != cellv1.RunFailed || b.Status.Message != want {
+			t.Errorf("backup %s: %q\nwant %q", b.Status.Phase, b.Status.Message, want)
+		}
+		var a cellv1.App
+		if err := c.Get(ctx, client.ObjectKey{Name: "quill"}, &a); err != nil || a.Annotations[lockKey] != "" {
+			t.Errorf("the app stays held: %q %v", a.Annotations[lockKey], err)
+		}
+	})
+
+	t.Run("never started", func(t *testing.T) {
+		b, c := run(t, func(c client.Client, job *batchv1.Job) {
+			job.Status.StartTime = &metav1.Time{Time: now}
+			if err := c.Status().Update(ctx, job); err != nil {
+				t.Fatal(err)
+			}
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: job.Name + "-x", Labels: map[string]string{"batch.kubernetes.io/controller-uid": string(job.UID)}},
+				Status: corev1.PodStatus{Phase: corev1.PodPending}}
+			ev := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "e1"}, Type: corev1.EventTypeWarning,
+				InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: pod.Name}, LastTimestamp: metav1.Time{Time: now.Add(time.Minute)},
+				Message: "0/2 nodes are available: 2 Insufficient memory."}
+			for _, o := range []client.Object{pod, ev} {
+				if err := c.Create(ctx, o); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+		if b.Status.Phase != cellv1.RunFailed || !strings.Contains(b.Status.Message, "stopped after 30 minutes: its job did not start within 15 minutes: 0/2 nodes are available: 2 Insufficient memory.") {
+			t.Errorf("backup %s: %q", b.Status.Phase, b.Status.Message)
+		}
+		var job batchv1.Job
+		if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: jobName("backup", b.Name)}, &job); err == nil && job.DeletionTimestamp.IsZero() {
+			t.Error("the Job that never started stays")
+		}
+	})
+}
+
+// An export's part that made no progress ends Failed with what happened,
+// its key gone and the app let go; the export goes on (E-520).
+func TestExportStopsAtTimeLimit(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	quill := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}, Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
+	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1", UID: "ex-1"}, Spec: cellv1.ExportSpec{Folder: "example.org-2026-12-12-1200"}}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, pvc, ex).
+		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}, &batchv1.Job{}).Build()
+	clock := now
+	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return clock }}
+	reconcile := func() {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(ex), ex); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var job batchv1.Job
+	for range 6 {
+		reconcile()
+		if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: jobName("export", ex.Name)}, &job); err == nil {
+			break
+		}
+	}
+	if job.Spec.PodFailurePolicy == nil || job.Spec.ActiveDeadlineSeconds == nil {
+		t.Fatalf("the export's Job has no limits: %+v", job.Spec)
+	}
+	job.Status.StartTime = &metav1.Time{Time: now}
+	job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
+	if err := c.Status().Update(ctx, &job); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: job.Name + "-x", Labels: map[string]string{"batch.kubernetes.io/controller-uid": string(job.UID)}},
+		Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: exportMain, State: corev1.ContainerState{
+			Terminated: &corev1.ContainerStateTerminated{ExitCode: stalledExit, Message: "\nstalled 600 the copy to the export\n"}}}}}}); err != nil {
+		t.Fatal(err)
+	}
+	clock = now.Add(25 * time.Minute)
+	for range 3 {
+		reconcile()
+	}
+	want := "The export of Quill stopped after 25 minutes: the copy to the export made no progress for 10 minutes. The app runs as before; this export holds no complete copy of it. Export again, or ask Ops."
+	if q := exportedApp(ex, "quill"); q == nil || q.Phase != cellv1.RunFailed || q.Message != want || !ex.Status.AppsDone {
+		t.Fatalf("quill: %+v\nwant %q", q, want)
+	}
+	var a cellv1.App
+	if err := c.Get(ctx, client.ObjectKey{Name: "quill"}, &a); err != nil || a.Annotations[lockKey] != "" {
+		t.Errorf("the app stays held: %q %v", a.Annotations[lockKey], err)
+	}
+}

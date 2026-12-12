@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // BackupReconciler runs a Backup: database base backup first, then a restic
@@ -34,6 +36,9 @@ type BackupReconciler struct {
 	BarmanImage string
 	// Exec runs the app's backup hooks in its pods (E-402).
 	Exec Exec
+	// Tail reads the last log lines of a Job stopped at a time limit
+	// (E-520); nil: none.
+	Tail TailLogs
 	Now  func() time.Time
 }
 
@@ -132,6 +137,23 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, release()
 	}
 	fail := func(msg string) (ctrl.Result, error) { return end(cellv1.RunFailed, msg) }
+	// A step that reached its time limit (E-520): a backup only reads the
+	// app, so nothing in it changed.
+	stopped := func(why, evidence string) (ctrl.Result, error) {
+		var after time.Duration
+		if b.Status.StartedAt != nil {
+			after = r.now().Sub(b.Status.StartedAt.Time)
+		}
+		f := cell.TimedOut("The backup of "+cmp.Or(app.Spec.Title, app.Name), after, why, "Nothing in the app changed", "Try again, or ask Ops")
+		f.Raw = evidence
+		return fail(f.String())
+	}
+	running := func() time.Duration {
+		if b.Status.StartedAt == nil {
+			return 0
+		}
+		return r.now().Sub(b.Status.StartedAt.Time)
+	}
 	// restic forgets in the job, before its copy, with the app's
 	// retention: the newest snapshot always stays (E-174, E-268).
 	target, err := loadTarget(ctx, r)
@@ -201,6 +223,9 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		sn := serverName(cluster)
 		if sn == "" {
+			if running() > startWithin {
+				return stopped("the database's archive was not switched on", "")
+			}
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil // the App reconciler is enabling archiving
 		}
 		// The backup is bound to the cluster and WAL archive it was asked
@@ -233,7 +258,23 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			msg, _, _ := unstructured.NestedString(pg.Object, "status", "error")
 			return fail("database backup failed: " + msg)
 		default:
-			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+			// The database starts its backup soon, and ends it within the
+			// ceiling of a copy; past either it goes (E-520).
+			why := ""
+			switch {
+			case (phase == "" || phase == "pending") && r.now().Sub(pg.GetCreationTimestamp().Time) > startWithin:
+				why = "the database did not start its backup within " + cell.Took(startWithin)
+			case running() > copyLimit:
+				why = "the backup of the database ran longer than its limit of " + cell.Took(copyLimit)
+			}
+			if why == "" {
+				return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+			}
+			if err := r.Delete(ctx, pg); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			}
+			msg, _, _ := unstructured.NestedString(pg.Object, "status", "error")
+			return stopped(why, strings.TrimSpace(cmp.Or(msg, "phase "+cmp.Or(phase, "none"))))
 		}
 	}
 
@@ -276,6 +317,12 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// reports those the cell has no record of.
 	keeps, known := keptNames(all.Items, app.Name)
 	keep = append(append(keep, sources...), keeps...)
+	// After a failed backup the copy prunes: one the watchdog stopped may
+	// have left parts behind (E-520).
+	prune := ""
+	if last := lastEnded(all.Items, app.Name, b.Name); last != nil && last.Status.Phase == cellv1.RunFailed {
+		prune = "1"
+	}
 	job := resticJob(&app, r.ResticImage, jobName("backup", b.Name), backupScript, claims, true,
 		corev1.EnvVar{Name: "BACKUP", Value: b.Name},
 		corev1.EnvVar{Name: "DB_SERVER", Value: dbServer},
@@ -283,7 +330,8 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")},
 		corev1.EnvVar{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
 		corev1.EnvVar{Name: "KEEP_BACKUPS", Value: strings.Join(keep, " ")},
-		corev1.EnvVar{Name: "KNOWN", Value: strings.Join(known, " ")})
+		corev1.EnvVar{Name: "KNOWN", Value: strings.Join(known, " ")},
+		corev1.EnvVar{Name: "PRUNE", Value: prune})
 	if app.Spec.Needs.Bucket && app.Spec.Owner == "" {
 		withBucket(job, r.RcloneImage, false)
 	}
@@ -294,6 +342,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, err
 	}
 	onNode(&job.Spec.Template.Spec, node)
+	limited(job, copyLimit, true, false)
 	job.Labels = runLabels(job.Labels, labelBackup, b.Name)
 	if ok, err := ensureChild(ctx, r, job, string(b.UID)); err != nil || !ok {
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, err
@@ -306,7 +355,23 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, jobErr
 	}
 	if !done {
-		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+		// A pod that never started touched nothing: its Job goes, so it
+		// cannot start later under a restore (E-520).
+		why, err := notStarted(ctx, apiReader(r.Reader, r), job, r.now())
+		if err != nil || why == "" {
+			return ctrl.Result{RequeueAfter: 5 * time.Second}, err
+		}
+		if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+		return stopped(why, "")
+	}
+	// The watchdog's line goes before the snapshot is read: a copy that
+	// stopped in its prune is complete.
+	out, _, _ = cutStalled(out)
+	hit, err := timeLimit(ctx, apiReader(r.Reader, r), r.Tail, job)
+	if err != nil {
+		return ctrl.Result{}, err
 	}
 	// The records of the snapshots the job's forgets removed go, also when
 	// its copy failed after. The job reports its snapshot before it
@@ -322,6 +387,9 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 	}
 	snap, pruneErr, err := backupResult(out)
+	if err != nil && hit != nil {
+		return stopped(hit.Why, hit.Evidence)
+	}
 	if err != nil {
 		if jobErr != nil {
 			_, rest := removedLine(out)
@@ -345,6 +413,8 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	switch {
 	case pruneErr != "":
 		msg += "; prune failed: " + pruneErr
+	case hit != nil:
+		msg += "; the cleanup stopped: " + hit.Why
 	case jobErr != nil:
 		msg += "; the prune did not finish (job " + job.Name + " failed)"
 	}
@@ -387,6 +457,19 @@ func (r *BackupReconciler) pruneRecords(ctx context.Context, app string, job *ba
 		}
 	}
 	return nil
+}
+
+// lastEnded is the app's backup other than name that ended last, if any.
+func lastEnded(backups []cellv1.Backup, app, name string) *cellv1.Backup {
+	var last *cellv1.Backup
+	for i := range backups {
+		b := &backups[i]
+		if b.Spec.App == app && b.Name != name && b.Status.CompletedAt != nil &&
+			(last == nil || b.Status.CompletedAt.After(last.Status.CompletedAt.Time)) {
+			last = b
+		}
+	}
+	return last
 }
 
 // backupFinalizer keeps a running backup until it ended.

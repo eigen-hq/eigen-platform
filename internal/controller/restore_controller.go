@@ -83,6 +83,9 @@ type RestoreReconciler struct {
 	Run Run
 	// Buckets makes the bucket a backup names; Garage's admin API if nil.
 	Buckets Buckets
+	// Tail reads the last log lines of a Job stopped at a time limit
+	// (E-520); nil: none.
+	Tail TailLogs
 }
 
 func (r *RestoreReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -510,6 +513,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				}
 				withDump(job, &app, true)
 			}
+			limited(job, copyLimit, true, true)
 			job.Labels = runLabels(job.Labels, labelRestore, rs.Name)
 			if ok, err := ensureChild(ctx, r, job, string(rs.UID)); err != nil || !ok {
 				return wait, err
@@ -518,10 +522,26 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			if err != nil {
 				if done {
 					msg := "volumes: " + err.Error()
+					state := "The app stays stopped until a restore succeeds"
 					if move {
 						// The lost volumes were made again, empty.
-						msg += "; " + strings.Join(claims, ", ") + " stay empty and the app stopped until the move is retried: declare " +
+						state = strings.Join(claims, ", ") + " stay empty and the app stopped until the move is retried: declare " +
 							rs.Spec.Machine + " gone again"
+						msg += "; " + state
+					}
+					hit, err := timeLimit(ctx, apiReader(r.Reader, r), r.Tail, job)
+					if err != nil {
+						return ctrl.Result{}, err
+					}
+					if hit != nil {
+						var after time.Duration
+						if job.Status.StartTime != nil {
+							after = r.now().Sub(job.Status.StartTime.Time)
+						}
+						f := cell.TimedOut("The restore of "+cmp.Or(app.Spec.Title, app.Name), after, hit.Why, state, "Try again, or ask Ops")
+						f.Raw = hit.Evidence
+						rs.Status.Blocked = true
+						msg = f.String()
 					}
 					return fail(msg)
 				}
@@ -893,23 +913,11 @@ const restoreStartWait = 30 * time.Minute
 // podWarning is the newest warning about a pod of the job, or of the app
 // of the name, such as a volume that does not attach.
 func podWarning(ctx context.Context, rd client.Reader, ns, job string) (string, error) {
-	var events corev1.EventList
-	if err := rd.List(ctx, &events, client.InNamespace(ns)); err != nil {
+	ws, err := podWarnings(ctx, rd, ns, job, 1)
+	if len(ws) == 0 {
 		return "", err
 	}
-	var why string
-	var at time.Time
-	for _, e := range events.Items {
-		last := e.LastTimestamp.Time
-		if e.Series != nil {
-			last = e.Series.LastObservedTime.Time
-		}
-		last = cmp.Or(last, e.EventTime.Time, e.CreationTimestamp.Time)
-		if e.Type == corev1.EventTypeWarning && e.InvolvedObject.Kind == "Pod" && strings.HasPrefix(e.InvolvedObject.Name, job+"-") && !last.Before(at) {
-			why, at = e.Message, last
-		}
-	}
-	return why, nil
+	return ws[0], err
 }
 
 // restoreFieldManager owns the fields a restore sets to stop the app.

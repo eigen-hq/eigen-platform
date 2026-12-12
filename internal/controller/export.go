@@ -50,6 +50,9 @@ type ExportReconciler struct {
 	RcloneImage string
 	// Exec runs the app's backup hooks around its part (E-402).
 	Exec Exec
+	// Tail reads the last log lines of a Job stopped at a time limit
+	// (E-520); nil: none.
+	Tail TailLogs
 	Now  func() time.Time
 }
 
@@ -268,15 +271,45 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, err
 	}
 	onNode(&job.Spec.Template.Spec, node)
+	limited(job, copyLimit, true, false)
 	job.Labels = runLabels(job.Labels, labelExport, ex.Name)
 	if ok, err := ensureChild(ctx, r, job, string(ex.UID)); err != nil || !ok {
 		return wait, err
 	}
+	// A part that reached its time limit (E-520): the export only reads
+	// the app.
+	stopped := func(why, evidence string) (ctrl.Result, error) {
+		var after time.Duration
+		if job.Status.StartTime != nil {
+			after = r.now().Sub(job.Status.StartTime.Time)
+		}
+		f := cell.TimedOut("The export of "+cmp.Or(app.Spec.Title, app.Name), after, why,
+			"The app runs as before; this export holds no complete copy of it", "Export again, or ask Ops")
+		f.Raw = evidence
+		return end(cellv1.RunFailed, f.String())
+	}
 	finished, out, jobErr := jobResult(ctx, r, job)
 	if !finished {
-		return wait, jobErr
+		if jobErr != nil {
+			return wait, jobErr
+		}
+		why, err := notStarted(ctx, apiReader(r.Reader, r), job, r.now())
+		if err != nil || why == "" {
+			return wait, err
+		}
+		if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+		return stopped(why, "")
 	}
 	if jobErr != nil {
+		hit, err := timeLimit(ctx, apiReader(r.Reader, r), r.Tail, job)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if hit != nil {
+			return stopped(hit.Why, hit.Evidence)
+		}
 		return end(cellv1.RunFailed, cmp.Or(strings.TrimSpace(out), jobErr.Error()))
 	}
 	var res exportResult

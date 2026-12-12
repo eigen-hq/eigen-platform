@@ -1263,7 +1263,7 @@
         <ul class="list">
           {#each backups.slice(0, 6) as b (b.name)}
             <li class="line">
-              <span class="txt">{ago(b.completedAt ?? b.createdAt)}<small>{b.reason || b.message || b.name}</small></span>
+              <span class="txt">{ago(b.completedAt ?? b.createdAt)}<small>{b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0] : b.reason || b.message || b.name}</small></span>
               <Tag tone={backupTone(b)}>{backupWord(b)}</Tag>
               {#if admin && b.phase === "Completed"}
                 <span class="sure">

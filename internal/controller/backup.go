@@ -269,11 +269,20 @@ func jobName(prefix, name string) string {
 // resticPrelude runs every restic of a script in the background, so that a
 // stop request (SIGTERM to the shell, which as PID 1 would not pass it on)
 // reaches restic: it then removes its repository lock instead of being
-// killed with it held.
+// killed with it held. Each restic names its step for the watchdog
+// (E-520).
 const resticPrelude = `set -eu
 child=
 trap '[ -z "$child" ] || { kill -TERM "$child" 2>/dev/null; wait "$child" || :; }; exit 143' TERM
-restic() { command restic ${NO_LOCK:-} "$@" & child=$!; wait "$child"; }
+restic() {
+  case $1 in
+    backup) printf %s "the copy to the backup target" ;;
+    forget|prune) printf %s "the cleanup of old copies in the backup target" ;;
+    restore) printf %s "the copy back from the backup target" ;;
+    *) printf %s "reaching the backup target" ;;
+  esac > /tmp/step
+  command restic ${NO_LOCK:-} "$@" & child=$!; wait "$child"
+}
 `
 
 // resticJob runs a restic script in the app namespace with the given
@@ -310,7 +319,7 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 			PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: c, ReadOnly: readOnly}}})
 		container.VolumeMounts = append(container.VolumeMounts, corev1.VolumeMount{Name: v, MountPath: resticDataRoot + "/" + c, ReadOnly: readOnly})
 	}
-	return &batchv1.Job{
+	job := &batchv1.Job{
 		ObjectMeta: meta(app, name),
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(1)),
@@ -324,6 +333,9 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 			},
 		},
 	}
+	// A lookup or a mark; a backup's or a restore's copy sets its own.
+	limited(job, shortLimit, false, false)
+	return job
 }
 
 // baseBackupJob fails unless base backup d is in its live archive
@@ -351,6 +363,8 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(1)),
 			TTLSecondsAfterFinished: ptr(int32(7 * 24 * 3600)),
+			// It reads or marks one base backup's entry (E-520).
+			ActiveDeadlineSeconds: ptr(int64(shortLimit / time.Second)),
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
@@ -372,9 +386,11 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 // most 23 snapshots a run (1.5 KB of the message's 4096 bytes; later runs
 // forget the rest). Its message starts with their IDs, written right after
 // the forget, then holds the snapshot or the copy's error, then the
-// prune's. It prunes when forget removed a snapshot and after every
-// failed copy: on a full bucket no new snapshot moves the window on, so a
-// prune that failed is tried again and frees what forget let go. A pod
+// prune's. It prunes when forget removed a snapshot, after every failed
+// copy, and when the app's last backup failed ($PRUNE), which may have
+// left the parts of a copy the watchdog stopped (E-520): on a full bucket
+// no new snapshot moves the window on, so a prune that failed is tried
+// again and frees what forget let go. A pod
 // killed, or a forget that fails partway, before that line loses the IDs.
 // Next come up to 3 kept backups on the app's list that the cell has no
 // record of (E-403). A list it cannot read skips the forget. Its forgets
@@ -422,7 +438,7 @@ if [ "$copy" -ne 0 ]; then
 else
   restic snapshots --json --host "$APP" --tag "backup=$BACKUP" --latest 1 >> /dev/termination-log
 fi
-if [ $# -gt 0 ] || [ "$copy" -ne 0 ]; then
+if [ $# -gt 0 ] || [ "$copy" -ne 0 ] || [ -n "${PRUNE:-}" ]; then
   restic prune --retry-lock 5m 2> /tmp/prune.err || { rc=$?; printf '\nprune failed: exit %s: %s\n' "$rc" "$(tail -c 500 /tmp/prune.err)" >> /dev/termination-log; }
 fi
 exit "$copy"`
@@ -474,6 +490,9 @@ func jobResult(ctx context.Context, c client.Client, job *batchv1.Job) (done boo
 	for _, cond := range job.Status.Conditions {
 		if cond.Status == corev1.ConditionTrue && (cond.Type == batchv1.JobComplete || cond.Type == batchv1.JobFailed) {
 			finished, why = string(cond.Type), cond.Message
+			if cond.Reason == batchv1.JobReasonDeadlineExceeded && job.Spec.ActiveDeadlineSeconds != nil {
+				why = "it ran longer than its limit of " + cell.Took(time.Duration(*job.Spec.ActiveDeadlineSeconds)*time.Second)
+			}
 		}
 	}
 	if finished == "" {

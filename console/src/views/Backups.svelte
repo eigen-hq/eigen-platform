@@ -223,6 +223,16 @@
       batchBusy = false;
     }
   }
+  // "Try again" under a failed backup: a new backup of that app (E-520).
+  async function again(app: string) {
+    failedCopies = "";
+    try {
+      must(await api.POST("/v0/backups", { body: { apps: [app] } }));
+      void loadCopies();
+    } catch (e) {
+      failedCopies = e instanceof Error ? e.message : String(e);
+    }
+  }
   // The newest batch, for a day: what each app's backup came to.
   let batchName = $derived(backups.find((b) => b.batch)?.batch);
   let batchRows = $derived(batchName ? backups.filter((b) => b.batch === batchName).sort((x, y) => x.app.localeCompare(y.app)) : []);
@@ -488,7 +498,7 @@
               <Logo app={byName.get(b.app) ?? { name: b.app }} title={title(b.app)} size={22} />
               <span class="pn">{title(b.app)}</span>
               <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
-              {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} /></div>{/if}
+              {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} onretry={admin ? () => again(b.app) : undefined} /></div>{/if}
             </li>
           {/each}
           {#each skipped as k (k.app)}
@@ -597,7 +607,7 @@
                       onclick={() => setKeep(b, true)}>Keep</Button
                     >{/if}
                   <Tag tone={tone(b)}>{word(b)}</Tag>
-                  {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} /></div>{/if}
+                  {#if b.message && b.phase === "Failed"}<div class="failbox wide"><Failure error={b.message} doing={`the backup ${b.name} of ${title(b.app)}`} onretry={admin ? () => again(b.app) : undefined} /></div>{/if}
                 </li>
               {/each}
             </ul>
