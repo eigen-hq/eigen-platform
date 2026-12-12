@@ -224,3 +224,63 @@ func TestAppBudget(t *testing.T) {
 		t.Errorf("higher budget: %d %q", code, stopped())
 	}
 }
+
+// People's own apps share one limit a month per person, closed until an
+// admin sets it; what a person's apps spent stays when one is gone (E-492).
+func TestOwnAppsLimit(t *testing.T) {
+	var metrics string
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(metrics)) }))
+	defer gw.Close()
+	serve := func(app string, in int) {
+		metrics = fmt.Sprintf(`agentgateway_gen_ai_client_token_usage_sum{gen_ai_token_type="input",gen_ai_request_model="m1",gen_ai_response_model="m1",route="r",account="app-%s"} %d`+"\n", app, in)
+	}
+	app := func(name, owner string) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Owner: owner, Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}}
+	}
+	first := app("first", "viewer-user")
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}, first, app("second", "viewer-user"), app("other", "bob"))
+	h.server.ModelsMetrics, h.server.Usage = gw.URL, &store.Memory{}
+	ctx := context.Background()
+	var last map[series]sums
+	tick := func(want string) {
+		t.Helper()
+		next, err := h.server.meterKeys(ctx, last)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = next
+		if err := h.server.stopKeysNow(ctx); err != nil {
+			t.Fatal(err)
+		}
+		h.server.warning.Wait()
+		var cm corev1.ConfigMap
+		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}, &cm); err != nil {
+			t.Fatal(err)
+		}
+		if got := cm.Annotations[cell.ModelOwnAppsAllowed]; got != want {
+			t.Fatalf("let in %q, want %q", got, want)
+		}
+	}
+	tick("")
+	if _, body := h.do("GET", "/v0/me/models", "viewer", nil); field(body, "closed") == nil {
+		t.Errorf("closed without a limit: %v", body)
+	}
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "ownApps": 1, "prices": map[string]any{"m1": map[string]any{"input": 1, "output": 1}}}); code != 200 {
+		t.Fatalf("set: %d %v", code, body)
+	}
+	serve("first", 0)
+	tick("first other second")
+	serve("first", 1_100_000)
+	tick("other")
+	// Removing the app gives no new month, and what it spent since the
+	// last tick still counts on its owner.
+	if err := h.kube.Delete(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	serve("first", 1_200_000)
+	tick("other")
+	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "people", "viewer-user") != 1.2 {
+		t.Errorf("spent %v", field(body, "spent", "people"))
+	}
+}

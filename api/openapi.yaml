@@ -296,6 +296,27 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/wishes:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listAppWishes
+      description: "What a person's own app tries to reach and may not, read from the end of its log by rules (E-491): the internet, with the servers it did not find. Its owner allows it with setAppSetup (internet). For its owner and admins; empty for a company app."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The wishes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [key, hosts, line]
+                  properties:
+                    key: {type: string, enum: [internet]}
+                    hosts: {type: array, items: {type: string}, description: "The servers it did not find, the last one first, at most 5."}
+                    line: {type: string, description: The newest line of its log that says so.}
   /v0/apps/{name}/adaptation:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -859,6 +880,30 @@ paths:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: This deploy; nothing changed., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "201": {description: The new deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/deploys/{name}/allow:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: allowDeploy
+      description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. No agent and no assistant decides this. 409 when it asks for nothing."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                allow: {type: array, items: {type: string}, description: Keys of the asks to allow.}
+                refuse: {type: array, items: {type: string}, description: Keys of the asks to refuse.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The deploy., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -3847,6 +3892,18 @@ paths:
                   ask: {$ref: "#/components/schemas/MyRequestNew"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/me/models:
+    get:
+      operationId: getMyModels
+      description: "What the caller's own apps may spend on the cell's AI models this month, all together, and have spent (E-492). closed says why they may not call them at all."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The limit and the spend.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MyModels"}
   /v0/me/requests:
     get:
       operationId: listMyRequests
@@ -6030,6 +6087,7 @@ components:
       properties:
         by: {type: string}
         at: {type: string, format: date-time}
+        assistant: {type: boolean, description: "The person's assistant started it: what its setup switched on for an own app is asked again (E-491)."}
         name: {type: string}
         mode: {type: string, enum: [personal, company]}
         owner: {type: string}
@@ -6059,6 +6117,7 @@ components:
         models: {$ref: "#/components/schemas/SetupBlock"}
         certificate: {$ref: "#/components/schemas/SetupBlock"}
         malwareScan: {$ref: "#/components/schemas/SetupBlock"}
+        internet: {$ref: "#/components/schemas/SetupBlock"}
         login: {type: string, enum: [proxy, oidc, none], description: "proxy: the cell's login in front; oidc: the app signs people in with the cell's accounts; none: open."}
         ports:
           type: array
@@ -6447,6 +6506,15 @@ components:
           enum: [Queued, Reading, Understood, WaitingForYou, Build, Start, Try, Check, Ready, WaitingForApproval, Failed, Cancelled]
         summary: {type: string, description: One sentence on what was found or what happens.}
         question: {type: string, description: What only the person can answer.}
+        asks:
+          type: array
+          description: "What an own app wants to reach that its owner has not decided (E-491); the deploy waits for allowDeploy."
+          items:
+            type: object
+            required: [key, text]
+            properties:
+              key: {type: string, description: "internet, or an entry of needs.outbound, such as outbound:993/TCP."}
+              text: {type: string, description: "What it is, after \"It wants to reach\"."}
         proposedName: {type: string, description: The app name the platform proposes.}
         detected:
           type: object
@@ -7985,6 +8053,16 @@ components:
         port: {type: integer}
         mesh: {type: string, description: The host the mesh's devices connect to.}
         public: {type: string, description: "The cell's address, while a client connects from the internet."}
+    MyModels:
+      type: object
+      additionalProperties: false
+      required: [limit, spent, currency, reached]
+      properties:
+        closed: {type: string, description: "Why the caller's own apps may not call the models, in a sentence for them; absent when they may."}
+        limit: {type: number, description: "What each person's own apps may spend together per month; 0 closes the models to them."}
+        spent: {type: number, description: "What the caller's own apps spent this month, those that are gone too."}
+        currency: {type: string}
+        reached: {type: boolean, description: "The limit is used up: the gateway refuses the apps until next month or a higher limit."}
     ModelsBudget:
       type: object
       additionalProperties: false
@@ -8004,6 +8082,7 @@ components:
           type: object
           description: "What each named app that calls models (needs.models) may spend per month with its own key, apart from monthly (E-283); at it the gateway refuses the app's key until next month or a higher budget."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
+        ownApps: {type: number, minimum: 0, description: "What the own apps of each person may spend together per month, apart from monthly (E-492); 0 or absent closes the models to people's own apps. Every model that may answer needs a price."}
         departments:
           type: object
           description: "What agents may spend per month on the tasks of each named department's people, its teams' people too (E-284); a person in two departments counts toward both. At it, a running task of its people ends and new ones wait. That spend counts in monthly too. Any agent may work for a department, so every agent's model needs a price."
@@ -8047,20 +8126,21 @@ components:
     ModelsBudgetView:
       type: object
       additionalProperties: false
-      required: [currency, monthly, agents, keys, apps, departments, knowledge, prices, spent]
+      required: [currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent]
       properties:
         currency: {type: string}
         monthly: {type: number}
         agents: {type: object, additionalProperties: {type: number}}
         keys: {type: object, additionalProperties: {type: number}}
         apps: {type: object, additionalProperties: {type: number}}
+        ownApps: {type: number}
         departments: {type: object, additionalProperties: {type: number}}
         knowledge: {type: number}
         prices: {$ref: "#/components/schemas/ModelPrices"}
         spent:
           type: object
           additionalProperties: false
-          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
           properties:
             since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
@@ -8077,6 +8157,9 @@ components:
             keysNearly: {type: array, items: {type: string}, description: The keys at 80 percent or more of their budget; those that reached it are in too.}
             appsReached: {type: array, items: {type: string}, description: "The apps at their budget, or with a budget and use of a model without a price: the gateway refuses their key (E-283)."}
             appsNearly: {type: array, items: {type: string}, description: The apps at 80 percent or more of their budget; those that reached it are in too.}
+            people: {type: object, additionalProperties: {type: number}, description: "What the own apps of each person spent together, those that are gone too (E-492)."}
+            peopleReached: {type: array, items: {type: string}, description: "The people whose own apps reached ownApps, or used a model without a price: the gateway refuses these apps."}
+            peopleNearly: {type: array, items: {type: string}, description: The people at 80 percent or more of ownApps; those that reached it are in too.}
             departments: {type: object, additionalProperties: {type: number}, description: "What agents spent on the tasks of each department with a budget (E-284)."}
             departmentsReached: {type: array, items: {type: string}, description: "The departments at their budget, or with a budget and tasks on a model without a price: their people's tasks wait."}
             departmentsNearly: {type: array, items: {type: string}, description: The departments at 80 percent or more of their budget; those that reached it are in too.}

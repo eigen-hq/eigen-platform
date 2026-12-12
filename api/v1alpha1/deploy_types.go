@@ -32,6 +32,8 @@ type Deploy struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.start) || self.start.mode != 'personal' || self.start.owner == self.start.by",message="a personal deploy belongs to the person who starts it"
 type DeploySpec struct {
 	Input DeployInput `json:"input"`
+	// +optional
+	Answers Answers `json:"answers,omitzero"`
 	// Requester is the person who dropped it in the box.
 	Requester Requester `json:"requester"`
 	// Start is set once, by the API, when a person with the right starts
@@ -359,6 +361,10 @@ type DeployStart struct {
 	// Setup is what the person chose for the app (E-255).
 	// +optional
 	Setup *DeploySetup `json:"setup,omitempty"`
+	// Assistant is true when the person's assistant started it, not they
+	// themselves: what its setup switched on is asked again (E-491).
+	// +optional
+	Assistant bool `json:"assistant,omitempty"`
 	// ImageOnly updates the app's image and nothing else of it: an app
 	// pointed at a changed copy of its source (E-498) keeps all it has.
 	// +optional
@@ -368,6 +374,19 @@ type DeployStart struct {
 	// +kubebuilder:validation:MaxLength=2000
 	// +optional
 	Note string `json:"note,omitempty"`
+}
+
+// Answers are the keys of the wishes the owner of an own app decided
+// (Wish, E-491). They come after the start, which itself never changes.
+type Answers struct {
+	// +kubebuilder:validation:MaxItems=64
+	// +kubebuilder:validation:items:MaxLength=300
+	// +optional
+	Allowed []string `json:"allowed,omitempty"`
+	// +kubebuilder:validation:MaxItems=64
+	// +kubebuilder:validation:items:MaxLength=300
+	// +optional
+	Refused []string `json:"refused,omitempty"`
 }
 
 // Deciders by rule (E-190, E-192, E-205): a change recorded already
@@ -420,6 +439,10 @@ type DeployStatus struct {
 	Summary string `json:"summary,omitempty"`
 	// Question is what only the person can answer.
 	Question string `json:"question,omitempty"`
+	// Asks are what an own app wants to reach that its owner has not
+	// decided yet (E-491): the deploy waits for their yes or no.
+	// +optional
+	Asks []Wish `json:"asks,omitempty"`
 	// Credentials are what the manifest asks the person to enter (E-199),
 	// each with whether it is set; never a value.
 	Credentials []DeployCredential `json:"credentials,omitempty"`
@@ -577,13 +600,15 @@ type DeployList struct {
 // Settle makes spec the app the deploy installs: its name and owner,
 // whatever the manifest says. A personal app stays behind the cell login,
 // open to its owner only (E-190); a company app opens to the groups an admin
-// chose (E-496).
-func (s *DeployStart) Settle(spec *AppSpec) {
+// chose (E-496). It says what of the manifest an own app goes without.
+func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
 	spec.Owner, spec.Access.Subdomain = s.Owner, s.Name
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
-		// other names, no models of its own (E-189).
-		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Needs.Models, spec.Needs.Speech = nil, nil, nil, "", nil, nil, false
+		// other names (E-189), and of the cell's services only what Own
+		// leaves it (E-492).
+		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases = nil, nil, nil, "", nil
+		left = spec.Needs.Own()
 		spec.Access.Auth.Mode = "proxy"
 	} else if len(s.Groups) > 0 {
 		spec.Access.Groups = s.Groups
@@ -592,6 +617,7 @@ func (s *DeployStart) Settle(spec *AppSpec) {
 			spec.Access.Auth.Mode = "proxy"
 		}
 	}
+	return left
 }
 
 func init() {

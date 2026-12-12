@@ -813,6 +813,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			reason = reasonFluxPending
 		}
 		r.condition(app, condWorkload, false, reason, msg)
+		if err == nil && app.Spec.Owner != "" {
+			why, err := r.ownAppWhy(ctx, app)
+			if err != nil {
+				return false, "", err
+			}
+			if why != "" {
+				r.condition(app, condWorkload, false, reasonOwnApp, why)
+				return false, why, nil
+			}
+		}
 		return false, "workload: " + msg, err
 	}
 	r.condition(app, condWorkload, true, "Ready", "")

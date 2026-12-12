@@ -24,7 +24,8 @@
     onagain,
     onask,
     onwork,
-  }: { d: Deploy; phase: Phase; task: Task | null; busy: boolean; onagain: (note: string) => void; onask: () => void; onwork?: () => void } = $props();
+    oncompany,
+  }: { d: Deploy; phase: Phase; task: Task | null; busy: boolean; onagain: (note: string) => void; onask: () => void; onwork?: () => void; oncompany?: () => void } = $props();
 
   // The packer's answer, when it ended with one.
   const ans = $derived(task?.answer ?? null);
@@ -96,6 +97,13 @@
       <div class="access"><Access url={closed} why={closedWhy} onread={given} /></div>
     {/if}
     <ol>
+      {#if oncompany}
+        <li class="rec">
+          <div class="wt"><strong>Run it as a company app</strong><Tag tone="agent">Recommended</Tag></div>
+          <p class="hint">Company apps run outside the sandbox. An admin looks at what it gets, then installs it; it starts empty.</p>
+          <div class="go"><Button size="sm" disabled={busy} onclick={oncompany}>Make it a company app</Button></div>
+        </li>
+      {/if}
       {#if misfit && d.start?.appUID}
         <li class="rec">
           {#if d.fit?.result === "Unrelated"}

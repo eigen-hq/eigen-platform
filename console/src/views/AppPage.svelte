@@ -7,7 +7,7 @@
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
-  import { again, andList, given, made, type Deploy } from "../lib/deploy";
+  import { again, andList, given, made, money, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -23,6 +23,7 @@
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import EventList from "../lib/ui/EventList.svelte";
+  import Flip from "../lib/ui/Flip.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
@@ -363,6 +364,31 @@
   const ipv6 = $derived(nodes.some((n) => n.address6));
   const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
   const internet = $derived(reach.find((r) => !r.office));
+  // A company app reaches websites unless it says no, an own app only once
+  // its owner allowed it (E-491).
+  const online = $derived((obj(obj(app.spec).needs).internet as boolean | undefined) ?? !app.owner);
+  const onlineAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "internet" in obj(obj(c.patch).needs)));
+  const setOnline = (use: boolean) => setup({ internet: { use } });
+  // What its log says it did not find out there; asked again with the page.
+  let wish = $state<{ hosts: string[]; line: string } | null>(null);
+  let later = $state("");
+  $effect(() => {
+    const name = app.name;
+    if (!app.owner || online || app.copyOf || app.phase === "Removing") {
+      wish = null;
+      return;
+    }
+    void app.phase;
+    api.GET("/v0/apps/{name}/wishes", { params: { path: { name } } }).then(
+      (r) => app.name === name && (wish = r.data?.[0] ?? null),
+      () => {}, // the page itself says when the API does not answer
+    );
+  });
+  // What the owner's apps together may spend on the models (E-492).
+  let aiLimit = $state<components["schemas"]["MyModels"]>();
+  $effect(() => {
+    if (app.owner === me && aiModels.length) api.GET("/v0/me/models").then((r) => (aiLimit = r.data), () => {});
+  });
   const devices = $derived(reach.filter((r) => r.office));
   const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
   // The devices a change waiting or running would add, shown as asked for.
@@ -873,12 +899,22 @@
     </div>
     {#if admin && !certCalm}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>
+{:else if wish && wish.hosts[0] !== later && !onlineAsked}
+  <section class="trouble calm" aria-labelledby="h-wish">
+    <Tile icon="globe" tone="neutral" size={30} />
+    <div>
+      <h2 id="h-wish">{title} wants to reach {wish.hosts[0]}{wish.hosts.length > 1 ? ` and ${wish.hosts.length - 1} more` : ""} on the internet</h2>
+      <p>The internet is closed for it. Allow it when you know why it needs it; you close it again under Outside the cell.</p>
+      <details class="raw"><summary>What its log says</summary><p class="mono">{wish.line}</p>{#if wish.hosts.length > 1}<p>It looked for {wish.hosts.join(", ")}.</p>{/if}</details>
+    </div>
+    <span class="wish-acts">{#if mine}<Button onclick={() => setOnline(true)}>Allow the internet</Button>{/if}<Button kind="plain" onclick={() => (later = wish?.hosts[0] ?? "")}>Not now</Button></span>
+  </section>
 {:else if trouble.length}
   <section class="trouble" aria-labelledby="h-wrong">
     <Tile icon="pulse" tone="warn" size={30} />
     <div>
       <h2 id="h-wrong">What is wrong</h2>
-      {#each trouble as c (c.type)}<p><strong>{c.reason || c.type}</strong> {c.message}</p>{/each}
+      {#each trouble as c (c.type)}<p>{#if c.reason !== "OwnApp"}<strong>{c.reason || c.type}</strong> {/if}{c.message}</p>{/each}
     </div>
     {#if admin}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>
@@ -1200,6 +1236,7 @@
       <span>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "dictation and reading aloud" : ""].filter(Boolean).join(", ")}, with a key of its own</span>
       {#if aiAsked}<span class="end"><a class="muted" href={itemPath("/changes", aiAsked.name)}>A change of its models is on its way</a></span>{/if}
     </div>
+    {#if aiLimit}<p class="hint" class:fail={!!aiLimit.closed || aiLimit.reached}>{aiLimit.closed ?? `Counts toward your AI limit: ${money(aiLimit.spent, aiLimit.currency)} of ${money(aiLimit.limit, aiLimit.currency)} used this month by all your own apps.${aiLimit.reached ? " It is used up: the app gets no answer until next month, or until an admin raises it." : ""}`}</p>{/if}
     <ul class="list ports">
       {#each aiModels as m, i (m.name)}
         {@const t = target(m)}
@@ -1378,7 +1415,7 @@
 <section class="sec" aria-labelledby="h-reach">
   <div class="sec-head">
     <h2 id="h-reach">Outside the cell</h2>
-    <span>{app.copyOf ? "nothing" : devices.length ? `the internet and ${plural(devices.length, "device")} in your network` : "the internet"}</span>
+    <span>{app.copyOf ? "nothing" : devices.length ? `${online || internet ? "the internet and " : ""}${plural(devices.length, "device")} in your network` : online || internet ? "the internet" : "nothing"}</span>
     {#if admin && !app.copyOf}
       <span class="end">
         {#if reachAsked}<a class="muted" href={itemPath("/changes", reachAsked.name)}>A change of what it reaches is on its way</a>{:else}<button class="go" onclick={editReach}>Let it reach a device<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
@@ -1393,8 +1430,13 @@
         <span class="plug"><Icon name="globe" size={16} stroke={2} /></span>
         <span class="txt">
           The internet
-          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `Websites on 80 and 443, and ${internet.line}` : "Websites, on ports 80 and 443"}</small>
+          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `${online ? "Websites on 80 and 443, and " : "Only "}${internet.line}` : online ? "Websites and services, on ports 80 and 443" : "Closed"}</small>
         </span>
+        {#if onlineAsked}
+          <span class="where"><a href={itemPath("/changes", onlineAsked.name)}><Tag>Changing</Tag></a></span>
+        {:else if mine || admin}
+          <Flip on={online} label="Websites and services on the internet" onflip={() => setOnline(!online)} />
+        {/if}
         {#if internet}
           <details class="raw">
             <summary>Ports</summary>
@@ -2021,6 +2063,11 @@
   .trouble > div {
     flex: 1 1 300px;
   }
+  .wish-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .trouble h2 {
     margin: 0 0 4px;
     font-size: 15px;
@@ -2609,7 +2656,10 @@
   }
   @media (max-width: 640px) {
     .port.reach {
-      grid-template-columns: 32px minmax(0, 1fr);
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .port.reach .raw {
+      grid-column: 2 / -1;
     }
     .port.reach .txt {
       grid-row: auto;
@@ -2617,7 +2667,7 @@
     }
     .port.reach .where {
       grid-row: auto;
-      grid-column: 2;
+      grid-column: 2 / -1;
     }
     .port {
       grid-template-columns: minmax(0, 1fr) auto;

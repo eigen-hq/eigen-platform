@@ -610,6 +610,11 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if err != nil && !apierrors.IsNotFound(err) {
 			return err
 		}
+		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
+			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
+				return err
+			}
+		}
 		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
 		}
@@ -2479,7 +2484,10 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if err != nil {
 			return err
 		}
-		if !mine(cr, a) {
+		// The owner decides on their own app, also what an agent proposes,
+		// unless it reaches others (E-384, E-491).
+		own := a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
+		if !mine(cr, a) && !own {
 			return errorf(http.StatusForbidden, "change %s to app %s waits for an admin: you decide only on updates, restarts and restores of apps open only to your departments", cr.Name, cr.Spec.App)
 		}
 		switch {

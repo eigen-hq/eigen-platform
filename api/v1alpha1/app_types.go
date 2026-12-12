@@ -38,7 +38,8 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="has(self.copyOf) == has(oldSelf.copyOf) && (!has(self.copyOf) || self.copyOf == oldSelf.copyOf)",message="copyOf is set once, at install, and never changes"
 // +kubebuilder:validation:XValidation:rule="!has(self.copyOf) || (!has(self.owner) && !has(self.mcp) && (!has(self.secondCopy) || !self.secondCopy) && (!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0) && (!has(self.needs) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic))",message="a copy (copyOf set) is no personal app and has no MCP, second copy, ports, hosts of its own or public bucket"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.placement) || !has(self.placement.sensitive) || !self.placement.sensitive",message="a personal app never runs on trusted machines, so it cannot be sensitive"
-// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP, access groups, model access or writing to the context index"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP or access groups"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase) && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn) && !has(self.needs.mailboxes))",message="a personal app has no shared database, speech, writing to the context index, TURN or people's mailboxes: these belong to others or reach them (E-492)"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sfu)",message="a personal app or a copy has no call server: its media ports open to the internet; start it for the company"
@@ -665,6 +666,13 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=16
 	// +listType=atomic
 	Outbound []Outbound `json:"outbound,omitempty"`
+	// Internet opens the internet to the app on ports 80 and 443 (E-491).
+	// Unset: a company app reaches it, a person's own app does not. One
+	// switch, as the network holds back addresses, not names. An own app
+	// without it, and without outbound, finds no name outside the cell
+	// either.
+	// +optional
+	Internet *bool `json:"internet,omitempty"`
 }
 
 // Outbound is a port the app reaches on the internet (E-381), or with an

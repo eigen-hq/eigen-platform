@@ -494,6 +494,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   switch (key) {
     case "GET whoami":
       return me;
+    case "GET me/models": {
+      const { ownApps, currency, spent } = c.modelsBudget;
+      const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
+      return { ...closed, limit: ownApps, spent: spent.people[me.username] ?? 0, currency, reached: false };
+    }
     case "GET me/:name":
       if (b === "apps") {
         const q = query.get("for")?.trim() ?? "";
@@ -829,6 +834,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         task: undefined,
         mayDecide: true,
       };
+      // The owner's own change is theirs to decide and runs at once (E-190).
+      const net = (body.setup as S["DeploySetup"] | undefined)?.internet;
+      if (a.owner === me.username && net) {
+        const spec = a.spec as { needs?: Record<string, unknown> };
+        spec.needs = { ...spec.needs, internet: net.use };
+        Object.assign(ch, { phase: "Succeeded", patch: { needs: { internet: net.use } }, approval: { required: true, decision: "Approved", by: "policy:personal", at: ch.createdAt }, finishedAt: ch.createdAt });
+      }
       c.changes.unshift(ch);
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
@@ -1156,9 +1168,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.modelsBudget;
     case "PUT models/budget": {
       // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
+      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, ownApps = 0, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
       const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
-      c.modelsBudget = { currency, monthly, agents, keys, apps, departments, knowledge, prices, spent };
+      c.modelsBudget = { currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent };
       return c.modelsBudget;
     }
     case "GET backup-gaps":
@@ -1298,6 +1310,21 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       } else deploy.stage = "Build";
       deploy.history.push({ stage: deploy.stage, at: now });
       return deploy;
+    }
+    case "POST deploys/:name/allow": {
+      const deploy = find(c.deploys, b!, "deploy");
+      if (!deploy.asks?.length) throw new Refused(409, `deploy ${b} asks for nothing now`);
+      delete deploy.asks;
+      delete deploy.question;
+      deploy.stage = "Start";
+      deploy.summary = "The app starts; the platform checks that it answers.";
+      deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
+      return deploy;
+    }
+    case "GET apps/:name/wishes": {
+      const a = find(c.apps, b!, "app");
+      const internet = (a.spec as { needs?: { internet?: boolean } }).needs?.internet;
+      return a.name === "habits" && !internet ? [{ key: "internet", hosts: ["api.open-meteo.com", "quotes.example.org"], line: "Error: getaddrinfo ENOTFOUND api.open-meteo.com at GetAddrInfoReqWrap.onlookupall [as oncomplete]" }] : [];
     }
     case "POST deploys/:name/cancel": {
       const deploy = find(c.deploys, b!, "deploy");

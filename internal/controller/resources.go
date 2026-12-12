@@ -176,14 +176,36 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 				Egress: []networkingv1.NetworkPolicyEgressRule{{
 					To:    []networkingv1.NetworkPolicyPeer{identity},
 					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(8080))}},
-				}},
+				}, dnsEgress(kube("k8s-app", "kube-dns"), 53)},
 			},
 		})
 	}
-	egress := []networkingv1.NetworkPolicyEgressRule{
-		{To: []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik")}},
-		{To: public, Ports: append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}},
-			outboundPorts(app)...)},
+	ports := outboundPorts(app)
+	if app.Spec.Internet() {
+		ports = append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}}, ports...)
+	}
+	inside := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
+	if company {
+		inside = append(inside, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik"))
+	}
+	egress := []networkingv1.NetworkPolicyEgressRule{{To: inside}}
+	if app.Spec.Owner != "" {
+		// An own app asks the cluster's DNS alone, and while it reaches
+		// nothing outside, only the port that knows the cell's names
+		// (E-491). It goes to no other app through the ingress.
+		dns := 53
+		if app.Spec.Inside() {
+			dns = insideDNSPort
+		}
+		egress = append(egress, dnsEgress(kube("k8s-app", "kube-dns"), dns))
+		if app.Spec.Needs.ModelKey() {
+			// The calls alone (E-492), not the gateway's other ports.
+			egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("cell-models")},
+				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("http"))}}})
+		}
+	}
+	if len(ports) > 0 {
+		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public, Ports: ports})
 	}
 	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 && o.Address == "" }) {
 		// Every port and protocol: a rule without ports.
@@ -248,6 +270,19 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 // app that no admin accepted.
 func carriesMalware(app *cellv1.App) bool {
 	return len(app.Status.Malware.Open(cell.AcceptedFinds(app, nil))) > 0
+}
+
+// The cluster's DNS for own apps that reach nothing outside (E-491,
+// deploy/bootstrap.sh): CoreDNS on a port of its own, where no name outside
+// the cell exists.
+const (
+	insideDNSPort = 5353
+	insideDNSAddr = "10.43.0.53"
+)
+
+func dnsEgress(dns networkingv1.NetworkPolicyPeer, port int) networkingv1.NetworkPolicyEgressRule {
+	return networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{dns}, Ports: []networkingv1.NetworkPolicyPort{
+		{Protocol: ptr(corev1.ProtocolUDP), Port: ptr(intstr.FromInt(port))}, {Protocol: ptr(corev1.ProtocolTCP), Port: ptr(intstr.FromInt(port))}}}
 }
 
 // GateImage runs the network gate (busybox, with nc).
@@ -733,6 +768,22 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 	// group. Set once, at the first mount: later files keep their modes.
 	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app),
 		SecurityContext: &corev1.PodSecurityContext{FSGroup: ptr(int64(1000)), FSGroupChangePolicy: ptr(corev1.FSGroupChangeOnRootMismatch)}}
+	if app.Spec.Owner != "" {
+		// Nobody reviewed a person's own app: a kernel of its own stands
+		// between its code and the machine's (E-490).
+		pod.RuntimeClassName, pod.AutomountServiceAccountToken = ptr(cell.Sandbox), ptr(false)
+		if app.Spec.Inside() {
+			ns := Namespace(app.Name)
+			pod.DNSPolicy = corev1.DNSNone
+			pod.DNSConfig = &corev1.PodDNSConfig{Nameservers: []string{insideDNSAddr},
+				Searches: []string{ns + ".svc.cluster.local", "svc.cluster.local", "cluster.local"},
+				Options:  []corev1.PodDNSConfigOption{{Name: "ndots", Value: ptr("5")}}}
+		}
+		for i := range pod.Containers {
+			// ownAppWhy reads there why it stopped.
+			pod.Containers[i].TerminationMessagePolicy = corev1.TerminationMessageFallbackToLogsOnError
+		}
+	}
 	// The services of a Compose file call each other by name; in one pod
 	// they are all at localhost, the app itself also as "app".
 	if len(src.Containers) > 0 {

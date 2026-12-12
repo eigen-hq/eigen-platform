@@ -7,6 +7,8 @@
 #   K3S_VERSION        k3s release (versions.env)
 #   K3S_INSTALL_SHA256, K3S_SHA256_AMD64, K3S_SHA256_ARM64
 #                      its pinned install script and binaries (versions.env)
+#   GVISOR_VERSION, GVISOR_SHA256_AMD64, GVISOR_SHA256_ARM64
+#                      the pinned sandbox of people's own apps (versions.env)
 #   CELL_STORAGE       longhorn (default) | local-path
 #   CELL_NODE_IP       address of this machine in the network of the cell's
 #                      machines, one of its own (default: the source address
@@ -33,7 +35,8 @@ declare -F step >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
 # The machine's watchdog leaves k3s alone while this runs (watchdog_run).
 echo $$ >/run/cell-node.updating
 : "${K3S_VERSION:?K3S_VERSION must be set}" "${K3S_INSTALL_SHA256:?K3S_INSTALL_SHA256 must be set}" \
-  "${K3S_SHA256_AMD64:?K3S_SHA256_AMD64 must be set}" "${K3S_SHA256_ARM64:?K3S_SHA256_ARM64 must be set}"
+  "${K3S_SHA256_AMD64:?K3S_SHA256_AMD64 must be set}" "${K3S_SHA256_ARM64:?K3S_SHA256_ARM64 must be set}" \
+  "${GVISOR_VERSION:?GVISOR_VERSION must be set}" "${GVISOR_SHA256_AMD64:?GVISOR_SHA256_AMD64 must be set}" "${GVISOR_SHA256_ARM64:?GVISOR_SHA256_ARM64 must be set}"
 CELL_STORAGE=${CELL_STORAGE:-longhorn}
 # join_settings <env file> <config> prints the server, key and address a
 # machine joined with: k3s keeps the first two in its service's environment
@@ -150,7 +153,7 @@ fi
 
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
-packages=(curl nftables)
+packages=(curl nftables bzip2)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
@@ -326,14 +329,64 @@ if [ "$(cat /etc/rancher/k3s/registries.yaml 2>/dev/null)" != "$mirrors" ]; then
 fi
 # The kubelet keeps unused images until 85 % disk use, Longhorn stops at 75 %
 # (25 % free) and faults volumes: images go earlier, and after a week unused
-# (E-104). The age has no flag, so a drop-in, merged after k3s' own.
-kubelet_images() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\n'; }
+# (E-104). The age has no flag, so a drop-in, merged after k3s' own. One pod
+# takes at most a quarter of the threads a machine of 8 GB has (E-490); the
+# most any pod of the cell needs is Longhorn's, about 45 per volume.
+kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\npodPidsLimit: 16384\n'; }
 dropin=/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-cell-images.conf
-if [ "$(cat "$dropin" 2>/dev/null)" != "$(kubelet_images)" ]; then
+if [ "$(cat "$dropin" 2>/dev/null)" != "$(kubelet_conf)" ]; then
   mkdir -p "${dropin%/*}"
-  kubelet_images >"$dropin"
+  kubelet_conf >"$dropin"
   changed=1
 fi
+# The sandbox of people's own apps and of image builds (E-488, E-490):
+# gVisor, a kernel of its own between their code and this machine's. A
+# release has a folder of its own: a pod that runs keeps the one it started
+# with until it restarts, and the folder goes once no pod uses it.
+sandboxes=/usr/local/lib/cell-sandbox
+# install_sandbox <dir> puts the pinned gVisor into dir, once it ran a
+# program here: a machine whose kernel cannot run it says so now, not when
+# someone's app fails.
+install_sandbox() {
+  local sum new=$1.new
+  case $(uname -m) in
+    x86_64) sum=$GVISOR_SHA256_AMD64 ;;
+    aarch64) sum=$GVISOR_SHA256_ARM64 ;;
+    *) refuse "gVisor has no pinned build for $(uname -m)" ;;
+  esac
+  rm -rf "$new"
+  mkdir -p "$new"
+  fetch "https://storage.googleapis.com/gvisor/releases/release/$GVISOR_VERSION/$(uname -m)/gvisor.tar.bz2" "$sum" >"$new.tar.bz2" || return
+  tar -xjf "$new.tar.bz2" --no-same-owner -C "$new"
+  rm "$new.tar.bz2"
+  "$new/runsc" --ignore-cgroups --network=none do true ||
+    die "this machine cannot run the sandbox of people's own apps (gVisor, see the line above)"
+  printf 'binary_name = "%s/runsc"\n[runsc_config]\n  systemd-cgroup = "true"\n' "$1" >"$new/runsc.toml"
+  rm -rf "$1"
+  mv "$new" "$1"
+}
+# sandbox_runtime <dir> prints what containerd needs to know of it.
+sandbox_runtime() {
+  local runtime="plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc"
+  printf 'version = 3\n\n[%s]\n  runtime_type = "io.containerd.runsc.v1"\n  runtime_path = "%s/containerd-shim-runsc-v1"\n\n' "$runtime" "$1"
+  printf '[%s.options]\n  TypeUrl = "io.containerd.runsc.v1.options"\n  ConfigPath = "%s/runsc.toml"\n' "$runtime" "$1"
+}
+sandbox=$sandboxes/$GVISOR_VERSION
+if [ ! -d "$sandbox" ]; then
+  progress "downloading the sandbox for own apps"
+  install_sandbox "$sandbox"
+fi
+runtimes=/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/cell-sandbox.toml
+if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
+  mkdir -p "${runtimes%/*}"
+  sandbox_runtime "$sandbox" >"$runtimes"
+  changed=1
+fi
+# ls ends with 1 here: a kernel thread has no program.
+running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || true)
+for old in "$sandboxes"/*; do
+  [ "$old" = "$sandbox" ] || grep -qF " $old/" <<<"$running" || rm -rf "$old"
+done
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
 # Both are downloaded and checked first: a failed download leaves the k3s
@@ -642,6 +695,13 @@ if [ -n "$node_ip6" ]; then
     sleep 2
   done
 fi
+# Only a machine that has the sandbox takes pods that run in it (RuntimeClass
+# cell-sandbox): the other machines of a cell get it one after the other.
+for try in $(seq 30); do
+  watchdog_kubectl label --overwrite node "$node" cell.internal/sandbox=true >/dev/null && break
+  [ "$try" -lt 30 ] || die "the cluster does not know yet that this machine has the sandbox of own apps: run this again"
+  sleep 2
+done
 rm -f /run/cell-node.updating
 if [ "${joined:-}" = 1 ]; then
   step_end

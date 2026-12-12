@@ -142,6 +142,24 @@ spec:
                 required:
                 - project
                 type: object
+              answers:
+                description: |-
+                  Answers are the keys of the wishes the owner of an own app decided
+                  (Wish, E-491). They come after the start, which itself never changes.
+                properties:
+                  allowed:
+                    items:
+                      maxLength: 300
+                      type: string
+                    maxItems: 64
+                    type: array
+                  refused:
+                    items:
+                      maxLength: 300
+                      type: string
+                    maxItems: 64
+                    type: array
+                type: object
               cancelled:
                 type: boolean
               cancelledBy:
@@ -408,6 +426,11 @@ spec:
                       the start; empty: the app was gone, and the deploy installs it.
                     maxLength: 36
                     type: string
+                  assistant:
+                    description: |-
+                      Assistant is true when the person's assistant started it, not they
+                      themselves: what its setup switched on is asked again (E-491).
+                    type: boolean
                   at:
                     format: date-time
                     type: string
@@ -600,6 +623,32 @@ spec:
                           type: object
                         maxItems: 4
                         type: array
+                      internet:
+                        description: |-
+                          Internet lets the app reach the internet on ports 80 and 443 (E-491);
+                          it wires no variable.
+                        properties:
+                          engine:
+                            description: 'Engine of the database block: postgres (default),
+                              mariadb or mysql.'
+                            enum:
+                            - postgres
+                            - mariadb
+                            - mysql
+                            type: string
+                          env:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          keyEnv:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          use:
+                            type: boolean
+                        required:
+                        - use
+                        type: object
                       login:
                         description: |-
                           Login is how people sign in: proxy (the cell's login in front of the
@@ -850,6 +899,32 @@ spec:
                   AppUID is the app the deploy put in place, so a later app of the
                   name does not take it as its source.
                 type: string
+              asks:
+                description: |-
+                  Asks are what an own app wants to reach that its owner has not
+                  decided yet (E-491): the deploy waits for their yes or no.
+                items:
+                  description: |-
+                    Wish is something outside its own walls a person's own app wants, which
+                    its owner allows or not (E-491).
+                  properties:
+                    key:
+                      description: |-
+                        Key names it: internet, models, or an entry of needs.outbound as
+                        outbound:993/TCP, outbound:445/TCP@nas.office.lan.
+                      maxLength: 300
+                      type: string
+                    text:
+                      description: |-
+                        Text is what it wants to reach, after "It wants to reach": the fact
+                        the network enforces, and in quotes what the app says it is for.
+                      maxLength: 600
+                      type: string
+                  required:
+                  - key
+                  - text
+                  type: object
+                type: array
               change:
                 description: Change is the latest change the deploy recorded.
                 type: string

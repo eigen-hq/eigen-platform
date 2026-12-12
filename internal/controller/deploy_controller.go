@@ -230,6 +230,20 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 			d.Status.Credentials = asked(spec.Needs.Credentials)
 		}
 	}
+	if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
+		if slices.ContainsFunc(d.Status.Asks, func(w cellv1.Wish) bool {
+			return !slices.Contains(d.Spec.Answers.Allowed, w.Key) && !slices.Contains(d.Spec.Answers.Refused, w.Key)
+		}) {
+			return ctrl.Result{}, nil
+		}
+		// Decided: the step that asked goes on.
+		d.Status.Asks = nil
+		if d.Spec.Revision <= d.Status.Revision {
+			r.to(d, cellv1.DeployUnderstood, "You decided what it reaches: the platform records the install.")
+			return r.start(ctx, d)
+		}
+		r.to(d, cellv1.DeployStartStage, "You decided what it reaches: the platform records the manifest.")
+	}
 	if d.Status.Stage == cellv1.DeployWaitingForYou && slices.ContainsFunc(d.Status.Credentials, func(c cellv1.DeployCredential) bool { return !c.Set }) {
 		// Waiting for credentials: their store alone, not the pipeline
 		// again, until all are there; then the step that asked for them.
@@ -402,6 +416,8 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		if img := unpinned(s); img != "" {
 			return r.fail(d, "App "+in.App+" runs image "+img+" by tag, so what was tested is not known: update it from its image, then share it.")
 		}
+		// What it reaches stays what was tested (E-491).
+		s.Needs.Internet = ptr(s.Internet())
 		s.Owner, s.Access.Groups = "", nil
 		spec = s
 		det.Port = s.Access.Port
@@ -866,8 +882,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		}
 		st.Setup.Apply(&spec)
 	}
+	var left []string
 	if !st.ImageOnly {
-		st.Settle(&spec)
+		left = st.Settle(&spec)
 	}
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
@@ -906,6 +923,28 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		// Of these very images, also when a newer manifest came meanwhile.
 		if open := d.Status.Malware.Open(d.Accepts()); len(open) > 0 {
 			r.hold(d, open)
+			return ctrl.Result{}, nil
+		}
+	}
+	// What an own app reaches outside its walls is its owner's to allow
+	// (E-491): asked once, before anything runs.
+	if st.Owner != "" {
+		var cur *cellv1.AppSpec
+		if st.AppUID != "" || d.Status.AppUID != "" {
+			var app cellv1.App
+			if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			} else if err == nil && app.Spec.Owner == st.Owner {
+				cur = &app.Spec
+			}
+		}
+		if d.Status.Asks = d.Spec.Asks(&spec, cur); len(d.Status.Asks) > 0 {
+			var texts []string
+			for _, w := range d.Status.Asks {
+				texts = append(texts, w.Text)
+			}
+			r.to(d, cellv1.DeployWaitingForYou, "App "+st.Name+" wants to reach "+andList(texts)+".")
+			d.Status.Question = "It wants to reach " + andList(texts) + ". Allow it?"
 			return ctrl.Result{}, nil
 		}
 	}
@@ -956,6 +995,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: agent}
 		cr.Spec.Task = t.Name
 		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by the packer", d.Name, rev)
+	}
+	if len(left) > 0 {
+		cr.Spec.Reason += ". As an app of one person it goes without " + andList(left)
 	}
 	// A change recorded before the deploy's status write failed stands: it
 	// may have created the app already, so it comes before the app.
@@ -1851,6 +1893,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		// backup failed) is nothing a new manifest fixes.
 		if cr.Status.Phase == cellv1.RunFailed && cr.Status.PreviousSpec == nil && cr.Status.AppliedAt == nil {
 			return r.fail(d, failure+" Run the deploy again.")
+		}
+		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
+			return r.fail(d, why+".")
 		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
 			return r.fail(d, failure+" That was the last of five manifests.")

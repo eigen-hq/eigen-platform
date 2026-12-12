@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -51,9 +52,28 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 	if last == nil || s.Usage == nil {
 		return ts, nil
 	}
+	own, err := s.ownModelApps(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// An app removed, or without models, since the last tick still counts
+	// on its owner for what it spent before (E-492); one there now counts on
+	// its owner now.
+	before := s.ownSeen
+	s.ownSeen = maps.Clone(own)
+	for name, owner := range before {
+		if _, ok := own[name]; !ok {
+			own[name] = owner
+		}
+	}
 	us := keysGrown(last, ts)
 	if len(us) == 0 {
 		return ts, nil
+	}
+	for i, u := range us {
+		if name, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok && own[name] != "" {
+			us[i].Account = cell.OwnAccountPrefix + own[name] + "/" + name
+		}
 	}
 	if err := s.Usage.RecordGatewayUsage(ctx, us); err != nil {
 		return nil, err
@@ -106,13 +126,27 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	if err != nil || cm.Name == "" {
 		return err
 	}
+	// People's own apps are let in, not stopped: the gateway admits none
+	// the API has not looked at. They stop together at their person's
+	// limit, and all of them while no admin opened the models (E-492).
+	own, err := s.ownModelApps(ctx)
+	if err != nil {
+		return err
+	}
+	var allowed []string
+	for _, name := range slices.Sorted(maps.Keys(own)) {
+		if b.OwnApps > 0 && !slices.Contains(sp.PeopleReached, own[name]) {
+			allowed = append(allowed, name)
+		}
+	}
 	var stop []string
 	for _, name := range sp.KeysReached {
 		if _, ok := cm.Data[name]; ok {
 			stop = append(stop, name)
 		}
 	}
-	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(sp.AppsReached, " ")}
+	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(sp.AppsReached, " "),
+		cell.ModelOwnAppsAllowed: strings.Join(allowed, " ")}
 	patch := map[string]any{}
 	for k, v := range want {
 		switch {

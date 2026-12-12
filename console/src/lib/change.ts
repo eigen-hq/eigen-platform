@@ -359,6 +359,10 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
     if (r.office) out.push({ icon: "building", text: `Reaches ${r.name} in your network: ${r.line}`, warn: true, detail: r.detail });
     else out.push({ icon: "globe", text: `Reaches servers on the internet on ${r.line.replace(/^ports? /, "")}, besides 80 and 443`, warn: r.entries.some((o) => o.port === 0 || (o.port === 25 && o.protocol !== "UDP")), detail: r.detail });
   }
-  if (whole && !rows.some((r) => !r.office)) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
+  // An own app reaches the internet only when its owner let it (E-491).
+  const online = typeof needs.internet === "boolean" ? needs.internet : whole ? !m.owner : undefined;
+  if (online === false) out.push({ icon: "globe", text: rows.length ? "Reaches no websites" : "Reaches nothing on the internet" });
+  else if (needs.internet === true && !whole) out.push({ icon: "globe", text: "Reaches the internet: websites and services outside the cell", warn: true, detail: [["Ports", "80 and 443"]] });
+  else if (online && !rows.some((r) => !r.office)) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
   return out;
 }

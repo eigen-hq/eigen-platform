@@ -50,6 +50,7 @@ type deployView struct {
 	Stage     string                 `json:"stage"`
 	Summary   string                 `json:"summary"`
 	Question  string                 `json:"question,omitempty"`
+	Asks      []cellv1.Wish          `json:"asks,omitempty"`
 	Proposed  string                 `json:"proposedName,omitempty"`
 	Detected  *cellv1.DeployDetected `json:"detected,omitempty"`
 	Commit    string                 `json:"commit,omitempty"`
@@ -101,7 +102,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		Name: d.Name, Requester: requesterView{Kind: d.Spec.Requester.Kind, Name: d.Spec.Requester.Name},
 		Input:     deployInputView{Kind: in.Kind, URL: in.URL, Ref: in.Ref, Path: in.Path, Text: in.Text, Catalog: in.Catalog, App: in.App, File: in.File},
 		Cancelled: d.Spec.Cancelled, Updates: d.Spec.Updates, Revision: d.Spec.Revision,
-		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Proposed: d.Status.Name,
+		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Asks: d.Status.Asks, Proposed: d.Status.Name,
 		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
 		History: d.Status.History, CreatedAt: d.CreationTimestamp.Time, Credentials: d.Status.Credentials,
@@ -483,7 +484,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	if other != "" {
 		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
 	}
-	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups}
+	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups, Assistant: st.Assistant}
 	var app cellv1.App
 	switch err := s.Kube.Get(ctx, client.ObjectKey{Name: st.Name}, &app); {
 	case apierrors.IsNotFound(err):
@@ -1067,7 +1068,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusConflict, "deploy %s brings %s, known as malicious: have the agent replace it, or an admin decides in the console that it is a false alarm",
 				d.Name, d.Status.Malware.Open(d.Accepts())[0].Name)
 		}
-		if err := s.startFits(r.Context(), d, &req, d.Name); err != nil {
+		if err := s.startFits(r.Context(), c, d, &req, d.Name); err != nil {
 			return err
 		}
 		d.Spec.Start = newStart(c, &req, s.now())
@@ -1128,9 +1129,14 @@ func secretSettings(set *cellv1.DeploySetup) error {
 
 // startFits checks a start against deploy d and the cell: the port, and a
 // name no app, no other deploy than self and no subdomain holds.
-func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequest, self string) error {
+func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req *startRequest, self string) error {
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
+	}
+	if set := req.Setup; req.Mode == "personal" && set != nil && set.Models != nil && set.Models.Use {
+		if err := s.ownModelsOpen(ctx, c.Username); err != nil {
+			return err
+		}
 	}
 	if det := d.Status.Detected; det != nil && det.Port == 0 && req.Port == 0 && det.Kind != "compose" && det.Kind != "unknown" {
 		// The packer looks up the port of an image that names none when an
@@ -1163,7 +1169,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups, Assistant: c.Via != ""}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1209,7 +1215,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}
-	if err := s.startFits(r.Context(), old, &req, old.Name); err != nil {
+	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
 		return err
 	}
 	in := old.Spec.Input
@@ -1219,9 +1225,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	// The console sends what differs from what this deploy prepared, which
 	// holds what the person chose before.
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
+	start := newStart(c, &req, s.now())
+	start.Assistant = start.Assistant || old.Spec.Start.Assistant
 	// The new deploy first: one the cluster refuses leaves this one as it was.
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{GenerateName: "deploy-"},
-		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates, Adapts: old.Spec.Adapts}}
+		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: old.Spec.Updates, Adapts: old.Spec.Adapts}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "%v", err)

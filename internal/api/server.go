@@ -287,6 +287,9 @@ type Server struct {
 	meaningFails atomic.Pointer[string]
 	meaningOnce  sync.Once
 	meaningNew   chan struct{}
+	// ownSeen are the own apps with models and their owners at the key
+	// meter's last tick; only the meter's goroutine uses it (E-492).
+	ownSeen map[string]string
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
 
@@ -371,6 +374,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/git-access", RoleAdmin, s.setGitAccess},
 		{"DELETE", "/v0/git-access", RoleAdmin, s.removeGitAccess},
 		{"GET", "/v0/apps/{name}/backups", RoleViewer, s.listBackups},
+		{"GET", "/v0/apps/{name}/wishes", RoleViewer, s.listWishes},
 		{"POST", "/v0/apps/{name}/backups", RoleAgent, s.createBackup},
 		{"POST", "/v0/apps/{name}/restore", RoleAgent, s.restoreApp},
 		{"POST", "/v0/apps/{name}/copy", RoleAgent, s.copyApp},
@@ -384,6 +388,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/deploys/{name}/tree", RoleAdmin, s.getDeployTree},
 		{"POST", "/v0/deploys/{name}/start", RoleAdmin, s.startDeploy},
 		{"POST", "/v0/deploys/{name}/adjust", RoleAdmin, s.adjustDeploy},
+		{"POST", "/v0/deploys/{name}/allow", RoleAdmin, s.allowDeploy},
 		{"POST", "/v0/deploys/{name}/cancel", RoleAdmin, s.cancelDeploy},
 		{"POST", "/v0/deploys/{name}/again", RoleAdmin, s.againDeploy},
 		{"PUT", "/v0/deploys/{name}/updates", RoleAdmin, s.setDeployUpdates},
@@ -544,6 +549,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
 		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
+		{"GET", "/v0/me/models", RoleNone, s.getMyModels},
 		{"GET", "/v0/me/requests", RoleNone, s.listMyRequests},
 		{"POST", "/v0/me/requests", RoleNone, s.createMyRequest},
 		{"GET", "/v0/me/requests/{id}", RoleNone, s.getMyRequest},

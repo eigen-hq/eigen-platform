@@ -1,0 +1,16 @@
+# The wall around people's own apps and around image builds (E-488, E-490):
+# their pods run in gVisor, which every machine gets from node.sh. Only a
+# machine that has it takes them, so none ever runs without it. The overhead
+# is what gVisor itself takes beside the app, measured on small apps.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: cell-sandbox
+  labels:
+    app.kubernetes.io/part-of: cell
+handler: runsc
+overhead:
+  podFixed: {cpu: 10m, memory: 32Mi}
+scheduling:
+  nodeSelector:
+    cell.internal/sandbox: "true"

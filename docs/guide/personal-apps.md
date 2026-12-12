@@ -21,6 +21,32 @@ Result: it installs at once. Its page says "Personal app of" with your name and 
 
 Warning: a personal app has no backups. Removing it, or letting it expire, deletes its data.
 
+## It runs in a sandbox
+
+Your own apps run in a sandbox, a wall around each app. Nobody has to read the code of a tool an AI wrote for you first: whatever is wrong with it cannot reach the cell's machines or anyone else's app. You notice nothing of it. The image of every app, also a company app's, is built inside the same wall.
+
+A few programs need something of the machine that the sandbox does not give, such as their own network device or a disk they mount. Such an app says so on its page and on its deploy, and the way out is to run it as a company app (below), which an admin decides.
+
+## Let it reach the internet
+
+Your own app reaches nothing outside when it starts: no website, no outside service, no other app. Most small tools need nothing. When one does, you decide.
+
+- Before it installs, the deploy page says, for example, "campaign wants to reach the internet". Press **Allow and install** when you know why it needs it, or **Install without**.
+- While it runs, when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
+- At any time, on the app's page under Outside the cell, switch **The internet** on or off.
+
+Note: once it is open, the app can send what you put into it to any server. Open it only for a tool you trust with its data.
+
+Its own database, cache, bucket and folders need no question: they belong to the app alone. Switch them on under Setup, **Change its setup**.
+
+## Give it what the cell has
+
+Under Setup, **Change its setup** switches on what your app needs from the cell:
+
+- Its own, as much as you like: a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
+- Shared, within your limit: the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
+- Not for an own app: a login to a company database or another app's data, dictation and reading aloud, writing to the company's knowledge, calls, people's mailboxes and sending mail. An app that needs one of these becomes a company app.
+
 ## Keep it, or let it go
 
 A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**. It goes at once.
@@ -44,7 +70,7 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 ## Good to know
 
 - You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
-- A personal app reaches the internet on ports 80 and 443 and on other ports it names, such as 993 to read a mailbox.
+- With the internet switched on, it reaches websites and services on ports 80 and 443. Other ports it names, such as 993 to read a mailbox, are asked for in the same way.
 - Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
 
 ## If it does not work
@@ -52,6 +78,10 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 - "Ask an admin": personal apps are for admins in this cell. Ask an admin to start it for you.
 - The app vanished: it expired. A new deploy of the same source makes it again, with fresh data.
 - A change waits: it asked for outbound port 25, every port, or a device in the company's own network. An admin decides it under Changes, `https://console.{{domain}}/changes`.
+- "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.
+- "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
+- The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under Outside the cell.
+- Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it under Budget, `https://console.{{domain}}/organization`.
 - The name is taken: pick another name when you start it.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 
@@ -59,8 +89,9 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 
 - Only its owner opens it, through the cell's sign-in. The access list on its page reads "its owner only".
 - The owner's own change counts as the decision: no admin approves its install, update, restart or settings change. An admin can still reject a change that is waiting. If it follows its repository's new releases or commits, those updates apply by themselves too. Only the owner can run its deploy again.
-- It has no models of its own, no ports, no extra names, no access groups, no tools offered to the cell's agents, no second copy of its data, no chart (Helm) source, and sends no mail as the company ("Sends no mail").
+- It has no ports, no extra names, no access groups, no tools offered to the cell's agents, no second copy of its data, no chart (Helm) source, and sends no mail as the company ("Sends no mail").
 - The cell takes no snapshot before a change. A rollback puts the earlier settings back, not the data.
+- The internet is one switch, not a list of websites: the cell can hold back addresses, but not names. While it is off, the app cannot even look up a name outside the cell. You can also approve what an agent proposes for your own app.
 - Outbound TCP 25 and "every port" wait for an admin, since spam from one app puts the whole cell's address on block lists. A device in the company's network (a NAS, a printer, the office directory) waits for an admin too.
 - A credential the owner enters is theirs. The cell never gives a personal app a credential it holds itself.
 - The 14 days count from the later of its creation and the owner's last sign-in to it. The sign-in lasts 24 hours, so every day of use counts. The cell checks at least every 6 hours, and a failed lookup of sign-ins never removes anything. The mail on day 10 needs a mail server and an address for the owner. The page shows "it goes away after" a date "unless opened".

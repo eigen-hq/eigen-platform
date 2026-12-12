@@ -241,9 +241,10 @@ func servicesText(s []string) string {
 func fetchJobName(d *cellv1.Deploy) string { return d.Name + "-fetch" }
 func buildJobName(d *cellv1.Deploy) string { return d.Name + "-build" }
 
-// job is a Job of the build namespace, of deploy if that is not "": no
-// account token, no service links, non-root, and a work folder its
-// containers share.
+// job is a Job of the build namespace, of deploy if that is not "": in the
+// sandbox (E-490), as it works on what strangers wrote, with no account
+// token, no service links, non-root, and a work folder its containers
+// share.
 func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Container, main corev1.Container) *batchv1.Job {
 	l := map[string]string{"app.kubernetes.io/name": "cell-build-job"}
 	if deploy != "" {
@@ -273,6 +274,7 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: l},
 				Spec: corev1.PodSpec{
+					RuntimeClassName:             ptr(cell.Sandbox),
 					RestartPolicy:                corev1.RestartPolicyNever,
 					AutomountServiceAccountToken: ptr(false),
 					EnableServiceLinks:           ptr(false),
@@ -348,12 +350,12 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 		Name: "build", Image: b.BuildKit, Command: []string{"buildctl-daemonless.sh"}, Args: args,
 		Env:          []corev1.EnvVar{{Name: "BUILDKITD_FLAGS", Value: "--oci-worker-no-process-sandbox"}},
 		VolumeMounts: []corev1.VolumeMount{{Name: "buildkit", MountPath: "/home/user/.local/share/buildkit"}},
-		// Rootless BuildKit makes its own namespaces: it needs no
-		// privilege, but seccomp and AppArmor would refuse them.
-		SecurityContext: &corev1.SecurityContext{
-			SeccompProfile:  &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeUnconfined},
-			AppArmorProfile: &corev1.AppArmorProfile{Type: corev1.AppArmorProfileTypeUnconfined},
-		},
+		// Rootless BuildKit makes its own namespaces, inside the sandbox's
+		// kernel (E-490): newuidmap needs its setuid bit, and gVisor applies
+		// a container's seccomp profile to the calls inside, where the
+		// default one refuses namespaces. So this container alone names
+		// none; what reaches the machine is gVisor's own short list.
+		SecurityContext: &corev1.SecurityContext{},
 		// A request that fits the smallest server (4 GB, with the cell's own
 		// services); the limit lets a build take more when it is free.
 		Resources: corev1.ResourceRequirements{

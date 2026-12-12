@@ -10,7 +10,7 @@
   import { api, must } from "../lib/api/client";
   import { grants, type Change } from "../lib/change";
   import type { components } from "../lib/api/schema";
-  import { addNote, again, andList, deployState, ended, failure, focus, given, missing, ownUpdate, phases, serviceGroups, startable, takesCredentials, uniqueServices, UPDATES, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { addNote, again, andList, deployState, ended, failure, focus, given, made, missing, outside, ownUpdate, phases, serviceGroups, startable, takesCredentials, uniqueServices, UPDATES, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { badPackages } from "../lib/malware";
@@ -27,6 +27,7 @@
   import { page, repo as repoOf } from "../lib/adapted";
   import AlreadyHere from "./AlreadyHere.svelte";
   import AppPurpose from "./AppPurpose.svelte";
+  import DeployAsks from "./DeployAsks.svelte";
   import DeployFailure from "./DeployFailure.svelte";
   import DeployMalware from "./DeployMalware.svelte";
   import DeployOverview from "./DeployOverview.svelte";
@@ -274,6 +275,13 @@
   let overview = $state<DeployOverview>();
   const sg = $derived(serviceGroups(d?.services));
 
+  // The sandbox of own apps cannot run it (E-490): its image runs as it is
+  // for the company, once an admin installs it there.
+  function toCompany() {
+    const app = d?.start?.name;
+    if (app) act(async () => onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name)));
+  }
+
   // Ops looks into a failure as an ask task of its own.
   function ask() {
     if (!d) return;
@@ -306,7 +314,7 @@
       case "Build":
         return d.task ? "The packer prepares it." : "The cell builds it.";
       case "WaitingForYou":
-        return missing(d).length ? "Waits for credentials only you know." : "The packer asks you something.";
+        return missing(d).length ? "Waits for credentials only you know." : d.asks?.length ? "Waits for your yes or no." : "The packer asks you something.";
       case "WaitingForApproval":
         return own ? "They fit: look at what it brings, then take it." : "Ready to install: look at what it gets, then install it.";
       case "Try":
@@ -397,7 +405,7 @@
     <div style:--above="24px"><AlreadyHere ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} /></div>
   {/if}
   {#if d.stage === "Failed" && failedPhase}
-    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
+    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} oncompany={outside(d) ? toCompany : undefined} /></div>
   {:else if prepares}
     <p class="note now" role="status"><span class="spinner" aria-hidden="true"></span>Preparing {title}: the platform starts it and the packer reads what it needs.</p>
   {:else if startable(d) && !bad}
@@ -442,7 +450,9 @@
     </section>
   {/if}
 
-  {#if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
+  {#if d.stage === "WaitingForYou" && !bad && d.asks?.length}
+    <DeployAsks asks={d.asks} {title} {busy} ondecide={(allow, refuse) => act(async () => must(await api.POST("/v0/deploys/{name}/allow", { ...path(), body: { allow, refuse } })))} />
+  {:else if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
     <section class="now card asks" aria-labelledby="h-asks">
       <div class="ch">
         <span class="badge agent" aria-hidden="true"><Icon name="agents" size={17} stroke={2} /></span>

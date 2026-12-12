@@ -44,6 +44,10 @@ const (
 	LabelTrusted = "node-restriction.kubernetes.io/cell-trusted"
 )
 
+// Sandbox is the RuntimeClass of the pods that run code nobody reviewed:
+// people's own apps and image builds (deploy/base/sandbox.yaml, E-490).
+const Sandbox = "cell-sandbox"
+
 // Machine is what an admin says about a machine (E-350).
 type Machine struct {
 	// Site is a short name the admin picks: a country, city, office or hoster.
