@@ -146,11 +146,11 @@ spec:
               drop: [ALL]
               # eBPF, its ring buffers and /proc of other processes.
               add: [BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE]
-          # About 50 MiB running, but loading the eBPF driver holds up to
-          # 340 MiB for a moment on kernel 7.0 (E-515).
+          # About 50 to 110 MiB running, but loading the eBPF driver holds
+          # up to 584 MiB for a moment on kernel 7.0 (E-515).
           resources:
             requests: {cpu: 20m, memory: 96Mi}
-            limits: {memory: 512Mi}
+            limits: {memory: 896Mi}
           livenessProbe:
             httpGet: {path: /healthz, port: 8765}
             initialDelaySeconds: 60
