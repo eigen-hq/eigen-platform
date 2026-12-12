@@ -172,6 +172,12 @@ func TestExistingDatabaseGetsThePinnedImage(t *testing.T) {
 	if db, _, _ := unstructured.NestedString(got.Object, "spec", "bootstrap", "initdb", "database"); db == "" {
 		t.Error("bootstrap configuration lost")
 	}
+	// A move puts another cell's owner password in; the database takes it
+	// up at once only from a labeled Secret (E-521).
+	var login corev1.Secret
+	if err := c.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: dbCredentials}, &login); err != nil || login.Labels["cnpg.io/reload"] != "true" {
+		t.Errorf("owner login %v: %v", login.Labels, err)
+	}
 }
 
 // The owner reads every table of its database, also one another role made,
