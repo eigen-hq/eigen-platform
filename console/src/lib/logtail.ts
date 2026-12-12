@@ -2,7 +2,7 @@
 // kept. Plain functions, so they can be checked without a browser.
 
 /** How many lines a followed log keeps: older ones fall off the top. */
-export const KEEP = 2000;
+const KEEP = 2000;
 
 /** Adds a piece of a log: its complete lines go to the end (at most keep), an unfinished last line waits in rest. */
 export function addPiece(lines: string[], rest: string, piece: string, keep = KEEP): { lines: string[]; rest: string } {

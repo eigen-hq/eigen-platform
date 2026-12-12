@@ -32,7 +32,7 @@ export function toolFor(client: string): Tool {
   return "fields";
 }
 
-export type Login = { engine: Engine; host: string; port: number; database: string; user: string; password: string };
+type Login = { engine: Engine; host: string; port: number; database: string; user: string; password: string };
 
 /** What a person enters or pastes in tool, with a line on encryption. */
 export function connection(l: Login, tool: Tool): { fields?: [string, string][]; text?: string; note: string } {

@@ -34,7 +34,7 @@ const hm = (minutes: number) => {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 };
 
-export type Zone = { id: string; city: string; region: string; name: string };
+type Zone = { id: string; city: string; region: string; name: string };
 
 /** One zone as a row: "New York", "America", "Eastern Time". */
 export function describe(id: string, at = new Date()): Zone {

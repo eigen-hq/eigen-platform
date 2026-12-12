@@ -657,7 +657,7 @@ const stacks: [RegExp, string, string][] = [
   [/(^|\/)pubspec\.yaml$/, "flutter", "Flutter"],
 ];
 
-export type Stack = { key: string; title: string; mark: Mark };
+type Stack = { key: string; title: string; mark: Mark };
 
 /** The languages and frameworks a source's paths show, each once. */
 export function stackOf(paths: string[]): Stack[] {

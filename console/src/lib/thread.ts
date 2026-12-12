@@ -5,14 +5,14 @@ import type { components } from "./api/schema";
 
 type Entry = components["schemas"]["TranscriptEntry"];
 
-export type Sent = { id: string; name: string; mediaType: string };
+type Sent = { id: string; name: string; mediaType: string };
 export type Step =
   | { kind: "call"; at: string; name: string; label: string; detail: string; args: string; output: string | null; step: number; failed: boolean }
   | { kind: "thought"; at: string; text: string }
   | { kind: "said"; at: string; text: string }
   | { kind: "note"; at: string; text: string };
-export type Outcome = { kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] };
-export type Turn = {
+type Outcome = { kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] };
+type Turn = {
   // Who opened the turn: the brief (first), a person, or news from the platform.
   from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean } | null;
   steps: Step[];

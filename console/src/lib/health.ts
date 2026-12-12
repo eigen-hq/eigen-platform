@@ -3,7 +3,7 @@ import { api } from "./api/client";
 import type { components } from "./api/schema";
 import type { Finding } from "./finding";
 
-export { what, type Finding } from "./finding";
+export { what } from "./finding";
 
 export type Health = components["schemas"]["CellHealth"];
 
@@ -35,7 +35,7 @@ export const healthOf = (): Promise<Health | null> =>
     () => null,
   );
 
-export type Work = components["schemas"]["PlannedWork"];
+type Work = components["schemas"]["PlannedWork"];
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 

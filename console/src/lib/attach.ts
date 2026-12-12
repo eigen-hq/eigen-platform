@@ -3,7 +3,7 @@
 import { api, must } from "./api/client.ts";
 import type { components } from "./api/schema";
 
-export type Attachment = components["schemas"]["TaskAttachment"];
+type Attachment = components["schemas"]["TaskAttachment"];
 
 /** Files in one message, at most. */
 export const MAX_FILES = 4;

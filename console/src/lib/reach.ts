@@ -6,7 +6,7 @@
 
 export type Outbound = { port: number; protocol?: string; address?: string; purpose?: string };
 
-export type Reach = {
+type Reach = {
   office: boolean;
   /** What a person called it, else the address or "Servers on the internet". */
   name: string;
@@ -20,7 +20,7 @@ export type Reach = {
 };
 
 /** What a device's name resolved to, as the app's status says (E-424). */
-export type Resolved = { name: string; addresses?: string[]; message?: string };
+type Resolved = { name: string; addresses?: string[]; message?: string };
 
 /** Whether address is a device's name rather than an address or range. */
 export const isName = (address: string) => !address.includes(":") && /[a-z]/.test(address.split(".").at(-1) ?? "");

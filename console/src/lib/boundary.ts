@@ -27,11 +27,11 @@ export type Item = {
 export type Line = { from: string; to: string; warn?: boolean };
 
 const appId = (name: string) => `app:${name}`;
-export const providerId = (p: Pick<BProvider, "name">) =>
+const providerId = (p: Pick<BProvider, "name">) =>
   `out:provider:${p.name}`;
 
 /** The country a code names, in English. */
-export function countryName(code?: string): string {
+function countryName(code?: string): string {
   if (!code) return "";
   try {
     return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
@@ -82,7 +82,7 @@ export const nameOf = (b: Boundary, username: string) =>
   b.people.find((p) => p.username === username)?.name || username;
 
 /** How far the cell's address reaches, in words. */
-export function reachWords(reach: Boundary["reach"]): string {
+function reachWords(reach: Boundary["reach"]): string {
   return reach === "internet"
     ? "from anywhere on the internet"
     : reach === "network"
@@ -152,8 +152,6 @@ export function skips(a: BApp): string[] {
     ),
   ];
 }
-
-const total = (h: BHost) => h.lookups + h.refused;
 
 /** The places of all apps, for the internet's item. */
 export function places(b: Boundary) {
@@ -514,4 +512,3 @@ export function summary(b: Boundary): string[] {
   return out;
 }
 
-export { total as hostTotal };

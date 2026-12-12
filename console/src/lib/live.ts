@@ -9,7 +9,7 @@ export type CellEvent = components["schemas"]["Event"];
 export type RunEvent = components["schemas"]["RunEvent"];
 
 /** What the model says in its turn as it comes (E-248); done once the turn ended. */
-export type Said = { text: string; reasoning: string; done: boolean };
+type Said = { text: string; reasoning: string; done: boolean };
 export const quiet: Said = { text: "", reasoning: "", done: false };
 
 /**

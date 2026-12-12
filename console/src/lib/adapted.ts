@@ -4,8 +4,8 @@ import type { components } from "./api/schema";
 import type { IconName } from "./ui/icons";
 
 export type Adaptation = components["schemas"]["Adaptation"];
-export type Adapted = components["schemas"]["AdaptedSummary"];
-export type Fit = components["schemas"]["DeployFit"];
+type Adapted = components["schemas"]["AdaptedSummary"];
+type Fit = components["schemas"]["DeployFit"];
 export type GitAccess = components["schemas"]["GitAccess"];
 
 /** The changes do not fit: somebody has to solve it in the copy. */
@@ -43,7 +43,7 @@ export function tokenWay(host: string): string {
   return "At its host, make an access token that may only read this repository.";
 }
 
-export type Step = { key: string; title: string; says: string; state: "done" | "failed" | "todo" | "skipped" };
+type Step = { key: string; title: string; says: string; state: "done" | "failed" | "todo" | "skipped" };
 
 /** What the last run went through, one after the other, and where it stands or stopped. */
 export function steps(fit: Fit | undefined, state: Adapted["state"]): Step[] {

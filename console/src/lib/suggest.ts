@@ -13,9 +13,9 @@ type Backup = components["schemas"]["Backup"];
 type Task = components["schemas"]["Task"];
 
 /** A question, and the app it is about: the task then reads inside that app. */
-export type Suggestion = { text: string; icon: IconName; app?: string; title?: string };
+type Suggestion = { text: string; icon: IconName; app?: string; title?: string };
 
-export type CellNow = {
+type CellNow = {
   apps: App[];
   changes: Change[];
   tasks?: Task[];

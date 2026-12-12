@@ -3,7 +3,7 @@ import type { components } from "./api/schema";
 import type { IconName } from "./ui/icons";
 
 export type Request = components["schemas"]["Request"];
-export type Plan = NonNullable<Request["plan"]>;
+type Plan = NonNullable<Request["plan"]>;
 export type Source = components["schemas"]["RequestSource"];
 
 /** "ana", "ana and ben", "ana and 2 others": the API's words for the same people. */

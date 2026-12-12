@@ -97,7 +97,7 @@ export async function signIn(): Promise<never> {
  * Returns false when the page was not opened by a login.
  */
 /** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
-export const ASSISTANT_RETURN = "/assistant";
+const ASSISTANT_RETURN = "/assistant";
 
 export async function finishSignIn(): Promise<boolean> {
   const params = new URLSearchParams(location.search);

@@ -48,7 +48,7 @@ const busy: Partial<Record<App["phase"], string>> = {
 };
 
 /** Where the cell stands: it needs the admin, the platform is busy with it, or all is well. */
-export type Mood = "you" | "busy" | "good";
+type Mood = "you" | "busy" | "good";
 
 /** The two lines at the top of Home and where the cell stands; problems counts what the platform found under the apps. */
 /** hero answers "is everything fine?". planned, when set, is planned work
@@ -124,7 +124,7 @@ export function lastBackup(backups: Backup[]): { at: string; ok: boolean } | nul
 }
 
 /** What the agent made of something the platform found, once it ended. */
-export type Looked = { task: Task; text: string; why: string; at: string; state: "solved" | "open" | "failed" };
+type Looked = { task: Task; text: string; why: string; at: string; state: "solved" | "open" | "failed" };
 
 /**
  * What agents looked into without anyone asking (E-460), newest first: the
@@ -154,7 +154,7 @@ export function looked(tasks: Task[], changes: Change[], findings: Finding[], ap
 }
 
 /** One line of "Done lately"; key names the resource, so two at the same time stay apart. */
-export type Done = { key: string; at: string; text: string; href: string; by: "agent" | "person" | "operator"; who: string; app?: string; tag?: { label: string; tone: "ok" | "warn" | "neutral" } };
+type Done = { key: string; at: string; text: string; href: string; by: "agent" | "person" | "operator"; who: string; app?: string; tag?: { label: string; tone: "ok" | "warn" | "neutral" } };
 
 /** Finished changes and backups, newest first, at most eight. A night's
  * backups that went well are one line: they would fill the list. */

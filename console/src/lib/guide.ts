@@ -22,7 +22,7 @@ const callouts: [string, Callout][] = [
 /** A block of a page: the agents' prose blocks, and callouts with the list they introduce. */
 export type GuideBlock = Block | { t: "callout"; kind: Callout; parts: Inline[]; list?: Inline[][] };
 /** A part of a page: the text before its first subheading, a part under one, the problems, or the depth. */
-export type Part = { heading?: string; id?: string; kind: "intro" | "part" | "trouble" | "details"; blocks: GuideBlock[] };
+type Part = { heading?: string; id?: string; kind: "intro" | "part" | "trouble" | "details"; blocks: GuideBlock[] };
 
 /** A heading's anchor: /guide/backups#set-the-target. */
 export const anchor = (heading: string) =>
@@ -107,7 +107,7 @@ export function startPath(g: Guide): { section: Section; why: string }[] {
 }
 
 /** The console's pages by path, as the guide names them. */
-export const pages: Record<string, string> = {
+const pages: Record<string, string> = {
   "/": "Overview",
   "/apps": "Apps",
   "/catalog": "Catalog",
@@ -154,13 +154,13 @@ const terms = (q: string) => {
 };
 
 /** Words of a search, matched as the starts of the section's words, like the context index does. */
-export function matches(s: Section, q: string): boolean {
+function matches(s: Section, q: string): boolean {
   const have = words(`${s.title} ${s.summary} ${s.body}`);
   return terms(q).every((w) => have.some((h) => h.startsWith(w)));
 }
 
 /** Where a word of the search first shows in a text, as one plain line. */
-export function snippet(text: string, q: string, fallback = ""): string {
+function snippet(text: string, q: string, fallback = ""): string {
   const w = terms(q)[0] ?? "";
   const flat = plain(text);
   const i = w ? flat.toLowerCase().indexOf(w) : -1;

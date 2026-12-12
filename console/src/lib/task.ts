@@ -4,7 +4,7 @@ import { rollingBack, tally, watched, type Change } from "./change.ts";
 import { what } from "./finding.ts";
 
 export type Task = components["schemas"]["Task"];
-export type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
+type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
 
 /** The longest request the ask box sends (the API's limit). */
 export const MAX_ASK = 4000;
@@ -13,7 +13,7 @@ const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes, so
 const packer = { name: "Packer", does: "makes an open-source project installable" };
 
 /** The agent that does a kind of task, and what it does. */
-export const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
+const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
 
 /** The agent a task names, else the one whose account took it, if any. */
 export function agentName(t: Task): string | undefined {

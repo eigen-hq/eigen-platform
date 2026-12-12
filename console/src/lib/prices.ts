@@ -1,6 +1,6 @@
 // The price list of the release (E-177) offers a price for a model the admin
 // has not priced; a price the admin set is never replaced.
-export type Listed = { input: number; output: number };
+type Listed = { input: number; output: number };
 type PriceList = Record<string, Record<string, Listed>>;
 
 // listed is the list price of a model at the first of the cell's providers
