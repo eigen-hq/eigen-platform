@@ -7069,11 +7069,12 @@ components:
         apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
         people:
           type: object
-          required: [total, new, here]
+          required: [total, new, here, admins]
           properties:
             total: {type: integer}
             new: {type: integer}
-            here: {type: array, items: {type: string}, description: People of the same username here already; they stay as they are.}
+            here: {type: array, items: {type: string}, description: "People of the same username here already; they stay as they are, with the account they have here, so apps that know people by their account see them as new."}
+            admins: {type: array, items: {type: string}, description: The people who come as the cell's admins.}
         groups: {type: integer}
         knowledge: {type: integer}
         mail:

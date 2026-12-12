@@ -87,7 +87,7 @@ function preview(): S["MoveInPreview"] {
       { name: "mattermost", title: "Mattermost", what: "bring", bytes: 6.4 * GB },
       { name: "invoices", title: "invoices", what: "skip", why: "its program was built in the old cell: deploy it here again from its source; its data stays in the export", bytes: 220 * MB },
     ],
-    people: { total: 9, new: 8, here: ["anna"] },
+    people: { total: 9, new: 8, here: ["anna"], admins: ["anna", "ben"] },
     groups: 3,
     knowledge: 17,
     mail: { mailboxes: 9, messages: 42_180, bytes: 2.9 * GB },

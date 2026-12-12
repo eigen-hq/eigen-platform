@@ -293,7 +293,7 @@
                   <span class="logos">{#each latest.apps.slice(0, 5) as a (a.name)}<Logo app={{ name: a.name }} title={a.title || a.name} size={22} />{/each}</span>
                   <span class="pn"
                     ><strong>{plural(latest.apps.length, "app", "apps")}</strong><small class:msg={bad > 0}
-                      >{bad ? `${bad} failed` : live(latest.phase) ? `${done.length} copied` : "Each with its files, database and keys"}; open for each one</small
+                      >{bad ? `${bad} failed` : live(latest.phase) ? `${done.length} copied` : "Each with its files, database and stored objects"}; open for each one</small
                     ></span
                   >
                   {#if !live(latest.phase) && !bad}<span class="size">{bytes(done.reduce((s, a) => s + appBytes(a), 0))}</span><span class="ok" title="In the backup target, checked"><Icon name="check" size={14} stroke={2.4} /></span>{/if}
@@ -467,7 +467,11 @@
         {/each}
         <li>
           <span class="pi"><Icon name="users" size={15} /></span>
-          <span class="pn"><strong>People</strong><small>{p.people.new} new{p.people.here.length ? `; ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "is" : "are"} here already and stay as they are` : ""}. Each sets a new password from an invite.</small></span>
+          <span class="pn"><strong>People</strong><small
+              >{p.people.new} new{p.people.admins.length ? `, of them admins: ${p.people.admins.join(", ")}` : ""}{p.people.here.length
+                ? `; ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "is" : "are"} here already and keep the account they have here, which apps see as new`
+                : ""}. Each sets a new password from an invite.</small
+            ></span>
         </li>
         <li>
           <span class="pi"><Icon name="building" size={15} /></span>

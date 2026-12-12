@@ -7,7 +7,7 @@ icon: download
 page: /backups
 ---
 
-Everything the company has in its cell can leave it: each app with its files, database and keys, every mailbox, the people and groups, the knowledge and the settings. It goes into one folder in your backup target, in formats any computer opens without our software. Use it when you leave, when you move the cell to your own servers or another host, or as a full copy for safekeeping or an auditor.
+Everything the company has in its cell can leave it: each app with its files, database and stored objects, every mailbox, the people and groups, the knowledge and the settings. It goes into one folder in your backup target, in formats any computer opens without our software. Use it when you leave, when you move the cell to your own servers or another host, or as a full copy for safekeeping or an auditor.
 
 Before you start: you need an admin role and a backup target (see Guide: Set where backups go). The export is written there, beside the backups, and nothing of it stays on the cell.
 
@@ -19,17 +19,17 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip; for many gigabytes, copying it straight from the target is faster.
 
-The export is **not encrypted**: whoever can read your backup target can read it, including the keys your apps encrypt with. Keep the target closed to others.
+The export is **not encrypted**: whoever can read your backup target can read it. Keep the target closed to others.
 
 ## What is in the folder
 
-- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL, its stored objects and its keys.
+- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL and its stored objects.
 - `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role. Any spreadsheet opens them.
 - `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail and Thunderbird import it.
 - `knowledge/`: what people and agents shared, one Markdown file each.
 - `settings/settings.json`: backups, update window, sign-in rules, mail domain.
 
-**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
+**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the passwords and keys apps made for themselves, the keys of your model providers, DNS records, programs built in the cell, and personal apps.
 
 ## Export by itself
 

@@ -186,6 +186,8 @@ type movePreview struct {
 		// Here are people of the same username this cell has already;
 		// they stay as they are.
 		Here []string `json:"here"`
+		// Admins are the people who come as the cell's admins.
+		Admins []string `json:"admins"`
 	} `json:"people"`
 	Groups    int `json:"groups"`
 	Knowledge int `json:"knowledge"`
@@ -204,7 +206,7 @@ type movePreview struct {
 func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, error) {
 	p := &movePreview{Folder: src.folder, From: src.index.Cell, Completed: src.index.Completed, Apps: []moveApp{},
 		Settings: src.settings != nil, Left: src.index.Left, Knowledge: len(src.knowledge), Groups: len(src.groups)}
-	p.People.Here = []string{}
+	p.People.Here, p.People.Admins = []string{}, []string{}
 	if p.Left == nil {
 		p.Left = []cellv1.ExportLeft{}
 	}
@@ -217,6 +219,9 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 			continue
 		}
 		p.People.Total++
+		if slices.Contains(x.Groups, cell.AdminGroup) {
+			p.People.Admins = append(p.People.Admins, x.Username)
+		}
 		if slices.ContainsFunc(users, func(u keycloak.User) bool { return u.Username == x.Username }) {
 			p.People.Here = append(p.People.Here, x.Username)
 		} else {
@@ -540,10 +545,16 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 	for _, e := range src.knowledge {
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == e.OwnerID })
 		if i < 0 {
+			// Someone here already, such as the admin who installed this
+			// cell, under the same username and a new account.
+			i = slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == e.Owner && !u.Machine })
+		}
+		if i < 0 {
 			missing++
 			continue
 		}
-		have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: e.OwnerID, Owners: []string{e.OwnerID}, Limit: 1000000, NoBody: true})
+		owner := users[i].UID
+		have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: owner, Owners: []string{owner}, Limit: 1000000, NoBody: true})
 		if err != nil {
 			return err
 		}
@@ -553,7 +564,7 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 			continue
 		}
 		if _, err := s.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: e.Title, Body: e.Body, Ref: e.Ref, App: e.App,
-			Owner: users[i].Username, OwnerID: e.OwnerID, Readers: e.Readers, ReviewBy: e.ReviewBy}); err != nil {
+			Owner: users[i].Username, OwnerID: owner, Readers: e.Readers, ReviewBy: e.ReviewBy}); err != nil {
 			return fmt.Errorf("entry %q: %w", e.Title, err)
 		}
 		s.moving.step("knowledge", func(m *moveStep) { m.Done++ })
@@ -680,7 +691,24 @@ func (s *Server) moveApps(ctx context.Context, src *moveSource, p *movePreview, 
 // export, and decides it: the admin who started the move decided it then.
 func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *Caller) error {
 	spec := src.apps[name].Spec
+	// As an install from a manifest: the export is the company's own, and
+	// still the same rules hold.
+	switch {
+	case !appName.MatchString(name) || strings.HasPrefix(name, "cell-"):
+		return fmt.Errorf("app name %q: lowercase letters, digits and dashes, not starting with cell-", name)
+	case spec.Owner != "" || spec.CopyOf != nil:
+		return errors.New("a personal app or a copy does not move")
+	}
+	if err := checkPlatformAPI(&spec); err != nil {
+		return err
+	}
 	if err := s.subdomainFree(ctx, name, spec.Access.Subdomains()...); err != nil {
+		return err
+	}
+	if err := s.domainsFree(ctx, name, nil, &spec); err != nil {
+		return err
+	}
+	if err := s.officeFree(ctx, nil, &spec); err != nil {
 		return err
 	}
 	if err := s.Kube.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, client.DryRunAll); err != nil {
