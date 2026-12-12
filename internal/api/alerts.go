@@ -54,9 +54,11 @@ func (s *Server) takeSensorHits(w http.ResponseWriter, r *http.Request, _ *Calle
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&hits); err != nil || len(hits) > 500 {
 		return errorf(http.StatusBadRequest, "hits do not read: %v", err)
 	}
+	// A hit that fails is logged, not retried: the sensor would send the
+	// whole batch again and count the others twice.
 	for _, h := range hits {
 		if err := s.recordHit(ctx, h); err != nil {
-			return err
+			s.log().Error("sensor: a hit was not recorded", "rule", h.Rule, "pod", h.Pod, "error", err)
 		}
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -222,7 +224,23 @@ type alertView struct {
 	DecidedBy string `json:"decidedBy,omitempty"`
 }
 
-func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed) alertView {
+// appliedCuts are the isolate changes that took effect: an alert is back
+// only once its cut did and the app no longer runs under it.
+func (s *Server) appliedCuts(ctx context.Context) (map[string]bool, error) {
+	var l cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &l); err != nil {
+		return nil, err
+	}
+	m := map[string]bool{}
+	for _, cr := range l.Items {
+		if cr.Spec.Action == "isolate" && cr.Status.AppliedAt != nil {
+			m[cr.Name] = true
+		}
+	}
+	return m, nil
+}
+
+func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed, applied map[string]bool) alertView {
 	v := alertView{Name: a.Name, App: a.Spec.App, Title: a.Spec.App, Rule: a.Spec.Rule, Text: cell.RuleText(a.Spec.Rule),
 		Program: a.Spec.Program, Command: a.Spec.Command, Parent: a.Spec.Parent, File: a.Spec.File, Connection: a.Spec.Connection,
 		Pod: a.Spec.Pod, Sandboxed: a.Spec.Sandboxed, Count: a.Status.Count, Verdict: a.Status.Verdict, Reason: a.Status.Reason,
@@ -243,7 +261,7 @@ func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed) alertView
 	switch {
 	case cutOff:
 		v.State = "cut"
-	case a.Status.Cut != "" && a.Status.ToldAt != nil:
+	case a.Status.Cut != "" && applied[a.Status.Cut]:
 		v.State = "back"
 	case a.Status.Cut != "":
 		v.State = "cut"
@@ -303,6 +321,10 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
+	applied, err := s.appliedCuts(ctx)
+	if err != nil {
+		return err
+	}
 	byName := map[string]*cellv1.App{}
 	out := sensorView{Alerts: []alertView{}, Allowed: []allowedView{}}
 	for i := range apps.Items {
@@ -313,7 +335,7 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 	}
 	for i := range alerts.Items {
-		out.Alerts = append(out.Alerts, viewAlert(&alerts.Items[i], byName[alerts.Items[i].Spec.App], allowed))
+		out.Alerts = append(out.Alerts, viewAlert(&alerts.Items[i], byName[alerts.Items[i].Spec.App], allowed, applied))
 	}
 	slices.SortFunc(out.Alerts, func(a, b alertView) int { return cmpTime(b.LastAt, a.LastAt) })
 	var nodes corev1.NodeList
@@ -366,14 +388,18 @@ func (s *Server) getAlert(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
-	out := alertDetail{Alert: viewAlert(a, app, allowed), Others: []alertView{}}
+	applied, err := s.appliedCuts(ctx)
+	if err != nil {
+		return err
+	}
+	out := alertDetail{Alert: viewAlert(a, app, allowed, applied), Others: []alertView{}}
 	var others cellv1.AlertList
 	if err := s.Kube.List(ctx, &others, client.MatchingLabels{cellv1.LabelApp: a.Spec.App}); err != nil {
 		return err
 	}
 	for i := range others.Items {
 		if others.Items[i].Name != a.Name {
-			out.Others = append(out.Others, viewAlert(&others.Items[i], app, allowed))
+			out.Others = append(out.Others, viewAlert(&others.Items[i], app, allowed, applied))
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -437,7 +463,11 @@ func (s *Server) sortAlert(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed))
+	applied, err := s.appliedCuts(ctx)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied))
 	return nil
 }
 
@@ -565,7 +595,11 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed))
+	applied, err := s.appliedCuts(ctx)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied))
 	return nil
 }
 

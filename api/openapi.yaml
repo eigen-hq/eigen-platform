@@ -5996,7 +5996,7 @@ components:
           type: array
           items: {$ref: "#/components/schemas/PlatformOperation"}
           description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
-        cutOff: {type: boolean, description: "Cut off from the network because it brings a package known as malicious (E-463): nobody reaches it and it sends nothing out, until an admin puts it back."}
+        cutOff: {type: boolean, description: "Cut off from the network: nobody reaches it and it sends nothing out, until an admin puts it back. For a package known as malicious (malware says which, E-463), for what the sensor saw it do (listAlerts, E-516), or by an admin's decision."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
         adapted: {$ref: "#/components/schemas/AdaptedSummary"}

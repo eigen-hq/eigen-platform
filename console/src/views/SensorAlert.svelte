@@ -103,7 +103,7 @@
     return [
       { icon: RULE_ICON[a.rule], tone: "warn" as const, pulse: false, label: "Seen", sub: a.count > 1 ? `${plural(a.count, "time")}, last ${ago(a.lastAt)}` : ago(a.lastAt) },
       a.cut
-        ? { icon: "shield" as const, tone: "warn" as const, pulse: false, label: "Cut off", sub: a.decidedBy && a.verdict === "malicious" ? `by ${a.decidedBy}` : "by the platform, at once" }
+        ? { icon: "shield" as const, tone: "warn" as const, pulse: false, label: "Cut off", sub: a.decidedBy && a.verdict === "malicious" ? `by ${a.decidedBy}` : a.rule === "shell" || a.rule === "new-program" ? "after Ops found it malicious" : "by the platform, at once" }
         : { icon: "shield" as const, tone: "neutral" as const, pulse: false, label: "Left running", sub: "no app needs a cut for this" },
       { icon: "agents" as const, tone: "agent" as const, pulse: ops, label: a.decidedBy ? "Decided" : ops ? "Ops looks" : "Ops sorted it", sub: a.decidedBy ? `by ${a.decidedBy}` : a.verdict ? { harmless: "harmless", malicious: "malicious", unsure: "unsure" }[a.verdict] : "now" },
       {

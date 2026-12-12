@@ -114,7 +114,7 @@ func TestSensorAlerts(t *testing.T) {
 	// Malicious cuts the app off at once, in the admin's name.
 	rs := got[sensor.RuleReverseShell]
 	code, body = h.do("POST", "/v0/alerts/"+rs.Name+"/decide", "admin", map[string]any{"verdict": "malicious"})
-	if code != 200 || field(body, "cut") == nil {
+	if code != 200 || field(body, "cut") == nil || field(body, "state") != "cut" {
 		t.Fatalf("malicious: %d %v", code, body)
 	}
 	var cr cellv1.ChangeRequest
