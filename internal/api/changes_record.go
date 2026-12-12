@@ -1,0 +1,380 @@
+package api
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// --- changes to apps -------------------------------------------------------
+
+// maxFailedChanges is how many changes of one task may fail or roll back
+// before the agent proposes no more in it.
+const maxFailedChanges = 3
+
+// proposing serializes an agent's proposals: the checks of its task's
+// changes and the new change happen as one step.
+var proposing sync.Mutex
+
+// record writes a ChangeRequest for the caller. A person decides it in a
+// call of its own, unless a policy decides it here: a person's own change
+// to their personal app (E-190), or an agent's change the operator can
+// undo (E-95, E-205). A change pinned to an app runs on that app as it was
+// read, or not at all.
+func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	// A person's assistant changes only on Your assistant (E-503): its
+	// reach, settings and image are what the catalog reviewed. A restart
+	// is anyone's who may, a removal an admin's (a person who leaves).
+	var target cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
+		return err
+	} else if err == nil && target.Spec.IsAssistant() {
+		switch {
+		case spec.Action == "restart":
+		case spec.Action == "remove" && c.Role == RoleAdmin:
+			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				return identityError(err)
+			}
+		default:
+			return errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+		}
+	}
+	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	spec.Approval = cellv1.Approval{Required: true}
+	if c.Role == RoleAgent {
+		// An agent proposes changes only for the app its task is about,
+		// and for that app's copy (E-319).
+		task := taskOf(ctx)
+		target, err := s.changeTarget(ctx, spec, task)
+		if err != nil {
+			return err
+		}
+		// Under its Agent's name; the task names the account.
+		spec.Requester = cellv1.Requester{Kind: "Agent", Name: agentOf(ctx).Name}
+		spec.Task = task.Name
+		// The news of each change wakes the task again (E-109): a cap keeps
+		// changes that do not work from going round without end. The lock
+		// holds until the change exists, so parallel calls see each other.
+		// ponytail: one lock for one API replica; a lease if it ever scales.
+		proposing.Lock()
+		defer proposing.Unlock()
+		var changes cellv1.ChangeRequestList
+		if err := s.Kube.List(ctx, &changes); err != nil {
+			return err
+		}
+		n, open, rejected := 0, false, false
+		ended := []cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}
+		var last *cellv1.ChangeRequest
+		for i, cr := range changes.Items {
+			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
+				last = &changes.Items[i]
+			}
+			// Another task's change that applied itself may yet fail too.
+			if cr.Spec.App == spec.App && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !slices.Contains(ended, cr.Status.Phase) {
+				open = true
+			}
+			if cr.Spec.Task != task.Name {
+				continue
+			}
+			switch cr.Status.Phase {
+			case cellv1.RunFailed, cellv1.RunRolledBack:
+				n++
+			case cellv1.RunRejected:
+				// Set aside for another option (E-247): no verdict on it.
+				rejected = rejected || cr.Spec.Approval.By != cellv1.PolicyExclusive
+			case cellv1.RunSucceeded:
+			default:
+				open = true
+			}
+		}
+		if n >= maxFailedChanges {
+			return errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", n, task.Name)
+		}
+		// After one failed or a person rejected one, or while one has not
+		// ended (it may yet fail), or one of the app that applied itself,
+		// a person looks at the next; so too after
+		// the app's last change applied itself and failed, whichever task
+		// proposes the next (a diagnosis of that failure would repeat it).
+		relapse := last != nil && last.Spec.Approval.By == cellv1.PolicyAutonomy &&
+			(last.Status.Phase == cellv1.RunFailed || last.Status.Phase == cellv1.RunRolledBack)
+		// A change of a copy applies itself also after another failed:
+		// trying is what the copy is for (E-319).
+		tries := target != nil && target.Spec.CopyOf != nil
+		if (n == 0 && !open && !rejected && !relapse || tries) && spec.AppliesItselfOn(target) {
+			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
+			if err != nil {
+				return err
+			}
+			ok, app := false, &cellv1.App{}
+			if !ask {
+				if ok, err = s.appliesItself(ctx, spec, task, app); err != nil {
+					return err
+				}
+			}
+			if ok {
+				spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}
+				// It runs only on the app as it was judged here; an install
+				// has none.
+				if spec.Action != "install" {
+					pin = append(pin, app)
+				}
+			}
+		}
+	}
+	if c.Role != RoleAgent && spec.Action != "install" {
+		// A person's own change to their personal app is theirs to decide
+		// (E-190): recorded decided, by policy. The operator checks the
+		// owner again before it runs.
+		var app cellv1.App
+		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
+		if err != nil && !apierrors.IsNotFound(err) {
+			return err
+		}
+		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
+			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
+				return err
+			}
+		}
+		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
+			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
+		}
+	}
+	if c.Role == RoleAgent {
+		// Other tasks read the change log: a private task's evidence stays
+		// in the task (E-236). Read last: a parallel call may have marked it.
+		task := taskOf(ctx)
+		if t, err := s.task(ctx, task.Name); err != nil {
+			return err
+		} else if t.IsPrivate() {
+			warn := ""
+			if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
+				warn = reusesData + spec.App
+			}
+			spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
+		}
+	}
+	if spec.Risk == "" {
+		spec.Risk = "medium"
+	}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-"}, Spec: spec}
+	for _, a := range pin {
+		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
+	}
+	affects(ctx, "app/"+spec.App)
+	if err := s.Kube.Create(ctx, cr); err != nil {
+		if apierrors.IsInvalid(err) {
+			return errorf(http.StatusBadRequest, "%v", err)
+		}
+		return err
+	}
+	affects(ctx, "change/"+cr.Name)
+	writeJSON(w, http.StatusAccepted, changeForAgent(c, viewChange(cr)))
+	return nil
+}
+
+// asksFirst tells whether the agent, or one above its task (E-165), has
+// a person decide this kind of change (E-205). An agent above that is
+// gone counts as asking.
+func (s *Server) asksFirst(ctx context.Context, agent *cellv1.Agent, ancestors []string, action string) (bool, error) {
+	if slices.Contains(agent.Spec.AskFirst, action) {
+		return true, nil
+	}
+	for _, name := range ancestors {
+		var a cellv1.Agent
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); apierrors.IsNotFound(err) {
+			return true, nil
+		} else if err != nil {
+			return false, err
+		}
+		if slices.Contains(a.Spec.AskFirst, action) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// appliesItself tells whether an agent's change of a kind that applies
+// itself does so for this app and task: what NeedsPerson leaves of an
+// update or a restart, or an install onto no earlier installation's data:
+// of a catalog app as the catalog has it (E-237), or of the copy of the
+// task's app to try a change on, while the cell has room for it (E-460);
+// and a task for someone who could make the change: the operator, or an
+// active admin (E-91), not through their assistant.
+func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (bool, error) {
+	if spec.Action == "install" {
+		fits := s.copyFits
+		if spec.App != copyName(task.App) {
+			fits = s.fromCatalog
+		}
+		if ok, err := fits(ctx, spec.Patch); err != nil || !ok {
+			return false, err
+		}
+		var ns corev1.Namespace
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: "app-" + spec.App}, &ns); !apierrors.IsNotFound(err) {
+			return false, err
+		}
+	} else {
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
+			return false, client.IgnoreNotFound(err)
+		}
+		if a.NeedsPerson(spec.Patch) {
+			return false, nil
+		}
+		var pods corev1.PodList
+		if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
+			return false, err
+		}
+	}
+	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
+		return false, err
+	}
+	switch task.Requester.Kind {
+	case "Operator":
+		return true, nil
+	case "Human":
+		// A locked admin keeps their groups: requesterOf counts only an
+		// active account. A machine account in the admins is no person who
+		// could decide.
+		u, err := s.requesterOf(ctx, task.Requester)
+		return err == nil && u != nil && RoleOf(u.Groups) == RoleAdmin && !u.Machine, err
+	}
+	return false, nil
+}
+
+// fromCatalog tells whether an install's spec is a catalog entry's with at
+// most its subdomain chosen: other groups would open it to more people.
+func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bool, error) {
+	var spec cellv1.AppSpec
+	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil {
+		return false, nil
+	}
+	apps, err := s.catalog()
+	if err != nil {
+		return false, err
+	}
+	for _, e := range apps {
+		e.Spec.Access.Subdomain = spec.Access.Subdomain
+		raw, err := json.Marshal(e.Spec)
+		if err != nil {
+			return false, err
+		}
+		if bytes.Equal(raw, patch.Raw) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// copyFits tells whether an install's spec is a copy (only copyApp makes
+// one, of the app its task is about) of the app's newest backup, as an
+// older one may hold what people deleted since, whose volumes and database fit on the
+// machines' disks. A chart's volumes show only once it runs: a person
+// decides.
+func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
+	var spec cellv1.AppSpec
+	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil || spec.CopyOf == nil || spec.Source.Helm != nil {
+		return false, nil
+	}
+	backups, err := s.backupsOf(ctx, spec.CopyOf.App)
+	if err != nil {
+		return false, err
+	}
+	if i := slices.IndexFunc(backups, func(b backupView) bool { return b.Phase == string(cellv1.RunCompleted) }); i < 0 || backups[i].Name != spec.CopyOf.Backup {
+		return false, nil
+	}
+	var need int64
+	for _, v := range spec.Needs.Volumes {
+		need += v.Size.Value()
+	}
+	if d := spec.Needs.Database; d != nil {
+		size := d.Room()
+		need += size.Value()
+	}
+	// ok is false without Longhorn: a local cell, whose disk nobody measures.
+	room, ok, err := health.Room(ctx, s.Kube)
+	return err == nil && (!ok || need <= room), err
+}
+
+func podSpecs(pods []corev1.Pod) []corev1.PodSpec {
+	specs := make([]corev1.PodSpec, len(pods))
+	for i, p := range pods {
+		specs[i] = p.Spec
+	}
+	return specs
+}
+
+// changeForAgent is v as c reads it: what an agent reads reaches the model
+// provider, so a secret's value in the patch stays back (E-103).
+func changeForAgent(c *Caller, v changeView) changeView {
+	if c.Role == RoleAgent {
+		v.Patch = cell.WithholdJSON(v.Patch)
+		if v.Replace != nil {
+			v.Replace = cell.WithholdJSON(v.Replace)
+		}
+	}
+	return v
+}
+
+// changeTarget is the app an agent's change in task is for (nil for an
+// install): the task's app, its copy (E-319), or one an admin gave the
+// agent (E-462). Anything else is refused.
+func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
+	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
+	given := spec.App != task.App && task.reaches(spec.App)
+	if spec.App != task.App && spec.App != copyName(task.App) && !given {
+		return nil, refuse
+	}
+	var app cellv1.App
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
+	if err != nil && !apierrors.IsNotFound(err) {
+		return nil, err
+	}
+	if given {
+		// An admin gave the agent this app (E-462).
+		if err != nil {
+			return nil, refuse
+		}
+		return &app, nil
+	}
+	if spec.App == task.App {
+		if err != nil {
+			return nil, nil
+		}
+		return &app, nil
+	}
+	// The copy: as installed, or as the install makes it.
+	of := app.Spec.CopyOf
+	if apierrors.IsNotFound(err) {
+		var next cellv1.AppSpec
+		if spec.Action != "install" || spec.Patch == nil || json.Unmarshal(spec.Patch.Raw, &next) != nil {
+			return nil, refuse
+		}
+		of = next.CopyOf
+	}
+	if of == nil || of.App != task.App {
+		return nil, refuse
+	}
+	if err != nil {
+		return nil, nil
+	}
+	return &app, nil
+}

@@ -1,0 +1,410 @@
+package api
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	jsonpatch "github.com/evanphx/json-patch/v5"
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/client-go/util/retry"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
+)
+
+type updateRequest struct {
+	Patch  json.RawMessage `json:"patch"`
+	Reason string          `json:"reason"`
+	Checks []cellv1.Check  `json:"checks"`
+	// pinned runs the change only on the app as it is now: its patch
+	// was made from it.
+	pinned bool
+}
+
+func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	var req updateRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	return s.update(w, r, c, app, req)
+}
+
+type setupRequest struct {
+	Setup  *cellv1.DeploySetup `json:"setup"`
+	Reason string              `json:"reason"`
+}
+
+// setAppSetup changes a running app with the switches of a deploy's start
+// (E-255, E-361): the setup becomes a merge patch on its manifest, which
+// goes through the app's approval as any update does.
+func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	var req setupRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if req.Setup == nil {
+		return errorf(http.StatusBadRequest, "setup: what to change")
+	}
+	if err := secretSettings(req.Setup); err != nil {
+		return err
+	}
+	next := app.Spec.DeepCopy()
+	req.Setup.Apply(next)
+	if next.Owner != "" {
+		// A personal app stays one (E-189).
+		(&cellv1.DeployStart{Owner: next.Owner, Name: next.Access.Subdomain}).Settle(next)
+		next.KeepCopy(&app.Spec)
+	}
+	cur, err := json.Marshal(app.Spec)
+	if err != nil {
+		return err
+	}
+	want, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	patch, err := jsonpatch.CreateMergePatch(cur, want)
+	if err != nil {
+		return err
+	}
+	if string(patch) == "{}" {
+		return errorf(http.StatusConflict, "app %s has this setup already", app.Name)
+	}
+	// The patch holds whole lists (ports, settings, storage) as they are
+	// now: on a changed app it would drop what another change added.
+	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name), pinned: true})
+}
+
+// update records req as an update change of app, the way PATCH does.
+func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *cellv1.App, req updateRequest) error {
+	// An agent read the spec with its secrets withheld (viewAppFor).
+	cur, err := json.Marshal(app.Spec)
+	if err != nil {
+		return err
+	}
+	sent := req.Patch
+	if req.Patch, err = cell.RestoreWithheld(req.Patch, cur); err != nil {
+		return errorf(http.StatusBadRequest, "patch: %v", err)
+	}
+	// A value restored is the one read now: an admin who changes it
+	// before this change applies must not get the old one back.
+	var pin []*cellv1.App
+	if req.pinned || !bytes.Equal(sent, req.Patch) {
+		pin = append(pin, app)
+	}
+	spec, err := checkPatch(app, req.Patch)
+	if err != nil {
+		return err
+	}
+	if err := growsOnly(app, spec); err != nil {
+		return err
+	}
+	if err := s.officeFree(r.Context(), &app.Spec, spec); err != nil {
+		return err
+	}
+	// Another image runs as the one its registry names now (E-417): the
+	// change carries its digest, so a yes approves that image.
+	if movesImage(&app.Spec, spec) {
+		asked := spec.DeepCopy()
+		if err := s.pinImages(r.Context(), app.Name, spec, "version "+spec.Version, "Check the version's tag at the registry"); err != nil {
+			return err
+		}
+		var whole bool
+		if req.Patch, whole, err = withPins(req.Patch, asked, spec); err != nil {
+			return err
+		}
+		// A list it rewrites runs only on the app as it was read.
+		if whole && len(pin) == 0 {
+			pin = append(pin, app)
+		}
+	}
+	if spec.SecondCopy && !app.Spec.SecondCopy {
+		if req.Reason, err = s.secondCopy(r.Context(), app, spec, req.Reason); err != nil {
+			return err
+		}
+	}
+	if spec.Placement != app.Spec.Placement {
+		if req.Reason, err = s.placementFits(r.Context(), app, spec, req.Reason); err != nil {
+			return err
+		}
+	}
+	if err := checkPlatformAPI(spec); err != nil {
+		return err
+	}
+	// The cluster checks the changed app first (its ports, ...), so a
+	// change it would refuse is refused before anyone approves it.
+	// The operator writes the app's status meanwhile: a conflict checks
+	// again on a fresh copy.
+	next := app.DeepCopy()
+	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		next.Spec = *spec
+		err := s.Kube.Update(r.Context(), next, client.DryRunAll)
+		if apierrors.IsConflict(err) {
+			if err := s.Kube.Get(r.Context(), client.ObjectKeyFromObject(app), next); err != nil {
+				return err
+			}
+			// Only the status may have moved: the patch was built on this spec.
+			if next.UID != app.UID || next.Generation != app.Generation {
+				return errorf(http.StatusConflict, "app %s changed meanwhile: load it again", app.Name)
+			}
+		}
+		return err
+	})
+	if apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) {
+		return errorf(http.StatusBadRequest, "manifest: %v", err)
+	} else if err != nil {
+		return err
+	}
+	if err := s.domainsFree(r.Context(), app.Name, &app.Spec, spec); err != nil {
+		return err
+	}
+	if subs := spec.Access.Subdomains(); !slices.Equal(subs, app.Spec.Access.Subdomains()) {
+		if err := s.subdomainFree(r.Context(), app.Name, subs...); err != nil {
+			return err
+		}
+	}
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
+		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
+}
+
+// movesImage tells whether next runs other images than was: another
+// version, digest, repository, tag or container image.
+func movesImage(was, next *cellv1.AppSpec) bool {
+	a, b := was.Source.Image, next.Source.Image
+	if b == nil || b.Repository == "" {
+		return false
+	}
+	if a == nil || was.Version != next.Version || was.Digests[was.Version] != next.Digests[next.Version] ||
+		a.Repository != b.Repository || a.Tag != b.Tag || len(a.Containers) != len(b.Containers) {
+		return true
+	}
+	for i, c := range b.Containers {
+		if c.Repository != a.Containers[i].Repository || c.Tag != a.Containers[i].Tag {
+			return true
+		}
+	}
+	return false
+}
+
+// resolve reads an image at its registry; the cell's built images where
+// its machines pull them.
+func (s *Server) resolve(ctx context.Context, ref string) (*oci.Image, error) {
+	if s.Resolve != nil {
+		return s.Resolve(ctx, ref)
+	}
+	res := &oci.Resolver{}
+	if s.Registry != nil {
+		res.Mirrors = map[string]string{cell.AppRegistry: cmp.Or(s.Registry.URL, oci.RegistryURL)}
+	}
+	return res.Resolve(ctx, ref)
+}
+
+// pinImages fixes the images of spec at their registries and places the app
+// by them, as a deploy does (E-194, E-360, E-417), before anyone decides:
+// what failed says what and what to try, and nothing is recorded. what
+// names the images ("version 1.4.2"), check what to look at.
+func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpec, what, check string) error {
+	err := cell.PinImages(ctx, s.Kube, s.resolve, name, spec)
+	var p cell.PlaceError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &p):
+		return errorf(http.StatusConflict, "%s Nothing changed.", p.Why)
+	case errors.Is(err, oci.ErrPermanent):
+		return errorf(http.StatusConflict, "The registry has no image for %s that the cell can read. %s; nothing changed. (%v)", what, check, err)
+	}
+	return errorf(http.StatusBadGateway, "The registry did not answer for %s: nothing changed, try again in a minute. (%v)", what, err)
+}
+
+// withPins adds to patch what pinning made of asked in pinned: the
+// version's digest, a container's tag@digest, the architectures. whole
+// tells whether it rewrites more than the digests (a list goes whole).
+func withPins(patch json.RawMessage, asked, pinned *cellv1.AppSpec) (json.RawMessage, bool, error) {
+	from, err := json.Marshal(asked)
+	if err != nil {
+		return nil, false, err
+	}
+	to, err := json.Marshal(pinned)
+	if err != nil {
+		return nil, false, err
+	}
+	delta, err := jsonpatch.CreateMergePatch(from, to)
+	if err != nil {
+		return nil, false, err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(delta, &keys); err != nil {
+		return nil, false, err
+	}
+	delete(keys, "digests")
+	out, err := jsonpatch.MergeMergePatches(patch, delta)
+	return out, len(keys) > 0, err
+}
+
+// growsOnly refuses a smaller volume or database, which would lose data,
+// and a larger one where the cell cannot grow it: on one machine's own
+// disk (no Longhorn, the operator reports no data) (E-383).
+func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
+	if shrunk := cellv1.Grown(*spec, app.Spec); len(shrunk) > 0 {
+		return errorf(http.StatusBadRequest, "volumes and databases only grow, a smaller one would lose data: keep %s", strings.Join(shrunk, ", "))
+	}
+	if grown := cellv1.Grown(app.Spec, *spec); len(grown) > 0 && app.Status.Data == nil {
+		return errorf(http.StatusConflict, "app %s keeps its data on one machine's own disk, which cannot grow: growing needs a cell with Longhorn storage", app.Name)
+	}
+	return nil
+}
+
+// secondCopy checks that the app's data can have a second copy (E-244): a
+// cell with Longhorn storage (the operator reports the app's data only
+// there) and a second machine the app can run on. It adds the cost to the
+// change's reason, so whoever approves or reads the change log sees it.
+func (s *Server) secondCopy(ctx context.Context, app *cellv1.App, spec *cellv1.AppSpec, reason string) (string, error) {
+	if app.Spec.Owner != "" {
+		return "", errorf(http.StatusConflict, "app %s is a personal app: it keeps one copy of its data", app.Name)
+	}
+	if app.Status.Data == nil {
+		return "", errorf(http.StatusConflict, "app %s keeps its data on one machine's own disk: a second copy needs a cell with Longhorn storage", app.Name)
+	}
+	if app.Status.Data.Volumes == 0 {
+		return "", errorf(http.StatusConflict, "app %s keeps no data on volumes: there is nothing to copy", app.Name)
+	}
+	n, err := cell.Machines(ctx, s.Kube, spec)
+	if err != nil {
+		return "", err
+	}
+	if n < 2 {
+		return "", errorf(http.StatusConflict, "a second copy of %s needs two ready machines that can run it, the cell has %d: join another machine first", app.Name, n)
+	}
+	return fmt.Sprintf("%s (second copy: another %s of disk on a second machine, every write goes to both)", reason, app.Status.Data.Size.String()), nil
+}
+
+// placementFits checks that a ready machine may run the app with its new
+// placement (E-350), two with a second copy, and says in the change's
+// reason where it moves, so whoever approves sees it.
+func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv1.AppSpec, reason string) (string, error) {
+	n, err := cell.Machines(ctx, s.Kube, spec)
+	if err != nil {
+		return "", err
+	}
+	p := spec.Placement
+	where := "a machine"
+	switch {
+	case p.Site != "" && p.Sensitive:
+		where = "a trusted machine in site " + p.Site
+	case p.Site != "":
+		where = "a machine in site " + p.Site
+	case p.Sensitive:
+		where = "a trusted machine"
+	}
+	switch {
+	case n == 0:
+		return "", errorf(http.StatusConflict, "no ready machine may run %s there: it needs %s. Set a machine's site or trust on the Machines page first", app.Name, where)
+	case spec.SecondCopy && n < 2:
+		return "", errorf(http.StatusConflict, "%s keeps a second copy of its data, which needs two such machines; the cell has one with %s", app.Name, where)
+	}
+	on, err := s.running(ctx)
+	if err != nil {
+		return "", err
+	}
+	said, err := cell.ReadMachines(ctx, s.Kube)
+	if err != nil {
+		return "", err
+	}
+	var nodes corev1.NodeList
+	if err := s.Kube.List(ctx, &nodes); err != nil {
+		return "", err
+	}
+	for _, node := range nodes.Items {
+		if slices.Contains(on[node.Name], app.Name) && !cell.Allows(spec, &node, said[node.Name]) {
+			move := fmt.Sprintf(" (moves from %s to %s", node.Name, where)
+			if d := app.Status.Data; d != nil && d.Volumes > 0 {
+				move += "; its data, up to " + d.Size.String() + ", is copied there"
+			}
+			return reason + move + ")", nil
+		}
+	}
+	return reason, nil
+}
+
+// patchRisk rates an update by what it touches, so the requester cannot
+// play it down: who may use the app is low, a new version medium, anything
+// else (source, values, needs, subdomain, ...) high.
+func patchRisk(patch json.RawMessage) string {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(patch, &obj) != nil {
+		return "high"
+	}
+	// A version comes with its own digest (E-417); a digest of another
+	// version changes what a later move to it runs.
+	var version string
+	var digests map[string]json.RawMessage
+	if json.Unmarshal(obj["version"], &version) == nil && json.Unmarshal(obj["digests"], &digests) == nil && len(digests) == 1 && digests[version] != nil {
+		delete(obj, "digests")
+	}
+	if len(obj) != 1 {
+		return "high"
+	}
+	if _, ok := obj["version"]; ok {
+		return "medium"
+	}
+	var access map[string]json.RawMessage
+	if json.Unmarshal(obj["access"], &access) == nil && len(access) == 1 && access["groups"] != nil {
+		return "low"
+	}
+	return "high"
+}
+
+// checkPatch catches what is wrong with a patch before anyone approves it:
+// not an object, or a field the manifest does not have. The API server
+// validates the rest when the change runs.
+func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error) {
+	var obj map[string]any
+	if err := json.Unmarshal(patch, &obj); err != nil || obj == nil {
+		return nil, errorf(http.StatusBadRequest, "patch must be a JSON object")
+	}
+	cur, err := json.Marshal(app.Spec)
+	if err != nil {
+		return nil, err
+	}
+	next, err := jsonpatch.MergePatch(cur, patch)
+	if err != nil {
+		return nil, errorf(http.StatusBadRequest, "patch: %v", err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(next))
+	dec.DisallowUnknownFields()
+	var spec cellv1.AppSpec
+	if err := dec.Decode(&spec); err != nil {
+		return nil, errorf(http.StatusBadRequest, "patched manifest: %v", err)
+	}
+	if len(spec.Access.Groups) > 0 && spec.Access.Auth.Mode == "none" {
+		return nil, errorf(http.StatusBadRequest, "app %s has no login (auth mode none): access groups need one", app.Name)
+	}
+	// Only a deploy takes a credential's value (E-199): a new name here
+	// would leave the app waiting for one nobody can enter.
+	for _, n := range spec.Needs.Credentials {
+		if !n.Optional && !slices.ContainsFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == n.Name }) {
+			return nil, errorf(http.StatusBadRequest, "needs.credentials: %s is new: people enter a new required one on a deploy (POST /v0/deploys); mark it optional to enter it on the app's page", n.Name)
+		}
+	}
+	return &spec, nil
+}
