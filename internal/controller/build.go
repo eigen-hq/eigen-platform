@@ -312,8 +312,15 @@ func (b *Builder) fetchJob(d *cellv1.Deploy) *batchv1.Job {
 	} else {
 		get = b.source("unpack", "pull", in.Source, "/work/src")
 	}
-	return b.job(d.Name, fetchJobName(d), 900, []corev1.Container{get, b.scanSource()}, b.pack(d))
+	j := b.job(d.Name, fetchJobName(d), 900, []corev1.Container{get, b.scanSource()}, b.pack(d))
+	// It alone may reach the cell's ingress, for a repository in an app of
+	// the cell (deploy/base/build.yaml): a build runs the source's code.
+	j.Spec.Template.Labels[fetchLabel] = "true"
+	return j
 }
+
+// fetchLabel marks the pods of fetch Jobs.
+const fetchLabel = "cell.internal/fetch"
 
 func (b *Builder) pack(d *cellv1.Deploy) corev1.Container {
 	return b.source("pack", "pack", "/work/src", "sources/"+d.Name+":"+d.Name, d.Spec.Input.Path)

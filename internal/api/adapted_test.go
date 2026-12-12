@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -557,5 +558,27 @@ func TestAdaptsFound(t *testing.T) {
 	}
 	if a := h.server.adaptsFound(ctx, g.URL+"/project/board"); a != nil {
 		t.Errorf("the project itself: %+v", a)
+	}
+}
+
+// A repository in an app of the cell is reached through the cell's ingress,
+// which its own addresses lead to inside; nothing else inside the cell is.
+func TestGitDialer(t *testing.T) {
+	old := ingressAddrs
+	t.Cleanup(func() { ingressAddrs = old })
+	ingressAddrs = func() []netip.Addr { return []netip.Addr{netip.MustParseAddr("10.43.153.149")} }
+	control := gitDialer().Control
+	for addr, ok := range map[string]bool{
+		"10.43.153.149:443": true, "93.184.216.34:443": true, "[2606:4700::1]:443": true,
+		"10.43.153.149:22": false, "10.43.153.149:9000": false, "10.43.153.150:443": false, "127.0.0.1:443": false, "169.254.169.254:443": false,
+	} {
+		if err := control("tcp", addr, nil); (err == nil) != ok {
+			t.Errorf("%s: %v", addr, err)
+		}
+	}
+	// Outside a cell there is no ingress.
+	ingressAddrs = func() []netip.Addr { return nil }
+	if gitDialer().Control("tcp", "10.43.153.149:443", nil) == nil {
+		t.Error("an inside address without an ingress")
 	}
 }
