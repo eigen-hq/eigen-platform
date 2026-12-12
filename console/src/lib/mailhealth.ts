@@ -9,12 +9,12 @@ import { ago } from "./time.ts";
 type MailServer = components["schemas"]["MailServer"];
 type Listing = NonNullable<MailServer["health"]>["blocklists"][number];
 
-export type MailState = { key: string; tone: "ok" | "warn" | "neutral"; icon: IconName; text: string; link?: { href: string; label: string } };
+type MailState = { key: string; tone: "ok" | "warn" | "neutral"; icon: IconName; text: string; link?: { href: string; label: string } };
 
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** Where a list says why it lists and takes requests to stop. */
-export const delist = (l: Listing) =>
+const delist = (l: Listing) =>
   l.zone === "bl.spamcop.net" ? `https://www.spamcop.net/bl.shtml?${l.of}` : `https://check.spamhaus.org/results/?query=${l.of}`;
 
 export function mailStates(s: MailServer, now = Date.now()): MailState[] {

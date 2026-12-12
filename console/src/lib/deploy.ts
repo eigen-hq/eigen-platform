@@ -260,12 +260,12 @@ export function draftOf(found?: Setup, personal = false): Draft {
   };
 }
 
-export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 // The API's rule for a name that holds a secret (internal/cell/secrets.go, secretWords).
 const SECRET_WORDS = /(secret|credential|creds|passw|passphrase|pwd|token|salt|authorization|header[-_]?value|(api|access|auth|priv(ate)?|client|service|account|db|database|app|master|encryption|signing|session|jwt|hmac)[-_]?key|(\b|[_.-])pass\b)/i;
 /** A setting of this name holds a secret: the API takes it only as a secret, entered after the start (E-257). */
 export const secretName = (name: string) => SECRET_WORDS.test(name) || /[a-z]Pass\b/.test(name);
-export const SUBDOMAIN = /^[a-z]([a-z0-9-]*[a-z0-9])?$/;
+const SUBDOMAIN = /^[a-z]([a-z0-9-]*[a-z0-9])?$/;
 const portOK = (s: string) => /^\d+$/.test(s) && +s >= 1 && +s <= 65535;
 
 /** What is wrong with the draft, in a person's words; empty when it can go. */
@@ -394,7 +394,7 @@ export function parseEnv(text: string): { name: string; value: string }[] {
   return out;
 }
 
-export type ReceiptLine = { icon: IconName; text: string; detail?: string; mark: "" | "+" | "-" };
+type ReceiptLine = { icon: IconName; text: string; detail?: string; mark: "" | "+" | "-" };
 
 /** What the app gets, line by line: what was found, + what the person adds, - what they take away. */
 export function receipt(found: Setup | undefined, d: Draft, personal: boolean): ReceiptLine[] {
@@ -464,7 +464,7 @@ export type Phase = {
   agent?: boolean;
 };
 
-export const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
+const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
   { key: "read", title: "Fetch", does: "The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell." },
   { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. Every package it brings is compared with the known malicious ones. No AI is involved; the setup it proposes waits for a start." },
   { key: "prepare", title: "Prepare", agent: true, does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },
@@ -475,7 +475,7 @@ export const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
 ];
 
 /** The phase a stage of the history belongs to; a wait for credentials is the install's, the packer's question its preparation's. */
-export function phaseOf(stage: string, note = ""): PhaseKey | null {
+function phaseOf(stage: string, note = ""): PhaseKey | null {
   switch (stage) {
     case "Queued":
     case "Reading":

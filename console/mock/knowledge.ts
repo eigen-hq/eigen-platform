@@ -219,7 +219,7 @@ export function knowledge(now: number, domain: string, first: number, many?: num
     .reverse();
 }
 
-export type Tie = { from: string; to: string; kind: "refs" | "address" | "number" | "person" | "connected"; key: string };
+type Tie = { from: string; to: string; kind: "refs" | "address" | "number" | "person" | "connected"; key: string };
 
 /** What the texts link, as the API's rules find it (E-466), without its finer points. */
 export function ties(entries: Known[], domain: string): Tie[] {

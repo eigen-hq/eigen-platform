@@ -12,9 +12,9 @@ type Job = S["AppJob"];
 
 const source = readFileSync(fileURLToPath(new URL("../../internal/capability/capability.go", import.meta.url)), "utf8");
 const text = (entry: string, field: string) => new RegExp(`${field}:\\s+"((?:[^"\\\\]|\\\\.)*)"`).exec(entry)?.[1];
-export const groups = [...source.split("var Groups")[1]!.split("\n}\n")[0]!.matchAll(/\{"([a-z]+)", "([^"]+)"\}/g)].map(([, id, title]) => ({ id: id!, title: title! }));
+const groups = [...source.split("var Groups")[1]!.split("\n}\n")[0]!.matchAll(/\{"([a-z]+)", "([^"]+)"\}/g)].map(([, id, title]) => ({ id: id!, title: title! }));
 const entries = source.split("var List")[1]!.split("\n}\n")[0]!.split("\n\t{ID:").slice(1).map((e) => `ID:${e}`);
-export const list: S["CapabilityMap"]["capabilities"] = entries.map((e) => {
+const list: S["CapabilityMap"]["capabilities"] = entries.map((e) => {
   const cell = text(e, "Cell");
   return { id: text(e, "ID") as Id, group: text(e, "Group")!, title: text(e, "Title")!, says: text(e, "Says")!, ...(cell ? { cell } : {}) };
 });

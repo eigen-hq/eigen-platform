@@ -39,7 +39,7 @@ const MAX = 20 * RATE;
 const QUIET = 5 * RATE;
 
 /** A sentence of what the model wrote down, its times in seconds from the window's start. */
-export type Segment = { start: number; end: number; text: string };
+type Segment = { start: number; end: number; text: string };
 
 const same = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const said = (s: Segment[]) =>

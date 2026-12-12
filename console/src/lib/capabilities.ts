@@ -11,7 +11,7 @@ export type Capability = CapabilityMap["capabilities"][number];
 export type Mapped = S["MappedApp"];
 export type Overlap = S["CapabilityOverlap"];
 export type Purpose = S["AppPurpose"];
-export type Job = S["AppJob"];
+type Job = S["AppJob"];
 
 /** Who says what an app is for. */
 export function basis(p: Pick<Purpose, "basis" | "by" | "at" | "capabilities">): string {

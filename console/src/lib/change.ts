@@ -5,7 +5,7 @@ import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
 
 export type Change = components["schemas"]["ChangeRequest"];
-export type Check = Change["checks"][number];
+type Check = Change["checks"][number];
 
 export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
@@ -84,7 +84,7 @@ const span = (s: number) => (s % 86400 === 0 ? `${s / 86400} d` : s % 3600 === 0
 export const bytes = (b: number) => (b >= 1 << 30 ? `${+(b / (1 << 30)).toFixed(1)} GB` : b >= 1 << 20 ? `${Math.round(b / (1 << 20))} MB` : `${b} bytes`);
 
 /** A figure of a check in plain units: bytes, millicores or restarts. */
-export function figure(kind: Check["kind"], v: number): string {
+function figure(kind: Check["kind"], v: number): string {
   switch (kind) {
     case "memoryBelow":
       return bytes(v);
