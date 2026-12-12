@@ -32,6 +32,8 @@ data:
   # folder, "<app>.export.<folder>" writes an app's part of one export
   # (files, database, bucket and keys always there), "<app>.import.<folder>"
   # reads it and writes nothing (E-508).
+  # "cell-backups" reads the backups of every app of the cell's folder and
+  # writes nothing: a new cell lists a lost cell's apps (E-522).
   proxy: |
     #!/bin/sh
     set -eu
@@ -49,6 +51,9 @@ data:
     case "$user" in
       cell-exports)
         printf '{"type":"alias","remote":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "target:$exports")" "$secret"
+        exit ;;
+      cell-backups)
+        printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "target:$root/apps:ro") :memory::ro")" "$secret"
         exit ;;
       *.export.* | *.import.*)
         app=${user%%.*}; rest=${user#*.}; kind=${rest%%.*}; folder=${rest#*.}

@@ -354,12 +354,12 @@ func TestLive(t *testing.T) {
 	// Lock, invite, unlock.
 	_, err = c.LockUser(ctx, p)
 	must(err)
-	if _, err := c.InviteUser(ctx, p, time.Hour); !errors.Is(err, ErrLocked) {
+	if _, err := c.InviteUser(ctx, p, time.Hour, true); !errors.Is(err, ErrLocked) {
 		t.Fatalf("invite of a locked person: %v", err)
 	}
 	_, err = c.UnlockUser(ctx, p)
 	must(err)
-	inv, err := c.InviteUser(ctx, p, time.Hour)
+	inv, err := c.InviteUser(ctx, p, time.Hour, true)
 	must(err)
 	if inv.Mailed || inv.Password == "" || inv.Link != c.ConsoleURL {
 		t.Fatalf("invite %+v", inv)

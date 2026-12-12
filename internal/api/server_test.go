@@ -200,7 +200,7 @@ func (f *fakeIdentity) setMail(m keycloak.Mail) {
 	f.mail = &m
 }
 
-func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time.Duration) (keycloak.Invite, error) {
+func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
 	if f.inviting != nil {
 		f.inviting <- struct{}{}
 		<-f.release
@@ -215,7 +215,7 @@ func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time
 		return keycloak.Invite{}, fmt.Errorf("user %q: %w", username, keycloak.ErrLocked)
 	}
 	inv := keycloak.Invite{Expires: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).Add(valid)}
-	if f.mail != nil && u.Email != "" {
+	if mail && f.mail != nil && u.Email != "" {
 		inv.Mailed = true
 	} else {
 		inv.Link = "https://auth.example.test/if/flow/cell-invite/?flow_token=x"

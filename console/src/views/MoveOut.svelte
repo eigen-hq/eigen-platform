@@ -2,10 +2,12 @@
   // Move out with all data (E-507) and bring a cell here (E-508), for
   // admins: everything of the cell into a folder of the backup target, in
   // open formats, with what did not move and what to do about it; and the
-  // exports of another cell in the same target, brought in with one click.
-  // Shows only what the API delivers.
+  // exports of another cell in the same target, brought in with one click;
+  // or a lost cell's apps from their backups in this target (E-522). Each
+  // app comes as connected steps and ends with a receipt or a failure that
+  // says why and what to do. Shows only what the API delivers.
   import { onMount } from "svelte";
-  import { api, must } from "../lib/api/client";
+  import { api, ApiError, must } from "../lib/api/client";
   import type { components, paths } from "../lib/api/schema";
   import { bytes as big } from "../lib/change";
   import { ago } from "../lib/time";
@@ -23,10 +25,13 @@
   type Export = components["schemas"]["Export"];
   type Preview = components["schemas"]["MoveInPreview"];
   type Move = components["schemas"]["MoveIn"];
+  type Found = components["schemas"]["FoundBackups"];
+  type MoveApp = components["schemas"]["MoveApp"];
   type Invite = paths["/v0/move-in/invites"]["post"]["responses"]["200"]["content"]["application/json"][number];
 
   let list = $state<Exports | null>(null);
   let move = $state<Move | null>(null);
+  let found = $state<Found | null>(null);
   let failed = $state("");
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
   const bytes = (n = 0) => (n >= 1 << 20 ? big(n) : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} bytes`);
@@ -35,9 +40,10 @@
 
   async function load() {
     try {
-      const [l, m] = await Promise.all([api.GET("/v0/exports"), api.GET("/v0/move-in")]);
+      const [l, m, f] = await Promise.all([api.GET("/v0/exports"), api.GET("/v0/move-in"), api.GET("/v0/move-in/backups")]);
       list = must(l);
       move = must(m);
+      found = must(f);
       failed = "";
     } catch (e) {
       failed = message(e);
@@ -48,7 +54,7 @@
   let moving = $derived(move?.run?.phase === "Running" || (move?.apps ?? []).some((a) => live(a.phase)));
   onMount(() => void load());
   $effect(() => {
-    const t = setInterval(load, writing || moving ? 3000 : 20000);
+    const t = setInterval(load, writing || moving || found?.looking ? 3000 : 20000);
     return () => clearInterval(t);
   });
 
@@ -184,19 +190,31 @@
   }
 
   // Bringing a cell here: check first, then everything at once.
+  // A move's source: an export's folder, or "backups", a lost cell's.
+  const BACKUPS = "backups";
+  const source = (folder: string) => (folder === BACKUPS ? { backups: true } : { folder });
   let checking = $state("");
   let preview = $state<Preview | null>(null);
-  let checkError = $state("");
+  let checkError = $state<unknown>(null);
   async function check(folder: string) {
     checking = folder;
-    checkError = "";
+    checkError = null;
     preview = null;
     try {
-      preview = must(await api.POST("/v0/move-in/check", { body: { folder } }));
+      preview = must(await api.POST("/v0/move-in/check", { body: source(folder) }));
     } catch (e) {
-      checkError = message(e);
+      checkError = e;
     } finally {
       checking = "";
+    }
+  }
+  let lookError = $state<unknown>(null);
+  async function lookAgain() {
+    lookError = null;
+    try {
+      found = must(await api.POST("/v0/move-in/backups"));
+    } catch (e) {
+      lookError = e;
     }
   }
   let bringing = $state(false);
@@ -206,7 +224,7 @@
     bringing = true;
     bringError = "";
     try {
-      must(await api.POST("/v0/move-in", { body: { folder: preview.folder } }));
+      must(await api.POST("/v0/move-in", { body: source(preview.folder) }));
       preview = null;
       await load();
     } catch (e) {
@@ -224,6 +242,46 @@
     apps: ["Apps", "apps"],
   };
   const appState = { bring: "Comes with its data", here: "Stays as it is", skip: "Cannot come" } as const;
+  // An app of a move as connected steps: its install, then the restore of
+  // its keys, files and database, its start, and open once it runs.
+  const trackWords: Record<string, string> = { install: "Install", keys: "Keys", files: "Files", database: "Database", start: "Start", open: "Opens" };
+  const track = (a: MoveApp) => (a.data ? ["install", "keys", "files", "database", "start", "open"] : ["install", "start", "open"]);
+  function stepState(a: MoveApp, s: string): "done" | "now" | "fail" | "" {
+    const steps = track(a);
+    const at = steps.indexOf(a.step ?? "install");
+    const i = steps.indexOf(s);
+    if (a.phase === "Succeeded") return "done";
+    if (i < at) return "done";
+    if (i === at) return a.phase === "Failed" ? "fail" : a.phase === "Running" ? "now" : "";
+    return "";
+  }
+  function receipt(a: MoveApp): string {
+    const bits = [a.data ? `Opens with its data, ${bytes(a.bytes)}` : "Opens; it had no data of its own"];
+    if (a.keys) bits.push(plural(a.keys, "key", "keys"));
+    return bits.join(", ");
+  }
+  // A failed app as every failure reads (E-519): what, why, what to do,
+  // and its change one click deeper.
+  const appFailure = (a: MoveApp) =>
+    new ApiError({
+      error: `${a.title} did not come in`,
+      code: "move-app-failed",
+      detail: a.message ? upper(a.message) : "Its install or the restore of its data stopped.",
+      next: [
+        { text: `Open ${a.title}'s change under Changes for every step and its cause` },
+        { text: a.backup ? `Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup` : `Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data` },
+      ],
+      evidence: a.change ? `/v0/changes/${a.change}` : undefined,
+      raw: a.restore ? `restore ${a.restore}` : undefined,
+    });
+  let brought = $derived((move?.apps ?? []).filter((a) => a.what === "bring"));
+  function appsLine(): string {
+    const open = brought.filter((a) => a.phase === "Succeeded").length;
+    const bad = brought.filter((a) => a.phase === "Failed").length;
+    return `${open} of ${brought.length} open with their data${bad ? `, ${bad} failed` : ""}`;
+  }
+  let gaps = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
+  const run0 = (r: Move["run"]) => (r && r.folder === BACKUPS ? "the lost cell's apps" : (r?.from ?? ""));
   const phaseTag = (p?: string) => (p === "Completed" || p === "Succeeded" ? "ok" : p === "Failed" ? "warn" : "neutral");
   const phaseWord = (p?: string) => (p === "Completed" || p === "Succeeded" ? "Done" : p === "Failed" ? "Failed" : p === "Running" ? "Running" : "Waiting");
 
@@ -390,34 +448,59 @@
   <section class="sec" aria-labelledby="h-in">
     <div class="sec-head">
       <h2 id="h-in">Bring a cell here</h2>
-      <span>The exports of another cell in this backup target: its apps, data, people and mail come in with one click.</span>
+      <span>Another cell's exports in this backup target, or the backups of a lost cell's apps: they come in with one click.</span>
     </div>
     {#if move?.run}
       {@const run = move.run}
       <div class="out">
         <div class="where">
-          <Tile icon="download" tone={run.phase === "Failed" ? "warn" : run.phase === "Completed" && !moving ? "ok" : "neutral"} pulse={moving} size={40} />
+          <Tile icon="download" tone={run.phase === "Failed" || gaps ? "warn" : run.phase === "Completed" && !moving ? "ok" : "neutral"} pulse={moving} size={40} />
           <span class="wn">
-            <strong>{moving ? `Bringing ${run.from} here` : run.phase === "Failed" ? `${run.from} came in, with gaps` : `${run.from} is here`}</strong>
-            <small>Started {ago(run.started)} by {run.by}, from <code class="mono">{run.folder}</code>.</small>
+            <strong>{moving ? `Bringing ${run0(run)} here` : run.phase === "Failed" || gaps ? `${upper(run0(run))} came in, with gaps` : `${upper(run0(run))} ${run.folder === BACKUPS ? "are" : "is"} here`}</strong>
+            <small>Started {ago(run.started)} by {run.by}, {#if run.folder === BACKUPS}each app from its newest backup with its keys.{:else}from <code class="mono">{run.folder}</code>.{/if}</small>
           </span>
         </div>
         <ul class="parts">
           {#each run.steps as st (st.name)}
+            {@const phase = st.name === "apps" && moving ? "Running" : st.name === "apps" && gaps ? "Failed" : st.phase}
             <li>
               <span class="pi"><Icon name={stepNames[st.name]?.[1] ?? "file"} size={15} /></span>
               <span class="pn">
                 <strong>{stepNames[st.name]?.[0] ?? st.name}</strong>
-                <small class:msg={st.phase === "Failed"}>{st.message || (st.total ? `${st.done.toLocaleString()} of ${st.total.toLocaleString()}` : st.phase === "Completed" ? "nothing to bring" : "")}</small>
+                <small class:msg={st.phase === "Failed"}>{st.name === "apps" && brought.length ? appsLine() : st.message || (st.total ? `${st.done.toLocaleString()} of ${st.total.toLocaleString()}` : st.phase === "Completed" ? "nothing to bring" : "")}</small>
               </span>
-              {#if st.phase === "Completed"}<span class="ok"><Icon name="check" size={14} stroke={2.4} /></span>{:else}<Tag tone={phaseTag(st.phase)}>{phaseWord(st.phase)}</Tag>{/if}
+              {#if phase === "Completed"}<span class="ok"><Icon name="check" size={14} stroke={2.4} /></span>{:else}<Tag tone={phaseTag(phase)}>{phaseWord(phase)}</Tag>{/if}
             </li>
           {/each}
-          {#each move.apps as a (a.name)}
+          {#each brought as a (a.name)}
+            <li class="sub app">
+              <div class="app-head">
+                <Logo app={{ name: a.name }} title={a.title} size={26} />
+                <span class="pn">
+                  <strong>{a.title}</strong>
+                  <small>{a.phase === "Succeeded" ? receipt(a) : a.phase === "Failed" ? "Stopped; see below" : a.message ? upper(a.message) : "Waiting for its turn"}</small>
+                </span>
+                {#if a.phase === "Succeeded" && a.url}<Button kind="outline" size="sm" href={a.url} external><Icon name="external" size={13} /> Open</Button>
+                {:else if a.phase === "Succeeded"}<span class="ok" title="Runs with its data"><Icon name="check" size={14} stroke={2.4} /></span>
+                {:else}<Tag tone={phaseTag(a.phase)}>{phaseWord(a.phase)}</Tag>{/if}
+              </div>
+              <ol class="track" aria-label="Steps of {a.title}">
+                {#each track(a) as st (st)}
+                  {@const state = stepState(a, st)}
+                  <li data-state={state} aria-current={state === "now" ? "step" : undefined}>
+                    <span class="dot">{#if state === "done"}<Icon name="check" size={10} stroke={3} />{:else if state === "fail"}<Icon name="x" size={10} stroke={3} />{/if}</span>
+                    {trackWords[st]}
+                  </li>
+                {/each}
+              </ol>
+              {#if a.phase === "Failed"}<Failure error={appFailure(a)} doing={`bringing ${a.title} into the cell`} />{/if}
+            </li>
+          {/each}
+          {#each move.apps.filter((x) => x.what === "skip") as a (a.name)}
             <li class="sub">
               <Logo app={{ name: a.name }} title={a.title} size={22} />
-              <span class="pn"><strong>{a.title}</strong><small class:msg={a.phase === "Failed"}>{a.message || (a.phase === "Succeeded" ? "running, with its data" : "")}</small></span>
-              <Tag tone={phaseTag(a.phase)}>{phaseWord(a.phase)}</Tag>
+              <span class="pn"><strong>{a.title}</strong><small class="msg">{upper(a.why ?? "")}</small></span>
+              <Tag tone="warn">{appState.skip}</Tag>
             </li>
           {/each}
         </ul>
@@ -447,7 +530,7 @@
         {#if inviteError}<p class="fail" role="alert">{inviteError}</p>{/if}
       </div>
     {/if}
-    {#if list.found.length}
+    {#if list.found.length || found?.apps.length}
       <ul class="list">
         {#each list.found as f (f.folder)}
           <li class="row found">
@@ -459,6 +542,33 @@
             <Button kind="outline" size="sm" disabled={!!checking || moving} onclick={() => check(f.folder)}>{checking === f.folder ? "Reading..." : "Look inside"}</Button>
           </li>
         {/each}
+        {#if found?.apps.length}
+          <li class="row found lost">
+            <Tile icon="restore" size={32} />
+            <span class="pn">
+              <strong>Backups of {plural(found.apps.length, "app", "apps")} that do not run here</strong>
+              <small>{found.newest ? `Newest ${ago(found.newest)}, ` : ""}{bytes(found.bytes)}. The apps alone: people, mail and settings come only with an export.</small>
+            </span>
+            <Button kind="outline" size="sm" disabled={!!checking || moving} onclick={() => check(BACKUPS)}>{checking === BACKUPS ? "Reading..." : "Look inside"}</Button>
+          </li>
+          <li class="lost-apps">
+            <details>
+              <summary><Icon name="right" size={13} stroke={2} /> Every backup, by app <span class="n">{found.apps.reduce((n, a) => n + a.backups.length, 0)}</span></summary>
+              <ul>
+                {#each found.apps as a (a.name)}
+                  <li>
+                    <Logo app={{ name: a.name }} title={a.title} size={22} />
+                    <span class="pn">
+                      <strong>{a.title}</strong>
+                      {#if a.error}<small class="msg">{upper(a.error)}</small>
+                      {:else}<small>{a.backups.slice(0, 3).map((b) => `${new Date(b.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}, ${bytes(b.bytes)}${b.keys ? "" : ", without its keys"}`).join(" · ")}{a.backups.length > 3 ? ` · ${a.backups.length - 3} older` : ""}</small>{/if}
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            </details>
+          </li>
+        {/if}
       </ul>
     {:else if !move?.run}
       <p class="plain">
@@ -467,23 +577,37 @@
           : "Set the backup target the other cell used: its exports show up here."}
       </p>
     {/if}
-    {#if list.foundError}<p class="fail" role="alert">The exports in the backup target could not be read: {list.foundError}</p>{/if}
-    {#if checkError}<p class="fail" role="alert">{checkError}</p>{/if}
+    {#if list.target.configured && found}
+      <p class="looked">
+        {#if found.looking}<Icon name="clock" size={13} /> Looking into the backup target for apps that do not run here...
+        {:else}{found.checked ? `Checked the backup target for a lost cell's apps ${ago(found.checked)}.` : "The cell has not looked for a lost cell's apps yet."}
+          <button class="link" type="button" onclick={lookAgain}>Look again</button>{/if}
+      </p>
+      {#if found.error}<Failure error={found.error} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
+    {/if}
+    {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="reading the exports in the backup target" onretry={load} />{/if}
+    {#if lookError}<Failure error={lookError} doing="asking the cell to look for a lost cell's backups" onretry={lookAgain} />{/if}
+    {#if checkError}<Failure error={checkError} doing="reading what a move would bring" />{/if}
   </section>
 {/if}
 
 {#if preview}
   {@const p = preview}
-  <Drawer title="Bring {p.from} here" subtitle="Exported {ago(p.completed)}. Nothing changes until you bring it in." onclose={() => (preview = null)}>
+  {@const lost = p.folder === BACKUPS}
+  <Drawer
+    title={lost ? "Bring the lost cell's apps back" : `Bring ${p.from} here`}
+    subtitle={lost ? `Each from its newest backup that holds its keys, the newest from ${ago(p.completed)}. Nothing changes until you bring them in.` : `Exported ${ago(p.completed)}. Nothing changes until you bring it in.`}
+    onclose={() => (preview = null)}>
     <div class="pv">
       <ul class="parts">
         {#each p.apps as a (a.name)}
           <li>
             <Logo app={{ name: a.name }} title={a.title} size={26} />
-            <span class="pn"><strong>{a.title}</strong><small class:msg={a.what === "skip"}>{a.why ? upper(a.why) : bytes(a.bytes)}</small></span>
+            <span class="pn"><strong>{a.title}</strong><small class:msg={a.what === "skip"} title={a.backup ? `Backup ${a.backup}` : undefined}>{a.why ? upper(a.why) : `${bytes(a.bytes)}${a.keys ? `, ${plural(a.keys, "key", "keys")}` : a.backup ? ", with its keys" : ""}`}</small></span>
             <Tag tone={a.what === "bring" ? "ok" : a.what === "skip" ? "warn" : "neutral"}>{appState[a.what]}</Tag>
           </li>
         {/each}
+        {#if !lost}
         <li>
           <span class="pi"><Icon name="users" size={15} /></span>
           <span class="pn"><strong>People</strong><small
@@ -508,6 +632,7 @@
           <span class="pi"><Icon name="wrench" size={15} /></span>
           <span class="pn"><strong>Cell settings</strong><small>{p.settings ? "How long backups stay, the update window, the sign-in rules" : "Not in the export"}</small></span>
         </li>
+        {/if}
       </ul>
       {#if p.left.length}
         <details class="left" open>
@@ -838,6 +963,154 @@
   .out .fail {
     margin: 0 24px 16px;
   }
+  /* An app of a move: its row, then its steps as one connected line. */
+  .parts li.app {
+    display: block;
+    padding: 10px 0 12px 34px;
+  }
+  .app-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    margin: 10px 0 0 38px;
+    padding: 0;
+    list-style: none;
+  }
+  .parts .track li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    padding: 0 10px 0 0;
+    border: 0;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  /* The line between two steps; filled once the earlier one is done. */
+  .parts .track li + li::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    margin-right: 4px;
+    border-radius: 1px;
+    background: var(--color-line);
+  }
+  .parts .track li[data-state="done"]::before,
+  .parts .track li[data-state="now"]::before,
+  .parts .track li[data-state="fail"]::before {
+    background: var(--color-ok-dot);
+  }
+  .track .dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-line-strong);
+    color: var(--color-surface);
+  }
+  .track [data-state="done"] {
+    color: var(--color-text);
+  }
+  .track [data-state="done"] .dot {
+    border-color: var(--color-ok-dot);
+    background: var(--color-ok-dot);
+  }
+  .track [data-state="now"] {
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+  .track [data-state="now"] .dot {
+    border-color: var(--color-ink);
+    animation: beat 1.4s ease-in-out infinite;
+  }
+  .track [data-state="fail"] {
+    color: var(--color-warn-text);
+    font-weight: 500;
+  }
+  .track [data-state="fail"] .dot {
+    border-color: var(--color-warn-text);
+    background: var(--color-warn-text);
+  }
+  @keyframes beat {
+    50% {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-ink) 18%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track [data-state="now"] .dot {
+      animation: none;
+    }
+  }
+  .app :global(.failure) {
+    margin: 12px 0 0 38px;
+  }
+  /* A lost cell's backups: one row to bring them, every backup a click deeper. */
+  .lost-apps {
+    padding: 0 22px 12px 66px;
+  }
+  .lost-apps summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--color-text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .lost-apps summary::-webkit-details-marker {
+    display: none;
+  }
+  .lost-apps details[open] summary :global(svg) {
+    transform: rotate(90deg);
+  }
+  .lost-apps .n {
+    color: var(--color-muted);
+  }
+  .lost-apps ul {
+    display: grid;
+    gap: 10px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+  .lost-apps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .found + .lost {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .looked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 2px 0;
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .sec > :global(.failure) {
+    margin-top: 12px;
+  }
   @media (max-width: 720px) {
     .where,
     .invite {
@@ -867,6 +1140,13 @@
     }
     .parts li.sub {
       padding-left: 0;
+    }
+    .track,
+    .app :global(.failure) {
+      margin-left: 0;
+    }
+    .lost-apps {
+      padding: 0 16px 12px;
     }
     .logos {
       display: none;

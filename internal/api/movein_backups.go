@@ -1,0 +1,204 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// A lost cell's backups (E-522): the operator lists the apps whose backups
+// lie in this cell's folder of the backup target and that do not run here;
+// an admin brings them all back with one move, each from its newest backup
+// that holds its keys.
+
+// moveName says what a move brings in: an export's folder, or the backups.
+func moveName(folder string) string {
+	if folder == cell.MovedInBackups {
+		return "a lost cell's backups"
+	}
+	return "export " + folder
+}
+
+// foundBackups reads what the operator found.
+func (s *Server) foundBackups(ctx context.Context) (*cell.FoundBackups, error) {
+	var cm corev1.ConfigMap
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.FoundBackupsMap}, &cm)
+	f := &cell.FoundBackups{Apps: []cell.FoundApp{}}
+	if err != nil {
+		return f, client.IgnoreNotFound(err)
+	}
+	if raw := cm.Data[cell.FoundKey]; raw != "" {
+		if err := json.Unmarshal([]byte(raw), f); err != nil {
+			return nil, fmt.Errorf("%s: %w", cell.FoundBackupsMap, err)
+		}
+	}
+	// An app brought back since the last look runs here again: it is not
+	// lost any more.
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	f.Apps = slices.DeleteFunc(f.Apps, func(a cell.FoundApp) bool {
+		return slices.ContainsFunc(apps.Items, func(x cellv1.App) bool { return x.Name == a.Name })
+	})
+	if f.Apps == nil {
+		f.Apps = []cell.FoundApp{}
+	}
+	if req, err := time.Parse(time.RFC3339Nano, cm.Data[cell.FoundRequestedKey]); err == nil && req.After(f.Checked) {
+		f.Looking = true
+	}
+	return f, nil
+}
+
+type foundBackupsView struct {
+	// Checked is when the cell last looked, nil before its first look.
+	Checked *time.Time `json:"checked,omitempty"`
+	Looking bool       `json:"looking"`
+	Error   string     `json:"error,omitempty"`
+	Apps    []foundApp `json:"apps"`
+	// Newest is the newest backup of all, Bytes what the newest backup of
+	// each app comes to.
+	Newest *time.Time `json:"newest,omitempty"`
+	Bytes  int64      `json:"bytes"`
+}
+
+type foundApp struct {
+	Name    string             `json:"name"`
+	Title   string             `json:"title"`
+	Backups []cell.FoundBackup `json:"backups"`
+	Error   string             `json:"error,omitempty"`
+}
+
+func (s *Server) listFoundBackups(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	f, err := s.foundBackups(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewFound(f))
+	return nil
+}
+
+func viewFound(f *cell.FoundBackups) foundBackupsView {
+	v := foundBackupsView{Looking: f.Looking, Error: f.Error, Apps: []foundApp{}}
+	if !f.Checked.IsZero() {
+		v.Checked = &f.Checked
+	}
+	for _, a := range f.Apps {
+		v.Apps = append(v.Apps, foundApp{Name: a.Name, Title: cmp.Or(a.Title, a.Name), Backups: a.Backups, Error: a.Error})
+		if len(a.Backups) > 0 {
+			b := a.Backups[0]
+			v.Bytes += b.Bytes
+			if v.Newest == nil || b.At.After(*v.Newest) {
+				at := b.At
+				v.Newest = &at
+			}
+		}
+	}
+	return v
+}
+
+// lookForBackups asks the operator to look again now.
+func (s *Server) lookForBackups(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	if err := s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)}); err != nil {
+		if client.IgnoreNotFound(err) == nil {
+			return errorf(http.StatusConflict, "the cell has not set up its list of backups yet: try again in a minute")
+		}
+		return err
+	}
+	f, err := s.foundBackups(ctx)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, viewFound(f))
+	return nil
+}
+
+// readBackupSource is a move's source from the backups the operator found:
+// each app with its newest backup that holds its keys, installed from the
+// manifest its newest backup holds.
+func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
+	f, err := s.foundBackups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(f.Apps) == 0 {
+		return nil, errorf(http.StatusNotFound, "this backup target holds no backups of apps that do not run here")
+	}
+	x := &cell.ExportIndex{Format: cell.ExportFormat, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft()}
+	src := &moveSource{folder: cell.MovedInBackups, index: x, apps: map[string]*cellv1.App{}, backups: map[string]string{}}
+	for _, a := range f.Apps {
+		e := cellv1.ExportedApp{Name: a.Name, Title: cmp.Or(a.Title, a.Name), Phase: cellv1.RunCompleted}
+		var b *cell.FoundBackup
+		for i := range a.Backups {
+			if a.Backups[i].Keys {
+				b = &a.Backups[i]
+				break
+			}
+		}
+		app, why := s.foundManifest(a)
+		switch {
+		case a.Error != "":
+			e.Phase, e.Message = cellv1.RunFailed, a.Error
+		case b == nil:
+			e.Phase, e.Message = cellv1.RunFailed, "none of its backups holds its keys: they were made before backups did, so only the lost cell could open them"
+		case app == nil:
+			e.Phase, e.Message = cellv1.RunFailed, why
+		case app.Spec.Owner != "":
+			e.Phase, e.Message = cellv1.RunFailed, "it is "+app.Spec.Owner+"'s own app: they install it again themselves"
+		case app.Spec.CopyOf != nil:
+			e.Phase, e.Message = cellv1.RunFailed, "it is a copy of "+app.Spec.CopyOf.App+": bring the original back instead"
+		}
+		if b != nil {
+			e.Bytes = b.Bytes
+			src.backups[a.Name] = b.Name
+			if x.Completed.Before(b.At) {
+				x.Completed = b.At
+			}
+		}
+		if app == nil {
+			app = &cellv1.App{}
+		}
+		x.Apps = append(x.Apps, e)
+		src.apps[a.Name] = app
+	}
+	return src, nil
+}
+
+// foundManifest is the app as its newest backup holds it; why says why
+// there is none. No catalog entry stands in for a missing one: the
+// manifest is what says whose app it was.
+func (s *Server) foundManifest(a cell.FoundApp) (*cellv1.App, string) {
+	if a.Manifest != "" {
+		var app cellv1.App
+		if err := yaml.UnmarshalStrict([]byte(a.Manifest), &app); err == nil && app.Name == a.Name {
+			return &app, ""
+		}
+	}
+	return nil, "its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page"
+}
+
+// backupsLeft is what app backups do not hold, with what to do.
+func backupsLeft() []cellv1.ExportLeft {
+	return []cellv1.ExportLeft{
+		{What: "People and groups", Why: "app backups hold the apps alone",
+			Todo: "If the lost cell made an export into this target, bring that in instead: people then keep the accounts apps know them by. Otherwise add them under People: each app sees them as new people, and an admin of the app gives them their old data"},
+		{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
+			Todo: "On a cell with its own mail server, restore a copy under Backups, Mailboxes"},
+		{What: "The knowledge and the cell's settings", Why: "only an export holds them",
+			Todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages"},
+		{What: "DNS records", Why: "they point at the lost cell's address",
+			Todo: "Point them at this cell: each app's page shows its records"},
+	}
+}

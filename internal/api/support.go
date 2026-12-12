@@ -249,7 +249,7 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 	case u.Email == "":
 		return "no invite went out: " + u.Username + " has no address; invite them from People for a one-time password"
 	}
-	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()))
+	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()), false)
 	switch {
 	case err != nil:
 		return "the invite failed: " + err.Error() + "; invite them from People"

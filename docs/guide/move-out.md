@@ -40,8 +40,8 @@ Next to **Export everything**, pick **Every month** or **Every quarter**. The ne
 1. Install the new cell with the public installer and give it the same backup target as the old one.
 2. On the new cell, open Backups and find **Bring a cell here**. The old cell's export shows up with its size.
 3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.
-4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in; each app is installed and filled with its data from the export.
-5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, the list shows a one-time password to hand over.
+4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it.
+5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.
 
 Then point your DNS records at the new cell, as **What does not move, and what to do** says.
 
@@ -49,4 +49,8 @@ Tip: you can also ask in the ask box, for example "is our last export complete?"
 
 If something fails: the part or app that failed says why under its row, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. **Details** shows the copy's last log lines, **Try again** starts a new export, and **Ask an agent** hands the failure to Ops. Press **Export everything** again once the cause is fixed.
 
-Unfinished folders: under the exports, the page lists folders in `exports/` that hold no `export.json`, such as an export that was deleted halfway or never finished. Nothing uses them and no cell can bring them in. Press **Delete** on one, unless another cell writes an export into this target right now: its folder looks the same until it is complete. On a move, a failed step shows its reason; press **Bring it all in** again and only what is missing comes.
+Unfinished folders: under the exports, the page lists folders in `exports/` that hold no `export.json`, such as an export that was deleted halfway or never finished. Nothing uses them and no cell can bring them in. Press **Delete** on one, unless another cell writes an export into this target right now: its folder looks the same until it is complete.
+
+On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes.
+
+When the old cell is lost and made no export, its apps still come back from their backups (Guide: Restore data from a backup).

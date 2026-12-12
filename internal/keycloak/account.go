@@ -236,7 +236,7 @@ type Invite struct {
 // password to hand over, which the first sign-in replaces. A new invite
 // replaces the person's last password. Superusers and machine accounts get
 // none: the invite signs in as that account.
-func (c *Client) InviteUser(ctx context.Context, username string, valid time.Duration) (Invite, error) {
+func (c *Client) InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (Invite, error) {
 	u, err := c.person(ctx, username)
 	if err != nil {
 		return Invite{}, err
@@ -248,7 +248,7 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 	if err != nil {
 		return Invite{}, err
 	}
-	if m != nil && u.Email != "" {
+	if mail && m != nil && u.Email != "" {
 		// Someone who was in already gets a new password, not a new cell.
 		if len(u.Attributes[firstAttr]) > 0 {
 			in, err := c.lastLogin(ctx, u.ID, "")

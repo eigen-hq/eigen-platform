@@ -118,9 +118,11 @@ echo '[]' > /dev/termination-log`
 // restoreMovedIn starts, once, the restore that fills an app a move
 // installed from its part of the export (E-508), as restoreCopy does for a
 // copy. It waits until the app is set up and goes with the app.
+// A move from a lost cell's backups (E-522) restores the backup it names
+// instead.
 func (r *AppReconciler) restoreMovedIn(ctx context.Context, app *cellv1.App) error {
-	folder := app.Annotations[cellv1.AnnotationMovedIn]
-	if folder == "" || !cell.ValidExportFolder(folder) || !app.HasData() {
+	folder, backup := app.Annotations[cellv1.AnnotationMovedIn], app.Annotations[cellv1.AnnotationMovedInBackup]
+	if folder == "" || !app.HasData() || backup == "" && (folder == cell.MovedInBackups || !cell.ValidExportFolder(folder)) {
 		return nil
 	}
 	name := app.Name + "-" + string(app.UID)[:8] + "-in"
@@ -131,6 +133,9 @@ func (r *AppReconciler) restoreMovedIn(ctx context.Context, app *cellv1.App) err
 	rs = cellv1.Restore{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{cellv1.LabelApp: app.Name, cellv1.LabelMovedIn: folder}},
 		Spec:       cellv1.RestoreSpec{App: app.Name, Export: folder},
+	}
+	if backup != "" {
+		rs.Spec = cellv1.RestoreSpec{App: app.Name, Backup: backup}
 	}
 	if err := controllerutil.SetOwnerReference(app, &rs, r.Scheme()); err != nil {
 		return err

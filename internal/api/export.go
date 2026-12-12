@@ -23,7 +23,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -717,14 +716,10 @@ func (s *Server) exportManifests(w *partWriter) error {
 		if !exported(&a) {
 			continue
 		}
-		doc := cellv1.App{TypeMeta: metav1.TypeMeta{APIVersion: cellv1.GroupVersion.String(), Kind: "App"},
-			ObjectMeta: metav1.ObjectMeta{Name: a.Name}, Spec: a.Spec}
-		raw, err := yaml.Marshal(doc)
+		raw, err := cell.AppManifest(&a)
 		if err != nil {
 			return err
 		}
-		raw = bytes.Replace(raw, []byte("  creationTimestamp: null\n"), nil, 1)
-		raw = bytes.Replace(raw, []byte("status: {}\n"), nil, 1)
 		if err := w.bytes("apps/"+a.Name+"/app.yaml", raw); err != nil {
 			return err
 		}

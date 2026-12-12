@@ -177,6 +177,12 @@ func TestGatewayProxy(t *testing.T) {
 	if err != nil || all["type"] != "alias" || all["remote"] != "target:bucket/exports" || all["_secret_access_key"] != gk.appSecret("cell-exports") {
 		t.Errorf("exports key: %v %v", all, err)
 	}
+	// A new cell reads every app's backups of its folder to find a lost
+	// cell's apps (E-522), and writes none.
+	lost, err := proxy("cell-backups")
+	if err != nil || lost["type"] != "union" || lost["upstreams"] != `"target:bucket/cell/apps:ro" :memory::ro` || lost["_secret_access_key"] != gk.appSecret("cell-backups") {
+		t.Errorf("backups key: %v %v", lost, err)
+	}
 	part, err := proxy("notes.export.cell.test-20261212-0300")
 	base := "target:bucket/exports/cell.test-20261212-0300/apps/notes"
 	if err != nil || part["type"] != "combine" || part["_secret_access_key"] != gk.appSecret("notes.export.cell.test-20261212-0300") ||
