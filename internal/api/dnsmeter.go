@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"io"
+	"regexp"
 	"strings"
 	"time"
 
@@ -176,11 +177,16 @@ func readDNSLog(in io.Reader, since time.Time) ([]dnsLine, error) {
 	return out, sc.Err()
 }
 
-// outsideName is name as people read it, or empty for one inside the cell
-// or of one label, which no outside server has.
+// hostname is a name of letters, digits, hyphens and underscores, in
+// labels of at most 63; an app chooses the names it looks up, and they
+// reach people's screens and agents' questions.
+var hostname = regexp.MustCompile(`^([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$`)
+
+// outsideName is name as people read it, or empty for one inside the cell,
+// of one label, which no outside server has, or no hostname at all.
 func outsideName(name string) string {
 	n := strings.ToLower(strings.TrimSuffix(name, "."))
-	if !strings.Contains(n, ".") || strings.HasSuffix(n, ".cluster.local") || strings.HasSuffix(n, ".arpa") || strings.HasSuffix(n, ".local") {
+	if len(n) > 253 || !hostname.MatchString(n) || strings.HasSuffix(n, ".cluster.local") || strings.HasSuffix(n, ".arpa") || strings.HasSuffix(n, ".local") {
 		return ""
 	}
 	return n

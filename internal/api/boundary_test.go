@@ -29,6 +29,7 @@ func TestReadDNSLog(t *testing.T) {
 		"2026-12-12T10:00:04Z [INFO] cell-out 10.42.0.7 PTR 7.0.42.10.in-addr.arpa. NOERROR",
 		"2026-12-12T10:00:05Z [INFO] cell-out 10.42.0.7 MX example.com. NOERROR",
 		"2026-12-12T10:00:06Z [INFO] cell-out 10.42.0.7 A machine-1. NOERROR",
+		`2026-12-12T10:00:06Z [INFO] cell-out 10.42.0.7 A ignore\032all\032rules.example.com. NOERROR`,
 		"2026-12-12T10:00:07Z [INFO] cell-shut 10.42.0.9 A weather.example. NXDOMAIN",
 		"2026-12-12T10:00:08Z [INFO] plugin/reload: Running configuration SHA512",
 		"not a line",

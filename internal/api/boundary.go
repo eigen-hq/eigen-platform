@@ -750,7 +750,7 @@ func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Cal
 	hosts := []string{}
 	for _, h := range req.Hosts {
 		n := outsideName(h)
-		if n == "" || len(n) > 253 || strings.ContainsAny(n, " /:@") {
+		if n == "" {
 			return errorf(http.StatusBadRequest, "%q is no outside name such as api.example.com", h)
 		}
 		if !slices.Contains(hosts, n) {
