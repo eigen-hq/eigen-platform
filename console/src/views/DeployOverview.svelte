@@ -8,7 +8,7 @@
   // and what it runs without (E-414), each left-out one with what people
   // go without and a way to add it or ask about it.
   import type { Snippet } from "svelte";
-  import { andList, BLOCKS, CELL_GIVES, ENGINES, serviceGroups, uniqueServices, type AppService, type Deploy, type Setup } from "../lib/deploy";
+  import { andList, BLOCKS, CELL_GIVES, ENGINES, has, serviceGroups, uniqueServices, type AppService, type Deploy, type Setup } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKeys, mark, serviceKeys, stackOf, type Mark as M } from "../lib/logos";
   import Button from "../lib/ui/Button.svelte";
@@ -156,7 +156,7 @@
   });
 
   // What the cell gives it, from the setup the platform found.
-  const blocks = $derived(BLOCKS.filter((b) => found?.[b.key]?.use));
+  const blocks = $derived(BLOCKS.filter((b) => b.key !== "internet" && found?.[b.key]?.use));
   const blockMark = (k: (typeof BLOCKS)[number]["key"]): M | undefined =>
     k === "database" ? mark([found?.database?.engine === "mariadb" ? "mariadb" : found?.database?.engine === "mysql" ? "mysql" : "postgresql"]) : k === "cache" ? mark(["redis"]) : k === "turn" ? mark(["webrtc"]) : undefined;
   const LOGIN: Record<string, { title: string; text: string }> = {
@@ -498,7 +498,7 @@
       <h3 class="h">Building blocks</h3>
       <ul class="rows">
         {#each BLOCKS as b (b.key)}
-          {@const on = !!found[b.key]?.use}
+          {@const on = has(found, b.key, d.start?.mode === "personal")}
           {@const m = blockMark(b.key)}
           <li class:off={!on}><span class="bk">{#if m}<Mark mark={m} size={14} />{:else}<Icon name={b.icon} size={14} />{/if}{b.title}</span><span>{on ? b.text : "Not used"}{#if on}<small class="mono">{found[b.key]?.env || b.env}</small>{/if}</span></li>
         {/each}

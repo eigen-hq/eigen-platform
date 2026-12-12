@@ -440,7 +440,7 @@ func TestWatchCommits(t *testing.T) {
 	srv := gitFake(t, gitRepo...)
 	useGit(t, srv)
 	ctx := context.Background()
-	refs, err := remoteRefs(ctx, srv.URL+"/o/a")
+	refs, err := remoteRefs(ctx, srv.URL+"/o/a", gitCred{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -457,7 +457,7 @@ func TestWatchCommits(t *testing.T) {
 	if tag, commit := newestRelease(refs); tag != "v1.2.0" || commit != newest {
 		t.Errorf("newest release: %s %s", tag, commit)
 	}
-	if _, err := remoteRefs(ctx, srv.URL+"/o/b"); err == nil {
+	if _, err := remoteRefs(ctx, srv.URL+"/o/b", gitCred{}); err == nil {
 		t.Error("a missing repository answered")
 	}
 

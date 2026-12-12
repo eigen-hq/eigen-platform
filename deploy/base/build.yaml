@@ -2,17 +2,17 @@
 # the cell builds (apps/<app>) and the sources it read (sources/<deploy>).
 # Nodes pull apps/ through the k3s mirror apps.cell.internal, which points
 # at the registry's fixed address; nobody else writes. Fetch and build Jobs
-# run here, made by the operator: rootless BuildKit needs unconfined seccomp
-# and AppArmor (A-25), so the namespace is privileged for pod security; the
-# Jobs still run as uid 1000 without the privileged flag, host mounts or a
-# service account token.
+# run here, made by the operator: as uid 1000 in the sandbox (sandbox.yaml,
+# E-490), without the privileged flag, host mounts or a service account
+# token. BuildKit makes its namespaces inside gVisor, so it needs no
+# exception from the machine's own guards.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: cell-build
   labels:
     app.kubernetes.io/part-of: cell
-    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce: baseline
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -161,10 +161,9 @@ spec:
       targetPort: registry
 ---
 # Fetch and build Jobs reach the cluster DNS, the registry and public
-# addresses on 80 and 443 (A-24), nothing inside the cell; nothing reaches
-# them.
-# ponytail: the cell's own public addresses stay reachable on 80 and 443,
-# as they are from anywhere.
+# addresses on 80 and 443 (A-24) and on 22 for Git over SSH (E-499), nothing
+# inside the cell; nothing reaches them. Inside the cell its own addresses
+# lead to the ingress (bootstrap.sh), which only fetch Jobs reach (below).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -196,6 +195,66 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
+        - {protocol: TCP, port: 22}
+---
+# A fetch Job also reaches the cell's ingress over https: a repository may
+# live in an app of the cell, such as the Forgejo of the catalog (E-499).
+# The ingress serves the cell's public routes alone, as to anyone outside.
+# A build runs the source's code and does not.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-fetch-jobs
+  namespace: cell-build
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-build-job
+      cell.internal/fetch: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports:
+        - {protocol: TCP, port: websecure}
+---
+# How the cell signs in at private Git repositories (E-499), read only: the
+# API writes and reads it, a fetch Job gets its own repository's keys. It
+# ships without data, and applying the base again keeps what the API wrote.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-git-access
+  namespace: cell-build
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-git-access
+  namespace: cell-build
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-git-access]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-git-access
+  namespace: cell-build
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-git-access
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
 ---
 # The operator runs the Jobs and reads how they ended.
 apiVersion: rbac.authorization.k8s.io/v1

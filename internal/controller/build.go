@@ -241,9 +241,10 @@ func servicesText(s []string) string {
 func fetchJobName(d *cellv1.Deploy) string { return d.Name + "-fetch" }
 func buildJobName(d *cellv1.Deploy) string { return d.Name + "-build" }
 
-// job is a Job of the build namespace, of deploy if that is not "": no
-// account token, no service links, non-root, and a work folder its
-// containers share.
+// job is a Job of the build namespace, of deploy if that is not "": in the
+// sandbox (E-490), as it works on what strangers wrote, with no account
+// token, no service links, non-root, and a work folder its containers
+// share.
 func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Container, main corev1.Container) *batchv1.Job {
 	l := map[string]string{"app.kubernetes.io/name": "cell-build-job"}
 	if deploy != "" {
@@ -273,6 +274,7 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: l},
 				Spec: corev1.PodSpec{
+					RuntimeClassName:             ptr(cell.Sandbox),
 					RestartPolicy:                corev1.RestartPolicyNever,
 					AutomountServiceAccountToken: ptr(false),
 					EnableServiceLinks:           ptr(false),
@@ -302,32 +304,25 @@ func (b *Builder) source(name string, args ...string) corev1.Container {
 	}
 }
 
-// cloneScript fetches one commit of a public repository over https.
-const cloneScript = `set -eu
-git init -q /work/src
-cd /work/src
-git fetch -q --depth 1 --no-tags -- "$URL" "${REF:-HEAD}"
-git checkout -q --detach FETCH_HEAD`
-
 // fetchJob brings the deploy's source into the registry as the canonical
 // source artifact: a repository's commit or the upload's files.
 func (b *Builder) fetchJob(d *cellv1.Deploy) *batchv1.Job {
 	in := d.Spec.Input
 	var get corev1.Container
 	if in.Kind == "git" {
-		get = corev1.Container{
-			Name: "clone", Image: b.BuildKit, Command: []string{"sh", "-c", cloneScript},
-			Env: []corev1.EnvVar{
-				{Name: "URL", Value: in.URL}, {Name: "REF", Value: in.Ref},
-				{Name: "GIT_ALLOW_PROTOCOL", Value: "https"}, {Name: "GIT_TERMINAL_PROMPT", Value: "0"},
-				{Name: "HOME", Value: "/work"},
-			},
-		}
+		get = b.clone(d)
 	} else {
 		get = b.source("unpack", "pull", in.Source, "/work/src")
 	}
-	return b.job(d.Name, fetchJobName(d), 900, []corev1.Container{get, b.scanSource()}, b.pack(d))
+	j := b.job(d.Name, fetchJobName(d), 900, []corev1.Container{get, b.scanSource()}, b.pack(d))
+	// It alone may reach the cell's ingress, for a repository in an app of
+	// the cell (deploy/base/build.yaml): a build runs the source's code.
+	j.Spec.Template.Labels[fetchLabel] = "true"
+	return j
 }
+
+// fetchLabel marks the pods of fetch Jobs.
+const fetchLabel = "cell.internal/fetch"
 
 func (b *Builder) pack(d *cellv1.Deploy) corev1.Container {
 	return b.source("pack", "pack", "/work/src", "sources/"+d.Name+":"+d.Name, d.Spec.Input.Path)
@@ -355,12 +350,12 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 		Name: "build", Image: b.BuildKit, Command: []string{"buildctl-daemonless.sh"}, Args: args,
 		Env:          []corev1.EnvVar{{Name: "BUILDKITD_FLAGS", Value: "--oci-worker-no-process-sandbox"}},
 		VolumeMounts: []corev1.VolumeMount{{Name: "buildkit", MountPath: "/home/user/.local/share/buildkit"}},
-		// Rootless BuildKit makes its own namespaces: it needs no
-		// privilege, but seccomp and AppArmor would refuse them.
-		SecurityContext: &corev1.SecurityContext{
-			SeccompProfile:  &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeUnconfined},
-			AppArmorProfile: &corev1.AppArmorProfile{Type: corev1.AppArmorProfileTypeUnconfined},
-		},
+		// Rootless BuildKit makes its own namespaces, inside the sandbox's
+		// kernel (E-490): newuidmap needs its setuid bit, and gVisor applies
+		// a container's seccomp profile to the calls inside, where the
+		// default one refuses namespaces. So this container alone names
+		// none; what reaches the machine is gVisor's own short list.
+		SecurityContext: &corev1.SecurityContext{},
 		// A request that fits the smallest server (4 GB, with the cell's own
 		// services); the limit lets a build take more when it is free.
 		Resources: corev1.ResourceRequirements{
@@ -412,11 +407,10 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		done, msg, err := r.runJob(ctx, d, r.Builder.fetchJob(d))
 		switch {
 		case err != nil && done:
-			what := "The repository does not fetch: "
 			if in.Kind == "upload" {
-				what = "The upload does not unpack: "
+				return r.fail(d, "The upload does not unpack: "+lastLines(msg, 6))
 			}
-			return r.fail(d, what+lastLines(msg, 6))
+			return r.fail(d, fetchFailed(msg))
 		case err != nil:
 			return ctrl.Result{}, err
 		case !done:
@@ -428,6 +422,17 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			return r.fail(d, "The fetch reported "+firstLine(msg))
 		}
 		d.Status.Source = &src
+	}
+	// Whether a copy's changes fit the project's version comes before
+	// anything of it is looked at (E-497).
+	if d.Spec.Adapts != nil && d.Status.Fit == nil {
+		if err := r.readFit(ctx, d); err != nil {
+			r.to(d, cellv1.DeployReading, "Reading again how the changes fit: "+err.Error())
+			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
+		}
+		if why := misfit(d); why != "" {
+			return r.fail(d, why)
+		}
 	}
 	// What it brings along, before anything of it is built (E-463).
 	if d.Status.Malware == nil {
@@ -457,6 +462,12 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	kind, file := detect(files)
 	dir := in.Path
 	switch {
+	// A changed copy runs what the cell builds of it: the published images
+	// its Compose file names lack the changes.
+	case d.Spec.Adapts != nil && kind == "compose":
+		if k, f := detectBuild(files); k != "unknown" {
+			kind, file = k, f
+		}
 	// A Compose file that builds the folder's Dockerfile: the platform
 	// builds it, and the packer reads the Compose file from the scan.
 	case kind == "compose" && has(files, "Dockerfile") && slices.ContainsFunc(scan.Services, func(s cellv1.ScanService) bool {
@@ -585,6 +596,9 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	}
 	done, msg, err := r.runJob(ctx, d, r.Builder.buildJob(d))
 	switch {
+	case err != nil && done && d.Spec.Adapts != nil:
+		// A published image would lack the changes (E-497).
+		return r.buildMisfit(d, msg)
 	case err != nil && done:
 		// The packer looks for a published image of the app (E-316).
 		if ok, err := r.agentRuns(ctx); err != nil || !ok {
@@ -647,6 +661,9 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	d.Status.Manifest, d.Status.Image, d.Status.Detected.Platforms = &apiextensionsv1.JSON{Raw: raw}, imageOf(spec), out.Platforms
 	// A run again keeps what its app's last deploy put in place and takes
 	// the new image: rules alone; the packer only if it fails (E-316).
+	if d.Spec.Start.ImageOnly {
+		return r.record(ctx, d, 0, raw)
+	}
 	if d.Spec.Start.AppUID != "" {
 		base, err := r.base(ctx, d)
 		if err != nil {
@@ -716,6 +733,9 @@ func (r *DeployReconciler) builtImage(ctx context.Context, d *cellv1.Deploy, spe
 
 // builtVersion names a built image: its commit, else its digest.
 func builtVersion(d *cellv1.Deploy, digest string) string {
+	if v := adaptedVersion(d); v != "" {
+		return v
+	}
 	if c := d.Status.Source.Commit; c != "" {
 		return c[:min(12, len(c))]
 	}

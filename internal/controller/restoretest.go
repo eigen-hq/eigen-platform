@@ -55,6 +55,9 @@ type RestoreTester struct {
 	// Reader reads the health status uncached.
 	Reader client.Reader
 	Now    func() time.Time
+	// Early is how long after its data came back a copy that stops again and
+	// again has failed; 0: only when its hour is up.
+	Early time.Duration
 }
 
 func (t *RestoreTester) Start(ctx context.Context) error {
@@ -90,6 +93,9 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 	}
 	for i := range apps.Items {
 		if a := &apps.Items[i]; a.Labels[cellv1.LabelRestoreTest] != "" {
+			if a.Annotations[trialDeploy] != "" {
+				return nil // a deploy's trial (E-497): one copy at a time
+			}
 			return t.follow(ctx, a)
 		}
 	}
@@ -177,44 +183,13 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 	if !cp.DeletionTimestamp.IsZero() {
 		return nil
 	}
-	var restores cellv1.RestoreList
-	if err := t.Client.List(ctx, &restores, client.MatchingLabels{cellv1.LabelApp: cp.Name}); err != nil {
+	v, err := t.verdict(ctx, cp)
+	if err != nil || !v.done {
 		return err
 	}
-	var rs cellv1.RestoreStatus
-	if len(restores.Items) > 0 {
-		rs = restores.Items[0].Status
-	}
-	// The copy is up before its data is back, and empty then: only what it
-	// does with the data counts.
-	restored, since := rs.Phase == cellv1.RunCompleted, started(cp)
-	if restored && rs.CompletedAt != nil {
-		since = rs.CompletedAt.Time
-	}
-	var result, held string
-	passed := false
-	switch took := t.now().Sub(since); {
-	case restored && cp.Status.Phase == cellv1.PhaseReady:
-		passed, result = true, "the copy came up healthy"
-	case rs.Phase == cellv1.RunFailed && rs.Blocked:
-		held = rs.Message
-	case rs.Phase == cellv1.RunFailed:
-		result = "the restore failed: " + rs.Message
-	case took <= restoreTestFor, rs.Phase == cellv1.RunRunning && took <= restoreTestAgain:
-		return nil
-	case rs.Phase == cellv1.RunRunning:
-		// One stuck restore must not keep every other app from its test.
-		held = "the restore did not end within a day: " + rs.Message
-	case !restored:
-		held = "the copy was not set up within an hour: " + cpState(cp)
-	default:
-		var err error
-		if result, held, err = t.unhealthy(ctx, cp); err != nil {
-			return err
-		}
-	}
+	result, held, passed := v.result, v.held, v.passed
 	var app cellv1.App
-	err := t.Client.Get(ctx, client.ObjectKey{Name: cp.Labels[cellv1.LabelRestoreTest]}, &app)
+	err = t.Client.Get(ctx, client.ObjectKey{Name: cp.Labels[cellv1.LabelRestoreTest]}, &app)
 	if err != nil && !apierrors.IsNotFound(err) {
 		return err
 	}
@@ -232,6 +207,58 @@ func (t *RestoreTester) follow(ctx context.Context, cp *cellv1.App) error {
 		}
 	}
 	return client.IgnoreNotFound(t.Client.Delete(ctx, cp, client.PropagationPolicy(metav1.DeletePropagationBackground)))
+}
+
+// verdict is what a copy with a backup's data showed: that it runs, what
+// speaks against the backup or the version it runs, or what held it up and
+// says nothing about either.
+type verdict struct {
+	done, passed bool
+	result, held string
+	// restore says the result is about the restore, not about the app.
+	restore bool
+}
+
+func (t *RestoreTester) verdict(ctx context.Context, cp *cellv1.App) (v verdict, err error) {
+	var restores cellv1.RestoreList
+	if err := t.Client.List(ctx, &restores, client.MatchingLabels{cellv1.LabelApp: cp.Name}); err != nil {
+		return v, err
+	}
+	var rs cellv1.RestoreStatus
+	if len(restores.Items) > 0 {
+		rs = restores.Items[0].Status
+	}
+	// The copy is up before its data is back, and empty then: only what it
+	// does with the data counts.
+	restored, since := rs.Phase == cellv1.RunCompleted, started(cp)
+	if restored && rs.CompletedAt != nil {
+		since = rs.CompletedAt.Time
+	}
+	switch took := t.now().Sub(since); {
+	case restored && cp.Status.Phase == cellv1.PhaseReady:
+		v.passed, v.result = true, "the copy came up healthy"
+	case rs.Phase == cellv1.RunFailed && rs.Blocked:
+		v.held = rs.Message
+	case rs.Phase == cellv1.RunFailed:
+		v.result, v.restore = "the restore failed: "+rs.Message, true
+	case restored && t.Early > 0 && took > t.Early && took <= restoreTestFor:
+		if v.result, _, err = t.unhealthy(ctx, cp); err != nil || v.result == "" {
+			return v, err
+		}
+	case took <= restoreTestFor, rs.Phase == cellv1.RunRunning && took <= restoreTestAgain:
+		return v, nil
+	case rs.Phase == cellv1.RunRunning:
+		// One stuck restore must not keep every other app from its test.
+		v.held = "the restore did not end within a day: " + rs.Message
+	case !restored:
+		v.held = "the copy was not set up within an hour: " + cpState(cp)
+	default:
+		if v.result, v.held, err = t.unhealthy(ctx, cp); err != nil {
+			return v, err
+		}
+	}
+	v.done = true
+	return v, nil
 }
 
 // unhealthy says why a copy that has its data back did not come up: failed

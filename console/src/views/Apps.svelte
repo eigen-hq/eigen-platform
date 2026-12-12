@@ -8,6 +8,7 @@
   import { deployState, ended, given, madeBy, type Deploy } from "../lib/deploy";
   import { appState, isUp } from "../lib/home";
   import { follow } from "../lib/live";
+  import { misfits, standing } from "../lib/adapted";
   import { sourceMark } from "../lib/logos";
   import { newest, STALE } from "../lib/newest";
   import { tagTone } from "../lib/phase";
@@ -72,6 +73,9 @@
 
   let current = $derived(apps?.find((a) => a.name === open));
   let up = $derived(apps?.filter(isUp).length ?? 0);
+  // Apps that run the company's changed copy of their project (E-497), the
+  // ones that need someone first.
+  const adapted = $derived((apps ?? []).filter((a) => a.adapted).sort((x, y) => Number(misfits(y.adapted!.state)) - Number(misfits(x.adapted!.state)) || y.adapted!.behind - x.adapted!.behind));
   // Jobs more than one app does (E-464); the map says what to do about them.
   const twice = $derived.by(() => {
     const jobs = (apps ?? []).flatMap((a) => a.purpose?.capabilities.map((j) => j.capability) ?? []);
@@ -123,7 +127,7 @@
 {#if open}
   {#if current}
     {#key current.name}
-      <AppPage app={current} {admin} {me} machines={where(current.name)} {nodes} offered={catalog.find((e) => e.name === current?.name)?.version ?? ""} source={madeBy(deploys, current.uid)} {onnavigate} onchange={load} />
+      <AppPage app={current} {admin} {me} machines={where(current.name)} {nodes} offered={current.adapted ? "" : (catalog.find((e) => e.name === current?.name)?.version ?? "")} source={madeBy(deploys, current.uid)} {onnavigate} onchange={load} />
     {/key}
   {:else if apps}
     <nav class="crumb" aria-label="Breadcrumb"><a href="/apps">Apps</a><span aria-hidden="true">/</span><span>{open}</span></nav>
@@ -219,6 +223,29 @@
     <p class="empty plain">Reading the apps</p>
   {/if}
 
+  {#if adapted.length}
+    <section class="sec" aria-labelledby="h-adapted">
+      <div class="sec-head">
+        <h2 id="h-adapted">With your changes</h2>
+        <span>{plural(adapted.length, "app runs", "apps run")} from a changed copy of {adapted.length === 1 ? "its" : "their"} project</span>
+      </div>
+      <ul class="list" aria-label="Apps with your changes">
+        {#each adapted as a (a.name)}
+          {@const x = a.adapted!}
+          <li>
+            <a class="own row" href="{itemPath("/apps", a.name)}#changes">
+              <Logo app={a} title={a.title || a.name} size={30} />
+              <span class="who"><strong>{a.title || a.name}</strong><small class="line">{x.line}</small></span>
+              <span class="state {misfits(x.state) ? "warn" : x.state === "current" ? "ok" : ""}"><span class="dot" aria-hidden="true"></span>{standing(x)}</span>
+              <span class="meta"><Icon name="user" size={13} stroke={2} />{x.keeper || "nobody yet"}</span>
+              <Icon name="right" size={14} stroke={2} />
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <UpdateWindow {admin} />
 
   <!-- Adding an app is a write: viewers see what runs, not the catalog (E-63). -->
@@ -300,6 +327,17 @@
   }
   .who {
     min-width: 0;
+  }
+  .own {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 160px 130px auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    color: var(--color-muted);
+  }
+  .who small.line {
+    white-space: normal;
   }
   .who strong,
   .who small {
@@ -405,8 +443,17 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 6px 14px;
     }
-    .app > :global(svg) {
+    .app > :global(svg),
+    .own > :global(svg) {
       display: none;
+    }
+    .own {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px 14px;
+    }
+    .own > .state,
+    .own > .meta {
+      grid-column: 2;
     }
     .app .meta {
       grid-column: 2 / -1;

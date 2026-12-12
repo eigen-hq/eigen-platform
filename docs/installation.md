@@ -33,6 +33,8 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 
 The installation and the join command check the memory, the free disk and the system before they start and say in plain words what is missing. A joining machine needs at least 2 GB of memory and 15 GB of free disk. A system other than Ubuntu 24.04 or 26.04 gets a warning.
 
+**The sandbox.** Every machine gets gVisor, the sandbox that people's own apps and all image builds run in ([personal apps](guide/personal-apps.md)). The installation downloads it, checks it against its checksum and tries it on the machine; an update brings it to machines already in the cell, without restarting what runs. It needs no setting and no virtual machines. If it does not run on a machine, the installation stops and says so.
+
 > **Other systems:** Ubuntu 22.04 LTS and Debian 12 or 13 should also work, but are not tested yet. Older versions no longer receive security updates and are not supported.
 
 ## 1. Prepare the server

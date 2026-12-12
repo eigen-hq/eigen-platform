@@ -14,6 +14,7 @@ import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, typ
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { guide } from "./guide.ts";
+import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import type { components } from "../src/lib/api/schema";
@@ -493,6 +494,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   switch (key) {
     case "GET whoami":
       return me;
+    case "GET me/models": {
+      const { ownApps, currency, spent } = c.modelsBudget;
+      const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
+      return { ...closed, limit: ownApps, spent: spent.people[me.username] ?? 0, currency, reached: false };
+    }
     case "GET me/:name":
       if (b === "apps") {
         const q = query.get("for")?.trim() ?? "";
@@ -586,12 +592,42 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const want = asked(q);
       return c.apps
         .filter((a) => !q || c.purposes[a.name]?.capabilities.some((j) => want.includes(j.capability)) || (c.purposes[a.name] && q.toLowerCase().split(/\W+/).includes(a.name)))
-        .map((a) => ({ ...withSetup(a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
+        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
     }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
+      return { ...withSetup(a), adapted: adaptedOf(a.name), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
+    // Changed copies of a project, and the private repositories the cell may read (E-497 to E-499).
+    case "GET apps/:name/adaptation":
+      return adaptation(c, find(c.apps, b!, "app").name);
+    case "PUT apps/:name/adaptation": {
+      const r = body as S["AdaptationRequest"];
+      const v = adaptation(c, find(c.apps, b!, "app").name);
+      if (r.keeper) return keep(c, b!, r.keeper);
+      const project = r.project ?? v.project;
+      if (!project) throw new Refused(400, "project: say which project this is a copy of, its host does not know");
+      const deploy: Cell["deploys"][number] = {
+        name: `${b}-${Math.random().toString(36).slice(2, 6)}`, input: { kind: "git", url: r.url ?? v.copy?.url, ref: "main" }, requester: { kind: "Human", name: me.username }, cancelled: false, revision: 0,
+        stage: "Reading", summary: "", manifest: null, history: [{ stage: "Reading", at: now }], createdAt: now, credentials: [],
+        start: { by: me.username, at: now, name: b!, mode: "company", appUID: `uid-${b}`, imageOnly: true }, adapts: { project, keeper: me.username }, updates: { follow: "releases" },
+      };
+      c.deploys.unshift(deploy);
+      if (b === "vikunja") again(c, deploy, () => tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name }));
+      return deploy;
+    }
+    case "DELETE apps/:name/adaptation":
+      if (adaptation(c, b!).state === "none") throw new Refused(409, `app ${b} runs as its project makes it`);
+      original(c, b!);
+      tell({ type: "MODIFIED", kind: "App", name: b! });
+      return undefined;
+    case "GET git-access":
+      return gitAccess(query.get("url") ?? "");
+    case "PUT git-access":
+      return gitAccess(String(body.url), body as { token?: string });
+    case "DELETE git-access":
+      forgetAccess(query.get("url") ?? "");
+      return undefined;
     // What the apps are for (E-464).
     case "GET capabilities":
       return map(c.apps, c.purposes);
@@ -798,6 +834,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         task: undefined,
         mayDecide: true,
       };
+      // The owner's own change is theirs to decide and runs at once (E-190).
+      const net = (body.setup as S["DeploySetup"] | undefined)?.internet;
+      if (a.owner === me.username && net) {
+        const spec = a.spec as { needs?: Record<string, unknown> };
+        spec.needs = { ...spec.needs, internet: net.use };
+        Object.assign(ch, { phase: "Succeeded", patch: { needs: { internet: net.use } }, approval: { required: true, decision: "Approved", by: "policy:personal", at: ch.createdAt }, finishedAt: ch.createdAt });
+      }
       c.changes.unshift(ch);
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
@@ -1125,9 +1168,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.modelsBudget;
     case "PUT models/budget": {
       // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
+      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, ownApps = 0, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
       const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
-      c.modelsBudget = { currency, monthly, agents, keys, apps, departments, knowledge, prices, spent };
+      c.modelsBudget = { currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent };
       return c.modelsBudget;
     }
     case "GET backup-gaps":
@@ -1268,6 +1311,52 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       deploy.history.push({ stage: deploy.stage, at: now });
       return deploy;
     }
+    case "POST deploys/:name/allow": {
+      const deploy = find(c.deploys, b!, "deploy");
+      if (!deploy.asks?.length) throw new Refused(409, `deploy ${b} asks for nothing now`);
+      delete deploy.asks;
+      delete deploy.question;
+      deploy.stage = "Start";
+      deploy.summary = "The app starts; the platform checks that it answers.";
+      deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
+      return deploy;
+    }
+    case "GET apps/:name/data-copy":
+      return [
+        { app: "nextcloud", title: "Nextcloud", backup: "nextcloud-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "4Gi", fits: true },
+        { app: "invoices", title: "Invoices", backup: "invoices-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "1Gi", fits: true },
+        { app: "erp", title: "ERP", backup: "erp-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "120Gi", fits: false },
+      ];
+    case "POST apps/:name/data-copy": {
+      const a = find(c.apps, b!, "app");
+      const from = String((body as { from?: string }).from);
+      const ch = {
+        ...c.changes[0],
+        name: `${a.name}-update-${Math.random().toString(36).slice(2, 7)}`,
+        app: a.name,
+        action: "update" as const,
+        requester: { kind: "Human" as const, name: me.username },
+        reason: `Put a copy of the data of ${from}, from its backup of last night, into ${a.name}, the own app of ${me.username}. Only ${me.username} opens it; it replaces what its database holds now, and goes when the app goes.`,
+        risk: "medium",
+        patch: { needs: { database: { engine: "postgres", copyOf: { app: from, backup: `${from}-20261211-0200` } } } } as never,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval" as const,
+        revision: "",
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        finishedAt: null,
+        task: undefined,
+        mayDecide: true,
+      };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
+    case "GET apps/:name/wishes": {
+      const a = find(c.apps, b!, "app");
+      const internet = (a.spec as { needs?: { internet?: boolean } }).needs?.internet;
+      return a.name === "habits" && !internet ? [{ key: "internet", hosts: ["api.open-meteo.com", "quotes.example.org"], line: "Error: getaddrinfo ENOTFOUND api.open-meteo.com at GetAddrInfoReqWrap.onlookupall [as oncomplete]" }] : [];
+    }
     case "POST deploys/:name/cancel": {
       const deploy = find(c.deploys, b!, "deploy");
       if (deploy.stage === "Ready" || deploy.stage === "Failed") throw new Refused(409, `${b} has ended.`);
@@ -1285,6 +1374,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (typeof body.text === "string" && body.text) deploy.input = { ...old.input, text: body.text };
       if (typeof body.ref === "string" && body.ref) deploy.input = { ...old.input, ref: body.ref };
       c.deploys.unshift(deploy);
+      if (deploy.adapts && deploy.start?.name === "vikunja") again(c, deploy, () => tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name }));
       return deploy;
     }
     case "PUT deploys/:name/updates": {
@@ -1589,6 +1679,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         made.url = `https://${change.app}.example.org`;
         made.summary = `App ${change.app} runs.`;
         made.history.push({ stage: "Ready", at: now });
+        ran(c, change.name);
       }
       tell({ type: "MODIFIED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
       return change;
@@ -1739,7 +1830,7 @@ export function mock(): Plugin {
         // The cell's domain is the one the console was opened on, as on a real cell.
         if (!state) {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
-          state = say(cell(Date.now(), domain));
+          state = say(adapt(cell(Date.now(), domain), Date.now(), domain));
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();

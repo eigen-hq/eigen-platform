@@ -2,16 +2,20 @@ package api
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/mod/semver"
@@ -24,8 +28,45 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// gitClient asks repositories for their commits: public addresses only.
-var gitClient = oci.SafeClient()
+// gitClient asks repositories for their commits: at public addresses, and
+// at the cell's own ingress for one in an app of the cell.
+var gitClient = func() *http.Client {
+	c := oci.SafeClient()
+	c.Transport.(*http.Transport).DialContext = gitDialer().DialContext
+	return c
+}()
+
+// ingress is the cell's entrance. Inside the cell its own addresses lead
+// there (bootstrap.sh, Cluster DNS), so a repository in an app of the cell,
+// such as the Forgejo of the catalog, is reached there as from outside: it
+// serves the cell's public routes and nothing else (E-499).
+const ingress = "traefik.kube-system.svc.cluster.local"
+
+// ingressAddrs are the ingress's addresses, none outside a cell; tests
+// replace it.
+var ingressAddrs = func() []netip.Addr {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	ips, _ := net.DefaultResolver.LookupNetIP(ctx, "ip", ingress)
+	return ips
+}
+
+// gitDialer connects to public addresses, and to the cell's ingress over
+// https: nothing else inside the cell.
+func gitDialer() *net.Dialer {
+	d := oci.PublicDialer()
+	public := d.Control
+	d.Control = func(network, address string, c syscall.RawConn) error {
+		err := public(network, address, c)
+		host, port, _ := net.SplitHostPort(address)
+		ip, perr := netip.ParseAddr(host)
+		if err != nil && perr == nil && port == "443" && slices.ContainsFunc(ingressAddrs(), func(a netip.Addr) bool { return a.Unmap() == ip.Unmap() }) {
+			return nil
+		}
+		return err
+	}
+	return d
+}
 
 // commitID is a full commit: a ref that is one never moves.
 var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
@@ -73,36 +114,24 @@ func (s *Server) watchCommits(ctx context.Context) error {
 		d := &list.Items[i]
 		in, st := d.Spec.Input, d.Status.Stage
 		updates := d.Spec.Updates.DeepCopy()
-		if in.Kind != "git" || updates == nil || d.Spec.Start == nil || followed[d.Name] || d.Spec.Cancelled ||
+		if in.Kind != "git" || updates == nil && d.Spec.Adapts == nil || d.Spec.Start == nil || followed[d.Name] || d.Spec.Cancelled ||
 			st != cellv1.DeployReady && st != cellv1.DeployFailed {
 			continue
 		}
-		known := lastCommit(d, byName)
-		// A run that failed before it read its commit, as when the
-		// repository did not answer, tries again an hour after it began.
-		if known == "" || (d.Status.Source == nil || d.Status.Source.Commit == "") && s.now().Sub(d.CreationTimestamp.Time) < time.Hour {
-			continue
+		commit, what, adapts := "", "", d.Spec.Adapts
+		var err error
+		if adapts == nil {
+			commit, what, err = s.followed(ctx, d, byName, &in, updates)
+		} else if adapts.Off {
+			err = s.stillAdapted(ctx, d)
+		} else if err = s.lookAdapted(ctx, d, byName); err == nil {
+			adapts, what = adaptedDue(d, byName, s.now())
 		}
-		refs, err := remoteRefs(ctx, in.URL)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("deploy %s: %w", d.Name, err))
 			continue
 		}
-		commit, what := "", ""
-		switch updates.Follow {
-		case cellv1.FollowCommits:
-			if commitID.MatchString(in.Ref) {
-				continue
-			}
-			commit, what = resolveRef(refs, in.Ref), "commit "
-		case cellv1.FollowReleases:
-			tag, c := newestRelease(refs)
-			if tag == "" || semver.Compare(release(tag), release(updates.Since)) <= 0 {
-				continue
-			}
-			commit, what, in.Ref, updates.Since = c, "release "+tag+", commit ", tag, tag
-		}
-		if commit == "" || commit == known {
+		if what == "" {
 			continue
 		}
 		if people == nil {
@@ -131,7 +160,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			continue
 		}
 		next := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: followName(d)}, Spec: cellv1.DeploySpec{
-			Input: in, Start: start, Updates: updates, Requester: cellv1.Requester{Kind: "Operator", Name: "commit watch"}}}
+			Input: in, Start: start, Updates: updates, Adapts: adapts, Requester: cellv1.Requester{Kind: "Operator", Name: "commit watch"}}}
 		// The run is on the record before it starts, also one that fails
 		// before its change; the record ends with whether it started.
 		var id int64
@@ -159,9 +188,44 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			errs = append(errs, fmt.Errorf("deploy %s again: %w", d.Name, err))
 			continue
 		}
-		s.log().Info("a new commit runs a deploy again", "deploy", next.Name, "follows", d.Name, "ref", in.Ref, "commit", commit)
+		s.log().Info("a new commit runs a deploy again", "deploy", next.Name, "follows", d.Name, "takes", what+commit)
+	}
+	if err := s.tellKeepers(ctx, list.Items); err != nil {
+		errs = append(errs, fmt.Errorf("telling who looks after changes: %w", err))
 	}
 	return errors.Join(errs...)
+}
+
+// followed is the commit deploy d takes next from the repository it follows
+// and what it is, "" for nothing new; a release also becomes in's ref.
+func (s *Server) followed(ctx context.Context, d *cellv1.Deploy, byName map[string]*cellv1.Deploy, in *cellv1.DeployInput, updates *cellv1.DeployUpdates) (commit, what string, err error) {
+	known := lastCommit(d, byName)
+	// A run that failed before it read its commit, as when the
+	// repository did not answer, tries again an hour after it began.
+	if known == "" || (d.Status.Source == nil || d.Status.Source.Commit == "") && s.now().Sub(d.CreationTimestamp.Time) < time.Hour {
+		return "", "", nil
+	}
+	refs, err := s.refs(ctx, in.URL)
+	if err != nil {
+		return "", "", err
+	}
+	switch updates.Follow {
+	case cellv1.FollowCommits:
+		if commitID.MatchString(in.Ref) {
+			return "", "", nil
+		}
+		commit, what = resolveRef(refs, in.Ref), "commit "
+	case cellv1.FollowReleases:
+		tag, c := newestRelease(refs)
+		if tag == "" || semver.Compare(release(tag), release(updates.Since)) <= 0 {
+			return "", "", nil
+		}
+		commit, what, in.Ref, updates.Since = c, "release "+tag+", commit ", tag, tag
+	}
+	if commit == "" || commit == known {
+		return "", "", nil
+	}
+	return commit, what, nil
 }
 
 // lastCommit is the commit d read, else that of the deploy it follows,
@@ -181,23 +245,30 @@ func lastCommit(d *cellv1.Deploy, byName map[string]*cellv1.Deploy) string {
 // maxRefs is the most of a repository's ref list read.
 const maxRefs = 8 << 20
 
-// remoteRefs is the ref list of the public repository at url, read over
-// smart HTTP: name to commit.
-func remoteRefs(ctx context.Context, url string) (map[string]string, error) {
+// remoteRefs is the ref list of the repository at url, read over smart HTTP
+// with the cell's token for it, if any: name to commit.
+func remoteRefs(ctx context.Context, url string, c gitCred) (map[string]string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(url, "/")+"/info/refs?service=git-upload-pack", nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "git/2 (cell)")
+	if c.Token != "" {
+		req.SetBasicAuth(cmp.Or(c.User, "git"), c.Token)
+	}
 	res, err := gitClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
+	switch res.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return nil, fmt.Errorf("%s: %w", url, errPrivate)
+	default:
 		return nil, fmt.Errorf("%s: %s", url, res.Status)
 	}
-	refs, err := readRefs(bufio.NewReader(io.LimitReader(res.Body, maxRefs)))
+	refs, err := readRefs(bufio.NewReader(io.LimitReader(res.Body, maxRefs)), true)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", url, err)
 	}
@@ -267,10 +338,12 @@ func newestRelease(refs map[string]string) (tag, commit string) {
 	return tag, resolveRef(refs, "refs/tags/"+tag)
 }
 
-// readRefs reads a smart HTTP ref advertisement: name to commit.
-func readRefs(r *bufio.Reader) (map[string]string, error) {
+// readRefs reads a ref advertisement, name to commit: over smart HTTP after
+// the line that names the service, over ssh without it and up to its end
+// mark, as the server then waits.
+func readRefs(r *bufio.Reader, http bool) (map[string]string, error) {
 	refs := map[string]string{}
-	first := true
+	first := http
 	for {
 		var size [4]byte
 		if _, err := io.ReadFull(r, size[:]); err != nil {
@@ -282,6 +355,9 @@ func readRefs(r *bufio.Reader) (map[string]string, error) {
 		n, err := strconv.ParseUint(string(size[:]), 16, 16)
 		if err != nil || n != 0 && n < 4 {
 			return nil, fmt.Errorf("not a Git ref list")
+		}
+		if n == 0 && !http {
+			return refs, nil
 		}
 		if n == 0 {
 			continue

@@ -80,6 +80,11 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if n.SFU != nil {
 		wide("sfu", "Gets a call server, which opens ports for video and voice")
 	}
+	// Said only where the manifest says it: every company app reaches the
+	// internet unless it says no, an own app only when it says so (E-491).
+	if n.Internet != nil && *n.Internet {
+		wide("internet", "Reaches websites and services on the internet")
+	}
 	for _, o := range n.Outbound {
 		proto := cmp.Or(o.Protocol, corev1.ProtocolTCP)
 		switch {

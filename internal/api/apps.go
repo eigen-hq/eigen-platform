@@ -228,6 +228,9 @@ type appView struct {
 	// Knowledge is how its content reaches the context index (E-479); nil
 	// for viewers. Only the app alone carries it.
 	Knowledge *knowledgeView `json:"knowledge,omitempty"`
+	// Adapted is set for an app that runs a changed copy of its project
+	// (E-497); not for viewers.
+	Adapted *adaptedSummary `json:"adapted,omitempty"`
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -435,6 +438,12 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
+	var deploys cellv1.DeployList
+	if !forViewer(c) {
+		if err := s.Kube.List(r.Context(), &deploys); err != nil {
+			return err
+		}
+	}
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
@@ -451,6 +460,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
 			continue
 		}
+		v.Adapted = s.adaptedSummary(a, deploys.Items)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -477,11 +487,16 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !forViewer(c) {
 		v.Knowledge = s.knowledgeOf(r.Context(), a)
 	}
-	if a.Status.Malware != nil && !forViewer(c) {
-		var deploys cellv1.DeployList
-		if err := s.Kube.List(r.Context(), &deploys); err != nil {
-			return err
-		}
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(r.Context(), &deploys); err != nil {
+		return err
+	}
+	// Whoever looks after the app's changes sees how they stand, also as a
+	// viewer: the mail leads here (E-497).
+	if !forViewer(c) || mayReadAdaptation(r.Context(), c, a, adaptedOf(a, deploys.Items)) == nil {
+		v.Adapted = s.adaptedSummary(a, deploys.Items)
+	}
+	if !forViewer(c) && a.Status.Malware != nil {
 		v.Malware = appMalware(a, deploys.Items)
 	}
 	writeJSON(w, http.StatusOK, v)
@@ -594,6 +609,11 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
 		if err != nil && !apierrors.IsNotFound(err) {
 			return err
+		}
+		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
+			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
+				return err
+			}
 		}
 		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
@@ -2485,7 +2505,10 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if err != nil {
 			return err
 		}
-		if !mine(cr, a) {
+		// The owner decides on their own app, also what an agent proposes,
+		// unless it reaches others (E-384, E-491).
+		own := a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
+		if !mine(cr, a) && !own {
 			return errorf(http.StatusForbidden, "change %s to app %s waits for an admin: you decide only on updates, restarts and restores of apps open only to your departments", cr.Name, cr.Spec.App)
 		}
 		switch {

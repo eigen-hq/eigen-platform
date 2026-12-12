@@ -16,6 +16,8 @@ metadata:
   name: bookstack
   annotations:
     cell.internal/description: A wiki for your team, with shelves, books and pages that everyone can read and edit.
+    cell.internal/source: https://github.com/BookStackApp/BookStack
+    cell.internal/source-not-built: Its image is made by another project than its source, so the cell cannot build a changed copy by itself.
     cell.internal/category: Writing and knowledge
     cell.internal/capabilities: wiki
 spec:

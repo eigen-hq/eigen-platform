@@ -38,7 +38,10 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="has(self.copyOf) == has(oldSelf.copyOf) && (!has(self.copyOf) || self.copyOf == oldSelf.copyOf)",message="copyOf is set once, at install, and never changes"
 // +kubebuilder:validation:XValidation:rule="!has(self.copyOf) || (!has(self.owner) && !has(self.mcp) && (!has(self.secondCopy) || !self.secondCopy) && (!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0) && (!has(self.needs) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic))",message="a copy (copyOf set) is no personal app and has no MCP, second copy, ports, hosts of its own or public bucket"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.placement) || !has(self.placement.sensitive) || !self.placement.sensitive",message="a personal app never runs on trusted machines, so it cannot be sensitive"
-// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && !has(self.needs.models) && !has(self.needs.speech) && !has(self.needs.context) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP, access groups, model access or writing to the context index"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP or access groups"
+// +kubebuilder:validation:XValidation:rule="!has(self.needs) || !has(self.needs.database) || !has(self.needs.database.copyOf) || (has(self.owner) && self.needs.database.engine == 'postgres')",message="a copy of company data (needs.database.copyOf) is for a person's own app with PostgreSQL (E-493)"
+// +kubebuilder:validation:XValidation:rule="!has(oldSelf.needs) || !has(oldSelf.needs.database) || !has(oldSelf.needs.database.copyOf) || (has(self.needs) && has(self.needs.database) && has(self.needs.database.copyOf))",message="an own app's database that holds a copy of company data stays one: remove the app to end the copy (E-493)"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase) && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn) && !has(self.needs.mailboxes))",message="a personal app has no shared database, speech, writing to the context index, TURN or people's mailboxes: these belong to others or reach them (E-492)"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sfu)",message="a personal app or a copy has no call server: its media ports open to the internet; start it for the company"
@@ -665,6 +668,13 @@ type Needs struct {
 	// +kubebuilder:validation:MaxItems=16
 	// +listType=atomic
 	Outbound []Outbound `json:"outbound,omitempty"`
+	// Internet opens the internet to the app on ports 80 and 443 (E-491).
+	// Unset: a company app reaches it, a person's own app does not. One
+	// switch, as the network holds back addresses, not names. An own app
+	// without it, and without outbound, finds no name outside the cell
+	// either.
+	// +optional
+	Internet *bool `json:"internet,omitempty"`
 }
 
 // Outbound is a port the app reaches on the internet (E-381), or with an
@@ -1012,6 +1022,21 @@ type Database struct {
 	// Postgres runs without a limit, MariaDB and MySQL get 256Mi and may
 	// grow to 1Gi.
 	Memory *resource.Quantity `json:"memory,omitempty"`
+	// CopyOf fills a person's own app's database with a copy of a company
+	// app's PostgreSQL database from one of its backups (E-493), never the
+	// live one and never a login to it. An admin approves it; the copy goes
+	// with the app.
+	// +optional
+	CopyOf *DataCopy `json:"copyOf,omitempty"`
+}
+
+// DataCopy names the backup an own app's database is a copy of (E-493).
+type DataCopy struct {
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`
+	App string `json:"app"`
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	Backup string `json:"backup"`
 }
 
 // A volume grows, never shrinks (E-383): a person approves the change, and

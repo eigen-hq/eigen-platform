@@ -8,7 +8,7 @@
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
   import { incomplete } from "../lib/backup";
-  import { again, andList, given, made, type Deploy } from "../lib/deploy";
+  import { again, andList, given, made, money, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -18,11 +18,13 @@
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
   import { answeredBy, answering, fastModel, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
+  import { misfits } from "../lib/adapted";
   import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
   import EventList from "../lib/ui/EventList.svelte";
+  import Flip from "../lib/ui/Flip.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
@@ -40,6 +42,8 @@
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
   import AppActsFor from "./AppActsFor.svelte";
+  import AppAdapted from "./AppAdapted.svelte";
+  import AppChange from "./AppChange.svelte";
   import AppKnowledge from "./AppKnowledge.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
@@ -361,6 +365,31 @@
   const ipv6 = $derived(nodes.some((n) => n.address6));
   const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
   const internet = $derived(reach.find((r) => !r.office));
+  // A company app reaches websites unless it says no, an own app only once
+  // its owner allowed it (E-491).
+  const online = $derived((obj(obj(app.spec).needs).internet as boolean | undefined) ?? !app.owner);
+  const onlineAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "internet" in obj(obj(c.patch).needs)));
+  const setOnline = (use: boolean) => setup({ internet: { use } });
+  // What its log says it did not find out there; asked again with the page.
+  let wish = $state<{ hosts: string[]; line: string } | null>(null);
+  let later = $state("");
+  $effect(() => {
+    const name = app.name;
+    if (!app.owner || online || app.copyOf || app.phase === "Removing") {
+      wish = null;
+      return;
+    }
+    void app.phase;
+    api.GET("/v0/apps/{name}/wishes", { params: { path: { name } } }).then(
+      (r) => app.name === name && (wish = r.data?.[0] ?? null),
+      () => {}, // the page itself says when the API does not answer
+    );
+  });
+  // What the owner's apps together may spend on the models (E-492).
+  let aiLimit = $state<components["schemas"]["MyModels"]>();
+  $effect(() => {
+    if (app.owner === me && aiModels.length) api.GET("/v0/me/models").then((r) => (aiLimit = r.data), () => {});
+  });
   const devices = $derived(reach.filter((r) => r.office));
   const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
   // The devices a change waiting or running would add, shown as asked for.
@@ -499,9 +528,12 @@
     );
   }
 
+  // The company's changed copy of its project (E-497), and the way there.
+  const adapted = $derived(app.adapted);
+  let changing = $state(false);
   // What its Git source brings by itself (E-363): nothing until a person
   // runs it again, each new release, or each new commit of its branch.
-  const gitSource = $derived(source?.input.kind === "git" && source.start ? source : undefined);
+  const gitSource = $derived(source?.input.kind === "git" && source.start && !app.adapted ? source : undefined);
   const following = $derived(gitSource?.updates?.follow ?? "hold");
   // Whether a company app's new build applies itself (E-385): its own
   // choice, else the cell's.
@@ -569,6 +601,37 @@
   const growAsked = $derived(changes.some((c) => open(c) && c.action === "update" && ("volumes" in obj(obj(c.patch).needs) || "database" in obj(obj(c.patch).needs))));
   // A person's own personal app is theirs to grow (E-384): no approval.
   const mine = $derived(!!app.owner && app.owner === me);
+  // A copy of company data in the owner's own app (E-493): asked here, an
+  // admin approves it under Changes.
+  type Source = Awaited<ReturnType<typeof listSources>>[number];
+  const listSources = async (name: string) => must(await api.GET("/v0/apps/{name}/data-copy", { params: { path: { name } } }));
+  const dataCopy = $derived(obj(obj(obj(app.spec).needs).database).copyOf as { app?: string; backup?: string } | undefined);
+  const dataAsked = $derived(changes.find((c) => open(c) && c.action === "update" && !!obj(obj(obj(c.patch).needs).database).copyOf));
+  let sources = $state<Source[] | null>(null);
+  let sourcesFailed = $state("");
+  let askingCopy = $state(false);
+  async function pickSource() {
+    sourcesFailed = "";
+    try {
+      sources = await listSources(app.name);
+    } catch (e) {
+      sourcesFailed = why(e);
+    }
+  }
+  async function askCopy(from: string) {
+    if (askingCopy) return;
+    askingCopy = true;
+    try {
+      must(await api.POST("/v0/apps/{name}/data-copy", { params: { path: { name: app.name } }, body: { from } }));
+      sources = null;
+      onchange();
+      load();
+    } catch (e) {
+      sourcesFailed = why(e);
+    } finally {
+      askingCopy = false;
+    }
+  }
   // A personal app or a copy takes its data along when it goes (E-318).
   const removals = $derived(
     app.owner || app.copyOf
@@ -764,6 +827,8 @@
           { text: `Why does ${title} fail?`, icon: "pulse" as const },
           { text: `Read the logs of ${title}`, icon: "logs" as const },
         ]
+      : adapted && misfits(adapted.state)
+        ? [{ text: `What does it mean that our changes to ${title} do not fit ${adapted.newest ?? "the new version"}?`, icon: "branch" as const }]
       : wantsCalls && !callsReach
         ? [{ text: `Why can callers not reach the calls of ${title}?`, icon: "phone" as const }]
         : [{ text: `Is ${title} close to its limits?`, icon: "cpu" as const }],
@@ -814,10 +879,13 @@
         {#if !trouble.length}
           <button class="item" onclick={picked(diagnose)}><Icon name="spark" size={15} stroke={2} /><span>Let Ops diagnose it<small>It only reads.</small></span></button>
         {/if}
+        {#if admin && !adapted && !app.copyOf && !block}
+          <button class="item" onclick={picked(() => (changing = true))}><Icon name="branch" size={15} stroke={2} /><span>Change what it can do<small>Run your own changed copy of its source.</small></span></button>
+        {/if}
         {#if admin && growable && !growAsked && app.data}
           <button class="item" onclick={picked(editRoom)}><Icon name="plus" size={15} stroke={2} /><span>Give it more room<small>Bigger volumes or database, never smaller again.</small></span></button>
         {/if}
-        {#if !trouble.length || (admin && growable && !growAsked && app.data)}<hr />{/if}
+        {#if !trouble.length || (admin && growable && !growAsked && app.data) || (admin && !adapted && !app.copyOf && !block)}<hr />{/if}
         {#each removals as [key, label, danger] (key)}
           {#if confirming === key}
             <div class="ask" class:danger>
@@ -863,12 +931,22 @@
     </div>
     {#if admin && !certCalm}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>
+{:else if wish && wish.hosts[0] !== later && !onlineAsked}
+  <section class="trouble calm" aria-labelledby="h-wish">
+    <Tile icon="globe" tone="neutral" size={30} />
+    <div>
+      <h2 id="h-wish">{title} wants to reach {wish.hosts[0]}{wish.hosts.length > 1 ? ` and ${wish.hosts.length - 1} more` : ""} on the internet</h2>
+      <p>The internet is closed for it. Allow it when you know why it needs it; you close it again under Outside the cell.</p>
+      <details class="raw"><summary>What its log says</summary><p class="mono">{wish.line}</p>{#if wish.hosts.length > 1}<p>It looked for {wish.hosts.join(", ")}.</p>{/if}</details>
+    </div>
+    <span class="wish-acts">{#if mine}<Button onclick={() => setOnline(true)}>Allow the internet</Button>{/if}<Button kind="plain" onclick={() => (later = wish?.hosts[0] ?? "")}>Not now</Button></span>
+  </section>
 {:else if trouble.length}
   <section class="trouble" aria-labelledby="h-wrong">
     <Tile icon="pulse" tone="warn" size={30} />
     <div>
       <h2 id="h-wrong">What is wrong</h2>
-      {#each trouble as c (c.type)}<p><strong>{c.reason || c.type}</strong> {c.message}</p>{/each}
+      {#each trouble as c (c.type)}<p>{#if c.reason !== "OwnApp"}<strong>{c.reason || c.type}</strong> {/if}{c.message}</p>{/each}
     </div>
     {#if admin}<Button kind="outline" onclick={diagnose}>Let Ops diagnose it</Button>{/if}
   </section>
@@ -890,9 +968,9 @@
   </div>
   <div class="fact">
     <h2><Tile icon="shield" size={26} />Version</h2>
-    <span class="big">{runs}</span>
+    <span class="big">{adapted?.on ? adapted.on.replace(/^v/, "") : runs}</span>
     <span class="sub">
-      {#if app.runningVersion && app.runningVersion !== app.version}Asked for {app.version}{updating ? "; the update waits or runs" : ""}.{:else if updating}An update waits or runs.{:else if admin && offered && offered !== app.version}The catalog has {offered}.{:else}An update backs up first and rolls back by itself if the health check fails.{/if}
+      {#if app.runningVersion && app.runningVersion !== app.version}Asked for {app.version}{updating ? "; the update waits or runs" : ""}.{:else if updating}An update waits or runs.{:else if adapted}With your changes to its source.{:else if admin && offered && offered !== app.version}The catalog has {offered}.{:else}An update backs up first and rolls back by itself if the health check fails.{/if}
     </span>
     {#if pinned}
       <span class="pinned" title={pinned}><Icon name="lock" size={12} stroke={2.2} />Fixed to image <span class="mono">{shortDigest(pinned)}</span></span>
@@ -903,11 +981,12 @@
     {#if admin && obj(obj(app.spec).needs).malwareScan === true}<AppScan app={app.name} />{/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
-        {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
-        {#if source && again(source) === "read"}
+        {#if adapted}<a class="go" href="#changes">Do your changes still fit?<Icon name="arrow" size={13} stroke={2.2} /></a>
+        {:else if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        {#if source && !adapted && again(source) === "read"}
           <button class="go" onclick={() => toDeploy(async () => must(await api.POST("/v0/deploys/{name}/again", { params: { path: { name: source.name } }, body: {} })))}>Update from source<Icon name="arrow" size={13} stroke={2.2} /></button>
         {/if}
-        {#if source}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
+        {#if source && !adapted}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
       </span>
     {/if}
     {#if gitSource}
@@ -940,7 +1019,7 @@
         {/if}
       {/if}
     {/if}
-    {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}
+    {#if !adapted && (autoUpdate || (admin && offered && !app.owner && !app.copyOf))}
       <span class="sub">{autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : "Holds its version: updates from the catalog wait for you."}</span>
       {#if admin}
         <span class="more-links">
@@ -978,6 +1057,8 @@
     </ul>
   </section>
 {/if}
+
+{#if adapted}<AppAdapted {app} {admin} {me} {onnavigate} {onchange} />{/if}
 
 {#if app.purpose}
   <section class="sec" aria-labelledby="h-for">
@@ -1187,6 +1268,7 @@
       <span>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "dictation and reading aloud" : ""].filter(Boolean).join(", ")}, with a key of its own</span>
       {#if aiAsked}<span class="end"><a class="muted" href={itemPath("/changes", aiAsked.name)}>A change of its models is on its way</a></span>{/if}
     </div>
+    {#if aiLimit}<p class="hint" class:fail={!!aiLimit.closed || aiLimit.reached}>{aiLimit.closed ?? `Counts toward your AI limit: ${money(aiLimit.spent, aiLimit.currency)} of ${money(aiLimit.limit, aiLimit.currency)} used this month by all your own apps.${aiLimit.reached ? " It is used up: the app gets no answer until next month, or until an admin raises it." : ""}`}</p>{/if}
     <ul class="list ports">
       {#each aiModels as m, i (m.name)}
         {@const t = target(m)}
@@ -1365,7 +1447,7 @@
 <section class="sec" aria-labelledby="h-reach">
   <div class="sec-head">
     <h2 id="h-reach">Outside the cell</h2>
-    <span>{app.copyOf ? "nothing" : devices.length ? `the internet and ${plural(devices.length, "device")} in your network` : "the internet"}</span>
+    <span>{app.copyOf ? "nothing" : devices.length ? `${online || internet ? "the internet and " : ""}${plural(devices.length, "device")} in your network` : online || internet ? "the internet" : "nothing"}</span>
     {#if admin && !app.copyOf}
       <span class="end">
         {#if reachAsked}<a class="muted" href={itemPath("/changes", reachAsked.name)}>A change of what it reaches is on its way</a>{:else}<button class="go" onclick={editReach}>Let it reach a device<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
@@ -1380,8 +1462,13 @@
         <span class="plug"><Icon name="globe" size={16} stroke={2} /></span>
         <span class="txt">
           The internet
-          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `Websites on 80 and 443, and ${internet.line}` : "Websites, on ports 80 and 443"}</small>
+          <small>{internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `${online ? "Websites on 80 and 443, and " : "Only "}${internet.line}` : online ? "Websites and services, on ports 80 and 443" : "Closed"}</small>
         </span>
+        {#if onlineAsked}
+          <span class="where"><a href={itemPath("/changes", onlineAsked.name)}><Tag>Changing</Tag></a></span>
+        {:else if mine || admin}
+          <Flip on={online} label="Websites and services on the internet" onflip={() => setOnline(!online)} />
+        {/if}
         {#if internet}
           <details class="raw">
             <summary>Ports</summary>
@@ -1487,6 +1574,30 @@
         </div>
       {/if}
     </div>
+  </section>
+{/if}
+
+{#if mine}
+  <section class="sec" aria-labelledby="h-data">
+    <div class="sec-head">
+      <h2 id="h-data">Company data</h2>
+      <span>a copy, never the live data</span>
+    </div>
+    <div class="data">
+      <p>
+        {#if dataCopy}
+          Its database is a copy of the data of {dataCopy.app}, from the backup {dataCopy.backup}. What {title} writes stays in the copy; nobody else sees it, and it goes when {title} goes.
+        {:else if dataAsked}
+          A copy of company data waits for an admin. <a href={itemPath("/changes", dataAsked.name)}>See the request</a>
+        {:else}
+          Try {title} on real data: a copy of a company database from its last backup, in {title}'s own database. An admin reads whose app gets which data and says yes. It replaces what {title}'s database holds now.
+        {/if}
+      </p>
+      {#if !dataCopy && !dataAsked}
+        <button class="go" onclick={pickSource}>Work on a copy of company data<Icon name="arrow" size={13} stroke={2.2} /></button>
+      {/if}
+    </div>
+    {#if sourcesFailed && !sources}<p class="fail" role="alert">{sourcesFailed}</p>{/if}
   </section>
 {/if}
 
@@ -1620,6 +1731,8 @@
 {#if admin && inspected}
   <ContainerPanel app={app.name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} onclose={() => (inspect = null)} />
 {/if}
+
+{#if admin && changing}<AppChange {app} {onnavigate} onclose={() => (changing = false)} />{/if}
 
 {#if admin && nextVersion !== null}
   <Drawer title="Update {title}" subtitle="Runs {runs}. The update backs up first and rolls back by itself if the health check fails." onclose={() => (nextVersion = null)}>
@@ -1777,6 +1890,25 @@
   </Drawer>
 {/if}
 
+{#if sources}
+  <Drawer title="Which data {title} works on" subtitle="A copy from each database's last backup. An admin approves it; then the copy replaces what {title}'s database holds now." onclose={() => (sources = null)}>
+    {#if sourcesFailed}<p class="fail" role="alert">{sourcesFailed}</p>{/if}
+    {#if !sources.length}
+      <p class="empty plain">No company database has a backup yet. Once an app with a database was backed up, it shows here.</p>
+    {:else}
+      <ul class="list">
+        {#each sources as s (s.app)}
+          <li class="port reach">
+            <span class="plug"><Logo keys={[s.app]} icon="database" size={28} title={s.title} /></span>
+            <span class="txt">{s.title}<small>{s.size}, as of {new Date(s.at).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}</small>{#if !s.fits}<small class="over">No machine has room for it: free disk first.</small>{/if}</span>
+            <Button size="sm" disabled={askingCopy || !s.fits} onclick={() => askCopy(s.app)}>Ask an admin</Button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </Drawer>
+{/if}
+
 {#if admin && room}
   <Drawer title="More room for {title}" subtitle={`A volume or the database only grows: no rollback makes it smaller again. ${mine ? "It is your app: the new sizes apply at once." : "The new sizes are a change: they apply once someone approves it."}`} onclose={() => (room = null)}>
     <div class="form">
@@ -1797,6 +1929,23 @@
 {/if}
 
 <style>
+  .data {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    padding: 18px 20px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+  .data p {
+    margin: 0;
+    max-width: 70ch;
+  }
+  small.over {
+    white-space: normal;
+    color: var(--color-warn-text);
+  }
   .crumb {
     display: flex;
     gap: 8px;
@@ -2005,6 +2154,11 @@
   }
   .trouble > div {
     flex: 1 1 300px;
+  }
+  .wish-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .trouble h2 {
     margin: 0 0 4px;
@@ -2594,7 +2748,10 @@
   }
   @media (max-width: 640px) {
     .port.reach {
-      grid-template-columns: 32px minmax(0, 1fr);
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .port.reach .raw {
+      grid-column: 2 / -1;
     }
     .port.reach .txt {
       grid-row: auto;
@@ -2602,7 +2759,7 @@
     }
     .port.reach .where {
       grid-row: auto;
-      grid-column: 2;
+      grid-column: 2 / -1;
     }
     .port {
       grid-template-columns: minmax(0, 1fr) auto;

@@ -47,6 +47,11 @@ func TestOutboundPorts(t *testing.T) {
 		}
 		return got
 	}
+	// An own app reaches only these until its owner opens the internet (E-491).
+	if got := internet(app); len(got) != 2 || !got["TCP/993"] || !got["UDP/3478"] {
+		t.Errorf("an own app reaches: %v", got)
+	}
+	app.Spec.Needs.Internet = ptr(true)
 	got := internet(app)
 	for _, want := range []string{"TCP/443", "TCP/80", "TCP/993", "UDP/3478"} {
 		if !got[want] {
@@ -57,7 +62,7 @@ func TestOutboundPorts(t *testing.T) {
 		t.Errorf("more than declared: %v", got)
 	}
 	company := app.DeepCopy()
-	company.Spec.Owner = ""
+	company.Spec.Owner, company.Spec.Needs.Internet = "", nil
 	if got := internet(company); len(got) != 4 || !got["TCP/993"] {
 		t.Errorf("a company app reaches: %v", got)
 	}

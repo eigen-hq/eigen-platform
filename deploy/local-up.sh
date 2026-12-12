@@ -8,12 +8,34 @@ source "$here/versions.env"
 : "${CELL_NAME:=cell}" "${KUBECONFIG:?}"
 start=$(date +%s)
 
+# The sandbox of own apps and builds (E-490): node.sh installs it on a real
+# machine; here the cell's container gets it from this checkout's bin/.
+sandbox=$here/../bin/cell-sandbox/$GVISOR_VERSION
+if [ ! -d "$sandbox" ]; then
+  case $(docker info -f '{{.Architecture}}') in
+    x86_64) arch=x86_64 sum=$GVISOR_SHA256_AMD64 ;;
+    *) arch=aarch64 sum=$GVISOR_SHA256_ARM64 ;;
+  esac
+  source "$here/ui.sh"
+  mkdir -p "$sandbox.new"
+  fetch "https://storage.googleapis.com/gvisor/releases/release/$GVISOR_VERSION/$arch/gvisor.tar.bz2" "$sum" | tar -xj -C "$sandbox.new"
+  source <(sed -n '/^sandbox_runtime()/,/^}/p' "$here/node.sh")
+  # No systemd in the container, so k3s keeps the cgroups by their files.
+  printf 'binary_name = "/usr/local/lib/cell-sandbox/runsc"\n' >"$sandbox.new/runsc.toml"
+  sandbox_runtime /usr/local/lib/cell-sandbox >"$sandbox.new/containerd.toml"
+  mv "$sandbox.new" "$sandbox"
+fi
+sandbox=$(cd "$sandbox" && pwd)
+
 if ! k3d cluster get "$CELL_NAME" >/dev/null 2>&1; then
   k3d cluster create "$CELL_NAME" \
     --image "rancher/k3s:${K3S_VERSION/+/-}" \
     -p "127.0.0.1:80:80@loadbalancer" -p "127.0.0.1:443:443@loadbalancer" \
     --api-port 127.0.0.1:6550 \
     --k3s-arg "--disable=metrics-server@server:*" \
+    --k3s-arg "--node-label=cell.internal/sandbox=true@server:*" \
+    --volume "$sandbox:/usr/local/lib/cell-sandbox@server:*" \
+    --volume "$sandbox/containerd.toml:/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/cell-sandbox.toml@server:*" \
     --registry-config <(printf 'mirrors:\n  apps.cell.internal:\n    endpoint:\n      - http://10.43.0.50:5000\n') \
     --kubeconfig-update-default=false --kubeconfig-switch-context=false \
     --wait

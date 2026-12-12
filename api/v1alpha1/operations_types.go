@@ -446,6 +446,9 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	}; slices.ContainsFunc(next.Needs.Outbound, smtp) && !slices.ContainsFunc(cur.Needs.Outbound, smtp) {
 		return "it may send mail straight to the internet on port 25"
 	}
+	if d := next.Needs.Database; d != nil && d.CopyOf != nil && (cur.Needs.Database == nil || cur.Needs.Database.CopyOf == nil || *cur.Needs.Database.CopyOf != *d.CopyOf) {
+		return "it gets a copy of the data of " + d.CopyOf.App
+	}
 	same := func(a, b Outbound) bool {
 		return a.Address == b.Address && a.Port == b.Port && cmp.Or(a.Protocol, corev1.ProtocolTCP) == cmp.Or(b.Protocol, corev1.ProtocolTCP)
 	}
@@ -495,6 +498,10 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 		}
 	}
 	if c, d := cur.Needs.Database, s.Needs.Database; c != nil && d != nil {
+		// A copy of company data stays a copy (E-493).
+		if d.CopyOf == nil {
+			d.CopyOf = c.CopyOf
+		}
 		if bigger, now := c.Room(), d.Room(); bigger.Cmp(now) > 0 {
 			d.Size = bigger
 		}

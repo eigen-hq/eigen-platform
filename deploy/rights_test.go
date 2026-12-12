@@ -59,10 +59,11 @@ var clusterWide = map[string][]string{
 
 // The namespaces an account holds a Role in.
 var roleNamespaces = map[string][]string{
-	// cell-build: the fetch and build Jobs and their Secrets (E-188).
+	// cell-build: the fetch and build Jobs and their Secrets (E-188); the
+	// API holds the one Secret with the keys to private repositories (E-499).
 	// cell-credentials: what people enter for their apps (E-199).
 	"cell-operator": {"cell-system", "cert-manager", "kube-system", "cell-build", "cell-credentials"},
-	"cell-api":      {"cell-system", "kube-system", "longhorn-system", "cell-credentials"},
+	"cell-api":      {"cell-system", "kube-system", "longhorn-system", "cell-build", "cell-credentials"},
 }
 
 // The ClusterRoles the operator binds in app namespaces only.

@@ -12,6 +12,8 @@ metadata:
   name: uptime-kuma
   annotations:
     cell.internal/description: Watch your websites and services around the clock and see the moment one goes down.
+    cell.internal/source: https://github.com/louislam/uptime-kuma
+    cell.internal/source-not-built: Its image needs steps of the project before the recipe runs, so the cell cannot build a changed copy by itself.
     cell.internal/category: Websites and IT
     cell.internal/capabilities: monitoring
 spec:

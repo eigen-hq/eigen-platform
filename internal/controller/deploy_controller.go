@@ -53,7 +53,9 @@ type DeployReconciler struct {
 	// Builder fetches and builds sources; nil: deploys from Git and
 	// uploads fail (E-188).
 	Builder *Builder
-	Now     func() time.Time
+	// Logs reads the log of a copy that does not run (E-497); nil: none.
+	Logs Logs
+	Now  func() time.Time
 }
 
 const (
@@ -101,6 +103,9 @@ func (r *DeployReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	if !ended(before.Stage) && ended(d.Status.Stage) {
 		if err := r.dropCredentials(ctx, &d); err != nil {
+			return ctrl.Result{}, err
+		}
+		if err := r.endTrial(ctx, &d); err != nil {
 			return ctrl.Result{}, err
 		}
 	}
@@ -224,6 +229,20 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		if json.Unmarshal(d.Spec.Manifest.Raw, &spec) == nil {
 			d.Status.Credentials = asked(spec.Needs.Credentials)
 		}
+	}
+	if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
+		if slices.ContainsFunc(d.Status.Asks, func(w cellv1.Wish) bool {
+			return !slices.Contains(d.Spec.Answers.Allowed, w.Key) && !slices.Contains(d.Spec.Answers.Refused, w.Key)
+		}) {
+			return ctrl.Result{}, nil
+		}
+		// Decided: the step that asked goes on.
+		d.Status.Asks = nil
+		if d.Spec.Revision <= d.Status.Revision {
+			r.to(d, cellv1.DeployUnderstood, "You decided what it reaches: the platform records the install.")
+			return r.start(ctx, d)
+		}
+		r.to(d, cellv1.DeployStartStage, "You decided what it reaches: the platform records the manifest.")
 	}
 	if d.Status.Stage == cellv1.DeployWaitingForYou && slices.ContainsFunc(d.Status.Credentials, func(c cellv1.DeployCredential) bool { return !c.Set }) {
 		// Waiting for credentials: their store alone, not the pipeline
@@ -397,6 +416,8 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		if img := unpinned(s); img != "" {
 			return r.fail(d, "App "+in.App+" runs image "+img+" by tag, so what was tested is not known: update it from its image, then share it.")
 		}
+		// What it reaches stays what was tested (E-491).
+		s.Needs.Internet = ptr(s.Internet())
 		s.Owner, s.Access.Groups = "", nil
 		spec = s
 		det.Port = s.Access.Port
@@ -655,6 +676,9 @@ func (r *DeployReconciler) start(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if builds(d) {
 		return r.build(ctx, d)
 	}
+	if d.Spec.Adapts != nil {
+		return r.fail(d, "The cell finds nothing to build in your copy, so your changes would not reach the app: it needs a Dockerfile, or the files of a language the cell builds. "+stays(d))
+	}
 	// The packer takes a Compose file, and a source rules could not place.
 	unknown := d.Status.Detected != nil && d.Status.Detected.Kind == "unknown"
 	if !compose(d) && !unknown {
@@ -816,10 +840,20 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	}
 	// Only the API's copy makes a copy of an app (E-318).
 	spec.CopyOf = nil
+	if st.ImageOnly {
+		var app cellv1.App
+		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); err != nil {
+			if apierrors.IsNotFound(err) {
+				return r.fail(d, "App "+st.Name+" is gone.")
+			}
+			return ctrl.Result{}, err
+		}
+		spec = imageOnly(app.Spec, spec)
+	}
 	// The person's setup goes into the found manifest and the packer's,
 	// not into one a person wrote by hand, and before the personal profile
 	// (E-255).
-	if by := d.Spec.ManifestBy; rev == 0 || by == nil || by.Kind != "Human" {
+	if by := d.Spec.ManifestBy; !st.ImageOnly && (rev == 0 || by == nil || by.Kind != "Human") {
 		// What the scan says for sure goes into the rules' manifest of a
 		// build's install first, so the person sees and changes it (E-355).
 		if rev == 0 && builds(d) && st.AppUID == "" {
@@ -848,10 +882,23 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		}
 		st.Setup.Apply(&spec)
 	}
-	st.Settle(&spec)
+	var left []string
+	if !st.ImageOnly {
+		left = st.Settle(&spec)
+	}
+	// An own app's copy of company data stays with it over a deploy that
+	// updates it (E-493): only an admin's yes puts one in.
+	if d := spec.Needs.Database; st.Owner != "" && d != nil && d.CopyOf == nil {
+		var app cellv1.App
+		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		} else if err == nil && app.Spec.Owner == st.Owner && app.Spec.Needs.Database != nil {
+			d.CopyOf = app.Spec.Needs.Database.CopyOf
+		}
+	}
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
-	if st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {
+	if !st.ImageOnly && st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {
 		spec.Access.Port = st.Port
 	}
 	if spec.Access.Port == 0 && st.AppUID != "" {
@@ -886,6 +933,28 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		// Of these very images, also when a newer manifest came meanwhile.
 		if open := d.Status.Malware.Open(d.Accepts()); len(open) > 0 {
 			r.hold(d, open)
+			return ctrl.Result{}, nil
+		}
+	}
+	// What an own app reaches outside its walls is its owner's to allow
+	// (E-491): asked once, before anything runs.
+	if st.Owner != "" {
+		var cur *cellv1.AppSpec
+		if st.AppUID != "" || d.Status.AppUID != "" {
+			var app cellv1.App
+			if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			} else if err == nil && app.Spec.Owner == st.Owner {
+				cur = &app.Spec
+			}
+		}
+		if d.Status.Asks = d.Spec.Asks(&spec, cur); len(d.Status.Asks) > 0 {
+			var texts []string
+			for _, w := range d.Status.Asks {
+				texts = append(texts, w.Text)
+			}
+			r.to(d, cellv1.DeployWaitingForYou, "App "+st.Name+" wants to reach "+andList(texts)+".")
+			d.Status.Question = "It wants to reach " + andList(texts) + ". Allow it?"
 			return ctrl.Result{}, nil
 		}
 	}
@@ -937,6 +1006,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Task = t.Name
 		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by the packer", d.Name, rev)
 	}
+	if len(left) > 0 {
+		cr.Spec.Reason += ". As an app of one person it goes without " + andList(left)
+	}
 	// A change recorded before the deploy's status write failed stands: it
 	// may have created the app already, so it comes before the app.
 	var have cellv1.ChangeRequest
@@ -985,7 +1057,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		oldAccess = app.Spec.Access
 		from := live
 		again := st.AppUID != ""
-		if again {
+		if again && !st.ImageOnly {
 			// Run again: only what changed since the manifest last put in
 			// place, d's own or the app's last deploy's, so what people set
 			// on the app since stays (E-195).
@@ -1137,6 +1209,14 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	if app.Spec.Needs.SFU == nil && spec.Needs.SFU != nil {
 		cr.Spec.Reason += " Starts a call server for the app, with a TCP and a UDP port on the cell's address."
 	}
+	if d.Spec.Adapts != nil && cr.Spec.Action == actionUpdate {
+		if res, wait, err := r.try(ctx, d, &app, cr, desired); err != nil || wait {
+			return res, err
+		}
+		if rev == 0 && d.Status.Fit != nil {
+			cr.Spec.Reason = adaptedReason(d)
+		}
+	}
 	if err := r.Create(ctx, cr); err != nil && !apierrors.IsAlreadyExists(err) {
 		if apierrors.IsInvalid(err) || apierrors.IsForbidden(err) || apierrors.IsRequestEntityTooLargeError(err) {
 			return r.fail(d, "The platform refused the change: "+err.Error())
@@ -1196,7 +1276,7 @@ func (r *DeployReconciler) sameCommit(ctx context.Context, d *cellv1.Deploy) (bo
 	if err := r.Get(ctx, client.ObjectKey{Name: st.Follows}, &f); err != nil {
 		return false, client.IgnoreNotFound(err)
 	}
-	if f.Status.Stage != cellv1.DeployReady || f.Status.Source == nil || f.Status.Source.Commit != src.Commit {
+	if f.Status.Stage != cellv1.DeployReady || f.Status.Source == nil || f.Status.Source.Commit != src.Commit || !sameFit(d, &f) {
 		return false, nil
 	}
 	if f.Status.Change != "" {
@@ -1731,6 +1811,10 @@ func (r *DeployReconciler) changes(ctx context.Context, d *cellv1.Deploy) ([]cel
 // follow follows the deploy's latest change, records a new manifest once
 // that change ended, and hands a failure to the packer.
 func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.Result, error) {
+	// What the copy showed decides whether the update goes on (E-497).
+	if d.Status.Stage == cellv1.DeployTry && d.Status.Change == "" && d.Status.Manifest != nil {
+		return r.record(ctx, d, 0, d.Status.Manifest.Raw)
+	}
 	// Built once: the packer's task holds the deploy after the build, and so
 	// does a manifest someone gave since.
 	given := d.Status.Image != "" && d.Spec.Revision > d.Status.Revision
@@ -1819,6 +1903,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		// backup failed) is nothing a new manifest fixes.
 		if cr.Status.Phase == cellv1.RunFailed && cr.Status.PreviousSpec == nil && cr.Status.AppliedAt == nil {
 			return r.fail(d, failure+" Run the deploy again.")
+		}
+		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
+			return r.fail(d, why+".")
 		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
 			return r.fail(d, failure+" That was the last of five manifests.")

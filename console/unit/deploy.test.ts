@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { again, draftOf, draftProblems, fileKind, given, linkKind, madeBy, missing, parseEnv, receipt, secretName, setupFrom, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
+import { again, deployState, draftOf, draftProblems, failure, fileKind, given, linkKind, madeBy, missing, parseEnv, phases, receipt, secretName, setupFrom, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
 
 const deploy = (more: Partial<Deploy>): Deploy => ({
   name: "d",
@@ -40,6 +40,9 @@ test("each kind runs again its own way, only once it ended", () => {
 test("the box tells a repository from an image, and an app finds its newest deploy", () => {
   assert.equal(linkKind(" https://example.org/team/wiki "), "git");
   assert.equal(linkKind("ghcr.io/team/wiki:1.2"), "image");
+  assert.equal(linkKind("git@git.example.org:team/wiki.git"), "git");
+  assert.equal(linkKind("ssh://git@git.example.org/team/wiki"), "git");
+  assert.equal(linkKind("localhost:5000/team/wiki@sha256:ab"), "image");
   assert.equal(given(deploy({})), "example.org/team/wiki @ main");
   const list = [deploy({ name: "new", app: "wiki", appUID: "u2" }), deploy({ name: "old", app: "wiki", appUID: "u1" })];
   assert.equal(madeBy(list, "u2")?.name, "new");
@@ -95,10 +98,10 @@ test("the setup sends only what the person changed against what was found (E-255
     settings: [{ name: "LOG", value: "debug" }],
     secrets: [{ name: "SMTP_PASSWORD" }],
   });
-  // Just for me: no ports, names, models or sign-in of its own.
+  // Just for me: no ports, names or sign-in of its own; the AI models within the person's limit.
   d.blocks.models.use = true;
   const own = setupFrom(found, d, true)!;
-  assert.equal(own.models, undefined);
+  assert.deepEqual(own.models, { use: true });
   assert.equal(own.login, undefined);
   assert.equal(own.ports, undefined);
   // Without a found manifest a block left off is not chosen.
@@ -146,4 +149,14 @@ test("a service several Compose files name is one service with what each adds", 
   assert.deepEqual(got[0].ports, ["3000"]);
   assert.deepEqual(got[0].dependsOn, ["postgres", "caddy"]);
   assert.deepEqual(uniqueServices(undefined), []);
+});
+
+test("an update of an app with changes of its own is put together, built and tried, and is no install", () => {
+  const own = deploy({ start: { ...start, appUID: "u1", follows: "c" }, adapts: { project: "https://example.org/wiki/wiki", take: "v2.0.0" }, stage: "Try", history: ["Reading", "Understood", "Build", "Try"].map((stage) => ({ stage, at: "2026-12-01T10:00:00Z" })) });
+  assert.deepEqual(phases(own).map((p) => `${p.title}: ${p.state}`), ["Put together: done", "Build: done", "Try: live", "Update: todo", "Check: todo", "Running: todo"]);
+  assert.equal(phases(deploy({})).some((p) => p.key === "try"), false, "a first install has nothing to try it on");
+  const misfit = { ...own, stage: "Failed" as const, fit: { result: "Collides" as const, copy: "c" } };
+  assert.equal(deployState(misfit).label, "Does not fit");
+  assert.equal(failure(misfit, phases(misfit)[0]), "Your changes do not fit");
+  assert.equal(madeBy([{ ...own, adapts: { ...own.adapts!, off: true } }], "u1"), undefined, "back on the original, it has no source here");
 });

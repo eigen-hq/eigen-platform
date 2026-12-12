@@ -56,6 +56,110 @@ spec:
             type: object
           spec:
             properties:
+              adapts:
+                description: Adapts says its Git source is a changed copy of a project
+                  (E-497).
+                properties:
+                  base:
+                    description: |-
+                      Base is the project's version the copy started from, named by a
+                      person when the two share no history, as after a download.
+                    maxLength: 200
+                    type: string
+                  behind:
+                    format: int32
+                    type: integer
+                  branch:
+                    description: |-
+                      Branch of the project to follow instead of its releases, for a
+                      project that tags none.
+                    maxLength: 200
+                    type: string
+                  head:
+                    description: |-
+                      Head is the copy's newest commit when it is newer than the one this
+                      run read.
+                    maxLength: 64
+                    type: string
+                  keeper:
+                    description: Keeper looks after the changes; KeeperID is their
+                      account.
+                    maxLength: 200
+                    type: string
+                  keeperID:
+                    maxLength: 100
+                    type: string
+                  newest:
+                    description: |-
+                      Newest is the project's newest version and Behind how many are newer
+                      than the one that runs, as the API last saw them.
+                    maxLength: 200
+                    type: string
+                  "off":
+                    description: |-
+                      Off says a person went back to the original: once the app runs that
+                      again, its source is no changed copy any more.
+                    type: boolean
+                  original:
+                    description: |-
+                      Original is the published image the app ran before it was pointed at
+                      the copy; none: it was built from the project's source.
+                    properties:
+                      digest:
+                        type: string
+                      repository:
+                        maxLength: 300
+                        type: string
+                      tag:
+                        maxLength: 200
+                        type: string
+                      version:
+                        maxLength: 200
+                        type: string
+                    required:
+                    - repository
+                    - version
+                    type: object
+                  project:
+                    description: Project is the repository the copy comes from.
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  take:
+                    description: |-
+                      Take is the project's version this run puts the changes on: a release
+                      tag, or a commit when it follows a branch. Empty: the copy as it is.
+                    maxLength: 200
+                    type: string
+                  through:
+                    description: |-
+                      Through are the versions earlier runs put the changes on, oldest
+                      first: a merge that collides with Take goes through them.
+                    items:
+                      type: string
+                    maxItems: 20
+                    type: array
+                required:
+                - project
+                type: object
+              answers:
+                description: |-
+                  Answers are the keys of the wishes the owner of an own app decided
+                  (Wish, E-491). They come after the start, which itself never changes.
+                properties:
+                  allowed:
+                    items:
+                      maxLength: 300
+                      type: string
+                    maxItems: 64
+                    type: array
+                  refused:
+                    items:
+                      maxLength: 300
+                      type: string
+                    maxItems: 64
+                    type: array
+                type: object
               cancelled:
                 type: boolean
               cancelledBy:
@@ -165,7 +269,8 @@ spec:
                     maxLength: 65536
                     type: string
                   url:
-                    description: URL is a Git repository (https) or an image reference.
+                    description: URL is a Git repository (https or ssh) or an image
+                      reference.
                     maxLength: 500
                     type: string
                 required:
@@ -321,6 +426,11 @@ spec:
                       the start; empty: the app was gone, and the deploy installs it.
                     maxLength: 36
                     type: string
+                  assistant:
+                    description: |-
+                      Assistant is true when the person's assistant started it, not they
+                      themselves: what its setup switched on is asked again (E-491).
+                    type: boolean
                   at:
                     format: date-time
                     type: string
@@ -345,6 +455,11 @@ spec:
                       type: string
                     maxItems: 32
                     type: array
+                  imageOnly:
+                    description: |-
+                      ImageOnly updates the app's image and nothing else of it: an app
+                      pointed at a changed copy of its source (E-498) keeps all it has.
+                    type: boolean
                   mode:
                     enum:
                     - personal
@@ -508,6 +623,32 @@ spec:
                           type: object
                         maxItems: 4
                         type: array
+                      internet:
+                        description: |-
+                          Internet lets the app reach the internet on ports 80 and 443 (E-491);
+                          it wires no variable.
+                        properties:
+                          engine:
+                            description: 'Engine of the database block: postgres (default),
+                              mariadb or mysql.'
+                            enum:
+                            - postgres
+                            - mariadb
+                            - mysql
+                            type: string
+                          env:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          keyEnv:
+                            maxLength: 63
+                            pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                            type: string
+                          use:
+                            type: boolean
+                        required:
+                        - use
+                        type: object
                       login:
                         description: |-
                           Login is how people sign in: proxy (the cell's login in front of the
@@ -758,6 +899,32 @@ spec:
                   AppUID is the app the deploy put in place, so a later app of the
                   name does not take it as its source.
                 type: string
+              asks:
+                description: |-
+                  Asks are what an own app wants to reach that its owner has not
+                  decided yet (E-491): the deploy waits for their yes or no.
+                items:
+                  description: |-
+                    Wish is something outside its own walls a person's own app wants, which
+                    its owner allows or not (E-491).
+                  properties:
+                    key:
+                      description: |-
+                        Key names it: internet, models, or an entry of needs.outbound as
+                        outbound:993/TCP, outbound:445/TCP@nas.office.lan.
+                      maxLength: 300
+                      type: string
+                    text:
+                      description: |-
+                        Text is what it wants to reach, after "It wants to reach": the fact
+                        the network enforces, and in quotes what the app says it is for.
+                      maxLength: 600
+                      type: string
+                  required:
+                  - key
+                  - text
+                  type: object
+                type: array
               change:
                 description: Change is the latest change the deploy recorded.
                 type: string
@@ -920,6 +1087,156 @@ spec:
                     type: array
                 required:
                 - kind
+                type: object
+              fit:
+                description: |-
+                  Fit is how the changes of a copied source went onto the project's
+                  version (E-497).
+                properties:
+                  base:
+                    type: string
+                  baseVersion:
+                    description: BaseVersion names Base when it is a release.
+                    type: string
+                  collisionCount:
+                    format: int32
+                    type: integer
+                  collisions:
+                    description: |-
+                      Collisions are the files both changed in one place, at most 20 of
+                      CollisionCount.
+                    items:
+                      description: FitCollision is a file Git cannot merge by itself.
+                      properties:
+                        kind:
+                          description: 'Kind is Git''s word for it: contents, modify/delete,
+                            rename/delete.'
+                          type: string
+                        lines:
+                          description: Lines are the places in the copy's file, such
+                            as 120-134.
+                          items:
+                            type: string
+                          type: array
+                        ours:
+                          description: Ours and Theirs are the commits that changed
+                            it, newest first.
+                          items:
+                            properties:
+                              id:
+                                type: string
+                              subject:
+                                type: string
+                            required:
+                            - id
+                            - subject
+                            type: object
+                          type: array
+                        path:
+                          type: string
+                        theirs:
+                          items:
+                            properties:
+                              id:
+                                type: string
+                              subject:
+                                type: string
+                            required:
+                            - id
+                            - subject
+                            type: object
+                          type: array
+                      required:
+                      - path
+                      type: object
+                    type: array
+                  commitCount:
+                    format: int32
+                    type: integer
+                  commits:
+                    description: Commits are the copy's own, newest first, at most
+                      20 of CommitCount.
+                    items:
+                      properties:
+                        id:
+                          type: string
+                        subject:
+                          type: string
+                      required:
+                      - id
+                      - subject
+                      type: object
+                    type: array
+                  copy:
+                    description: |-
+                      Copy, Project and Base are the commits it was made of: the copy's, the
+                      project's version, and what both started from.
+                    type: string
+                  evidence:
+                    description: Evidence is the end of the build's or the copy's
+                      log.
+                    type: string
+                  fileCount:
+                    format: int32
+                    type: integer
+                  files:
+                    description: Files the copy changed, at most 50 of FileCount.
+                    items:
+                      type: string
+                    type: array
+                  project:
+                    type: string
+                  result:
+                    enum:
+                    - Fits
+                    - Collides
+                    - Unrelated
+                    - BuildFails
+                    - CopyFails
+                    type: string
+                  security:
+                    description: |-
+                      Security are the security holes (CVE, GHSA) the project's own commits
+                      and change log name between the version that runs and this one.
+                    items:
+                      type: string
+                    type: array
+                  steps:
+                    description: Steps is how many earlier versions the merge went
+                      through.
+                    format: int32
+                    type: integer
+                  tree:
+                    type: string
+                  trial:
+                    description: Trial is the try on a copy of the app with its data.
+                    properties:
+                      at:
+                        format: date-time
+                        type: string
+                      backup:
+                        type: string
+                      message:
+                        type: string
+                      state:
+                        enum:
+                        - Running
+                        - Passed
+                        - Failed
+                        - Skipped
+                        type: string
+                    required:
+                    - at
+                    - state
+                    type: object
+                  version:
+                    description: |-
+                      Version is the project's version the source is on: the one taken, or
+                      the newest release the copy holds itself.
+                    type: string
+                required:
+                - copy
+                - result
                 type: object
               from:
                 description: |-
@@ -1104,6 +1421,7 @@ spec:
                 - Understood
                 - WaitingForYou
                 - Build
+                - Try
                 - Start
                 - Check
                 - Ready

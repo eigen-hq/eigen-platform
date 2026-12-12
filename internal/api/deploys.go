@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -51,6 +50,7 @@ type deployView struct {
 	Stage     string                 `json:"stage"`
 	Summary   string                 `json:"summary"`
 	Question  string                 `json:"question,omitempty"`
+	Asks      []cellv1.Wish          `json:"asks,omitempty"`
 	Proposed  string                 `json:"proposedName,omitempty"`
 	Detected  *cellv1.DeployDetected `json:"detected,omitempty"`
 	Commit    string                 `json:"commit,omitempty"`
@@ -79,6 +79,10 @@ type deployView struct {
 	// Purpose is what the packer read the app is for (E-464), absent
 	// before it has.
 	Purpose *readJobs `json:"purpose,omitempty"`
+	// Adapts says its source is a changed copy of a project, and Fit how
+	// the two went together (E-497).
+	Adapts *cellv1.DeployAdapts `json:"adapts,omitempty"`
+	Fit    *cellv1.DeployFit    `json:"fit,omitempty"`
 }
 
 type deployInputView struct {
@@ -98,7 +102,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		Name: d.Name, Requester: requesterView{Kind: d.Spec.Requester.Kind, Name: d.Spec.Requester.Name},
 		Input:     deployInputView{Kind: in.Kind, URL: in.URL, Ref: in.Ref, Path: in.Path, Text: in.Text, Catalog: in.Catalog, App: in.App, File: in.File},
 		Cancelled: d.Spec.Cancelled, Updates: d.Spec.Updates, Revision: d.Spec.Revision,
-		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Proposed: d.Status.Name,
+		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Asks: d.Status.Asks, Proposed: d.Status.Name,
 		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
 		History: d.Status.History, CreatedAt: d.CreationTimestamp.Time, Credentials: d.Status.Credentials,
@@ -106,6 +110,14 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 	}
 	if d.Spec.Capabilities != nil {
 		v.Purpose = new(deployJobs(d))
+	}
+	if a := d.Spec.Adapts; a != nil {
+		v.Adapts = a.DeepCopy()
+		v.Adapts.KeeperID = ""
+	}
+	if f := d.Status.Fit; f != nil {
+		v.Fit = f.DeepCopy()
+		v.Fit.Evidence = cell.WithholdText(f.Evidence)
 	}
 	if st := d.Spec.Start; st != nil {
 		// The starter's account id stays in the cell's record: the API's
@@ -156,6 +168,8 @@ type deployRequest struct {
 	Text    string `json:"text"`
 	Catalog string `json:"catalog"`
 	App     string `json:"app"`
+	// Project is the repository a Git one is a changed copy of (E-497).
+	Project string `json:"project"`
 }
 
 // createDeploy records what a person dropped in the box. Nothing runs yet:
@@ -167,23 +181,23 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	in := cellv1.DeployInput{Kind: req.Kind}
+	var adapts *cellv1.DeployAdapts
 	switch req.Kind {
 	case "git":
-		u, err := url.Parse(strings.TrimSpace(req.URL))
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return errorf(http.StatusBadRequest, "url: an https link to a Git repository, without user")
-		}
-		// A link copied from a forge's page carries its view in the query
-		// (?tab=readme, ?ref_type=heads); the page names the repository and
-		// what to take from it (E-363).
-		u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
-		u, ref, path := forgeLink(u, strings.TrimSpace(req.Ref))
-		in.URL, req.Ref, req.Path = u.String(), cmp.Or(strings.TrimSpace(req.Ref), ref), cmp.Or(strings.TrimSpace(req.Path), path)
-		if in.Ref = strings.TrimSpace(req.Ref); in.Ref != "" && (!gitRef.MatchString(in.Ref) || strings.HasPrefix(in.Ref, "-")) {
-			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit")
-		}
-		if in.Path, err = folder(req.Path); err != nil {
+		var err error
+		if in, err = gitInput(req.URL, req.Ref, req.Path); err != nil {
 			return err
+		}
+		// A changed copy of a project keeps its changes over the project's
+		// updates (E-497): the person names the project, or the copy's host.
+		if p := strings.TrimSpace(req.Project); p != "" {
+			project, err := projectInput(p, in.URL)
+			if err != nil {
+				return err
+			}
+			adapts = &cellv1.DeployAdapts{Project: project.URL}
+		} else {
+			adapts = s.adaptsFound(r.Context(), in.URL)
 		}
 	case "image":
 		ref := strings.TrimSpace(req.URL)
@@ -222,7 +236,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	default:
 		return errorf(http.StatusBadRequest, "kind: git, image, compose, manifest, catalog or app")
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, in, nil, nil)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{GenerateName: "deploy-"}, cellv1.DeploySpec{Input: in, Adapts: adapts})
 }
 
 // deployText checks the file a compose or manifest deploy reads.
@@ -250,11 +264,12 @@ func folder(p string) (string, error) {
 	return p, nil
 }
 
-// newDeploy records a deploy of in; start, when given, runs another deploy
-// again (E-195): the operator reads the input and goes on by itself, and
-// the new deploy follows what that one followed (E-363).
-func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, in cellv1.DeployInput, start *cellv1.DeployStart, updates *cellv1.DeployUpdates) error {
-	d := &cellv1.Deploy{ObjectMeta: meta, Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: updates}}
+// newDeploy records a deploy for c. One with a start runs another deploy
+// again (E-195) or an app from another source (E-498): the operator reads
+// the input and goes on by itself.
+func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, spec cellv1.DeploySpec) error {
+	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	d, in, start := &cellv1.Deploy{ObjectMeta: meta, Spec: spec}, spec.Input, spec.Start
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
 		case apierrors.IsInvalid(err):
@@ -343,7 +358,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		return errorf(http.StatusBadGateway, "the cell's registry does not take the upload: %v", err)
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, in, start, nil)
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, cellv1.DeploySpec{Input: in, Start: start})
 }
 
 type againRequest struct {
@@ -410,7 +425,24 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		start.Note = note
 	}
-	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, in, start, old.Spec.Updates)
+	adapts := old.Spec.Adapts
+	if adapts != nil {
+		// A changed copy takes the project's newest version with it.
+		var list cellv1.DeployList
+		if err := s.Kube.List(r.Context(), &list); err != nil {
+			return err
+		}
+		byName := deploysByName(list.Items)
+		if err := s.lookAdapted(r.Context(), old, byName); err != nil {
+			return unreadable("repository", err)
+		}
+		take := old.Spec.Adapts.Take
+		if n := old.Spec.Adapts.Newest; old.Spec.Adapts.Branch != "" || newer(n, take) && newer(n, runsOn(ranBefore(old, byName))) {
+			take = n
+		}
+		adapts = adaptsAgain(old, take)
+	}
+	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: followName(old)}, cellv1.DeploySpec{Input: in, Start: start, Updates: old.Spec.Updates, Adapts: adapts})
 }
 
 // followName is the name of the deploy that runs old again: one name for
@@ -452,7 +484,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	if other != "" {
 		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
 	}
-	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups}
+	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups, Assistant: st.Assistant}
 	var app cellv1.App
 	switch err := s.Kube.Get(ctx, client.ObjectKey{Name: st.Name}, &app); {
 	case apierrors.IsNotFound(err):
@@ -469,7 +501,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		if !made {
 			return nil, errorf(http.StatusConflict, "app %s is not the one deploy %s made", st.Name, old.Name)
 		}
-		next.AppUID = string(app.UID)
+		next.AppUID, next.ImageOnly = string(app.UID), st.ImageOnly
 	}
 	return next, nil
 }
@@ -1036,10 +1068,16 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusConflict, "deploy %s brings %s, known as malicious: have the agent replace it, or an admin decides in the console that it is a false alarm",
 				d.Name, d.Status.Malware.Open(d.Accepts())[0].Name)
 		}
-		if err := s.startFits(r.Context(), d, &req, d.Name); err != nil {
+		if err := s.startFits(r.Context(), c, d, &req, d.Name); err != nil {
 			return err
 		}
 		d.Spec.Start = newStart(c, &req, s.now())
+		if a := d.Spec.Adapts; a != nil {
+			// Whoever started it looks after the changes, and the project's
+			// new versions come by themselves.
+			a.Keeper, a.KeeperID = c.Username, c.ID
+			d.Spec.Updates = cmp.Or(d.Spec.Updates, &cellv1.DeployUpdates{Follow: cellv1.FollowReleases})
+		}
 		return s.Kube.Update(r.Context(), d)
 	})
 	if err != nil {
@@ -1091,9 +1129,14 @@ func secretSettings(set *cellv1.DeploySetup) error {
 
 // startFits checks a start against deploy d and the cell: the port, and a
 // name no app, no other deploy than self and no subdomain holds.
-func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequest, self string) error {
+func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req *startRequest, self string) error {
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
+	}
+	if set := req.Setup; req.Mode == "personal" && set != nil && set.Models != nil && set.Models.Use {
+		if err := s.ownModelsOpen(ctx, c.Username); err != nil {
+			return err
+		}
 	}
 	if det := d.Status.Detected; det != nil && det.Port == 0 && req.Port == 0 && det.Kind != "compose" && det.Kind != "unknown" {
 		// The packer looks up the port of an image that names none when an
@@ -1126,7 +1169,7 @@ func (s *Server) startFits(ctx context.Context, d *cellv1.Deploy, req *startRequ
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups, Assistant: c.Via != ""}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1172,7 +1215,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		writeJSON(w, http.StatusOK, viewDeploy(old))
 		return nil
 	}
-	if err := s.startFits(r.Context(), old, &req, old.Name); err != nil {
+	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
 		return err
 	}
 	in := old.Spec.Input
@@ -1182,9 +1225,11 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	// The console sends what differs from what this deploy prepared, which
 	// holds what the person chose before.
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
+	start := newStart(c, &req, s.now())
+	start.Assistant = start.Assistant || old.Spec.Start.Assistant
 	// The new deploy first: one the cluster refuses leaves this one as it was.
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{GenerateName: "deploy-"},
-		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: newStart(c, &req, s.now()), Updates: old.Spec.Updates}}
+		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: old.Spec.Updates, Adapts: old.Spec.Adapts}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "%v", err)
@@ -1314,7 +1359,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	switch req.Follow {
 	case "hold":
 	case cellv1.FollowCommits, cellv1.FollowReleases:
-		refs, err := remoteRefs(r.Context(), d.Spec.Input.URL)
+		refs, err := s.refs(r.Context(), d.Spec.Input.URL)
 		if err != nil {
 			return errorf(http.StatusBadGateway, "the repository's branches and tags do not answer: %v", err)
 		}

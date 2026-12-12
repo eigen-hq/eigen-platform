@@ -10,7 +10,7 @@
   import { api, must } from "../lib/api/client";
   import { grants, type Change } from "../lib/change";
   import type { components } from "../lib/api/schema";
-  import { addNote, again, andList, deployState, ended, focus, given, missing, phases, serviceGroups, startable, takesCredentials, uniqueServices, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
+  import { addNote, again, andList, deployState, ended, failure, focus, given, made, missing, outside, ownUpdate, phases, serviceGroups, startable, takesCredentials, uniqueServices, UPDATES, uploadProblem, type AppService, type Deploy, type PhaseKey } from "../lib/deploy";
   import type { Entry } from "../lib/files";
   import { imageKey, imageKeys, serviceKeys, sourceMark as sourceMark_ } from "../lib/logos";
   import { badPackages } from "../lib/malware";
@@ -24,8 +24,10 @@
   import Logo from "../lib/ui/Logo.svelte";
   import Mark from "../lib/ui/Mark.svelte";
   import Tag from "../lib/ui/Tag.svelte";
+  import { page, repo as repoOf } from "../lib/adapted";
   import AlreadyHere from "./AlreadyHere.svelte";
   import AppPurpose from "./AppPurpose.svelte";
+  import DeployAsks from "./DeployAsks.svelte";
   import DeployFailure from "./DeployFailure.svelte";
   import DeployMalware from "./DeployMalware.svelte";
   import DeployOverview from "./DeployOverview.svelte";
@@ -273,6 +275,13 @@
   let overview = $state<DeployOverview>();
   const sg = $derived(serviceGroups(d?.services));
 
+  // The sandbox of own apps cannot run it (E-490): its image runs as it is
+  // for the company, once an admin installs it there.
+  function toCompany() {
+    const app = d?.start?.name;
+    if (app) act(async () => onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name)));
+  }
+
   // Ops looks into a failure as an ask task of its own.
   function ask() {
     if (!d) return;
@@ -288,6 +297,9 @@
   const domain = location.hostname.startsWith("console.") ? location.hostname.slice("console.".length) : "";
   const at = $derived(d ? (d.history.at(-1)?.at ?? d.createdAt) : "");
   const failedPhase = $derived(steps.find((p) => p.state === "failed"));
+  // An update of an app that keeps the company's changes (E-497).
+  const own = $derived(!!d && ownUpdate(d));
+  const takes = $derived(d?.adapts?.take ? d.adapts.take.slice(0, 20) : "");
   // In a person's words: where it stands now.
   const status = $derived.by(() => {
     if (!d) return "";
@@ -302,17 +314,19 @@
       case "Build":
         return d.task ? "The packer prepares it." : "The cell builds it.";
       case "WaitingForYou":
-        return missing(d).length ? "Waits for credentials only you know." : "The packer asks you something.";
+        return missing(d).length ? "Waits for credentials only you know." : d.asks?.length ? "Waits for your yes or no." : "The packer asks you something.";
       case "WaitingForApproval":
-        return "Ready to install: look at what it gets, then install it.";
+        return own ? "They fit: look at what it brings, then take it." : "Ready to install: look at what it gets, then install it.";
+      case "Try":
+        return d.summary;
       case "Start":
-        return "Installing.";
+        return own ? "Updating." : "Installing.";
       case "Check":
         return "Checking that it answers.";
       case "Ready":
         return d.url ? `Runs at ${d.url.replace(/^https:\/\//, "")}.` : "Runs.";
       case "Failed":
-        return `${failedPhase?.title ?? "It"} failed ${ago(at)}.`;
+        return `${failure(d, failedPhase)}, ${ago(at)}.`;
       case "Cancelled":
         return `Cancelled ${ago(at)}.`;
     }
@@ -332,7 +346,7 @@
     const s = Math.max(0, Math.round(ms / 1000));
     return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 360) / 10} h`;
   };
-  const stageWord: Record<string, string> = { Queued: "Queued", Reading: "Fetching", Understood: "Understood", Build: "Preparing", WaitingForYou: "Waits for you", WaitingForApproval: "Ready to install", Start: "Installing", Check: "Checking", Ready: "Running", Failed: "Failed", Cancelled: "Cancelled" };
+  const stageWord: Record<string, string> = { Queued: "Queued", Reading: "Fetching", Understood: "Understood", Build: "Preparing", WaitingForYou: "Waits for you", WaitingForApproval: "Ready to install", Start: "Installing", Try: "Trying it on a copy", Check: "Checking", Ready: "Running", Failed: "Failed", Cancelled: "Cancelled" };
   const PHASE_STATE: Record<string, string> = { done: "Done", live: "Now", you: "Waits for you", failed: "Failed", stopped: "Cancelled", todo: "To come", skipped: "Not needed" };
 </script>
 
@@ -391,7 +405,7 @@
     <div style:--above="24px"><AlreadyHere ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} /></div>
   {/if}
   {#if d.stage === "Failed" && failedPhase}
-    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} /></div>
+    <div class="now"><DeployFailure {d} phase={failedPhase} task={packer} {busy} onagain={(n) => runAgain(n)} onask={ask} onwork={d.task ? toWork : undefined} oncompany={outside(d) ? toCompany : undefined} /></div>
   {:else if prepares}
     <p class="note now" role="status"><span class="spinner" aria-hidden="true"></span>Preparing {title}: the platform starts it and the packer reads what it needs.</p>
   {:else if startable(d) && !bad}
@@ -401,15 +415,20 @@
     <section class="now ready" aria-labelledby="h-install">
       <div class="rh">
         <div>
-          <h2 id="h-install">{title} is ready to install</h2>
-          <p>This is what it gets. Nothing runs until you install it; the platform takes a snapshot first and rolls back on its own if it does not start.</p>
+          {#if own}
+            <h2 id="h-install">{takes ? `${takes} with your changes is ready` : "Your changed copy is ready"}</h2>
+            <p>{approving?.reason ?? ""} Nothing changes until you take it; the platform takes a snapshot first and rolls back on its own if it does not start.</p>
+          {:else}
+            <h2 id="h-install">{title} is ready to install</h2>
+            <p>This is what it gets. Nothing runs until you install it; the platform takes a snapshot first and rolls back on its own if it does not start.</p>
+          {/if}
         </div>
         <div class="buttons">
-          <Button size="lg" disabled={busy} onclick={install}>Install {title}</Button>
-          <Button kind="outline" size="lg" disabled={busy} onclick={() => (adjusting = true)}>Adjust</Button>
+          <Button size="lg" disabled={busy} onclick={install}>{own ? `Update ${title}` : `Install ${title}`}</Button>
+          {#if !d.start?.appUID}<Button kind="outline" size="lg" disabled={busy} onclick={() => (adjusting = true)}>Adjust</Button>{/if}
         </div>
       </div>
-      <ul class="gets">
+      {#if !own}<ul class="gets">
         {#if d.services?.length}
           <li class="svcs">
             <span class="logos">{#each [...sg.app, ...sg.cell].slice(0, 6) as s (s.name)}<Logo keys={serviceKeys(s)} title={s.name} size={22} />{/each}</span>
@@ -425,13 +444,15 @@
             {svcs.length} services
           </li>
         {/if}
-      </ul>
+      </ul>{/if}
       {#if approving && grants(approving).length}<Grants items={grants(approving)} />{/if}
       {#if d.malware}<MalwareLimits check={d.malware} />{/if}
     </section>
   {/if}
 
-  {#if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
+  {#if d.stage === "WaitingForYou" && !bad && d.asks?.length}
+    <DeployAsks asks={d.asks} {title} {busy} ondecide={(allow, refuse) => act(async () => must(await api.POST("/v0/deploys/{name}/allow", { ...path(), body: { allow, refuse } })))} />
+  {:else if d.stage === "WaitingForYou" && !bad && d.task && d.question && !missing(d).length}
     <section class="now card asks" aria-labelledby="h-asks">
       <div class="ch">
         <span class="badge agent" aria-hidden="true"><Icon name="agents" size={17} stroke={2} /></span>
@@ -470,6 +491,17 @@
     </section>
   {/if}
 
+  {#if d.adapts}
+    <p class="note own">
+      <Icon name="branch" size={16} stroke={2} />
+      <span>
+        A changed copy of <a class="mono" href={page(d.adapts.project)} target="_blank" rel="noopener noreferrer">{repoOf(d.adapts.project).path}</a>{#if takes}, {d.fit && d.fit.result !== "Fits" ? "tried with" : "put on"} its version {takes}{:else if d.fit?.version}, on its version {d.fit.version}{/if}{#if d.fit?.commitCount}: {d.fit.commitCount} {d.fit.commitCount === 1 ? "commit" : "commits"} of yours, {d.fit.fileCount ?? 0} {d.fit.fileCount === 1 ? "file" : "files"} changed{/if}.
+        {#if !d.start?.appUID}The cell keeps your changes over the project's new versions.{/if}
+      </span>
+      {#if d.start?.appUID}<a class="go" href="{itemPath("/apps", d.start.name)}#changes">How your changes stand<Icon name="right" size={13} stroke={2} /></a>{/if}
+    </p>
+  {/if}
+
   <!-- The phases, connected; the one picked shows what happens in it. -->
   <section class="sec phases" id="phases" aria-label="Phases">
     <DeployPipeline phases={steps} {selected} onselect={(k) => (picked = k)} id="dp" />
@@ -477,7 +509,7 @@
       <div class="panel" role="tabpanel" id="dp-panel" aria-labelledby="dp-tab-{shown.key}">
         <div class="ph">
           <h2>{shown.title}</h2>
-          <Tag tone={shown.state === "failed" ? "warn" : shown.state === "live" && shown.key === "prepare" ? "agent" : shown.state === "done" ? "ok" : "neutral"}>{PHASE_STATE[shown.state]}</Tag>
+          <Tag tone={shown.state === "failed" ? "warn" : shown.state === "live" && shown.agent ? "agent" : shown.state === "done" ? "ok" : "neutral"}>{PHASE_STATE[shown.state]}</Tag>
           {#if lasted(shown.key)}<span class="dim">{lasted(shown.key)}{shown.runs > 1 ? `, ${shown.runs} runs` : ""}</span>{/if}
         </div>
         <p class="does">{shown.does}</p>
@@ -491,10 +523,16 @@
                 {#if d.input.path}<div><dt>Folder</dt><dd class="mono">{d.input.path}</dd></div>{/if}
               {:else if shown.key === "understand"}
                 <div><dt>Files</dt><dd>{tree ? `${tree.files.filter((f) => f.kind !== "folder").length} in the source` : d.source ? "the fetched source" : given(d)}</dd></div>
+              {:else if own && shown.key === "prepare"}
+                <div><dt>Recipe</dt><dd class="mono">{d.detected?.path ?? "Dockerfile"}</dd></div>
+              {:else if own && shown.key === "install"}
+                <div><dt>Version</dt><dd>{takes ? `${takes} with your changes` : "your changed copy"}</dd></div>
               {:else if shown.key === "prepare"}
                 <div><dt>Found</dt><dd>{d.detected?.kind === "compose" ? `A Compose file of ${d.detected.services?.length ?? 0} services` : (d.detected?.kind ?? "what the rules found")}</dd></div>
                 {#if d.start?.setup}<div><dt>Setup</dt><dd>As chosen at the start</dd></div>{/if}
                 {#if d.start?.note}<div><dt>Your note</dt><dd>{d.start.note}</dd></div>{/if}
+              {:else if shown.key === "try"}
+                <div><dt>Backup</dt><dd class="mono">{d.fit?.trial?.backup ?? "the newest one"}</dd></div>
               {:else if shown.key === "install"}
                 <div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} written` : "not yet"}</dd></div>
                 {#if d.credentials.length}<div><dt>Credentials</dt><dd>{d.credentials.filter((c) => c.set).length} of {d.credentials.length} set</dd></div>{/if}
@@ -508,6 +546,7 @@
             <dl>
               {#if shown.key === "read"}
                 {#if d.commit}<div><dt>Commit</dt><dd class="mono">{d.commit.slice(0, 10)}</dd></div>{/if}
+                {#if takes && d.fit?.result === "Fits"}<div><dt>Put together</dt><dd>With {takes} by Git, nothing collides{d.fit.steps ? `, through ${d.fit.steps} earlier versions` : ""}</dd></div>{/if}
                 {#if d.image && d.input.kind === "image"}<div><dt>Image</dt><dd class="mono">{d.image}</dd></div>{/if}
                 {#if tree}<div><dt>Source</dt><dd>{tree.files.filter((f) => f.kind !== "folder").length} files kept in the cell</dd></div>{:else if !d.commit}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
               {:else if shown.key === "understand"}
@@ -520,8 +559,10 @@
                   {#if d.malware}<div><dt>Packages</dt><dd><MalwareLimits check={d.malware} /></dd></div>{/if}
                 {:else}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
               {:else if shown.key === "prepare"}
-                <div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} of at most 5` : "not yet"}</dd></div>
+                {#if !own}<div><dt>Manifest</dt><dd>{d.revision ? `${d.revision} of at most 5` : "not yet"}</dd></div>{:else if !d.image}<div><dt>Nothing yet</dt><dd></dd></div>{/if}
                 {#if d.image && d.input.kind !== "image"}<div><dt>Image</dt><dd class="mono">{d.image}</dd></div>{/if}
+              {:else if shown.key === "try"}
+                <div><dt>{d.fit?.trial?.state === "Passed" ? "It ran" : d.fit?.trial?.state === "Skipped" ? "Not tried" : d.fit?.trial?.state === "Failed" ? "It did not run" : d.fit?.trial ? "So far" : "Nothing yet"}</dt><dd>{d.fit?.trial?.message ?? ""}</dd></div>
               {:else if shown.key === "install"}
                 {#if d.change}<div><dt>Change</dt><dd><a class="mono" href={itemPath("/changes", d.change)}>{d.change}</a></dd></div>{/if}
                 {#if d.app}<div><dt>App</dt><dd><a class="mono" href={itemPath("/apps", d.app)}>{d.app}</a></dd></div>{/if}
@@ -545,7 +586,7 @@
         {#if shown.entries.length}
           <ol class="record" aria-label="What the platform recorded in this phase">
             {#each shown.entries as h, i (i)}
-              <li><time class="mono" datetime={h.at}>{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><span>{stageWord[h.stage] ?? h.stage}</span>{#if h.note}<small>{h.note}</small>{/if}</li>
+              <li><time class="mono" datetime={h.at}>{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><span>{(own && UPDATES[h.stage]) || stageWord[h.stage] || h.stage}</span>{#if h.note}<small>{h.note}</small>{/if}</li>
             {/each}
           </ol>
         {/if}
@@ -697,6 +738,19 @@
     background: var(--color-surface-2);
     border: 1px solid var(--color-line);
     font-size: 14px;
+  }
+  .note.own {
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  .note.own > span {
+    flex: 1 1 320px;
+    overflow-wrap: anywhere;
+  }
+  .note.own .mono {
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .card {
     display: grid;

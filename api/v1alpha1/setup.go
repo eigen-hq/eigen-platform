@@ -57,6 +57,10 @@ type DeploySetup struct {
 	// port in clamd's protocol (default CLAMAV_PORT).
 	// +optional
 	MalwareScan *SetupBlock `json:"malwareScan,omitempty"`
+	// Internet lets the app reach the internet on ports 80 and 443 (E-491);
+	// it wires no variable.
+	// +optional
+	Internet *SetupBlock `json:"internet,omitempty"`
 	// Login is how people sign in: proxy (the cell's login in front of the
 	// app), oidc (the app signs people in with the cell's accounts) or none
 	// (open; the app has a login of its own or none).
@@ -302,6 +306,7 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 	wire("turn", s.Turn, func(on bool) { spec.Needs.Turn = on })
 	wire("certificate", s.Certificate, func(on bool) { spec.Needs.Certificate = on })
 	wire("malwareScan", s.MalwareScan, func(on bool) { spec.Needs.MalwareScan = on })
+	wire("internet", s.Internet, func(on bool) { spec.Needs.Internet = &on })
 	wire("models", s.Models, func(on bool) {
 		if !on {
 			spec.Needs.Models = nil
@@ -431,6 +436,10 @@ func SetupOf(spec *AppSpec) *DeploySetup {
 	if db := spec.Needs.Database; db != nil {
 		s.Database.Engine = db.Engine
 	}
+	// Left out, it depends on whose app it becomes (E-491).
+	if spec.Needs.Internet != nil || spec.Owner != "" {
+		s.Internet = &SetupBlock{Use: spec.Internet()}
+	}
 	for _, p := range spec.Access.Ports {
 		s.Ports = append(s.Ports, SetupPort{Port: p.Port, Protocol: p.Protocol, Description: p.Description})
 	}
@@ -520,6 +529,7 @@ func (s *DeploySetup) Merged(over *DeploySetup) *DeploySetup {
 	out.Database, out.Cache, out.Bucket = cmp.Or(over.Database, s.Database), cmp.Or(over.Cache, s.Cache), cmp.Or(over.Bucket, s.Bucket)
 	out.Turn, out.Models, out.Login = cmp.Or(over.Turn, s.Turn), cmp.Or(over.Models, s.Models), cmp.Or(over.Login, s.Login)
 	out.Certificate, out.MalwareScan = cmp.Or(over.Certificate, s.Certificate), cmp.Or(over.MalwareScan, s.MalwareScan)
+	out.Internet = cmp.Or(over.Internet, s.Internet)
 	out.Ports = mergeBy(s.Ports, over.Ports, func(p SetupPort) string { return fmt.Sprint(p.Port, "/", cmp.Or(p.Protocol, corev1.ProtocolTCP)) })
 	out.Hosts = mergeBy(s.Hosts, over.Hosts, func(h SetupHost) string { return h.Subdomain })
 	out.Storage = mergeBy(s.Storage, over.Storage, func(v SetupStorage) string { return v.Path })

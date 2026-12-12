@@ -125,9 +125,13 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	}
 	// An app at its budget is left out, so the gateway refuses it (E-283).
 	stoppedApps := strings.Fields(outside.Annotations[cell.ModelAppsStopped])
+	// A person's own app only once the API let it, within its owner's limit
+	// (E-492).
+	ownAllowed := strings.Fields(outside.Annotations[cell.ModelOwnAppsAllowed])
 	var wait ctrl.Result
 	for _, app := range apps.Items {
-		if !app.Spec.Needs.ModelKey() || app.DeletionTimestamp != nil || slices.Contains(stoppedApps, app.Name) {
+		if !app.Spec.Needs.ModelKey() || app.DeletionTimestamp != nil || slices.Contains(stoppedApps, app.Name) ||
+			app.Spec.Owner != "" && !slices.Contains(ownAllowed, app.Name) {
 			continue
 		}
 		var s corev1.Secret

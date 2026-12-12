@@ -14,6 +14,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -284,8 +285,8 @@ func TestExtraContainers(t *testing.T) {
 	}
 }
 
-// A personal app's own pods reach nothing of the cell past their
-// namespace, DNS and the ingress; a company app reaches besides what its
+// A personal app's own pods reach nothing past their namespace and the
+// cell's own names, and the internet once its owner opens it (E-491); a company app reaches besides what its
 // needs name, and its backup jobs the gateway (E-386).
 func TestPersonalEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada"}}
@@ -295,9 +296,27 @@ func TestPersonalEgress(t *testing.T) {
 		t.Fatalf("personal app: %d policies", len(objs))
 	}
 	np := objs[1].(*networkingv1.NetworkPolicy)
+	dns := func(np *networkingv1.NetworkPolicy) int { return np.Spec.Egress[1].Ports[0].Port.IntValue() }
 	if len(np.Spec.PodSelector.MatchLabels) != 0 || len(np.Spec.PodSelector.MatchExpressions) != 1 || len(np.Spec.Egress) != 2 ||
-		!slices.Contains(np.Spec.Egress[1].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[1].Ports) != 2 {
-		t.Errorf("egress %+v", np.Spec)
+		len(np.Spec.Egress[0].To) != 1 || np.Spec.Egress[0].To[0].NamespaceSelector != nil || dns(np) != insideDNSPort {
+		t.Errorf("closed: egress %+v", np.Spec)
+	}
+	if p := workloadPod(t, app); p.DNSPolicy != corev1.DNSNone || p.DNSConfig == nil || p.DNSConfig.Nameservers[0] != insideDNSAddr {
+		t.Errorf("a closed app asks %s %+v", p.DNSPolicy, p.DNSConfig)
+	}
+	app.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
+	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	if len(np.Spec.Egress) != 3 || np.Spec.Egress[2].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-models" || len(np.Spec.Egress[2].Ports) != 1 {
+		t.Errorf("with the AI models: egress %+v", np.Spec)
+	}
+	app.Spec.Needs.Models = nil
+	app.Spec.Needs.Internet = ptr(true)
+	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	if len(np.Spec.Egress) != 3 || dns(np) != 53 || !slices.Contains(np.Spec.Egress[2].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[2].Ports) != 2 {
+		t.Errorf("open: egress %+v", np.Spec)
+	}
+	if p := workloadPod(t, app); p.DNSConfig != nil {
+		t.Errorf("an open app asks %+v", p.DNSConfig)
 	}
 	app.Spec.Owner = ""
 	app.Spec.Access.Auth.Mode = "oidc"
@@ -734,4 +753,57 @@ func TestNetworkGate(t *testing.T) {
 		return
 	}
 	t.Fatal("no deployment")
+}
+
+// An own app's database becomes a copy of company data: the old cluster
+// and its login go, a cluster recovered from the source's backup comes with
+// a read key that holds nothing else, and the key goes once the copy is
+// ready (E-493).
+func TestDataCopy(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres", CopyOf: &cellv1.DataCopy{App: "shop", Backup: "shop-b1"}}}}}
+	app.Name = "tool"
+	old := database(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}, "")
+	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "shop-b1"}, Spec: cellv1.BackupSpec{App: "shop"},
+		Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, Database: &cellv1.DatabaseBackup{ServerName: "s1", BackupID: "id1"}}}
+	c := fakeClient(k8s.Scheme(), old, b, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-tool", Name: dbCredentials}})
+	r := &AppReconciler{Client: c}
+	target := &backupTarget{Password: "repo-password", GatewayKey: "k"}
+	if ready, _, err := r.ensureDataCopy(ctx, app, target); err != nil || ready {
+		t.Fatalf("replace: %v %v", ready, err)
+	}
+	var s corev1.Secret
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-tool", Name: dbCredentials}, &s); !apierrors.IsNotFound(err) {
+		t.Errorf("the old login stays: %v", err)
+	}
+	if ready, _, err := r.ensureDataCopy(ctx, app, target); err != nil || ready {
+		t.Fatalf("copy: %v %v", ready, err)
+	}
+	got := &unstructured.Unstructured{}
+	got.SetGroupVersionKind(old.GroupVersionKind())
+	if err := c.Get(ctx, client.ObjectKeyFromObject(old), got); err != nil {
+		t.Fatal(err)
+	}
+	if id, _, _ := unstructured.NestedString(got.Object, "spec", "bootstrap", "recovery", "recoveryTarget", "backupID"); id != "id1" || got.GetAnnotations()[dataCopyAnnotation] != "shop/shop-b1" {
+		t.Errorf("recovery %v %v", id, got.GetAnnotations())
+	}
+	if db, _, _ := unstructured.NestedString(got.Object, "spec", "bootstrap", "recovery", "owner"); db != "shop" {
+		t.Errorf("owner %q, want the source's", db)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-tool", Name: backupSecret}, &s); err != nil {
+		t.Fatal(err)
+	}
+	if s.StringData["CRYPT_ACCESS_KEY_ID"] != "shop.db.read" || s.StringData["RESTIC_PASSWORD"] != "" || s.StringData["AWS_ACCESS_KEY_ID"] != "" {
+		t.Errorf("read key %v", s.StringData)
+	}
+	_ = unstructured.SetNestedSlice(got.Object, []any{map[string]any{"type": "Ready", "status": "True"}}, "status", "conditions")
+	if err := c.Update(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	if ready, msg, err := r.ensureDataCopy(ctx, app, target); err != nil || !ready {
+		t.Fatalf("ready: %v %q %v", ready, msg, err)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-tool", Name: backupSecret}, &s); !apierrors.IsNotFound(err) {
+		t.Errorf("the read key stays once the copy is made: %v", err)
+	}
 }

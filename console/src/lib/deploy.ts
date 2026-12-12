@@ -64,6 +64,7 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
   WaitingForYou: ["Waits for you", "bad"],
   Build: ["Preparing", "wait"],
   Start: ["Installing", "wait"],
+  Try: ["Trying it on a copy", "wait"],
   Check: ["Checking", "wait"],
   Ready: ["Running", "ok"],
   WaitingForApproval: ["Ready to install", "wait"],
@@ -75,8 +76,13 @@ export const deployState = (d: Deploy) => {
   // A malicious package holds it (E-463), started or not.
   if (d.malware?.open && !ended(d)) return { label: "Stopped", tone: "bad" as const };
   const [label, tone] = stages[d.stage];
-  return { label, tone };
+  if (d.stage === "Failed" && d.fit && d.fit.result !== "Fits") return { label: "Does not fit", tone };
+  return { label: (ownUpdate(d) && UPDATES[d.stage]) || label, tone };
 };
+
+/** An update of an app that keeps the company's changes (E-497): the app runs already, so nothing is installed. */
+export const ownUpdate = (d: Deploy) => !!d.adapts && !!d.start?.appUID;
+export const UPDATES: Partial<Record<string, string>> = { Build: "Building", WaitingForApproval: "Ready to update", Start: "Updating" };
 
 /** The deploy ended: it neither runs nor waits for anyone. */
 export const ended = (d: Deploy) => d.stage === "Ready" || d.stage === "Failed" || d.stage === "Cancelled";
@@ -89,6 +95,9 @@ export const takesCredentials = (d: Deploy) => !!d.start && !d.cancelled && d.cr
 
 /** The credentials the deploy still waits for. */
 export const missing = (d: Deploy) => d.credentials.filter((c) => !c.set && !c.optional);
+
+/** An own app the sandbox cannot run: its way out is to run as a company app (E-490). */
+export const outside = (d: Deploy) => d.stage === "Failed" && d.start?.mode === "personal" && !!d.app && /run this one as a company app/.test(d.summary ?? "");
 
 /**
  * How the deploy runs again (E-195): read anew, with a new version of its
@@ -106,7 +115,7 @@ export function given(d: Deploy): string {
   const i = d.input;
   switch (i.kind) {
     case "git":
-      return [i.url?.replace(/^https:\/\//, ""), i.ref && `@ ${i.ref}`, i.path && `in ${i.path}`].filter(Boolean).join(" ");
+      return [i.url?.replace(/^(https|ssh):\/\/(git@)?/, ""), i.ref && `@ ${i.ref}`, i.path && `in ${i.path}`].filter(Boolean).join(" ");
     case "image":
       return i.url ?? "an image";
     case "upload":
@@ -133,7 +142,7 @@ export function given(d: Deploy): string {
 export function madeBy(deploys: Deploy[], uid: string) {
   let d = deploys.find((x) => (x.appUID || x.start?.appUID) === uid);
   for (let next; d && (next = deploys.find((x) => x.start?.follows === d!.name)); ) d = next;
-  return d;
+  return d?.adapts?.off ? undefined : d; // back on the published original (E-498)
 }
 
 /** The deploy a person's call made: only an agent's call is kept as a proposal (202, E-355). */
@@ -142,8 +151,8 @@ export const made = (x: Deploy | components["schemas"]["TaskProposal"]): Deploy 
   throw new Error(`The platform kept a proposal of ${x.operation} instead of making the deploy.`);
 };
 
-/** What a person typed: a repository's link, an image, or an app's name (E-355), which has no slash, colon, dot or @. */
-export const linkKind = (s: string): "git" | "image" | "name" => (/^https?:\/\//i.test(s.trim()) ? "git" : /[/:.@]/.test(s.trim()) ? "image" : "name");
+/** What a person typed: a repository's link (also git@host:team/app), an image, or an app's name (E-355), which has no slash, colon, dot or @. */
+export const linkKind = (s: string): "git" | "image" | "name" => (/^(https?|ssh):\/\/|^[\w.-]+@[\w.-]+:[^/\s]+\//i.test(s.trim()) ? "git" : /[/:.@]/.test(s.trim()) ? "image" : "name");
 
 /** What is wrong with a file for the upload, or nothing: the API takes these archives up to 100 MB. */
 export const uploadProblem = (f: { name: string; size: number }) =>
@@ -174,19 +183,20 @@ export const fileKind = (text: string): "manifest" | "compose" => {
 // switches, sign-in, ways in, storage, settings and secrets. The page edits
 // a draft; only what differs from what the platform found goes to the API.
 export type Setup = components["schemas"]["DeploySetup"];
-export type BlockKey = "database" | "cache" | "bucket" | "turn" | "malwareScan" | "models" | "certificate";
+export type BlockKey = "database" | "cache" | "bucket" | "turn" | "malwareScan" | "models" | "certificate" | "internet";
 export type Engine = NonNullable<NonNullable<Setup["database"]>["engine"]>;
 export type Login = NonNullable<Setup["login"]>;
 
 /** The building blocks in a person's words, with the variables the app reads them from by default. */
 /** personal: why a personal app goes without it. */
 export const BLOCKS: { key: BlockKey; title: string; text: string; env: string; keyEnv?: string; icon: IconName; personal?: string }[] = [
+  { key: "internet", title: "The internet", text: "Websites and services outside the cell. Off, the app finds nothing out there.", env: "", icon: "globe" },
   { key: "database", title: "Database", text: "A database of its own: PostgreSQL, MariaDB or MySQL.", env: "DATABASE_URL", icon: "database" },
   { key: "cache", title: "Cache", text: "A Redis-compatible cache of its own.", env: "REDIS_URL", icon: "bolt" },
   { key: "bucket", title: "Bucket", text: "An S3 bucket of its own; its name goes to S3_BUCKET, its key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.", env: "AWS_ENDPOINT_URL", icon: "box" },
-  { key: "turn", title: "Calls", text: "The cell's TURN server, so audio and video get through firewalls.", env: "TURN_ICE_SERVERS", keyEnv: "TURN_SECRET", icon: "phone" },
+  { key: "turn", title: "Calls", text: "The cell's TURN server, so audio and video get through firewalls.", env: "TURN_ICE_SERVERS", keyEnv: "TURN_SECRET", icon: "phone", personal: "Only you open this app: it has nobody to call." },
   { key: "malwareScan", title: "Malware check", text: "The cell's scanner, which the app asks about each file people give it (ClamAV's protocol).", env: "CLAMAV_HOST", keyEnv: "CLAMAV_PORT", icon: "shield" },
-  { key: "models", title: "AI models", text: "The cell's models through an OpenAI-compatible API, with a key of its own.", env: "OPENAI_BASE_URL", keyEnv: "OPENAI_API_KEY", icon: "spark", personal: "Personal apps use no models of their own." },
+  { key: "models", title: "AI models", text: "The cell's models through an OpenAI-compatible API, with a key of its own.", env: "OPENAI_BASE_URL", keyEnv: "OPENAI_API_KEY", icon: "spark" },
   {
     key: "certificate",
     title: "Encryption on its ports",
@@ -229,9 +239,15 @@ const gib = (q?: string) => {
   return String(Math.round(n * 100) / 100);
 };
 
+/** Whether the app has a block: a company app reaches the internet unless it says no, a person's own app only when it says so (E-491). */
+export const has = (found: Setup | undefined, key: BlockKey, personal: boolean) => found?.[key]?.use ?? (key === "internet" && !personal);
+
+/** An amount as people write it, in the budget's currency. */
+export const money = (n: number, currency: string) => n.toLocaleString("en", { style: "currency", currency });
+
 /** The draft a person starts from: what the platform found, or nothing switched on. */
-export function draftOf(found?: Setup): Draft {
-  const block = (b: (typeof BLOCKS)[number]) => ({ use: !!found?.[b.key]?.use, env: b.env, keyEnv: b.keyEnv ?? "" });
+export function draftOf(found?: Setup, personal = false): Draft {
+  const block = (b: (typeof BLOCKS)[number]) => ({ use: has(found, b.key, personal), env: b.env, keyEnv: b.keyEnv ?? "" });
   return {
     blocks: Object.fromEntries(BLOCKS.map((b) => [b.key, block(b)])) as Draft["blocks"],
     engine: found?.database?.engine || "postgres",
@@ -258,7 +274,7 @@ export function draftProblems(d: Draft, personal: boolean): string[] {
   const dup = (keys: string[]) => keys.find((k, i) => k && keys.indexOf(k) !== i);
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    if (x.use && (!ENV_NAME.test(x.env) || (b.keyEnv && !ENV_NAME.test(x.keyEnv)))) out.push(`${b.title}: a variable name has letters, digits and _ only.`);
+    if (b.env && x.use && (!ENV_NAME.test(x.env) || (b.keyEnv && !ENV_NAME.test(x.keyEnv)))) out.push(`${b.title}: a variable name has letters, digits and _ only.`);
   }
   if (!personal) {
     if (d.ports.some((p) => !portOK(p.port))) out.push("A port is a number from 1 to 65535.");
@@ -287,7 +303,7 @@ export function setupFrom(found: Setup | undefined, d: Draft, personal: boolean)
   for (const b of BLOCKS) {
     if (personal && b.personal) continue;
     const x = d.blocks[b.key];
-    const was = !!found?.[b.key]?.use;
+    const was = has(found, b.key, personal);
     const named = x.use && (x.env !== b.env || (b.keyEnv ?? "") !== x.keyEnv);
     const engine = b.key === "database" && x.use && d.engine !== (found?.database?.engine || "postgres");
     if (x.use !== was || named || engine) {
@@ -387,7 +403,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   out.push({ icon: "lock", text: { proxy: "Behind the cell's login", oidc: "Signs people in with cell accounts", none: "Open to anyone with the address" }[login], mark: login !== (found?.login || "proxy") ? "+" : "" });
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    const was = !!found?.[b.key]?.use;
+    const was = has(found, b.key, personal);
     if (personal && b.personal) continue;
     const engine = b.key === "database" ? ENGINES.find(([k]) => k === d.engine)?.[1] : "";
     const changed = b.key === "database" && d.engine !== (found?.database?.engine || "postgres");
@@ -432,7 +448,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
 // other, from the source to the running app. The history's stages map onto
 // them; a loop (a manifest that did not run, so the packer writes the
 // next) goes back to an earlier phase, which then runs again.
-export type PhaseKey = "read" | "understand" | "prepare" | "install" | "check" | "run";
+export type PhaseKey = "read" | "understand" | "prepare" | "try" | "install" | "check" | "run";
 export type PhaseState = "done" | "live" | "you" | "failed" | "stopped" | "todo" | "skipped";
 export type Phase = {
   key: PhaseKey;
@@ -444,12 +460,15 @@ export type Phase = {
   entries: Deploy["history"];
   /** How often it ran: a loop runs a phase again. */
   runs: number;
+  /** The packer agent does it. */
+  agent?: boolean;
 };
 
-export const PHASES: { key: PhaseKey; title: string; does: string }[] = [
+export const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
   { key: "read", title: "Fetch", does: "The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell." },
   { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. Every package it brings is compared with the known malicious ones. No AI is involved; the setup it proposes waits for a start." },
-  { key: "prepare", title: "Prepare", does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },
+  { key: "prepare", title: "Prepare", agent: true, does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },
+  { key: "try", title: "Try", does: "The new version with your changes runs on a copy of the app, with the data of its last backup. Nobody sees the copy, it reaches nothing outside, and it goes away again." },
   { key: "install", title: "Install", does: "A person looks at what the app gets and installs it, entering credentials only they know. The platform takes a snapshot first and can roll it back." },
   { key: "check", title: "Check", does: "The platform checks that the app starts, answers at its address and stays healthy." },
   { key: "run", title: "Running", does: "The app runs in the cell. The platform backs it up, updates it and repairs it from here on." },
@@ -467,6 +486,8 @@ export function phaseOf(stage: string, note = ""): PhaseKey | null {
       return "prepare";
     case "WaitingForYou":
       return /credential/i.test(note) ? "install" : "prepare";
+    case "Try":
+      return "try";
     case "WaitingForApproval":
     case "Start":
       return "install";
@@ -478,15 +499,31 @@ export function phaseOf(stage: string, note = ""): PhaseKey | null {
   return null;
 }
 
+// What they are for an update of an app that keeps the company's changes
+// (E-497): Git and the cell do it, and the version is tried first.
+const OWN: Partial<Record<PhaseKey, Pick<Phase, "title" | "does">>> = {
+  read: { title: "Put together", does: "The cell fetches your copy and its project, and Git puts your changes on the project's version. Where both changed the same place, it stops here and the app stays as it is." },
+  prepare: { title: "Build", does: "The cell builds the result from the recipe in the repository and compares every package in it with the known malicious ones." },
+  install: { title: "Update", does: "The app takes the new version: when you say so, or by itself where its update rules allow it. The platform takes a snapshot first and rolls back on its own if it does not start." },
+};
+
+// Changes that do not fit their project's version (E-497): no failure of the deploy.
+const MISFIT: Partial<Record<string, string>> = { Collides: "Your changes do not fit", Unrelated: "The two share no history", BuildFails: "With your changes it does not build", CopyFails: "With your changes it does not run" };
+/** What ended the deploy, in a few words. */
+export const failure = (d: Deploy, phase?: Phase) => MISFIT[d.fit?.result ?? ""] ?? (ownUpdate(d) && phase?.key === "read" ? "The sources could not be put together" : `${phase?.title ?? "It"} failed`);
+
 /** The deploy's phases and where each stands: the latest entry's phase is the one now; Failed and Cancelled end the one before them. */
 export function phases(d: Deploy): Phase[] {
-  const out: Phase[] = PHASES.map((p) => ({ ...p, state: "todo", entries: [], runs: 0 }));
+  const own = ownUpdate(d);
+  const all = PHASES.filter((p) => (own ? p.key !== "understand" : p.key !== "try")).map((p) => (own ? { ...p, ...OWN[p.key], agent: p.agent && !!d.task } : p));
+  const out: Phase[] = all.map((p) => ({ ...p, state: "todo", entries: [], runs: 0 }));
   const at = (k: PhaseKey) => out.find((p) => p.key === k)!;
   let now: PhaseKey = "read";
   let last: PhaseKey | null = null;
   for (const h of d.history) {
     // Stopped at a malicious package, it stays in the phase that found it.
-    const k: PhaseKey = (h.stage === "WaitingForYou" && /malicious package/.test(h.note ?? "") ? null : phaseOf(h.stage, h.note)) ?? now;
+    let k: PhaseKey = (h.stage === "WaitingForYou" && /malicious package/.test(h.note ?? "") ? null : phaseOf(h.stage, h.note)) ?? now;
+    if (own && k === "understand") k = "read"; // it starts by itself
     const p = at(k);
     p.entries.push(h);
     if (k !== last) p.runs++;
@@ -494,8 +531,8 @@ export function phases(d: Deploy): Phase[] {
   }
   // A stage the history has not caught up with yet (a fresh deploy).
   const live = d.malware?.held ? null : phaseOf(d.stage, d.stage === "WaitingForYou" && missing(d).length ? "credentials" : "");
-  if (live) now = live;
-  const i = PHASES.findIndex((p) => p.key === now);
+  if (live) now = own && live === "understand" ? "read" : live;
+  const i = out.findIndex((p) => p.key === now);
   out.forEach((p, j) => {
     if (j < i) p.state = p.runs || (d.stage === "Ready" && p.key !== "prepare") ? "done" : "skipped";
   });

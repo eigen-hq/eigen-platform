@@ -1,0 +1,156 @@
+package v1alpha1
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+
+	corev1 "k8s.io/api/core/v1"
+)
+
+// Internet tells whether the app reaches the internet on ports 80 and 443
+// (E-491): what its manifest says, else a company app does and a person's
+// own app does not.
+func (s *AppSpec) Internet() bool {
+	if s.Needs.Internet != nil {
+		return *s.Needs.Internet
+	}
+	return s.Owner == ""
+}
+
+// Inside tells whether an app reaches nothing outside the cell: a person's
+// own app its owner opened nothing for. It is told no name from outside
+// either, as a question for one can carry data out.
+func (s *AppSpec) Inside() bool {
+	return s.Owner != "" && !s.Internet() && len(s.Needs.Outbound) == 0
+}
+
+// The wishes of an own app that are no outbound port.
+const (
+	WishInternet = "internet"
+	WishModels   = "models"
+)
+
+// Own keeps of n what an own app may have (E-492) and says what it leaves
+// out, in a person's words. What is its own (database, cache, bucket,
+// files, secrets) stays, the cell's models and malware check it shares by a
+// login with limits, and its mail login sends nothing. Everything else of
+// the cell belongs to others or opens a way out: a company database it
+// gets as a copy (E-493), never a login to it.
+func (n *Needs) Own() (left []string) {
+	for what, has := range map[string]bool{
+		"the company's database " + n.SharedDatabase: n.SharedDatabase != "",
+		"speech":                          n.Speech,
+		"writing to the cell's knowledge": n.Context,
+		"the cell's relay for calls":      n.Turn,
+		"a call server":                   n.SFU != nil,
+		"people's mailboxes":              n.Mailboxes,
+		"a bucket open to the internet":   n.BucketPublic,
+		"a certificate for ports":         n.Certificate,
+	} {
+		if has {
+			left = append(left, what)
+		}
+	}
+	slices.Sort(left)
+	if n.Database != nil && n.Database.CopyOf != nil {
+		// Only an admin's yes puts a copy in (E-493): a deploy keeps the
+		// one the app has.
+		d := *n.Database
+		d.CopyOf = nil
+		n.Database = &d
+	}
+	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache,
+		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: n.Optional, Outbound: n.Outbound, Internet: n.Internet}
+	return left
+}
+
+// Wish is something outside its own walls a person's own app wants, which
+// its owner allows or not (E-491).
+type Wish struct {
+	// Key names it: internet, models, or an entry of needs.outbound as
+	// outbound:993/TCP, outbound:445/TCP@nas.office.lan.
+	// +kubebuilder:validation:MaxLength=300
+	Key string `json:"key"`
+	// Text is what it wants to reach, after "It wants to reach": the fact
+	// the network enforces, and in quotes what the app says it is for.
+	// +kubebuilder:validation:MaxLength=600
+	Text string `json:"text"`
+}
+
+// Key names an entry of needs.outbound among an app's wishes.
+func (o Outbound) Key() string {
+	k := fmt.Sprintf("outbound:%d/%s", o.Port, cmp.Or(o.Protocol, corev1.ProtocolTCP))
+	if o.Address != "" {
+		k += "@" + o.Address
+	}
+	return k
+}
+
+func (o Outbound) text() string {
+	t := fmt.Sprintf("any server on the internet on port %d", o.Port)
+	switch {
+	case o.Address != "":
+		t = fmt.Sprintf("%s in the company's own network on port %d", o.Address, o.Port)
+	case o.Port == 0:
+		t = "any server on the internet on every port"
+	}
+	if o.Purpose != "" {
+		t += fmt.Sprintf(" (it says: %q)", o.Purpose)
+	}
+	return t
+}
+
+// Wishes are what an own app reaches outside its own walls. Its database,
+// its cache, its bucket and its files are its own: no question.
+func (s *AppSpec) Wishes() []Wish {
+	if s.Owner == "" {
+		return nil
+	}
+	var out []Wish
+	if s.Internet() {
+		out = append(out, Wish{Key: WishInternet, Text: "the internet"})
+	}
+	if len(s.Needs.Models) > 0 {
+		out = append(out, Wish{Key: WishModels, Text: "the company's AI models"})
+	}
+	for _, o := range s.Needs.Outbound {
+		out = append(out, Wish{Key: o.Key(), Text: o.text()})
+	}
+	return out
+}
+
+// Refuse takes the wishes of these keys out of the spec.
+func (s *AppSpec) Refuse(keys []string) {
+	if slices.Contains(keys, WishInternet) {
+		s.Needs.Internet = nil
+	}
+	if slices.Contains(keys, WishModels) {
+		s.Needs.Models = nil
+	}
+	s.Needs.Outbound = slices.DeleteFunc(s.Needs.Outbound, func(o Outbound) bool { return slices.Contains(keys, o.Key()) })
+}
+
+// Asks are the wishes of spec the person who started the deploy has not
+// decided, after taking out the ones they refused. What they switched on
+// themselves, and what the app they update reaches already (cur), is
+// decided; what their assistant switched on is not.
+func (d *DeploySpec) Asks(spec *AppSpec, cur *AppSpec) []Wish {
+	spec.Refuse(d.Answers.Refused)
+	var has []Wish
+	if cur != nil {
+		has = cur.Wishes()
+	}
+	on := func(b *SetupBlock) bool { return b != nil && b.Use }
+	if st := d.Start; st != nil && st.Setup != nil && !st.Assistant {
+		if on(st.Setup.Internet) {
+			has = append(has, Wish{Key: WishInternet})
+		}
+		if on(st.Setup.Models) {
+			has = append(has, Wish{Key: WishModels})
+		}
+	}
+	return slices.DeleteFunc(spec.Wishes(), func(w Wish) bool {
+		return slices.Contains(d.Answers.Allowed, w.Key) || slices.ContainsFunc(has, func(h Wish) bool { return h.Key == w.Key })
+	})
+}

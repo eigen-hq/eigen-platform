@@ -244,6 +244,9 @@ type Server struct {
 	// Resolve reads an image at its registry (E-417); nil means
 	// oci.Resolver, the cell's built images where its machines pull them.
 	Resolve cell.Resolve
+	// ForkOf asks a repository's host which one it is a copy of (E-497);
+	// nil asks nobody.
+	ForkOf func(ctx context.Context, url, token string) string
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
@@ -284,6 +287,9 @@ type Server struct {
 	meaningFails atomic.Pointer[string]
 	meaningOnce  sync.Once
 	meaningNew   chan struct{}
+	// ownSeen are the own apps with models and their owners at the key
+	// meter's last tick; only the meter's goroutine uses it (E-492).
+	ownSeen map[string]string
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
 
@@ -361,10 +367,19 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/backups", RoleAgent, s.createBackups},
 		{"PUT", "/v0/backups/{name}/keep", RoleAgent, s.keepBackup},
 		{"DELETE", "/v0/backups/{name}/keep", RoleAdmin, s.releaseBackup},
+		{"GET", "/v0/apps/{name}/adaptation", RoleNone, s.getAdaptation},
+		{"PUT", "/v0/apps/{name}/adaptation", RoleAdmin, s.setAdaptation},
+		{"DELETE", "/v0/apps/{name}/adaptation", RoleAdmin, s.removeAdaptation},
+		{"GET", "/v0/git-access", RoleAdmin, s.getGitAccess},
+		{"PUT", "/v0/git-access", RoleAdmin, s.setGitAccess},
+		{"DELETE", "/v0/git-access", RoleAdmin, s.removeGitAccess},
 		{"GET", "/v0/apps/{name}/backups", RoleViewer, s.listBackups},
+		{"GET", "/v0/apps/{name}/wishes", RoleViewer, s.listWishes},
 		{"POST", "/v0/apps/{name}/backups", RoleAgent, s.createBackup},
 		{"POST", "/v0/apps/{name}/restore", RoleAgent, s.restoreApp},
 		{"POST", "/v0/apps/{name}/copy", RoleAgent, s.copyApp},
+		{"GET", "/v0/apps/{name}/data-copy", RoleViewer, s.listDataSources},
+		{"POST", "/v0/apps/{name}/data-copy", RoleViewer, s.askDataCopy},
 		{"POST", "/v0/apps/{name}/restart", RoleAgent, s.restartApp},
 		{"GET", "/v0/apps/{name}/access", RoleViewer, s.getAccess},
 		{"GET", "/v0/deploys", RoleAdmin, s.listDeploys},
@@ -375,6 +390,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/deploys/{name}/tree", RoleAdmin, s.getDeployTree},
 		{"POST", "/v0/deploys/{name}/start", RoleAdmin, s.startDeploy},
 		{"POST", "/v0/deploys/{name}/adjust", RoleAdmin, s.adjustDeploy},
+		{"POST", "/v0/deploys/{name}/allow", RoleAdmin, s.allowDeploy},
 		{"POST", "/v0/deploys/{name}/cancel", RoleAdmin, s.cancelDeploy},
 		{"POST", "/v0/deploys/{name}/again", RoleAdmin, s.againDeploy},
 		{"PUT", "/v0/deploys/{name}/updates", RoleAdmin, s.setDeployUpdates},
@@ -535,6 +551,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
 		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
+		{"GET", "/v0/me/models", RoleNone, s.getMyModels},
 		{"GET", "/v0/me/requests", RoleNone, s.listMyRequests},
 		{"POST", "/v0/me/requests", RoleNone, s.createMyRequest},
 		{"GET", "/v0/me/requests/{id}", RoleNone, s.getMyRequest},
