@@ -3,8 +3,9 @@
   // you use, by kind, and connect it in a few steps with this cell's values
   // to copy, an install link where it has one, its config file to paste,
   // what to do when it fails; watch it sign in, see in plain words what it
-  // may and may not do, and sign each one out (E-430). For everyone, a
-  // person without a role too.
+  // may and may not do, and sign each one out (E-430). Above it the
+  // person's own assistant in the cell (E-502), below it everyone's for
+  // admins (E-506). For everyone, a person without a role too.
   import { tick } from "svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
@@ -17,6 +18,8 @@
   import Code from "../lib/ui/Code.svelte";
   import CopyValue from "../lib/ui/CopyValue.svelte";
   import Icon from "../lib/ui/Icon.svelte";
+  import EveryonesAssistants from "./EveryonesAssistants.svelte";
+  import OwnAssistant from "./OwnAssistant.svelte";
 
   let { cell, admin }: { cell: string; admin: boolean } = $props();
   const url = $derived(`https://mcp.${cell}/mcp`);
@@ -103,10 +106,15 @@
 <header class="page-head">
   <div>
     <h1>Your assistant</h1>
-    <p>The AI assistant you already use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights. Connect it once; it signs in with your cell account, no password or key to copy.</p>
+    <p>An assistant works with the cell in your name, with your rights: one of your own that lives in the cell and you write to by mail, or the one you already use in a chat app, your code editor or a terminal.</p>
   </div>
   <a class="guide" href="/guide/assistant"><Icon name="book" size={15} />In the guide</a>
 </header>
+
+<OwnAssistant {admin} />
+
+<h2 class="part">The assistant you already use</h2>
+<p class="lead">Connect it once; it signs in with your cell account, no password or key to copy.</p>
 
 <div class="now" class:on={!!signedIn} role="status" aria-live="polite">
   <span class="dot" aria-hidden="true"></span>
@@ -276,6 +284,8 @@
   {#if note}<p class="small" role="status">{note}</p>{/if}
 </section>
 
+{#if admin}<EveryonesAssistants />{/if}
+
 <style>
   .page-head {
     display: flex;
@@ -298,6 +308,14 @@
   }
   .guide:hover {
     color: var(--color-ink);
+  }
+  .part {
+    margin: 0 0 4px;
+    font-size: 19px;
+  }
+  .lead {
+    margin: 0 0 14px;
+    color: var(--color-text);
   }
   .now {
     display: flex;

@@ -47,6 +47,21 @@ var ErrTaken = errors.New("the address is a person's mailbox or kept for the mai
 // it, nothing changes; else the account's passwords are revoked and a new
 // one is made, which only this answer holds.
 func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) {
+	return c.login(ctx, app, appMarker+app, have)
+}
+
+// AssistantLogin is AppLogin for a person's assistant (E-505): its account
+// receives mail, but only from person (their addresses), and sends only to
+// them. A change of the addresses takes effect at once.
+func (c *Client) AssistantLogin(ctx context.Context, app string, person []string, have string) (Login, error) {
+	if len(person) == 0 {
+		return Login{}, errors.New("mail server: an assistant needs its person's address")
+	}
+	return c.login(ctx, app, assistantMarker+app+" "+strings.ToLower(strings.Join(person, " ")), have)
+}
+
+// login makes sure app has an account with description and a password.
+func (c *Client) login(ctx context.Context, app, description, have string) (Login, error) {
 	if slices.Contains(Reserved, app) {
 		return Login{}, ErrTaken
 	}
@@ -60,7 +75,7 @@ func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) 
 			return Login{}, err
 		}
 		if _, err := c.create(ctx, "Account", map[string]any{"@type": "User", "name": app, "domainId": domain,
-			"description": appMarker + app}); err != nil {
+			"description": description}); err != nil {
 			if errors.Is(err, ErrExists) {
 				return Login{}, ErrTaken
 			}
@@ -71,6 +86,14 @@ func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) 
 		}
 		if a == nil {
 			return Login{}, errors.New("mail server: the app's account is not there after it was made")
+		}
+		if err := c.noReply(ctx); err != nil {
+			return Login{}, err
+		}
+	} else if a.Description != description {
+		// The person's addresses changed: the rules follow at once.
+		if _, err := c.set(ctx, "Account", map[string]any{"update": map[string]any{a.ID: map[string]any{"description": description}}}); err != nil {
+			return Login{}, err
 		}
 		if err := c.noReply(ctx); err != nil {
 			return Login{}, err
@@ -141,7 +164,7 @@ func (c *Client) appAccount(ctx context.Context, app string) (*account, error) {
 		if a.Name != app || a.DomainID != domain {
 			continue
 		}
-		if a.Description != appMarker+app {
+		if a.Description != appMarker+app && !strings.HasPrefix(a.Description, assistantMarker+app+" ") {
 			return nil, ErrTaken
 		}
 		return &a, nil
@@ -149,9 +172,42 @@ func (c *Client) appAccount(ctx context.Context, app string) (*account, error) {
 	return nil, nil
 }
 
-// isApp: an app's account, not a person's mailbox.
+// isApp: an app's or an assistant's account, not a person's mailbox.
 func (a account) isApp() bool {
-	return strings.HasPrefix(a.Description, appMarker)
+	return strings.HasPrefix(a.Description, appMarker) || a.isAssistant()
+}
+
+// assistantMarker starts the description of an assistant's account
+// (E-505), its person's addresses after its name: "cell-assistant:<app>
+// <address> ...".
+const assistantMarker = "cell-assistant:"
+
+func (a account) isAssistant() bool {
+	return strings.HasPrefix(a.Description, assistantMarker)
+}
+
+// assistantMail is what the mail server lets an assistant's account do.
+type assistantMail struct {
+	login, address string
+	person         []string
+}
+
+// assistants are the assistants' accounts, sorted by address.
+func (c *Client) assistants(ctx context.Context) ([]assistantMail, error) {
+	var all []account
+	if err := c.list(ctx, "Account", nil, &all); err != nil {
+		return nil, err
+	}
+	var out []assistantMail
+	for _, a := range all {
+		f := strings.Fields(strings.TrimPrefix(a.Description, assistantMarker))
+		if !a.isAssistant() || a.Address == "" || len(f) < 2 {
+			continue
+		}
+		out = append(out, assistantMail{login: a.Name, address: strings.ToLower(a.Address), person: f[1:]})
+	}
+	slices.SortFunc(out, func(x, y assistantMail) int { return strings.Compare(x.address, y.address) })
+	return out, nil
 }
 
 // fromScript is the system Sieve script every session with a login runs
@@ -176,16 +232,55 @@ if anyof (address :all :count "ne" :comparator "i;ascii-numeric" "from" "1",
 // person on the cell who replies hears it from their mail app at once.
 const noReplyScript = "app-no-reply"
 
-// noReplySieve refuses mail to addrs, the apps' addresses.
-func noReplySieve(addrs []string) string {
+// noReplySieve refuses mail to addrs, the apps' addresses, and keeps each
+// assistant to its person (E-505): its login writes to them alone, and
+// mail to it comes from them alone.
+func noReplySieve(addrs []string, as []assistantMail) string {
 	s := `require ["envelope", "reject", "variables"];` + "\n"
-	if len(addrs) == 0 {
-		return s
-	}
-	return s + `if envelope :all :comparator "i;unicode-casemap" :is "to" ["` + strings.Join(addrs, `", "`) + `"] {
+	if len(addrs) > 0 {
+		s += `if envelope :all :comparator "i;unicode-casemap" :is "to" ` + sieveList(addrs) + ` {
     reject "550 5.1.1 ${envelope.to} only sends an app's notifications: nobody reads mail to it.";
 }
 `
+	}
+	for _, a := range as {
+		s += `if string :comparator "i;unicode-casemap" :is "${env.authenticated_as}" ` + sieveList([]string{a.login, a.address}) + ` {
+    if not envelope :all :comparator "i;unicode-casemap" :is "to" ` + sieveList(a.person) + ` {
+        reject "550 5.7.1 ` + a.address + ` writes only to its person.";
+    }
+}
+if envelope :all :comparator "i;unicode-casemap" :is "to" "` + a.address + `" {
+    if not envelope :all :comparator "i;unicode-casemap" :is "from" ` + sieveList(a.person) + ` {
+        reject "550 5.7.1 ` + a.address + ` takes mail from its person only.";
+    }
+}
+`
+	}
+	return s
+}
+
+// assistantInScript checks mail from other servers to an assistant at
+// DATA (E-505): its From header is its person's, and their mail provider
+// signed it (DMARC). Mail over a login is checked by fromScript.
+const assistantInScript = "assistant-in"
+
+func assistantInSieve(as []assistantMail) string {
+	s := `require ["envelope", "reject", "variables"];` + "\n"
+	for _, a := range as {
+		s += `if envelope :all :comparator "i;unicode-casemap" :is "to" "` + a.address + `" {
+    if anyof (not string :is "${env.dmarc.result}" "pass",
+              not address :all :comparator "i;unicode-casemap" :is "from" ` + sieveList(a.person) + `) {
+        reject "550 5.7.1 ` + a.address + ` takes mail from its person only, signed by their mail provider (DMARC).";
+    }
+}
+`
+	}
+	return s
+}
+
+// sieveList is a Sieve string list; addresses hold no quote or backslash.
+func sieveList(xs []string) string {
+	return `["` + strings.Join(xs, `", "`) + `"]`
 }
 
 // appAddresses are the addresses of the apps' accounts, sorted.
@@ -196,7 +291,7 @@ func (c *Client) appAddresses(ctx context.Context) ([]string, error) {
 	}
 	var addrs []string
 	for _, a := range all {
-		if a.isApp() && a.Address != "" {
+		if a.isApp() && !a.isAssistant() && a.Address != "" {
 			addrs = append(addrs, strings.ToLower(a.Address))
 		}
 	}
@@ -208,15 +303,36 @@ func (c *Client) appAddresses(ctx context.Context) ([]string, error) {
 // app's account just made or removed, and reloads the settings when it
 // changed; Setup keeps it so on every pass, after a domain switch too.
 func (c *Client) noReply(ctx context.Context) error {
-	addrs, err := c.appAddresses(ctx)
-	if err != nil {
-		return err
-	}
-	changed, err := c.ensureScript(ctx, noReplyScript, "No mail to apps' addresses (E-341)", noReplySieve(addrs))
+	changed, err := c.ensureMailScripts(ctx)
 	if err != nil || !changed {
 		return err
 	}
 	return c.action(ctx, "ReloadSettings")
+}
+
+// ensureMailScripts keeps the scripts that follow the apps' and
+// assistants' accounts and says whether one changed.
+func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
+	addrs, err := c.appAddresses(ctx)
+	if err != nil {
+		return false, err
+	}
+	as, err := c.assistants(ctx)
+	if err != nil {
+		return false, err
+	}
+	changed := false
+	for _, x := range []struct{ name, description, contents string }{
+		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as)},
+		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as)},
+	} {
+		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents)
+		if err != nil {
+			return false, err
+		}
+		changed = changed || ch
+	}
+	return changed, nil
 }
 
 // ensureScript keeps the system Sieve script name as it should be and says

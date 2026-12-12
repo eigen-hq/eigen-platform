@@ -602,7 +602,8 @@ type DeployList struct {
 // open to its owner only (E-190); a company app opens to the groups an admin
 // chose (E-496). It says what of the manifest an own app goes without.
 func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
-	spec.Owner, spec.Access.Subdomain = s.Owner, s.Name
+	// A person's assistant comes from its switch alone (E-503).
+	spec.Owner, spec.Access.Subdomain, spec.Assistant = s.Owner, s.Name, nil
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
 		// other names (E-189), and of the cell's services only what Own

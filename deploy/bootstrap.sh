@@ -457,6 +457,13 @@ data:
       kubernetes cluster.local
       cache 30
     }
+    $CELL_DOMAIN:5353 {
+      errors
+      rewrite name regex ^auth\.$domain_re\.?\$ keycloak.cell-system.svc.cluster.local answer auto
+      rewrite name regex ^mail\.$domain_re\.?\$ mail.cell-system.svc.cluster.local answer auto
+      rewrite name regex ^mcp\.$domain_re\.?\$ traefik.kube-system.svc.cluster.local answer auto
+      kubernetes cluster.local
+    }
     .:5353 {
       template ANY ANY {
         rcode NXDOMAIN
@@ -465,7 +472,9 @@ data:
 EOF
 )
 # People's own apps that reach nothing outside ask here (E-491): no name
-# from outside the cell, so a question for one carries nothing out.
+# from outside the cell, so a question for one carries nothing out. The
+# cell's identity, mail server and MCP gateway answer at their own names,
+# for a person's assistant (E-503); its policy reaches them, others' none.
 kubectl apply -f - >/dev/null <<'EOF'
 apiVersion: v1
 kind: Service

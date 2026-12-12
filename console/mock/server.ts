@@ -94,6 +94,62 @@ let connecting: ReturnType<typeof setTimeout> | undefined;
 // An assistant signs in while someone follows its steps, on a page that
 // reads again within seconds: Overview alone still shows none.
 let lastRead = 0;
+// The person's own assistant in the cell (E-502): off at first; switching
+// it on goes through a made-up sign-in back to its page, then it starts
+// and runs a few seconds later. Everyone's list holds three more.
+type Own = S["MyAssistant"];
+const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", unpriced: false, quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+let own: Own = ownOff();
+let ownLimit: number | undefined;
+const others = [
+  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12, unpriced: false },
+  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48, unpriced: false },
+  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5, unpriced: false },
+];
+function ownView(): Own {
+  if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
+  const limit = Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit);
+  const state = own.state === "removing" ? own.state : ownSettings.off ? "stopped" : own.paused ? "paused" : own.state === "stopped" || own.state === "paused" ? "running" : own.state;
+  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
+  return { ...own, state, why: why[state], limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
+}
+function ownAnswer(method: string, d: string | undefined, body: Record<string, unknown>): unknown {
+  if (method === "GET" && !d) return ownView();
+  if (method === "POST" && !d) {
+    if (ownSettings.off) throw new Refused(409, "An admin switched assistants off for this cell.");
+    return { authorizeUrl: "/assistant?code=mock&state=mock" };
+  }
+  if (method === "POST" && d === "signin") {
+    if (own.state === "off") own = { ...own, state: "starting", app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
+    else own = { ...own, state: "starting" };
+    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37 }), 8000);
+    return ownView();
+  }
+  if (own.state === "off") throw new Refused(404, "you have no assistant");
+  if (method === "PATCH" && !d) {
+    const { paused, limit, quietFrom, quietTo } = body as { paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string };
+    if (limit !== undefined && limit > ownSettings.limit) throw new Refused(400, `limit: at most ${ownSettings.limit}, as an admin allows`);
+    if (limit !== undefined) ownLimit = limit;
+    own = { ...own, paused: paused ?? own.paused, quietFrom: quietFrom ?? own.quietFrom, quietTo: quietTo ?? own.quietTo };
+    return ownView();
+  }
+  if (method === "DELETE" && !d) {
+    own = { ...own, state: "removing" };
+    setTimeout(() => ((own = ownOff()), (ownLimit = undefined)), 6000);
+    return undefined;
+  }
+  throw new Refused(404, `No route ${method} /v0/me/assistant/${d}.`);
+}
+function everyone(): S["AssistantsOverview"] {
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
+  const people = [...mine, ...others].map((p) => {
+    const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
+    return { ...p, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: p.spent >= limit };
+  });
+  return { settings: { ...ownSettings }, currency: "USD", timeZone: "Europe/Berlin", people };
+}
+
 // The cell's domain, for the guide's addresses.
 let domain = "localhost";
 const streams = new Set<ServerResponse>();
@@ -430,7 +486,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     assistants = assistants.filter((x) => x.id !== d);
     return undefined;
   }
+  if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
+  if (a === "assistants") {
+    if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
+    if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
+    else if (method !== "GET" || b) throw new Refused(404, `No route ${method} ${path}.`);
+    return everyone();
+  }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");
     const d = task.todos.find((x) => String(x.id) === e);

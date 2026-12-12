@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"net/http"
 	"slices"
 
@@ -12,8 +14,9 @@ import (
 // with its own key, what one person's apps spend counts together against
 // the monthly limit an admin sets once, and no limit means closed.
 
-// ownModelApps are the people's own apps that call models, each with its
-// owner.
+// ownModelApps are the people's own apps that call models, each with the
+// account its spend is booked on: own-<person>/<app>, or for a person's
+// assistant assistant-<person> (E-506).
 func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 	var l cellv1.AppList
 	if err := s.Kube.List(ctx, &l); err != nil {
@@ -21,8 +24,11 @@ func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 	}
 	out := map[string]string{}
 	for _, a := range l.Items {
-		if a.Spec.Owner != "" && a.Spec.Needs.ModelKey() {
-			out[a.Name] = a.Spec.Owner
+		switch {
+		case a.Spec.IsAssistant():
+			out[a.Name] = cell.AssistantAccountPrefix + a.Spec.Owner
+		case a.Spec.Owner != "" && a.Spec.Needs.ModelKey():
+			out[a.Name] = cell.OwnAccountPrefix + a.Spec.Owner + "/" + a.Name
 		}
 	}
 	return out, nil

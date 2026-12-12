@@ -1,0 +1,667 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"sync"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// A person's own assistant in the cell (E-502 to E-506): the switch and its
+// sign-in, its settings and spend, and what admins see of everyone's.
+
+const (
+	// assistantEntry is the catalog's assistant, one copy per person.
+	assistantEntry = "hermes"
+	// assistantClientName is what the identity's consent page calls it.
+	assistantClientName = "Your assistant in the cell"
+	// assistantMemory is what one switched on takes of the cell (E-503).
+	assistantMemory = "about 400 MB"
+	// signinFor is how long a started sign-in waits for the browser.
+	signinFor = 10 * time.Minute
+)
+
+// assistantSignin is a sign-in the console started: its PKCE verifier
+// stays here, never in the browser.
+type assistantSignin struct {
+	username, app, verifier string
+	until                   time.Time
+}
+
+// signins are the started sign-ins by their state. ponytail: in memory, one
+// API replica; an API restart makes the person press the switch again.
+var signins sync.Map
+
+type myAssistant struct {
+	// State: off, starting, running, paused, stopped (an admin switched
+	// assistants off), signedOut, failed or removing.
+	State string `json:"state"`
+	// Why says in a sentence what the state means for the person.
+	Why string `json:"why,omitempty"`
+	// Unavailable says why it cannot be switched on now, "" when it can.
+	Unavailable string     `json:"unavailable,omitempty"`
+	App         string     `json:"app,omitempty"`
+	Address     string     `json:"address,omitempty"`
+	Since       *time.Time `json:"since,omitempty"`
+	Paused      bool       `json:"paused"`
+	// Limit is what it may spend a month, MaxLimit what an admin allows.
+	Limit    float64 `json:"limit"`
+	MaxLimit float64 `json:"maxLimit"`
+	Spent    float64 `json:"spent"`
+	Reached  bool    `json:"reached"`
+	Currency string  `json:"currency"`
+	// Unpriced: its model has no price, so the limit stops it.
+	Unpriced  bool   `json:"unpriced"`
+	QuietFrom string `json:"quietFrom"`
+	QuietTo   string `json:"quietTo"`
+	TimeZone  string `json:"timeZone"`
+	Software  string `json:"software"`
+	Memory    string `json:"memory"`
+	// Changing: a change of it is under way.
+	Changing bool `json:"changing"`
+}
+
+// assistantMoney is what assistants may spend and spent this month (E-506).
+type assistantMoney struct {
+	settings     cell.AssistantSettings
+	limit, spent map[string]float64
+	unpriced     map[string]bool
+}
+
+// reached: the person's assistant gets no answers now.
+func (m assistantMoney) reached(person string) bool {
+	l := m.limit[person]
+	return m.settings.Off || l <= 0 || m.unpriced[person] || over(m.spent[person], l)
+}
+
+// assistantLimit is what a's person set, at most what an admin allows.
+func assistantLimit(a *cellv1.App, s cell.AssistantSettings) float64 {
+	if v, err := strconv.ParseFloat(a.Spec.Assistant.Limit, 64); err == nil && a.Spec.Assistant.Limit != "" {
+		return min(v, s.Limit)
+	}
+	return s.Limit
+}
+
+// assistantSpend reads the limits and this month's spend of every
+// assistant, booked on assistant-<person> by the key meter.
+func (s *Server) assistantSpend(ctx context.Context, b Budget) (assistantMoney, error) {
+	m := assistantMoney{limit: map[string]float64{}, spent: map[string]float64{}, unpriced: map[string]bool{}}
+	var err error
+	if m.settings, err = cell.LoadAssistants(ctx, s.Kube); err != nil {
+		return m, err
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return m, err
+	}
+	for i := range apps.Items {
+		if a := &apps.Items[i]; a.Spec.IsAssistant() {
+			m.limit[a.Spec.Owner] = assistantLimit(a, m.settings)
+		}
+	}
+	if s.Usage == nil {
+		return m, nil
+	}
+	since, err := s.monthStart(ctx)
+	if err != nil {
+		return m, err
+	}
+	rows, err := s.Usage.GatewaySpent(ctx, since)
+	if err != nil {
+		return m, err
+	}
+	for _, r := range rows {
+		person, ok := cutAssistant(r.Account)
+		if !ok {
+			continue
+		}
+		p, ok := b.price(r.Model)
+		if !ok {
+			m.unpriced[person] = true
+			continue
+		}
+		m.spent[person] += p.cost(r.Input, r.Output)
+	}
+	return m, nil
+}
+
+func cutAssistant(account string) (string, bool) {
+	if len(account) <= len(cell.AssistantAccountPrefix) || account[:len(cell.AssistantAccountPrefix)] != cell.AssistantAccountPrefix {
+		return "", false
+	}
+	return account[len(cell.AssistantAccountPrefix):], true
+}
+
+// monthStart is local midnight on the 1st, in UTC (E-426), as spent counts.
+func (s *Server) monthStart(ctx context.Context) (time.Time, error) {
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return time.Time{}, err
+	}
+	now := s.now().In(loc)
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), nil
+}
+
+// assistantOf is username's assistant app, nil without one.
+func (s *Server) assistantOf(ctx context.Context, username string) (*cellv1.App, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	for i := range apps.Items {
+		if a := &apps.Items[i]; a.Spec.IsAssistant() && a.Spec.Owner == username {
+			return a, nil
+		}
+	}
+	return nil, nil
+}
+
+// assistantUnavailable says why nobody can switch an assistant on now.
+func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSettings) (string, error) {
+	if set.Off {
+		return "An admin switched assistants off for this cell. Ask an admin to switch them on under Your assistant, Everyone's assistants.", nil
+	}
+	if o, err := s.ownMail(ctx); err != nil || o == nil {
+		return "This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Organization, Mail.", err
+	}
+	if v, _, err := s.models(ctx); err != nil || !v.Configured {
+		return "The cell has no AI model yet: an admin adds one under Organization.", err
+	}
+	if _, err := s.catalogEntry(assistantEntry); err != nil {
+		return "This cell's catalog has no assistant.", nil
+	}
+	return "", nil
+}
+
+// myAssistantView is the caller's assistant as the console shows it.
+func (s *Server) myAssistantView(ctx context.Context, username string) (myAssistant, error) {
+	set, err := cell.LoadAssistants(ctx, s.Kube)
+	if err != nil {
+		return myAssistant{}, err
+	}
+	b, err := s.budget(ctx)
+	if err != nil {
+		return myAssistant{}, err
+	}
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return myAssistant{}, err
+	}
+	out := myAssistant{State: "off", MaxLimit: set.Limit, Limit: set.Limit, Currency: b.Currency, QuietFrom: set.QuietFrom, QuietTo: set.QuietTo,
+		TimeZone: loc.String(), Memory: assistantMemory}
+	if e, err := s.catalogEntry(assistantEntry); err == nil {
+		out.Software = e.Spec.Title + " " + e.Spec.Version
+	}
+	a, err := s.assistantOf(ctx, username)
+	if err != nil {
+		return out, err
+	}
+	if a == nil {
+		out.Unavailable, err = s.assistantUnavailable(ctx, set)
+		return out, err
+	}
+	m, err := s.assistantSpend(ctx, b)
+	if err != nil {
+		return out, err
+	}
+	since := a.CreationTimestamp.UTC()
+	out.App, out.Since, out.Paused = a.Name, &since, a.Spec.Assistant.Paused
+	out.Limit, out.Spent, out.Unpriced = m.limit[username], m.spent[username], m.unpriced[username]
+	out.Reached = m.reached(username)
+	out.QuietFrom, out.QuietTo = cmp.Or(a.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(a.Spec.Assistant.QuietTo, set.QuietTo)
+	if a.Status.Mail != nil {
+		out.Address = a.Status.Mail.Address
+	}
+	if out.Changing, err = s.assistantChanging(ctx, a.Name); err != nil {
+		return out, err
+	}
+	signedIn := false
+	if as, err := s.Identity.Assistants(ctx, username); err != nil {
+		return out, identityError(err)
+	} else {
+		signedIn = slices.ContainsFunc(as, func(x keycloak.Assistant) bool { return x.ID == keycloak.AssistantPrefix+a.Name })
+	}
+	why := func(t string) string {
+		if c := meta.FindStatusCondition(a.Status.Conditions, t); c != nil && c.Status != metav1.ConditionTrue {
+			return c.Message
+		}
+		return ""
+	}
+	switch {
+	case !a.DeletionTimestamp.IsZero() || a.Status.Phase == cellv1.PhaseRemoving:
+		out.State, out.Why = "removing", "It is being removed with its memory."
+	case set.Off:
+		out.State, out.Why = "stopped", "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on."
+	case a.Spec.Assistant.Paused:
+		out.State, out.Why = "paused", "It does nothing and answers no mail until you start it again. Its memory stays."
+	case !signedIn:
+		out.State, out.Why = "signedOut", "It is signed out of your account, so it cannot work in your apps. Sign it in again."
+	case a.Status.Phase == cellv1.PhaseReady:
+		out.State = "running"
+		if out.Reached {
+			out.Why = "It used this month's limit and gets no answers from the AI models until next month."
+			if out.Unpriced {
+				out.Why = "Its AI model has no price yet, so its limit cannot hold: an admin sets one under Organization, Budget."
+			}
+		}
+	case a.Status.Phase == cellv1.PhaseNeedsAttention:
+		out.State, out.Why = "failed", cmp.Or(why("Ready"), why("WorkloadReady"), "It does not start. Try switching it off and on, or ask an agent.")
+	default:
+		out.State, out.Why = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs."
+	}
+	return out, nil
+}
+
+// assistantChanging is whether a change of app is open.
+func (s *Server) assistantChanging(ctx context.Context, app string) (bool, error) {
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
+		return cr.Spec.App == app && !slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase)
+	}), nil
+}
+
+func (s *Server) getMyAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	v, err := s.myAssistantView(r.Context(), c.Username)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// assistantRedirect is where the identity sends the person's browser back:
+// the console's page of the assistant.
+func assistantRedirect(cfg cell.Config) string {
+	return "https://" + cfg.Host("console") + "/assistant"
+}
+
+// switchOnAssistant starts the sign-in that switches the caller's assistant
+// on, or signs it in again: the console sends the browser to the address.
+func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	set, err := cell.LoadAssistants(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	name := ""
+	if a != nil {
+		if !a.DeletionTimestamp.IsZero() {
+			return errorf(http.StatusConflict, "Your assistant is being removed: switch it on again once it is gone.")
+		}
+		name = a.Name
+	} else {
+		why, err := s.assistantUnavailable(ctx, set)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			return errorf(http.StatusConflict, "%s", why)
+		}
+		var apps cellv1.AppList
+		if err := s.Kube.List(ctx, &apps); err != nil {
+			return err
+		}
+		name = cell.AssistantApp(c.Username, func(n string) bool {
+			return slices.ContainsFunc(apps.Items, func(x cellv1.App) bool { return x.Name == n || x.Spec.Access.Subdomain == n })
+		})
+	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	client := keycloak.AssistantPrefix + name
+	if err := s.Identity.OwnAssistant(ctx, client, assistantClientName, assistantRedirect(cfg)); err != nil {
+		return identityError(err)
+	}
+	state, verifier := rand.Text(), rand.Text()+rand.Text()
+	sum := sha256.Sum256([]byte(verifier))
+	now := s.now()
+	signins.Range(func(k, v any) bool {
+		if v.(assistantSignin).until.Before(now) {
+			signins.Delete(k)
+		}
+		return true
+	})
+	signins.Store(state, assistantSignin{username: c.Username, app: name, verifier: verifier, until: now.Add(signinFor)})
+	authorize, _, _ := keycloak.Endpoints(keycloak.Issuer("https://" + cfg.Host("auth")))
+	q := url.Values{"client_id": {client}, "redirect_uri": {assistantRedirect(cfg)}, "response_type": {"code"}, "scope": {"openid offline_access"},
+		"state": {state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}, "login_hint": {c.Username}}
+	writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": authorize + "?" + q.Encode()})
+	return nil
+}
+
+// finishAssistantSignin takes the code the browser brought back: the
+// sign-in goes into the credentials of the assistant (E-504), and an
+// assistant that does not exist yet is installed, decided by its person.
+func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	var req struct {
+		Code  string `json:"code"`
+		State string `json:"state"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	v, ok := signins.LoadAndDelete(req.State)
+	p, _ := v.(assistantSignin)
+	if !ok || p.username != c.Username || p.until.Before(s.now()) || req.Code == "" {
+		return errorf(http.StatusConflict, "This sign-in is no longer open. Press Switch on again.")
+	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.app, req.Code, p.verifier, assistantRedirect(cfg))
+	if err != nil {
+		return errorf(http.StatusBadGateway, "The sign-in page did not hand over the sign-in (%v). Press Switch on again.", err)
+	}
+	if who != c.Username {
+		return errorf(http.StatusForbidden, "The sign-in was %s's, not yours: sign in as yourself.", who)
+	}
+	if err := s.storeCredentials(ctx, p.app, c.Username, map[string][]byte{"CELL_SIGNIN": []byte(refresh)}); err != nil {
+		return err
+	}
+	affects(ctx, "user/"+c.Username)
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	if a == nil {
+		if err := s.installAssistant(ctx, c, p.app); err != nil {
+			return err
+		}
+	} else if err := s.changeAssistant(ctx, c, a, "restart", nil, "sign "+a.Name+" in again as its person"); err != nil {
+		// A new sign-in reaches its copy at its next start.
+		return err
+	}
+	return s.getMyAssistant(w, r, c)
+}
+
+// installAssistant records the install of the caller's assistant from the
+// catalog, decided by its person (E-190, E-503).
+func (s *Server) installAssistant(ctx context.Context, c *Caller, name string) error {
+	entry, err := s.catalogEntry(assistantEntry)
+	if err != nil {
+		return err
+	}
+	spec := entry.Spec
+	spec.Owner, spec.Assistant = c.Username, &cellv1.AssistantSettings{}
+	spec.Access.Subdomain = name
+	raw, err := json.Marshal(spec)
+	if err != nil {
+		return err
+	}
+	if err := s.Kube.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, client.DryRunAll); err != nil {
+		if apierrors.IsAlreadyExists(err) {
+			return errorf(http.StatusConflict, "app %s exists already", name)
+		}
+		return err
+	}
+	return s.recordAssistant(ctx, c, cellv1.ChangeRequestSpec{App: name, Action: "install", Risk: "low",
+		Reason: "switch on " + c.Username + "'s own assistant", Patch: &apiextensionsv1.JSON{Raw: raw}})
+}
+
+// changeAssistant records a change of a, decided by its person.
+func (s *Server) changeAssistant(ctx context.Context, c *Caller, a *cellv1.App, action string, patch map[string]any, reason string) error {
+	spec := cellv1.ChangeRequestSpec{App: a.Name, Action: action, Risk: "low", Reason: reason}
+	if action == "remove" {
+		spec.DeleteData = true
+	}
+	if patch != nil {
+		raw, err := json.Marshal(patch)
+		if err != nil {
+			return err
+		}
+		spec.Patch = &apiextensionsv1.JSON{Raw: raw}
+	}
+	return s.recordAssistant(ctx, c, spec)
+}
+
+func (s *Server) recordAssistant(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec) error {
+	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal, At: &metav1.Time{Time: s.now()}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-"}, Spec: spec}
+	affects(ctx, "app/"+spec.App)
+	if err := s.Kube.Create(ctx, cr); err != nil {
+		if apierrors.IsInvalid(err) {
+			return errorf(http.StatusBadRequest, "%v", err)
+		}
+		return err
+	}
+	affects(ctx, "change/"+cr.Name)
+	return nil
+}
+
+// updateMyAssistant pauses or starts the caller's assistant and sets its
+// limit and quiet hours.
+func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	var req struct {
+		Paused    *bool    `json:"paused"`
+		Limit     *float64 `json:"limit"`
+		QuietFrom *string  `json:"quietFrom"`
+		QuietTo   *string  `json:"quietTo"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	if a == nil {
+		return errorf(http.StatusNotFound, "You have no assistant: switch it on first.")
+	}
+	set, err := cell.LoadAssistants(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	patch := map[string]any{}
+	var did []string
+	if req.Paused != nil && *req.Paused != a.Spec.Assistant.Paused {
+		patch["paused"] = *req.Paused
+		did = append(did, map[bool]string{true: "pause", false: "start"}[*req.Paused])
+	}
+	if req.Limit != nil {
+		switch {
+		case *req.Limit < 0 || *req.Limit > set.Limit:
+			return errorf(http.StatusBadRequest, "The limit is between 0 and %s, what an admin allows.", strconv.FormatFloat(set.Limit, 'f', -1, 64))
+		case *req.Limit == set.Limit:
+			patch["limit"] = nil
+		default:
+			patch["limit"] = strconv.FormatFloat(*req.Limit, 'f', 2, 64)
+		}
+		did = append(did, "set the monthly limit")
+	}
+	if req.QuietFrom != nil || req.QuietTo != nil {
+		q := cell.AssistantSettings{QuietFrom: cmp.Or(deref(req.QuietFrom), a.Spec.Assistant.QuietFrom, set.QuietFrom), QuietTo: cmp.Or(deref(req.QuietTo), a.Spec.Assistant.QuietTo, set.QuietTo)}
+		if err := q.Check(); err != nil {
+			return errorf(http.StatusBadRequest, "%v", err)
+		}
+		patch["quietFrom"], patch["quietTo"] = q.QuietFrom, q.QuietTo
+		did = append(did, "set quiet hours")
+	}
+	if len(patch) > 0 {
+		reason := "set " + c.Username + "'s assistant: "
+		for i, d := range did {
+			if i > 0 {
+				reason += ", "
+			}
+			reason += d
+		}
+		if err := s.changeAssistant(ctx, c, a, "update", map[string]any{"assistant": patch}, reason); err != nil {
+			return err
+		}
+	}
+	return s.getMyAssistant(w, r, c)
+}
+
+func deref(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// removeMyAssistant removes the caller's assistant with its memory and
+// mailbox, and signs it out at once.
+func (s *Server) removeMyAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	if a == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+	if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+a.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+		return identityError(err)
+	}
+	if a.DeletionTimestamp.IsZero() {
+		if err := s.changeAssistant(ctx, c, a, "remove", nil, "remove "+c.Username+"'s own assistant with its memory"); err != nil {
+			return err
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// assistantRow is one person's assistant as admins see it: state and cost,
+// never what it holds (E-505).
+type assistantRow struct {
+	Person   string     `json:"person"`
+	Name     string     `json:"name"`
+	App      string     `json:"app"`
+	State    string     `json:"state"`
+	Since    *time.Time `json:"since,omitempty"`
+	Spent    float64    `json:"spent"`
+	Limit    float64    `json:"limit"`
+	Reached  bool       `json:"reached"`
+	Unpriced bool       `json:"unpriced"`
+}
+
+type assistantsView struct {
+	Settings cell.AssistantSettings `json:"settings"`
+	Currency string                 `json:"currency"`
+	TimeZone string                 `json:"timeZone"`
+	People   []assistantRow         `json:"people"`
+	// Unavailable says why nobody can switch one on, "" when they can.
+	Unavailable string `json:"unavailable,omitempty"`
+}
+
+func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error) {
+	b, err := s.budget(ctx)
+	if err != nil {
+		return assistantsView{}, err
+	}
+	m, err := s.assistantSpend(ctx, b)
+	if err != nil {
+		return assistantsView{}, err
+	}
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return assistantsView{}, err
+	}
+	out := assistantsView{Settings: m.settings, Currency: b.Currency, TimeZone: loc.String(), People: []assistantRow{}}
+	if out.Unavailable, err = s.assistantUnavailable(ctx, cell.AssistantSettings{}); err != nil {
+		return out, err
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return out, err
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return out, identityError(err)
+	}
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		if !a.Spec.IsAssistant() {
+			continue
+		}
+		since := a.CreationTimestamp.UTC()
+		row := assistantRow{Person: a.Spec.Owner, Name: a.Spec.Owner, App: a.Name, Since: &since, Spent: m.spent[a.Spec.Owner],
+			Limit: m.limit[a.Spec.Owner], Reached: m.reached(a.Spec.Owner), Unpriced: m.unpriced[a.Spec.Owner]}
+		if j := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == a.Spec.Owner }); j >= 0 && users[j].Name != "" {
+			row.Name = users[j].Name
+		}
+		switch {
+		case !a.DeletionTimestamp.IsZero():
+			row.State = "removing"
+		case m.settings.Off:
+			row.State = "stopped"
+		case a.Spec.Assistant.Paused:
+			row.State = "paused"
+		case a.Status.Phase == cellv1.PhaseReady:
+			row.State = "running"
+		case a.Status.Phase == cellv1.PhaseNeedsAttention:
+			row.State = "failed"
+		default:
+			row.State = "starting"
+		}
+		out.People = append(out.People, row)
+	}
+	slices.SortFunc(out.People, func(x, y assistantRow) int { return cmp.Compare(x.Name, y.Name) })
+	return out, nil
+}
+
+func (s *Server) listAssistants(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	v, err := s.assistantsOverview(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// setAssistantSettings switches everyone's assistants on or off and sets
+// their monthly limit and quiet hours (E-506).
+func (s *Server) setAssistantSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	var set cell.AssistantSettings
+	if err := readJSON(r, &set); err != nil {
+		return err
+	}
+	if err := set.Check(); err != nil {
+		return errorf(http.StatusBadRequest, "%v", err)
+	}
+	patch, err := json.Marshal(map[string]any{"data": set.Data()})
+	if err != nil {
+		return err
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}}
+	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+		return err
+	}
+	affects(ctx, "assistants")
+	return s.listAssistants(w, r, nil)
+}

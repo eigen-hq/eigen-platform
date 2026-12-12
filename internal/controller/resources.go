@@ -203,6 +203,18 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 			egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("cell-models")},
 				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("http"))}}})
 		}
+		if app.Spec.IsAssistant() {
+			// A person's assistant (E-503): its sign-in at the identity, the
+			// MCP gateway at its public name through the ingress, and its
+			// own mailbox, each at the name the inside DNS answers.
+			egress = append(egress,
+				networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{identity},
+					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(identityHTTPS))}}},
+				networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{kube("app.kubernetes.io/name", "traefik")},
+					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("websecure"))}}},
+				networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("mail")},
+					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(imapsPort))}, {Port: ptr(intstr.FromInt32(submissionsPort))}}})
+		}
 	}
 	if len(ports) > 0 {
 		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public, Ports: ports})
@@ -804,7 +816,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		&appsv1.Deployment{
 			ObjectMeta: meta(app, app.Name),
 			Spec: appsv1.DeploymentSpec{
-				Replicas: ptr(int32(1)),
+				Replicas: ptr(appReplicas(app)),
 				Selector: &metav1.LabelSelector{MatchLabels: selector},
 				// Volumes are ReadWriteOnce: never run old and new pod together.
 				Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
@@ -828,6 +840,15 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		},
 	)
 	return objs
+}
+
+// appReplicas is how many copies of an image app run: none of an assistant
+// its person paused (E-506).
+func appReplicas(app *cellv1.App) int32 {
+	if app.Spec.Paused() {
+		return 0
+	}
+	return 1
 }
 
 // servicePorts are the web port of an image app's service, each other port

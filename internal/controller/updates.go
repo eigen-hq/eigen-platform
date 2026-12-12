@@ -89,7 +89,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 // nil when app takes none.
 func catalogUpdate(app *cellv1.App, entries []cellv1.App) *cellv1.App {
 	s := app.Spec
-	if !s.AutoUpdate || s.Owner != "" || s.CopyOf != nil || s.Source.Image == nil || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
+	if !s.AutoUpdate || s.OwnTrial() || s.CopyOf != nil || s.Source.Image == nil || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
 		return nil
 	}
 	for i := range entries {
@@ -166,7 +166,7 @@ func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time
 		return by + " only updates an installed app, for the operator"
 	case cr.Spec.Approval.AppUID != string(app.UID):
 		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
-	case !app.Spec.AutoUpdate || app.Spec.Owner != "" || app.Spec.CopyOf != nil || app.Spec.Source.Image == nil:
+	case !app.Spec.AutoUpdate || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || app.Spec.Source.Image == nil:
 		return "app " + cr.Spec.App + " no longer updates itself: a person decides"
 	case !hasVersion || len(patch) > 2 || len(patch) == 2 && patch["digests"] == nil:
 		return by + " changes the version and its digest alone"

@@ -102,15 +102,18 @@ type catalogEntry struct {
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
-	Capabilities []job           `json:"capabilities"`
-	Manifest     json.RawMessage `json:"manifest,omitempty"`
+	Capabilities []job `json:"capabilities"`
+	// PerPerson: each person switches their own copy on, under Your
+	// assistant; nobody installs it for the company (E-502).
+	PerPerson bool            `json:"perPerson,omitempty"`
+	Manifest  json.RawMessage `json:"manifest,omitempty"`
 }
 
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
-		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a))}
+		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a)), PerPerson: a.Annotations[cellv1.AnnotationPerPerson] == "true"}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
 	}
@@ -900,6 +903,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return err
 		}
+		if entry.Annotations[cellv1.AnnotationPerPerson] == "true" {
+			return errorf(http.StatusConflict, "%s runs one copy per person: each person switches theirs on under Your assistant (POST /v0/me/assistant)", entry.Spec.Title)
+		}
 		spec = entry.Spec
 		if name == "" {
 			name = entry.Name
@@ -1646,6 +1652,8 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return err
 	}
 	switch {
+	case app.Spec.IsAssistant():
+		return errorf(http.StatusForbidden, "app %s is %s's assistant: what it holds is theirs, and nobody gets a copy (E-505)", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "":
 		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
 	case app.Spec.CopyOf != nil:

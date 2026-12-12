@@ -78,7 +78,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
 		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx", "ipLookupStrategy": "v4Only"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
-		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil), "isActive": true}},
+		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
@@ -245,7 +245,7 @@ func TestSetupNoReply(t *testing.T) {
 	if err := c.Setup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	want := noReplySieve([]string{"wiki@example.org"})
+	want := noReplySieve([]string{"wiki@example.org"}, nil)
 	if got := objects["SieveSystemScript"][1]["contents"]; got != want || reloads != 1 || !strings.Contains(want, `"wiki@example.org"`) {
 		t.Errorf("script %q after %d reloads, want %q", got, reloads, want)
 	}

@@ -299,7 +299,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		// A restart neither backs up nor restores: it needs no target; nor
 		// does a personal app, which has no backups (E-189).
-		if action != actionRestart && app.Spec.Owner == "" {
+		if action != actionRestart && !app.Spec.OwnTrial() {
 			if why, err := acquireGateway(ctx, r, apiReader(r.Reader, r), lockUser); err != nil || why != "" {
 				if err != nil {
 					return ctrl.Result{}, err

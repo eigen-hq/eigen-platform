@@ -47,6 +47,9 @@ var (
 	// plain words what the app is for and where the catalog files it.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
+	// AnnotationPerPerson "true" on a catalog entry: it runs one copy per
+	// person who switches theirs on, never for the company (E-502).
+	AnnotationPerPerson = GroupVersion.Group + "/per-person"
 	// AnnotationCapabilities on a catalog entry names the jobs the app does
 	// (E-464), ids of internal/capability with commas between.
 	AnnotationCapabilities = GroupVersion.Group + "/capabilities"
