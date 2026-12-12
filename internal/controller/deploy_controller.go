@@ -2194,7 +2194,9 @@ func parseManifest(text string) (*cellv1.AppSpec, string, error) {
 	if err := dec.Decode(&spec); err != nil {
 		return nil, "", err
 	}
-	spec.Owner = ""
+	// Nobody's manifest makes an app personal or a person's assistant:
+	// only the switch in internal/api/ownassistant.go sets that (E-503).
+	spec.Owner, spec.Assistant = "", nil
 	return &spec, cmp.Or(doc.Metadata.Name, spec.Title), nil
 }
 

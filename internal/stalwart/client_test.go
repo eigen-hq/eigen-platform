@@ -291,6 +291,15 @@ func TestAssistantMail(t *testing.T) {
 	if _, err := c.AssistantLogin(ctx, "assistant-joe", nil, ""); err == nil {
 		t.Error("an assistant without its person: no error")
 	}
+	// An address never leaves its string in the rules.
+	for _, bad := range []string{`jo"e@example.com`, `jo\e@example.com`, "jo e@example.com", "jo\ne@example.com", "${env.x}@example.com"} {
+		if _, err := c.AssistantLogin(ctx, "assistant-joe", []string{bad}, ""); err == nil {
+			t.Errorf("address %q: no error", bad)
+		}
+	}
+	if got := sieveList([]string{`a"b\c`}); got != `["a\"b\\c"]` {
+		t.Errorf("quoted: %s", got)
+	}
 }
 
 // An app gets an account of its own, marked in a field our build of the

@@ -83,6 +83,8 @@ spec:
         - path: /etc/cell/start.sh
           content: |
             set -eu
+            # No value of the cell is templated into this script: names and
+            # addresses come in as settings, so none runs as a command.
             H=$HERMES_HOME
             cp /etc/cell/config.yaml "$H/config.yaml"
             cp /etc/cell/SOUL.md "$H/SOUL.md"
@@ -100,7 +102,7 @@ spec:
             chown -R 10000:10000 "$H"
             # The first start: a welcome mail in two minutes.
             if [ ! -f "$H/.cell-welcomed" ]; then
-              hermes cron create 2m "Write a short welcome mail to {{ .assistant.personName }}: who you are, that you work in the cell's apps with their rights, what you can do for them (reminders, recurring work, a morning brief, finding things in their apps), and that they talk to you by replying to this mail. Three or four short paragraphs, no lists of tools." --name Welcome --deliver email --repeat 1 >/dev/null
+              hermes cron create 2m "Write a short welcome mail to $EMAIL_HOME_ADDRESS_NAME: who you are, that you work in the cell's apps with their rights, what you can do for them (reminders, recurring work, a morning brief, finding things in their apps), and that they talk to you by replying to this mail. Three or four short paragraphs, no lists of tools." --name Welcome --deliver email --repeat 1 >/dev/null
               touch "$H/.cell-welcomed"
             fi
             # The morning brief at the end of the quiet hours, moved when
@@ -112,7 +114,7 @@ spec:
                 d = json.load(open(p))
                 d["jobs"] = [j for j in d.get("jobs", []) if j.get("name") != "Morning brief"]
                 json.dump(d, open(p, "w"), indent=2)' "$H"
-              hermes cron create "$CELL_BRIEF_CRON" "Write {{ .assistant.personName }} their morning brief: what changed in the apps they use since yesterday, deadlines of today and this week, their open requests and what the cell's agents asked them. Short, the most important first; say plainly when nothing needs them." --name "Morning brief" --deliver email --timezone "$TZ" >/dev/null
+              hermes cron create "$CELL_BRIEF_CRON" "Write $EMAIL_HOME_ADDRESS_NAME their morning brief: what changed in the apps they use since yesterday, deadlines of today and this week, their open requests and what the cell's agents asked them. Short, the most important first; say plainly when nothing needs them." --name "Morning brief" --deliver email --timezone "$TZ" >/dev/null
               echo "$CELL_BRIEF_CRON" > "$H/.cell-brief"
             fi
             chown -R 10000:10000 "$H"

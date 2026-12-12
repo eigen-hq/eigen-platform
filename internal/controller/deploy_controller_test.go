@@ -353,8 +353,8 @@ func TestDeployHelpers(t *testing.T) {
 			t.Errorf("appNameFrom(%q) = %q, want %q", in, got, want)
 		}
 	}
-	spec, name, err := parseManifest("metadata:\n  name: notes\nspec:\n  owner: eve\n  version: '2'\n  title: Notes\n")
-	if err != nil || name != "notes" || spec.Owner != "" || spec.Version != "2" {
+	spec, name, err := parseManifest("metadata:\n  name: notes\nspec:\n  owner: eve\n  assistant: {}\n  version: '2'\n  title: Notes\n")
+	if err != nil || name != "notes" || spec.Owner != "" || spec.Assistant != nil || spec.Version != "2" {
 		t.Errorf("parseManifest: %v %q %+v", err, name, spec)
 	}
 	if _, _, err := parseManifest("version: '2'\nport: 80\n"); err == nil {
