@@ -593,8 +593,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// The app's address: its own domain once that is served, else the
 	// cell's. Apps that build links from it restart once when it moves.
 	addr := cmp.Or(live, host)
-	if target != nil && app.HasData() {
+	switch {
+	case target != nil && (app.Backed() || app.Spec.CopyOf != nil):
 		if _, err := r.apply(ctx, backupResources(app, target)...); err != nil {
+			return false, "", err
+		}
+	case app.Spec.Owner != "" && (app.Spec.Needs.Database == nil || app.Spec.Needs.Database.CopyOf == nil):
+		// An own app keeps no backups (E-189), so it holds no key to them,
+		// nor the cell's repository password: its code could read both
+		// (E-493). One copying company data holds a read key until done.
+		if err := r.dropReadKey(ctx, ns); err != nil {
 			return false, "", err
 		}
 	}
@@ -737,7 +745,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 	}
 	if app.Postgres() {
-		ready, msg, err := r.ensureDatabase(ctx, app, target)
+		ready, msg, err := true, "", error(nil)
+		if app.Spec.Needs.Database.CopyOf != nil {
+			ready, msg, err = r.ensureDataCopy(ctx, app, target)
+		}
+		if err == nil && ready {
+			ready, msg, err = r.ensureDatabase(ctx, app, target)
+		}
 		if err != nil || !ready {
 			r.condition(app, condDatabase, false, "Waiting", msg)
 			return false, "database: " + msg, err

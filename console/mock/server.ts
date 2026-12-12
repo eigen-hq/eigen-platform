@@ -1321,6 +1321,37 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
       return deploy;
     }
+    case "GET apps/:name/data-copy":
+      return [
+        { app: "nextcloud", title: "Nextcloud", backup: "nextcloud-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "4Gi", fits: true },
+        { app: "invoices", title: "Invoices", backup: "invoices-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "1Gi", fits: true },
+        { app: "erp", title: "ERP", backup: "erp-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "120Gi", fits: false },
+      ];
+    case "POST apps/:name/data-copy": {
+      const a = find(c.apps, b!, "app");
+      const from = String((body as { from?: string }).from);
+      const ch = {
+        ...c.changes[0],
+        name: `${a.name}-update-${Math.random().toString(36).slice(2, 7)}`,
+        app: a.name,
+        action: "update" as const,
+        requester: { kind: "Human" as const, name: me.username },
+        reason: `Put a copy of the data of ${from}, from its backup of last night, into ${a.name}, the own app of ${me.username}. Only ${me.username} opens it; it replaces what its database holds now, and goes when the app goes.`,
+        risk: "medium",
+        patch: { needs: { database: { engine: "postgres", copyOf: { app: from, backup: `${from}-20261211-0200` } } } } as never,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval" as const,
+        revision: "",
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        finishedAt: null,
+        task: undefined,
+        mayDecide: true,
+      };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
     case "GET apps/:name/wishes": {
       const a = find(c.apps, b!, "app");
       const internet = (a.spec as { needs?: { internet?: boolean } }).needs?.internet;

@@ -504,6 +504,51 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/data-copy:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listDataSources
+      description: "The company databases a person's own app can work on as a copy (E-493): each PostgreSQL database of a company app with a completed backup, the newest one, its size and whether a machine has room for it. Its owner and admins read it."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [app, title, backup, at, size, fits]
+                  properties:
+                    app: {type: string}
+                    title: {type: string}
+                    backup: {type: string, description: "The newest completed backup with the database, the one the copy comes from."}
+                    at: {type: string, format: date-time}
+                    size: {type: string, description: The room the copy takes.}
+                    fits: {type: boolean, description: "false: no machine's disks have that room left."}
+    post:
+      operationId: askDataCopy
+      description: "Asks for a copy of a company database in the owner's own app (E-493): an update change that fills its database from the source's newest backup, never the live one and never a login to it. It replaces what the app's database holds now and goes with the app. An admin approves it, reading whose app gets which data. Only the app's owner asks; 409 when no machine has room for it."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from]
+              properties:
+                from: {type: string, description: "The company app whose database to copy, as listDataSources names it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/setup:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
