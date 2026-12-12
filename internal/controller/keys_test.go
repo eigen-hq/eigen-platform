@@ -5,7 +5,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // appSecret is a Secret in quill's namespace; chart: one its chart made.
@@ -62,7 +67,7 @@ func TestBackupTakesKeys(t *testing.T) {
 			app.Spec.CopyOf = &cellv1.CopyOf{App: "ink"}
 		}
 		job := resticJob(app, "restic:test", "backup-quill", backupScript, nil, false)
-		if err := withKeys(context.Background(), c, job, app); err != nil {
+		if err := withKeys(context.Background(), c, job, app, "restic"); err != nil {
 			t.Fatal(err)
 		}
 		var got []string
@@ -76,6 +81,12 @@ func TestBackupTakesKeys(t *testing.T) {
 		}
 		if slices.Sort(got); !slices.Equal(got, slices.Sorted(slices.Values(tc.want))) {
 			t.Errorf("copy %v: mounts %v, want %v", tc.copy, got, tc.want)
+		}
+		// Of the bucket only its name: a restore makes it a new key.
+		for _, v := range job.Spec.Template.Spec.Volumes {
+			if s := v.Secret; s != nil && s.SecretName == bucketSecret && (len(s.Items) != 1 || s.Items[0].Key != "bucket") {
+				t.Errorf("the bucket's Secret is mounted with %v", s.Items)
+			}
 		}
 	}
 }
@@ -284,6 +295,51 @@ func TestRestoreWithoutKeys(t *testing.T) {
 func TestReadKeysLimit(t *testing.T) {
 	if keys, err := readKeys(make([]byte, keysMax)); err == nil {
 		t.Errorf("read %d Secrets of an archive cut off", len(keys))
+	}
+}
+
+// A move reads the app's keys from its part of the export as files,
+// keys/<Secret>/<key>, and only those (E-521).
+func TestReadExportKeys(t *testing.T) {
+	files := map[string]string{
+		"apps/quill/keys/cell-db/password":      "old-password",
+		"apps/quill/keys/secret-seal/password":  "",
+		"apps/quill/keys/stray":                 "not a key of a Secret",
+		"apps/quill/files/quill-data/notes.txt": "data",
+		"apps/quillx/keys/cell-db/password":     "another app's",
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bucket, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+		if bucket != "ex-1" {
+			http.NotFound(w, r)
+			return
+		}
+		if key != "" {
+			v, ok := files[key]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			_, _ = io.WriteString(w, v)
+			return
+		}
+		var b strings.Builder
+		for _, k := range slices.Sorted(maps.Keys(files)) {
+			if strings.HasPrefix(k, r.URL.Query().Get("prefix")) {
+				fmt.Fprintf(&b, "<Contents><Key>%s</Key><Size>%d</Size></Contents>", k, len(files[k]))
+			}
+		}
+		_, _ = fmt.Fprintf(w, "<ListBucketResult>%s</ListBucketResult>", b.String())
+	}))
+	defer srv.Close()
+	st := &s3.Client{URL: srv.URL, Region: "us-east-1", KeyID: "k", Secret: "s", HTTP: srv.Client()}
+	keys, why, err := readExportKeys(context.Background(), st, "ex-1", "quill")
+	if err != nil || why != "" {
+		t.Fatal(why, err)
+	}
+	want := map[string]map[string][]byte{"cell-db": {"password": []byte("old-password")}, "secret-seal": {"password": {}}}
+	if len(keys) != 2 || string(keys["cell-db"]["password"]) != "old-password" || keys["secret-seal"] == nil || len(keys["secret-seal"]["password"]) != 0 {
+		t.Errorf("keys %q, want %q", keys, want)
 	}
 }
 

@@ -29,7 +29,7 @@ map() { case "$1" in gw:*) echo "$GW/${1#gw:}" ;; *) echo "$1" ;; esac; }
 cmd=$1; shift; a=; b=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --stats|--max-depth) shift 2 ;;
+    --stats|--max-depth|--exclude) shift 2 ;;
     --*) shift ;;
     *) if [ -z "$a" ]; then a=$(map "$1"); else b=$(map "$1"); fi; shift ;;
   esac
@@ -81,8 +81,19 @@ func TestExportImportScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 	write(filepath.Join(tmp, "dump.sql"), "CREATE TABLE notes();", 0o644)
+	// The app's keys as Kubernetes mounts a Secret: links into ..data.
+	keys := filepath.Join(dir, "app-keys", "cell-db")
+	if err := os.MkdirAll(filepath.Join(keys, "..2026_12_12"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(keys, "..2026_12_12", "password"), "old-password", 0o644)
+	for link, to := range map[string]string{"..data": "..2026_12_12", "password": "..data/password"} {
+		if err := os.Symlink(to, filepath.Join(keys, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	local := func(script string) string {
-		return strings.NewReplacer("/data", data, "/tmp/", tmp+"/", "/dev/termination-log", filepath.Join(dir, "log")).Replace(script)
+		return strings.NewReplacer("/data", data, "/tmp/", tmp+"/", "/dev/termination-log", filepath.Join(dir, "log"), keysMount, filepath.Join(dir, "app-keys")).Replace(script)
 	}
 	run := func(script string) string {
 		t.Helper()
@@ -97,8 +108,11 @@ func TestExportImportScripts(t *testing.T) {
 	}
 
 	var res exportResult
-	if err := json.Unmarshal([]byte(run(exportScript)), &res); err != nil || res.Volumes["notes-data"].Count != 2 || res.Database == nil {
+	if err := json.Unmarshal([]byte(run(exportScript)), &res); err != nil || res.Volumes["notes-data"].Count != 2 || res.Database == nil || res.Keys != 1 {
 		t.Fatalf("export reports %+v: %v", res, err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(gw, "keys", "cell-db", "password")); string(b) != "old-password" {
+		t.Errorf("the app's key in the export: %q", b)
 	}
 	owners, _ := os.ReadFile(filepath.Join(gw, "files", "notes-data.owners"))
 	if lines := strings.Split(string(owners), "\n"); !strings.HasSuffix(lines[0], " .") || !strings.Contains(string(owners), " 600 ./secret.key") {
@@ -160,8 +174,10 @@ func TestExportReconciler(t *testing.T) {
 	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "atlas"}, Spec: cellv1.AppSpec{Title: "Atlas"}}
 	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
 	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
+	sealKey := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "secret-seal", Labels: map[string]string{cellv1.LabelApp: "quill"}},
+		Data: map[string][]byte{"password": []byte("made-by-the-cell")}}
 	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1", UID: "ex-1"}, Spec: cellv1.ExportSpec{Folder: "example.org-2026-12-12-1200"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, ex).
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}).Build()
 	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	reconcile := func() {
@@ -202,13 +218,23 @@ func TestExportReconciler(t *testing.T) {
 			t.Errorf("volume %s is mounted writable", v.Name)
 		}
 	}
-	endJob(t, c, job.Name, true, `{"volumes":{"quill-data":{"count":12,"bytes":3000}}}`)
+	// The app's keys go along (E-521), the export's own key does not.
+	var mounts []string
+	for _, m := range main.VolumeMounts {
+		if strings.HasPrefix(m.MountPath, keysMount+"/") {
+			mounts = append(mounts, strings.TrimPrefix(m.MountPath, keysMount+"/"))
+		}
+	}
+	if strings.Join(mounts, " ") != "secret-seal" {
+		t.Errorf("keys mounted: %v", mounts)
+	}
+	endJob(t, c, job.Name, true, `{"volumes":{"quill-data":{"count":12,"bytes":3000}},"keys":1}`)
 	// endJob ends Jobs in app-quill: the export's is there.
 	for range 3 {
 		reconcile()
 	}
 	q := exportedApp(ex, "quill")
-	if q == nil || q.Phase != cellv1.RunCompleted || q.Files != 12 || q.Bytes != 3000 || !ex.Status.AppsDone {
+	if q == nil || q.Phase != cellv1.RunCompleted || q.Files != 12 || q.Bytes != 3000 || q.Keys != 1 || !ex.Status.AppsDone {
 		t.Fatalf("quill: %+v, done %v", q, ex.Status.AppsDone)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: exportSecret}, &key); !apierrors.IsNotFound(err) {

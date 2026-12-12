@@ -20,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // An app's keys (E-501): the Secrets of its namespace its data may need. A
@@ -49,6 +50,9 @@ const (
 // platform: its original uses the ones in the backup (E-318). The login of
 // a database the app shares is that database's.
 func holdsKeys(app *cellv1.App, s *corev1.Secret) bool {
+	if s.Name == exportSecret {
+		return false // the key to an export's part, while one runs
+	}
 	if s.Labels[cellv1.LabelApp] == "" {
 		return chartSecret(s)
 	}
@@ -81,22 +85,31 @@ func generatedKey(key string, v []byte) bool {
 	return cell.SecretName(key) && len(v) > 0 && !bytes.ContainsAny(v, " \t\n") && !bytes.Contains(v, []byte("://"))
 }
 
-// withKeys mounts the app's keys into a backup job.
-func withKeys(ctx context.Context, c client.Reader, job *batchv1.Job, app *cellv1.App) error {
+// withKeys mounts the app's keys into the container of a backup's or an
+// export's job.
+func withKeys(ctx context.Context, c client.Reader, job *batchv1.Job, app *cellv1.App, container string) error {
 	var secrets corev1.SecretList
 	if err := c.List(ctx, &secrets, client.InNamespace(Namespace(app.Name))); err != nil {
 		return err
 	}
 	spec := &job.Spec.Template.Spec
-	restic := slices.IndexFunc(spec.Containers, func(c corev1.Container) bool { return c.Name == "restic" })
+	main := slices.IndexFunc(spec.Containers, func(c corev1.Container) bool { return c.Name == container })
+	if main < 0 {
+		return fmt.Errorf("job %s has no container %s for the app's keys", job.Name, container)
+	}
 	for i := range secrets.Items {
 		s := &secrets.Items[i]
 		if !holdsKeys(app, s) {
 			continue
 		}
 		v := fmt.Sprintf("k%d", i)
-		spec.Volumes = append(spec.Volumes, corev1.Volume{Name: v, VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: s.Name}}})
-		spec.Containers[restic].VolumeMounts = append(spec.Containers[restic].VolumeMounts, corev1.VolumeMount{Name: v, MountPath: keysMount + "/" + s.Name, ReadOnly: true})
+		src := &corev1.SecretVolumeSource{SecretName: s.Name}
+		if s.Name == bucketSecret {
+			// Its name only: a restore makes the bucket a new key (sameBucket).
+			src.Items = []corev1.KeyToPath{{Key: "bucket", Path: "bucket"}}
+		}
+		spec.Volumes = append(spec.Volumes, corev1.Volume{Name: v, VolumeSource: corev1.VolumeSource{Secret: src}})
+		spec.Containers[main].VolumeMounts = append(spec.Containers[main].VolumeMounts, corev1.VolumeMount{Name: v, MountPath: keysMount + "/" + s.Name, ReadOnly: true})
 	}
 	return nil
 }
@@ -124,7 +137,19 @@ func (r *RestoreReconciler) sameInstall(ctx context.Context, app *cellv1.App, b 
 // its data comes: a pod that can read the repository waits, and the operator
 // reads them out of it. The next step ends the pod (endKeys). why says what
 // failed for good, with nothing changed.
-func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore, app *cellv1.App) (done bool, why string, err error) {
+func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore, app *cellv1.App, t *backupTarget) (done bool, why string, err error) {
+	if rs.Spec.Export != "" {
+		// An export holds them as plain files: the operator reads them
+		// through the gateway, as it reads the export's index (E-521).
+		if t == nil {
+			return false, "the cell has no backup target, where the export is", nil
+		}
+		keys, why, err := readExportKeys(ctx, exportsStore(t), rs.Spec.Export, app.Name)
+		if err != nil || why != "" {
+			return false, why, err
+		}
+		return r.replaceKeys(ctx, app, keys, false)
+	}
 	ns := Namespace(app.Name)
 	job := resticJob(app, r.ResticImage, jobName("keys", rs.Name), keysScript, nil, true,
 		corev1.EnvVar{Name: "SNAPSHOT", Value: rs.Status.Resolved.VolumesSnapshot})
@@ -165,6 +190,12 @@ func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore,
 	if err != nil {
 		return false, "", err
 	}
+	return r.replaceKeys(ctx, app, keys, same)
+}
+
+// replaceKeys puts keys into the app's Secrets. Keys of another
+// installation mark since when the app has them first.
+func (r *RestoreReconciler) replaceKeys(ctx context.Context, app *cellv1.App, keys map[string]map[string][]byte, same bool) (bool, string, error) {
 	if !same {
 		// Before the first key changes: the app's own backups from before,
 		// such as the one that undoes this restore, bring all of theirs back.
@@ -188,6 +219,36 @@ func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore,
 func (r *RestoreReconciler) endKeys(ctx context.Context, rs *cellv1.Restore) error {
 	job := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: Namespace(rs.Spec.App), Name: jobName("keys", rs.Name)}}
 	return client.IgnoreNotFound(r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)))
+}
+
+// readExportKeys reads the app's keys in folder of the exports, as
+// keys/<Secret>/<key> of its part; why says what is wrong for good.
+func readExportKeys(ctx context.Context, st *s3.Client, folder, app string) (keys map[string]map[string][]byte, why string, err error) {
+	prefix := "apps/" + app + "/keys/"
+	objects, err := st.List(ctx, folder, prefix)
+	if err != nil {
+		return nil, "", fmt.Errorf("list the app's keys in export %s: %w", folder, err)
+	}
+	keys = map[string]map[string][]byte{}
+	var total int64
+	for _, o := range objects {
+		name, key, _ := strings.Cut(strings.TrimPrefix(o.Key, prefix), "/")
+		if key == "" || strings.Contains(key, "/") {
+			continue
+		}
+		if total += o.Size; total > keysMax {
+			return nil, fmt.Sprintf("its keys in export %s come to more than the platform reads (%d MiB)", folder, keysMax>>20), nil
+		}
+		v, err := st.ReadAll(ctx, folder, o.Key, keysMax)
+		if err != nil {
+			return nil, "", fmt.Errorf("read %s of export %s: %w", o.Key, folder, err)
+		}
+		if keys[name] == nil {
+			keys[name] = map[string][]byte{}
+		}
+		keys[name][key] = v
+	}
+	return keys, "", nil
 }
 
 // readKeys reads the tar archive of a backup's keys: <Secret>/<key>. Deeper

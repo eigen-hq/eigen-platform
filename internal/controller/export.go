@@ -264,6 +264,9 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	case app.Postgres():
 		withPostgresDump(job, app, false)
 	}
+	if err := withKeys(ctx, apiReader(r.Reader, r), job, app, exportMain); err != nil {
+		return ctrl.Result{}, err
+	}
 	onNode(&job.Spec.Template.Spec, node)
 	job.Labels = runLabels(job.Labels, labelExport, ex.Name)
 	if ok, err := ensureChild(ctx, r, job, string(ex.UID)); err != nil || !ok {
@@ -291,6 +294,7 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if res.Bucket != nil {
 		e.Bucket, e.BucketObjects, e.BucketBytes = true, res.Bucket.Count, res.Bucket.Bytes
 	}
+	e.Keys = res.Keys
 	return end(cellv1.RunCompleted, "copied and checked")
 }
 
@@ -337,6 +341,7 @@ type exportResult struct {
 	Volumes  map[string]size `json:"volumes"`
 	Database *size           `json:"database"`
 	Bucket   *size           `json:"bucket"`
+	Keys     int64           `json:"keys"`
 }
 
 // exportScript writes the app's part through the gateway (remote gw, whose
@@ -344,6 +349,9 @@ type exportResult struct {
 // file's size and hash as it copies; a file that changes while it is read
 // is copied as read, as a backup would. Links stay links (.rclonelink), and
 // owners and modes go beside each volume: object storage keeps neither.
+// The app's keys, mounted as a backup's are, go to keys/<Secret>/<key>
+// (E-521): the files of a mounted Secret are links into its ..data folder,
+// which stays out.
 const exportScript = `set -eu
 fail() { printf '%s: %s\n' "$1" "$(tail -c 600 /tmp/err)" > /dev/termination-log; exit 1; }
 copy() { rclone copy --links --local-no-check-updated --stats 0 "$@" 2>/tmp/err; }
@@ -365,6 +373,10 @@ fi
 if [ -n "${BUCKET:-}" ]; then
   copy /data/.bucket gw:bucket || fail bucket
   out="$out,\"bucket\":$(size gw:bucket)"
+fi
+if [ -d ` + keysMount + ` ]; then
+  rclone copy --copy-links --exclude '/*/..*/**' --stats 0 ` + keysMount + ` gw:keys 2>/tmp/err || fail keys
+  out="$out,\"keys\":$(find ` + keysMount + ` -mindepth 2 -maxdepth 2 ! -name '..*' | wc -l | tr -d ' ')"
 fi
 printf '%s}' "$out" > /dev/termination-log`
 

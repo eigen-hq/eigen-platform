@@ -290,7 +290,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if app.MySQL() {
 		withDump(job, &app, false)
 	}
-	if err := withKeys(ctx, apiReader(r.Reader, r), job, &app); err != nil {
+	if err := withKeys(ctx, apiReader(r.Reader, r), job, &app, "restic"); err != nil {
 		return ctrl.Result{}, err
 	}
 	onNode(&job.Spec.Template.Spec, node)
