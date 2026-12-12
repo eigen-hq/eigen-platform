@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -247,7 +248,7 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 		return nil, err
 	}
 	for _, e := range src.index.Apps {
-		a := moveApp{Name: e.Name, Title: cmpOr(e.Title, e.Name), What: "bring", Bytes: e.Bytes + e.DatabaseBytes + e.BucketBytes}
+		a := moveApp{Name: e.Name, Title: cmp.Or(e.Title, e.Name), What: "bring", Bytes: e.Bytes + e.DatabaseBytes + e.BucketBytes}
 		m := src.apps[e.Name]
 		switch {
 		case slices.ContainsFunc(apps.Items, func(x cellv1.App) bool { return x.Name == e.Name }):

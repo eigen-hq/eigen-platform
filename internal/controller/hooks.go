@@ -37,20 +37,16 @@ const (
 // is not kept: it may hold a secret.
 type Exec func(ctx context.Context, ns, pod, container string, command []string) error
 
-// PodExec is Exec through the Kubernetes API (pods/exec, as kubectl exec).
+// PodExec is Exec through the Kubernetes API (pods/exec, as kubectl exec):
+// PodRun that keeps none of the output.
 func PodExec(cfg *rest.Config) (Exec, error) {
-	cs, err := kubernetes.NewForConfig(cfg)
+	run, err := PodRun(cfg)
 	if err != nil {
 		return nil, err
 	}
 	return func(ctx context.Context, ns, pod, container string, command []string) error {
-		req := cs.CoreV1().RESTClient().Post().Resource("pods").Namespace(ns).Name(pod).SubResource("exec").
-			VersionedParams(&corev1.PodExecOptions{Container: container, Command: command, Stdout: true, Stderr: true}, scheme.ParameterCodec)
-		ex, err := remotecommand.NewSPDYExecutor(cfg, "POST", req.URL())
-		if err != nil {
-			return err
-		}
-		return ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: io.Discard, Stderr: io.Discard})
+		_, err := run(ctx, ns, pod, container, command, 0)
+		return err
 	}, nil
 }
 
@@ -62,7 +58,7 @@ type Run func(ctx context.Context, ns, pod, container string, command []string, 
 // bytes; of its run before the last restart when previous (E-420).
 type Logs func(ctx context.Context, ns, pod, container string, previous bool, limit int64) ([]byte, error)
 
-// PodRun is Run through the Kubernetes API, as PodExec.
+// PodRun is Run through the Kubernetes API (pods/exec).
 func PodRun(cfg *rest.Config) (Run, error) {
 	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {

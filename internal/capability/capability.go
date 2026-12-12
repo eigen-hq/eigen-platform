@@ -148,15 +148,6 @@ func Get(id string) (Capability, bool) {
 	return List[i], true
 }
 
-// IDs are the ids of List.
-func IDs() []string {
-	out := make([]string, len(List))
-	for i, c := range List {
-		out[i] = c.ID
-	}
-	return out
-}
-
 // Sort puts ids in the order of List and drops doubles and unknown ones.
 func Sort(ids []string) []string {
 	out := []string{}

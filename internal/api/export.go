@@ -3,6 +3,7 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -67,15 +68,8 @@ func (s *Server) exportsStore(ctx context.Context) (*s3.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &s3.Client{URL: cmpOr(s.ExportsURL, cell.GatewayURL), Region: cell.GatewayRegion,
+	return &s3.Client{URL: cmp.Or(s.ExportsURL, cell.GatewayURL), Region: cell.GatewayRegion,
 		KeyID: string(sec.Data["accessKeyId"]), Secret: string(sec.Data["secretAccessKey"]), HTTP: &http.Client{}}, nil
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 // exported tells whether an export takes app in, as the operator does.
@@ -857,7 +851,7 @@ func (s *Server) exportKnowledge(w *partWriter) error {
 			if len(slug) > 60 {
 				slug = strings.Trim(slug[:60], "-")
 			}
-			file := fmt.Sprintf("knowledge/%d-%s.md", e.ID, cmpOr(slug, "entry"))
+			file := fmt.Sprintf("knowledge/%d-%s.md", e.ID, cmp.Or(slug, "entry"))
 			x := exportEntry{ID: e.ID, Title: e.Title, Body: e.Body, Ref: e.Ref, App: e.App, Owner: e.Owner, OwnerID: e.OwnerID,
 				Readers: e.Readers, ReviewBy: e.ReviewBy, Created: e.CreatedAt, Updated: e.UpdatedAt, File: file}
 			if x.Readers == nil {
@@ -1125,7 +1119,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 		if a.Phase != cellv1.RunCompleted {
 			state = "failed: " + a.Message
 		}
-		p("| %s | %d files, %s | %s | %s | %s |\n", cmpOr(a.Title, a.Name), a.Files, humanBytes(a.Bytes), db, bucket, state)
+		p("| %s | %d files, %s | %s | %s | %s |\n", cmp.Or(a.Title, a.Name), a.Files, humanBytes(a.Bytes), db, bucket, state)
 	}
 	p("\n## The rest\n\n")
 	for _, part := range x.Parts {
