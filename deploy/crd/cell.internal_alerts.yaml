@@ -1,0 +1,179 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: alerts.cell.internal
+spec:
+  group: cell.internal
+  names:
+    kind: Alert
+    listKind: AlertList
+    plural: alerts
+    singular: alert
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.app
+      name: App
+      type: string
+    - jsonPath: .spec.rule
+      name: Rule
+      type: string
+    - jsonPath: .status.verdict
+      name: Verdict
+      type: string
+    - jsonPath: .status.count
+      name: Count
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          Alert is what the sensor saw an app do while it runs (E-516): one per
+          app, rule and program, counted while it goes on. The platform API records
+          it from the sensor's hits; the operator cuts the app off, has an agent
+          sort it and tells the admins.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              app:
+                pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
+                type: string
+              appUID:
+                description: |-
+                  AppUID is the app it was seen in: one installed again under the name
+                  is another.
+                maxLength: 64
+                type: string
+              command:
+                maxLength: 1024
+                type: string
+              connection:
+                description: Connection its input or output went to, for a reverse
+                  shell.
+                maxLength: 256
+                type: string
+              file:
+                description: File it read, for secrets.
+                maxLength: 1024
+                type: string
+              parent:
+                maxLength: 256
+                type: string
+              pod:
+                maxLength: 253
+                type: string
+              program:
+                description: |-
+                  What the sensor saw first. Program, Command and the rest come from the
+                  app: whatever it chose to call them.
+                maxLength: 1024
+                type: string
+              rule:
+                enum:
+                - miner
+                - reverse-shell
+                - secrets
+                - shell
+                - new-program
+                type: string
+              sandboxed:
+                description: 'Sandboxed: seen inside the sandbox of own apps (gVisor).'
+                type: boolean
+            required:
+            - app
+            - appUID
+            - program
+            - rule
+            type: object
+            x-kubernetes-validations:
+            - message: what the sensor saw is immutable
+              rule: self == oldSelf
+          status:
+            properties:
+              count:
+                description: Count is how often the sensor saw it, from FirstAt to
+                  LastAt.
+                format: int32
+                minimum: 0
+                type: integer
+              cut:
+                description: Cut is the change that cut the app off for it.
+                maxLength: 253
+                type: string
+              decided:
+                description: |-
+                  Decided is the admin who set the verdict, and when: the agent's
+                  verdict does not change it any more.
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  by:
+                    type: string
+                  byID:
+                    type: string
+                required:
+                - at
+                - by
+                type: object
+              firstAt:
+                format: date-time
+                type: string
+              lastAt:
+                format: date-time
+                type: string
+              reason:
+                description: Reason is the agent's or the admin's, in plain words.
+                maxLength: 2000
+                type: string
+              sortedAt:
+                format: date-time
+                type: string
+              task:
+                description: Task is the agent's task that sorts it.
+                maxLength: 253
+                type: string
+              toldAt:
+                description: 'ToldAt: the admins were told.'
+                format: date-time
+                type: string
+              verdict:
+                description: |-
+                  Verdict is the agent's, or an admin's (Decided), empty until one
+                  sorted the alert.
+                enum:
+                - harmless
+                - malicious
+                - unsure
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

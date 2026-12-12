@@ -32,6 +32,8 @@
   import RightSlip from "./RightSlip.svelte";
   import TodoSlip from "./TodoSlip.svelte";
   import CutOffSlip from "./CutOffSlip.svelte";
+  import SensorSlip from "./SensorSlip.svelte";
+  import { cutFor, type Alert } from "../lib/sensor";
   import MisfitSlip from "./MisfitSlip.svelte";
   import MalwareSlip from "./MalwareSlip.svelte";
   import SearchSlip from "./SearchSlip.svelte";
@@ -60,6 +62,8 @@
   let healthFailed = $state(false);
   // Files and mail with malware (E-471); null without: its page says why.
   let quarantine = $state<Quarantine | null>(null);
+  // What the sensor saw the apps do (E-516); empty for others than admins.
+  let alerts = $state.raw<Alert[]>([]);
   // The provider that could read the knowledge for its search, while an
   // admin is asked (E-483); empty while nobody is.
   let reader = $state("");
@@ -72,14 +76,15 @@
     try {
       const answer = await guard(
         (async () => {
-          const [a, c, t, n, k, bt, h, q, ks, rq] = await Promise.all([
+          const [a, c, t, n, k, bt, h, q, ks, rq, al] = await Promise.all([
             api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/nodes"),
             api.GET("/v0/catalog"), api.GET("/v0/backup-target"), healthOf(), admin ? api.GET("/v0/quarantine") : null,
             admin ? api.GET("/v0/knowledge-search") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null,
+            admin ? api.GET("/v0/alerts") : null,
           ]);
           const list = must(a);
           const b = await Promise.all(list.map((x) => api.GET("/v0/apps/{name}/backups", { params: { path: { name: x.name } } })));
-          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, ks: ks?.data, rq: rq?.data ?? [], b: b.flatMap((r) => must(r)) };
+          return { list, c: must(c), t: t ? must(t) : [], n: must(n), k: must(k), bt: must(bt), h, q: q?.data ?? null, ks: ks?.data, rq: rq?.data ?? [], al: al?.data?.alerts ?? [], b: b.flatMap((r) => must(r)) };
         })(),
       );
       if (answer === STALE) return;
@@ -92,6 +97,7 @@
       health = answer.h;
       healthFailed = !answer.h;
       quarantine = answer.q;
+      alerts = answer.al;
       requests = answer.rq;
       reader = (answer.ks?.decide && answer.ks.providers.find((p) => p.has === "yes")?.host) || "";
       titles = new Map([...answer.k.map((e) => [e.name, e.title] as const), ...answer.list.map((x) => [x.name, x.title || x.name] as const)]);
@@ -146,12 +152,15 @@
   let todos = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.todos.filter((d) => d.state === "open")).sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
   // Apps cut off for a malicious package (E-463): an admin brings them back.
   let cutOff = $derived(admin ? (apps ?? []).filter((a) => a.cutOff) : []);
+  let sensed = $derived(cutFor(alerts));
+  // What Ops could not judge (E-517): an admin decides whether it runs.
+  let unsure = $derived(alerts.filter((a) => a.state === "unsure"));
   // Own changes that do not fit a new version (E-497): someone solves it.
   let misfit = $derived((apps ?? []).filter((a) => a.adapted && misfits(a.adapted.state)));
   // The rights agents lack and ask for (E-462).
   let rights = $derived(tasks.filter((t) => !t.replyClosed).flatMap((t) => t.rights.filter((r) => r.state === "open")).sort((x, y) => y.askedAt.localeCompare(x.askedAt)));
   let malware = $derived((quarantine?.scanner.phase === "noRoom" && !turning(quarantine.scanner)) || !!quarantine?.scanner.old || heldLately(quarantine?.finds).length > 0);
-  let needs = $derived(cutOff.length + misfit.length + Number(malware) + requests.length + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
+  let needs = $derived(cutOff.length + unsure.length + misfit.length + Number(malware) + requests.length + waiting.length + rights.length + todos.length + asking.length + Number(!!reader));
   // Planned work an admin set, or any that holds a failure (E-421); not the
   // daily update that holds nothing.
   let planned = $derived(nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(health, n.name).length)));
@@ -230,7 +239,8 @@
         <span class="end"><a href="/changes">All changes</a></span>
       </div>
       <ul class="list">
-        {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} /></li>{/each}
+        {#each cutOff as a (a.name)}<li><CutOffSlip app={a} title={title(a.name)} alert={sensed.get(a.name)} /></li>{/each}
+        {#each unsure as a (a.name)}<li><SensorSlip alert={a} app={byName.get(a.app)} /></li>{/each}
         {#each misfit as a (a.name)}<li><MisfitSlip app={a} title={title(a.name)} /></li>{/each}
         {#if quarantine && malware}<li><MalwareSlip {quarantine} /></li>{/if}
         {#each requests.slice(0, 5) as r (r.id)}<li><RequestSlip request={r} apps={byName} ondecided={load} /></li>{/each}

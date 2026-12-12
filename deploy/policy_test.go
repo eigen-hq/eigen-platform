@@ -347,6 +347,12 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 		return cr
 	}
+	// The sensor's, decided by policy:sensor (E-516).
+	sensed := func(action string) *cellv1.ChangeRequest {
+		cr := check(action)
+		cr.Spec.Approval.By, cr.Spec.Requester.Name = cellv1.PolicySensor, "sensor"
+		return cr
+	}
 	create := func(k client.Client, o client.Object) error { return k.Create(ctx, o, client.DryRunAll) }
 	// The policy takes a moment to apply.
 	deadline := time.Now().Add(30 * time.Second)
@@ -388,6 +394,9 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"the malware check accepts a find", operator, check("reconnect", "npm/x@1 MAL-1"), true},
 		{"the malware check restarts", operator, check("restart"), true},
 		{"the malware check by the API", api, check("reconnect"), true},
+		{"the sensor cuts off", operator, sensed("isolate"), false},
+		{"the sensor puts back", operator, sensed("reconnect"), true},
+		{"the sensor by the API", api, sensed("isolate"), true},
 	} {
 		err := create(c.k, c.cr)
 		if c.deny != (err != nil) || err != nil && !strings.Contains(err.Error(), "cell-change-approval") {

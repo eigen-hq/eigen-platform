@@ -247,6 +247,8 @@ export function people(c: Change): string {
   // The nightly check found a malicious package in it, or that this was a
   // false alarm (E-463).
   if (d === "Approved" && c.approval.by === "policy:malware") return `${asked}, ${c.action === "reconnect" ? "put back by itself after a false alarm" : "applied by itself (undoable)"}`;
+  // The sensor saw the app do what no app does for its work (E-516).
+  if (d === "Approved" && c.approval.by === "policy:sensor") return `${asked}, applied by itself (an admin puts it back)`;
   // Another option of the same answer was approved (E-247).
   if (d === "Rejected" && c.approval.by === "policy:exclusive") return `${asked}, set aside: another option was chosen`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}` : asked;

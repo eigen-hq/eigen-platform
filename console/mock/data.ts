@@ -32,6 +32,9 @@ export type Cell = {
   purposes: Record<string, S["AppPurpose"]>;
   // The malware scanner for files and mail and its finds (E-470, E-471).
   quarantine: S["Quarantine"];
+  // The sensor for apps that run and its alerts (E-515 to E-518); the
+  // server counts the machines.
+  sensor: S["Sensor"];
   items: Record<string, S["TranscriptEntry"][]>;
   notes: S["Note"][];
   users: S["User"][];
@@ -337,7 +340,9 @@ export function cell(now: number, domain: string): Cell {
     // A personal app: its owner's alone, removed when nobody opens it (E-189, E-192).
     app("standup", "standup", "a41f9c2", { image: { repository: `registry.cell-system/apps/standup` } }, [], { owner: "lea", expiresAt: at(-12 * DAY), lastBackup: null }),
     // The admin's own app with a database, which she opens to her laptop (E-431).
+    // The sensor cut it off: it handed a command line to a connection (E-516).
     app("habits", "Habits", "9e2c41b", { image: { repository: `registry.cell-system/apps/habits` } }, [], {
+      cutOff: true,
       owner: "anna",
       expiresAt: at(-3 * DAY),
       lastBackup: null,
@@ -468,6 +473,13 @@ export function cell(now: number, domain: string): Cell {
   const checked = (packages: number, more: Partial<S["MalwareCheck"]> = {}): S["MalwareCheck"] => ({ at: at(6 * HOUR), index: at(7 * HOUR), packages, unread: [], found: [], open: 0, ...more });
 
   const changes = [
+    change("habits-sensor-1797041520", "habits", "isolate", "Succeeded", 47 * MIN, {
+      requester: { kind: "Operator", name: "sensor" },
+      reason: "The app handed a command line to a connection: a command line reached from outside lets someone run anything in the app",
+      approval: { required: true, decision: "Approved", by: "policy:sensor", at: at(47 * MIN) },
+      risk: "high",
+      backup: "none",
+    }),
     change("polls-cut-off-1", "polls", "isolate", "Succeeded", 6 * HOUR, {
       requester: { kind: "Operator", name: "malware-check" },
       reason: "It brings the known malicious package colour-logger-demo 2.1.4 (npm).",
@@ -709,7 +721,40 @@ export function cell(now: number, domain: string): Cell {
     attempt: 0,
     ...more,
   });
+  // What Ops makes of the sensor's alerts (E-517).
+  const habitsSorted =
+    "Habits is a habit tracker built from your own code, and nothing in it or in its last deploy starts a command line. A second before, its log shows a request to /api/import with a long encoded body, from an address outside the company. The connection went to 203.0.113.77, which no setting of the app names. I checked whether the import feature runs programs (it does not) and whether an update was under way (none). Someone most likely used a hole in the import to take over the app. Habits keeps no backups: deploy it again with the package that reads imports updated, or remove it.";
+  const huddleSorted =
+    "Huddle's image does not contain /tmp/.cache/kworkerd: the app wrote it a minute before it ran, and the name imitates one of the system's own. Its logs show a plugin download at that time, which may be the reason, but I found no setting that names this plugin. I cannot tell from here whether it belongs to the app.";
+  const sorted = { requester: { kind: "Operator" as const, name: "sensor" }, assignee: "ops" };
   const tasks = [
+    task("habits-reverse-shell-6b0d2f1a-1797041520", "alert", "habits", "Succeeded", 46 * MIN, {
+      ...sorted,
+      input: "Alert habits-reverse-shell-6b0d2f1a-1797041520, rule reverse-shell: The app started a command line whose input and output go to a network connection.",
+      result: habitsSorted,
+      steps: [
+        { at: at(46 * MIN), call: "GET /v0/alerts/habits-reverse-shell-6b0d2f1a-1797041520" },
+        { at: at(45 * MIN), call: "GET /v0/apps/habits" },
+        { at: at(45 * MIN), call: "GET /v0/apps/habits/logs" },
+        { at: at(44 * MIN), call: "GET /v0/changes?app=habits" },
+        { at: at(43 * MIN), call: "POST /v0/alerts/habits-reverse-shell-6b0d2f1a-1797041520/sort" },
+      ],
+    }),
+    task("huddle-new-program-91c2e7d4-1797039000", "alert", "huddle", "Succeeded", 3 * HOUR, {
+      ...sorted,
+      input: "Alert huddle-new-program-91c2e7d4-1797039000, rule new-program: The app ran a program that is not part of what it was installed with.",
+      result: huddleSorted,
+      steps: [
+        { at: at(3 * HOUR), call: "GET /v0/alerts/huddle-new-program-91c2e7d4-1797039000" },
+        { at: at(3 * HOUR - MIN), call: "GET /v0/apps/huddle/logs" },
+        { at: at(3 * HOUR - 2 * MIN), call: "POST /v0/alerts/huddle-new-program-91c2e7d4-1797039000/sort" },
+      ],
+    }),
+    task("paperless-shell-2a7c9e10-1797043980", "alert", "paperless", "Running", 2 * MIN, {
+      ...sorted,
+      input: "Alert paperless-shell-2a7c9e10-1797043980, rule shell: The app started a command line.",
+      steps: [{ at: at(MIN), call: "GET /v0/alerts/paperless-shell-2a7c9e10-1797043980" }],
+    }),
     task("diagnose-cell-1764756000", "diagnose", "", "Running", 4 * MIN, {
       requester: { kind: "Operator", name: "cell-operator" },
       input: "Cause: the cell is degraded since 2026-12-03T10:00:00Z: m3: app-paperless/paperless-7d9f4 does not stop\n\nThe findings of the cell's health checks then (cellHealth has them as they are now):\nfail runtime/m3 (machine, m3 since 2026-12-03T09:50:00Z): app-paperless/paperless-7d9f4 does not stop",
@@ -1628,8 +1673,50 @@ export function cell(now: number, domain: string): Cell {
     }),
   ];
 
+  // What the sensor saw the apps do while they ran (E-516): one cut off,
+  // one Ops could not judge, one it looks at now, and some sorted out.
+  const alert = (name: string, a: string, title: string, rule: S["SensorRule"], ago: number, more: Partial<S["Alert"]>): S["Alert"] => ({
+    name, app: a, title, rule, text: sensorText[rule], program: "/bin/sh", sandboxed: false, count: 1, firstAt: at(ago), lastAt: at(ago), state: "sorting", task: name, ...more,
+  });
+  const sensorText: Record<S["SensorRule"], S["Alert"]["text"]> = {
+    miner: { short: "mined a cryptocurrency", did: "The app ran a cryptocurrency miner, or a program with a mining pool's address in its command line.", why: "No app mines for its work: someone who got into it uses the cell's machines for their own profit." },
+    "reverse-shell": { short: "handed a command line to a connection", did: "The app started a command line whose input and output go to a network connection.", why: "That is how someone outside takes over an app: a command line reached from outside lets them run anything in it." },
+    secrets: { short: "read the system's password file", did: "A program in the app read the file of the system's password hashes.", why: "No app reads it for its work: someone who got in looks for passwords to reach further." },
+    shell: { short: "started a command line", did: "The app started a command line.", why: "Many apps start one for their work, and someone who got into an app does too. Ops sorts it out first." },
+    "new-program": { short: "ran a program it did not bring", did: "The app ran a program that is not part of what it was installed with: one written while it ran.", why: "Some apps download plugins, and someone who got into an app brings their tools the same way. Ops sorts it out first." },
+  };
+  const sensor: S["Sensor"] = {
+    machines: 0,
+    watched: 0,
+    alerts: [
+      alert("paperless-shell-2a7c9e10-1797043980", "paperless", "Paperless-ngx", "shell", MIN, { command: "sh -c unpaper --overwrite /tmp/ocr/page-3.pnm", parent: "celery", pod: "paperless-6c8f9d7b5-k2x8q" }),
+      alert("habits-reverse-shell-6b0d2f1a-1797041520", "habits", "Habits", "reverse-shell", 47 * MIN, {
+        command: "sh -i", parent: "node", connection: "203.0.113.77:4444", sandboxed: true, pod: "habits-7f6d8c9b4-q8r2m", state: "cut", verdict: "malicious", reason: habitsSorted,
+        sortedAt: at(43 * MIN), cut: "habits-sensor-1797041520", toldAt: at(43 * MIN),
+      }),
+      alert("huddle-new-program-91c2e7d4-1797039000", "huddle", "Huddle", "new-program", 3 * HOUR, {
+        program: "/tmp/.cache/kworkerd", command: "/tmp/.cache/kworkerd -B --quiet", parent: "sh", sandboxed: true, pod: "huddle-5b9c7d6f8-x4n7p", count: 4, firstAt: at(3 * HOUR), lastAt: at(2 * HOUR),
+        state: "unsure", verdict: "unsure", reason: huddleSorted, sortedAt: at(3 * HOUR - 2 * MIN), toldAt: at(3 * HOUR - 2 * MIN),
+      }),
+      alert("nextcloud-shell-8d3e5a71-1797010000", "nextcloud", "Nextcloud", "shell", 9 * HOUR, {
+        command: "sh -c php -f /var/www/html/cron.php", parent: "busybox", pod: "nextcloud-7c9d8f6b5-m3k8w", count: 106, firstAt: at(9 * HOUR), lastAt: at(4 * MIN),
+        state: "harmless", verdict: "harmless", reason: "Nextcloud runs its background jobs through a shell every five minutes, as its documentation describes; this is the same cron.php each time.", sortedAt: at(9 * HOUR - 3 * MIN),
+      }),
+      alert("bookstack-secrets-c41f0b29-1796980000", "bookstack", "BookStack", "secrets", 2 * DAY, {
+        program: "/bin/cat", command: "cat /etc/shadow", parent: "bash", file: "/etc/shadow", pod: "bookstack-6d8c7b9f4-p2w6t",
+        state: "back", verdict: "harmless", reason: "The command came from an admin's debugging session in the app's container, at the time of the change that fixed its mail settings.", sortedAt: at(2 * DAY - 4 * MIN), cut: "bookstack-sensor-1796980000", toldAt: at(2 * DAY - 10 * MIN),
+      }),
+      alert("forgejo-shell-5e2b8c40-1796900000", "forgejo", "Forgejo", "shell", 3 * DAY, {
+        command: "sh -c git-receive-pack '/data/git/repositories/lea/site.git'", parent: "forgejo", pod: "forgejo-0", count: 31, lastAt: at(25 * MIN),
+        state: "allowed", verdict: "harmless", reason: "Forgejo runs git through a shell for every push; this push went to the repository lea/site.", sortedAt: at(3 * DAY - 2 * MIN),
+      }),
+    ],
+    allowed: [{ app: "forgejo", title: "Forgejo", rules: ["shell"] }],
+  };
+
   return {
     purposes: {},
+    sensor,
     quarantine: {
       scanner: {
         mode: "auto", phase: "on", since: at(9 * DAY), checking: true, apps: [{ app: "nextcloud", title: "Nextcloud" }], mail: true, need: 1232 * 1024 ** 2,
@@ -1672,7 +1759,7 @@ export function cell(now: number, domain: string): Cell {
       "f-rota": { id: "f-rota", name: "rota-december.txt", mediaType: "text/plain", size: rota.length, task: "ask-wiki-edit-r2dn", data: rota },
     },
     agents: [
-      { name: "ops", kinds: ["diagnose", "ask", "request"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
+      { name: "ops", kinds: ["diagnose", "ask", "request", "alert"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutTools: ["removeApp", "setModels"], rights: [{ tool: "appLogs", app: "forgejo", by: "anna", at: at(6 * DAY) }], instructions: "", card: `https://api.${domain}/v0/agents/ops/a2a/.well-known/agent-card.json` },
       { name: "packer", kinds: ["package"], apps: ["*"], tools: ["*"], allTools: agentTools, instructions: "", maxTasks: 3, model: "claude-sonnet-5-5" },
       { name: "backups", kinds: ["ask"], apps: ["*"], tools: ["*"], allTools: agentTools, withoutKinds: [], instructions: "", askFirst: ["restart"] },
     ],

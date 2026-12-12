@@ -9,9 +9,10 @@ kind: Agent
 metadata:
   name: ops
 spec:
-  # Finds out why an app needs attention, answers what admins ask and
-  # prepares what staff ask for (E-496), where only five calls are open to it.
-  kinds: [diagnose, ask, request]
+  # Finds out why an app needs attention, answers what admins ask,
+  # prepares what staff ask for (E-496), where only five calls are open to
+  # it, and sorts what the sensor saw an app do (E-517), where it only reads.
+  kinds: [diagnose, ask, request, alert]
   apps: ["*"]
   tools: ["*"]
 ---
