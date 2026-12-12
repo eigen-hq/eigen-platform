@@ -62,3 +62,12 @@ func TestFor(t *testing.T) {
 		t.Error("Names goes by whole words")
 	}
 }
+
+// IDs are the ids of List.
+func IDs() []string {
+	out := make([]string, len(List))
+	for i, c := range List {
+		out[i] = c.ID
+	}
+	return out
+}

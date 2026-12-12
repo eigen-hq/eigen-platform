@@ -1,6 +1,7 @@
 package scim
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -57,8 +58,8 @@ func (f *fakeApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			all = slices.DeleteFunc(all, func(u User) bool { return u.ExternalID != m[1] })
 		}
-		start, _ := strconv.Atoi(cmpOr(r.URL.Query().Get("startIndex"), "1"))
-		count, _ := strconv.Atoi(cmpOr(r.URL.Query().Get("count"), "100"))
+		start, _ := strconv.Atoi(cmp.Or(r.URL.Query().Get("startIndex"), "1"))
+		count, _ := strconv.Atoi(cmp.Or(r.URL.Query().Get("count"), "100"))
 		count = min(count, 2) // small pages, so paging is exercised
 		page := all[min(start-1, len(all)):min(start-1+count, len(all))]
 		write(map[string]any{"totalResults": len(all), "Resources": page})
@@ -97,13 +98,6 @@ func (f *fakeApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
-}
-
 // The app ends up as the identity has its people: created, changed,
 // locked and deleted, its own entries left alone, nothing written twice.
 func TestSync(t *testing.T) {
@@ -136,7 +130,7 @@ func TestSync(t *testing.T) {
 	}
 	got := map[string]string{}
 	for _, u := range app.users {
-		got[cmpOr(u.ExternalID, "-")] = fmt.Sprintf("%s %v", u.Email(), u.Active)
+		got[cmp.Or(u.ExternalID, "-")] = fmt.Sprintf("%s %v", u.Email(), u.Active)
 	}
 	wantGot := map[string]string{"ann": "ann@example.com true", "bob": "bob@example.com false", "cy": "cy@example.com true",
 		"dee": "dee@example.com true", "-": "local@example.com true"}
