@@ -19,6 +19,7 @@ metadata:
     cell.internal/category: AI assistant
     cell.internal/capabilities: ai-assistant
     cell.internal/per-person: "true"
+    cell.internal/default-set: "true"
 spec:
   title: Hermes Agent
   version: "1.0.2"
