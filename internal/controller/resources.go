@@ -561,7 +561,13 @@ func caBundle(app *cellv1.App, cellCA, systemCAs []byte) *corev1.ConfigMap {
 
 // dbName names the app's database and its owner. A copy keeps its
 // original's (E-318): its database is the original's, recovered.
-func dbName(app *cellv1.App) string { return strings.ReplaceAll(app.BackupApp(), "-", "_") }
+// An own app's copy of company data keeps its source's (E-493).
+func dbName(app *cellv1.App) string {
+	if d := app.Spec.Needs.Database; d != nil && d.CopyOf != nil {
+		return strings.ReplaceAll(d.CopyOf.App, "-", "_")
+	}
+	return strings.ReplaceAll(app.BackupApp(), "-", "_")
+}
 
 // database is the app's single-instance CloudNativePG cluster as created.
 // The owner role is managed, so its password always follows the

@@ -53,6 +53,13 @@ func (n *Needs) Own() (left []string) {
 		}
 	}
 	slices.Sort(left)
+	if n.Database != nil && n.Database.CopyOf != nil {
+		// Only an admin's yes puts a copy in (E-493): a deploy keeps the
+		// one the app has.
+		d := *n.Database
+		d.CopyOf = nil
+		n.Database = &d
+	}
 	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache,
 		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: n.Optional, Outbound: n.Outbound, Internet: n.Internet}
 	return left
