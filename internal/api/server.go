@@ -271,8 +271,10 @@ type Server struct {
 	// Metrics is the metrics store's address; empty means the one in the
 	// cell.
 	Metrics string
-	Now     func() time.Time
-	Log     *slog.Logger
+	// Logs is the log store's address; empty means the one in the cell.
+	Logs string
+	Now  func() time.Time
+	Log  *slog.Logger
 	// Send is cell.Mail.Send for the budget warning; tests replace it.
 	Send func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 	// SendChannel sends to a warning channel (E-267); nil means

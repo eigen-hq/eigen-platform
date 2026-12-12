@@ -2,14 +2,17 @@ package cell
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"strconv"
 	"time"
 )
 
 // LogsURL is the cell's log store (E-317): VictoriaLogs with the apps'
-// container logs, asked in LogsQL. This file is the one place that speaks
+// container logs and the DNS's (E-512), asked in LogsQL. This file is the one place that speaks
 // to it.
 const LogsURL = "http://cell-logs.cell-system.svc.cluster.local:9428"
 
@@ -48,4 +51,53 @@ func CountLogs(ctx context.Context, base, namespace, text string, start, end tim
 		return 0, fmt.Errorf("the log store answered no count: %v", res[0].Value)
 	}
 	return int64(v), nil
+}
+
+// LogLine is a line of the log store: when the machine wrote it, and its
+// text.
+type LogLine struct {
+	Time time.Time `json:"_time"`
+	Msg  string    `json:"_msg"`
+}
+
+// DNSLinesMax is the most lines DNSLines gives at once.
+const DNSLinesMax = 100000
+
+// DNSLines are the lines the cell's DNS (k3s's CoreDNS in kube-system)
+// wrote after start and up to end that name an outside lookup, cell-out or
+// cell-shut (E-512), oldest first, at most DNSLinesMax, from the log store
+// at base (LogsURL if empty). The collector keeps CoreDNS's log for this
+// alone, so the API reads no pod in kube-system.
+func DNSLines(ctx context.Context, base string, start, end time.Time) ([]LogLine, error) {
+	if base == "" {
+		base = LogsURL
+	}
+	q := url.Values{
+		"query": {`_stream:{kubernetes.pod_namespace="kube-system"} kubernetes.container_name:=coredns ("cell-out" or "cell-shut") | fields _time, _msg | sort by (_time)`},
+		"start": {start.Add(time.Nanosecond).UTC().Format(time.RFC3339Nano)}, "end": {end.UTC().Format(time.RFC3339Nano)},
+		"limit": {strconv.Itoa(DNSLinesMax)},
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/select/logsql/query?"+q.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(res.Body, 1<<10))
+		return nil, fmt.Errorf("the log store answered %d: %s", res.StatusCode, body)
+	}
+	var out []LogLine
+	d := json.NewDecoder(io.LimitReader(res.Body, 64<<20))
+	for d.More() {
+		var l LogLine
+		if err := d.Decode(&l); err != nil {
+			return nil, fmt.Errorf("the log store's lines: %w", err)
+		}
+		out = append(out, l)
+	}
+	return out, nil
 }

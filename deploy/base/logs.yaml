@@ -2,7 +2,9 @@
 # logs for 7 days, at most 4 GiB, so a check on a change can count a log
 # line (logLineGone). A collector on every machine (vlagent) reads the
 # logs of the pods in the apps' namespaces from the machine's disk and
-# sends them to the store; only the operator asks it.
+# sends them to the store; only the operator asks it. It also keeps the
+# cell DNS's log, the outside names apps look up, which the API reads
+# (E-512) without any right in kube-system.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -63,8 +65,9 @@ spec:
           image: victoriametrics/vlagent:${VICTORIALOGS_VERSION}
           args:
             - -kubernetesCollector
-            # Only the apps' logs: the checks count nothing else.
-            - -kubernetesCollector.excludeFilter=not kubernetes.pod_namespace:~"^app-"
+            # Only the apps' logs, which the checks count, and the DNS's,
+            # which logs nothing but outside lookups (E-512).
+            - -kubernetesCollector.excludeFilter=not (kubernetes.pod_namespace:~"^app-" or (kubernetes.pod_namespace:=kube-system and kubernetes.container_name:=coredns))
             # A line's time is when the machine wrote it, never a field of
             # an app's JSON line, which may be skewed or lack a zone: a
             # check's span must hold the lines written in it.
@@ -176,8 +179,8 @@ spec:
       port: 9428
       targetPort: http
 ---
-# The store has no login: only the collectors write and only the operator
-# reads (the checks of a change).
+# The store has no login: only the collectors write, and only the operator
+# (the checks of a change) and the API (the DNS's lines, E-512) read.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -196,5 +199,8 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: cell-operator
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-api
       ports:
         - port: 9428

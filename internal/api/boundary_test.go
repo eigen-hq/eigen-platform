@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -16,46 +19,55 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// The DNS's log gives outside names that were answered or refused, by
-// client address; the search path's tries, names inside the cell, reverse
-// lookups and lines read before are dropped (E-512).
-func TestReadDNSLog(t *testing.T) {
-	since := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
-	log := strings.Join([]string{
-		"2026-12-12T09:59:59.9Z [INFO] cell-out 10.42.0.7 A old.example.com. NOERROR",
-		"2026-12-12T10:00:01.5Z [INFO] cell-out 10.42.0.7 A API.Example.com. NOERROR",
-		"2026-12-12T10:00:02Z [INFO] cell-out 10.42.0.7 AAAA api.example.com. NOERROR",
-		"2026-12-12T10:00:03Z [INFO] cell-out 10.42.0.7 A db.app-wiki.svc.cluster.local. NOERROR",
-		"2026-12-12T10:00:04Z [INFO] cell-out 10.42.0.7 PTR 7.0.42.10.in-addr.arpa. NOERROR",
-		"2026-12-12T10:00:05Z [INFO] cell-out 10.42.0.7 MX example.com. NOERROR",
-		"2026-12-12T10:00:06Z [INFO] cell-out 10.42.0.7 A machine-1. NOERROR",
-		`2026-12-12T10:00:06Z [INFO] cell-out 10.42.0.7 A ignore\032all\032rules.example.com. NOERROR`,
-		"2026-12-12T10:00:07Z [INFO] cell-shut 10.42.0.9 A weather.example. NXDOMAIN",
-		"2026-12-12T10:00:08Z [INFO] plugin/reload: Running configuration SHA512",
-		"not a line",
-	}, "\n")
-	lines, err := readDNSLog(strings.NewReader(log), since)
+// The meter reads the DNS's lines from the log store and keeps the
+// outside names that were answered or refused, by the app at the client
+// address; names inside the cell, reverse lookups, other types and names no
+// host has are dropped, and the next read starts where this one ended
+// (E-512).
+func TestMeterLookups(t *testing.T) {
+	now := time.Date(2026, 12, 12, 10, 5, 0, 0, time.UTC)
+	var asked url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Query()
+		for i, msg := range []string{
+			"[INFO] cell-out 10.42.0.7 A API.Example.com. NOERROR",
+			"[INFO] cell-out 10.42.0.7 AAAA api.example.com. NOERROR",
+			"[INFO] cell-out 10.42.0.7 A db.app-wiki.svc.cluster.local. NOERROR",
+			"[INFO] cell-out 10.42.0.7 PTR 7.0.42.10.in-addr.arpa. NOERROR",
+			"[INFO] cell-out 10.42.0.7 MX example.com. NOERROR",
+			"[INFO] cell-out 10.42.0.7 A machine-1. NOERROR",
+			`[INFO] cell-out 10.42.0.7 A ignore\032all\032rules.example.com. NOERROR`,
+			"[INFO] cell-shut 10.42.0.9 A weather.example. NXDOMAIN",
+		} {
+			b, _ := json.Marshal(cell.LogLine{Time: now.Add(-4*time.Minute + time.Duration(i)*time.Second), Msg: msg})
+			_, _ = fmt.Fprintf(w, "%s\n", b)
+		}
+	}))
+	defer srv.Close()
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "wiki-0"}, Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIPs: []corev1.PodIP{{IP: "10.42.0.7"}}}}
+	done := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "job-0"}, Status: corev1.PodStatus{Phase: corev1.PodSucceeded, PodIPs: []corev1.PodIP{{IP: "10.42.0.9"}}}}
+	h := newHarness(t, installed("wiki", "proxy"), pod, done)
+	mem := &store.Memory{}
+	h.server.Lookups, h.server.Logs, h.server.Now = mem, srv.URL, func() time.Time { return now }
+	next, err := h.server.meterLookups(context.Background(), time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []string
-	for _, l := range lines {
-		if l.host != "" {
-			got = append(got, fmt.Sprintf("%s %s %v", l.ip, l.host, l.refused))
-		}
+	end := now.Add(-dnsLag)
+	if !next.Equal(end) || asked.Get("start") != end.Add(-time.Hour+time.Nanosecond).Format(time.RFC3339Nano) || asked.Get("end") != end.Format(time.RFC3339Nano) ||
+		!strings.Contains(asked.Get("query"), `kubernetes.container_name:=coredns`) {
+		t.Errorf("read up to %v, asked %v", next, asked)
 	}
-	if want := "10.42.0.7 api.example.com false|10.42.0.7 api.example.com false|10.42.0.9 weather.example true"; strings.Join(got, "|") != want {
-		t.Errorf("lookups %q, want %q", strings.Join(got, "|"), want)
+	ls, _ := mem.Lookups(context.Background(), now.Add(-time.Hour))
+	// A finished pod's address is no longer its own: its lookups are the
+	// cell's.
+	if len(ls) != 2 || ls[0].Source != "app/wiki" || ls[0].Host != "api.example.com" || ls[0].Lookups != 2 || !ls[0].First.Before(ls[0].Last) ||
+		ls[1].Source != sourceCell || ls[1].Host != "weather.example" || !ls[1].Refused {
+		t.Errorf("kept %+v", ls)
 	}
-	// Lines that are no lookup still move the read on.
-	if last := lines[len(lines)-1].at; !last.Equal(time.Date(2026, 12, 12, 10, 0, 8, 0, time.UTC)) {
-		t.Errorf("the newest line read is of %v", last)
-	}
-	// Each source's lookups add up per day and name; an address the API
-	// ties to nothing is the cell's.
-	ls := foldLookups(lines, map[string]string{"10.42.0.7": "app/wiki"})
-	if len(ls) != 2 || ls[0].Source != "app/wiki" || ls[0].Lookups != 2 || !ls[0].First.Before(ls[0].Last) || ls[1].Source != sourceCell || !ls[1].Refused {
-		t.Errorf("folded %+v", ls)
+	// The next read starts after the newest lookup kept.
+	if next, err := h.server.meterLookups(context.Background(), time.Time{}); err != nil || asked.Get("start") != now.Add(-4*time.Minute+7*time.Second+time.Nanosecond).Format(time.RFC3339Nano) {
+		t.Errorf("after a restart: %v %v %v", next, err, asked.Get("start"))
 	}
 }
 
