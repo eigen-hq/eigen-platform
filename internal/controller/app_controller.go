@@ -537,7 +537,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Block() {
 		return r.installBlock(ctx, app, cfg, target)
 	}
-	host := cfg.Host(app.Spec.Access.Subdomain)
+	host := cfg.AppHost(app.Spec.Access.Subdomain, app.Spec.Owner != "")
 	// A changed port closes before any step of the change can hold it up.
 	if err := r.closeChanged(ctx, app, cfg); err != nil {
 		return false, "", err
@@ -576,7 +576,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		cellNet = cellv1.NetworkOf(nodes.Items)
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
-	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
 		return false, "", err
 	}
 	served, err := r.ensureDomains(ctx, app, cfg)
@@ -940,7 +940,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropSetupGuard(ctx, app); err != nil {
 		return false, "", err
 	}
-	if cfg.Wildcard {
+	// The wildcard covers the cell's domain only: an own app under the
+	// second one keeps a certificate of its own (E-500).
+	if cfg.Wildcard && cell.InDomain(host, cfg.Domain) {
 		objs = onWildcard(app, objs)
 		// Its own certificate from before goes; the wildcard serves it.
 		if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, app.Name+"-tls")); err != nil {

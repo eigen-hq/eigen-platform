@@ -23,6 +23,7 @@
   import AppPage from "./AppPage.svelte";
   import DeployForm from "./DeployForm.svelte";
   import MalwareLine from "./MalwareLine.svelte";
+  import OwnApps from "./OwnApps.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
   import GuideHelp from "./GuideHelp.svelte";
 
@@ -245,6 +246,8 @@
       </ul>
     </section>
   {/if}
+
+  {#if admin}<OwnApps />{/if}
 
   <UpdateWindow {admin} />
 

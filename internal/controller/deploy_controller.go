@@ -894,6 +894,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 			return ctrl.Result{}, err
 		} else if err == nil && app.Spec.Owner == st.Owner && app.Spec.Needs.Database != nil {
 			d.CopyOf = app.Spec.Needs.Database.CopyOf
+			if c := app.Spec.Needs.Database; c.CopyOf != nil && c.Size.Cmp(d.Size) > 0 {
+				d.Size = c.Size
+			}
 		}
 	}
 	// The port the start names goes into the first manifest: the found

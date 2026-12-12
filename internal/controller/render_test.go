@@ -806,4 +806,8 @@ func TestDataCopy(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-tool", Name: backupSecret}, &s); !apierrors.IsNotFound(err) {
 		t.Errorf("the read key stays once the copy is made: %v", err)
 	}
+	// The app's own code never gets the read key, also while the copy is made.
+	if b, _ := json.Marshal(imageWorkload(app, cellv1.ImageSource{Repository: "tool", Tag: "1"}, "", nil, nil)); strings.Contains(string(b), backupSecret) {
+		t.Error("the app's pods reference the backup key")
+	}
 }

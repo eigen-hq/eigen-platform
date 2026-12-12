@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // Internet tells whether the app reaches the internet on ports 80 and 443
@@ -31,6 +32,10 @@ const (
 	WishModels   = "models"
 )
 
+// OwnRoom is the most a volume or the database of a person's own app holds
+// (E-500); a copy of company data an admin approved may hold more.
+var OwnRoom = resource.MustParse("10Gi")
+
 // Own keeps of n what an own app may have (E-492) and says what it leaves
 // out, in a person's words. What is its own (database, cache, bucket,
 // files, secrets) stays, the cell's models and malware check it shares by a
@@ -52,14 +57,27 @@ func (n *Needs) Own() (left []string) {
 			left = append(left, what)
 		}
 	}
-	slices.Sort(left)
-	if n.Database != nil && n.Database.CopyOf != nil {
+	// No volume or database holds more than OwnRoom (E-500): one person's
+	// app does not fill the machines' disks.
+	clamp := func(what string, q *resource.Quantity) {
+		if q.Cmp(OwnRoom) > 0 {
+			left = append(left, fmt.Sprintf("room beyond %s for %s", OwnRoom.String(), what))
+			*q = OwnRoom.DeepCopy()
+		}
+	}
+	n.Volumes = slices.Clone(n.Volumes)
+	for i := range n.Volumes {
+		clamp("volume "+n.Volumes[i].Name, &n.Volumes[i].Size)
+	}
+	if n.Database != nil {
 		// Only an admin's yes puts a copy in (E-493): a deploy keeps the
-		// one the app has.
+		// one the app has, with its room.
 		d := *n.Database
 		d.CopyOf = nil
+		clamp("the database", &d.Size)
 		n.Database = &d
 	}
+	slices.Sort(left)
 	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache,
 		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: n.Optional, Outbound: n.Outbound, Internet: n.Internet}
 	return left
