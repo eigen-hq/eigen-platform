@@ -31,9 +31,9 @@ A few programs need something of the machine that the sandbox does not give, suc
 
 Your own app reaches nothing outside when it starts: no website, no outside service, no other app. Most small tools need nothing. When one does, you decide.
 
-- **Before it installs:** the deploy page says, for example, "campaign wants to reach the internet". Press **Allow and install** when you know why it needs it, or **Install without**.
-- **While it runs:** when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
-- **At any time:** on the app's page under Outside the cell, switch **The internet** on or off.
+- Before it installs, the deploy page says, for example, "campaign wants to reach the internet". Press **Allow and install** when you know why it needs it, or **Install without**.
+- While it runs, when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
+- At any time, on the app's page under Outside the cell, switch **The internet** on or off.
 
 Note: once it is open, the app can send what you put into it to any server. Open it only for a tool you trust with its data.
 
@@ -43,9 +43,9 @@ Its own database, cache, bucket and folders need no question: they belong to the
 
 Under Setup, **Change its setup** switches on what your app needs from the cell:
 
-- **Its own, as much as you like:** a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
-- **Shared, within your limit:** the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
-- **Not for an own app:** a login to a company database or another app's data, dictation and reading aloud, writing to the company's knowledge, calls, people's mailboxes and sending mail. An app that needs one of these becomes a company app.
+- Its own, as much as you like: a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
+- Shared, within your limit: the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
+- Not for an own app: a login to a company database or another app's data, dictation and reading aloud, writing to the company's knowledge, calls, people's mailboxes and sending mail. An app that needs one of these becomes a company app.
 
 ## Keep it, or let it go
 

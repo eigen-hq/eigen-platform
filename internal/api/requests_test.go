@@ -791,7 +791,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 	reaches := []string{
 		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning",
 		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents",
-		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound",
+		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound", "Needs.Internet",
 		"Host.Subdomain", "Host.Kind", "Host.Domain",
 	}
 	stays := []string{

@@ -52,19 +52,24 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 	if last == nil || s.Usage == nil {
 		return ts, nil
 	}
-	us := keysGrown(last, ts)
-	if len(us) == 0 {
-		return ts, nil
-	}
 	own, err := s.ownModelApps(ctx)
 	if err != nil {
 		return nil, err
 	}
 	// An app removed, or without models, since the last tick still counts
-	// on its owner for what it spent before (E-492).
-	seen := maps.Clone(own)
-	maps.Copy(own, s.ownSeen)
-	s.ownSeen = seen
+	// on its owner for what it spent before (E-492); one there now counts on
+	// its owner now.
+	before := s.ownSeen
+	s.ownSeen = maps.Clone(own)
+	for name, owner := range before {
+		if _, ok := own[name]; !ok {
+			own[name] = owner
+		}
+	}
+	us := keysGrown(last, ts)
+	if len(us) == 0 {
+		return ts, nil
+	}
 	for i, u := range us {
 		if name, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok && own[name] != "" {
 			us[i].Account = cell.OwnAccountPrefix + own[name] + "/" + name
