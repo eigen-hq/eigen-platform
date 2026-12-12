@@ -98,7 +98,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Diagnosis by the ops agent | running | |
 | Metrics: CPU, RAM, disk per app and cell, history | CPU and memory per container and machine, now and over 1 h, 24 h or 7 d, running (E-87); disk history and growth per machine (E-266) | Metrics component |
 | Action record: every action in the cell (changes, restores, restarts, rollbacks, machines joining or leaving, cell settings), by people, agents or the operator, with actor, start and end, targets, what it affected, outcome and task; in the platform database | built (E-118): every changing API call, refusals of known callers, the operator's runs and machines joining or leaving; not yet verified on a cell | Platform database |
-| Map: wiring, traffic, outbound connections, agents | open | Metrics |
+| Map: wiring and traffic between apps and agents inside the cell (outbound connections are on In and out, E-511) | open | Metrics |
 | Findings with an agent action (e.g. unused apps): duplicate ones are on the map of what apps do, with the question to Ops (E-464) | open | Usage numbers |
 | Warnings and notifications to IT | built: a mail to the admins when an app needs attention (E-82), the default warnings (E-260), security warnings (E-261) and backup health (E-262), also to chat, push and incident services (E-267); other events open | System mail |
 
@@ -118,8 +118,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 |---|---|---|
 | Change history with originator and result | running | |
 | Audit log with export | built (E-118): console audit log per period with CSV export; not yet verified on a cell | Action record |
-| What goes to the model provider | open | E-48 |
-| Who can open what, what leaves the cell | open | Data access per app |
 | Sensor for apps that run (part C of E-451): a hijacked app that mines, opens a shell to the outside or reads what it should not is noticed on the machine, cut off from the network, and explained by an agent. Candidates: Falco, Tetragon; what they take on every machine is to be measured first. After A and B, once an agent sorts the false alarms, so an admin who is not technical never sees a raw one | open: after B | Malware scanner as a building block |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |

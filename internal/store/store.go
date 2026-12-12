@@ -218,6 +218,23 @@ var migrations = []string{
 	// The model whose vectors an entry has for the text it holds now, empty
 	// for none (E-482). The vectors' own table is made apart (PrepareMeaning).
 	`alter table context_entries add column embedded text not null default ''`,
+	// The outside names the cell's DNS answered or refused, per day, source
+	// and name (E-512), and the names an admin marked expected for an app.
+	`create table dns_lookups (
+		day date not null,
+		source text not null,
+		host text not null,
+		refused boolean not null,
+		lookups bigint not null check (lookups > 0),
+		first_at timestamptz not null,
+		last_at timestamptz not null,
+		primary key (day, source, host, refused));
+	create table expected_hosts (
+		app text not null,
+		host text not null,
+		by_user text not null,
+		at timestamptz not null default now(),
+		primary key (app, host))`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -697,9 +714,12 @@ type Memory struct {
 	vectors map[int64]memoryVectors
 	usage   []Usage
 	gateway []GatewayUsage
-	files   []memFile
-	finds   []memFind
-	ids     int64
+	lookups []Lookup
+	// expected are the names marked expected, by app.
+	expected map[string][]string
+	files    []memFile
+	finds    []memFind
+	ids      int64
 	// Console is as DB's.
 	Console string
 }
