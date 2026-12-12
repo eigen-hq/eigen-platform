@@ -145,7 +145,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			}
 		}
 		if u, ok := people[d.Spec.Start.ByID]; !ok || !u.Active ||
-			s.mayStartPersonal(&Caller{Username: u.Username, Role: RoleOf(u.Groups)}, d.Spec.Start.Mode) != nil {
+			s.mayStartPersonal(ctx, &Caller{Username: u.Username, Role: RoleOf(u.Groups)}, d.Spec.Start.Mode) != nil {
 			continue
 		}
 		start, err := s.followUp(ctx, d, people[d.Spec.Start.ByID].Username, d.Spec.Start.ByID)

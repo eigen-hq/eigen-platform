@@ -52,3 +52,11 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
+---
+# Who may start own apps (E-191, E-500): admins until an admin lets
+# everyone. Ships without data, so an update keeps the admin's choice.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-own-apps
+  namespace: cell-system

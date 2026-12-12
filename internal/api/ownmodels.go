@@ -1,11 +1,13 @@
 package api
 
 import (
+	"cmp"
 	"context"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"net/http"
 	"slices"
+	"strings"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -90,6 +92,30 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 		return errorf(http.StatusConflict, "%s", l.Closed)
 	case l.Reached:
 		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it under Organization, Budget.", l.Limit, l.Currency)
+	}
+	return nil
+}
+
+// ownAppsPerPerson is how many own apps one person runs at most (E-500).
+const ownAppsPerPerson = 5
+
+// ownAppsLeft refuses a new own app of person once they run
+// ownAppsPerPerson; name is the one being started, which may replace one of
+// theirs.
+func (s *Server) ownAppsLeft(ctx context.Context, person, name string) error {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	var theirs []string
+	for _, a := range apps.Items {
+		// A person's assistant is no app they started (E-503).
+		if a.Spec.Owner == person && a.Name != name && !a.Spec.IsAssistant() {
+			theirs = append(theirs, cmp.Or(a.Spec.Title, a.Name))
+		}
+	}
+	if len(theirs) >= ownAppsPerPerson {
+		return errorf(http.StatusConflict, "%s runs %d own apps (%s), the most one person runs: remove one on its page first", person, len(theirs), strings.Join(theirs, ", "))
 	}
 	return nil
 }

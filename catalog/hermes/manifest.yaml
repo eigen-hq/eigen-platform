@@ -85,16 +85,16 @@ spec:
             H=$HERMES_HOME
             cp /etc/cell/config.yaml "$H/config.yaml"
             cp /etc/cell/SOUL.md "$H/SOUL.md"
-            # The sign-in its person gave in the console (E-504), seeded once
-            # per sign-in: from then on Hermes keeps it fresh in its own file.
-            mkdir -p "$H/mcp-tokens"
-            seed=$(printf %s "$CELL_SIGNIN" | sha256sum | cut -c1-16)
-            if [ "$(cat "$H/mcp-tokens/.cell-signin" 2>/dev/null || true)" != "$seed" ]; then
-              rm -f "$H/mcp-tokens/cell.json" "$H/mcp-tokens/cell.meta.json" "$H/mcp-tokens/cell.client.json"
-              printf '{"access_token":"x","token_type":"Bearer","refresh_token":"%s","expires_in":0}' "$CELL_SIGNIN" > "$H/mcp-tokens/cell.json"
-              chmod 600 "$H/mcp-tokens/cell.json"
-              echo "$seed" > "$H/mcp-tokens/.cell-signin"
-            fi
+            # The sign-in its person gave in the console (E-504), seeded at
+            # each start into the pod's own folder: Hermes keeps it fresh
+            # there, and it never lands on the volume, so no backup holds it.
+            T=/tmp/cell-tokens
+            rm -rf "$T" "$H/mcp-tokens"
+            mkdir -m 700 "$T"
+            printf '{"access_token":"x","token_type":"Bearer","refresh_token":"%s","expires_in":0}' "$CELL_SIGNIN" > "$T/cell.json"
+            chmod 600 "$T/cell.json"
+            chown -R 10000:10000 "$T"
+            ln -s "$T" "$H/mcp-tokens"
             hermes() { setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" /opt/hermes/bin/hermes "$@"; }
             chown -R 10000:10000 "$H"
             # The first start: a welcome mail in two minutes.

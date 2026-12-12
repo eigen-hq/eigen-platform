@@ -16,6 +16,7 @@
   import Notice from "./lib/ui/Notice.svelte";
   import Agents from "./views/Agents.svelte";
   import Audit from "./views/Audit.svelte";
+  import Boundary from "./views/Boundary.svelte";
   import AppMap from "./views/AppMap.svelte";
   import Apps from "./views/Apps.svelte";
   import Catalog from "./views/Catalog.svelte";
@@ -52,7 +53,7 @@
     },
     auditor: {
       is: "Auditor, reads the cell and its record",
-      not: "You see the state of the cell and the audit log, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).",
+      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).",
     },
     viewer: {
       is: "Viewer, reads the cell",
@@ -219,6 +220,7 @@
             <p class="who"><strong>{me.username}</strong><span>{roles[role]?.is ?? "Shares knowledge with the cell"}</span></p>
             {#if admin || role === "auditor"}<a href="/organization"><Icon name="users" />Organization</a>{/if}
             {#if admin || role === "auditor"}<a href="/audit"><Icon name="logs" />Audit log</a>{/if}
+            {#if admin || role === "auditor"}<a href="/in-and-out"><Icon name="shield" />In and out</a>{/if}
             {#if hosting.plan && admin}
               <a class="plan" href={hosting.plan.url} target="_blank" rel="noopener noreferrer" onclick={() => (menu = false)}>
                 <Icon name="external" /><span>Plan and bills<small>opens {new URL(hosting.plan.url).host}</small></span>
@@ -260,6 +262,8 @@
       <Organization open={rest} {admin} {hosting} onnavigate={navigate} />
     {:else if section === "/audit" && (admin || role === "auditor")}
       <Audit />
+    {:else if section === "/in-and-out" && (admin || role === "auditor")}
+      <Boundary {admin} onnavigate={navigate} />
     {:else if section === "/agents" && admin}
       <Agents open={rest} {admin} />
     {:else if section === "/machines"}

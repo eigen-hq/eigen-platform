@@ -5,6 +5,8 @@
 #
 # Configuration (environment):
 #   CELL_DOMAIN        apps live under <subdomain>.CELL_DOMAIN (required)
+#   CELL_APPS_DOMAIN   people's own apps live under <name>.CELL_APPS_DOMAIN, another
+#                      registrable domain whose wildcard points at the cell (E-500)
 #   CELL_TLS           selfsigned (default) | acme
 #   CELL_ACME_EMAIL    required for acme
 #   CELL_ACME_SERVER   default: Let's Encrypt production
@@ -165,6 +167,7 @@ data:
   address: "$address"
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
   address6: "${address:+$CELL_INGRESS_IP6}"
+  appsDomain: "${CELL_APPS_DOMAIN:-}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the
@@ -414,6 +417,15 @@ metadata:
   name: coredns-custom
   namespace: kube-system
 data:
+  # Every outside name the cell answers, one line per lookup, and every one
+  # the own apps' DNS refuses (above): the API reads them to show where apps
+  # go (E-512). k3s imports *.override into its default block, the one that
+  # forwards outside names; NXDOMAIN, such as the search path's tries, stays
+  # out.
+  log.override: |
+    log . "cell-out {remote} {type} {name} {rcode}" {
+      class success
+    }
   cell.server: |
     $CELL_DOMAIN:53 {
       view copies {
@@ -465,6 +477,7 @@ data:
       kubernetes cluster.local
     }
     .:5353 {
+      log . "cell-shut {remote} {type} {name} {rcode}"
       template ANY ANY {
         rcode NXDOMAIN
       }
