@@ -180,6 +180,9 @@ func TestMyOwnApps(t *testing.T) {
 	// A new commit's run of their app is theirs to answer.
 	follow := ownDeploy("follow", "none-user", "personal")
 	follow.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "commit watch"}
+	if !memberOwns(follow, &Caller{Username: "none-user", ID: "uid-none-user"}) || memberOwns(follow, &Caller{Username: "none-user", ID: "uid-later-none-user"}) {
+		t.Error("a new commit's run is its starter's account's, not a later account's of the same name")
+	}
 	follow.Spec.Start.At = metav1.Now()
 	if err := h.server.Kube.Create(t.Context(), follow); err != nil {
 		t.Fatal(err)

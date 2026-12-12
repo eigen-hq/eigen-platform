@@ -186,6 +186,9 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	for _, d := range starting(deploys.Items, c.Username) {
+		if d.Spec.Start.ByID != c.ID {
+			continue // an earlier account's of the same name
+		}
 		if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
 			out.Waiting = append(out.Waiting, ownWait{Deploy: d.Name, App: d.Spec.Start.Name, Question: d.Status.Question, Asks: d.Status.Asks})
 		} else {
@@ -274,11 +277,12 @@ const onlyAdminsStart = "Only admins start own apps in this cell. An admin can l
 
 // memberOwns is whether d is a deploy of c's own app, or not started yet.
 // A run the cell started for their app, such as a new commit's, is theirs
-// too: it asks them what the new version wants to reach.
+// too: it asks them what the new version wants to reach. Both by the
+// account's ID, which a later account of the same name does not get.
 func memberOwns(d *cellv1.Deploy, c *Caller) bool {
 	st := d.Spec.Start
 	return d.Spec.Requester.ID == c.ID && (st == nil || st.Mode == "personal") ||
-		st != nil && st.Mode == "personal" && st.Owner == c.Username
+		st != nil && st.Mode == "personal" && st.ByID == c.ID
 }
 
 // starting are person's own apps that are started and neither run nor
