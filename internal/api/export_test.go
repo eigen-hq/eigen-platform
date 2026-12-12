@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -31,6 +32,10 @@ import (
 type fakeS3 struct {
 	mu      sync.Mutex
 	buckets map[string]map[string][]byte
+	// page, when set, is how many keys a listing page holds; a page after
+	// the first then waits until hold is closed.
+	page int
+	hold chan struct{}
 }
 
 func newFakeS3(t *testing.T) (*fakeS3, string) {
@@ -41,6 +46,12 @@ func newFakeS3(t *testing.T) (*fakeS3, string) {
 }
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	hold := f.hold
+	f.mu.Unlock()
+	if hold != nil && r.URL.Query().Get("continuation-token") != "" {
+		<-hold
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	bucket, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
@@ -63,12 +74,19 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Size int    `xml:"Size"`
 		}
 		var out struct {
-			XMLName  xml.Name `xml:"ListBucketResult"`
-			Contents []obj    `xml:"Contents"`
+			XMLName   xml.Name `xml:"ListBucketResult"`
+			Contents  []obj    `xml:"Contents"`
+			Truncated bool     `xml:"IsTruncated"`
+			Next      string   `xml:"NextContinuationToken"`
 		}
-		for k, v := range f.buckets[bucket] {
-			if strings.HasPrefix(k, r.URL.Query().Get("prefix")) {
-				out.Contents = append(out.Contents, obj{k, len(v)})
+		after := r.URL.Query().Get("continuation-token")
+		for _, k := range slices.Sorted(maps.Keys(f.buckets[bucket])) {
+			if strings.HasPrefix(k, r.URL.Query().Get("prefix")) && k > after {
+				if f.page > 0 && len(out.Contents) == f.page {
+					out.Truncated, out.Next = true, out.Contents[len(out.Contents)-1].Key
+					break
+				}
+				out.Contents = append(out.Contents, obj{k, len(f.buckets[bucket][k])})
 			}
 		}
 		_ = xml.NewEncoder(w).Encode(out)
@@ -288,6 +306,36 @@ func TestExportAndMoveIn(t *testing.T) {
 	} else if zr, err := zip.NewReader(strings.NewReader(body.(string)), int64(len(body.(string)))); err != nil || !slices.ContainsFunc(zr.File, func(f *zip.File) bool { return f.Name == folder+"/people/people.csv" }) {
 		t.Errorf("zip: %v", err)
 	}
+
+	// The download answers at once and zips the files as the listing comes,
+	// a page at a time: a folder of many files lists for minutes.
+	s3.mu.Lock()
+	s3.page, s3.hold = 2, make(chan struct{})
+	want := len(s3.buckets[folder])
+	s3.mu.Unlock()
+	req, _ := http.NewRequest(http.MethodGet, old.srv.URL+"/v0/exports/"+folder+"/download", nil)
+	req.Header.Set("Authorization", "Bearer admin")
+	answered := make(chan *http.Response, 1)
+	go func() {
+		if resp, err := old.srv.Client().Do(req); err == nil {
+			answered <- resp
+		}
+	}()
+	select {
+	case resp := <-answered:
+		close(s3.hold)
+		raw, err := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if zr, zerr := zip.NewReader(bytes.NewReader(raw), int64(len(raw))); err != nil || zerr != nil || len(zr.File) != want {
+			t.Errorf("paged download: %v %v, want %d files", err, zerr, want)
+		}
+	case <-time.After(5 * time.Second):
+		close(s3.hold)
+		t.Fatal("the download answered only after listing the whole folder")
+	}
+	s3.mu.Lock()
+	s3.page, s3.hold = 0, nil
+	s3.mu.Unlock()
 
 	// A new cell in the same backup target.
 	fresh := exportCell(t, url)

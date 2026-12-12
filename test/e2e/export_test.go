@@ -4,11 +4,13 @@ package e2e
 
 import (
 	"archive/zip"
-	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -84,22 +86,36 @@ func TestExportEverything(t *testing.T) {
 		}
 	}
 
-	// The download is the folder as a zip.
-	req, _ := http.NewRequest(http.MethodGet, "https://"+tc.cfg.Host("api")+"/v0/exports/"+folder+"/download", nil)
+	// The download is the folder as a zip. It answers at once and then
+	// streams every file, a gigabyte and more: no 15-second client, and
+	// onto disk rather than into memory.
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+tc.cfg.Host("api")+"/v0/exports/"+folder+"/download", nil)
 	req.Header.Set("Authorization", "Bearer "+admin.bearer(t))
-	resp, err := tc.hc.Do(req)
+	long := *tc.hc
+	long.Timeout = 0
+	resp, err := long.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("download: %d", resp.StatusCode)
+	}
+	file, err := os.Create(filepath.Join(t.TempDir(), folder+".zip"))
+	if err == nil {
+		_, err = io.Copy(file, resp.Body)
+	}
 	_ = resp.Body.Close()
-	if err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("download: %d %v", resp.StatusCode, err)
+	if err != nil {
+		t.Fatalf("download: %v", err)
 	}
-	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	_ = file.Close()
+	zr, err := zip.OpenReader(file.Name())
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = zr.Close() }()
 	names := map[string]bool{}
 	for _, f := range zr.File {
 		names[f.Name] = true

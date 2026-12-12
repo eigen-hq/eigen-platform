@@ -54,6 +54,15 @@ func (c *Client) Buckets(ctx context.Context) ([]string, error) {
 // List lists every object of bucket under prefix.
 func (c *Client) List(ctx context.Context, bucket, prefix string) ([]Object, error) {
 	var all []Object
+	if err := c.Each(ctx, bucket, prefix, func(o Object) error { all = append(all, o); return nil }); err != nil {
+		return nil, err
+	}
+	return all, nil
+}
+
+// Each calls fn for every object of bucket under prefix, a page at a time
+// as the listing comes, and stops at fn's first error.
+func (c *Client) Each(ctx context.Context, bucket, prefix string, fn func(Object) error) error {
 	token := ""
 	for {
 		q := url.Values{"list-type": {"2"}, "prefix": {prefix}}
@@ -66,11 +75,15 @@ func (c *Client) List(ctx context.Context, bucket, prefix string) ([]Object, err
 			Next      string   `xml:"NextContinuationToken"`
 		}
 		if err := c.call(ctx, http.MethodGet, bucket, "", q, nil, nil, &page); err != nil {
-			return nil, err
+			return err
 		}
-		all = append(all, page.Contents...)
+		for _, o := range page.Contents {
+			if err := fn(o); err != nil {
+				return err
+			}
+		}
 		if !page.Truncated || page.Next == "" {
-			return all, nil
+			return nil
 		}
 		token = page.Next
 	}
