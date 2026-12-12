@@ -78,6 +78,21 @@ func TestWatchdogScript(t *testing.T) {
 	}
 }
 
+// A database's dump is watched; its load on a restore is not: the server
+// builds its indexes while the client waits, which looks like no progress
+// (E-520).
+func TestLimitedDatabaseLoad(t *testing.T) {
+	for _, restore := range []bool{false, true} {
+		job := &batchv1.Job{Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "database", Command: []string{"sh", "-c", "load"}}}}}}}
+		limited(job, copyLimit, true, restore)
+		watched := job.Spec.Template.Spec.Containers[0].Command[2] == watchdogScript
+		if watched == restore || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) {
+			t.Errorf("restore %v: watched %v, deadline %d", restore, watched, *job.Spec.ActiveDeadlineSeconds)
+		}
+	}
+}
+
 // A backup whose copy made no progress ends Failed with what happened, and
 // lets the app go; one whose pod never started ends too, its Job gone
 // (E-520).
