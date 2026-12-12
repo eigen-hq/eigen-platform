@@ -13,6 +13,7 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 ## What the cell copies
 
 - Every company app that keeps data: its files, its database and the files in its own bucket, together in one backup.
+- The app's keys, in the same backup: the passwords and secrets the cell made for the app and the values people entered for it. An app can lock its data with such a key, so without it a copy would be of no use on a new cell.
 - Not copied: personal apps (Guide: Run an app just for yourself), copies of apps made for a look into a backup, apps without data, and apps being removed. Backups never lists them as missing.
 - The mailboxes of the cell's own mail server get a nightly copy of their own, shown on the same page.
 
@@ -35,7 +36,7 @@ Every copy stays 30 days, and the newest 3 of each app stay however old they are
 
 The cell locks every copy with a key it made when it was installed. The target never holds the key, and without it nobody can read a copy, including you.
 
-Warning: keep the key somewhere safe outside the cell, next to the target's own login. If the cell itself is lost, you need the target, its login and this key to bring your data back on a new cell.
+Warning: keep the key somewhere safe outside the cell, next to the target's own login. If the cell itself is lost, you need the target, its login and this key to bring your data back on a new cell (Guide: Restore data from a backup).
 
 To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' | base64 -d`
 
@@ -44,5 +45,6 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - An app's schedule is `backup.schedule` in its manifest: `daily` (the default), `hourly`, `weekly` or `none`. Changing it is a change of the app.
 - An app whose data could tear in a live copy may declare hooks: commands the cell runs before the copy (an export) and after it. A hook that fails stops the backup, so a copy is never half made; the history shows it.
 - Retention: 7 to 365 days, and 1 to 100 newest copies, for the whole cell (`getBackupSettings`, `setBackupSettings`). Older copies are deleted for good: an app's files with its next backups, at most 23 at a time, its database within 30 minutes. Database backups from before a restore stay.
-- Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. A test that fails raises a warning.
+- Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. The copy starts like the app on a new cell, with nothing but what the backup holds, its keys included. A test that fails raises a warning.
+- Nobody sees the keys in a backup: no page, log or agent shows them, only which parts a backup has (`holds` in `listBackups`: `files`, `database`, `bucket`, `keys`). Keys that belong to the cell, such as its certificates and the key to the backups, are not in an app's backup.
 - The platform's own records keep their own schedule, outside the app backups and not on the page.

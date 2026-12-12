@@ -465,6 +465,9 @@ spec:
                     description: 'Dump: the engine of the database whose dump the
                       snapshot holds.'
                     type: string
+                  keys:
+                    description: 'Keys: the snapshot holds the app''s keys.'
+                    type: boolean
                   volumesSnapshot:
                     type: string
                 required:

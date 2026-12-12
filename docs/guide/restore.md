@@ -40,6 +40,20 @@ Only on a cell with its own mail server. All mailboxes go back to one nightly co
 
 Warning: mail that arrived after the copy is lost, and mail passwords made after it stop working. Do it at a quiet time.
 
+## Bring the apps back on a new cell
+
+When the whole cell is lost, install a new one and give it the old backups. You need the target, its login and the backup key (Guide: How backups keep your data safe).
+
+While the old cell still runs, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app at once. A move leaves behind the keys apps made for themselves; bringing back each app's backup as below brings them too.
+
+1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
+2. Install each app again, under the same name. Type a value the app asks for, such as an API key; the restore brings back the one it had.
+3. Bring back the backup. One you had kept on purpose shows on the app's page after the app's first backup on the new cell: press **Bring back**. Any other you name in `restoreApp`: the app's name and the time of the backup in UTC, such as `wiki-20261211-020000`.
+
+Note: the new cell does not list the lost cell's other backups by itself. Keep a backup of each app now and then (Guide: Back up now, or keep a backup), and you find it there without knowing its name.
+
+Result: each app runs with its data, its files and the keys it had, so it opens also what it had locked with a key of the lost cell. People sign in with the new cell's accounts.
+
 ## After a machine is gone
 
 When an admin declares a machine gone for good (Guide: Remove a machine), the cell restores each app whose data lived only there from its newest completed backup, by itself and without a new approval, as a change named `moved-<app>-<time>`. Data without a backup starts empty.
@@ -61,8 +75,9 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 ## Details
 
 - An admin approves a restore, or a manager for an app open only to their departments. It is always a high-risk change, also when an agent proposes it.
-- In order, a restore looks up the backup in the target, takes the safety backup, stops the app, and puts back the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Bring the backup back, Health check and Done.
+- In order, a restore looks up the backup in the target, takes the safety backup, stops the app, puts back the app's keys where they differ, and then the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Bring the backup back, Health check and Done.
+- The keys in a backup are the secrets and passwords the cell made for the app and the values people entered for it. On the cell that made the backup, a value someone entered since then stays; on a new cell and in a copy, the ones in the backup count. A backup made without them shows **Without its keys** on the app's page: it has no **Copy** and restores only on the cell that made it, and elsewhere the restore says so and leaves the app untouched.
 - Agents and scripts use `restoreApp`, which names the backup, or takes the newest completed one. It is refused for personal apps and copies. An agent that finds an app stopped after a failed restore tells you the cause and does not try again on its own.
-- A copy is titled "(copy)", keeps the original's sign-in, so the same people open it, its generated secrets and its database password, because the data may need them. It cannot change the original, has no internet and no mail, so no copied mail or webhook reaches anyone, and leaves out the original's extra addresses, ports, MCP tools, second copy and public bucket. One copy per app at a time. An agent working on the original may update, restart or remove the copy, to try a change there first. The weekly restore test uses hidden copies and never touches yours.
+- A copy is titled "(copy)", keeps the original's sign-in, so the same people open it, and gets its secrets, passwords and entered values from the backup, because the data may need them. It cannot change the original, has no internet and no mail, so no copied mail or webhook reaches anyone, and leaves out the original's extra addresses, ports, MCP tools, second copy and public bucket. One copy per app at a time. An agent working on the original may update, restart or remove the copy, to try a change there first. The weekly restore test uses hidden copies and never touches yours.
 - During a mail restore the mail server stops for a few minutes; other mail servers hold the mail and deliver it afterwards. Passwords revoked since, or of people locked or removed since, are revoked again. If the server does not start on the copy within 15 minutes, the cell goes back to the mailboxes as they were. `restoreMail` lets an agent propose it; only an admin approves it.
 - The restore after a machine is gone is the same restore, with the same failure handling. Its change says which data had no backup.

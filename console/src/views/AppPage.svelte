@@ -7,6 +7,7 @@
   import type { components } from "../lib/api/schema";
   import { deciders, ended, headline, obj, open, shortDigest, withChange, type Change } from "../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../lib/reach";
+  import { incomplete } from "../lib/backup";
   import { again, andList, given, made, money, type Deploy } from "../lib/deploy";
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
@@ -817,7 +818,7 @@
   const lastOk = $derived(
     backups?.filter((b) => b.phase === "Completed").reduce<Backup | undefined>((n, b) => (!n || doneAt(b) > doneAt(n) ? b : n), undefined),
   );
-  const backupTone = (b: Backup) => (b.phase === "Completed" ? "ok" : b.phase === "Failed" ? "warn" : "neutral");
+  const backupTone = (b: Backup) => (b.phase === "Failed" || incomplete(b) ? "warn" : b.phase === "Completed" ? "ok" : "neutral");
   const count = $derived(pods?.reduce((n, p) => n + p.containers.length, 0) ?? 0);
   // What an admin may want to ask Ops about this app right now.
   const asks = $derived(
@@ -840,7 +841,7 @@
         ? [{ text: `Why can callers not reach the calls of ${title}?`, icon: "phone" as const }]
         : [{ text: `Is ${title} close to its limits?`, icon: "cpu" as const }],
   );
-  const backupWord = (b: Backup) => (b.phase === "Completed" ? "Done" : b.phase === "Failed" ? "Failed" : b.phase === "Running" ? "Running" : "Queued");
+  const backupWord = (b: Backup) => (incomplete(b) ? "Without its keys" : b.phase === "Completed" ? "Done" : b.phase === "Failed" ? "Failed" : b.phase === "Running" ? "Running" : "Queued");
 </script>
 
 {#snippet confirm(key: string, label: string, run: () => void, danger = false)}
@@ -1700,7 +1701,7 @@
               <Tag tone={backupTone(b)}>{backupWord(b)}</Tag>
               {#if admin && b.phase === "Completed"}
                 <span class="sure">
-                  {@render confirm(`copy:${b.name}`, "Copy", () => openCopy(b))}
+                  {#if !incomplete(b)}{@render confirm(`copy:${b.name}`, "Copy", () => openCopy(b))}{/if}
                   {@render confirm(`restore:${b.name}`, "Bring back", () => restore(b))}
                 </span>
               {/if}

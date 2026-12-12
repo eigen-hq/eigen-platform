@@ -126,12 +126,8 @@ func (r *AppReconciler) ensureMySQL(ctx context.Context, app *cellv1.App) (map[s
 	}
 	// Its own Secret: one a Postgres of the namespace left stays Postgres's.
 	// The root password apart: a chart may take the app's Secret whole.
-	password, err := r.generated(ctx, app, mysqlName)
-	if err != nil {
-		return nil, "", err
-	}
 	cred, err := r.ensureSecret(ctx, ns, mysqlName, corev1.SecretTypeOpaque,
-		map[string]string{"username": mysqlUser(app), "password": password})
+		map[string]string{"username": mysqlUser(app), "password": token()})
 	if err != nil {
 		return nil, "", err
 	}
@@ -329,7 +325,10 @@ done
 	dumpScript = waitScript + `"$DUMPER" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root --single-transaction --routines --triggers --events \
   --add-drop-database --databases "$DATABASE" > "$STAGE/dump.sql.part"
 mv "$STAGE/dump.sql.part" "$STAGE/dump.sql"`
-	loadScript = waitScript + `"$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root < "$STAGE/dump.sql"`
+	// The app's user gets the password of the Secret, which a restore may
+	// have put back (E-501): the dump holds no users.
+	loadScript = waitScript + `printf "ALTER USER '%s'@'%%' IDENTIFIED BY '%s'" "$DB_USER" "$DB_PASSWORD" | "$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root
+"$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root < "$STAGE/dump.sql"`
 )
 
 // withDump stages the app's MariaDB or MySQL in a backup or restore job: a
@@ -365,6 +364,12 @@ func withDump(job *batchv1.Job, app *cellv1.App, restore bool) {
 			{Name: "CA", Value: mysqlTLSPath + "/" + corev1.TLSCertKey}, {Name: "VERIFY", Value: e.verify},
 		},
 		VolumeMounts: []corev1.VolumeMount{tlsMount},
+	}
+	if restore {
+		from := func(key string) *corev1.EnvVarSource {
+			return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: mysqlName}, Key: key}}
+		}
+		c.Env = append(c.Env, corev1.EnvVar{Name: "DB_USER", ValueFrom: from("username")}, corev1.EnvVar{Name: "DB_PASSWORD", ValueFrom: from("password")})
 	}
 	job.Spec.Template.Spec.Volumes = append(job.Spec.Template.Spec.Volumes, tlsVolume)
 	stageIn(job, "dump", dumpStage, corev1.EnvVar{Name: "DUMP", Value: app.Spec.Needs.Database.Engine}, c, restore)

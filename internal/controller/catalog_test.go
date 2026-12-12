@@ -45,6 +45,7 @@ func TestCatalogRenders(t *testing.T) {
 			"models":   map[string]any{"names": map[string]any{"assistant": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
 			"assistant": map[string]any{"client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P",
 				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
+			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 		}
 		out, err := cell.Render(app.Spec.Source, data)
 		if err != nil {

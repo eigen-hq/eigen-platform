@@ -8,7 +8,8 @@
   import { onMount } from "svelte";
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../lib/backup";
+  import { checking, emptyForm, hetznerEndpoint, hetznerRegions, incomplete, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../lib/backup";
+  import { andList } from "../lib/deploy";
   import { lastBackup } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
@@ -256,7 +257,8 @@
   }
 
   const phases = { "": "Waiting to start", Pending: "Waiting to start", Running: "Running", Completed: "Done", Failed: "Failed" } as const;
-  const tone = (b: Backup) => (b.phase === "Completed" ? "ok" : b.phase === "Failed" ? "warn" : "neutral");
+  const word = (b: Backup) => (incomplete(b) ? "Incomplete" : phases[b.phase]);
+  const tone = (b: Backup) => (b.phase === "Failed" || incomplete(b) ? "warn" : b.phase === "Completed" ? "ok" : "neutral");
   const at = (b: Backup) => b.completedAt ?? b.createdAt;
   let check = $derived(target?.check);
   // The cell's own hourly check of the target in use (E-262).
@@ -271,13 +273,13 @@
   let perApp = $derived(
     (apps ?? []).map((a) => {
       const own = backups.filter((b) => b.app === a.name);
-      return { app: a, count: own.length, now: own.find(running), ended: own.find((b) => !running(b)), days: lastDays(own, at, DAYS).map((d) => ({ day: d.day, mark: mark(d.items[0]) })) };
+      return { app: a, count: own.length, now: own.find(running), ended: own.find((b) => !running(b)), copy: own.find((b) => b.phase === "Completed"), days: lastDays(own, at, DAYS).map((d) => ({ day: d.day, mark: mark(d.items[0]) })) };
     }),
   );
   // One mark per day: what the newest backup of that day came to.
   const DAYS = 14;
-  const marks = { ok: "backed up", warn: "failed", wait: "running", none: "no backup" } as const;
-  const mark = (b: Backup | undefined): keyof typeof marks => (!b ? "none" : running(b) ? "wait" : b.phase === "Failed" ? "warn" : "ok");
+  const marks = { ok: "backed up", part: "incomplete, without the app's keys", warn: "failed", wait: "running", none: "no backup" } as const;
+  const mark = (b: Backup | undefined): keyof typeof marks => (!b ? "none" : running(b) ? "wait" : b.phase === "Failed" ? "warn" : incomplete(b) ? "part" : "ok");
   const count = (list: { mark: string }[], m: string) => list.filter((d) => d.mark === m).length;
 
   let lede = $derived.by(() => {
@@ -316,11 +318,12 @@
           ? ""
           : "Marking it in the backup target";
 
-  const gapTag = { none: "No copy", failed: "Failed", late: "Late" } as const;
+  const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete" } as const;
   const every = { hourly: "every hour", daily: "every day", weekly: "every week", none: "" } as const;
   function why(g: Gap): string {
     const copy = g.lastCopy ? `the newest copy is from ${ago(g.lastCopy)}` : "there is no copy yet";
     if (g.state === "failed") return `The last backup failed ${g.failedAt ? ago(g.failedAt) : ""}; ${copy}.`;
+    if (g.state === "incomplete") return `The newest copy${g.lastCopy ? `, from ${ago(g.lastCopy)},` : ""} holds the app's data but not its keys, so a new cell may not open it. The next backup takes them along.`;
     if (g.state === "late") return `The newest copy is from ${g.lastCopy ? ago(g.lastCopy) : "long ago"}; the schedule wants one ${every[g.schedule]}.`;
     return g.schedule === "none" ? "No copy yet, and no schedule: backups start only by hand." : "No copy since the install.";
   }
@@ -455,7 +458,7 @@
           {/each}
         </ul>
       {:else}
-        <p class="covered"><Icon name="check" size={14} stroke={2.4} /> Every app with data has a copy within its schedule.</p>
+        <p class="covered"><Icon name="check" size={14} stroke={2.4} /> Every app with data has a copy within its schedule, with the keys a new cell needs to open it.</p>
       {/if}
     </section>
   {/if}
@@ -503,18 +506,18 @@
             <Logo app={p.app} title={title(p.app.name)} size={32} />
             <span class="an">
               <strong>{title(p.app.name)}</strong>
-              <small>{p.count === 0 ? "No copy yet" : `${p.count} ${p.count === 1 ? "backup" : "backups"}`}{#if p.app.restoreTest}{@const rt = p.app.restoreTest}<span class="rtest" class:failed={!rt.passed}>{rt.passed ? `, restore tested ${ago(rt.at)}` : `, restore test failed ${ago(rt.at)}`}</span>{/if}</small>
+              <small>{p.count === 0 ? "No copy yet" : `${p.count} ${p.count === 1 ? "backup" : "backups"}`}{#if p.copy?.holds?.length}, the newest copy with {andList(p.copy.holds)}{/if}{#if p.app.restoreTest}{@const rt = p.app.restoreTest}<span class="rtest" class:failed={!rt.passed}>{rt.passed ? `, restore tested ${ago(rt.at)}` : `, restore test failed ${ago(rt.at)}`}</span>{/if}</small>
               {#if p.app.restoreTest && !p.app.restoreTest.passed && p.app.restoreTest.message}<small class="msg">{p.app.restoreTest.message[0]?.toUpperCase()}{p.app.restoreTest.message.slice(1)}. The cell tests the newest backup again within a day.</small>{/if}
               {#if p.app.restoreTestHeld}<small class="held">The last restore test could not run: {p.app.restoreTestHeld.message}. This says nothing about the backup; the cell tries again within a day.</small>{/if}
             </span>
-            <span class="days" role="img" aria-label="The last {DAYS} days: {count(p.days, 'ok')} backed up, {count(p.days, 'warn')} failed">
+            <span class="days" role="img" aria-label="The last {DAYS} days: {count(p.days, 'ok')} backed up, {count(p.days, 'warn')} failed{count(p.days, 'part') ? `, ${count(p.days, 'part')} incomplete` : ''}">
               {#each p.days as d (d.day)}<span class={d.mark} title="{d.day}: {marks[d.mark]}"></span>{/each}
             </span>
             {#if p.now}
               <Tag>{phases[p.now.phase]}</Tag>
             {/if}
             {#if p.ended}
-              <Tag tone={tone(p.ended)}>{p.ended.phase === "Completed" ? "Backed up" : "Failed"}</Tag>
+              <Tag tone={tone(p.ended)}>{p.ended.phase === "Failed" ? "Failed" : incomplete(p.ended) ? "Incomplete" : "Backed up"}</Tag>
               <time class="mono" datetime={at(p.ended)}>{ago(at(p.ended))}</time>
             {:else if !p.now}
               <span class="never">never</span>
@@ -561,6 +564,7 @@
         {#each byDay(backups.slice(0, HISTORY), at) as g (g.key)}
           {@const bad = g.items.filter((b) => b.phase === "Failed").length}
           {@const live = g.items.filter(running).length}
+          {@const part = g.items.filter(incomplete).length}
           <details open={bad + live > 0}>
             <summary class="row">
               <span class="turn"><Icon name="right" size={13} stroke={2} /></span>
@@ -568,9 +572,10 @@
               <span class="stack">
                 {#each [...new Set(g.items.map((b) => b.app))].slice(0, 10) as name (name)}<Logo app={byName.get(name) ?? { name }} title={title(name)} size={22} />{/each}
               </span>
-              <span class="sum">{g.items.length - bad - live} backed up</span>
+              <span class="sum">{g.items.length - bad - live - part} backed up</span>
               {#if live}<Tag>{live} running</Tag>{/if}
-              {#if bad}<Tag tone="warn">{bad} failed</Tag>{:else if !live}<span class="fine" aria-hidden="true"><Icon name="check" size={13} stroke={2.4} /></span>{/if}
+              {#if part}<Tag tone="warn">{part} incomplete</Tag>{/if}
+              {#if bad}<Tag tone="warn">{bad} failed</Tag>{:else if !live && !part}<span class="fine" aria-hidden="true"><Icon name="check" size={13} stroke={2.4} /></span>{/if}
             </summary>
             <ul>
               {#each g.items as b (`${b.app}/${b.name}`)}
@@ -590,7 +595,7 @@
                       disabled={keeping === b.name}
                       onclick={() => setKeep(b, true)}>Keep</Button
                     >{/if}
-                  <Tag tone={tone(b)}>{phases[b.phase]}</Tag>
+                  <Tag tone={tone(b)}>{word(b)}</Tag>
                 </li>
               {/each}
             </ul>
@@ -982,8 +987,8 @@
     font-size: 12px;
     color: var(--color-muted);
   }
-  /* The days as a strip: green backed up, sonne failed, an outline still
-     running, the track where there was none. */
+  /* The days as a strip: green backed up, sonne failed, its outline
+     incomplete, a plain outline still running, the track where there was none. */
   .days {
     flex: none;
     display: flex;
@@ -1001,6 +1006,10 @@
   }
   .days .warn {
     background: var(--color-warn);
+  }
+  .days .part {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--color-warn);
   }
   .days .wait {
     background: none;

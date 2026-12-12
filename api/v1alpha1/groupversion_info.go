@@ -65,6 +65,10 @@ var (
 	// AnnotationCopyOf names the original of a copy's namespace (E-318):
 	// the namespace goes with the copy, and only one made for it does.
 	AnnotationCopyOf = GroupVersion.Group + "/copy-of"
+	// AnnotationKeysSince on an app is when a restore last gave it the keys
+	// of another installation (E-501), in RFC 3339: its backups from before
+	// hold other keys than it has.
+	AnnotationKeysSince = GroupVersion.Group + "/keys-since"
 	// AnnotationAppGeneration on a change is the app's generation its patch
 	// was made against; the change fails when the app moved on (E-195).
 	AnnotationAppGeneration = GroupVersion.Group + "/app-generation"

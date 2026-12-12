@@ -253,11 +253,12 @@ func keptNames(backups []cellv1.Backup, app string) (keeps, known []string) {
 type keptBackup struct {
 	name, snapshot, server, backupID string
 	at                               time.Time
+	keys                             bool
 }
 
 // keptLines splits off the kept backups a backup job reported after its
 // removed line ("kept <name> id:<snapshot> time:<time> db-server=<server>
-// db-backup=<id>").
+// db-backup=<id> keys=recorded").
 func keptLines(message string) ([]keptBackup, string) {
 	var kept []keptBackup
 	for {
@@ -276,6 +277,8 @@ func keptLines(message string) ([]keptBackup, string) {
 				k.server = s
 			} else if s, ok := strings.CutPrefix(v, "db-backup="); ok {
 				k.backupID = s
+			} else if v == "keys=recorded" {
+				k.keys = true
 			}
 		}
 		kept = append(kept, k)
@@ -313,7 +316,7 @@ func (r *BackupReconciler) adopt(ctx context.Context, app *cellv1.App, kept []ke
 		}
 		at := metav1.NewTime(cmp.Or(k.at, r.now()))
 		b.Status = cellv1.BackupStatus{Phase: cellv1.RunCompleted, Message: "kept, found in the backup target",
-			StartedAt: &at, CompletedAt: &at, VolumesSnapshot: k.snapshot, KeptVolumes: true}
+			StartedAt: &at, CompletedAt: &at, VolumesSnapshot: k.snapshot, KeptVolumes: true, Keys: k.keys}
 		if k.server != "" {
 			b.Status.Database = &cellv1.DatabaseBackup{ServerName: k.server, BackupID: k.backupID}
 		}

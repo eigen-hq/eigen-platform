@@ -155,8 +155,9 @@ func (r *AppReconciler) ensureBucket(ctx context.Context, app *cellv1.App, cfg c
 	if err != nil || wait != "" {
 		return nil, wait, err
 	}
+	id, secret := bucketKey()
 	key, err := r.ensureSecret(ctx, Namespace(app.Name), bucketSecret, corev1.SecretTypeOpaque, map[string]string{
-		"bucket": bucketName(app), "accessKeyId": "GK" + randomHex(12), "secretAccessKey": randomHex(32),
+		"bucket": bucketName(app), "accessKeyId": id, "secretAccessKey": secret,
 	})
 	if err != nil {
 		return nil, "", err
@@ -184,6 +185,9 @@ func (r *AppReconciler) ensureBucket(ctx context.Context, app *cellv1.App, cfg c
 	r.bucketSynced.Store(name, bucketSync{with: with, at: r.now()})
 	return data, "", nil
 }
+
+// bucketKey makes a key as the object storage names its own.
+func bucketKey() (id, secret string) { return "GK" + randomHex(12), randomHex(32) }
 
 type bucketSync struct {
 	with string

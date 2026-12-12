@@ -297,7 +297,7 @@ func failedMove(restores []cellv1.Restore, app, uid, skip string) *cellv1.Restor
 		repairs := len(rs.Status.Lost) > 0 || rs.Status.LostDatabase
 		if rs.Spec.Machine == "" {
 			repairs = rs.Status.Phase != cellv1.RunFailed ||
-				!slices.Contains([]string{"", stepLookup, stepCheck, stepStop}, rs.Status.Step)
+				!slices.Contains([]string{"", stepLookup, stepCheck, stepStop, stepKeys}, rs.Status.Step)
 		}
 		if rs.Spec.App == app && rs.Name != skip && repairs &&
 			(last == nil || last.CreationTimestamp.Before(&rs.CreationTimestamp)) {

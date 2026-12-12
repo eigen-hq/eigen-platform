@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"testing"
 	"time"
 
@@ -28,6 +30,7 @@ func TestBackupGaps(t *testing.T) {
 		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: ago(ended + time.Minute)}, Spec: cellv1.BackupSpec{App: app}}
 		done := ago(ended)
 		b.Status.Phase, b.Status.CompletedAt, b.Status.Message = phase, &done, message
+		b.Status.Keys = app != "old"
 		return b
 	}
 	h := newHarness(t, []client.Object{
@@ -35,15 +38,20 @@ func TestBackupGaps(t *testing.T) {
 		backup("notes-2", "notes", cellv1.RunFailed, 2*time.Hour, "restic: no answer"),
 		app("wiki", "daily", 48*time.Hour, true, ""), backup("wiki-1", "wiki", cellv1.RunCompleted, 3*time.Hour, ""),
 		app("chat", "weekly", 2*time.Hour, true, ""),
+		// Its copy is there, but without the app's keys (E-501).
+		app("old", "daily", 48*time.Hour, true, ""), backup("old-1", "old", cellv1.RunCompleted, 3*time.Hour, ""),
 		app("plain", "daily", 48*time.Hour, false, ""),
 		app("mine", "daily", 48*time.Hour, true, "lea"),
 	}...)
 	code, body := h.do("GET", "/v0/backup-gaps", "admin", nil)
 	list, _ := body.([]any)
-	if code != 200 || len(list) != 2 {
+	if code != 200 || len(list) != 3 {
 		t.Fatalf("admin: %d %v", code, body)
 	}
-	chat, notes := list[0], list[1]
+	chat, notes, old := list[0], list[1], list[2]
+	if field(old, "app") != "old" || field(old, "state") != "incomplete" || field(old, "lastCopy") == nil {
+		t.Errorf("old: %v", old)
+	}
 	if field(chat, "app") != "chat" || field(chat, "state") != "none" || field(chat, "schedule") != "weekly" || field(chat, "lastCopy") != nil {
 		t.Errorf("chat: %v", chat)
 	}
@@ -57,6 +65,26 @@ func TestBackupGaps(t *testing.T) {
 	// The harness's agent works on notes.
 	if code, body := h.do("GET", "/v0/backup-gaps", "agent", nil); code != 200 || len(body.([]any)) != 1 || field(body.([]any)[0], "app") != "notes" {
 		t.Errorf("agent: %d %v", code, body)
+	}
+}
+
+// A completed backup says which parts of the app it has, by name and never
+// by value (E-501).
+func TestBackupHolds(t *testing.T) {
+	full := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-2"}, Spec: cellv1.BackupSpec{App: "notes"},
+		Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, Claims: []string{"data"}, Dump: "mariadb", Bucket: true, Keys: true}}
+	old := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"},
+		Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, Claims: []string{"data"}}}
+	failed := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-0"}, Spec: cellv1.BackupSpec{App: "notes"},
+		Status: cellv1.BackupStatus{Phase: cellv1.RunFailed, Database: &cellv1.DatabaseBackup{ServerName: "s"}}}
+	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, full, old, failed)
+	_, body := h.do("GET", "/v0/backups", "admin", nil)
+	got := map[string]string{}
+	for _, b := range body.([]any) {
+		got[field(b, "name").(string)] = fmt.Sprint(field(b, "holds"))
+	}
+	if want := map[string]string{"notes-2": "[files database bucket keys]", "notes-1": "[files]", "notes-0": "<nil>"}; !maps.Equal(got, want) {
+		t.Errorf("holds %v, want %v", got, want)
 	}
 }
 

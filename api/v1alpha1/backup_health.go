@@ -21,6 +21,9 @@ const (
 	BackupNone   = "none"   // no copy yet, an hour after the install
 	BackupFailed = "failed" // the backup that ended last failed
 	BackupLate   = "late"   // the newest copy is older than the schedule allows
+	// The newest copy holds no keys of the app (E-501): a new cell may not
+	// open its data. The next backup takes them along.
+	BackupIncomplete = "incomplete"
 )
 
 // A failed backup is tried again once, BackupRetryAfter after it ended,
@@ -74,6 +77,8 @@ func BackupHealthOf(app *App, backups []Backup, now time.Time) BackupHealth {
 		h.State = BackupNone
 	case h.Last != nil && interval > 0 && now.Sub(h.Last.Status.CompletedAt.Time) > interval+BackupSlack:
 		h.State = BackupLate
+	case h.Last != nil && !h.Last.Status.Keys:
+		h.State = BackupIncomplete
 	default:
 		h.State = BackupOK
 	}

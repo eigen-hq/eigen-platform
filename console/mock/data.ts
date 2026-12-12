@@ -661,6 +661,8 @@ export function cell(now: number, domain: string): Cell {
       message: a.name === "paperless" && d === 2 ? "The target did not answer in time." : a.name === "memos" && d === 0 ? "volumes: restic: unable to create lock in backend: context deadline exceeded" : undefined,
       createdAt: at(5 * HOUR + d * DAY + 4 * MIN),
       completedAt: at(5 * HOUR + d * DAY),
+      // Vaultwarden's copies are from before backups held an app's keys (E-501).
+      holds: ["files", ...(a.name === "memos" || a.name === "vaultwarden" ? [] : (["database"] as const)), ...(a.name === "vaultwarden" ? [] : (["keys"] as const))],
       // Kept before an update (E-403); one still being marked in the target.
       ...(a.name === "nextcloud" && d === 6 ? { reason: "before the update to 31", keep: true, kept: true } : {}),
       ...(a.name === "outline" && d === 1 ? { keep: true } : {}),
@@ -2012,6 +2014,7 @@ export function cell(now: number, domain: string): Cell {
     },
     backupGaps: [
       { app: "memos", state: "failed", schedule: "daily", lastCopy: at(DAY + 5 * HOUR), failedAt: at(5 * HOUR), message: "volumes: restic: unable to create lock in backend: context deadline exceeded", running: false },
+      { app: "vaultwarden", state: "incomplete", schedule: "daily", lastCopy: at(5 * HOUR), running: false },
     ],
     backupTarget: {
       configured: true,

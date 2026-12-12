@@ -98,7 +98,7 @@ func TestMySQLApp(t *testing.T) {
 	if !slices.Contains(restic.Env, corev1.EnvVar{Name: "CLAIMS", Value: "files"}) || !slices.Contains(restic.Env, corev1.EnvVar{Name: "DUMP", Value: "mariadb"}) {
 		t.Errorf("restic env %v", restic.Env)
 	}
-	raw, _ := json.Marshal([]map[string]any{{"id": "snap-t", "tags": []string{"backup=till-b1", "claims=recorded", "claim=files", "dump=mariadb"}}})
+	raw, _ := json.Marshal([]map[string]any{{"id": "snap-t", "tags": []string{"backup=till-b1", "claims=recorded", "keys=recorded", "claim=files", "dump=mariadb"}}})
 	completeJob(t, ns, jobName("backup", "till-b1"), string(raw))
 	var b cellv1.Backup
 	eventually(t, func() error {
@@ -147,7 +147,7 @@ func TestMySQLApp(t *testing.T) {
 	if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "till-r2"}, Spec: cellv1.RestoreSpec{App: "till", Backup: "latest"}}); err != nil {
 		t.Fatal(err)
 	}
-	completeJob(t, ns, jobName("lookup", "till-r2"), `[{"id":"snap-old","tags":["backup=old","claims=recorded","claim=files"]}]`)
+	completeJob(t, ns, jobName("lookup", "till-r2"), `[{"id":"snap-old","tags":["backup=old","keys=recorded","claims=recorded","claim=files"]}]`)
 	if r2 := restorePhase(t, "till-r2", cellv1.RunFailed); !strings.Contains(r2.Status.Message, "no dump of a mariadb database") {
 		t.Errorf("restore without the dump: %s", r2.Status.Message)
 	}

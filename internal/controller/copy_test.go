@@ -14,9 +14,9 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// A copy starts with its original's generated secrets and fills itself
-// from the backup it names by a restore of its own, which goes with it
-// (E-318). Its copyOf never changes.
+// A copy starts like the app on a new cell, with keys of its own, and fills
+// itself, its original's keys included (E-501), from the backup it names by
+// a restore of its own, which goes with it (E-318). Its copyOf never changes.
 func TestCopyOfApp(t *testing.T) {
 	ctx := context.Background()
 	orig := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-abacus"}}
@@ -50,8 +50,8 @@ func TestCopyOfApp(t *testing.T) {
 			_ = k8s.Get(ctx, client.ObjectKeyFromObject(app), &a)
 			return fmt.Errorf("%v; app %s %+v", err, a.Status.Phase, a.Status.Conditions)
 		}
-		if string(s.Data["password"]) != "the-original-key" {
-			return fmt.Errorf("copy's secret %q", s.Data["password"])
+		if v := string(s.Data["password"]); v == "" || v == "the-original-key" {
+			return fmt.Errorf("copy's secret %q", v)
 		}
 		return nil
 	})

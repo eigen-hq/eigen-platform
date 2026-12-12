@@ -827,7 +827,7 @@ func snapshotFound(t *testing.T, ns, restore string) *cellv1.Backup {
 	if err := k8s.Get(ctx, client.ObjectKey{Name: rs.Spec.Backup}, &b); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := json.Marshal([]map[string]any{{"id": b.Status.VolumesSnapshot, "tags": []string{"backup=" + b.Name}}})
+	raw, _ := json.Marshal([]map[string]any{{"id": b.Status.VolumesSnapshot, "tags": []string{"backup=" + b.Name, "keys=recorded"}}})
 	job := completeJob(t, ns, jobName("lookup", restore), string(raw))
 	if env := job.Spec.Template.Spec.Containers[0].Env; !slices.Contains(env, corev1.EnvVar{Name: "SNAPSHOT", Value: b.Status.VolumesSnapshot}) {
 		t.Errorf("lookup of %s asks %v, want snapshot %s", restore, env, b.Status.VolumesSnapshot)

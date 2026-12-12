@@ -293,8 +293,7 @@ func (r *AppReconciler) printed(ctx context.Context, app *cellv1.App) ([]cell.Si
 }
 
 // chartSecrets are the admin logins the app or its chart wrote into
-// Secrets of its namespace (E-420): not the platform's, and not Helm's own
-// record of the release, which holds every value of the chart.
+// Secrets of its namespace (E-420).
 func (r *AppReconciler) chartSecrets(ctx context.Context, app *cellv1.App) ([]cell.SignInValue, error) {
 	var secrets corev1.SecretList
 	if err := r.List(ctx, &secrets, client.InNamespace(Namespace(app.Name))); err != nil {
@@ -302,9 +301,7 @@ func (r *AppReconciler) chartSecrets(ctx context.Context, app *cellv1.App) ([]ce
 	}
 	var out []cell.SignInValue
 	for _, s := range secrets.Items {
-		switch {
-		case s.Labels[cellv1.LabelApp] != "", s.Labels["cnpg.io/cluster"] != "", strings.HasPrefix(s.Name, "sh.helm.release."),
-			s.Type != corev1.SecretTypeOpaque && s.Type != "":
+		if !chartSecret(&s) {
 			continue
 		}
 		keys := make([]string, 0, len(s.Data))

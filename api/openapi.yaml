@@ -485,8 +485,8 @@ paths:
         an install of app <name>-copy (E-318). A person approves it; an
         agent's applies itself in a task about the app while the machines
         have room for the copy and the app runs no chart (E-460). The copy
-        keeps the original's data, generated secrets and sign-in; it
-        reads the original's backups and writes none, reaches nothing
+        has the data, the generated secrets and the entered credentials of
+        the backup (E-501) and the original's sign-in; it reads the original's backups and writes none, reaches nothing
         outside its namespace, and leaves out the original's extra hosts,
         ports, MCP tools, second copy and public bucket. One copy per app.
         An agent's task about the app may change its copy too: an update,
@@ -3930,8 +3930,9 @@ paths:
       description: |
         The apps without a working backup (E-263): no copy an hour after
         the install (none), the backup that ended last failed (failed), or
-        the newest copy is older than the schedule plus an hour (late).
-        Apps without data and personal apps keep no backups and are never
+        the newest copy is older than the schedule plus an hour (late) or
+        holds no keys of the app, so a new cell may not open its data
+        (incomplete, E-501). Apps without data and personal apps keep no backups and are never
         listed. An agent working on one app sees only that app.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -7594,6 +7595,7 @@ components:
         kept: {type: boolean, description: "The backup target holds the keep too, for a cell after this one."}
         keepMessage: {type: string, description: "Why the target does not hold the keep as asked. Viewers get none."}
         formerTarget: {type: boolean, description: "On the cell's former backup target, which the cell no longer reads or prunes."}
+        holds: {type: array, items: {type: string, enum: [files, database, bucket, keys]}, description: "The parts of the app a completed backup has. keys: its generated secrets and passwords and what people entered for it, without which a new cell may not open the rest; never their values."}
     BackupBatchRequest:
       type: object
       additionalProperties: false
@@ -9313,7 +9315,7 @@ components:
       required: [app, state, schedule, running]
       properties:
         app: {type: string}
-        state: {type: string, enum: [none, failed, late], description: "none: no copy an hour after the install; failed: the backup that ended last failed; late: the newest copy is older than the schedule plus an hour."}
+        state: {type: string, enum: [none, failed, late, incomplete], description: "none: no copy an hour after the install; failed: the backup that ended last failed; late: the newest copy is older than the schedule plus an hour; incomplete: the newest copy holds no keys of the app, so a new cell may not open its data."}
         schedule: {type: string, enum: [none, hourly, daily, weekly], description: "none: only backups started by hand."}
         lastCopy: {type: string, format: date-time, description: When the newest copy was done; absent without one.}
         failedAt: {type: string, format: date-time, description: "failed: when the last backup failed."}

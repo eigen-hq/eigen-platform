@@ -19,6 +19,7 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
@@ -161,7 +162,8 @@ func TestMain(m *testing.M) {
 	if err := (&BackupReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", RcloneImage: "rclone:test", Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
-	if err := (&RestoreReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin}).SetupWithManager(mgr); err != nil {
+	if err := (&RestoreReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
+		Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) { return nil, nil }}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
 	if err := (&ChangeReconciler{Client: mgr.GetClient(), Now: now, Buckets: store}).SetupWithManager(mgr); err != nil {
@@ -199,10 +201,46 @@ func TestMain(m *testing.M) {
 			panic(err)
 		}
 	}
+	go runKeysPods(ctx)
 	code := m.Run()
 	cancel()
 	_ = env.Stop()
 	os.Exit(code)
+}
+
+// runKeysPods plays the Job controller and the kubelet for the pods a
+// restore reads an app's keys from (E-501): they run until their Job goes.
+func runKeysPods(ctx context.Context) {
+	pods := map[string]*corev1.Pod{} // by their Job's UID
+	for ; ctx.Err() == nil; time.Sleep(200 * time.Millisecond) {
+		var jobs batchv1.JobList
+		if err := k8s.List(ctx, &jobs); err != nil {
+			continue
+		}
+		live := map[string]bool{}
+		for _, j := range jobs.Items {
+			uid := string(j.UID)
+			if live[uid] = true; !strings.HasPrefix(j.Name, "keys-") || pods[uid] != nil {
+				continue
+			}
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: j.Name + "-" + uid[:8], Namespace: j.Namespace,
+				Labels: map[string]string{"batch.kubernetes.io/controller-uid": uid, "job-name": j.Name}}, Spec: j.Spec.Template.Spec}
+			if k8s.Create(ctx, pod) != nil {
+				continue
+			}
+			pods[uid] = pod
+			pod.Status.Phase = corev1.PodRunning
+			_ = k8s.Status().Update(ctx, pod)
+			// The Job says so, which wakes the restore.
+			j.Status.Active, j.Status.Ready, j.Status.StartTime = 1, ptr(int32(1)), ptr(metav1.Now())
+			_ = k8s.Status().Update(ctx, &j)
+		}
+		for uid, pod := range pods {
+			if !live[uid] && client.IgnoreNotFound(k8s.Delete(ctx, pod, client.GracePeriodSeconds(0))) == nil {
+				delete(pods, uid)
+			}
+		}
+	}
 }
 
 func eventually(t *testing.T, f func() error) {

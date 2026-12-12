@@ -82,6 +82,10 @@ type BackupStatus struct {
 	// Dump names the engine (mariadb or mysql) of the app's database whose
 	// dump the snapshot holds (E-301).
 	Dump string `json:"dump,omitempty"`
+	// Keys is true when the snapshot holds the app's keys: its generated
+	// secrets and passwords and what people entered for it, without which a
+	// new cell may not open its data (E-501).
+	Keys bool `json:"keys,omitempty"`
 	// Hooks are how the app's backup hooks went, in the order they ran
 	// (E-402).
 	Hooks []HookResult `json:"hooks,omitempty"`
@@ -228,6 +232,8 @@ type ResolvedBackup struct {
 	Bucket bool `json:"bucket,omitempty"`
 	// Dump: the engine of the database whose dump the snapshot holds.
 	Dump string `json:"dump,omitempty"`
+	// Keys: the snapshot holds the app's keys.
+	Keys bool `json:"keys,omitempty"`
 }
 
 // +kubebuilder:object:root=true

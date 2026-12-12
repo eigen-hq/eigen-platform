@@ -5,6 +5,12 @@ import type { components } from "./api/schema";
 type Target = components["schemas"]["BackupTarget"];
 type Request = components["schemas"]["BackupTargetRequest"];
 
+type Backup = components["schemas"]["Backup"];
+
+// Whether a copy lacks the app's keys: without them a new cell may not open
+// the rest (E-501).
+export const incomplete = (b: Backup) => b.phase === "Completed" && !b.holds?.includes("keys");
+
 export const protocols = [
   { id: "s3", title: "S3 bucket", hint: "Hetzner Object Storage, AWS, MinIO" },
   { id: "sftp", title: "Storage Box or SFTP", hint: "Hetzner Storage Box, any SSH server" },

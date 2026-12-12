@@ -31,7 +31,7 @@ func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Ca
 		// Its store goes with it, not to a later app of the name.
 		return errorf(http.StatusConflict, "app %s is being removed", app.Name)
 	case app.Spec.CopyOf != nil:
-		return errorf(http.StatusConflict, "app %s is a copy of %s and reads its credentials: enter them there", app.Name, app.Spec.CopyOf.App)
+		return errorf(http.StatusConflict, "app %s is a copy of %s and has the credentials of its backup: enter new ones there", app.Name, app.Spec.CopyOf.App)
 	case app.Spec.Owner != "" && c.Username != app.Spec.Owner:
 		return errorf(http.StatusForbidden, "app %s is %s's: only they enter its credentials", app.Name, app.Spec.Owner)
 	case len(req.Values) == 0:
