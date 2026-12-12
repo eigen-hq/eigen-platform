@@ -58,6 +58,8 @@ type moveRun struct {
 	// Phase is Running, Completed or Failed.
 	Phase string     `json:"phase"`
 	Steps []moveStep `json:"steps"`
+	// Apps are the apps of the plan the move started with.
+	Apps []moveApp `json:"-"`
 }
 
 // moveStep is one part of the move: groups, people, settings, knowledge,
@@ -88,6 +90,7 @@ func (m *moving) view() *moveRun {
 	}
 	r := *m.run
 	r.Steps = slices.Clone(r.Steps)
+	r.Apps = slices.Clone(r.Apps)
 	return &r
 }
 
@@ -103,7 +106,13 @@ type moveSource struct {
 	knowledge []exportEntry
 	settings  *exportSettingsFile
 	apps      map[string]*cellv1.App
+	// backups name, for a move from a lost cell's backups, the backup of
+	// each app it brings back (E-522).
+	backups map[string]string
 }
+
+// fromBackups tells a move from a lost cell's backups.
+func (src *moveSource) fromBackups() bool { return src.folder == cell.MovedInBackups }
 
 func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource, error) {
 	if !cell.ValidExportFolder(folder) {
@@ -171,9 +180,23 @@ type moveApp struct {
 	What  string `json:"what"`
 	Why   string `json:"why,omitempty"`
 	Bytes int64  `json:"bytes"`
-	// Phase and Message follow the move once it runs.
+	// Data: it comes with data of its own, which a restore fills in.
+	Data bool `json:"data"`
+	// Keys is how many of its keys come along; Backup the backup it
+	// comes from, on a move from a lost cell's backups.
+	Keys   int64  `json:"keys,omitempty"`
+	Backup string `json:"backup,omitempty"`
+	// Phase and Message follow the move once it runs; Step is where it is:
+	// install, keys, files, database, start, then open once it runs with
+	// its data.
 	Phase   string `json:"phase,omitempty"`
 	Message string `json:"message,omitempty"`
+	Step    string `json:"step,omitempty"`
+	// URL is where it opens; Change and Restore are the records that hold
+	// the evidence.
+	URL     string `json:"url,omitempty"`
+	Change  string `json:"change,omitempty"`
+	Restore string `json:"restore,omitempty"`
 }
 
 type movePreview struct {
@@ -248,29 +271,50 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 		return nil, err
 	}
 	for _, e := range src.index.Apps {
-		a := moveApp{Name: e.Name, Title: cmp.Or(e.Title, e.Name), What: "bring", Bytes: e.Bytes + e.DatabaseBytes + e.BucketBytes}
+		a := moveApp{Name: e.Name, Title: cmp.Or(e.Title, e.Name), What: "bring", Bytes: e.Bytes + e.DatabaseBytes + e.BucketBytes,
+			Data: len(e.Volumes) > 0 || e.Database != "" || e.Bucket || src.backups[e.Name] != "", Keys: e.Keys, Backup: src.backups[e.Name]}
 		m := src.apps[e.Name]
 		switch {
 		case slices.ContainsFunc(apps.Items, func(x cellv1.App) bool { return x.Name == e.Name }):
 			a.What, a.Why = "here", "an app of this name runs here already: it stays as it is"
+		case e.Phase != cellv1.RunCompleted && src.fromBackups():
+			a.What, a.Why = "skip", e.Message
 		case e.Phase != cellv1.RunCompleted:
 			a.What, a.Why = "skip", "its part of the export failed: "+e.Message
 		case m.Spec.Source.Image != nil && strings.HasPrefix(m.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
 			a.What, a.Why = "skip", "its program was built in the old cell: deploy it here again from its source; its data stays in the export"
+			if src.fromBackups() {
+				a.Why = "its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page"
+			}
 		}
 		p.Apps = append(p.Apps, a)
 	}
 	return p, nil
 }
 
-func (s *Server) checkMoveIn(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	var req struct {
-		Folder string `json:"folder"`
+// moveInRequest names what a move brings in: an export's folder, or a lost
+// cell's backups in this target (E-522).
+type moveInRequest struct {
+	Folder  string `json:"folder"`
+	Backups bool   `json:"backups"`
+}
+
+func (s *Server) moveSource(ctx context.Context, req moveInRequest) (*moveSource, error) {
+	switch {
+	case req.Backups && req.Folder != "":
+		return nil, errorf(http.StatusBadRequest, "name an export's folder or backups, not both")
+	case req.Backups:
+		return s.readBackupSource(ctx)
 	}
+	return s.readMoveSource(ctx, req.Folder)
+}
+
+func (s *Server) checkMoveIn(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var req moveInRequest
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	src, err := s.readMoveSource(r.Context(), req.Folder)
+	src, err := s.moveSource(r.Context(), req)
 	if err != nil {
 		return err
 	}
@@ -300,7 +344,8 @@ func (s *Server) getMoveIn(w http.ResponseWriter, r *http.Request, _ *Caller) er
 }
 
 // moveView reads how far the move got: the API's own steps, and each app
-// from its change and restore.
+// from its change and restore, with where it is and, once it runs with its
+// data, what came.
 func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 	v := &moveView{Run: s.moving.view(), Apps: []moveApp{}, Waiting: []string{}}
 	var changes cellv1.ChangeRequestList
@@ -311,32 +356,43 @@ func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 	if err := s.Kube.List(ctx, &restores, client.HasLabels{cellv1.LabelMovedIn}); err != nil {
 		return nil, err
 	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
 	folder := ""
 	if v.Run != nil {
 		folder = v.Run.Folder
+		v.Apps = v.Run.Apps
 	}
 	slices.SortFunc(changes.Items, func(a, b cellv1.ChangeRequest) int { return a.CreationTimestamp.Compare(b.CreationTimestamp.Time) })
-	for _, cr := range changes.Items {
-		if f := cr.Labels[cellv1.LabelMovedIn]; folder != "" && f != folder {
+	for i := range v.Apps {
+		if v.Apps[i].What == "bring" && v.Run != nil {
+			v.Apps[i].Phase, v.Apps[i].Step = string(cellv1.RunPending), "install"
+		}
+	}
+	for i := range changes.Items {
+		cr := &changes.Items[i]
+		from := cr.Labels[cellv1.LabelMovedIn]
+		if folder != "" && from != folder {
 			continue
 		}
-		a := moveApp{Name: cr.Spec.App, Title: cr.Spec.App, What: "bring", Phase: string(cr.Status.Phase), Message: cr.Status.Message}
-		if a.Phase == "" {
-			a.Phase = string(cellv1.RunPending)
+		at := slices.IndexFunc(v.Apps, func(x moveApp) bool { return x.Name == cr.Spec.App })
+		if at < 0 {
+			v.Apps = append(v.Apps, moveApp{Name: cr.Spec.App, Title: cr.Spec.App, What: "bring", Data: true})
+			at = len(v.Apps) - 1
 		}
-		for _, rs := range restores.Items {
-			if rs.Spec.App == cr.Spec.App && rs.Spec.Export == cr.Labels[cellv1.LabelMovedIn] {
-				a.Phase, a.Message = string(rs.Status.Phase), rs.Status.Message
-				if a.Phase == "" || a.Phase == string(cellv1.RunCompleted) && cr.Status.Phase != cellv1.RunSucceeded {
-					a.Phase = string(cellv1.RunRunning)
-				}
+		var rs *cellv1.Restore
+		for j := range restores.Items {
+			if x := &restores.Items[j]; x.Spec.App == cr.Spec.App && x.Labels[cellv1.LabelMovedIn] == from {
+				rs = x
 			}
 		}
-		if cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack {
-			a.Phase = string(cellv1.RunFailed)
+		var app *cellv1.App
+		if j := slices.IndexFunc(apps.Items, func(x cellv1.App) bool { return x.Name == cr.Spec.App }); j >= 0 {
+			app = &apps.Items[j]
 		}
-		v.Apps = slices.DeleteFunc(v.Apps, func(x moveApp) bool { return x.Name == a.Name })
-		v.Apps = append(v.Apps, a)
+		progress(&v.Apps[at], cr, rs, app)
 	}
 	if v.Run != nil {
 		users, err := s.Identity.ListUsers(ctx)
@@ -352,6 +408,43 @@ func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 	return v, nil
 }
 
+// progress sets where app a of a move is: its install (change cr), then
+// the steps of the restore that fills it (rs), then open once both ended
+// well. A failure keeps the step it happened in.
+func progress(a *moveApp, cr *cellv1.ChangeRequest, rs *cellv1.Restore, app *cellv1.App) {
+	a.Change, a.Phase, a.Message, a.Step = cr.Name, string(cellv1.RunRunning), cr.Status.Message, "install"
+	if cr.Status.Phase == "" || cr.Status.Phase == cellv1.RunPending {
+		a.Phase = string(cellv1.RunPending)
+	}
+	if app != nil {
+		a.URL = app.Status.URL
+	}
+	if rs != nil {
+		a.Restore = rs.Name
+		// The restore's steps (internal/controller), as people say them.
+		switch rs.Status.Step {
+		case "keys", "database", "start":
+			a.Step = rs.Status.Step
+		case "volumes":
+			a.Step = "files"
+		}
+		if rs.Status.Phase == cellv1.RunCompleted {
+			a.Step = "start"
+		}
+		if rs.Status.Message != "" {
+			a.Message = rs.Status.Message
+		}
+	}
+	switch {
+	case cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack:
+		a.Phase, a.Message = string(cellv1.RunFailed), cr.Status.Message
+	case rs != nil && rs.Status.Phase == cellv1.RunFailed:
+		a.Phase, a.Message = string(cellv1.RunFailed), rs.Status.Message
+	case cr.Status.Phase == cellv1.RunSucceeded && (!a.Data || rs != nil && rs.Status.Phase == cellv1.RunCompleted):
+		a.Phase, a.Step, a.Message = string(cellv1.RunSucceeded), "open", ""
+	}
+}
+
 // brought are the people the move made.
 func (m *moving) brought() []string {
 	m.mu.Lock()
@@ -360,16 +453,14 @@ func (m *moving) brought() []string {
 }
 
 func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	var req struct {
-		Folder string `json:"folder"`
-	}
+	var req moveInRequest
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
 	if f := s.moving.folder(); f != "" {
-		return errorf(http.StatusConflict, "export %s is being brought in; wait until it ends", f)
+		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", moveName(f))
 	}
-	src, err := s.readMoveSource(r.Context(), req.Folder)
+	src, err := s.moveSource(r.Context(), req)
 	if err != nil {
 		return err
 	}
@@ -377,14 +468,19 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	run := &moveRun{Folder: src.folder, From: src.index.Cell, By: c.Username, Started: s.now(), Phase: string(cellv1.RunRunning)}
-	for _, name := range []string{"groups", "people", "settings", "knowledge", "mail", "apps"} {
+	run := &moveRun{Folder: src.folder, From: src.index.Cell, By: c.Username, Started: s.now(), Phase: string(cellv1.RunRunning), Apps: p.Apps}
+	steps := []string{"groups", "people", "settings", "knowledge", "mail", "apps"}
+	if src.fromBackups() {
+		// App backups hold the apps alone; the preview says what stays.
+		steps = []string{"apps"}
+	}
+	for _, name := range steps {
 		run.Steps = append(run.Steps, moveStep{Name: name, Phase: string(cellv1.RunPending)})
 	}
 	s.moving.mu.Lock()
 	if s.moving.run != nil && s.moving.run.Ended == nil {
 		s.moving.mu.Unlock()
-		return errorf(http.StatusConflict, "export %s is being brought in; wait until it ends", s.moving.run.Folder)
+		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", moveName(s.moving.run.Folder))
 	}
 	s.moving.run, s.moving.people = run, nil
 	s.moving.mu.Unlock()
@@ -407,6 +503,9 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 	}
 	failed := false
 	for _, st := range steps {
+		if src.fromBackups() && st.name != "apps" {
+			continue
+		}
 		s.moving.step(st.name, func(m *moveStep) { m.Phase = string(cellv1.RunRunning) })
 		err := st.run(ctx, src, p, c)
 		s.moving.step(st.name, func(m *moveStep) {
@@ -719,16 +818,22 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	if err != nil {
 		return err
 	}
+	reason := "bring " + name + " in from export " + src.folder + " of " + src.index.Cell
+	meta := metav1.ObjectMeta{GenerateName: name + "-install-", Labels: map[string]string{cellv1.LabelMovedIn: src.folder}}
+	if b := src.backups[name]; b != "" {
+		reason = "bring " + name + " back from its backup " + b + " of a lost cell"
+		meta.Annotations = map[string]string{cellv1.AnnotationMovedInBackup: b}
+	}
 	cr := &cellv1.ChangeRequest{
-		ObjectMeta: metav1.ObjectMeta{GenerateName: name + "-install-", Labels: map[string]string{cellv1.LabelMovedIn: src.folder}},
-		Spec: cellv1.ChangeRequestSpec{App: name, Action: "install", Risk: "low", Reason: "bring " + name + " in from export " + src.folder + " of " + src.index.Cell,
+		ObjectMeta: meta,
+		Spec: cellv1.ChangeRequestSpec{App: name, Action: "install", Risk: "low", Reason: reason,
 			Patch: &apiextensionsv1.JSON{Raw: raw}, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Approval: cellv1.Approval{Required: true}},
 	}
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		return err
 	}
 	cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
-	cr.Spec.Approval.Reason = "brought in with the move from " + src.index.Cell
+	cr.Spec.Approval.Reason = "brought in with the move from " + cmp.Or(src.index.Cell, "a lost cell's backups")
 	return s.Kube.Update(ctx, cr)
 }
 
@@ -754,7 +859,7 @@ func (s *Server) sendMoveInvites(w http.ResponseWriter, r *http.Request, _ *Call
 	out := []moveInvite{}
 	for _, name := range v.Waiting {
 		affects(r.Context(), "user/"+name)
-		inv, err := s.invite(r.Context(), name, inviteValid)
+		inv, err := s.invite(r.Context(), name, inviteValid, true)
 		x := moveInvite{Username: name, Mailed: inv.Mailed, Link: inv.Link, Password: inv.Password}
 		if err != nil {
 			x.Error = err.Error()

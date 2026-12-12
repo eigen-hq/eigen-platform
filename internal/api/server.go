@@ -139,7 +139,7 @@ type Identity interface {
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
-	InviteUser(ctx context.Context, username string, valid time.Duration) (keycloak.Invite, error)
+	InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
 	// SignedIn are the ids of who signed in to an app since then (E-464).
 	SignedIn(ctx context.Context, app string, since time.Time) ([]string, error)
@@ -579,6 +579,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
 		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
 		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
+		{"GET", "/v0/move-in/backups", RoleAdmin, s.listFoundBackups},
+		{"POST", "/v0/move-in/backups", RoleAdmin, s.lookForBackups},
 		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},

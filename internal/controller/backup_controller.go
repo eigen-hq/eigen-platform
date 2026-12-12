@@ -342,6 +342,13 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		corev1.EnvVar{Name: "KEEP_BACKUPS", Value: strings.Join(keep, " ")},
 		corev1.EnvVar{Name: "KNOWN", Value: strings.Join(known, " ")},
 		corev1.EnvVar{Name: "PRUNE", Value: prune})
+	// The app as any cell installs it, so a new cell that finds the backup
+	// brings the app back as it was (E-522).
+	if manifest, err := cell.AppManifest(&app); err != nil {
+		return ctrl.Result{}, err
+	} else if len(manifest) <= maxManifestEnv {
+		job.Spec.Template.Spec.Containers[0].Env = append(job.Spec.Template.Spec.Containers[0].Env, corev1.EnvVar{Name: "MANIFEST", Value: string(manifest)})
+	}
 	if app.Spec.Needs.Bucket && app.Spec.Owner == "" {
 		withBucket(job, r.RcloneImage, false)
 	}

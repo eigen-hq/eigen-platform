@@ -711,7 +711,7 @@ type inviteView struct {
 // inviteUser mails an invite link or returns a one-time password. Both are
 // credentials, so they are never logged.
 func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	inv, err := s.invite(r.Context(), r.PathValue("name"), inviteValid)
+	inv, err := s.invite(r.Context(), r.PathValue("name"), inviteValid, false)
 	if err != nil {
 		return err
 	}
@@ -727,7 +727,7 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 // invite mails the person an invite link valid for the given time, or
 // gives a one-time password where the cell sends no mail or they have no
 // address.
-func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
+func (s *Server) invite(ctx context.Context, name string, valid time.Duration, moved bool) (keycloak.Invite, error) {
 	// The own mail server puts an invite to an address on its domain into
 	// that mailbox: another person's would let them set this one's password.
 	// The lock keeps the address as checked until the invite is out.
@@ -737,6 +737,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 	}
 	s.mailMu.Lock()
 	defer s.mailMu.Unlock()
+	mail := true
 	if o != nil {
 		users, err := s.Identity.ListUsers(ctx)
 		if err != nil {
@@ -748,7 +749,12 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 		}
 		// Mail servers take local parts in any case; usernames are exact.
 		e := users[i].Email
-		if l, d, _ := strings.Cut(e, "@"); strings.EqualFold(d, o.domain) {
+		// A person a move brought in opens a mailbox here only once signed
+		// in: they get a one-time password instead (E-522).
+		if _, d, _ := strings.Cut(e, "@"); moved && strings.EqualFold(d, o.domain) {
+			mail = false
+		}
+		if l, d, _ := strings.Cut(e, "@"); mail && strings.EqualFold(d, o.domain) {
 			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
 				return keycloak.Invite{}, errorf(http.StatusConflict, "%s is another mailbox on this cell; give %s their own address or one elsewhere", e, name)
 			}
@@ -770,7 +776,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 			}
 		}
 	}
-	inv, err := s.Identity.InviteUser(ctx, name, valid)
+	inv, err := s.Identity.InviteUser(ctx, name, valid, mail)
 	if err != nil {
 		return keycloak.Invite{}, identityError(err)
 	}

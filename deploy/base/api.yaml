@@ -274,6 +274,12 @@ rules:
     resources: [configmaps]
     resourceNames: [backup-settings]
     verbs: [patch]
+  # A lost cell's backups the operator found, and an admin's ask for a new
+  # look (E-522).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-found-backups]
+    verbs: [get, patch]
   # Who may start own apps (E-500): admins or everyone.
   - apiGroups: [""]
     resources: [configmaps]

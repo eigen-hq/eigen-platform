@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -426,7 +427,10 @@ func TestExportAndMoveIn(t *testing.T) {
 	if code != 200 || len(field(body, "waiting").([]any)) != 1 {
 		t.Errorf("state: %d %v", code, body)
 	}
-	if code, body := fresh.do("POST", "/v0/move-in/invites", "admin", nil); code != 200 || field(nth(body, 0), "username") != "ada" {
+	// ada's address is on this cell's mail domain: she opens that mailbox
+	// only once signed in, so she gets a one-time password.
+	ids.setMail(keycloak.Mail{})
+	if code, body := fresh.do("POST", "/v0/move-in/invites", "admin", nil); code != 200 || field(nth(body, 0), "username") != "ada" || field(nth(body, 0), "mailed") == true || field(nth(body, 0), "link") == nil {
 		t.Errorf("invites: %d %v", code, body)
 	}
 	// A second move adds nothing twice.
@@ -477,5 +481,114 @@ func TestPartFailure(t *testing.T) {
 	}
 	if got := partFailure("mail", time.Minute, errors.New("mail server: 503")); got != "mail server: 503" {
 		t.Errorf("another failure: %q", got)
+	}
+}
+
+// A new cell set up with a lost cell's backup target lists the apps whose
+// backups lie there by date and size, and brings them back with one move:
+// each installed from the manifest its newest backup holds and restored
+// from the newest backup with its keys (E-522). What app backups do not
+// hold is listed with what to do; an app whose backups lack keys stays.
+func TestMoveInFromBackups(t *testing.T) {
+	ctx := context.Background()
+	at := time.Date(2026, 12, 11, 2, 0, 0, 0, time.UTC)
+	notes, err := cell.AppManifest(installed("notes", "oidc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := cell.FoundBackups{Checked: at.Add(time.Hour), Apps: []cell.FoundApp{
+		{Name: "notes", Title: "Notes", Manifest: string(notes), Backups: []cell.FoundBackup{
+			{Name: "notes-20261211-020000", At: at, Bytes: 3 << 20, Keys: true, Database: true},
+			{Name: "notes-20261210-020000", At: at.Add(-24 * time.Hour), Bytes: 2 << 20, Keys: true}}},
+		{Name: "ledger", Backups: []cell.FoundBackup{{Name: "ledger-20261211-020000", At: at, Bytes: 1 << 20}}},
+		// No manifest: the catalog's app of the name does not stand in, as
+		// it could be a person's own app.
+		{Name: "bookstack", Backups: []cell.FoundBackup{{Name: "bookstack-20261211-020000", At: at, Bytes: 1 << 20, Keys: true}}},
+	}}
+	raw, _ := json.Marshal(found)
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FoundBackupsMap},
+		Data: map[string]string{cell.FoundKey: string(raw)}}
+	h := newHarness(t, cm)
+	h.server.Now = func() time.Time { return at.Add(2 * time.Hour) }
+	code, body := h.do("GET", "/v0/move-in/backups", "admin", nil)
+	if code != 200 || len(field(body, "apps").([]any)) != 3 || field(body, "bytes") != float64(5<<20) || field(body, "looking") != false {
+		t.Fatalf("found: %d %v", code, body)
+	}
+	if code, _ := h.do("GET", "/v0/move-in/backups", "viewer", nil); code != 403 {
+		t.Errorf("a viewer reads the lost cell's backups: %d", code)
+	}
+	if code, body := h.do("POST", "/v0/move-in/backups", "admin", nil); code != 202 || field(body, "looking") != true {
+		t.Errorf("look again: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/move-in/check", "admin", map[string]any{"backups": true})
+	if code != 200 {
+		t.Fatalf("check: %d %v", code, body)
+	}
+	apps := field(body, "apps").([]any)
+	if field(apps[0], "what") != "bring" || field(apps[0], "backup") != "notes-20261211-020000" || field(apps[0], "data") != true {
+		t.Errorf("notes: %v", apps[0])
+	}
+	if field(apps[1], "what") != "skip" || !strings.Contains(field(apps[1], "why").(string), "keys") {
+		t.Errorf("ledger: %v", apps[1])
+	}
+	if field(apps[2], "what") != "skip" || !strings.Contains(field(apps[2], "why").(string), "install it again") {
+		t.Errorf("bookstack: %v", apps[2])
+	}
+	if left := field(body, "left").([]any); len(left) == 0 || field(left[0], "what") != "People and groups" {
+		t.Errorf("left: %v", left)
+	}
+	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"backups": true}); code != 202 {
+		t.Fatalf("move: %d %v", code, body)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for h.server.moving.folder() != "" && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	run := h.server.moving.view()
+	if len(run.Steps) != 1 || run.Steps[0].Name != "apps" || run.Steps[0].Phase != string(cellv1.RunCompleted) {
+		t.Errorf("steps %+v", run.Steps)
+	}
+	var changes cellv1.ChangeRequestList
+	if err := h.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
+		t.Fatalf("changes %v %v", changes.Items, err)
+	}
+	cr := changes.Items[0]
+	if cr.Spec.App != "notes" || cr.Labels[cellv1.LabelMovedIn] != cell.MovedInBackups || cr.Annotations[cellv1.AnnotationMovedInBackup] != "notes-20261211-020000" {
+		t.Errorf("install %+v %v %v", cr.Spec, cr.Labels, cr.Annotations)
+	}
+	// Each app as connected steps: the install, then its restore, then open.
+	code, body = h.do("GET", "/v0/move-in", "admin", nil)
+	if a := nth(field(body, "apps"), 0); code != 200 || field(a, "name") != "notes" || field(a, "step") != "install" || field(a, "change") != cr.Name {
+		t.Errorf("progress: %d %v", code, body)
+	}
+	cr.Status.Phase = cellv1.RunSucceeded
+	if err := h.kube.Update(ctx, &cr); err != nil {
+		t.Fatal(err)
+	}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "notes-in", Labels: map[string]string{cellv1.LabelMovedIn: cell.MovedInBackups}},
+		Spec: cellv1.RestoreSpec{App: "notes", Backup: "notes-20261211-020000"}}
+	if err := h.kube.Create(ctx, rs); err != nil {
+		t.Fatal(err)
+	}
+	rs.Status.Phase, rs.Status.Step = cellv1.RunRunning, "volumes"
+	if err := h.kube.Update(ctx, rs); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/move-in", "admin", nil); field(nth(field(body, "apps"), 0), "step") != "files" {
+		t.Errorf("while its files come: %v", body)
+	}
+	rs.Status.Phase = cellv1.RunCompleted
+	if err := h.kube.Update(ctx, rs); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/move-in", "admin", nil); field(nth(field(body, "apps"), 0), "step") != "open" || field(nth(field(body, "apps"), 0), "phase") != "Succeeded" {
+		t.Errorf("once it runs: %v", body)
+	}
+	// An app that runs here again is not lost any more.
+	if err := h.kube.Create(ctx, installed("notes", "oidc")); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/move-in/backups", "admin", nil); len(field(body, "apps").([]any)) != 2 || field(nth(field(body, "apps"), 0), "name") == "notes" {
+		t.Errorf("after the move: %v", body)
 	}
 }

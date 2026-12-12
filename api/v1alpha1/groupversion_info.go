@@ -108,4 +108,8 @@ var (
 	// (E-508): the operator then fills the app from it once.
 	LabelMovedIn      = GroupVersion.Group + "/moved-in"
 	AnnotationMovedIn = GroupVersion.Group + "/moved-in"
+	// AnnotationMovedInBackup on an install change and its app names the
+	// backup of a lost cell a move brings the app back from (E-522);
+	// LabelMovedIn is then "backups".
+	AnnotationMovedInBackup = GroupVersion.Group + "/moved-in-backup"
 )

@@ -1,7 +1,9 @@
 // Move out with all data (E-507) and bring a cell here (E-508) in the mock:
 // one complete export of this cell from last month, one being written on
 // "Export everything", and the export of another cell in the same backup
-// target, which a move brings in step by step.
+// target, which a move brings in step by step; and the backups of a lost
+// cell's apps in the same target (E-522), brought back the same way. Each
+// app goes through its steps; one fails, to show how a failure reads.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
 import { Refused } from "./server.ts";
@@ -48,6 +50,54 @@ let run: S["MoveRun"] | null = null;
 let moved: S["MoveApp"][] = [];
 let waiting: string[] = [];
 const other = { folder: "acme-old.example-2026-12-09-2210", cell: "acme-old.example" };
+const HOUR = 60 * MIN;
+
+// The backups of a lost cell's apps: three come back, one is locked with
+// another backup key.
+type Found = S["FoundBackups"];
+const nightly = (app: string, n: number, size: number): Found["apps"][number]["backups"] =>
+  Array.from({ length: n }, (_, i) => ({ name: `${(app.length * 40503 + i * 7919).toString(16)}c2a${i}`, at: at(5 * HOUR + i * DAY), bytes: Math.round(size * (1 - i / 50)), keys: true, database: app !== "uptimekuma" }));
+const lostApps = (): Found["apps"] => [
+  { name: "vikunja", title: "Vikunja", backups: nightly("vikunja", 7, 184 * MB) },
+  { name: "etherpad", title: "Etherpad", backups: nightly("etherpad", 7, 62 * MB) },
+  { name: "uptimekuma", title: "Uptime Kuma", backups: nightly("uptimekuma", 5, 21 * MB) },
+  { name: "hedgedoc", title: "HedgeDoc", error: "its backups are locked with another backup key: install this cell with the lost cell's backup key (CELL_BACKUP_PASSWORD) to read them", backups: [] },
+];
+let found: Found | undefined;
+function look(): Found {
+  const apps = lostApps();
+  return { checked: at(2 * MIN), looking: false, newest: apps[0]!.backups[0]!.at, bytes: apps.reduce((n, a) => n + (a.backups[0]?.bytes ?? 0), 0), apps };
+}
+const lostLeft: S["ExportLeft"][] = [
+  { what: "People and groups", why: "app backups hold the apps alone", todo: "If the lost cell made an export into this target, bring that in instead: people then keep the accounts apps know them by. Otherwise add them under People" },
+  { what: "The mailboxes", why: "their nightly copy is not an app's backup", todo: "On a cell with its own mail server, restore a copy under Backups, Mailboxes" },
+  { what: "The knowledge and the cell's settings", why: "only an export holds them", todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages" },
+  { what: "DNS records", why: "they point at the lost cell's address", todo: "Point them at this cell: each app's page shows its records" },
+];
+function lostPreview(f: Found): S["MoveInPreview"] {
+  const apps = f.apps.map((a): S["MoveApp"] =>
+    a.error ? { name: a.name, title: a.title, what: "skip", why: a.error, bytes: 0 } : { name: a.name, title: a.title, what: "bring", bytes: a.backups[0]!.bytes, data: true, backup: a.backups[0]!.name },
+  );
+  return { folder: "backups", from: "", completed: f.newest ?? at(0), apps, people: { total: 0, new: 0, here: [], admins: [] }, groups: 0, knowledge: 0, mail: { mailboxes: 0, messages: 0, bytes: 0 }, settings: false, left: lostLeft };
+}
+
+// Each app of a move walks its steps, one app at a time; failAt stops one
+// at a step with its cause.
+const appSteps = ["install", "keys", "files", "database", "start", "open"] as const;
+const stepWords: Record<string, string> = { install: "installing the app", keys: "putting its keys back", files: "bringing back its files", database: "loading its database", start: "starting it with its data" };
+function walk(list: S["MoveApp"][], domain: string, failAt: Record<string, [string, string]> = {}) {
+  const tick = setInterval(() => {
+    const a = list.find((x) => x.phase === "Running" || x.phase === "Pending");
+    if (!a) return clearInterval(tick);
+    const fail = failAt[a.name];
+    if (a.phase === "Pending") Object.assign(a, { phase: "Running", step: "install", message: stepWords.install });
+    else if (fail && a.step === fail[0]) Object.assign(a, { phase: "Failed", message: fail[1] });
+    else {
+      const next = appSteps[appSteps.indexOf(a.step as (typeof appSteps)[number]) + 1]!;
+      Object.assign(a, next === "open" ? { phase: "Succeeded", step: next, message: "", url: `https://${a.name}.${domain}` } : { step: next, message: stepWords[next] });
+    }
+  }, 1200);
+}
 
 function seed(domain: string): S["Export"][] {
   const t = Date.now() - 33 * DAY;
@@ -100,7 +150,7 @@ function preview(): S["MoveInPreview"] {
   };
 }
 
-function start(by: string): S["MoveRun"] {
+function start(by: string, domain: string): S["MoveRun"] {
   const steps: S["MoveRun"]["steps"] = (["groups", "people", "settings", "knowledge", "mail", "apps"] as const).map((name) => ({ name, phase: "Pending", done: 0, total: 0 }));
   const r: S["MoveRun"] = { folder: other.folder, from: other.cell, by, started: at(0), phase: "Running", steps };
   const totals = [3, 8, 3, 17, 42_180, 2];
@@ -111,7 +161,6 @@ function start(by: string): S["MoveRun"] {
       clearInterval(tick);
       r.phase = "Completed";
       r.ended = new Date().toISOString();
-      setTimeout(() => moved.forEach((a) => Object.assign(a, { phase: "Succeeded", message: "" })), 6000);
       return;
     }
     st.total = totals[i]!;
@@ -120,11 +169,14 @@ function start(by: string): S["MoveRun"] {
     if (st.done >= st.total) {
       st.phase = "Completed";
       if (st.name === "people") waiting = ["ben", "carla", "dina", "emil", "frida", "gus", "hanna", "ivo"];
-      if (st.name === "apps")
+      if (st.name === "apps") {
         moved = [
-          { name: "plane", title: "Plane", what: "bring", bytes: 0, phase: "Running", message: "bringing its data back from the export" },
-          { name: "mattermost", title: "Mattermost", what: "bring", bytes: 0, phase: "Running", message: "installing the app" },
+          { name: "plane", title: "Plane", what: "bring", bytes: 1.2 * GB, data: true, keys: 3, phase: "Pending", change: "plane-install-7xk2p", restore: "plane-move-in" },
+          { name: "mattermost", title: "Mattermost", what: "bring", bytes: 6.4 * GB, data: true, keys: 1, phase: "Pending", change: "mattermost-install-q9d4m", restore: "mattermost-move-in" },
+          { name: "invoices", title: "invoices", what: "skip", why: "its program was built in the old cell: deploy it here again from its source; its data stays in the export", bytes: 220 * MB },
         ];
+        walk(moved, domain);
+      }
       i++;
     }
   }, 1500);
@@ -137,7 +189,8 @@ let leftovers = [{ folder: "example.com-2026-12-12-060211", why: "It holds no ex
 /** Answers /v0/exports and /v0/move-in. */
 export function moves(c: Cell, domain: string, method: string, a: string, b: string | undefined, d: string | undefined, body: Record<string, unknown>, me: string): unknown {
   exports ??= seed(domain);
-  const key = `${method} ${[a, b && (b === "schedule" || b === "check" || b === "invites" ? b : ":folder"), d].filter(Boolean).join("/")}`;
+  found ??= look();
+  const key = `${method} ${[a, b && (b === "schedule" || b === "check" || b === "invites" || b === "backups" ? b : ":folder"), d].filter(Boolean).join("/")}`;
   switch (key) {
     case "GET exports":
       return { target: { configured: c.backupTarget.configured, where: c.backupTarget.where }, every, exports, found: run ? [] : [{ folder: other.folder, cell: other.cell, completed: at(3 * DAY), apps: 4, people: 9, mailboxes: 9, bytes: 42.6 * GB }], leftovers };
@@ -158,12 +211,26 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
       return undefined;
     case "GET exports/:folder/download":
       throw new Refused(409, "The mock keeps no files: in a cell this downloads the export as one zip.");
+    case "GET move-in/backups":
+      return found;
+    case "POST move-in/backups":
+      found.looking = true;
+      setTimeout(() => (found = look()), 4000);
+      return found;
     case "POST move-in/check":
+      if (body.backups) return lostPreview(found);
       if (body.folder !== other.folder) throw new Refused(404, `export ${String(body.folder)} is not in the backup target, or did not complete: it has no export.json`);
       return preview();
     case "POST move-in":
-      if (run?.phase === "Running") throw new Refused(409, `export ${run.folder} is being brought in; wait until it ends`);
-      run = start(me);
+      if (run?.phase === "Running" || moved.some((x) => x.phase === "Running" || x.phase === "Pending")) throw new Refused(409, "another move is being brought in; wait until it ends");
+      if (body.backups) {
+        run = { folder: "backups", from: "", by: me, started: at(0), phase: "Completed", steps: [{ name: "apps", phase: "Completed", done: 3, total: 3 }] };
+        moved = lostPreview(found).apps.map((x) => (x.what === "bring" ? { ...x, phase: "Pending", change: `${x.name}-install-${x.backup!.slice(0, 5)}`, restore: `${x.name}-move-in` } : x));
+        walk(moved, domain, { etherpad: ["database", 'its database did not load: PostgreSQL refused the dump (role "etherpad" does not exist)'] });
+        found = { ...found, apps: [] };
+        return run;
+      }
+      run = start(me, domain);
       return run;
     case "GET move-in":
       return { run, apps: moved, waiting };

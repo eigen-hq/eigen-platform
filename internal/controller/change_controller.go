@@ -763,6 +763,9 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		annotations := map[string]string{lockKey: holder}
 		if movedIn != "" {
 			annotations[cellv1.AnnotationMovedIn] = movedIn
+			if b := cr.Annotations[cellv1.AnnotationMovedInBackup]; b != "" {
+				annotations[cellv1.AnnotationMovedInBackup] = b
+			}
 		}
 		if by := r.installer(ctx, cr); by != "" {
 			annotations[cellv1.AnnotationInstalledBy] = by

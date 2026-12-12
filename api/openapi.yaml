@@ -4153,7 +4153,10 @@ paths:
         manifest and filled from its part of the export. An app of a name
         that runs here already stays as it is. Starting it is the admin's
         decision on each app's install. Check it first with
-        `POST /v0/move-in/check`; once it ran, send the invites.
+        `POST /v0/move-in/check`; once it ran, send the invites. With
+        `backups: true` it brings back a lost cell's apps instead, each
+        from its newest backup that holds its keys (E-522): the apps alone,
+        without people, mail, knowledge or settings.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
@@ -4170,7 +4173,7 @@ paths:
     post:
       operationId: checkMoveIn
       x-assistant: true
-      description: What a move of the export would bring, and what it leaves, before anything changes.
+      description: What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
@@ -4182,6 +4185,33 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in/backups:
+    get:
+      operationId: listFoundBackups
+      x-assistant: true
+      description: |
+        The backups in this cell's folder of the backup target of apps that
+        do not run here (E-522): a lost cell's, when this cell was set up
+        with its target and backup key. Each app with its backups, newest
+        first, by date and size; the cell looks every 6 hours and when an
+        admin asks. Bring them all back with `POST /v0/move-in` and
+        `backups: true`.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What the cell found., content: {application/json: {schema: {$ref: "#/components/schemas/FoundBackups"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: lookForBackups
+      description: Asks the cell to look into the backup target again now; the answer says looking until the look ended.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The look started., content: {application/json: {schema: {$ref: "#/components/schemas/FoundBackups"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
   /v0/move-in/invites:
     post:
@@ -7829,9 +7859,40 @@ components:
     MoveInRequest:
       type: object
       additionalProperties: false
-      required: [folder]
       properties:
         folder: {type: string, description: "An export's folder, from found or exports of GET /v0/exports."}
+        backups: {type: boolean, description: "Instead of a folder: the lost cell's backups of GET /v0/move-in/backups (E-522)."}
+    FoundBackups:
+      type: object
+      required: [looking, apps, bytes]
+      properties:
+        checked: {type: string, format: date-time, description: When the cell last looked; missing before its first look.}
+        looking: {type: boolean, description: A look runs now.}
+        error: {type: string, description: Why the last look found nothing it could read.}
+        newest: {type: string, format: date-time, description: The newest backup of all.}
+        bytes: {type: integer, description: What the newest backup of each app comes to.}
+        apps:
+          type: array
+          items:
+            type: object
+            required: [name, title, backups]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              error: {type: string, description: "Why its backups could not be read, such as another backup key."}
+              backups:
+                type: array
+                description: Newest first.
+                items:
+                  type: object
+                  required: [name, at, bytes, keys]
+                  properties:
+                    name: {type: string}
+                    at: {type: string, format: date-time}
+                    bytes: {type: integer, description: What its files and dumps came to.}
+                    keys: {type: boolean, description: "It holds the app's keys, so this cell opens its data (E-501)."}
+                    database: {type: boolean}
+                    bucket: {type: boolean}
     MoveApp:
       type: object
       required: [name, title, what, bytes]
@@ -7841,8 +7902,15 @@ components:
         what: {type: string, enum: [bring, here, skip], description: "bring: installed and filled from the export; here: an app of the name runs here and stays as it is; skip: it cannot come (why says what to do)."}
         why: {type: string}
         bytes: {type: integer}
+        data: {type: boolean, description: It comes with data of its own.}
+        keys: {type: integer, description: How many of its keys come along (from an export).}
+        backup: {type: string, description: The backup it comes from (from a lost cell's backups).}
         phase: {type: string}
         message: {type: string}
+        step: {type: string, enum: [install, keys, files, database, start, open], description: "Where it is: its install, then the restore of its keys, files and database, then its start; open once it runs with its data."}
+        url: {type: string, description: Where it opens.}
+        change: {type: string, description: "Its install change, which holds the evidence."}
+        restore: {type: string, description: The restore that fills it.}
     MoveInPreview:
       type: object
       required: [folder, from, completed, apps, people, groups, knowledge, mail, settings, left]

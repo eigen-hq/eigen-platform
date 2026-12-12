@@ -47,12 +47,13 @@ When the whole cell is lost, install a new one and give it the old backups. You 
 While the old cell still runs, or when it made an export before it was lost, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app with its keys at once.
 
 1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
-2. Install each app again, under the same name. Type a value the app asks for, such as an API key; the restore brings back the one it had.
-3. Bring back the backup. One you had kept on purpose shows on the app's page after the app's first backup on the new cell: press **Bring back**. Any other you name in `restoreApp`: the app's name and the time of the backup in UTC, such as `wiki-20261211-020000`.
+2. Open Backups, `https://console.{{domain}}/backups`, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
+3. Press **Look inside**. You see which apps come back, each from its newest backup that holds its keys, which cannot and why, and what backups do not hold, with what to do for each. Nothing changes yet.
+4. Press **Bring it all in**. Each app is installed as it ran on the lost cell, then its keys, files and database come back and it starts. Each shows its steps as one line; once it runs, its row says how much data came and **Open** opens it.
 
-Note: the new cell does not list the lost cell's other backups by itself. Keep a backup of each app now and then (Guide: Back up now, or keep a backup), and you find it there without knowing its name.
+Result: each app runs with its data, its files and the keys it had, so it opens also what it had locked with a key of the lost cell. People sign in with the new cell's accounts: add them under People (Guide: Add a person), since backups hold the apps alone.
 
-Result: each app runs with its data, its files and the keys it had, so it opens also what it had locked with a key of the lost cell. People sign in with the new cell's accounts.
+Note: a person's own app does not come; they install it again themselves. A backup made before backups held keys cannot come either: only the lost cell could open it.
 
 ## After a machine is gone
 
@@ -71,6 +72,8 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
 - The app stays stopped after a failed restore: putting the safety backup back failed too, and nothing tries a third time. Read both causes under Changes. An admin can delete the two failed restores the message names and bring back another backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
+- The new cell lists no backups of the lost cell: the folder in the target is another one, or no app of the lost cell is missing here. An app whose backups are locked with another backup key says so in **Every backup, by app**: install the cell again with the lost cell's backup key.
+- An app failed while it came back: it marks the step it stopped at and says why, with its change under **Details**. Remove the app on its page, press **Look again**, and bring it in again.
 
 ## Details
 
@@ -78,6 +81,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - In order, a restore looks up the backup in the target, takes the safety backup, stops the app, puts back the app's keys where they differ, and then the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Bring the backup back, Health check and Done.
 - The keys in a backup are the secrets and passwords the cell made for the app and the values people entered for it. On the cell that made the backup, a value someone entered since then stays; on a new cell and in a copy, the ones in the backup count. A backup made without them shows **Without its keys** on the app's page: it has no **Copy** and restores only on the cell that made it, and elsewhere the restore says so and leaves the app untouched.
 - Agents and scripts use `restoreApp`, which names the backup, or takes the newest completed one. It is refused for personal apps and copies. An agent that finds an app stopped after a failed restore tells you the cause and does not try again on its own.
+- On a new cell the operator looks into the backup target every 6 hours, and at once on **Look again** (`lookForBackups`), for folders of apps that do not run here, and reads their backups with a key that reads only. `listFoundBackups` gives the list; `checkMoveIn` and `startMoveIn` with `backups` bring them in, as a move does. A backup holds the app as it was installed; one made before it did names no app, so you install that app again under its name and bring back its backup on its page.
 - A copy is titled "(copy)", keeps the original's sign-in, so the same people open it, and gets its secrets, passwords and entered values from the backup, because the data may need them. It cannot change the original, has no internet and no mail, so no copied mail or webhook reaches anyone, and leaves out the original's extra addresses, ports, MCP tools, second copy and public bucket. One copy per app at a time. An agent working on the original may update, restart or remove the copy, to try a change there first. The weekly restore test uses hidden copies and never touches yours.
 - During a mail restore the mail server stops for a few minutes; other mail servers hold the mail and deliver it afterwards. Passwords revoked since, or of people locked or removed since, are revoked again. If the server does not start on the copy within 15 minutes, the cell goes back to the mailboxes as they were. `restoreMail` lets an agent propose it; only an admin approves it.
 - The restore after a machine is gone is the same restore, with the same failure handling. Its change says which data had no backup.

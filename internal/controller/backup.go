@@ -399,6 +399,7 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 const (
 	backupScript = `restic cat config >/dev/null 2>&1 || restic init
 printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
+[ -z "${MANIFEST:-}" ] || printf '%s' "$MANIFEST" > /data/.cell/app.yaml
 mkdir -p /data/.cell/keys
 [ ! -d ` + keysMount + ` ] || cp -RL ` + keysMount + `/. /data/.cell/keys/
 keep=""
@@ -456,6 +457,12 @@ done
 [ -z "${DUMP:-}" ] || restic restore "$SNAPSHOT:/data/.database" --target /data/.database
 echo '[]' > /dev/termination-log`
 )
+
+// maxManifestEnv is the largest manifest a backup's job takes along: an
+// environment variable of Linux holds at most 128 KiB.
+// ponytail: a larger one (files inlined) stays out; the catalog's entry of
+// the name or an export brings such an app back.
+const maxManifestEnv = 64 << 10
 
 // snapshot is what restic prints for a snapshot (the fields we use).
 type snapshot struct {
