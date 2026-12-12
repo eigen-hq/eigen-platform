@@ -1169,6 +1169,7 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if next.Owner != "" {
 		// A personal app stays one (E-189).
 		(&cellv1.DeployStart{Owner: next.Owner, Name: next.Access.Subdomain}).Settle(next)
+		next.KeepCopy(&app.Spec)
 	}
 	cur, err := json.Marshal(app.Spec)
 	if err != nil {

@@ -181,3 +181,17 @@ func (d *DeploySpec) Asks(spec *AppSpec, cur *AppSpec) []Wish {
 		return slices.Contains(d.Answers.Allowed, w.Key) || slices.ContainsFunc(has, func(h Wish) bool { return h.Key == w.Key })
 	})
 }
+
+// KeepCopy carries cur's copy of company data into s, with its room and
+// memory (E-493): only an admin's yes puts one in, and what a deploy or a
+// setup writes keeps it.
+func (s *AppSpec) KeepCopy(cur *AppSpec) {
+	c, d := cur.Needs.Database, s.Needs.Database
+	if c == nil || c.CopyOf == nil || d == nil || s.Owner == "" || s.Owner != cur.Owner {
+		return
+	}
+	d.CopyOf, d.Memory = c.CopyOf, c.Memory
+	if c.Size.Cmp(d.Size) > 0 {
+		d.Size = c.Size
+	}
+}

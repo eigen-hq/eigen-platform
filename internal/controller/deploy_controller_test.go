@@ -172,10 +172,18 @@ func TestOwnAppForeignImage(t *testing.T) {
 		Input: cellv1.DeployInput{Kind: "manifest", Text: text}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
 		t.Fatal(err)
 	}
-	stage(t, "dep-peek", cellv1.DeployUnderstood)
-	startDeploy(t, "dep-peek", cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: "peek", Mode: "personal", Owner: "ada", Port: 8080})
-	if d := stage(t, "dep-peek", cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "another app's") {
-		t.Errorf("summary %q", d.Status.Summary)
+	// Also when a template writes the registry's name.
+	templated := strings.Replace(text, "repository: apps.cell.internal/apps/payroll", `repository: '{{ "apps.cell.internal" }}/apps/payroll'`, 1)
+	if err := k8s.Create(ctx, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-peek2"}, Spec: cellv1.DeploySpec{
+		Input: cellv1.DeployInput{Kind: "manifest", Text: strings.Replace(templated, "name: peek", "name: peek2", 1)}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"peek", "peek2"} {
+		stage(t, "dep-"+name, cellv1.DeployUnderstood)
+		startDeploy(t, "dep-"+name, cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: name, Mode: "personal", Owner: "ada", Port: 8080})
+		if d := stage(t, "dep-"+name, cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "another app's") {
+			t.Errorf("%s: summary %q", name, d.Status.Summary)
+		}
 	}
 }
 

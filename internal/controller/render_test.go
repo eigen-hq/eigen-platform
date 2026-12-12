@@ -806,6 +806,16 @@ func TestDataCopy(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-tool", Name: backupSecret}, &s); !apierrors.IsNotFound(err) {
 		t.Errorf("the read key stays once the copy is made: %v", err)
 	}
+	// What a container asks for is its limit where it names none, so the
+	// namespace's default limit never undercuts it (E-500).
+	src := cellv1.ImageSource{Repository: "tool", Tag: "1", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1Gi")}}}
+	for _, o := range imageWorkload(app, src, "", nil, nil) {
+		if dep, ok := o.(*appsv1.Deployment); ok {
+			if l := dep.Spec.Template.Spec.Containers[0].Resources.Limits[corev1.ResourceMemory]; l.String() != "1Gi" {
+				t.Errorf("memory limit %s, want what it asks for", l.String())
+			}
+		}
+	}
 	// The app's own code never gets the read key, also while the copy is made.
 	if b, _ := json.Marshal(imageWorkload(app, cellv1.ImageSource{Repository: "tool", Tag: "1"}, "", nil, nil)); strings.Contains(string(b), backupSecret) {
 		t.Error("the app's pods reference the backup key")

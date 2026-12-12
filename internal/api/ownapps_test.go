@@ -1,11 +1,13 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -86,5 +88,21 @@ func TestOwnAppsPolicy(t *testing.T) {
 		if code, body := h.do("PUT", "/v0/own-apps/policy", "admin", map[string]any{"who": "everyone"}); code != want {
 			t.Errorf("%q: %d %v, want %d", apps, code, body, want)
 		}
+	}
+}
+
+// A setup change of an own app holding a copy of company data keeps the
+// copy, its room and memory (E-493, E-500): the CRD refuses to drop it.
+func TestSetupKeepsCopy(t *testing.T) {
+	mem := resource.MustParse("4Gi")
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Owner: "admin-user", Access: cellv1.Access{Subdomain: "tool"},
+		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres", Size: resource.MustParse("50Gi"), Memory: &mem, CopyOf: &cellv1.DataCopy{App: "shop", Backup: "b1"}}}}}
+	h := newHarness(t, app)
+	code, body := h.do("PUT", "/v0/apps/tool/setup", "admin", map[string]any{"setup": map[string]any{"internet": map[string]any{"use": true}}})
+	if code != http.StatusAccepted {
+		t.Fatalf("%d %v", code, body)
+	}
+	if patch := fmt.Sprint(body.(map[string]any)["patch"]); strings.Contains(patch, "database") {
+		t.Errorf("the setup touches the copy: %s", patch)
 	}
 }
