@@ -126,6 +126,12 @@ func TestOwnAppAttack(t *testing.T) {
 	// after each attempt the machines are ready, and the neighbour answers.
 	holds := func(t *testing.T, what string) {
 		t.Helper()
+		// Both apps are back before anything is judged, so a later attempt
+		// fails on the wall and not on a pod that restarts.
+		for _, a := range []string{app, other} {
+			kubectl(t, "-n", "app-"+a, "rollout", "status", "deploy/"+a, "--timeout=5m")
+			kubectl(t, "-n", "app-"+a, "wait", "pod", "-l", "cell.internal/app="+a, "--for=condition=Ready", "--timeout=5m")
+		}
 		if ready := kubectl(t, "get", "nodes", "-o", `jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="DiskPressure")].status} {.status.conditions[?(@.type=="PIDPressure")].status}{"\n"}{end}`); strings.Contains(ready, "False ") || strings.Contains(ready, " True") {
 			t.Errorf("after %s the machines are not well: %s", what, ready)
 		}

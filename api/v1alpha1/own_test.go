@@ -93,8 +93,18 @@ func TestDataCopyStays(t *testing.T) {
 	if prev.Needs.Database.CopyOf != copyOf {
 		t.Error("a rollback drops the copy")
 	}
+	// A setup or a deploy of the app keeps the copy with its room and memory.
+	cur.Needs.Database.Size, cur.Needs.Database.Memory = resource.MustParse("50Gi"), ptrTo(resource.MustParse("4Gi"))
+	next := cur.DeepCopy()
+	(&DeployStart{Owner: "ada", Name: "tool"}).Settle(next)
+	next.KeepCopy(&cur)
+	if d := next.Needs.Database; d.CopyOf != copyOf || d.Size.String() != "50Gi" || d.Memory.String() != "4Gi" {
+		t.Errorf("after a setup %+v", d)
+	}
 	patch := []byte(`{"needs":{"database":{"engine":"postgres","copyOf":{"app":"shop","backup":"b1"}}}}`)
 	if why := (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: patch}}).ForAdmin(&App{Spec: AppSpec{Owner: "ada"}}); why == "" {
 		t.Error("the owner decides a copy of company data alone")
 	}
 }
+
+func ptrTo[T any](v T) *T { return &v }

@@ -889,8 +889,13 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	// An own app runs images from outside the cell or its own build, never
 	// another app's from the cell's registry: those hold the company's code
 	// (E-500).
-	if i := spec.Source.Image; st.Owner != "" && i != nil {
-		for _, repo := range append([]string{i.Repository}, containerRepos(i)...) {
+	if st.Owner != "" {
+		names, err := imageNames(st.Name, &spec)
+		if err != nil {
+			return r.fail(d, "The manifest's image names do not render: "+err.Error())
+		}
+		for i := 0; i < len(names); i += 2 {
+			repo := names[i]
 			// Nodes pull the registry only by this name, through their
 			// mirror: another spelling of it is pulled from nowhere.
 			if repo = strings.ToLower(repo); strings.HasPrefix(repo, cell.AppRegistry+"/") && repo != cell.AppRegistry+"/apps/"+st.Name {
@@ -904,14 +909,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		var app cellv1.App
 		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
-		} else if err == nil && app.Spec.Owner == st.Owner && app.Spec.Needs.Database != nil {
-			d.CopyOf = app.Spec.Needs.Database.CopyOf
-			if c := app.Spec.Needs.Database; c.CopyOf != nil {
-				if c.Size.Cmp(d.Size) > 0 {
-					d.Size = c.Size
-				}
-				d.Memory = c.Memory
-			}
+		} else if err == nil {
+			spec.Owner = st.Owner
+			spec.KeepCopy(&app.Spec)
 		}
 	}
 	// The port the start names goes into the first manifest: the found
@@ -2329,12 +2329,4 @@ func cellTurn(ctx context.Context, c client.Reader) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
-}
-
-func containerRepos(i *cellv1.ImageSource) []string {
-	var out []string
-	for _, c := range i.Containers {
-		out = append(out, c.Repository)
-	}
-	return out
 }
