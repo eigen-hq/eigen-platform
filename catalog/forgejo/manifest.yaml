@@ -118,6 +118,10 @@ spec:
               jobTemplate:
                 spec:
                   backoffLimit: 0
+                  # One runner waits for a job up to an hour, and a job runs
+                  # up to runner.timeout (3h): the Job ends by then (E-520).
+                  activeDeadlineSeconds: 16200
+                  ttlSecondsAfterFinished: 86400
                   template:
                     metadata:
                       labels:
@@ -141,9 +145,13 @@ spec:
                               printf '[database]\nDB_TYPE = postgres\nHOST = %s\nNAME = %s\nUSER = %s\nPASSWD = %s\nSSL_MODE = require\n[security]\nINSTALL_LOCK = true\n' \
                                 "$DB_HOST" "$DB_NAME" "$DB_USER" "$DB_PASSWORD" > /tmp/forgejo/app.ini
                               secret=$(head -c 20 /dev/urandom | od -An -tx1 | tr -d ' \n')
+                              # Forgejo's database starts after the cell or a restore:
+                              # this run ends without a runner, the next minute's tries
+                              # again (a failed Job would stay listed, E-520).
                               i=0
                               until uuid=$(forgejo --config /tmp/forgejo/app.ini --work-path /tmp/forgejo forgejo-cli actions register --ephemeral --name "cell-$HOSTNAME" --secret "$secret"); do
-                                i=$((i + 1)); [ "$i" -lt 30 ] || exit 1
+                                i=$((i + 1))
+                                if [ "$i" -ge 30 ]; then echo "Forgejo's database does not answer yet; the next run tries again"; exit 0; fi
                                 sleep 5
                               done
                               printf %s "$secret" > /token/token
@@ -169,11 +177,13 @@ spec:
                           args:
                             - |
                               set -u
+                              [ -s /token/uuid ] || exit 0
                               cat > /tmp/config.yaml <<EOF
                               log:
                                 level: info
                               runner:
                                 capacity: 1
+                                timeout: 3h
                                 labels: ["ubuntu-latest:host", "self-hosted:host"]
                               host:
                                 workdir_parent: /work
@@ -187,10 +197,11 @@ spec:
                               # one-job asks once and ends 0 after a job (passed or
                               # failed), 2 when none was waiting, 1 on an error (Forgejo
                               # away, or this runner gone): ask again, errors for up to
-                              # 5 minutes, so a dead runner does not hold the next one.
+                              # 5 minutes, so a dead runner does not hold the next one,
+                              # and for no job up to an hour, when the next run takes over.
                               errors=0
                               until /runner/forgejo-runner one-job --config /tmp/config.yaml; do
-                                if [ $? = 2 ]; then errors=0; else errors=$((errors + 1)); fi
+                                if [ $? = 2 ]; then errors=0; [ "$SECONDS" -lt 3600 ] || exit 0; else errors=$((errors + 1)); fi
                                 [ "$errors" -lt 60 ] || exit 1
                                 sleep 5
                               done
