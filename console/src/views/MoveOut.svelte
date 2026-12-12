@@ -523,8 +523,9 @@
     border-top: 1px solid var(--color-hairline);
     background: none;
   }
+  /* On a phone the button goes below the text instead of squeezing it. */
   .wn {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
   }
   .wn strong,
