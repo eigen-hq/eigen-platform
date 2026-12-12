@@ -2271,7 +2271,7 @@ paths:
         change replaces them. Nothing is refused for it: a copy no machine
         can take waits. No machines before the operator told.
       parameters:
-        - {name: memory, in: query, schema: {type: string}, description: "The memory a copy needs, such as 8Gi."}
+        - {name: memory, in: query, schema: {type: string}, description: "The memory a copy needs, such as 8 GB (a GB is a GiB) or 8Gi."}
         - {name: model, in: query, schema: {type: string}, description: "A model the cell runs, cell- and its name, to change."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2324,8 +2324,8 @@ paths:
               properties:
                 file: {type: string, maxLength: 2048, description: "The https address of the GGUF file, pinned to a commit, such as https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf."}
                 replicas: {type: integer, format: int32, minimum: 0, description: "How many copies run; each answers one request at a time. Absent: 1."}
-                memory: {type: string, description: "The memory a copy needs for its file and context, such as 8Gi."}
-                storage: {type: string, description: "Room for the file, such as 8Gi; absent: 8Gi for a new model, as it was for one there."}
+                memory: {type: string, description: "The memory a copy needs for its file and context, such as 8 GB (a GB is a GiB) or 8Gi."}
+                storage: {type: string, description: "Room for the file, such as 8 GB or 8Gi; absent: 8 GB for a new model, as it was for one there."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

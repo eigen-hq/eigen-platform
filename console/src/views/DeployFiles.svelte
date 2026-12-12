@@ -150,7 +150,7 @@
     chart: "a Helm chart",
     config: "configuration",
     infra: "infrastructure code",
-    kubernetes: "Kubernetes files",
+    kubernetes: "a deployment file",
     build: "a build file",
     proxy: "web server configuration",
     script: "a script",

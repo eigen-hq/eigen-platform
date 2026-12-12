@@ -69,4 +69,7 @@ export const readable = (md: string) =>
     .trim();
 
 /** A count with its noun: "1 app", "3 apps", "2 people". */
+/** A Kubernetes quantity as people read it: 8Gi is 8 GB, 512Mi 512 MB. */
+export const quantity = (q: string) => q.replace(/^([\d.]+)\s*([KMGTP])i$/, "$1 $2B");
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

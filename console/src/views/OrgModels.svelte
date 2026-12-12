@@ -6,7 +6,7 @@
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { zoneTime } from "../lib/zone";
-  import { plural } from "../lib/text";
+  import { plural, quantity } from "../lib/text";
   import { newest, STALE } from "../lib/newest";
   import { obj } from "../lib/change";
   import Button from "../lib/ui/Button.svelte";
@@ -299,7 +299,7 @@
   let removingCell = $state(false);
   let confirmRemove = $state(false);
   function editCellModel(m?: CellModel) {
-    cellForm = m ? { name: m.name, file: m.file, memory: m.memory, replicas: m.replicas, storage: m.storage, known: true } : { name: "", file: "", memory: "8Gi", replicas: 1, storage: "", known: false };
+    cellForm = m ? { name: m.name, file: m.file, memory: quantity(m.memory), replicas: m.replicas, storage: quantity(m.storage), known: true } : { name: "", file: "", memory: "8 GB", replicas: 1, storage: "", known: false };
     cellNote = null;
     confirmRemove = false;
   }
@@ -592,7 +592,7 @@
             <Tile icon="spark" tone={m.waiting ? "warn" : m.ready ? "ok" : "neutral"} size={30} />
             <span class="who"><strong class="mono">{m.model}</strong><small>{m.room ?? m.waiting ?? (m.replicas === 0 ? "stopped" : `${m.ready} of ${plural(m.replicas, "copy", "copies")} answering`)}</small></span>
             <span class="in">
-              <Tag mono>{m.memory} each</Tag>
+              <Tag mono>{quantity(m.memory)} each</Tag>
               <Tag>{m.search ? "used by the knowledge search" : usedBy(m).length ? `used by ${usedBy(m).join(", ")}` : "unused"}</Tag>
             </span>
             <span class="acts">{#if m.search}<Button kind="plain" size="sm" href="/knowledge">Open Knowledge</Button>{:else}<Button kind="plain" size="sm" onclick={() => editCellModel(m)}>Change</Button>{/if}</span>
@@ -778,7 +778,7 @@
       {#if cellNote?.bad}<p class="fail" role="alert">{cellNote.text}</p>{/if}
       {#if !f.known}<label class="field">Name<input bind:value={f.name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="qwen" /><small>apps and agents ask for cell-{f.name || "<name>"}</small></label>{/if}
       <label class="field">GGUF file<input type="url" bind:value={f.file} required autocomplete="off" placeholder="https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf" /><small>pinned to a commit</small></label>
-      <label class="field">Memory per copy<input bind:value={f.memory} required autocomplete="off" placeholder="8Gi" /><small>for the file and its context</small></label>
+      <label class="field">Memory per copy<input bind:value={f.memory} required autocomplete="off" placeholder="8 GB" /><small>for the file and its context</small></label>
       <label class="field">Copies<input type="number" min="0" step="1" bind:value={f.replicas} placeholder="1" /><small>each answers one request at a time; 0 stops it</small></label>
       {#if formRoom && (f.replicas ?? 1) > 0}
         <div class="field room-field">
@@ -786,7 +786,7 @@
           <ModelRoom room={formRoom} asked={f.replicas ?? 1} />
         </div>
       {/if}
-      {#if !f.known}<label class="field">Storage<input bind:value={f.storage} autocomplete="off" placeholder="8Gi" /><small>room for the file; stays as made</small></label>{/if}
+      {#if !f.known}<label class="field">Storage<input bind:value={f.storage} autocomplete="off" placeholder="8 GB" /><small>room for the file; stays as made</small></label>{/if}
       <div class="buttons">
         <Button type="submit" disabled={savingCell}>{savingCell ? "Saving" : f.known ? "Save" : "Add"}</Button>
         <Button kind="plain" onclick={() => (cellForm = null)}>Cancel</Button>

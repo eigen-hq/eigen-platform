@@ -35,7 +35,7 @@ Note: when the page says no invite went out (no mail, or no address), press **In
 
 ## What they can do
 
-- **Look only**: they see what a viewer sees (apps, changes, backups, machines), and each app's pods, logs, events and usage.
+- **Look only**: they see what a viewer sees (apps, changes, backups, machines), and each app's containers, logs, events and usage.
 - **Look and fix**: they can also restart apps, back them up and restore them. Those are the only changes they can make.
 - Either way they sign in to the console and the API only: no app, no outside service. They never change people, groups, roles, sign-in rules, settings, agents, tokens, mail or models, nor read the audit log, Knowledge or what people share.
 

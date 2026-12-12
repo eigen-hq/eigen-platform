@@ -394,7 +394,7 @@
     {reply
       ? `${who} goes on from this conversation. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here.`
       : app
-      ? `Ops reads ${title ?? app}: its state, pods, logs and changes. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here.`
+      ? `Ops reads ${title ?? app}: its state, containers, logs and changes. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here.`
       : "Ops reads the cell through the platform: apps, machines and changes. What the cell can undo applies itself for admins; the rest waits for approval. No keys or passwords here."}
   {/if}
 </p>

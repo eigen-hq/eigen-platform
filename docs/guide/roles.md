@@ -42,11 +42,11 @@ Result: the role works within about 30 seconds; the console's tabs follow at its
 
 ## Details
 
-- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and In and out are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs, pods and agents' tasks are read by admins. Knowledge is for everyone with an account.
+- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and In and out are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs, containers and agents' tasks are read by admins. Knowledge is for everyone with an account.
 - A person in several role groups gets the one that may do most: admin, then manager, auditor, viewer.
 - Below admin, buttons that change things are missing, and a line under the tabs says what you cannot do.
 - What waits for an admin, even on a manager's department: a new app, more access, a port or address an app opens beyond the departments, a replacement of an app's setup, and anything about people, groups, settings, backups or machines. A manager sees the changes they may decide in full.
-- A viewer sees the catalog's names and trends, an app's access settings but not its other settings, and a change without its technical patch. Events from inside apps and pods are for admins.
+- A viewer sees the catalog's names and trends, an app's access settings but not its other settings, and a change without its technical patch. Events from inside apps and containers are for admins.
 - Admins cannot lock, remove or sign out themselves: another admin does it. The Security list on Organization names every account that can change everything.
 - You can also tick a role group when you press **Add a person**. A new admin, an admin removed and a changed admin role are security events.
 - Machine accounts for scripts get the role of their groups (Guide: Add a person). Agent accounts (`cell-agents`) are the platform's own, with a role of their own: do not put people there. A support account has no role of its own; its grant gives it one for a while (Guide: Let outside support in).

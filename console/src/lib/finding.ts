@@ -5,7 +5,7 @@ import { machineName } from "./text.ts";
 export type Finding = components["schemas"]["CellHealth"]["findings"][number];
 
 const names: Record<string, string> = {
-  scheduling: "Pods without a machine",
+  scheduling: "Waiting for room on a machine",
   "tls-issuer": "Certificate issuer",
   "identity-db": "Login database",
   "platform-db": "Platform database",
@@ -25,15 +25,28 @@ const names: Record<string, string> = {
   "backup/names": "The naming service's addresses have no working backup",
 };
 
+// The parts of the platform by their namespace, as people know them.
+const parts: Record<string, string> = {
+  "cell-system": "the platform",
+  "cell-build": "the app builder",
+  "kube-system": "the cell's base",
+  "cert-manager": "certificates",
+  "cnpg-system": "databases",
+  "flux-system": "the app installer",
+  "longhorn-system": "storage",
+};
+const part = (ns: string) => parts[ns] ?? ns;
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** What a finding is about, in words; viewers get no detail, so the name
  * carries the meaning. */
 export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Finding>, title: (app: string) => string = (a) => a): string {
   const [kind, name = ""] = f.id.split("/", 2);
-  const who = f.layer === "app" ? title(f.component) : `Namespace ${name}`;
+  const who = f.layer === "app" ? title(f.component) : upper(part(name));
   if (kind === "machine") return `Machine ${machineName(name)}`;
   if (kind === "runtime") return `Containers on ${machineName(name)}`;
   if (kind === "disk") return `Disk of ${machineName(name)} fills up`;
-  if (kind === "workloads") return `Services in ${name}`;
+  if (kind === "workloads") return `Services of ${part(name)}`;
   if (kind === "oom") return `${who} ran out of memory`;
   if (kind === "restarts") return `${who} restarts again and again`;
   if (kind === "memory") return `${who} near its memory limit`;

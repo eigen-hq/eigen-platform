@@ -183,7 +183,7 @@
             <label class="field">Port in the app <input class="mono" type="number" min="1" max="65535" bind:value={adding.targetPort} placeholder={adding.port ? String(adding.port) : "same"} /></label>
             <label class="field">Service <input class="mono" bind:value={adding.service} placeholder="the web service" autocomplete="off" spellcheck="false" /></label>
           </div>
-          <p class="hint">For an app of several services, such as a chart: the service whose pods take the port. It may read {"{{ .app.name }}"}.</p>
+          <p class="hint">For an app of several services, such as a chart: the service that takes the port. It may read {"{{ .app.name }}"}.</p>
         </details>
         {#if candidate}
           <p class="route" aria-live="polite">

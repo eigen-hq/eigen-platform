@@ -7,7 +7,7 @@
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { ENGINES, engineOf, type Engine } from "../lib/dbconnect";
-  import { plural } from "../lib/text";
+  import { plural, quantity } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
   import Logo from "../lib/ui/Logo.svelte";
   import Tag from "../lib/ui/Tag.svelte";
@@ -214,7 +214,7 @@
       <li>
         <a class="block row" href={`/apps/${b.name}`}>
           <Logo keys={[engine(b).logo]} title={engine(b).name} icon="database" size={30} />
-          <span class="what"><strong>{b.title || b.name}</strong><small>{engine(b).name}, {spec(b).needs?.database?.size ?? "1Gi"} · {u.length ? `shared by ${u.join(", ")}` : "no app uses it yet"}</small></span>
+          <span class="what"><strong>{b.title || b.name}</strong><small>{engine(b).name}, {quantity(spec(b).needs?.database?.size ?? "1Gi")} · {u.length ? `shared by ${u.join(", ")}` : "no app uses it yet"}</small></span>
           <code class="at mono">needs.sharedDatabase: {b.name}</code>
           <span class="state">{#if b.phase === "Ready"}<Tag tone="ok">Runs</Tag>{:else}<Tag>{b.phase || "Starting"}</Tag>{/if}</span>
         </a>

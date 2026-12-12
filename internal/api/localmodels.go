@@ -114,9 +114,9 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	if name == cell.SearchModel {
 		return errorf(http.StatusConflict, "%v", errSearchModel)
 	}
-	mem, err := resource.ParseQuantity(req.Memory)
-	if err != nil || mem.Sign() <= 0 {
-		return errorf(http.StatusBadRequest, "memory: the memory a copy needs for its file and context, such as 8Gi")
+	mem, err := cell.ParseSize(req.Memory)
+	if err != nil {
+		return errorf(http.StatusBadRequest, "memory: the memory a copy needs for its file and context, such as 8 GB")
 	}
 	ctx := r.Context()
 	var m cellv1.Model
@@ -126,9 +126,9 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if req.Storage != "" {
-		q, err := resource.ParseQuantity(req.Storage)
+		q, err := cell.ParseSize(req.Storage)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "storage: room for the file, such as 8Gi")
+			return errorf(http.StatusBadRequest, "storage: room for the file, such as 8 GB")
 		}
 		m.Spec.Storage = &q
 	}
@@ -219,9 +219,9 @@ func (s *Server) getModelRoom(w http.ResponseWriter, r *http.Request, _ *Caller)
 	q := r.URL.Query()
 	var need int64
 	if v := q.Get("memory"); v != "" {
-		mem, err := resource.ParseQuantity(v)
-		if err != nil || mem.Sign() <= 0 {
-			return errorf(http.StatusBadRequest, "memory: the memory a copy needs, such as 8Gi")
+		mem, err := cell.ParseSize(v)
+		if err != nil {
+			return errorf(http.StatusBadRequest, "memory: the memory a copy needs, such as 8 GB")
 		}
 		need = mem.Value()
 	}

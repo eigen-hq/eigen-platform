@@ -68,7 +68,7 @@ export function steps(c: Change): string[] {
     install: ["Check the manifest", "Install", "Health check", "Done"],
     update: ["Backup", "Apply the change", "Health check", "Done"],
     restore: ["Back up the current state", "Bring the backup back", "Health check", "Done"],
-    restart: ["Start new pods", "Health check", "Done"],
+    restart: ["Start it again", "Health check", "Done"],
     remove: ["Backup", "Remove", "Done"],
     // A malicious package in a running app (E-463): first the cut, so
     // nothing leaves while the backup runs.

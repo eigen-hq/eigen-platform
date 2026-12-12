@@ -54,7 +54,7 @@
     </div>
   </div>
 
-  {#if gone}<p class="note warn" role="status">This pod has ended. The page shows the pods that run now.</p>{/if}
+  {#if gone}<p class="note warn" role="status">This container has ended. The page shows the containers that run now.</p>{/if}
   {#if c.message}<p class="note">{c.message}</p>{/if}
   {#if c.lastExit}
     <p class="note" class:warn={s.tone === "warn"}>
@@ -79,13 +79,13 @@
 
   <section class="part" aria-labelledby="h-pod-events">
     <div class="head">
-      <h3 id="h-pod-events">Events of the pod</h3>
+      <h3 id="h-pod-events">Events</h3>
       <span class="quiet">{mine.length ? plural(mine.length, "event") : ""}</span>
     </div>
     {#if mine.length}
       <EventList events={mine} label="Events of {pod.name}" />
     {:else}
-      <p class="quiet">Nothing happened to this pod lately.</p>
+      <p class="quiet">Nothing happened to it lately.</p>
     {/if}
   </section>
 </Drawer>
