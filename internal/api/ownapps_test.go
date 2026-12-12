@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -201,5 +202,37 @@ func TestMyOwnApps(t *testing.T) {
 	}
 	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != false || !strings.Contains(fmt.Sprint(field(body, "why")), "the most one person runs") || len(field(body, "starting").([]any)) != 3 {
 		t.Errorf("five on their way: %v", body)
+	}
+}
+
+// A person sees their failed starts for a week, until they try again, and
+// what a waiting start needs from them (E-500).
+func TestFailedStarts(t *testing.T) {
+	now := time.Now()
+	failed := func(name, app string, at time.Duration) cellv1.Deploy {
+		d := ownDeploy(name, "lea", "personal")
+		d.Spec.Start.Name = app
+		d.CreationTimestamp = metav1.NewTime(now.Add(-at - time.Minute))
+		d.Status.Stage, d.Status.Summary = cellv1.DeployFailed, "The build failed."
+		d.Status.History = []cellv1.DeployEvent{{Stage: cellv1.DeployFailed, At: metav1.NewTime(now.Add(-at))}}
+		return *d
+	}
+	retried := failed("tally-1", "tally", 3*time.Hour)
+	again := failed("tally-2", "tally", time.Hour)
+	again.Status.Stage = cellv1.DeployBuild
+	other := failed("theirs", "theirs", time.Hour)
+	other.Spec.Start.ByID = "uid-someone"
+	deploys := []cellv1.Deploy{failed("old", "old", 8*24*time.Hour), failed("board", "board", 2*time.Hour), failed("note", "note", time.Hour), retried, again, other}
+	got := failedStarts(deploys, &Caller{Username: "lea", ID: "uid-lea"}, now)
+	if len(got) != 2 || got[0].App != "note" || got[1].App != "board" || got[0].Again {
+		t.Fatalf("failed starts: %+v", got)
+	}
+
+	w := ownDeploy("mood", "lea", "personal")
+	w.Spec.Input.Kind = "git"
+	w.Status.Stage, w.Status.Question = cellv1.DeployWaitingForYou, "Enter the credentials app mood needs: KEY."
+	w.Status.Credentials = []cellv1.DeployCredential{{Name: "KEY"}, {Name: "EXTRA", Optional: true}, {Name: "DONE", Set: true}}
+	if st := startOf(w); !st.Again || st.Question == "" || len(st.Credentials) != 1 || st.Credentials[0].Name != "KEY" {
+		t.Fatalf("waiting start: %+v", st)
 	}
 }

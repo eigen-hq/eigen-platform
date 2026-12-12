@@ -1478,6 +1478,23 @@ export function cell(now: number, domain: string): Cell {
       detected: { kind: "language", path: "package.json", port: 3000 },
       start: { by: "lea", at: at(3 * MIN), name: "campaign-board", mode: "personal", owner: "lea", assistant: true },
     }),
+    // Two more of Lea's: one waits for a key only she knows, one failed.
+    deploy("mood-k3d9", { kind: "git", url: "https://github.com/lea-tools/mood-board", ref: "main" }, "WaitingForYou", 9 * MIN, [["Reading", 9 * MIN], ["Understood", 8 * MIN], ["Build", 8 * MIN - 10_000], ["WaitingForYou", 2 * MIN, "App mood-board needs credentials only you know."]], {
+      requester: { kind: "Human", name: "lea" },
+      summary: "App mood-board needs credentials only you know.",
+      question: "Enter the credentials app mood-board needs: UNSPLASH_KEY.",
+      credentials: [{ name: "UNSPLASH_KEY", description: "Access key of your Unsplash account, for the pictures on the board" }],
+      proposedName: "mood-board",
+      detected: { kind: "language", path: "package.json", port: 3000 },
+      start: { by: "lea", at: at(8 * MIN), name: "mood-board", mode: "personal", owner: "lea", assistant: true },
+    }),
+    deploy("tally-q8n2", { kind: "git", url: "https://github.com/lea-tools/tally", ref: "main" }, "Failed", 3 * HOUR, [["Reading", 3 * HOUR], ["Understood", 3 * HOUR - MIN], ["Build", 3 * HOUR - 2 * MIN], ["Failed", 3 * HOUR - 6 * MIN, "The build failed."]], {
+      requester: { kind: "Human", name: "lea" },
+      summary: "The build of tally failed. Its install step could not find package left-pad-ui 9.0.0 on npm. Fix the version in package.json, push it, then try again.",
+      proposedName: "tally",
+      detected: { kind: "language", path: "package.json", port: 3000 },
+      start: { by: "lea", at: at(3 * HOUR - MIN), name: "tally", mode: "personal", owner: "lea", assistant: true },
+    }),
     // Stopped at a malicious package before its build (E-463).
     deploy("tickets-m4w2", { kind: "git", url: "https://github.com/example/tickets", ref: "main" }, "WaitingForYou", 7 * MIN, [["Reading", 7 * MIN], ["Understood", 6 * MIN], ["WaitingForYou", 6 * MIN - 5_000, "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm)."]], {
       summary: "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm).",

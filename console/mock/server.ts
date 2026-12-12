@@ -506,7 +506,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
-  const ownersOwn = ["POST deploys/:name/allow", "DELETE apps/:name"].includes(key);
+  const ownersOwn = ["POST deploys/:name/allow", "POST deploys/:name/cancel", "POST deploys/:name/again", "PUT deploys/:name/credentials", "DELETE apps/:name"].includes(key);
   if (role === "none" && !openToAll.includes(key) && !ownersOwn) throw new Refused(403, noRole);
   if (a === "assistants") {
     if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
@@ -595,9 +595,21 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           { name: "trip-costs", title: "Trip costs", owner: me.username, phase: "Ready", url: "https://trip-costs.example-apps.com", since: day(9), reaches: [] },
           { name: "price-watch", title: "Price watch", owner: me.username, phase: "Failed", url: "https://price-watch.example-apps.com", since: day(16), reaches: ["Reaches websites and services on the internet"] },
         ].filter((a) => !c.ended?.includes(a.name));
-        const mine = c.deploys.filter((d) => d.start?.owner === "lea" && !d.cancelled && !["Ready", "Failed", "Cancelled"].includes(d.stage));
+        const lea = c.deploys.filter((d) => d.start?.owner === "lea");
+        const mine = lea.filter((d) => !d.cancelled && !["Ready", "Failed", "Cancelled"].includes(d.stage));
         const waiting = mine.filter((d) => d.asks?.length).map((d) => ({ deploy: d.name, app: d.start!.name, question: d.question ?? "", asks: d.asks! }));
-        const starting = mine.filter((d) => !d.asks?.length).map((d) => ({ deploy: d.name, app: d.start!.name, stage: d.stage, summary: d.summary }));
+        const startOf = (d: (typeof lea)[number]) => ({
+          deploy: d.name,
+          app: d.start!.name,
+          stage: d.stage,
+          summary: d.summary,
+          at: d.history.at(-1)?.at ?? d.createdAt,
+          ...(d.stage === "WaitingForYou" ? { question: d.question, credentials: d.credentials.filter((x) => !x.set && !x.optional) } : {}),
+          held: !!d.malware?.held,
+          again: ["git", "image", "app"].includes(d.input.kind),
+        });
+        const starting = mine.filter((d) => !d.asks?.length).map(startOf);
+        const failed = lea.filter((d) => d.stage === "Failed" && !lea.some((x) => x.start?.follows === d.name)).map(startOf);
         const may = me.role === "admin" || c.ownPolicy?.who === "everyone";
         return {
           may: may && apps.length < 5,
@@ -606,6 +618,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           apps,
           waiting,
           starting,
+          failed,
           decideAt: "https://console.cell.example.org/own",
         };
       }
