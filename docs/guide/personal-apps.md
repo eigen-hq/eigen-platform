@@ -51,6 +51,18 @@ Under Setup, **Change its setup** switches on what your app needs from the cell:
 
 A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**. It goes at once.
 
+## Work on a copy of company data
+
+To try your app on real data, give it a copy of a company database. Your app works on the copy; the company's data stays as it is.
+
+1. On the app's page, under Company data, press **Work on a copy of company data**.
+2. Pick the database, such as the shop's or the CRM's. Each shows its size and the time of the backup the copy comes from.
+3. Press **Ask an admin**.
+
+Result: an admin reads whose app gets which data and says yes or no under Changes. After a yes, the copy replaces what your app's database holds, which takes a few minutes for a large one. The page then says which data it holds. Only you open the app, and the copy goes when the app goes.
+
+Good to know: the copy is of the last backup, not of this minute. It comes as PostgreSQL, so your app needs a PostgreSQL database or none.
+
 ## Open its database on your laptop
 
 When your app has a database, you can look into its data with a program on your own laptop, such as DBeaver, TablePlus or Excel.
@@ -70,8 +82,20 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 ## Good to know
 
 - You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
+- An own app takes at most 10 GB for each volume and for its database, 30 GB together, and 8 GB of memory. A larger size in its manifest is cut to that, and its change says so.
 - With the internet switched on, it reaches websites and services on ports 80 and 443. Other ports it names, such as 993 to read a mailbox, are asked for in the same way.
 - Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
+
+## See and end people's own apps (admins)
+
+Admins see every person's own apps on the Apps page, under **People's own apps**: whose each one is, what it reaches past its own walls, and what each person's own apps spent on AI this month.
+
+1. Open **Apps**, then scroll to **People's own apps**.
+2. Press **End** beside an app, then confirm.
+
+Result: the app stops and its data goes with it. Own apps keep no backups.
+
+The switch at the top says who may start own apps. It turns on for everyone only once the cell has a second domain for them (`CELL_APPS_DOMAIN`, see installation), so an own app never shares the console's cookies.
 
 ## If it does not work
 
@@ -81,8 +105,11 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 - "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.
 - "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
 - The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under Outside the cell.
+- "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
 - Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it under Budget, `https://console.{{domain}}/organization`.
 - The name is taken: pick another name when you start it.
+- "the most one person runs": you have five own apps. Remove one on its page first.
+- The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 
 ## Details

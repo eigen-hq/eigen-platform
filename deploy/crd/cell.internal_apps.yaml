@@ -854,6 +854,24 @@ spec:
                     x-kubernetes-list-type: map
                   database:
                     properties:
+                      copyOf:
+                        description: |-
+                          CopyOf fills a person's own app's database with a copy of a company
+                          app's PostgreSQL database from one of its backups (E-493), never the
+                          live one and never a login to it. An admin approves it; the copy goes
+                          with the app.
+                        properties:
+                          app:
+                            pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
+                            type: string
+                          backup:
+                            maxLength: 253
+                            minLength: 1
+                            type: string
+                        required:
+                        - app
+                        - backup
+                        type: object
                       engine:
                         description: 'Engine: postgres (CloudNativePG), mariadb or
                           mysql (E-301).'
@@ -2199,6 +2217,14 @@ spec:
               rule: '!has(self.owner) || (has(self.source.image) && !has(self.mcp)
                 && (!has(self.access.groups) || size(self.access.groups) == 0) &&
                 self.access.auth.mode == ''proxy'')'
+            - message: a copy of company data (needs.database.copyOf) is for a person's
+                own app with PostgreSQL (E-493)
+              rule: '!has(self.needs) || !has(self.needs.database) || !has(self.needs.database.copyOf)
+                || (has(self.owner) && self.needs.database.engine == ''postgres'')'
+            - message: 'an own app''s database that holds a copy of company data stays
+                one: remove the app to end the copy (E-493)'
+              rule: '!has(oldSelf.needs) || !has(oldSelf.needs.database) || !has(oldSelf.needs.database.copyOf)
+                || (has(self.needs) && has(self.needs.database) && has(self.needs.database.copyOf))'
             - message: 'a personal app has no shared database, speech, writing to
                 the context index, TURN or people''s mailboxes: these belong to others
                 or reach them (E-492)'

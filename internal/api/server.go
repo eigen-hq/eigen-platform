@@ -55,7 +55,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -199,6 +199,9 @@ type Server struct {
 	// Usage keeps the tokens of agents' model calls for their budget
 	// (E-169); nil records nothing and bounds nothing priced.
 	Usage Usage
+	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
+	// records nothing, and the page of what leaves shows no names.
+	Lookups Lookups
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
@@ -250,6 +253,11 @@ type Server struct {
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
+	// ExportsURL is where the API reaches the exports in the backup target
+	// (E-507); empty means the backup gateway (tests set it).
+	ExportsURL string
+	// moving is the move-in under way (E-508).
+	moving moving
 	// ListModels asks a model provider for its models, which checks its key
 	// before it is taken; nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
@@ -378,8 +386,12 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/apps/{name}/backups", RoleAgent, s.createBackup},
 		{"POST", "/v0/apps/{name}/restore", RoleAgent, s.restoreApp},
 		{"POST", "/v0/apps/{name}/copy", RoleAgent, s.copyApp},
+		{"GET", "/v0/apps/{name}/data-copy", RoleViewer, s.listDataSources},
+		{"POST", "/v0/apps/{name}/data-copy", RoleViewer, s.askDataCopy},
 		{"POST", "/v0/apps/{name}/restart", RoleAgent, s.restartApp},
 		{"GET", "/v0/apps/{name}/access", RoleViewer, s.getAccess},
+		{"GET", "/v0/own-apps", RoleAdmin, s.listOwnApps},
+		{"PUT", "/v0/own-apps/policy", RoleAdmin, s.setOwnPolicy},
 		{"GET", "/v0/deploys", RoleAdmin, s.listDeploys},
 		{"POST", "/v0/deploys", RoleAdmin, s.createDeploy},
 		{"POST", "/v0/deploys/upload", RoleAdmin, s.uploadDeploy},
@@ -435,6 +447,8 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/users/{name}/mailbox/passwords/{id}", RoleAdmin, s.removeMailPassword},
 		{"GET", "/v0/security", RoleAdmin, s.security},
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
+		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
+		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
@@ -548,6 +562,17 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/backup-target", RoleAdmin, s.setBackupTarget},
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
+		// Move out with all data (E-507), and into another cell (E-508).
+		{"GET", "/v0/exports", RoleAdmin, s.listExports},
+		{"POST", "/v0/exports", RoleAdmin, s.createExport},
+		{"PUT", "/v0/exports/schedule", RoleAdmin, s.setExportSchedule},
+		{"GET", "/v0/exports/{folder}", RoleAdmin, s.getExport},
+		{"DELETE", "/v0/exports/{folder}", RoleAdmin, s.deleteExport},
+		{"GET", "/v0/exports/{folder}/download", RoleAdmin, s.downloadExport},
+		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
+		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
+		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
+		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
@@ -656,7 +681,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			// A support account without a running grant calls nothing but
 			// whoami (E-405), not even what is open to everyone signed in.
 			noGrant := c.Support != "" && c.Role == RoleNone && rt.method+" "+rt.path != "GET /v0/whoami"
-			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) {
+			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) {
 				if c.Support != "" {
 					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
 					return

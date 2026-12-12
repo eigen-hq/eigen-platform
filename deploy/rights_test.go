@@ -24,6 +24,7 @@ var clusterWide = map[string][]string{
 		"cell.internal/apps:" + crud, "cell.internal/apps/status:" + crud, "cell.internal/apps/finalizers:" + crud,
 		"cell.internal/backups:" + crud, "cell.internal/backups/status:" + crud,
 		"cell.internal/restores:" + crud, "cell.internal/restores/status:" + crud,
+		"cell.internal/exports:get,list,watch", "cell.internal/exports/status:patch",
 		"cell.internal/changerequests:" + crud, "cell.internal/changerequests/status:" + crud,
 		"cell.internal/tasks:get,list,watch,create,patch", "cell.internal/tasks/status:update",
 		"cell.internal/deploys:get,list,watch", "cell.internal/deploys/status:update",
@@ -45,6 +46,7 @@ var clusterWide = map[string][]string{
 	"cell-api": {
 		"cell.internal/apps:get,list,watch,create,update", "cell.internal/backups:get,list,watch,create,update",
 		"cell.internal/restores:get,list,watch", "cell.internal/models:get,list,watch,create,update,delete",
+		"cell.internal/exports:get,list,watch,create,delete", "cell.internal/exports/status:patch",
 		"cell.internal/changerequests:get,list,watch,create,update",
 		"cell.internal/deploys:get,list,watch,create,update",
 		"cell.internal/requests:get,list,watch,create,delete", "cell.internal/requests/status:update",

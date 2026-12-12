@@ -77,6 +77,14 @@ rules:
   - apiGroups: [cell.internal]
     resources: [apps]
     verbs: [create, update]
+  # Exports (E-507): the API starts them, writes the cell's parts and ends
+  # them; the operator writes the apps' parts.
+  - apiGroups: [cell.internal]
+    resources: [exports]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [cell.internal]
+    resources: [exports/status]
+    verbs: [patch]
   # The machines of the cell (E-44). What they use comes from the metrics
   # store (E-87), their disks from Longhorn (Role in
   # storage-longhorn-classes.yaml).
@@ -125,6 +133,34 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: cell-api-pods
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
+---
+# The cell's DNS log: the outside names apps look up (E-512).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-dns
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-dns
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-dns
 subjects:
   - kind: ServiceAccount
     name: cell-api
@@ -256,10 +292,21 @@ rules:
     resources: [configmaps]
     resourceNames: [backup-target-status, backup-settings]
     verbs: [get]
+  # Its key at the backup gateway to the exports folder (E-507), which the
+  # operator writes.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-exports-key]
+    verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [backup-settings]
     verbs: [patch]
+  # Who may start own apps (E-500): admins or everyone.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-own-apps]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]

@@ -504,6 +504,51 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/data-copy:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listDataSources
+      description: "The company databases a person's own app can work on as a copy (E-493): each PostgreSQL database of a company app with a completed backup, the newest one, its size and whether a machine has room for it. Its owner and admins read it."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [app, title, backup, at, size, fits]
+                  properties:
+                    app: {type: string}
+                    title: {type: string}
+                    backup: {type: string, description: "The newest completed backup with the database, the one the copy comes from."}
+                    at: {type: string, format: date-time}
+                    size: {type: string, description: The room the copy takes.}
+                    fits: {type: boolean, description: "false: no machine's disks have that room left."}
+    post:
+      operationId: askDataCopy
+      description: "Asks for a copy of a company database in the owner's own app (E-493): an update change that fills its database from the source's newest backup, never the live one and never a login to it. It replaces what the app's database holds now and goes with the app. An admin approves it, reading whose app gets which data. Only the app's owner asks; 409 when no machine has room for it."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from]
+              properties:
+                from: {type: string, description: "The company app whose database to copy, as listDataSources names it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/setup:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -722,6 +767,43 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/expected-hosts:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setExpectedHosts
+      description: |
+        Marks the outside names the app looks up that are expected for it
+        (E-512): they are no longer shown as new. The list replaces the
+        app's marks; at most 200 names. It changes nothing the app reaches:
+        to cut that, propose `needs.internet: false` with `updateApp`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [hosts]
+              properties:
+                hosts: {type: array, maxItems: 200, items: {type: string, maxLength: 253}, description: "Names such as api.example.com."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The app's marks now.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [hosts]
+                properties:
+                  hosts: {type: array, items: {type: string}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/credentials:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -1178,6 +1260,34 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/boundary:
+    get:
+      operationId: getBoundary
+      x-assistant: true
+      description: |
+        Who gets in and what leaves the cell (E-511), for admins and
+        auditors. Who gets in: each app's way in, the groups and people who
+        may open it, who of them signed in within 30 days, the ports and
+        extra names that skip the sign-in, and how far the cell's address
+        reaches. What leaves: per model provider the country it is based in
+        and which apps, agents, people, keys and the knowledge search used
+        it this month, with tokens, cost at the cell's prices and the kind
+        of data, never the data itself (E-513); per app and part of the
+        platform the outside names the cell's DNS answered or refused in the
+        last 7 days, which are new to it and which an admin marked expected
+        (E-512); the backup target, mail, warning channels, outside agents
+        and tools, web search, outside services that sign in with the
+        cell's accounts, assistants people connected and open support
+        access. Outside addresses are hosts only: no path, key or user. A
+        lookup is not a connection, and an app that connects by address
+        alone is not seen. A source that does not answer leaves its part
+        empty and is named in `problems`.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Who gets in and what leaves., content: {application/json: {schema: {$ref: "#/components/schemas/Boundary"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/malware:
     get:
       operationId: getMalware
@@ -3903,6 +4013,197 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/exports:
+    get:
+      operationId: listExports
+      x-assistant: true
+      description: |
+        The cell's exports of everything (E-507), newest first, and the
+        complete exports of other cells (or of an earlier installation of
+        this one) in the same backup target, which a move brings in
+        (`found`). An export is written to `exports/<folder>` beside the
+        cell's folder in its backup target, in open formats; it is not
+        encrypted. Admins only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The exports., content: {application/json: {schema: {$ref: "#/components/schemas/Exports"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createExport
+      description: |
+        Takes everything out (E-507): each company app with its files,
+        database, object storage and keys, the people and groups, every
+        mailbox, the knowledge and the settings, into a new folder in the
+        backup target. Follow it at `GET /v0/exports/{folder}`; `export.json`
+        is written last and marks it complete, `README.md` says what is
+        where. Apps keep running; each stops for no longer than its backup
+        hooks take. 409: the cell has no backup target, or an export is
+        being written.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The export started., content: {application/json: {schema: {$ref: "#/components/schemas/Export"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/schedule:
+    put:
+      operationId: setExportSchedule
+      description: |
+        How often an export of everything starts by itself: `month`,
+        `quarter`, or `""` for never. The newest 4 such exports stay; older
+        ones go. 409: the cell has no backup target.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [every]
+              properties:
+                every: {type: string, enum: ["", month, quarter]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The schedule.
+          content: {application/json: {schema: {type: object, required: [every], properties: {every: {type: string}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/{folder}:
+    parameters:
+      - {name: folder, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getExport
+      x-assistant: true
+      description: One export of the cell, with each app's and each part's state and size, and what did not move.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The export., content: {application/json: {schema: {$ref: "#/components/schemas/Export"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteExport
+      description: |
+        Deletes an export from the backup target, `export.json` first; also
+        an export of another cell from `found`. 409: it is being written or
+        brought in.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: "The export is gone from the list; its files go in the background, export.json first."}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/{folder}/download:
+    parameters:
+      - {name: folder, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: downloadExport
+      description: |
+        A complete export as one zip, streamed from the backup target:
+        nothing of it is kept on the cell. Unpacked, it is the folder as it
+        lies in the target.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The zip., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in:
+    get:
+      operationId: getMoveIn
+      x-assistant: true
+      description: |
+        How far the move into this cell got (E-508): each step of the cell's
+        own parts, each app from its install and the restore of its data,
+        and the people it brought in who have not signed in yet.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The move., content: {application/json: {schema: {$ref: "#/components/schemas/MoveIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startMoveIn
+      description: |
+        Brings a complete export in from the backup target (E-508): groups,
+        people (with the account ids apps know them by, without passwords),
+        settings, knowledge, mail, then each app, installed from its
+        manifest and filled from its part of the export. An app of a name
+        that runs here already stays as it is. Starting it is the admin's
+        decision on each app's install. Check it first with
+        `POST /v0/move-in/check`; once it ran, send the invites.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The move started., content: {application/json: {schema: {$ref: "#/components/schemas/MoveRun"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in/check:
+    post:
+      operationId: checkMoveIn
+      x-assistant: true
+      description: What a move of the export would bring, and what it leaves, before anything changes.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The preview., content: {application/json: {schema: {$ref: "#/components/schemas/MoveInPreview"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in/invites:
+    post:
+      operationId: sendMoveInvites
+      description: |
+        Invites everyone the move brought in who has not signed in yet:
+        each sets a new password, and a second factor where the cell
+        requires one. Where the cell sends no mail, or a person has no
+        address, the answer holds a one-time password to hand over.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Each invite.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [username, mailed]
+                  properties:
+                    username: {type: string}
+                    mailed: {type: boolean}
+                    link: {type: string}
+                    password: {type: string}
+                    expires: {type: string, format: date-time}
+                    error: {type: string}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -4746,6 +5047,40 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/own-apps:
+    get:
+      operationId: listOwnApps
+      description: |
+        Every person's own apps, newest first, for admins (E-500): whose each
+        is, what it reaches past its own walls in plain words, and what each
+        person's own apps spent on models this month. Ends one with
+        removeApp. Also who may start own apps, and what the cell lacks
+        before everyone may.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The own apps., content: {application/json: {schema: {$ref: "#/components/schemas/OwnApps"}}}}
+  /v0/own-apps/policy:
+    put:
+      operationId: setOwnAppsPolicy
+      description: |
+        Says who may start own apps (admins, E-191, E-500): admins, or
+        everyone. Everyone is refused (409) while the cell lacks a wall a
+        member's app needs, such as a second domain.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [who]
+              properties:
+                who: {type: string, enum: [admins, everyone]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The setting., content: {application/json: {schema: {$ref: "#/components/schemas/OwnAppsPolicy"}}}}
   /v0/web-access:
     get:
       operationId: getWebAccess
@@ -5393,6 +5728,37 @@ components:
           description: "The vendor's apps for people's computers and phones (E-358)."
           items: {$ref: "#/components/schemas/Download"}
         manifest: {type: object, description: The app manifest (App spec)., additionalProperties: true}
+    OwnAppsPolicy:
+      type: object
+      additionalProperties: false
+      required: [who, missing]
+      properties:
+        who: {type: string, enum: [admins, everyone], description: "Who may start own apps."}
+        missing: {type: array, items: {type: string}, description: "What the cell lacks before everyone may; only admins may while one is missing."}
+    OwnApps:
+      type: object
+      additionalProperties: false
+      required: [policy, perPerson, apps, spent, limit, currency]
+      properties:
+        policy: {$ref: "#/components/schemas/OwnAppsPolicy"}
+        perPerson: {type: integer, description: "How many own apps one person runs at most."}
+        spent: {type: object, additionalProperties: {type: number}, description: "What each person's own apps spent on models this month."}
+        limit: {type: number, description: "What each person's own apps may spend a month; 0 when no limit is set."}
+        currency: {type: string}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, owner, phase, since, reaches]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              owner: {type: string}
+              phase: {type: string}
+              url: {type: string}
+              since: {type: string, format: date-time}
+              reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
     WebAccess:
       type: object
       additionalProperties: false
@@ -6251,6 +6617,136 @@ components:
         groups: {type: array, items: {type: string}}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
         pending: {type: boolean, readOnly: true, description: "Only the cell's admins reach the app until an admin marks its setup done (E-420); groups apply then."}
+    Boundary:
+      type: object
+      additionalProperties: false
+      required: [at, reach, people, apps, models, platform, exits, lookups, problems]
+      properties:
+        at: {type: string, format: date-time}
+        reach: {type: string, enum: [internet, network, none], description: "How far people reach the cell's address: from the internet, only from its private network and the mesh's devices, or not at all."}
+        people: {type: array, items: {$ref: "#/components/schemas/BoundaryPerson"}, description: "The people with an active account, for the names of the usernames below."}
+        apps: {type: array, items: {$ref: "#/components/schemas/BoundaryApp"}}
+        models: {$ref: "#/components/schemas/BoundaryModels"}
+        platform: {type: array, items: {$ref: "#/components/schemas/BoundaryPart"}, description: "Parts of the platform and the outside names they looked up; part `cell` is lookups the cell ties to no app or part it reads."}
+        exits: {type: array, items: {$ref: "#/components/schemas/BoundaryExit"}}
+        lookups:
+          type: object
+          additionalProperties: false
+          required: [from]
+          properties:
+            since: {type: string, format: date-time, description: "The first day recorded; absent before the first lookup."}
+            from: {type: string, format: date-time, description: "The first of the 7 days the numbers count."}
+        problems: {type: array, items: {type: string}, description: "Sources that did not answer, with why: their parts are empty."}
+    BoundaryPerson:
+      type: object
+      additionalProperties: false
+      required: [username]
+      properties:
+        username: {type: string}
+        name: {type: string}
+    BoundaryApp:
+      type: object
+      additionalProperties: false
+      required: [name, title, wayIn, groups, mayOpen, ports, names, internet, outbound, hosts, models, jobs, expected, waiting]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        owner: {type: string, description: "The person whose own app it is."}
+        url: {type: string}
+        wayIn: {type: string, enum: [proxy, oidc, none], description: "proxy: behind the cell's sign-in; oidc: its own sign-in with cell accounts; none: anyone with the link, or no web page at all (kind noWeb or block)."}
+        kind: {type: string, enum: [noWeb, block], description: "noWeb: no web page; block: a database of its own, which the apps sharing it and the connections made for it reach."}
+        adminsOnly: {type: boolean, description: "Its setup is not done: only admins reach it (E-420)."}
+        groups: {type: array, items: {type: string}, description: "Empty: everyone with an account."}
+        mayOpen: {type: array, items: {type: string}, description: "Usernames of the people who may open it."}
+        signedIn: {type: array, items: {type: string}, description: "Usernames of the people who signed in within 30 days; absent when not known, with unknown."}
+        unknown: {type: string}
+        ports: {type: array, items: {type: object, additionalProperties: false, required: [name, port, protocol], properties: {name: {type: string}, port: {type: integer}, protocol: {type: string}}}, description: "Open to everyone who reaches the cell's address, without the sign-in."}
+        names: {type: array, items: {type: string}, description: "Extra names that skip the sign-in."}
+        domain: {type: string}
+        aliases: {type: array, items: {type: string}}
+        internet: {type: boolean, description: "It reaches websites and services on ports 80 and 443 (E-491)."}
+        outbound: {type: array, items: {type: object, additionalProperties: true}, description: "Other ports it reaches on the internet (needs.outbound)."}
+        devices: {type: array, items: {type: object, additionalProperties: false, required: [purpose, address, port], properties: {purpose: {type: string}, address: {type: string}, port: {type: integer}}}, description: "Devices in the company's network it reaches (E-419)."}
+        hosts: {type: array, items: {$ref: "#/components/schemas/BoundaryHost"}}
+        models: {type: array, items: {type: object, additionalProperties: false, required: [name], properties: {name: {type: string}, model: {type: string}}}, description: "needs.models: an empty model is the cell's usual one."}
+        jobs: {type: array, items: {type: string}, description: "What it is for (E-464)."}
+        expected: {type: array, items: {type: string}, description: "Outside names an admin marked expected."}
+        waiting: {type: integer, description: "Changes of it that wait for a decision."}
+        copyOf: {type: string}
+    BoundaryHost:
+      type: object
+      additionalProperties: false
+      required: [host, lookups, refused, days, first, last, new, expected]
+      properties:
+        host: {type: string}
+        lookups: {type: integer, format: int64, description: "Lookups the DNS answered in the 7 days."}
+        refused: {type: integer, format: int64, description: "Lookups refused to an own app that reaches nothing outside."}
+        days: {type: array, items: {type: integer, format: int64}, description: "Lookups per day of the 7, the oldest first."}
+        first: {type: string, format: date-time}
+        last: {type: string, format: date-time}
+        new: {type: boolean, description: "First looked up more than a day after the source's first lookup, within the 7 days, and not marked expected."}
+        expected: {type: boolean}
+    BoundaryPart:
+      type: object
+      additionalProperties: false
+      required: [part, hosts]
+      properties:
+        part: {type: string}
+        hosts: {type: array, items: {$ref: "#/components/schemas/BoundaryHost"}}
+    BoundaryModels:
+      type: object
+      additionalProperties: false
+      required: [providers, targets]
+      properties:
+        since: {type: string, format: date-time, description: "The month's start in the cell's time zone."}
+        timeZone: {type: string}
+        currency: {type: string}
+        providers: {type: array, items: {$ref: "#/components/schemas/BoundaryProvider"}}
+        targets: {type: array, items: {type: object, additionalProperties: false, required: [model, title, provider, inside], properties: {model: {type: string, description: "As needs.models names it."}, title: {type: string}, provider: {type: string}, inside: {type: boolean}}}, description: "Where an app's models may move: the cell's own models and each hosted provider's usual one."}
+    BoundaryProvider:
+      type: object
+      additionalProperties: false
+      required: [name, kind, inside, models, users, input, output, cost, unpriced]
+      properties:
+        name: {type: string, description: "The provider's name in the cell; cell for the models the cell runs; empty for models no provider names."}
+        kind: {type: string, enum: [anthropic, openai, cell, unknown]}
+        host: {type: string}
+        country: {type: string, description: "ISO 3166 code of the country it is based in, absent when not known."}
+        inside: {type: boolean, description: "The cell runs it: nothing leaves."}
+        models: {type: array, items: {type: string}}
+        users: {type: array, items: {$ref: "#/components/schemas/BoundaryUse"}}
+        input: {type: integer, format: int64}
+        output: {type: integer, format: int64}
+        cost: {type: number, description: "Of the priced models."}
+        unpriced: {type: array, items: {type: string}}
+    BoundaryUse:
+      type: object
+      additionalProperties: false
+      required: [kind, name, data, models, input, output]
+      properties:
+        kind: {type: string, enum: [app, agent, person, key, own, knowledge], description: "person: tasks agents did for that person, part of the agents' rows."}
+        name: {type: string}
+        data: {type: string, description: "What kind of data it sends, by who sent it."}
+        models: {type: array, items: {type: string}}
+        input: {type: integer, format: int64}
+        output: {type: integer, format: int64}
+        cost: {type: number, description: "Absent when a model it used has no price."}
+    BoundaryExit:
+      type: object
+      additionalProperties: false
+      required: [kind, name, data]
+      properties:
+        kind: {type: string, enum: [backup, mail, channel, agent, tool, web, assistant, service, support]}
+        name: {type: string}
+        host: {type: string}
+        service: {type: string, description: "The product or provider, for its logo."}
+        data: {type: string, description: "What goes there, in words."}
+        encrypted: {type: boolean}
+        region: {type: string}
+        who: {type: array, items: {type: string}, description: "The agents that use it, the groups that may sign in, the person whose assistant it is, who let support in."}
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        lastUsed: {type: string, format: date-time}
     CheckResult:
       type: object
       additionalProperties: false
@@ -6949,6 +7445,164 @@ components:
             properties:
               app: {type: string}
               reason: {type: string}
+    Exports:
+      type: object
+      required: [target, every, exports, found]
+      properties:
+        target:
+          type: object
+          required: [configured]
+          properties:
+            configured: {type: boolean}
+            where: {type: string}
+        every: {type: string, description: "How often an export starts by itself: month, quarter or empty for never."}
+        exports: {type: array, items: {$ref: "#/components/schemas/Export"}}
+        found:
+          type: array
+          description: Complete exports in the backup target that are not this cell's.
+          items:
+            type: object
+            required: [folder, cell, completed, apps, people, mailboxes, bytes]
+            properties:
+              folder: {type: string}
+              cell: {type: string}
+              completed: {type: string, format: date-time}
+              apps: {type: integer}
+              people: {type: integer}
+              mailboxes: {type: integer}
+              bytes: {type: integer}
+        foundError: {type: string, description: Why the exports in the target could not be read.}
+    Export:
+      type: object
+      required: [name, folder, phase, scheduled, apps, parts, left, bytes]
+      properties:
+        name: {type: string}
+        folder: {type: string, description: "Its folder under exports/ in the backup target: the cell's domain and the UTC time it started."}
+        phase: {type: string, enum: [Pending, Running, Completed, Failed]}
+        message: {type: string}
+        reason: {type: string}
+        by: {type: string}
+        scheduled: {type: boolean}
+        started: {type: string, format: date-time}
+        completed: {type: string, format: date-time}
+        bytes: {type: integer}
+        apps:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              phase: {type: string}
+              message: {type: string}
+              volumes: {type: array, items: {type: string}}
+              files: {type: integer}
+              bytes: {type: integer}
+              database: {type: string}
+              databaseBytes: {type: integer}
+              bucket: {type: boolean}
+              bucketObjects: {type: integer}
+              bucketBytes: {type: integer}
+              keys: {type: integer}
+              hooks: {type: array, items: {type: object}}
+        parts:
+          type: array
+          description: "The cell's own parts: manifests, people, groups, settings, knowledge, mail."
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string}
+              phase: {type: string}
+              message: {type: string}
+              count: {type: integer}
+              messages: {type: integer}
+              bytes: {type: integer}
+        left:
+          type: array
+          description: What does not move, why, and what to do about it.
+          items: {$ref: "#/components/schemas/ExportLeft"}
+    ExportLeft:
+      type: object
+      required: [what, why, todo]
+      properties:
+        what: {type: string}
+        why: {type: string}
+        todo: {type: string}
+    MoveInRequest:
+      type: object
+      additionalProperties: false
+      required: [folder]
+      properties:
+        folder: {type: string, description: "An export's folder, from found or exports of GET /v0/exports."}
+    MoveApp:
+      type: object
+      required: [name, title, what, bytes]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        what: {type: string, enum: [bring, here, skip], description: "bring: installed and filled from the export; here: an app of the name runs here and stays as it is; skip: it cannot come (why says what to do)."}
+        why: {type: string}
+        bytes: {type: integer}
+        phase: {type: string}
+        message: {type: string}
+    MoveInPreview:
+      type: object
+      required: [folder, from, completed, apps, people, groups, knowledge, mail, settings, left]
+      properties:
+        folder: {type: string}
+        from: {type: string, description: The domain of the cell the export came from.}
+        completed: {type: string, format: date-time}
+        apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
+        people:
+          type: object
+          required: [total, new, here, admins]
+          properties:
+            total: {type: integer}
+            new: {type: integer}
+            here: {type: array, items: {type: string}, description: "People of the same username here already; they stay as they are, with the account they have here, so apps that know people by their account see them as new."}
+            admins: {type: array, items: {type: string}, description: The people who come as the cell's admins.}
+        groups: {type: integer}
+        knowledge: {type: integer}
+        mail:
+          type: object
+          required: [mailboxes, messages, bytes]
+          properties:
+            mailboxes: {type: integer}
+            messages: {type: integer}
+            bytes: {type: integer}
+            why: {type: string, description: Why the mail cannot come; empty when it can.}
+        settings: {type: boolean}
+        left: {type: array, items: {$ref: "#/components/schemas/ExportLeft"}}
+    MoveRun:
+      type: object
+      required: [folder, from, by, started, phase, steps]
+      properties:
+        folder: {type: string}
+        from: {type: string}
+        by: {type: string}
+        started: {type: string, format: date-time}
+        ended: {type: string, format: date-time}
+        phase: {type: string, enum: [Running, Completed, Failed]}
+        steps:
+          type: array
+          items:
+            type: object
+            required: [name, phase, done, total]
+            properties:
+              name: {type: string, enum: [groups, people, settings, knowledge, mail, apps]}
+              phase: {type: string}
+              message: {type: string}
+              done: {type: integer}
+              total: {type: integer}
+    MoveIn:
+      type: object
+      required: [run, apps, waiting]
+      properties:
+        run: {allOf: [{$ref: "#/components/schemas/MoveRun"}], nullable: true, description: The move since the platform last started; null for none.}
+        apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
+        waiting: {type: array, items: {type: string}, description: People the move brought in who have not signed in yet.}
     BackupSettings:
       type: object
       additionalProperties: false

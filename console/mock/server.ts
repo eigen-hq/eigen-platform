@@ -4,7 +4,8 @@
 // complete; of the writes only an install from the catalog, a decision on a change, starting or stopping
 // a task, the steps of a deploy, signing out assistants, sharing knowledge,
 // the mailboxes, outside agents and tools, a new backup target and its
-// retention and the files sent with a task or a reply are played, in memory.
+// retention, an export and a move into the cell, and the files sent with a
+// task or a reply are played, in memory.
 // Every other write says so.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
@@ -13,18 +14,20 @@ import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { boundary } from "./boundary.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
+import { moves } from "./moveout.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
-// MOCK_ROLE=viewer or none (a person without a console role) signs in as such.
-const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, none: { username: "lea", groups: ["finance"] } };
-const role = (["viewer", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
+// MOCK_ROLE=viewer, auditor or none (a person without a console role) signs in as such.
+const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
+const role = (["viewer", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
 const me = { ...people[role], role };
 
 // The token the console's login would have stored. It expires never and was
@@ -422,6 +425,9 @@ function sensed(c: Cell, x: S["Alert"]): S["Alert"] {
   return c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)) ? { ...x, state: "allowed" } : x;
 }
 
+// The outside names an admin marked expected, by app (E-512).
+const expectedHosts: Record<string, string[]> = { nextcloud: ["apps.nextcloud.com"] };
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
@@ -437,6 +443,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     return undefined;
   }
   if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
+  if (a === "exports" || a === "move-in") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return moves(c, domain, method, a, b, d, body, me.username);
+  }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");
     const d = task.todos.find((x) => String(x.id) === e);
@@ -1257,6 +1267,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET actions":
       return { actions: c.actions };
+    // Who gets in and what leaves (E-511); the names marked expected are kept.
+    case "GET boundary":
+      return boundary(c, Date.now(), expectedHosts);
+    case "PUT apps/:name/expected-hosts": {
+      find(c.apps, b!, "app");
+      const hosts = (body.hosts as string[] | undefined) ?? [];
+      if (hosts.length > 200) throw new Refused(400, `at most 200 names, not ${hosts.length}`);
+      expectedHosts[b!] = [...new Set(hosts)].sort();
+      return { hosts: expectedHosts[b!] };
+    }
     case "GET actions/:name/impact":
       return impact(c, b!);
     case "GET deploys":
@@ -1363,6 +1383,59 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       deploy.summary = "The app starts; the platform checks that it answers.";
       deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
       return deploy;
+    }
+    case "GET own-apps": {
+      const day = (d: number) => new Date(Date.now() - d * 86400e3).toISOString();
+      const mine = c.apps.filter((a) => a.owner).map((a, i) => ({ name: a.name, title: a.title || a.name, owner: a.owner!, phase: a.phase, url: a.url, since: day(3 + i), reaches: ["Uses the cell's AI models, which can cost money"] }));
+      const apps = [
+        ...mine,
+        { name: "lead-scorer", title: "Lead scorer", owner: "jonas", phase: "Ready", since: day(1), reaches: ["Reaches websites and services on the internet", "Works on a copy of the data of crm, from its backup crm-20261211-0200"] },
+        { name: "shift-planner", title: "Shift planner", owner: "jonas", phase: "Ready", since: day(12), reaches: [] },
+        { name: "label-printer", title: "Label printer", owner: "mia", phase: "Ready", since: day(30), reaches: ["Reaches Label printer in your own network, port 9100"] },
+      ].filter((a) => !c.ended?.includes(a.name));
+      return { policy: c.ownPolicy ?? { who: "admins", missing: ["the cell has no second domain for own apps (appsDomain)"] }, perPerson: 5, apps, spent: { jonas: 7.4, mia: 0, [me.username]: 1.2 }, limit: 10, currency: "EUR" };
+    }
+    case "PUT own-apps/policy": {
+      const who = String((body as { who?: string }).who);
+      if (who === "everyone" && !c.ownPolicy) throw new Refused(409, "everyone may start own apps once the cell has every wall they need; missing: the cell has no second domain for own apps (appsDomain)");
+      c.ownPolicy = { who: who === "everyone" ? "everyone" : "admins", missing: [] };
+      return c.ownPolicy;
+    }
+    case "DELETE apps/:name": {
+      c.ended = [...(c.ended ?? []), b!];
+      c.apps = c.apps.filter((a) => a.name !== b);
+      return { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, requester: { kind: "Human" as const, name: me.username }, reason: "remove " + b, phase: "Running" as const, createdAt: new Date().toISOString() };
+    }
+    case "GET apps/:name/data-copy":
+      return [
+        { app: "nextcloud", title: "Nextcloud", backup: "nextcloud-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "4Gi", fits: true },
+        { app: "invoices", title: "Invoices", backup: "invoices-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "1Gi", fits: true },
+        { app: "erp", title: "ERP", backup: "erp-20261211-0200", at: new Date(Date.now() - 10 * 3600e3).toISOString(), size: "120Gi", fits: false },
+      ];
+    case "POST apps/:name/data-copy": {
+      const a = find(c.apps, b!, "app");
+      const from = String((body as { from?: string }).from);
+      const ch = {
+        ...c.changes[0],
+        name: `${a.name}-update-${Math.random().toString(36).slice(2, 7)}`,
+        app: a.name,
+        action: "update" as const,
+        requester: { kind: "Human" as const, name: me.username },
+        reason: `Put a copy of the data of ${from}, from its backup of last night, into ${a.name}, the own app of ${me.username}. Only ${me.username} opens it; it replaces what its database holds now, and goes when the app goes.`,
+        risk: "medium",
+        patch: { needs: { database: { engine: "postgres", copyOf: { app: from, backup: `${from}-20261211-0200` } } } } as never,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval" as const,
+        revision: "",
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        finishedAt: null,
+        task: undefined,
+        mayDecide: true,
+      };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
     }
     case "GET apps/:name/wishes": {
       const a = find(c.apps, b!, "app");

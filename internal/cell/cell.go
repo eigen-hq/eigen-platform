@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/publicsuffix"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -153,6 +154,11 @@ type Config struct {
 	// Wildcard: one certificate for every host below Domain serves the
 	// apps (E-422), so an app asks for none of its own.
 	Wildcard bool
+	// AppsDomain is the second domain people's own apps answer under
+	// (E-500): another registrable domain than Domain, so an own app's
+	// scripts never get or set the cell's cookies. Empty: they answer
+	// under Domain, which only admins' own apps may.
+	AppsDomain string
 }
 
 // WildcardCert is the Certificate, and its Secret, of the cell's wildcard
@@ -164,7 +170,7 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
-	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true"}
+	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"]}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}
@@ -176,6 +182,32 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 
 // Host returns the full hostname of a subdomain in this cell.
 func (c Config) Host(subdomain string) string { return subdomain + "." + c.Domain }
+
+// AppHost is where people open an app: a person's own app under the second
+// domain once the cell has a usable one (E-500).
+func (c Config) AppHost(subdomain string, own bool) string {
+	if own && c.AppsDomainProblem() == "" {
+		return subdomain + "." + c.AppsDomain
+	}
+	return c.Host(subdomain)
+}
+
+// AppsDomainProblem says why own apps cannot answer under a second domain;
+// "" when they can. A subdomain of the cell's domain is no second domain:
+// browsers count both as one site and share cookies between them.
+func (c Config) AppsDomainProblem() string {
+	if c.AppsDomain == "" {
+		return "the cell has no second domain for own apps (appsDomain)"
+	}
+	a, err := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(c.AppsDomain))
+	if err != nil {
+		return "the second domain " + c.AppsDomain + " is no domain: " + err.Error()
+	}
+	if d, err := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(c.Domain)); err == nil && d == a {
+		return "the second domain " + c.AppsDomain + " is part of " + d + " like the cell's domain: browsers share cookies between them"
+	}
+	return ""
+}
 
 // DomainProblem says why this cell cannot serve name as an app's own
 // domain (E-330); "" when it can. A name under the cell's domain is a

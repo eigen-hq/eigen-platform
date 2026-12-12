@@ -332,6 +332,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err := r.restoreCopy(ctx, &app); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.restoreMovedIn(ctx, &app); err != nil {
+		return ctrl.Result{}, err
+	}
 	target, err := appTarget(ctx, r, &app, r.now())
 	if err != nil {
 		return ctrl.Result{}, err
@@ -537,7 +540,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Block() {
 		return r.installBlock(ctx, app, cfg, target)
 	}
-	host := cfg.Host(app.Spec.Access.Subdomain)
+	host := cfg.AppHost(app.Spec.Access.Subdomain, app.Spec.Owner != "")
 	// A changed port closes before any step of the change can hold it up.
 	if err := r.closeChanged(ctx, app, cfg); err != nil {
 		return false, "", err
@@ -576,7 +579,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		cellNet = cellv1.NetworkOf(nodes.Items)
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
-	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
 		return false, "", err
 	}
 	served, err := r.ensureDomains(ctx, app, cfg)
@@ -593,8 +596,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// The app's address: its own domain once that is served, else the
 	// cell's. Apps that build links from it restart once when it moves.
 	addr := cmp.Or(live, host)
-	if target != nil && app.HasData() {
+	switch {
+	case target != nil && (app.Backed() || app.Spec.CopyOf != nil):
 		if _, err := r.apply(ctx, backupResources(app, target)...); err != nil {
+			return false, "", err
+		}
+	case app.Spec.Owner != "" && (app.Spec.Needs.Database == nil || app.Spec.Needs.Database.CopyOf == nil):
+		// An own app keeps no backups (E-189), so it holds no key to them,
+		// nor the cell's repository password: its code could read both
+		// (E-493). One copying company data holds a read key until done.
+		if err := r.dropReadKey(ctx, ns); err != nil {
 			return false, "", err
 		}
 	}
@@ -737,7 +748,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 	}
 	if app.Postgres() {
-		ready, msg, err := r.ensureDatabase(ctx, app, target)
+		ready, msg, err := true, "", error(nil)
+		if app.Spec.Needs.Database.CopyOf != nil {
+			ready, msg, err = r.ensureDataCopy(ctx, app, target)
+		}
+		if err == nil && ready {
+			ready, msg, err = r.ensureDatabase(ctx, app, target)
+		}
 		if err != nil || !ready {
 			r.condition(app, condDatabase, false, "Waiting", msg)
 			return false, "database: " + msg, err
@@ -926,7 +943,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropSetupGuard(ctx, app); err != nil {
 		return false, "", err
 	}
-	if cfg.Wildcard {
+	// The wildcard covers the cell's domain only: an own app under the
+	// second one keeps a certificate of its own (E-500).
+	if cfg.Wildcard && cell.InDomain(host, cfg.Domain) {
 		objs = onWildcard(app, objs)
 		// Its own certificate from before goes; the wildcard serves it.
 		if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, app.Name+"-tls")); err != nil {

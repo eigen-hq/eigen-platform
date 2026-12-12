@@ -1,0 +1,201 @@
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	batchv1 "k8s.io/api/batch/v1"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// fakeRclone is rclone's commands the scripts use, on local folders: gw:
+// is a folder in place of the backup gateway.
+const fakeRclone = `#!/bin/sh
+map() { case "$1" in gw:*) echo "$GW/${1#gw:}" ;; *) echo "$1" ;; esac; }
+cmd=$1; shift; a=; b=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --stats|--max-depth) shift 2 ;;
+    --*) shift ;;
+    *) if [ -z "$a" ]; then a=$(map "$1"); else b=$(map "$1"); fi; shift ;;
+  esac
+done
+case $cmd in
+  copy|sync) mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
+  copyto) mkdir -p "$(dirname "$b")"; cp "$a" "$b" ;;
+  size) echo "{\"count\":$(find "$a" -type f | wc -l | tr -d ' '),\"bytes\":1}" ;;
+  lsf) [ -d "$a" ] ;;
+  *) exit 2 ;;
+esac
+`
+
+// GNU stat's -c, where the system's stat is BSD's.
+const fakeStat = `#!/bin/sh
+[ "$1" = -c ] || exit 2
+shift 2
+exec /usr/bin/stat -f '%u %g %Lp %N' "$@"
+`
+
+// An export copies each volume with its owners and modes beside it, and
+// the import makes the volume the export's again: what the app wrote at
+// its first start goes, and the modes come back.
+func TestExportImportScripts(t *testing.T) {
+	dir := t.TempDir()
+	bin, gw, data, tmp := filepath.Join(dir, "bin"), filepath.Join(dir, "gw"), filepath.Join(dir, "data"), filepath.Join(dir, "tmp")
+	for _, d := range []string{bin, gw, tmp, filepath.Join(data, "notes-data", "sub")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(path, body string, mode os.FileMode) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(bin, "rclone"), fakeRclone, 0o755)
+	if exec.Command("stat", "-c", "%u", ".").Run() != nil {
+		write(filepath.Join(bin, "stat"), fakeStat, 0o755)
+	}
+	vol := filepath.Join(data, "notes-data")
+	write(filepath.Join(vol, "secret.key"), "k", 0o600)
+	write(filepath.Join(vol, "sub", "page.md"), "# hi", 0o644)
+	if err := os.Chmod(filepath.Join(vol, "sub"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(tmp, "dump.sql"), "CREATE TABLE notes();", 0o644)
+	local := func(script string) string {
+		return strings.NewReplacer("/data", data, "/tmp/", tmp+"/", "/dev/termination-log", filepath.Join(dir, "log")).Replace(script)
+	}
+	run := func(script string) string {
+		t.Helper()
+		cmd := exec.Command("sh", "-c", local(script))
+		cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "GW="+gw, "CLAIMS=notes-data", "APP=notes", "DUMP=postgres", "STAGE="+tmp)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			log, _ := os.ReadFile(filepath.Join(dir, "log"))
+			t.Fatalf("%v: %s %s", err, out, log)
+		}
+		log, _ := os.ReadFile(filepath.Join(dir, "log"))
+		return string(log)
+	}
+
+	var res exportResult
+	if err := json.Unmarshal([]byte(run(exportScript)), &res); err != nil || res.Volumes["notes-data"].Count != 2 || res.Database == nil {
+		t.Fatalf("export reports %+v: %v", res, err)
+	}
+	owners, _ := os.ReadFile(filepath.Join(gw, "files", "notes-data.owners"))
+	if lines := strings.Split(string(owners), "\n"); !strings.HasSuffix(lines[0], " .") || !strings.Contains(string(owners), " 600 ./secret.key") {
+		t.Errorf("owners %q", owners)
+	}
+	if b, _ := os.ReadFile(filepath.Join(gw, "database", "notes.sql")); string(b) != "CREATE TABLE notes();" {
+		t.Errorf("dump %q", b)
+	}
+
+	// A fresh install wrote its own files; the import replaces them.
+	if err := os.RemoveAll(vol); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(vol, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(vol, "first-start.db"), "new", 0o644)
+	_ = os.Remove(filepath.Join(tmp, "dump.sql"))
+	if log := run(importScript); log != "[]\n" {
+		t.Errorf("import says %q", log)
+	}
+	if _, err := os.Stat(filepath.Join(vol, "first-start.db")); !os.IsNotExist(err) {
+		t.Error("the fresh install's file stayed")
+	}
+	for path, want := range map[string]os.FileMode{"secret.key": 0o600, "sub": 0o700, "sub/page.md": 0o644} {
+		if fi, err := os.Stat(filepath.Join(vol, path)); err != nil || fi.Mode().Perm() != want {
+			t.Errorf("%s: %v %v, want %v", path, fi.Mode().Perm(), err, want)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(tmp, "dump.sql")); string(b) != "CREATE TABLE notes();" {
+		t.Errorf("staged dump %q", b)
+	}
+}
+
+// The operator exports one app at a time under its lock: an app without
+// data gives its manifest alone, an app with data gets a Job that reads
+// its volumes and writes through the gateway with that app's export key,
+// and the export ends with every app's part, its locks let go.
+func TestExportReconciler(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	quill := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}, Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "atlas"}, Spec: cellv1.AppSpec{Title: "Atlas"}}
+	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
+	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1", UID: "ex-1"}, Spec: cellv1.ExportSpec{Folder: "example.org-2026-12-12-1200"}}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, ex).
+		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}).Build()
+	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
+	reconcile := func() {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(ex), ex); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var job batchv1.Job
+	for range 6 {
+		reconcile()
+		if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: jobName("export", ex.Name)}, &job); err == nil {
+			break
+		}
+	}
+	if a := exportedApp(ex, "atlas"); a == nil || a.Phase != cellv1.RunCompleted {
+		t.Errorf("atlas: %+v", ex.Status.Apps)
+	}
+	if exportedApp(ex, "mine") != nil {
+		t.Error("a personal app is exported")
+	}
+	if job.Name == "" {
+		t.Fatalf("no job; status %+v", ex.Status)
+	}
+	var key corev1.Secret
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: exportSecret}, &key); err != nil || key.StringData["id"] != "quill.export."+ex.Spec.Folder {
+		t.Errorf("key %v %v", key.StringData, err)
+	}
+	main := job.Spec.Template.Spec.Containers[0]
+	if len(job.Spec.Template.Spec.Volumes) == 0 || main.Name != exportMain || main.Command[len(main.Command)-1] != exportScript {
+		t.Errorf("job %+v", job.Spec.Template.Spec)
+	}
+	for _, v := range job.Spec.Template.Spec.Volumes {
+		if v.PersistentVolumeClaim != nil && !v.PersistentVolumeClaim.ReadOnly {
+			t.Errorf("volume %s is mounted writable", v.Name)
+		}
+	}
+	endJob(t, c, job.Name, true, `{"volumes":{"quill-data":{"count":12,"bytes":3000}}}`)
+	// endJob ends Jobs in app-quill: the export's is there.
+	for range 3 {
+		reconcile()
+	}
+	q := exportedApp(ex, "quill")
+	if q == nil || q.Phase != cellv1.RunCompleted || q.Files != 12 || q.Bytes != 3000 || !ex.Status.AppsDone {
+		t.Fatalf("quill: %+v, done %v", q, ex.Status.AppsDone)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: exportSecret}, &key); !apierrors.IsNotFound(err) {
+		t.Errorf("the export key stayed: %v", err)
+	}
+}

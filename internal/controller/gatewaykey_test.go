@@ -98,6 +98,28 @@ func TestGatewayProxy(t *testing.T) {
 	if err != nil || dbRead["type"] != "union" || dbRead["upstreams"] != `"`+crypt+`::ro" :memory::ro` || dbRead["_secret_access_key"] != gk.appSecret("notes.db.read") {
 		t.Errorf("database read key: %v %v", dbRead, err)
 	}
+	// Exports (E-507) beside the cell's folder: the API's key reads and
+	// writes them all, an app's export key writes its part with its four
+	// folders always there, its import key reads it.
+	all, err := proxy("cell-exports")
+	if err != nil || all["type"] != "alias" || all["remote"] != "target:bucket/exports" || all["_secret_access_key"] != gk.appSecret("cell-exports") {
+		t.Errorf("exports key: %v %v", all, err)
+	}
+	part, err := proxy("notes.export.cell.test-20261212-0300")
+	base := "target:bucket/exports/cell.test-20261212-0300/apps/notes"
+	if err != nil || part["type"] != "combine" || part["_secret_access_key"] != gk.appSecret("notes.export.cell.test-20261212-0300") ||
+		part["upstreams"] != `"files=`+base+`/files" "database=`+base+`/database" "bucket=`+base+`/bucket" "keys=`+base+`/keys"` {
+		t.Errorf("export key: %v %v", part, err)
+	}
+	in, err := proxy("notes.import.cell.test-20261212-0300")
+	if err != nil || in["type"] != "union" || in["upstreams"] != `"`+base+`:ro" :memory::ro` {
+		t.Errorf("import key: %v %v", in, err)
+	}
+	for _, bad := range []string{"notes.export.", "notes.export.../x", "notes.export.a/b", "Notes.export.x", "notes.copy.x", "notes.export..x", "notes.export.-x"} {
+		if out, err := proxy(bad); err == nil {
+			t.Errorf("key id %q accepted: %v", bad, out)
+		}
+	}
 	// Any root a target may have: quoted for the list, the connection
 	// string and JSON.
 	if err := os.WriteFile(filepath.Join(dir, "root"), []byte(`my "bucket"/O'Reilly\x`), 0o600); err != nil {

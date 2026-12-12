@@ -886,6 +886,34 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	if !st.ImageOnly {
 		left = st.Settle(&spec)
 	}
+	// An own app runs images from outside the cell or its own build, never
+	// another app's from the cell's registry: those hold the company's code
+	// (E-500).
+	if st.Owner != "" {
+		names, err := imageNames(st.Name, &spec)
+		if err != nil {
+			return r.fail(d, "The manifest's image names do not render: "+err.Error())
+		}
+		for i := 0; i < len(names); i += 2 {
+			repo := names[i]
+			// Nodes pull the registry only by this name, through their
+			// mirror: another spelling of it is pulled from nowhere.
+			if repo = strings.ToLower(repo); strings.HasPrefix(repo, cell.AppRegistry+"/") && repo != cell.AppRegistry+"/apps/"+st.Name {
+				return r.fail(d, "An own app runs images from outside the cell or its own build: "+repo+" is another app's.")
+			}
+		}
+	}
+	// An own app's copy of company data stays with it over a deploy that
+	// updates it (E-493): only an admin's yes puts one in.
+	if d := spec.Needs.Database; st.Owner != "" && d != nil && d.CopyOf == nil {
+		var app cellv1.App
+		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		} else if err == nil {
+			spec.Owner = st.Owner
+			spec.KeepCopy(&app.Spec)
+		}
+	}
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
 	if !st.ImageOnly && st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {

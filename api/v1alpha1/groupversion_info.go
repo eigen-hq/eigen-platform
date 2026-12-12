@@ -93,4 +93,9 @@ var (
 	// it has now (E-444), so it restarts when one arrives or goes, a
 	// chart's pods too.
 	AnnotationNeeds = GroupVersion.Group + "/needs"
+	// LabelMovedIn on an install change, and AnnotationMovedIn on the app
+	// it installs, name the export folder a move brings the app back from
+	// (E-508): the operator then fills the app from it once.
+	LabelMovedIn      = GroupVersion.Group + "/moved-in"
+	AnnotationMovedIn = GroupVersion.Group + "/moved-in"
 )

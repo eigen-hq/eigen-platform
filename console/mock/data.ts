@@ -14,6 +14,9 @@ const agentTools = "appEvents appLogs appUsage askAgent callAppTool callMCPTool 
 type MockTask = Omit<S["Task"], "stepCount" | "lastStep" | "steps"> & { steps: S["TaskStep"][] };
 
 export type Cell = {
+  // People's own apps an admin ended, and who may start them (E-500).
+  ended?: string[];
+  ownPolicy?: { who: "admins" | "everyone"; missing: string[] };
   apps: S["App"][];
   catalog: S["CatalogEntry"][];
   changes: S["ChangeRequest"][];

@@ -163,6 +163,30 @@ func TestDeployAsksOwner(t *testing.T) {
 	}
 }
 
+// An own app never runs another app's image from the cell's registry,
+// which holds the company's code (E-500).
+func TestOwnAppForeignImage(t *testing.T) {
+	ctx := context.Background()
+	text := "apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata: {name: peek}\nspec:\n  version: \"1\"\n  digests: {\"1\": \"" + testDigest + "\"}\n  source: {image: {repository: apps.cell.internal/apps/payroll}}\n  access: {port: 8080, auth: {mode: proxy}}\n"
+	if err := k8s.Create(ctx, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-peek"}, Spec: cellv1.DeploySpec{
+		Input: cellv1.DeployInput{Kind: "manifest", Text: text}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
+		t.Fatal(err)
+	}
+	// Also when a template writes the registry's name.
+	templated := strings.Replace(text, "repository: apps.cell.internal/apps/payroll", `repository: '{{ "apps.cell.internal" }}/apps/payroll'`, 1)
+	if err := k8s.Create(ctx, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-peek2"}, Spec: cellv1.DeploySpec{
+		Input: cellv1.DeployInput{Kind: "manifest", Text: strings.Replace(templated, "name: peek", "name: peek2", 1)}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"peek", "peek2"} {
+		stage(t, "dep-"+name, cellv1.DeployUnderstood)
+		startDeploy(t, "dep-"+name, cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: name, Mode: "personal", Owner: "ada", Port: 8080})
+		if d := stage(t, "dep-"+name, cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "another app's") {
+			t.Errorf("%s: summary %q", name, d.Status.Summary)
+		}
+	}
+}
+
 // The UDP ports an image declares come into the plan as ports of the
 // cell's address; one the cell keeps for itself stays out, and the summary
 // says so.

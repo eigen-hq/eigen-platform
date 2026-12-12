@@ -387,7 +387,7 @@ func (s *Server) KeepAdminMail(ctx context.Context, every time.Duration) {
 
 func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
-	mb, o, err := s.mailServer(r.Context())
+	_, o, err := s.mailServer(r.Context())
 	if err != nil {
 		return err
 	}
@@ -416,9 +416,20 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 	// caller leaves.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
 	defer cancel()
-	m, err := mb.Create(ctx, name, u.Name)
+	m, err := s.newMailbox(ctx, name, u)
 	if err != nil {
-		return mailboxError(err)
+		return err
+	}
+	s.syncMailboxes(ctx)
+	writeJSON(w, http.StatusCreated, mailboxView{Mailbox: m, Person: "active", Apps: s.mailboxApps(ctx, name)})
+	return nil
+}
+
+// newMailbox makes the person's mailbox and notes them as its owner.
+func (s *Server) newMailbox(ctx context.Context, name string, u keycloak.User) (stalwart.Mailbox, error) {
+	m, err := s.Mailboxes.Create(ctx, name, u.Name)
+	if err != nil {
+		return m, mailboxError(err)
 	}
 	// Without the record the mailbox would be nobody's: take it back.
 	patch, err := json.Marshal(map[string]any{"data": map[string]string{name: ownerRecord(m, u.UID)}})
@@ -429,14 +440,12 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 	if err != nil {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
-		if rerr := mb.Remove(ctx, name); rerr != nil {
+		if rerr := s.Mailboxes.Remove(ctx, name); rerr != nil {
 			err = fmt.Errorf("%w; the new mailbox stays without an owner: %v", err, rerr)
 		}
-		return err
+		return m, err
 	}
-	s.syncMailboxes(ctx)
-	writeJSON(w, http.StatusCreated, mailboxView{Mailbox: m, Person: "active", Apps: s.mailboxApps(ctx, name)})
-	return nil
+	return m, nil
 }
 
 // noteRemoved notes that a mailbox goes, before it does: a restore brings

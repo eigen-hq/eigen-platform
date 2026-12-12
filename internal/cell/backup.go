@@ -21,7 +21,16 @@ import (
 // ConfigMap BackupTargetStatus (key BackupTargetStatusKey), which the API
 // serves. The API never reads BackupTargetSecret.
 const (
-	BackupTargetSecret    = "backup-target"
+	BackupTargetSecret = "backup-target"
+	// ExportsKeySecret holds the API's key at the backup gateway to the
+	// exports folder beside the cell's own (E-507), whose id is
+	// ExportsKeyID; the operator writes it while the cell has a target.
+	ExportsKeySecret = "cell-exports-key"
+	ExportsKeyID     = "cell-exports"
+	// GatewayURL is the backup gateway's S3 endpoint; GatewayRegion the
+	// region clients sign for (the gateway takes any).
+	GatewayURL            = "http://backup-gateway." + SystemNamespace + ".svc:8080"
+	GatewayRegion         = "us-east-1"
 	BackupTargetRequest   = "backup-target-request"
 	BackupTargetStatus    = "backup-target-status"
 	BackupTargetStatusKey = "target.json"

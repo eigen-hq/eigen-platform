@@ -96,6 +96,14 @@ func operationActive(ctx context.Context, c client.Client, holder string) (bool,
 	case "Backup":
 		b := &cellv1.Backup{}
 		obj, phase = b, func() cellv1.RunPhase { return b.Status.Phase }
+	case "Export":
+		ex := &cellv1.Export{}
+		obj, phase = ex, func() cellv1.RunPhase {
+			if ex.Status.AppsDone {
+				return cellv1.RunCompleted
+			}
+			return ex.Status.Phase
+		}
 	default:
 		return false, nil
 	}
