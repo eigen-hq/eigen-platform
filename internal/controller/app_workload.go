@@ -17,6 +17,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // stopped tells whether app runs no pod: an assistant its person paused, or
@@ -29,11 +30,10 @@ func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, err
 	return s.Off, err
 }
 
-// rolledOut reports whether every pod of d runs its current template and is
-// available, with no pod of an older one left.
+// rolledOut reports whether d runs as many pods of its current template as
+// it asks for, all available, with no pod of an older one left (E-523).
 func rolledOut(d *appsv1.Deployment) bool {
-	s := d.Status
-	return s.ObservedGeneration >= d.Generation && s.UpdatedReplicas >= 1 && s.AvailableReplicas >= s.UpdatedReplicas && s.Replicas <= s.UpdatedReplicas
+	return health.DeploymentProblem(*d) == ""
 }
 
 func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg cell.Config, data map[string]any) (bool, string, error) {

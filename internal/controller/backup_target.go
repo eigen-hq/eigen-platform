@@ -472,13 +472,7 @@ func (r *BackupTargetReconciler) gatewayRolledOut(ctx context.Context, sum strin
 	if err := r.Reader.Get(ctx, system(backupGateway), &gw); err != nil {
 		return false, err
 	}
-	want := int32(1)
-	if gw.Spec.Replicas != nil {
-		want = *gw.Spec.Replicas
-	}
-	st := gw.Status
-	return gw.Spec.Template.Annotations[annotationTarget] == sum && st.ObservedGeneration >= gw.Generation &&
-		st.Replicas == want && st.UpdatedReplicas == want && st.ReadyReplicas == want && st.AvailableReplicas == want, nil
+	return gw.Spec.Template.Annotations[annotationTarget] == sum && rolledOut(&gw), nil
 }
 
 // checkScript writes a small object under the target's root, reads it
