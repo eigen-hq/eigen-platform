@@ -1072,9 +1072,7 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 		if d.Name == cacheName && cr.Spec.Approval.By == cellv1.PolicyAutonomy {
 			continue
 		}
-		want, st := replicas(d.Spec.Replicas), d.Status
-		if err := bump(d, d.Spec.Template.Annotations, st.ObservedGeneration >= d.Generation &&
-			st.Replicas == want && st.UpdatedReplicas == want && st.AvailableReplicas == want); err != nil {
+		if err := bump(d, d.Spec.Template.Annotations, rolledOut(d)); err != nil {
 			return ctrl.Result{}, err
 		}
 	}

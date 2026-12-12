@@ -673,9 +673,25 @@ func TestRolledOut(t *testing.T) {
 		{appsv1.DeploymentStatus{ObservedGeneration: 2, Replicas: 2, UpdatedReplicas: 1, AvailableReplicas: 2}, false},
 		{appsv1.DeploymentStatus{ObservedGeneration: 1, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}, false},
 	} {
-		d.Status = c.s
+		d.Spec.Replicas, d.Status = nil, c.s
 		if got := rolledOut(d); got != c.want {
 			t.Errorf("%+v: rolled out %v, want %v", c.s, got, c.want)
+		}
+	}
+	// Against the pods it asks for: one of three missing is not rolled out,
+	// none of none is.
+	for _, c := range []struct {
+		want int32
+		s    appsv1.DeploymentStatus
+		out  bool
+	}{
+		{3, appsv1.DeploymentStatus{ObservedGeneration: 2, Replicas: 2, UpdatedReplicas: 2, AvailableReplicas: 2}, false},
+		{3, appsv1.DeploymentStatus{ObservedGeneration: 2, Replicas: 3, UpdatedReplicas: 3, AvailableReplicas: 3}, true},
+		{0, appsv1.DeploymentStatus{ObservedGeneration: 2}, true},
+	} {
+		d.Spec.Replicas, d.Status = &c.want, c.s
+		if got := rolledOut(d); got != c.out {
+			t.Errorf("%d asked, %+v: rolled out %v, want %v", c.want, c.s, got, c.out)
 		}
 	}
 }

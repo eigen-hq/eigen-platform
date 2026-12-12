@@ -212,7 +212,7 @@ func TestBucketApp(t *testing.T) {
 		return k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: jobName("backup", "pail-b1")}, &job)
 	})
 	init := job.Spec.Template.Spec.InitContainers
-	if len(init) != 1 || init[0].Image != "rclone:test" || strings.Join(init[0].Args, " ") != "sync bucket:$(BUCKET) "+bucketStage {
+	if len(init) != 1 || init[0].Image != "rclone:test" || !strings.HasSuffix(strings.Join(init[0].Command, " "), "rclone sync bucket:$(BUCKET) "+bucketStage) {
 		t.Fatalf("backup init containers %+v", init)
 	}
 	raw, _ := json.Marshal([]map[string]any{{"id": "snap-p", "tags": []string{"backup=pail-b1", "claims=recorded", "keys=recorded", "bucket=recorded"}}})
@@ -241,7 +241,7 @@ func TestBucketApp(t *testing.T) {
 	})
 	spec := job.Spec.Template.Spec
 	if len(spec.InitContainers) != 1 || spec.InitContainers[0].Name != "restic" || len(spec.Containers) != 1 ||
-		strings.Join(spec.Containers[0].Args, " ") != "sync "+bucketStage+" bucket:$(BUCKET)" {
+		!strings.HasSuffix(strings.Join(spec.Containers[0].Command, " "), "rclone sync "+bucketStage+" bucket:$(BUCKET)") {
 		t.Fatalf("restore job init %+v, containers %+v", spec.InitContainers, spec.Containers)
 	}
 	completeJob(t, ns, jobName("restore", "pail-r1"), "")
