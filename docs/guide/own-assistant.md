@@ -21,7 +21,7 @@ While it is on, it takes about 400 MB of the cell's memory. If the button cannot
 
 ## Talk to it
 
-Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread. Examples:
+Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, and it writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
 - "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app." It sets that up as a schedule and mails you each time.
 - "Every Monday morning, tell me what changed last week in the apps I use."

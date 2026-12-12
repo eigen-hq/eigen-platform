@@ -450,7 +450,8 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
-		if only != "" && a.Name != only {
+		// Assistants show on Your assistant (E-506).
+		if only != "" && a.Name != only || a.Spec.IsAssistant() {
 			continue
 		}
 		v, err := viewAppFor(c, a)
@@ -522,6 +523,23 @@ var proposing sync.Mutex
 // undo (E-95, E-205). A change pinned to an app runs on that app as it was
 // read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	// A person's assistant changes only on Your assistant (E-503): its
+	// reach, settings and image are what the catalog reviewed. A restart
+	// is anyone's who may, a removal an admin's (a person who leaves).
+	var target cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
+		return err
+	} else if err == nil && target.Spec.IsAssistant() {
+		switch {
+		case spec.Action == "restart":
+		case spec.Action == "remove" && c.Role == RoleAdmin:
+			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				return identityError(err)
+			}
+		default:
+			return errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+		}
+	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
 	if c.Role == RoleAgent {

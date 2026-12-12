@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
@@ -128,6 +129,20 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("again while installing: %d %v", code, body)
 	}
 
+	// An install that fails says why, and the switch works again.
+	if err := h.server.Kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	for _, cr := range crs.Items {
+		cr.Status.Phase, cr.Status.Message = cellv1.RunFailed, "the image could not be pulled."
+		if err := h.server.Kube.Update(ctx, &cr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "failed" || !strings.Contains(field(body, "why").(string), "image could not be pulled. Try again") {
+		t.Fatalf("failed install: %d %v", code, body)
+	}
+
 	// The operator made it: it runs, and its person changes it.
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user"},
 		Spec:   cellv1.AppSpec{Owner: "none-user", Assistant: &cellv1.AssistantSettings{}},
@@ -150,6 +165,17 @@ func TestOwnAssistant(t *testing.T) {
 	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 9}); code != 400 {
 		t.Fatalf("a limit above the admin's: %d %v", code, body)
 	}
+	// Nobody changes it past Your assistant: no reach, setting or image.
+	if code, body := h.do("PATCH", "/v0/apps/assistant-none-user", "admin", map[string]any{"patch": map[string]any{"needs": map[string]any{"internet": true}}, "reason": "open it"}); code != 403 {
+		t.Errorf("an admin opens its reach: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/assistant-none-user/restart", "admin", map[string]any{"reason": "stuck"}); code >= 300 {
+		t.Errorf("an admin restarts it: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/apps", "admin", nil); code != 200 || strings.Contains(fmt.Sprint(body), "assistant-none-user") {
+		t.Errorf("it shows among the apps: %v", body)
+	}
+
 	// A change of it is recorded, decided by its person; the operator
 	// applies it within a minute.
 	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"paused": true, "limit": 2, "quietFrom": "21:30"}); code != 200 || field(body, "changing") != true {

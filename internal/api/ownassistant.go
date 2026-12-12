@@ -181,17 +181,27 @@ func (s *Server) assistantOf(ctx context.Context, username string) (*cellv1.App,
 // installing is the name of the caller's assistant whose install is
 // recorded and not done yet: until the operator made it, it starts.
 func (s *Server) installing(ctx context.Context, username string) (string, error) {
-	var crs cellv1.ChangeRequestList
-	if err := s.Kube.List(ctx, &crs); err != nil {
+	cr, err := s.lastInstall(ctx, username)
+	if err != nil || cr == nil || slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase) {
 		return "", err
 	}
-	for _, cr := range crs.Items {
+	return cr.Spec.App, nil
+}
+
+// lastInstall is the newest recorded install of the caller's assistant.
+func (s *Server) lastInstall(ctx context.Context, username string) (*cellv1.ChangeRequest, error) {
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return nil, err
+	}
+	var last *cellv1.ChangeRequest
+	for i, cr := range crs.Items {
 		if cr.Spec.Action == "install" && cr.Spec.Requester.Name == username && strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) &&
-			!slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase) {
-			return cr.Spec.App, nil
+			(last == nil || last.CreationTimestamp.Before(&cr.CreationTimestamp)) {
+			last = &crs.Items[i]
 		}
 	}
-	return "", nil
+	return last, nil
 }
 
 // assistantUnavailable says why nobody can switch an assistant on now.
@@ -238,6 +248,14 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		if out.App, err = s.installing(ctx, username); err != nil || out.App != "" {
 			out.State, out.Why, out.Changing = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", true
 			return out, err
+		}
+		// Its install failed before there was an app: say why.
+		if cr, err := s.lastInstall(ctx, username); err != nil {
+			return out, err
+		} else if cr != nil && (cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack) {
+			out.State, out.App = "failed", cr.Spec.App
+			out.Why = "It could not be installed: " + strings.TrimSuffix(cmp.Or(cr.Status.Message, "the change failed"), ".") + ". Try again, or ask an agent."
+			return out, nil
 		}
 		out.Unavailable, err = s.assistantUnavailable(ctx, set)
 		return out, err

@@ -15,7 +15,7 @@ import (
 // IMAP and waits up to ten minutes for mail from an address, "send" mails
 // an address over SMTP. It logs in with a person's token (OAUTHBEARER) or
 // a password (PLAIN). It prints what happened: "got <subject>", "nothing",
-// "accepted" or "refused <code>".
+// "accepted", "refused <code>" or "no login <code>".
 const assistantMail = `
 import imaplib, smtplib, ssl, sys, time, email
 do, mech, host, user, secret, other, ca = sys.argv[1:8]
@@ -39,14 +39,16 @@ if do == "wait":
 else:
     s = smtplib.SMTP_SSL(host, 465, context=ctx, timeout=30)
     s.ehlo()
-    s.auth(mech, answer)
     try:
+        s.auth(mech, answer)
         s.sendmail(user, [other], f"From: {user}\r\nTo: {other}\r\nSubject: e2e\r\n\r\nHello, what can you do?\r\n")
         print("accepted")
     except smtplib.SMTPRecipientsRefused as e:
         print("refused", list(e.recipients.values())[0][0])
     except smtplib.SMTPDataError as e:
         print("refused", e.smtp_code)
+    except smtplib.SMTPAuthenticationError as e:
+        print("no login", e.smtp_code)
 `
 
 // A person switches on their assistant in the cell (E-502 to E-506): one
@@ -106,7 +108,7 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("the consent ended at HTTP %d, %v %v", resp.StatusCode, back, err)
 	}
 	mine := me.do(t, http.MethodPost, "/v0/me/assistant/signin", map[string]any{"code": back.Query().Get("code"), "state": back.Query().Get("state")}, http.StatusOK)
-	app := field(mine, "app").(string)
+	app, signedAt := field(mine, "app").(string), time.Now()
 	if field(mine, "state") != "starting" || !strings.HasPrefix(app, "assistant-") {
 		t.Fatalf("switched on: %v", mine)
 	}
@@ -131,12 +133,15 @@ func TestOwnAssistant(t *testing.T) {
 		t.Errorf("its address %q, want %s@%s", address, app, domain)
 	}
 	waitFor(t, 5*time.Minute, func() error {
+		// The consent's own code exchange counts as a use: its copy's
+		// refresh comes after the sign-in returned.
 		for _, a := range me.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK).([]any) {
-			if field(a, "id") == "cell-assistant-"+app && field(a, "lastUsed") != nil {
+			used, _ := field(a, "lastUsed").(string)
+			if at, err := time.Parse(time.RFC3339, used); field(a, "id") == "cell-assistant-"+app && err == nil && at.After(signedAt.Add(5*time.Second)) {
 				return nil
 			}
 		}
-		return errors.New("its sign-in was never used: it did not reach the MCP gateway")
+		return errors.New("its copy never renewed its sign-in: it did not reach the MCP gateway")
 	})
 	token, _ := tc.appToken(t, box, me)
 	if got := client("wait", "OAUTHBEARER", me.username+"@"+domain, token, address); !strings.HasPrefix(got, "got ") {
@@ -144,6 +149,7 @@ func TestOwnAssistant(t *testing.T) {
 	}
 
 	// It hears its person alone and writes nobody else.
+	token, _ = tc.appToken(t, box, me)
 	if got := client("send", "OAUTHBEARER", me.username+"@"+domain, token, address); got != "accepted" {
 		t.Errorf("its person's mail: %s", got)
 	}
@@ -174,8 +180,8 @@ func TestOwnAssistant(t *testing.T) {
 		if s := field(me.do(t, http.MethodGet, "/v0/me/assistant", nil, http.StatusOK), "state"); s != "paused" {
 			return fmt.Errorf("pausing: %v", s)
 		}
-		if pods := kubectl(t, "-n", "app-"+app, "get", "pods", "-o", "name"); strings.TrimSpace(pods) != "" {
-			return fmt.Errorf("paused, it still runs %s", pods)
+		if r := kubectl(t, "-n", "app-"+app, "get", "deploy", app, "-o", "jsonpath={.spec.replicas}/{.status.replicas}"); r != "0/" && r != "0/0" {
+			return fmt.Errorf("paused, it still runs: replicas %s", r)
 		}
 		return nil
 	})

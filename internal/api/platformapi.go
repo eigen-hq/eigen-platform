@@ -185,7 +185,8 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 	for i := range list.Items {
 		a := &list.Items[i]
 		// A copy is the admins' test of an app, not one to work in.
-		if a.Status.URL == "" || !a.DeletionTimestamp.IsZero() || a.Spec.CopyOf != nil || a.Block() ||
+		// A person's assistant is reached by mail, not on a page (E-502).
+		if a.Status.URL == "" || !a.DeletionTimestamp.IsZero() || a.Spec.CopyOf != nil || a.Block() || a.Spec.IsAssistant() ||
 			a.Spec.Access.Auth.Mode == "none" && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 			continue
 		}
