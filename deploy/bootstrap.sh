@@ -788,7 +788,9 @@ apply web.yaml
 apply scan.yaml
 # The sensor for apps that run (E-515) and the key it posts with.
 ensure_secret cell-system cell-sensor Opaque key="$(rand)"
-apply sensor.yaml
+out=$(render sensor.yaml | kubectl apply -f -)
+# Falco reads its rules only at start.
+if configured "$out" configmap/cell-sensor-falco; then kubectl -n cell-system rollout restart daemonset/cell-sensor >/dev/null; fi
 # Not waited for: speech in and out in the console work once they are up.
 apply speech.yaml
 apply agent.yaml

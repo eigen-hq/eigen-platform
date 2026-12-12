@@ -28,8 +28,9 @@ data:
         buf_size_preset: 4
         drop_failed_exit: false
     rules_files: [/etc/cell/rules.yaml]
-    # A new rule or setting applies without a restart.
-    watch_config_files: true
+    # No file watcher: a machine whose inotify instances are used up would
+    # stop Falco from starting. The update restarts it on a new rule.
+    watch_config_files: false
     # Pod and namespace come from the machine's container runtime: the
     # sensor needs no Kubernetes API.
     load_plugins: [container]
@@ -145,9 +146,11 @@ spec:
               drop: [ALL]
               # eBPF, its ring buffers and /proc of other processes.
               add: [BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE]
+          # About 50 MiB running, but loading the eBPF driver holds up to
+          # 340 MiB for a moment on kernel 7.0 (E-515).
           resources:
             requests: {cpu: 20m, memory: 96Mi}
-            limits: {memory: 320Mi}
+            limits: {memory: 512Mi}
           livenessProbe:
             httpGet: {path: /healthz, port: 8765}
             initialDelaySeconds: 60
