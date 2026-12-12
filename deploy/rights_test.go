@@ -29,6 +29,7 @@ var clusterWide = map[string][]string{
 		"cell.internal/deploys:get,list,watch", "cell.internal/deploys/status:update",
 		"cell.internal/agents:get,list,watch,patch", "cell.internal/agents/finalizers:update",
 		"cell.internal/models:get,list,watch", "cell.internal/models/status:patch", "cell.internal/models/finalizers:update",
+		"cell.internal/alerts:get,list,watch,delete", "cell.internal/alerts/status:update,patch",
 		"apps/deployments:get,list,watch", "batch/jobs:get,list,watch",
 		"postgresql.cnpg.io/clusters:get,list,watch", "helm.toolkit.fluxcd.io/helmreleases:get,list,watch",
 		"networking.k8s.io/ingresses:list", "traefik.io/ingressroutetcps:list", "/services:list,watch",
@@ -51,6 +52,7 @@ var clusterWide = map[string][]string{
 		"cell.internal/agents:get,list,watch,patch",
 		"cell.internal/remoteagents:get,list,create,update,delete",
 		"cell.internal/mcpservers:get,list,create,update,delete",
+		"cell.internal/alerts:get,list,watch,create", "cell.internal/alerts/status:update,patch",
 		"/namespaces:get", "/nodes:get,list",
 	},
 	// The kubelet's /metrics/* on every machine (E-87).

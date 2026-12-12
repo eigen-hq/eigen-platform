@@ -361,10 +361,17 @@ install_sandbox() {
   rm "$new.tar.bz2"
   "$new/runsc" --ignore-cgroups --network=none do true ||
     die "this machine cannot run the sandbox of people's own apps (gVisor, see the line above)"
-  printf 'binary_name = "%s/runsc"\n[runsc_config]\n  systemd-cgroup = "true"\n' "$1" >"$new/runsc.toml"
   rm -rf "$1"
   mv "$new" "$1"
 }
+# The sandbox reports what runs in it to the sensor (E-515): its programs
+# and the files it opens, over the socket of the sensor's watcher. A sandbox
+# that finds no socket starts unwatched; the watcher takes it up when it
+# starts. internal/sensor's PodInitConfig is the same; a test says so.
+sandbox_watch='{"trace_session":{"name":"Default","ignore_missing":true,"points":[{"name":"sentry/execve","optional_fields":["fd_info","binary_info"],"context_fields":["container_id","process_name","is_exec_session"]},{"name":"syscall/openat/enter","optional_fields":["fd_path"],"context_fields":["container_id","group_id","process_name","cwd"]},{"name":"syscall/open/enter","context_fields":["container_id","group_id","process_name","cwd"]}],"sinks":[{"name":"remote","ignore_setup_error":true,"config":{"endpoint":"/run/cell-sensor/gvisor.sock"}}]}}'
+# runsc_conf <dir> prints the sandbox's settings: read by containerd at
+# every sandbox's start, so a change needs no restart.
+runsc_conf() { printf 'binary_name = "%s/runsc"\n[runsc_config]\n  systemd-cgroup = "true"\n  pod-init-config = "/etc/cell-sensor/pod-init.json"\n' "$1"; }
 # sandbox_runtime <dir> prints what containerd needs to know of it.
 sandbox_runtime() {
   local runtime="plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc"
@@ -376,6 +383,9 @@ if [ ! -d "$sandbox" ]; then
   progress "downloading the sandbox for own apps"
   install_sandbox "$sandbox"
 fi
+mkdir -p /etc/cell-sensor
+[ "$(cat /etc/cell-sensor/pod-init.json 2>/dev/null)" = "$sandbox_watch" ] || printf '%s' "$sandbox_watch" >/etc/cell-sensor/pod-init.json
+[ "$(cat "$sandbox/runsc.toml" 2>/dev/null)" = "$(runsc_conf "$sandbox")" ] || runsc_conf "$sandbox" >"$sandbox/runsc.toml"
 runtimes=/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/cell-sandbox.toml
 if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   mkdir -p "${runtimes%/*}"

@@ -1,0 +1,54 @@
+// The sensor that watches the apps while they run (E-515 to E-518): what it
+// saw, what the platform and Ops did about it, and what waits for an admin.
+import type { components } from "./api/schema";
+import type { IconName } from "./ui/icons";
+
+export type Sensor = components["schemas"]["Sensor"];
+export type Alert = components["schemas"]["Alert"];
+export type Rule = components["schemas"]["SensorRule"];
+
+/** An alert an admin decides: the app is cut off for it, or Ops could not judge it. */
+export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure";
+/** An alert still open: one that needs an admin, or one Ops looks at now. */
+export const current = (a: Alert) => needsYou(a) || a.state === "sorting";
+
+export const RULE_ICON: Record<Rule, IconName> = { miner: "cpu", "reverse-shell": "out", secrets: "key", shell: "code", "new-program": "box" };
+
+/** What an app may do for good, after "may". */
+export const MAY: Record<Rule, string> = {
+  miner: "mine a cryptocurrency",
+  "reverse-shell": "hand a command line to a connection",
+  secrets: "read the system's password file",
+  shell: "start a command line",
+  "new-program": "run programs it did not bring",
+};
+
+export const STATE: Record<Alert["state"], { label: string; tone: "neutral" | "agent" | "warn" | "ok" }> = {
+  sorting: { label: "Ops is looking", tone: "agent" },
+  cut: { label: "Cut off", tone: "warn" },
+  unsure: { label: "Ops is unsure", tone: "warn" },
+  harmless: { label: "Sorted out", tone: "neutral" },
+  back: { label: "Put back", tone: "neutral" },
+  allowed: { label: "Allowed for good", tone: "neutral" },
+};
+
+/** The alert in one line: what the app did. */
+export const headline = (a: Alert) => `${a.title} ${a.text.short}`;
+
+/** What Ops, or the admin, said about it, in one line. */
+export function verdictLine(a: Alert): string {
+  if (a.state === "allowed") return `${a.title} may ${MAY[a.rule]} for good`;
+  if (!a.verdict) return a.state === "cut" ? "Ops looks at it now" : "Ops looks at it now; nothing is cut off yet";
+  const who = a.decidedBy ? a.decidedBy : "Ops";
+  return { harmless: `${who} found it harmless`, malicious: `${who} found it malicious`, unsure: "Ops could not judge it" }[a.verdict];
+}
+
+/** The rules an app may break for good, with one more or one less. */
+export const withRule = (rules: Rule[] | undefined, rule: Rule, on: boolean) => [...new Set([...(rules ?? []).filter((r) => r !== rule), ...(on ? [rule] : [])])];
+
+/** The sensor's alerts for each app that is cut off for one, newest first. */
+export const cutFor = (alerts: Alert[] | undefined) => {
+  const m = new Map<string, Alert>();
+  for (const a of alerts ?? []) if (a.state === "cut" && !m.has(a.app)) m.set(a.app, a);
+  return m;
+};

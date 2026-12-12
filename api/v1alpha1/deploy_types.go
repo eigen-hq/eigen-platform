@@ -411,6 +411,10 @@ const (
 	// PolicyMalware cuts an app that runs a known malicious package off from
 	// the network, and puts it back after a false alarm (E-463).
 	PolicyMalware = "policy:malware"
+	// PolicySensor cuts an app off from the network that the sensor saw do
+	// what no app does for its work, or that the agent judged malicious
+	// (E-516). Only an admin puts it back.
+	PolicySensor = "policy:sensor"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"

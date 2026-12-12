@@ -55,7 +55,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -410,6 +410,12 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/quarantine/{id}/content", RoleAdmin, s.getFindContent},
 		{"DELETE", "/v0/quarantine/{id}", RoleAdmin, s.deleteFind},
 		{"POST", "/v0/apps/{name}/reconnect", RoleAdmin, s.reconnectApp},
+		{"PUT", "/v0/apps/{name}/sensor", RoleAdmin, s.setSensorAllowed},
+		{"POST", "/v0/sensor/hits", "", s.takeSensorHits},
+		{"GET", "/v0/alerts", RoleAgent, s.listAlerts},
+		{"GET", "/v0/alerts/{name}", RoleAgent, s.getAlert},
+		{"POST", "/v0/alerts/{name}/sort", RoleAgent, s.sortAlert},
+		{"POST", "/v0/alerts/{name}/decide", RoleAdmin, s.decideAlert},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
@@ -723,6 +729,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					// What staff write steers this task, so no tool or right of
 					// the agent's counts beyond these (E-496).
 					err = errorf(http.StatusForbidden, "a request's task only looks for what the request would be: %s", opList(cellv1.RequestCalls))
+				}
+				if err == nil && task.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, op.ID) {
+					// What the app called its programs steers this task, so it
+					// reads the app and gives its verdict, nothing more (E-517).
+					err = errorf(http.StatusForbidden, "an alert's task only reads the app and sorts the alert: %s", opList(cellv1.AlertCalls))
 				}
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)

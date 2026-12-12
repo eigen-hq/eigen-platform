@@ -53,6 +53,8 @@
   import FirstSignIn from "./FirstSignIn.svelte";
   import AppKeys from "./AppKeys.svelte";
   import AppMalware from "./AppMalware.svelte";
+  import SensorCut from "./SensorCut.svelte";
+  import { cutFor, type Alert } from "../lib/sensor";
   import AppScan from "./AppScan.svelte";
   import AppPurpose from "./AppPurpose.svelte";
   import MalwareLimits from "./MalwareLimits.svelte";
@@ -80,6 +82,8 @@
   let pods = $state<Pod[] | null>(null);
   // The nightly check of its packages (E-463), which the list of apps leaves out.
   let malware = $state<App["malware"]>();
+  // What the sensor cut it off for (E-516), while it is cut off.
+  let sensed = $state<Alert>();
   let read = $state(false);
   let failed = $state("");
   let note = $state<{ text: string; bad?: boolean; task?: string } | null>(null);
@@ -99,10 +103,12 @@
           admin ? api.GET("/v0/apps/{name}/pods", path) : null,
           admin ? api.GET("/v0/apps/{name}/events", path) : null,
           admin ? api.GET("/v0/apps/{name}", path) : null,
+          admin && app.cutOff ? api.GET("/v0/alerts", { params: { query: { app: name } } }) : null,
         ]),
       );
       if (answer === STALE) return;
-      const [b, c, p, e, a] = answer;
+      const [b, c, p, e, a, x] = answer;
+      sensed = x ? cutFor(must(x).alerts).get(name) : undefined;
       backups = must(b).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       changes = must(c).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       pods = p ? must(p) : null;
@@ -784,7 +790,9 @@
   const count = $derived(pods?.reduce((n, p) => n + p.containers.length, 0) ?? 0);
   // What an admin may want to ask Ops about this app right now.
   const asks = $derived(
-    app.cutOff && !malware?.falseAlarm
+    app.cutOff && sensed
+      ? [{ text: `What else did ${title} do before it was cut off?`, icon: "shield" as const }]
+      : app.cutOff && !malware?.falseAlarm
       ? [{ text: `What could the malicious package in ${title} have read?`, icon: "shield" as const }]
       : wantsMailboxes && mailboxesWait
       ? [{ text: `Why can't ${title} reach people's mailboxes?`, icon: "mail" as const }]
@@ -885,10 +893,12 @@
 {/if}
 
 {#if app.cutOff}
-  {#if admin}
+  {#if admin && sensed}
+    <SensorCut alert={sensed} {title} {cut} {returning} backups={!!app.lastBackup} />
+  {:else if admin}
     <AppMalware {app} {title} check={malware} {source} {cut} {returning} offered={offered && offered !== app.version ? offered : ""} onupdate={() => (nextVersion = offered)} {onnavigate} onchange={() => (load(), onchange())} />
   {:else}
-    <p class="note">The platform found a malicious package in it and took it off the network. Its data is untouched; an admin decides when it comes back.</p>
+    <p class="note">{cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.</p>
   {/if}
 {:else if certWait}
   <section class="trouble" class:calm={certCalm} aria-labelledby="h-cert">

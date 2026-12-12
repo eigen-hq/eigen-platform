@@ -1,0 +1,194 @@
+# The sensor for apps that run (E-515): on every machine, Falco watches the
+# apps on the machine through eBPF, and our watcher takes what the sandbox
+# of own apps (gVisor) reports from inside, which no tool on the machine
+# sees. Both hand their hits to the watcher, which posts them to the
+# platform API with the key of Secret cell-sensor (bootstrap.sh). The rules
+# are ours and few; the lists in them are also in internal/sensor, and
+# deploy/sensor_test.go keeps both the same.
+#
+# What admins let each app do for good (E-518). It ships without data, so an
+# update keeps it; only the API writes it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-sensor
+  namespace: cell-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-sensor-falco
+  namespace: cell-system
+data:
+  falco.yaml: |
+    engine:
+      kind: modern_ebpf
+      modern_ebpf:
+        cpus_for_each_buffer: 2
+        buf_size_preset: 4
+        drop_failed_exit: false
+    rules_files: [/etc/cell/rules.yaml]
+    # A new rule or setting applies without a restart.
+    watch_config_files: true
+    # Pod and namespace come from the machine's container runtime: the
+    # sensor needs no Kubernetes API.
+    load_plugins: [container]
+    plugins:
+      - name: container
+        library_path: libcontainer.so
+        init_config:
+          label_max_len: 100
+          engines:
+            docker: {enabled: false}
+            podman: {enabled: false}
+            containerd: {enabled: false}
+            cri: {enabled: true, sockets: ['/run/k3s/containerd/containerd.sock']}
+            lxc: {enabled: false}
+            libvirt_lxc: {enabled: false}
+            bpm: {enabled: false}
+    priority: warning
+    # What the platform reads of every alert (sensor.FromFalco).
+    append_output:
+      - extra_fields: [container.id, k8s.ns.name, k8s.pod.name, proc.name, proc.exepath, proc.cmdline, proc.pname, fd.name]
+    json_output: true
+    json_include_output_property: false
+    json_include_tags_property: true
+    stdout_output: {enabled: false}
+    syslog_output: {enabled: false}
+    log_syslog: false
+    http_output: {enabled: true, url: "http://127.0.0.1:2801/falco"}
+    webserver: {enabled: true, listen_port: 8765, listen_address: 0.0.0.0, k8s_healthz_endpoint: /healthz, prometheus_metrics_enabled: false}
+  # The sensor's rules (E-516). The tag cell.<rule> names the rule for the
+  # platform; miner, reverse-shell and secrets cut the app off at once.
+  rules.yaml: |
+    - list: cell_shells
+      items: [ash, bash, csh, ksh, sh, tcsh, zsh, dash, mksh, fish]
+    - list: cell_miners
+      items: [xmrig, xmr-stak, minerd, cpuminer, cpuminer-multi, ccminer, cgminer, bfgminer, ethminer, nbminer, t-rex, lolminer, gminer, nanominer, srbminer, srbminer-multi, teamredminer, phoenixminer, kdevtmpfsi, kinsing]
+    - list: cell_secret_files
+      items: [/etc/shadow, /etc/shadow-, /etc/gshadow, /etc/gshadow-, /etc/master.passwd]
+    - list: cell_login_tools
+      items: [login, su, sudo, passwd, chpasswd, chage, useradd, usermod, userdel, groupadd, groupmod, groupdel, adduser, addgroup, deluser, delgroup, unix_chkpwd, sshd, pwck, grpck, vipw, vigr, newusers, chgpasswd, gpasswd, shadowconfig, pwconv, grpconv, newgrp, runuser, dpkg, apt, apt-get, rpm, apk, yum, dnf, microdnf]
+    # What runs in it for the platform: a probe, kubectl exec.
+    - list: cell_platform_parents
+      items: [runc, "runc:[0:PARENT]", "runc:[1:CHILD]", "runc:[2:INIT]", containerd-shim, containerd-shim-runc-v2]
+    - macro: cell_app
+      condition: container.id != host and k8s.ns.name startswith "app-"
+    - macro: cell_spawn
+      condition: evt.type in (execve, execveat) and evt.rawres = 0 and cell_app
+    - rule: cell miner
+      desc: A program that mines a cryptocurrency, by its name or by the pool it names.
+      condition: cell_spawn and (proc.name in (cell_miners) or proc.cmdline contains "stratum+tcp" or proc.cmdline contains "stratum+ssl" or proc.cmdline contains "stratum2+tcp" or proc.cmdline contains "stratum2+ssl")
+      output: miner %proc.cmdline
+      priority: CRITICAL
+      tags: [cell.miner]
+    - rule: cell reverse shell
+      desc: A shell whose input or output is a network connection, or a connection put in place of a program's input or output.
+      condition: >
+        (cell_spawn and proc.name in (cell_shells) and (proc.stdin.type in (ipv4, ipv6) or proc.stdout.type in (ipv4, ipv6)))
+        or (evt.type in (dup, dup2, dup3) and cell_app and evt.rawres in (0, 1) and fd.type in (ipv4, ipv6))
+      output: reverse shell %proc.cmdline %fd.name
+      priority: CRITICAL
+      tags: [cell.reverse-shell]
+    - rule: cell secrets
+      desc: A read of the files that hold the system's passwords.
+      condition: evt.type in (open, openat, openat2) and evt.is_open_read=true and fd.typechar='f' and fd.num>=0 and cell_app and fd.name in (cell_secret_files) and not proc.name in (cell_login_tools)
+      output: secrets %proc.cmdline %fd.name
+      priority: CRITICAL
+      tags: [cell.secrets]
+    - rule: cell shell
+      desc: A shell started by the app's own program, not by a shell or by the platform.
+      condition: cell_spawn and proc.name in (cell_shells) and proc.vpid != 1 and proc.pname exists and not proc.pname in (cell_shells) and not proc.pname in (cell_platform_parents)
+      output: shell %proc.cmdline
+      priority: WARNING
+      tags: [cell.shell]
+    - rule: cell new program
+      desc: A program that was not in the app's image.
+      condition: cell_spawn and (proc.is_exe_upper_layer=true or proc.is_exe_from_memfd=true)
+      output: new program %proc.exepath
+      priority: WARNING
+      tags: [cell.new-program]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cell-sensor
+  namespace: cell-system
+  labels:
+    app.kubernetes.io/part-of: cell
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cell-sensor
+  updateStrategy:
+    rollingUpdate: {maxUnavailable: 1}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cell-sensor
+    spec:
+      # It reads no Kubernetes API: pods come from the machine's runtime.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Every machine, whatever it is marked for.
+      tolerations:
+        - operator: Exists
+      priorityClassName: system-node-critical
+      containers:
+        - name: falco
+          image: falcosecurity/falco:${FALCO_VERSION}
+          args: [/usr/bin/falco, -c, /etc/cell/falco.yaml]
+          env:
+            - {name: HOST_ROOT, value: /host}
+          securityContext:
+            capabilities:
+              drop: [ALL]
+              # eBPF, its ring buffers and /proc of other processes.
+              add: [BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE]
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 320Mi}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8765}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          volumeMounts:
+            - {name: rules, mountPath: /etc/cell, readOnly: true}
+            - {name: proc, mountPath: /host/proc, readOnly: true}
+            - {name: etc, mountPath: /host/etc, readOnly: true}
+            # Connecting to a socket writes: not read-only.
+            - {name: containerd, mountPath: /host/run/k3s/containerd}
+        - name: watch
+          image: ${OPERATOR_IMAGE}
+          command: [/sensor]
+          env:
+            - {name: CELL_API, value: "http://cell-api.cell-system.svc.cluster.local"}
+            - name: CELL_API_KEY
+              valueFrom: {secretKeyRef: {name: cell-sensor, key: key}}
+            - {name: SANDBOX_SOCKET, value: /run/cell-sensor/gvisor.sock}
+            - {name: SANDBOX_DIR, value: /usr/local/lib/cell-sandbox}
+            - {name: SANDBOX_ROOT, value: /run/containerd/runsc/k8s.io}
+            - {name: SANDBOX_CONFIG, value: /etc/cell-sensor/pod-init.json}
+          securityContext:
+            # The sandboxes' socket and their control sockets are root's.
+            runAsUser: 0
+            runAsNonRoot: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: socket, mountPath: /run/cell-sensor}
+            - {name: runsc, mountPath: /usr/local/lib/cell-sandbox, readOnly: true}
+            - {name: runsc-state, mountPath: /run/containerd/runsc}
+            - {name: podinit, mountPath: /etc/cell-sensor, readOnly: true}
+      volumes:
+        - {name: rules, configMap: {name: cell-sensor-falco}}
+        - {name: proc, hostPath: {path: /proc}}
+        - {name: etc, hostPath: {path: /etc}}
+        - {name: containerd, hostPath: {path: /run/k3s/containerd}}
+        - {name: socket, hostPath: {path: /run/cell-sensor, type: DirectoryOrCreate}}
+        - {name: runsc, hostPath: {path: /usr/local/lib/cell-sandbox}}
+        - {name: runsc-state, hostPath: {path: /run/containerd/runsc, type: DirectoryOrCreate}}
+        - {name: podinit, hostPath: {path: /etc/cell-sensor, type: DirectoryOrCreate}}

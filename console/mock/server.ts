@@ -416,6 +416,12 @@ function settle(c: Cell, v: S["Models"]): S["Models"] {
   return m;
 }
 
+// sensed is an alert as the API shows it: allowed once its app may do it
+// for good (E-518).
+function sensed(c: Cell, x: S["Alert"]): S["Alert"] {
+  return c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)) ? { ...x, state: "allowed" } : x;
+}
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
@@ -675,8 +681,45 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       Object.assign(f, { state: method === "POST" ? "released" : "deleted", by: me.username, decided: now, kept: method === "POST" && f.kind === "file" && f.kept });
       return { find: f, ...(method === "POST" ? { delivered: sends } : {}) };
     }
+    // The sensor for apps that run (E-515 to E-518).
+    case "GET alerts": {
+      const only = query.get("app");
+      return {
+        machines: c.nodes.length,
+        watched: c.nodes.length,
+        alerts: c.sensor.alerts.filter((x) => !only || x.app === only).map((x) => sensed(c, x)),
+        allowed: c.sensor.allowed.filter((x) => !only || x.app === only),
+      };
+    }
+    case "GET alerts/:name": {
+      const x = find(c.sensor.alerts, b!, "alert");
+      return { alert: sensed(c, x), others: c.sensor.alerts.filter((o) => o.app === x.app && o.name !== x.name).map((o) => sensed(c, o)) };
+    }
+    case "POST alerts/:name/decide": {
+      const x = find(c.sensor.alerts, b!, "alert");
+      const verdict = body.verdict as "harmless" | "malicious";
+      if (verdict !== "harmless" && verdict !== "malicious") throw new Refused(400, "an admin's verdict is harmless or malicious");
+      Object.assign(x, { verdict, reason: `An admin judged it ${verdict}`, sortedAt: now, decidedBy: me.username });
+      if (verdict === "malicious") {
+        const a = find(c.apps, x.app, "app");
+        if (a.cutOff) throw new Refused(409, `app ${a.name} is cut off already`);
+        a.cutOff = true;
+        const cr = { ...c.changes.find((y) => y.action === "isolate")!, name: `${a.name}-isolate-1`, app: a.name, reason: "An admin judged it malicious", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: "none" };
+        c.changes.unshift(cr);
+        Object.assign(x, { state: "cut", cut: cr.name, toldAt: now });
+      } else x.state = "harmless";
+      return sensed(c, x);
+    }
+    case "PUT apps/:name/sensor": {
+      const a = find(c.apps, b!, "app");
+      const rules = [...new Set((body.allowed as S["SensorRule"][] | undefined) ?? [])].sort();
+      c.sensor.allowed = c.sensor.allowed.filter((x) => x.app !== a.name);
+      if (rules.length) c.sensor.allowed.push({ app: a.name, title: a.title || a.name, rules });
+      return { app: a.name, title: a.title || a.name, rules };
+    }
     case "POST apps/:name/reconnect": {
       const a = find(c.apps, b!, "app");
+      for (const x of c.sensor.alerts) if (x.app === a.name && x.state === "cut") x.state = "back";
       const m = c.malware[a.name];
       if (!a.cutOff) throw new Refused(409, `app ${a.name} is on the network`);
       if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "reason: say in at most 1000 bytes why this is a false alarm");

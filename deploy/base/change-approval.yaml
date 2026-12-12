@@ -14,8 +14,10 @@
 # of a company app to a new build of what its deploy follows (E-385);
 # policy:malware, the operator cutting off an app that runs a known malicious
 # package, and putting it back after a false alarm (E-463): with a find left,
-# or after the app changed, that is an admin's. The change controller checks
-# each again before it runs.
+# or after the app changed, that is an admin's; policy:sensor, the operator
+# cutting off an app the sensor saw do what no app does for its work, or
+# that the agent judged malicious (E-516): only an admin puts it back. The
+# change controller checks each again before it runs.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -40,6 +42,8 @@ spec:
         ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator) && object.spec.action != 'reconnect') ||
          (object.spec.approval.by == 'policy:malware' && variables.operator && object.spec.requester.kind == 'Operator' &&
           (object.spec.action == 'isolate' || object.spec.action == 'reconnect' && !has(object.spec.accepts))) ||
+         (object.spec.approval.by == 'policy:sensor' && variables.operator && object.spec.requester.kind == 'Operator' &&
+          object.spec.action == 'isolate') ||
          (object.spec.approval.by == 'policy:expiry' && variables.operator && object.spec.action == 'remove') ||
          (object.spec.approval.by == 'policy:autonomy' && variables.api && object.spec.requester.kind == 'Agent' &&
           (object.spec.action in ['update', 'restart', 'install'] || object.spec.action == 'remove' && object.spec.app.endsWith('-copy')) &&

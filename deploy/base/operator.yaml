@@ -25,6 +25,14 @@ rules:
   - apiGroups: [cell.internal]
     resources: [tasks/status]
     verbs: [update]
+  # What the sensor saw an app do (E-516): the operator cuts the app off,
+  # opens the agent's task, tells the admins and lets old alerts go.
+  - apiGroups: [cell.internal]
+    resources: [alerts]
+    verbs: [get, list, watch, delete]
+  - apiGroups: [cell.internal]
+    resources: [alerts/status]
+    verbs: [update, patch]
   # A deploy's way to a running app (E-186): its spec is the API's.
   - apiGroups: [cell.internal]
     resources: [deploys]
