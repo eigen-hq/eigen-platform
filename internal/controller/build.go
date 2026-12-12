@@ -658,13 +658,24 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if r.Builder == nil {
 		return r.fail(d, "This cell has no builder.")
 	}
+	// The build's BuildKit, unless its Job ended already.
 	daemon := r.Builder.buildDaemon(d)
+	var job batchv1.Job
+	err := r.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(d)}, &job)
+	if client.IgnoreNotFound(err) != nil {
+		return ctrl.Result{}, err
+	}
+	ended := err == nil && slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool {
+		return c.Status == corev1.ConditionTrue && (c.Type == batchv1.JobComplete || c.Type == batchv1.JobFailed)
+	})
 	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &corev1.Pod{}); apierrors.IsNotFound(err) {
-		if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
-			return ctrl.Result{}, err
-		}
-		if err := r.Create(ctx, daemon); err != nil && !apierrors.IsAlreadyExists(err) {
-			return ctrl.Result{}, err
+		if !ended {
+			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
+				return ctrl.Result{}, err
+			}
+			if err := r.Create(ctx, daemon); err != nil && !apierrors.IsAlreadyExists(err) {
+				return ctrl.Result{}, err
+			}
 		}
 	} else if err != nil {
 		return ctrl.Result{}, err
@@ -834,7 +845,9 @@ func (r *DeployReconciler) stopJobs(ctx context.Context, d *cellv1.Deploy) error
 			return err
 		}
 	}
-	return nil
+	// Its build's BuildKit would keep its memory until its deadline.
+	daemon := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: buildDaemonName(d)}}
+	return client.IgnoreNotFound(r.Delete(ctx, daemon))
 }
 
 // lastLines is the end of a Job's log: where a build says why it failed.

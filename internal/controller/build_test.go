@@ -16,6 +16,7 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -209,9 +210,32 @@ func TestDeployBuildsFromGit(t *testing.T) {
 		t.Fatalf("owner %+v", o)
 	}
 
+	// Its BuildKit runs beside the Job, and goes when the Job is done
+	// (E-500); a pass after that makes none again.
+	daemon := client.ObjectKey{Namespace: buildNamespace, Name: "deploy-g-buildkitd"}
+	if err := c.Get(ctx, daemon, &corev1.Pod{}); err != nil {
+		t.Fatalf("the build's BuildKit: %v", err)
+	}
+
 	finish(t, c, "deploy-g-build", `{"digest":"`+testDigest+`","platforms":["linux/amd64","linux/arm64"],"ports":[80,3000]}`)
 	if _, err := r.follow(ctx, d); err != nil || d.Status.Change != "deploy-g-r0" {
 		t.Fatalf("install: %v %s %s", err, d.Status.Stage, d.Status.Summary)
+	}
+	if _, err := r.build(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, daemon, &corev1.Pod{}); !apierrors.IsNotFound(err) {
+		t.Errorf("the build's BuildKit outlives its Job: %v", err)
+	}
+	// A cancelled deploy takes its BuildKit along.
+	if err := c.Create(ctx, r.Builder.buildDaemon(d)); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.stopJobs(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, daemon, &corev1.Pod{}); !apierrors.IsNotFound(err) {
+		t.Errorf("a cancelled build's BuildKit stays: %v", err)
 	}
 	var cr cellv1.ChangeRequest
 	if err := c.Get(ctx, client.ObjectKey{Name: "deploy-g-r0"}, &cr); err != nil {
