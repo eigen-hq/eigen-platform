@@ -185,7 +185,8 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // gateway, the API for its context, the database it shares, people's
 // mailboxes (E-446) and the TURN ports; its backup jobs the gateway (E-386). A copy's pods reach less (E-318): only its namespace,
 // DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
-// (its cell DNS sends it there); its backup jobs the gateway.
+// (its cell DNS sends it there); its backup jobs the gateway. So do a
+// person's assistant's (E-503): of own apps it alone has backups.
 func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
 	copied := app.Spec.CopyOf != nil
@@ -293,7 +294,7 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 			})
 		}
 	}
-	if copied || company {
+	if !app.Spec.OwnTrial() {
 		objs = append(objs, &networkingv1.NetworkPolicy{
 			ObjectMeta: meta(app, backupClient),
 			Spec: networkingv1.NetworkPolicySpec{

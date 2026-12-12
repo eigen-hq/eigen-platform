@@ -178,7 +178,11 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			}
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 		}
-		b.Status.Phase, b.Status.StartedAt, b.Status.Message = cellv1.RunRunning, ptr(metav1.NewTime(r.now())), "database"
+		step := "volumes"
+		if app.Postgres() {
+			step = "database"
+		}
+		b.Status.Phase, b.Status.StartedAt, b.Status.Message = cellv1.RunRunning, ptr(metav1.NewTime(r.now())), step
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &b)
 	}
 	ns := Namespace(app.Name)
