@@ -663,10 +663,14 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 // (E-370).
 const outsideTLS = "hostnossl all /^outside_ all reject"
 
+// ownerRole is the app's database owner. It reads every table of its
+// database, also one another role made (an outside client, a person at the
+// database): the export dumps the database as its owner (E-507).
 func ownerRole(app *cellv1.App) map[string]any {
 	return map[string]any{
 		"name": dbName(app), "ensure": "present", "login": true,
 		"passwordSecret": map[string]any{"name": dbCredentials},
+		"inRoles":        []any{"pg_read_all_data"},
 	}
 }
 

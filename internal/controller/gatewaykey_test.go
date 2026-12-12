@@ -7,10 +7,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -25,6 +27,28 @@ func TestAppSecret(t *testing.T) {
 	if got := (&backupTarget{GatewayKey: "gk"}).appSecret("notes"); got != "efe2d6c2964358676bd8fb3ca69af3256d04aa3fdfb761030246929a2844d53b" {
 		t.Errorf("app secret %s", got)
 	}
+}
+
+// Every key has its own view of the target, and an export is read back
+// with another key than the ones that wrote it: the gateway keeps no
+// folder listing, or the API sees an app's folder as it was (E-509).
+func TestGatewayListsWhatOtherKeysWrote(t *testing.T) {
+	raw, err := os.ReadFile("../../deploy/base/backup-gateway.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, doc := range strings.Split(string(raw), "\n---\n") {
+		var d appsv1.Deployment
+		if err := yaml.Unmarshal([]byte(doc), &d); err != nil || d.Kind != "Deployment" {
+			continue
+		}
+		args := d.Spec.Template.Spec.Containers[0].Args
+		if i := slices.Index(args, "--dir-cache-time"); i < 0 || i+1 >= len(args) || args[i+1] != "0s" {
+			t.Errorf("the gateway runs with %v", args)
+		}
+		return
+	}
+	t.Fatal("no gateway Deployment")
 }
 
 // The gateway's auth proxy gives an app's key its plain directory and the

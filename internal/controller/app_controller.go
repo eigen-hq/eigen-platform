@@ -1064,7 +1064,7 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if target != nil && app.Backed() && serverName(cluster) == "" {
 		spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
 	}
-	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); len(roles) == 0 {
+	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); !sameOwner(roles, app) {
 		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}
 	}
 	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
@@ -1087,6 +1087,17 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 		}
 	}
 	return readyCondition(cluster)
+}
+
+// sameOwner is whether the cluster's managed roles are the owner role as
+// the platform declares it.
+func sameOwner(roles []any, app *cellv1.App) bool {
+	if len(roles) != 1 {
+		return false
+	}
+	role, _ := roles[0].(map[string]any)
+	want := ownerRole(app)
+	return role["name"] == want["name"] && equality.Semantic.DeepEqual(role["inRoles"], want["inRoles"])
 }
 
 // databaseChanges adds to the merge patch spec what the app asks of its

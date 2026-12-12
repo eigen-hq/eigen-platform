@@ -427,16 +427,19 @@ func copyJob(app *cellv1.App, image, name, script string, claims []string, readO
 // its owner: plain SQL that makes every object again (--clean), with no
 // owner or rights of the old cell's roles in it. The load runs as one
 // transaction: a dump that does not load leaves the database as it was.
+// A failure reports the start of what Postgres said, where the cause is;
+// the log's end may be only the query it ran (a long list of tables).
 const (
 	pgWait = `i=0
 until pg_isready -q -t 5; do
   i=$((i + 1)); [ "$i" -lt 120 ] || { echo "the database does not answer"; exit 1; }
   sleep 5
 done
+fail() { head -c 400 "$STAGE/err" > /dev/termination-log; exit 1; }
 `
-	pgDumpScript = pgWait + `pg_dump --no-owner --no-privileges --clean --if-exists -f "$STAGE/dump.sql.part"
+	pgDumpScript = pgWait + `pg_dump --no-owner --no-privileges --clean --if-exists -f "$STAGE/dump.sql.part" 2>"$STAGE/err" || fail
 mv "$STAGE/dump.sql.part" "$STAGE/dump.sql"`
-	pgLoadScript = pgWait + `psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$STAGE/dump.sql"`
+	pgLoadScript = pgWait + `psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$STAGE/dump.sql" 2>"$STAGE/err" || fail`
 )
 
 // withPostgresDump stages the app's Postgres database as plain SQL in an

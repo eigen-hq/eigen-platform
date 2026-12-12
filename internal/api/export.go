@@ -1009,7 +1009,7 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 		phase, msg = cellv1.RunFailed, "not complete: "+strings.Join(failed, ", ")+" failed; the rest is in the folder"
 	}
 	return s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
-		st.Phase, st.Message, st.CompletedAt, st.Left = phase, msg, &metav1.Time{Time: now}, left
+		st.Phase, st.Message, st.CompletedAt, st.Left, st.Apps = phase, msg, &metav1.Time{Time: now}, left, apps
 	})
 }
 
