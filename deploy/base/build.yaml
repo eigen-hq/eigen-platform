@@ -162,9 +162,8 @@ spec:
 ---
 # Fetch and build Jobs reach the cluster DNS, the registry and public
 # addresses on 80 and 443 (A-24) and on 22 for Git over SSH (E-499), nothing
-# inside the cell; nothing reaches them.
-# ponytail: the cell's own public addresses stay reachable on 80 and 443,
-# as they are from anywhere.
+# inside the cell; nothing reaches them. Inside the cell its own addresses
+# lead to the ingress (bootstrap.sh), which only fetch Jobs reach (below).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -197,6 +196,30 @@ spec:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
         - {protocol: TCP, port: 22}
+---
+# A fetch Job also reaches the cell's ingress over https: a repository may
+# live in an app of the cell, such as the Forgejo of the catalog (E-499).
+# The ingress serves the cell's public routes alone, as to anyone outside.
+# A build runs the source's code and does not.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-fetch-jobs
+  namespace: cell-build
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-build-job
+      cell.internal/fetch: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports:
+        - {protocol: TCP, port: websecure}
 ---
 # How the cell signs in at private Git repositories (E-499), read only: the
 # API writes and reads it, a fetch Job gets its own repository's keys. It

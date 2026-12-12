@@ -7,12 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/mod/semver"
@@ -25,8 +28,45 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// gitClient asks repositories for their commits: public addresses only.
-var gitClient = oci.SafeClient()
+// gitClient asks repositories for their commits: at public addresses, and
+// at the cell's own ingress for one in an app of the cell.
+var gitClient = func() *http.Client {
+	c := oci.SafeClient()
+	c.Transport.(*http.Transport).DialContext = gitDialer().DialContext
+	return c
+}()
+
+// ingress is the cell's entrance. Inside the cell its own addresses lead
+// there (bootstrap.sh, Cluster DNS), so a repository in an app of the cell,
+// such as the Forgejo of the catalog, is reached there as from outside: it
+// serves the cell's public routes and nothing else (E-499).
+const ingress = "traefik.kube-system.svc.cluster.local"
+
+// ingressAddrs are the ingress's addresses, none outside a cell; tests
+// replace it.
+var ingressAddrs = func() []netip.Addr {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	ips, _ := net.DefaultResolver.LookupNetIP(ctx, "ip", ingress)
+	return ips
+}
+
+// gitDialer connects to public addresses, and to the cell's ingress over
+// https: nothing else inside the cell.
+func gitDialer() *net.Dialer {
+	d := oci.PublicDialer()
+	public := d.Control
+	d.Control = func(network, address string, c syscall.RawConn) error {
+		err := public(network, address, c)
+		host, port, _ := net.SplitHostPort(address)
+		ip, perr := netip.ParseAddr(host)
+		if err != nil && perr == nil && port == "443" && slices.ContainsFunc(ingressAddrs(), func(a netip.Addr) bool { return a.Unmap() == ip.Unmap() }) {
+			return nil
+		}
+		return err
+	}
+	return d
+}
 
 // commitID is a full commit: a ref that is one never moves.
 var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)

@@ -186,6 +186,11 @@ func TestAdaptedFits(t *testing.T) {
 		env["PROJECT_KEY"].ValueFrom.SecretKeyRef.Key != cell.GitRepo(a.d.Spec.Adapts.Project)+cell.GitKey || !*env["PROJECT_KEY"].ValueFrom.SecretKeyRef.Optional {
 		t.Fatalf("the fetch: %+v", env)
 	}
+	// It alone reaches the cell's ingress, for a repository in an app of the
+	// cell; a build does not.
+	if job.Spec.Template.Labels[fetchLabel] != "true" || a.r.Builder.buildJob(a.d).Spec.Template.Labels[fetchLabel] != "" {
+		t.Errorf("the fetch's labels: %v", job.Spec.Template.Labels)
+	}
 	a.built()
 	if a.d.Status.Stage != cellv1.DeployTry || a.d.Status.Change != "" {
 		t.Fatalf("after the build: %s %s %+v", a.d.Status.Stage, a.d.Status.Summary, a.d.Status.Fit.Trial)
