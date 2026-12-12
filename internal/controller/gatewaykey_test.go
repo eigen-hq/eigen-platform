@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -30,25 +31,58 @@ func TestAppSecret(t *testing.T) {
 }
 
 // Every key has its own view of the target, and an export is read back
-// with another key than the ones that wrote it: the gateway keeps no
-// folder listing, or the API sees an app's folder as it was (E-509).
+// with another key than the ones that wrote it: a listing is at most a
+// second old, or the API sees an app's folder as it was (E-509). Never 0s,
+// which spins (E-510).
 func TestGatewayListsWhatOtherKeysWrote(t *testing.T) {
+	c := gatewayContainer(t)
+	if d, err := time.ParseDuration(arg(c, "--dir-cache-time")); err != nil || d <= 0 || d > time.Second {
+		t.Errorf("the gateway keeps a listing for %q", arg(c, "--dir-cache-time"))
+	}
+}
+
+// The upload buffers of all keys together stay well under the gateway's
+// memory limit, and the parts one key sends early take a small share of
+// them, so they never hold what the uploads need to drain (E-510).
+func TestGatewayBoundsItsMemory(t *testing.T) {
+	c := gatewayContainer(t)
+	buffers, parts := mib(arg(c, "--max-buffer-memory")), mib(arg(c, "--multipart-streaming-buffer-total"))
+	if limit := c.Resources.Limits.Memory().Value(); buffers <= 0 || 2*buffers > limit || parts <= 0 || 4*parts > buffers {
+		t.Errorf("buffers %d, early parts per key %d, memory limit %d", buffers, parts, limit)
+	}
+}
+
+func gatewayContainer(t *testing.T) corev1.Container {
+	t.Helper()
 	raw, err := os.ReadFile("../../deploy/base/backup-gateway.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, doc := range strings.Split(string(raw), "\n---\n") {
 		var d appsv1.Deployment
-		if err := yaml.Unmarshal([]byte(doc), &d); err != nil || d.Kind != "Deployment" {
-			continue
+		if err := yaml.Unmarshal([]byte(doc), &d); err == nil && d.Kind == "Deployment" {
+			return d.Spec.Template.Spec.Containers[0]
 		}
-		args := d.Spec.Template.Spec.Containers[0].Args
-		if i := slices.Index(args, "--dir-cache-time"); i < 0 || i+1 >= len(args) || args[i+1] != "0s" {
-			t.Errorf("the gateway runs with %v", args)
-		}
-		return
 	}
 	t.Fatal("no gateway Deployment")
+	return corev1.Container{}
+}
+
+// arg is the value after flag in the container's args.
+func arg(c corev1.Container, flag string) string {
+	if i := slices.Index(c.Args, flag); i >= 0 && i+1 < len(c.Args) {
+		return c.Args[i+1]
+	}
+	return ""
+}
+
+// mib reads rclone's size "<n>M" in bytes, 0 for any other.
+func mib(s string) int64 {
+	n, err := strconv.ParseInt(strings.TrimSuffix(s, "M"), 10, 64)
+	if err != nil || !strings.HasSuffix(s, "M") {
+		return 0
+	}
+	return n << 20
 }
 
 // The gateway's auth proxy gives an app's key its plain directory and the
