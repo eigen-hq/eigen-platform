@@ -696,7 +696,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			// A support account without a running grant calls nothing but
 			// whoami (E-405), not even what is open to everyone signed in.
 			noGrant := c.Support != "" && c.Role == RoleNone && rt.method+" "+rt.path != "GET /v0/whoami"
-			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) {
+			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) && !s.ownerMay(r, c, rt) {
 				if c.Support != "" {
 					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
 					return

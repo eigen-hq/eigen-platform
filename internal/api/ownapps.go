@@ -167,6 +167,18 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 	return err == nil && memberOwns(d, c)
 }
 
+// ownerMay lets a person remove an own app of theirs whatever their role
+// and whoever may start own apps now (E-500): it takes only what is theirs.
+// Signed in themselves: removing takes the app's data, which E-95 leaves to
+// a person, never to their assistant or an app acting for them.
+func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
+	if rt.method+" "+rt.path != "DELETE /v0/apps/{name}" || c.Support != "" || c.Via != "" || c.Role == RoleAgent {
+		return false
+	}
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	return err == nil && app.Spec.Owner == c.Username && !app.Spec.IsAssistant()
+}
+
 // memberOwns is whether d is a deploy of c's own app, or not started yet.
 func memberOwns(d *cellv1.Deploy, c *Caller) bool {
 	return d.Spec.Requester.ID == c.ID && (d.Spec.Start == nil || d.Spec.Start.Mode == "personal")

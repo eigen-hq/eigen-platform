@@ -284,7 +284,10 @@ paths:
       description: |
         Proposes to remove the app after a backup. Its data stays in the cell
         for a reinstall, unless deleteData is true; its backups stay in the
-        bucket either way.
+        bucket either way. A person's own app (E-500) is removed with its
+        data, which has no backup: its owner removes it at once, whatever
+        their role, signed in themselves (not through an assistant or an
+        app); an admin's removal of it waits like any other.
       parameters:
         - {name: deleteData, in: query, schema: {type: boolean, default: false}}
         - {name: reason, in: query, description: "Why, for the person who reviews the change.", schema: {type: string}}
