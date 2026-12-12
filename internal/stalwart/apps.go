@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Apps is the listener apps send through (E-341): port AppsPort inside the
@@ -56,6 +58,11 @@ func (c *Client) AppLogin(ctx context.Context, app, have string) (Login, error) 
 func (c *Client) AssistantLogin(ctx context.Context, app string, person []string, have string) (Login, error) {
 	if len(person) == 0 {
 		return Login{}, errors.New("mail server: an assistant needs its person's address")
+	}
+	for _, a := range person {
+		if err := CheckAddress(a); err != nil {
+			return Login{}, err
+		}
 	}
 	return c.login(ctx, app, assistantMarker+app+" "+strings.ToLower(strings.Join(person, " ")), have)
 }
@@ -249,7 +256,7 @@ func noReplySieve(addrs []string, as []assistantMail) string {
         reject "550 5.7.1 ` + a.address + ` writes only to its person.";
     }
 }
-if envelope :all :comparator "i;unicode-casemap" :is "to" "` + a.address + `" {
+if envelope :all :comparator "i;unicode-casemap" :is "to" ` + sieveQuote(a.address) + ` {
     if not envelope :all :comparator "i;unicode-casemap" :is "from" ` + sieveList(a.person) + ` {
         reject "550 5.7.1 ` + a.address + ` takes mail from its person only.";
     }
@@ -267,7 +274,7 @@ const assistantInScript = "assistant-in"
 func assistantInSieve(as []assistantMail) string {
 	s := `require ["envelope", "reject", "variables"];` + "\n"
 	for _, a := range as {
-		s += `if envelope :all :comparator "i;unicode-casemap" :is "to" "` + a.address + `" {
+		s += `if envelope :all :comparator "i;unicode-casemap" :is "to" ` + sieveQuote(a.address) + ` {
     if anyof (not string :is "${env.dmarc.result}" "pass",
               not address :all :comparator "i;unicode-casemap" :is "from" ` + sieveList(a.person) + `) {
         reject "550 5.7.1 ` + a.address + ` takes mail from its person only, signed by their mail provider (DMARC).";
@@ -278,9 +285,30 @@ func assistantInSieve(as []assistantMail) string {
 	return s
 }
 
-// sieveList is a Sieve string list; addresses hold no quote or backslash.
+// CheckAddress refuses an address that could leave its string in the
+// Sieve rules or in an assistant's account description: a quote, a
+// backslash, a space, a control character or a variable ("${").
+func CheckAddress(a string) error {
+	if strings.ContainsFunc(a, func(r rune) bool { return r == '"' || r == '\\' || unicode.IsSpace(r) || unicode.IsControl(r) }) ||
+		strings.Contains(a, "${") {
+		return fmt.Errorf("the mail address %q holds a quote, a backslash, a space, a control character or \"${\": "+
+			"the mail server cannot match it; change it in the person's account", a)
+	}
+	return nil
+}
+
+// sieveQuote is s as a Sieve quoted string (RFC 5228 2.4.2).
+func sieveQuote(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+}
+
+// sieveList is a Sieve string list.
 func sieveList(xs []string) string {
-	return `["` + strings.Join(xs, `", "`) + `"]`
+	q := make([]string, len(xs))
+	for i, x := range xs {
+		q[i] = sieveQuote(x)
+	}
+	return "[" + strings.Join(q, ", ") + "]"
 }
 
 // appAddresses are the addresses of the apps' accounts, sorted.

@@ -107,14 +107,21 @@ func (r *AppReconciler) personAddresses(ctx context.Context, app *cellv1.App, do
 			}
 		}
 	}
+	out := []string{box}
 	switch {
 	case email == "":
-		return []string{box}, nil
 	case has:
-		return []string{box, email}, nil
+		out = append(out, email)
 	default:
-		return []string{email, box}, nil
+		out = []string{email, box}
 	}
+	// The addresses go into the mail server's rules (E-505).
+	for _, a := range out {
+		if err := stalwart.CheckAddress(a); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // ensureMail keeps the app's login in its Secret cell.AppMailSecret and

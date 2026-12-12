@@ -302,7 +302,21 @@ func TestAssistantMail(t *testing.T) {
 	for _, e := range img.Env {
 		env[e.Name] = e.Value
 	}
-	if env["EMAIL_ALLOWED_USERS"] != "ada@home.example,ada@example.com" || env["EMAIL_HOME_ADDRESS"] != "ada@home.example" || env["CELL_BRIEF_CRON"] != "30 6 * * 1-5" || env["EMAIL_IMAP_PORT"] != "993" {
+	if env["EMAIL_ALLOWED_USERS"] != "ada@home.example,ada@example.com" || env["EMAIL_HOME_ADDRESS"] != "ada@home.example" || env["CELL_BRIEF_CRON"] != "30 6 * * 1-5" || env["EMAIL_IMAP_PORT"] != "993" ||
+		env["EMAIL_HOME_ADDRESS_NAME"] != "Ada Lovelace" {
 		t.Errorf("env: %v", env)
+	}
+	// The start script takes the cell's values from its settings, so a
+	// name like Ada "$(id)" never runs as a command.
+	for _, f := range img.Files {
+		if f.Path == "/etc/cell/start.sh" && (strings.Contains(f.Content, "Ada") || !strings.Contains(f.Content, "$EMAIL_HOME_ADDRESS_NAME")) {
+			t.Errorf("start script holds the cell's values:\n%s", f.Content)
+		}
+	}
+	// An address that would leave its string in the mail server's rules
+	// stops the login with what to change.
+	r.People = fakePeople{{Username: "ada", Email: `ada"@home.example`}}
+	if _, _, err := r.ensureMail(ctx, app); err == nil || !strings.Contains(err.Error(), "person's account") {
+		t.Errorf("quote in the address: %v", err)
 	}
 }

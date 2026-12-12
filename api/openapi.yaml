@@ -5760,7 +5760,7 @@ components:
       additionalProperties: false
       required: [state, paused, limit, maxLimit, spent, reached, currency, unpriced, quietFrom, quietTo, timeZone, software, memory, changing]
       properties:
-        state: {type: string, enum: [off, starting, running, paused, stopped, signedOut, failed, removing]}
+        state: {type: string, enum: ["off", starting, running, paused, stopped, signedOut, failed, removing]}
         why: {type: string, description: "What the state means for the person, in a sentence."}
         unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
         app: {type: string}
@@ -5783,9 +5783,9 @@ components:
       type: object
       description: The cell's settings for everyone's assistants (E-506).
       additionalProperties: false
-      required: [off, limit, quietFrom, quietTo]
+      required: ["off", limit, quietFrom, quietTo]
       properties:
-        off: {type: boolean}
+        "off": {type: boolean}
         limit: {type: number, minimum: 0, description: "What each may spend a month, in the budget's currency."}
         quietFrom: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
         quietTo: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
