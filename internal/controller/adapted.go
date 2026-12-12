@@ -59,21 +59,24 @@ func (b *Builder) clone(d *cellv1.Deploy) corev1.Container {
 		{Name: "URL", Value: in.URL}, {Name: "REF", Value: in.Ref},
 		{Name: "GIT_ALLOW_PROTOCOL", Value: "https:ssh"}, {Name: "GIT_TERMINAL_PROMPT", Value: "0"},
 		{Name: "HOME", Value: "/work"}, {Name: "WORK", Value: "/work"},
-	}, signIn(in.URL, "GIT")...)
+	}, signIn(in, in.URL, "GIT")...)
 	if a := d.Spec.Adapts; a != nil {
 		script = adaptScript
 		env = append(env, corev1.EnvVar{Name: "PROJECT", Value: a.Project}, corev1.EnvVar{Name: "TAKE", Value: a.Take},
 			corev1.EnvVar{Name: "BRANCH", Value: a.Branch}, corev1.EnvVar{Name: "BASE", Value: a.Base},
 			corev1.EnvVar{Name: "THROUGH", Value: strings.Join(a.Through, " ")})
-		env = append(env, signIn(a.Project, "PROJECT")...)
+		env = append(env, signIn(in, a.Project, "PROJECT")...)
 	}
 	return corev1.Container{Name: "clone", Image: b.BuildKit, Command: []string{"sh", "-c", signInScript + script}, Env: env}
 }
 
 // signIn is how a fetch Job signs in at the repository at url, as variables
 // of prefix (git_signin.sh): the keys of that repository alone, each unset
-// when the cell has none.
-func signIn(url, prefix string) []corev1.EnvVar {
+// when the cell has none; none for a deploy that may not use them.
+func signIn(in cellv1.DeployInput, url, prefix string) []corev1.EnvVar {
+	if !in.SignIn {
+		return nil
+	}
 	id := cell.GitRepo(url)
 	var env []corev1.EnvVar
 	for _, k := range []struct{ name, key string }{{"_USER", cell.GitUser}, {"_TOKEN", cell.GitToken}, {"_KEY", cell.GitKey}, {"_HOSTS", cell.GitHosts}} {
