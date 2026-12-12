@@ -88,11 +88,15 @@ func TestRequests(t *testing.T) {
 	admin := tc.adminAPI(t)
 	const tool = "t-requests"
 
-	// An app of the catalog this cell never had: the test removes it again
-	// with its data.
+	// An app of the catalog this cell never had, under any name: the test
+	// removes it again with its data. What a person finds says which entries
+	// run already.
+	asker := admin.account(t, tool+"-ana", e2ePassword)
+	admin.account(t, tool+"-ben", e2ePassword)
 	wanted, other := "", ""
 	for _, name := range []string{"memos", "hedgedoc", "etherpad", "vikunja"} {
-		if code, _ := admin.call(t, http.MethodGet, "/v0/apps/"+name, nil); code != http.StatusNotFound {
+		items, _ := field(asker.do(t, http.MethodGet, "/v0/me/software?for="+name, nil, http.StatusOK), "items").([]any)
+		if !slices.ContainsFunc(items, func(x any) bool { return field(x, "name") == name && field(x, "state") == "available" }) {
 			continue
 		}
 		if err := tc.kube.Get(ctx, client.ObjectKey{Name: "app-" + name}, &corev1.Namespace{}); !apierrors.IsNotFound(err) {
@@ -143,7 +147,6 @@ func TestRequests(t *testing.T) {
 	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
 
 	in := func(name string) workspace {
-		admin.account(t, tool+"-"+name, e2ePassword)
 		w := workspace{t: t, url: "https://" + tc.cfg.Host(tool), b: tc.browser(t), name: name}
 		if resp := tc.login(t, w.b, w.url, tool+"-"+name, e2ePassword); resp.StatusCode != http.StatusOK {
 			t.Fatalf("%s signs in to the tool: HTTP %d %.300s", name, resp.StatusCode, readBody(t, resp))
