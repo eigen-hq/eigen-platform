@@ -195,7 +195,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "the cell's search engine does not answer (it starts within a minute of turning web access on)")
+		return upstream(http.StatusServiceUnavailable, err, "The cell's search engine does not answer (it starts within a minute of turning web access on)")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {

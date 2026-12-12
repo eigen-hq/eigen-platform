@@ -329,7 +329,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "the metrics store does not answer")
+		return upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
 	}
 	byTime := map[time.Time]map[string]any{}
 	for i, res := range results {

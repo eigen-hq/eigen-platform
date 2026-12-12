@@ -21,7 +21,7 @@ What counts, and how often it may happen:
 - Calls to services outside the cell (their MCP tools, remote agents): 1200 an hour per account.
 - Registrations of assistants: 30 an hour per internet address, 10 at once.
 
-Past a limit, the cell refuses the request and says which limit it met and when to try again, for example "Too many builds: at most 60 an hour. Try again in 2 min." The console shows that sentence where the action failed; nothing is lost, so try again after the wait. The cell's agents wait by themselves when the wait is short. An assistant shows the same sentence and can try again.
+Past a limit, the cell refuses the request and says which limit it met and when to try again, for example "Too many builds. The cell takes at most 60 an hour. Try again in 2 min." The console shows that sentence where the action failed; nothing is lost, so try again after the wait. The cell's agents wait by themselves when the wait is short. An assistant shows the same sentence and can try again.
 
 If you meet a limit in normal work, tell the people who run your cell: the limit is too tight and should change, not your work.
 

@@ -453,7 +453,7 @@ func (s *Server) newMailbox(ctx context.Context, name string, u keycloak.User) (
 // (SyncMailboxes).
 func (s *Server) noteRemoved(ctx context.Context, name string) error {
 	if err := s.noteRevoked(ctx, name, func(rv *mailRevoked) { rv.Before = s.now(); rv.Removed = rv.Before }); err != nil {
-		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the mailbox of %s goes", name)
+		return upstream(http.StatusBadGateway, err, "Nothing is changed: the platform could not note that the mailbox of %s goes", name)
 	}
 	return nil
 }
@@ -600,7 +600,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	// The next pass revokes every password of a held name, a new one too.
 	_, held, err := s.heldMail(r.Context())
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "whose mail passwords wait to be revoked is unknown")
+		return upstream(http.StatusBadGateway, err, "Whose mail passwords wait to be revoked is unknown")
 	}
 	if slices.Contains(held, name) {
 		return errorf(http.StatusConflict, "the mail passwords of %s wait to be revoked; try again once the mail server has revoked them", name)
@@ -651,7 +651,7 @@ func (s *Server) removeMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	}
 	// Noted first: a restore of an older copy would bring it back (E-276).
 	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.IDs = append(rv.IDs, passwordKey(*p)) }); err != nil {
-		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the password ends")
+		return upstream(http.StatusBadGateway, err, "Nothing is changed: the platform could not note that the password ends")
 	}
 	if err := mb.RemovePassword(r.Context(), name, id); err != nil {
 		return mailboxError(err)
@@ -720,7 +720,7 @@ func (s *Server) holdMail(ctx context.Context, name string) error {
 	}
 	sec, names, err := s.heldMail(ctx)
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "nothing is changed: the platform could not note that the mail passwords of %s are to be revoked", name)
+		return upstream(http.StatusBadGateway, err, "Nothing is changed: the platform could not note that the mail passwords of %s are to be revoked", name)
 	}
 	if slices.Contains(names, name) {
 		return nil

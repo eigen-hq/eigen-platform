@@ -367,7 +367,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		if errors.As(err, &tooBig) || errors.Is(err, oci.ErrPermanent) {
 			return errorf(http.StatusRequestEntityTooLarge, "body: at most %d MiB", maxUpload>>20)
 		}
-		return upstream(http.StatusBadGateway, err, "the cell's registry does not take the upload")
+		return upstream(http.StatusBadGateway, err, "The cell's registry does not take the upload")
 	}
 	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, cellv1.DeploySpec{Input: in, Start: start})
 }
@@ -1393,7 +1393,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	case cellv1.FollowCommits, cellv1.FollowReleases:
 		refs, err := s.refs(r.Context(), d.Spec.Input.URL)
 		if err != nil {
-			return upstream(http.StatusBadGateway, err, "the repository's branches and tags do not answer")
+			return upstream(http.StatusBadGateway, err, "The repository's branches and tags do not answer")
 		}
 		updates = &cellv1.DeployUpdates{Follow: req.Follow}
 		ref := d.Spec.Input.Ref

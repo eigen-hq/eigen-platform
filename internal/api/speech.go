@@ -84,7 +84,7 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	resp, err := speechClient.Do(req)
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "the speech model does not answer")
+		return upstream(http.StatusBadGateway, err, "The speech model does not answer")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
