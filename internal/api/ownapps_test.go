@@ -32,7 +32,12 @@ func cellConfigWith(apps string) *corev1.ConfigMap {
 func TestMembersDeploy(t *testing.T) {
 	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
 	h := newHarness(t, cellConfigWith("example-apps.com"), everyone,
-		ownDeploy("theirs", "viewer-user", "personal"), ownDeploy("company", "none-user", "company"), ownDeploy("mine", "none-user", ""))
+		ownDeploy("theirs", "viewer-user", "personal"), ownDeploy("company", "none-user", "company"), ownDeploy("mine", "none-user", ""),
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-notes"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
+	// Sharing an app reads its whole manifest: its owner's act alone.
+	if code, body := h.do("POST", "/v0/deploys", "none", map[string]any{"kind": "app", "app": "their-notes"}); code != http.StatusForbidden {
+		t.Errorf("a member shares another's app: %d %v", code, body)
+	}
 	for key := range memberDeploys {
 		method, path, _ := strings.Cut(key, " ")
 		if !strings.Contains(path, "{name}") {

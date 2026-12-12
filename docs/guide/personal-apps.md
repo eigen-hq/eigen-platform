@@ -82,7 +82,7 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 ## Good to know
 
 - You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
-- An own app takes at most 10 GB for its files and database, and 8 GB of memory. A larger size in its manifest is cut to that, and its change says so.
+- An own app takes at most 10 GB for each volume and for its database, 30 GB together, and 8 GB of memory. A larger size in its manifest is cut to that, and its change says so.
 - With the internet switched on, it reaches websites and services on ports 80 and 443. Other ports it names, such as 993 to read a mailbox, are asked for in the same way.
 - Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
 

@@ -230,6 +230,11 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		if a.Spec.Owner == "" {
 			return errorf(http.StatusBadRequest, "app %s is a company app already", a.Name)
 		}
+		// Sharing is the owner's act, or an admin's (E-500): the deploy
+		// reads the app's whole manifest.
+		if a.Spec.Owner != c.Username && c.Role != RoleAdmin {
+			return errorf(http.StatusForbidden, "app %s is %s's: only they or an admin share it", a.Name, a.Spec.Owner)
+		}
 		in.App, in.AppUID = a.Name, string(a.UID)
 	case "upload":
 		return errorf(http.StatusBadRequest, "upload: send the archive to POST /v0/deploys/upload")
@@ -496,6 +501,11 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	case apierrors.IsNotFound(err):
 		if err := s.subdomainFree(ctx, st.Name, st.Name); err != nil {
 			return nil, err
+		}
+		if st.Mode == "personal" {
+			if err := s.ownAppsLeft(ctx, st.Owner, st.Name); err != nil {
+				return nil, err
+			}
 		}
 	case err != nil:
 		return nil, err

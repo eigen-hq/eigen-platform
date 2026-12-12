@@ -36,6 +36,10 @@ const (
 // (E-500); a copy of company data an admin approved may hold more.
 var OwnRoom = resource.MustParse("10Gi")
 
+// OwnDatabaseMemory is the most memory the database of an own app gets
+// (E-500); one with a copy of company data keeps what the copy got.
+var OwnDatabaseMemory = resource.MustParse("2Gi")
+
 // Own keeps of n what an own app may have (E-492) and says what it leaves
 // out, in a person's words. What is its own (database, cache, bucket,
 // files, secrets) stays, the cell's models and malware check it shares by a
@@ -75,6 +79,11 @@ func (n *Needs) Own() (left []string) {
 		d := *n.Database
 		d.CopyOf = nil
 		clamp("the database", &d.Size)
+		if d.Memory != nil && d.Memory.Cmp(OwnDatabaseMemory) > 0 {
+			left = append(left, "database memory beyond "+OwnDatabaseMemory.String())
+			m := OwnDatabaseMemory.DeepCopy()
+			d.Memory = &m
+		}
 		n.Database = &d
 	}
 	slices.Sort(left)
