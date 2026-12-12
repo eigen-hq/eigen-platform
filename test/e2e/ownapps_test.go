@@ -113,6 +113,17 @@ func TestOwnAppAttack(t *testing.T) {
 			}
 		}
 	})
+	// What a source runs while it builds reaches the internet and never
+	// the registry, where anyone reads every app's image (E-500).
+	t.Run("build", func(t *testing.T) {
+		name := r.owner.deploy(t, gitFolder("test/deploy/reach"))
+		r.owner.waitDeploy(t, name, "Understood", 10*time.Minute)
+		r.start(t, r.owner, name, deployPrefix()+"reach", "personal")
+		d := r.owner.waitDeploy(t, name, "Ready", 20*time.Minute)
+		if body := r.opens(t, d["url"].(string), r.owner.username); strings.Contains(body, "reached") || !strings.Contains(body, "walled") {
+			t.Errorf("the build reaches the registry: %.300s", body)
+		}
+	})
 	t.Run("names", func(t *testing.T) {
 		if out, ok := inside(t, app, "nslookup example.com"); ok {
 			t.Errorf("a name outside the cell resolves: %.300s", out)

@@ -69,7 +69,9 @@ func TestOwnAppWhy(t *testing.T) {
 }
 
 // Every Job that reads or builds what strangers wrote runs in the sandbox,
-// with no exception from the machine's own guards (E-490).
+// with no exception from the machine's own guards (E-490). What a source
+// runs runs only in the build's BuildKit, a pod of its own that never
+// reaches the registry; the Job that does sends it the source (E-500).
 func TestBuildsInSandbox(t *testing.T) {
 	b := &Builder{BuildKit: "bk", Railpack: "rp", Source: "s", Scanner: "sc"}
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "d"}}
@@ -77,7 +79,7 @@ func TestBuildsInSandbox(t *testing.T) {
 	d.Spec.Start = &cellv1.DeployStart{Name: "x"}
 	d.Status.Source = &cellv1.DeploySource{Artifact: "sources/d@sha256:0"}
 	d.Status.Detected = &cellv1.DeployDetected{Kind: "language", Path: "package.json"}
-	for _, j := range []corev1.PodSpec{b.fetchJob(d).Spec.Template.Spec, b.buildJob(d).Spec.Template.Spec} {
+	for _, j := range []corev1.PodSpec{b.fetchJob(d).Spec.Template.Spec, b.buildJob(d).Spec.Template.Spec, b.buildDaemon(d).Spec} {
 		if j.RuntimeClassName == nil || *j.RuntimeClassName != cell.Sandbox {
 			t.Errorf("a job outside the sandbox: %+v", j)
 		}
@@ -85,9 +87,16 @@ func TestBuildsInSandbox(t *testing.T) {
 			// Pod security "baseline" of the namespace refuses a profile that
 			// says Unconfined; BuildKit cannot run under the default one.
 			s := c.SecurityContext
-			if build := c.Name == "build"; s.AppArmorProfile != nil || build != (s.SeccompProfile == nil) || !build && s.SeccompProfile.Type != corev1.SeccompProfileTypeRuntimeDefault {
+			if build := c.Name == "buildkit"; s.AppArmorProfile != nil || build != (s.SeccompProfile == nil) || !build && s.SeccompProfile.Type != corev1.SeccompProfileTypeRuntimeDefault {
 				t.Errorf("container %s: %+v", c.Name, s)
 			}
 		}
+	}
+	build := b.buildJob(d).Spec.Template.Spec.InitContainers
+	if c := build[len(build)-1]; c.Image != "bk" || !slices.Contains(c.Command, "tcp://"+daemonHost(d)+".cell-build-daemons.cell-build.svc.cluster.local:1234") || slices.Contains(c.Command, "buildctl-daemonless.sh") {
+		t.Errorf("the build runs its own BuildKit: %+v", c)
+	}
+	if l := b.buildDaemon(d).Labels["app.kubernetes.io/name"]; l != "cell-build-daemon" {
+		t.Errorf("the daemon is not under its network policy: %q", l)
 	}
 }

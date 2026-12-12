@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -328,9 +329,85 @@ func (b *Builder) pack(d *cellv1.Deploy) corev1.Container {
 	return b.source("pack", "pack", "/work/src", "sources/"+d.Name+":"+d.Name, d.Spec.Input.Path)
 }
 
+// daemonPort is where a build's BuildKit answers its Job.
+const daemonPort = 1234
+
+// daemons is the headless Service whose names lead a build's Job to its
+// BuildKit (deploy/base/build.yaml).
+const daemons = "cell-build-daemons"
+
+func buildDaemonName(d *cellv1.Deploy) string { return d.Name + "-buildkitd" }
+
+// daemonHost is the name a build's BuildKit has under daemons: a DNS
+// label, whatever the deploy's name.
+func daemonHost(d *cellv1.Deploy) string {
+	return fmt.Sprintf("b-%x", sha256.Sum256([]byte(d.Name)))[:14]
+}
+
+// buildDaemon is the BuildKit of one build, in a pod of its own (E-500).
+// It runs the steps the source names and reaches the internet for them,
+// never the cell's registry: anyone there reads the images of apps/, which
+// hold the company's code, so no build bases an image on another app's.
+// Its Job, which alone reaches the registry, runs nothing of the source:
+// it sends the source over the connection and takes the image back.
+func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
+	l := map[string]string{"app.kubernetes.io/name": "cell-build-daemon", cellv1.LabelDeploy: d.Name}
+	return &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: buildDaemonName(d), Namespace: buildNamespace, Labels: l},
+		Spec: corev1.PodSpec{
+			Hostname: daemonHost(d), Subdomain: daemons,
+			RuntimeClassName:             ptr(cell.Sandbox),
+			RestartPolicy:                corev1.RestartPolicyNever,
+			ActiveDeadlineSeconds:        ptr(int64(buildDeadline + 300)),
+			AutomountServiceAccountToken: ptr(false),
+			EnableServiceLinks:           ptr(false),
+			// Built on the machine the platform's own builds run on (E-61).
+			NodeSelector: map[string]string{"node-role.kubernetes.io/control-plane": "true"},
+			SecurityContext: &corev1.PodSecurityContext{
+				RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(1000)), RunAsGroup: ptr(int64(1000)),
+			},
+			Containers: []corev1.Container{{
+				Name: "buildkit", Image: b.BuildKit, Command: []string{"rootlesskit", "buildkitd"},
+				Args:         []string{"--addr", fmt.Sprintf("tcp://0.0.0.0:%d", daemonPort), "--oci-worker-no-process-sandbox"},
+				Ports:        []corev1.ContainerPort{{Name: "buildkit", ContainerPort: daemonPort}},
+				VolumeMounts: []corev1.VolumeMount{{Name: "buildkit", MountPath: "/home/user/.local/share/buildkit"}},
+				// Rootless BuildKit makes its own namespaces, inside the
+				// sandbox's kernel (E-490): newuidmap needs its setuid bit,
+				// and gVisor applies a container's seccomp profile to the
+				// calls inside, where the default one refuses namespaces. So
+				// this container alone names none; what reaches the machine
+				// is gVisor's own short list.
+				SecurityContext: &corev1.SecurityContext{},
+				// A request that fits the smallest server (4 GB, with the
+				// cell's own services); the limit lets a build take more when
+				// it is free.
+				Resources: corev1.ResourceRequirements{
+					Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("512Mi")},
+					Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")},
+				},
+				TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+			}},
+			Volumes: []corev1.Volume{{Name: "buildkit", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: ptr(resource.MustParse("8Gi"))}}}},
+		},
+	}
+}
+
+// buildDeadline is how long a build may take, in seconds.
+const buildDeadline = 1800
+
+// buildClient waits for the build's BuildKit to answer, then has it build:
+// buildctl sends the folders it names and writes the image it gets back.
+const buildClient = `addr=$1; shift; i=0
+until buildctl --addr "$addr" debug workers >/dev/null 2>&1; do
+  i=$((i+1)); [ "$i" -lt 180 ] || { echo "the build's BuildKit did not answer within 3 minutes" >&2; exit 1; }
+  sleep 1
+done
+exec buildctl --addr "$addr" "$@"`
+
 // buildJob builds the source's folder into an image of the started app:
-// the source comes in, BuildKit builds without any credential, and the
-// image goes to the registry under a tag of this deploy.
+// the source comes in, the build's BuildKit builds it without any
+// credential (buildDaemon), and the image goes to the registry under a tag
+// of this deploy.
 func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 	// The folder of what detection found: the app's, or one below it.
 	dir := path.Join("/work/src", path.Dir(d.Status.Detected.Path))
@@ -346,25 +423,12 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 	} else {
 		args = append(args, "--frontend", "dockerfile.v0", "--local", "dockerfile="+dir)
 	}
+	addr := fmt.Sprintf("tcp://%s.%s.%s.svc.cluster.local:%d", daemonHost(d), daemons, buildNamespace, daemonPort)
 	init = append(init, corev1.Container{
-		Name: "build", Image: b.BuildKit, Command: []string{"buildctl-daemonless.sh"}, Args: args,
-		Env:          []corev1.EnvVar{{Name: "BUILDKITD_FLAGS", Value: "--oci-worker-no-process-sandbox"}},
-		VolumeMounts: []corev1.VolumeMount{{Name: "buildkit", MountPath: "/home/user/.local/share/buildkit"}},
-		// Rootless BuildKit makes its own namespaces, inside the sandbox's
-		// kernel (E-490): newuidmap needs its setuid bit, and gVisor applies
-		// a container's seccomp profile to the calls inside, where the
-		// default one refuses namespaces. So this container alone names
-		// none; what reaches the machine is gVisor's own short list.
-		SecurityContext: &corev1.SecurityContext{},
-		// A request that fits the smallest server (4 GB, with the cell's own
-		// services); the limit lets a build take more when it is free.
-		Resources: corev1.ResourceRequirements{
-			Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("512Mi")},
-			Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")},
-		},
+		Name: "build", Image: b.BuildKit, Command: []string{"sh", "-c", buildClient, "build", addr}, Args: args,
 	})
 	push := b.source("push", "push", "/work/out", "apps/"+d.Spec.Start.Name+":"+d.Name)
-	return b.job(d.Name, buildJobName(d), 1800, init, push)
+	return b.job(d.Name, buildJobName(d), buildDeadline, init, push)
 }
 
 // runJob runs job for d once and reports how it ended, as jobResult does.
@@ -594,7 +658,35 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if r.Builder == nil {
 		return r.fail(d, "This cell has no builder.")
 	}
+	// The build's BuildKit, unless its Job ended already.
+	daemon := r.Builder.buildDaemon(d)
+	var job batchv1.Job
+	err := r.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(d)}, &job)
+	if client.IgnoreNotFound(err) != nil {
+		return ctrl.Result{}, err
+	}
+	ended := err == nil && slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool {
+		return c.Status == corev1.ConditionTrue && (c.Type == batchv1.JobComplete || c.Type == batchv1.JobFailed)
+	})
+	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &corev1.Pod{}); apierrors.IsNotFound(err) {
+		if !ended {
+			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
+				return ctrl.Result{}, err
+			}
+			if err := r.Create(ctx, daemon); err != nil && !apierrors.IsAlreadyExists(err) {
+				return ctrl.Result{}, err
+			}
+		}
+	} else if err != nil {
+		return ctrl.Result{}, err
+	}
 	done, msg, err := r.runJob(ctx, d, r.Builder.buildJob(d))
+	if done {
+		// The build's BuildKit has nothing left to do.
+		if err := r.Delete(ctx, daemon); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	switch {
 	case err != nil && done && d.Spec.Adapts != nil:
 		// A published image would lack the changes (E-497).
@@ -753,7 +845,9 @@ func (r *DeployReconciler) stopJobs(ctx context.Context, d *cellv1.Deploy) error
 			return err
 		}
 	}
-	return nil
+	// Its build's BuildKit would keep its memory until its deadline.
+	daemon := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: buildDaemonName(d)}}
+	return client.IgnoreNotFound(r.Delete(ctx, daemon))
 }
 
 // lastLines is the end of a Job's log: where a build says why it failed.
