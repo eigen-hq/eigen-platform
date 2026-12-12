@@ -17,7 +17,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -517,12 +516,7 @@ func (s *Server) setSensorAllowed(w http.ResponseWriter, r *http.Request, c *Cal
 		}
 		value = string(raw)
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]any{app.Name: value}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}}
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(ctx, cell.Sensor, map[string]any{app.Name: value}); err != nil {
 		return err
 	}
 	affects(ctx, "app/"+app.Name)

@@ -17,7 +17,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -702,13 +701,7 @@ func (s *Server) setKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *C
 		}
 		req.By = by
 	}
-	patch, err := json.Marshal(map[string]any{"data": map[string]string{cell.KnowledgeSearchBy: req.By}})
-	if err != nil {
-		return err
-	}
-	cm := &corev1.ConfigMap{}
-	cm.Namespace, cm.Name = cell.SystemNamespace, cell.KnowledgeSearch
-	if err := s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+	if err := s.patchConfig(ctx, cell.KnowledgeSearch, map[string]string{cell.KnowledgeSearchBy: req.By}); err != nil {
 		return err
 	}
 	none := ""
