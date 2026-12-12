@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
+	"strconv"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
@@ -24,13 +26,95 @@ import (
 type AppMail interface {
 	SetDomain(domain string)
 	AppLogin(ctx context.Context, app, have string) (stalwart.Login, error)
+	AssistantLogin(ctx context.Context, app string, person []string, have string) (stalwart.Login, error)
 	RemoveApp(ctx context.Context, app string) error
+	List(ctx context.Context) ([]stalwart.Mailbox, error)
 }
 
 // mailSends: an app that declares mail gets a login that sends, unless it
-// is personal or a copy: those send nothing as the company (E-341).
+// is personal or a copy: those send nothing as the company (E-341). A
+// person's assistant sends, to its person alone (E-505).
 func mailSends(app *cellv1.App) bool {
-	return app.Spec.Needs.Mail && app.Spec.Owner == "" && app.Spec.CopyOf == nil
+	return app.Spec.Needs.Mail && (app.Spec.Owner == "" || app.Spec.IsAssistant()) && app.Spec.CopyOf == nil
+}
+
+// assistantData is what an assistant's templates see as .assistant
+// (E-503): its client at the identity, the MCP gateway, its person (home
+// address and name), its quiet hours, the cron schedule of its morning
+// brief (their end, on workdays) and the cell's time zone.
+func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg cell.Config) (map[string]any, error) {
+	set, err := cell.LoadAssistants(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	loc, err := cell.Zone(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	domain, err := r.mailDomain(ctx)
+	if err != nil {
+		return nil, err
+	}
+	person, err := r.personAddresses(ctx, app, domain)
+	if err != nil {
+		return nil, err
+	}
+	name := app.Spec.Owner
+	if r.People != nil {
+		users, err := r.People.ListUsers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range users {
+			if u.Username == app.Spec.Owner && u.Name != "" {
+				name = u.Name
+			}
+		}
+	}
+	from, to := cmp.Or(app.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(app.Spec.Assistant.QuietTo, set.QuietTo)
+	return map[string]any{"client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
+		"person": person[0], "allowed": strings.Join(person, ","), "personName": name, "quietFrom": from, "quietTo": to,
+		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
+		"timeZone":  loc.String()}, nil
+}
+
+// atoi is the number of s's digits; quiet hours are checked times.
+func atoi(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
+}
+
+// personAddresses are where an assistant's person reads mail: their
+// mailbox on the cell and their address in the identity (E-505). The first
+// is where it writes: the mailbox in the cell when they have one, so its
+// mail stays in the cell, else their address in the identity.
+func (r *AppReconciler) personAddresses(ctx context.Context, app *cellv1.App, domain string) ([]string, error) {
+	box := strings.ToLower(app.Spec.Owner + "@" + domain)
+	boxes, err := r.Mail.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == app.Spec.Owner })
+	email := ""
+	if r.People != nil {
+		users, err := r.People.ListUsers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range users {
+			if u.Username == app.Spec.Owner && !strings.EqualFold(u.Email, box) {
+				email = strings.ToLower(u.Email)
+			}
+		}
+	}
+	switch {
+	case email == "":
+		return []string{box}, nil
+	case has:
+		return []string{box, email}, nil
+	default:
+		return []string{email, box}, nil
+	}
 }
 
 // ensureMail keeps the app's login in its Secret cell.AppMailSecret and
@@ -97,7 +181,15 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 			}
 		}
 		r.Mail.SetDomain(domain)
-		login, err := r.Mail.AppLogin(ctx, app.Name, want["passwordId"])
+		var login stalwart.Login
+		if app.Spec.IsAssistant() {
+			var person []string
+			if person, err = r.personAddresses(ctx, app, domain); err == nil {
+				login, err = r.Mail.AssistantLogin(ctx, app.Name, person, want["passwordId"])
+			}
+		} else {
+			login, err = r.Mail.AppLogin(ctx, app.Name, want["passwordId"])
+		}
 		switch {
 		case errors.Is(err, stalwart.ErrTaken):
 			return without(fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain))
@@ -131,8 +223,18 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		}
 	}
 	app.Status.Mail = &cellv1.MailStatus{Address: want["username"], Sends: mailSends(app), Relay: r.mailRelay(ctx)}
-	return map[string]any{"host": cell.OwnMailHost, "port": fmt.Sprint(stalwart.AppsPort), "from": want["username"],
-		"username": want["username"], "secretName": cell.AppMailSecret}, "", nil
+	out := map[string]any{"host": cell.OwnMailHost, "port": fmt.Sprint(stalwart.AppsPort), "from": want["username"],
+		"username": want["username"], "secretName": cell.AppMailSecret}
+	if app.Spec.IsAssistant() {
+		// It reads its mailbox too: IMAP and submission at the server's own
+		// name, both implicit TLS, as people's mail apps (E-505).
+		cfg, err := cell.LoadConfig(ctx, r)
+		if err != nil {
+			return nil, "", err
+		}
+		out["host"], out["port"], out["imapPort"] = cfg.Host("mail"), fmt.Sprint(submissionsPort), fmt.Sprint(imapsPort)
+	}
+	return out, "", nil
 }
 
 // mailRelay is the admin's mail server apps' mail goes out through, empty

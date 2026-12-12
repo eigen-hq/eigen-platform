@@ -351,6 +351,45 @@ func TestPersonalEgress(t *testing.T) {
 	}
 }
 
+// A person's assistant (E-503) reaches its sign-in at the identity's HTTPS
+// port, the MCP gateway through the ingress and its mailbox, besides the
+// AI models; never the identity's plain port nor the internet. Paused, it
+// runs no pod.
+func TestAssistantEgress(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{}, Needs: cellv1.Needs{Mail: true, Models: []cellv1.AppModel{{Name: "assistant"}}}}}
+	app.Name = "assistant-ada"
+	np := network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	reaches := map[string]bool{}
+	for _, rule := range np.Spec.Egress {
+		for _, to := range rule.To {
+			if to.IPBlock != nil {
+				reaches["internet"] = true
+			}
+			if to.PodSelector == nil {
+				continue
+			}
+			for _, p := range rule.Ports {
+				reaches[to.PodSelector.MatchLabels["app.kubernetes.io/name"]+" "+p.Port.String()] = true
+			}
+		}
+	}
+	for _, want := range []string{"keycloak 8443", "traefik websecure", "mail 993", "mail 465", "cell-models " + np.Spec.Egress[2].Ports[0].Port.String()} {
+		if !reaches[want] {
+			t.Errorf("an assistant does not reach %s: %v", want, reaches)
+		}
+	}
+	if reaches["keycloak 8080"] || reaches["internet"] || reaches["mail 25"] {
+		t.Errorf("an assistant reaches too much: %v", reaches)
+	}
+	if appReplicas(app) != 1 {
+		t.Errorf("running: %d replicas", appReplicas(app))
+	}
+	app.Spec.Assistant.Paused = true
+	if appReplicas(app) != 0 {
+		t.Errorf("paused: %d replicas", appReplicas(app))
+	}
+}
+
 // required is the node affinity a pod must meet.
 func required(pod corev1.PodSpec) []corev1.NodeSelectorRequirement {
 	if a := pod.Affinity; a != nil && a.NodeAffinity != nil && a.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution != nil {

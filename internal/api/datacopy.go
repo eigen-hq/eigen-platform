@@ -51,7 +51,8 @@ func (s *Server) dataSources(r *http.Request) ([]dataSource, error) {
 	}
 	out := []dataSource{}
 	for _, a := range apps.Items {
-		if !a.Backed() || !a.Postgres() || !a.DeletionTimestamp.IsZero() {
+		// Company data only: a person's assistant is backed up too (E-503).
+		if !a.Backed() || a.Spec.Owner != "" || !a.Postgres() || !a.DeletionTimestamp.IsZero() {
 			continue
 		}
 		i := slices.IndexFunc(backups, func(b backupView) bool { return b.App == a.Name })

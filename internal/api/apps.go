@@ -102,15 +102,18 @@ type catalogEntry struct {
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
-	Capabilities []job           `json:"capabilities"`
-	Manifest     json.RawMessage `json:"manifest,omitempty"`
+	Capabilities []job `json:"capabilities"`
+	// PerPerson: each person switches their own copy on, under Your
+	// assistant; nobody installs it for the company (E-502).
+	PerPerson bool            `json:"perPerson,omitempty"`
+	Manifest  json.RawMessage `json:"manifest,omitempty"`
 }
 
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
-		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a))}
+		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a)), PerPerson: a.Annotations[cellv1.AnnotationPerPerson] == "true"}
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
 	}
@@ -447,7 +450,8 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
-		if only != "" && a.Name != only {
+		// Assistants show on Your assistant (E-506).
+		if only != "" && a.Name != only || a.Spec.IsAssistant() {
 			continue
 		}
 		v, err := viewAppFor(c, a)
@@ -519,6 +523,23 @@ var proposing sync.Mutex
 // undo (E-95, E-205). A change pinned to an app runs on that app as it was
 // read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	// A person's assistant changes only on Your assistant (E-503): its
+	// reach, settings and image are what the catalog reviewed. A restart
+	// is anyone's who may, a removal an admin's (a person who leaves).
+	var target cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
+		return err
+	} else if err == nil && target.Spec.IsAssistant() {
+		switch {
+		case spec.Action == "restart":
+		case spec.Action == "remove" && c.Role == RoleAdmin:
+			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				return identityError(err)
+			}
+		default:
+			return errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+		}
+	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
 	if c.Role == RoleAgent {
@@ -899,6 +920,9 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		entry, err := s.catalogEntry(req.Catalog)
 		if err != nil {
 			return err
+		}
+		if entry.Annotations[cellv1.AnnotationPerPerson] == "true" {
+			return errorf(http.StatusConflict, "%s runs one copy per person: each person switches theirs on under Your assistant (POST /v0/me/assistant)", entry.Spec.Title)
 		}
 		spec = entry.Spec
 		if name == "" {
@@ -1647,6 +1671,8 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return err
 	}
 	switch {
+	case app.Spec.IsAssistant():
+		return errorf(http.StatusForbidden, "app %s is %s's assistant: what it holds is theirs, and nobody gets a copy (E-505)", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "":
 		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
 	case app.Spec.CopyOf != nil:

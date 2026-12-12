@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -24,6 +26,10 @@ type fakeAppMail struct {
 	have    []string
 	removed []string
 	err     error
+	// person is whom an assistant's login may write and hear (E-505).
+	person []string
+	// boxes are the people's mailboxes.
+	boxes []stalwart.Mailbox
 }
 
 type fakePeople []keycloak.User
@@ -42,6 +48,13 @@ func (f *fakeAppMail) AppLogin(_ context.Context, app, have string) (stalwart.Lo
 	}
 	return stalwart.Login{Address: app + "@" + f.domain, PasswordID: "p1", Secret: "s1"}, nil
 }
+
+func (f *fakeAppMail) AssistantLogin(ctx context.Context, app string, person []string, have string) (stalwart.Login, error) {
+	f.person = person
+	return f.AppLogin(ctx, app, have)
+}
+
+func (f *fakeAppMail) List(context.Context) ([]stalwart.Mailbox, error) { return f.boxes, nil }
 
 func (f *fakeAppMail) RemoveApp(_ context.Context, app string) error {
 	f.removed = append(f.removed, app)
@@ -226,5 +239,70 @@ func TestAppMailboxes(t *testing.T) {
 	office.Spec.Needs.Mail = true
 	if got := mailPorts(office); !reflect.DeepEqual(got, [][]int32{{}}) {
 		t.Errorf("egress with mail too %v, want the one rule of needs.mail", got)
+	}
+}
+
+// A person's assistant gets a mailbox that hears and writes its person
+// alone, by their address in the identity and their mailbox in the cell
+// (E-505), and the catalog's assistant renders with what the operator
+// gives it (E-503, E-506): its client, the MCP address, its person and the
+// morning brief at the end of their quiet hours.
+func TestAssistantMail(t *testing.T) {
+	ctx := context.Background()
+	c := fakeClient(k8s.Scheme(),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: map[string][]byte{"host": []byte(cell.OwnMailHost)}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})
+	mail := &fakeAppMail{}
+	r := &AppReconciler{Client: c, Mail: mail, People: fakePeople{{Username: "ada", Name: "Ada Lovelace", Email: "Ada@Home.example"}}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-ada"},
+		Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{QuietTo: "06:30"}, Needs: cellv1.Needs{Mail: true}}}
+	m, wait, err := r.ensureMail(ctx, app)
+	if err != nil || wait != "" {
+		t.Fatalf("login: %q %v", wait, err)
+	}
+	if !reflect.DeepEqual(mail.person, []string{"ada@home.example", "ada@example.com"}) || m["host"] != "mail.cell.example" || m["port"] != "465" || m["imapPort"] != "993" {
+		t.Fatalf("mail %v for %v", m, mail.person)
+	}
+	if s := app.Status.Mail; s == nil || !s.Sends {
+		t.Fatalf("status: %+v", s)
+	}
+	// With a mailbox in the cell it writes there, so its mail stays inside.
+	mail.boxes = []stalwart.Mailbox{{Name: "ada"}}
+	if _, _, err := r.ensureMail(ctx, app); err != nil || !reflect.DeepEqual(mail.person, []string{"ada@example.com", "ada@home.example"}) {
+		t.Fatalf("with a mailbox: %v %v", mail.person, err)
+	}
+	mail.boxes = nil
+	cfg, err := cell.LoadConfig(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := r.assistantData(ctx, app, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a["client"] != keycloak.AssistantPrefix+"assistant-ada" || a["mcpUrl"] != "https://mcp.cell.example/mcp" || a["person"] != "ada@home.example" ||
+		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" {
+		t.Fatalf("assistant data: %v", a)
+	}
+	raw, err := os.ReadFile("../../catalog/hermes/manifest.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hermes cellv1.App
+	if err := yaml.UnmarshalStrict(raw, &hermes); err != nil {
+		t.Fatal(err)
+	}
+	img, err := cell.Render(*hermes.Spec.Source.Image, map[string]any{"assistant": a, "mail": m, "app": map[string]any{"version": hermes.Spec.Version},
+		"models": map[string]any{"names": map[string]any{"assistant": "m1"}, "openaiUrl": "http://cell-models/v1", "secretName": "models"}, "secrets": map[string]any{"api": "api-secret"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{}
+	for _, e := range img.Env {
+		env[e.Name] = e.Value
+	}
+	if env["EMAIL_ALLOWED_USERS"] != "ada@home.example,ada@example.com" || env["EMAIL_HOME_ADDRESS"] != "ada@home.example" || env["CELL_BRIEF_CRON"] != "30 6 * * 1-5" || env["EMAIL_IMAP_PORT"] != "993" {
+		t.Errorf("env: %v", env)
 	}
 }

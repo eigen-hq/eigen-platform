@@ -35,6 +35,8 @@ type App struct {
 
 // +kubebuilder:validation:XValidation:rule="!has(self.source.image) || !has(self.source.image.containers) || self.source.image.containers.all(c, !has(c.mounts) || c.mounts.all(m, has(self.needs) && has(self.needs.volumes) && self.needs.volumes.exists(v, v.name == m.volume)))",message="a container mounts a volume that needs.volumes does not declare"
 // +kubebuilder:validation:XValidation:rule="has(self.owner) == has(oldSelf.owner) && (!has(self.owner) || self.owner == oldSelf.owner)",message="owner is set once, at install, and never changes"
+// +kubebuilder:validation:XValidation:rule="!has(self.assistant) || has(self.owner)",message="an assistant (assistant set) belongs to one person: owner is set"
+// +kubebuilder:validation:XValidation:rule="has(self.assistant) == has(oldSelf.assistant)",message="assistant is set once, at install, and never removed"
 // +kubebuilder:validation:XValidation:rule="has(self.copyOf) == has(oldSelf.copyOf) && (!has(self.copyOf) || self.copyOf == oldSelf.copyOf)",message="copyOf is set once, at install, and never changes"
 // +kubebuilder:validation:XValidation:rule="!has(self.copyOf) || (!has(self.owner) && !has(self.mcp) && (!has(self.secondCopy) || !self.secondCopy) && (!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0) && (!has(self.needs) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic))",message="a copy (copyOf set) is no personal app and has no MCP, second copy, ports, hosts of its own or public bucket"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.placement) || !has(self.placement.sensitive) || !self.placement.sensitive",message="a personal app never runs on trusted machines, so it cannot be sensitive"
@@ -64,7 +66,14 @@ type AppSpec struct {
 	// and no way out of its namespace. Set at install, never changed; only
 	// the API's copy sets it.
 	CopyOf *CopyOf `json:"copyOf,omitempty"`
-	Title  string  `json:"title,omitempty"`
+	// Assistant makes a personal app its owner's own assistant (E-503): a
+	// copy of the catalog's assistant, one per person. Unlike other
+	// personal apps it is backed up, never expires, updates with the
+	// catalog, gets a mailbox that talks to its owner alone and reaches the
+	// cell's tools as its owner. Set at install, never removed; only the
+	// API's switch sets it.
+	Assistant *AssistantSettings `json:"assistant,omitempty"`
+	Title     string             `json:"title,omitempty"`
 	// Version of the app; templates see it as {{ .app.version }}.
 	// +kubebuilder:validation:MinLength=1
 	Version string `json:"version"`
@@ -224,6 +233,34 @@ type Placement struct {
 	// (E-189), the apps people try out, never run.
 	Sensitive bool `json:"sensitive,omitempty"`
 }
+
+// AssistantSettings are what a person set for their assistant (E-506).
+type AssistantSettings struct {
+	// Paused stops it: no copy runs, its memory stays.
+	Paused bool `json:"paused,omitempty"`
+	// Limit is what it may spend on the AI models a month, in the budget's
+	// currency, at most what an admin allows; empty is the admin's.
+	// +kubebuilder:validation:Pattern=`^[0-9]{1,6}(\.[0-9]{1,2})?$`
+	Limit string `json:"limit,omitempty"`
+	// QuietFrom and QuietTo are the hours it starts nothing on its own, in
+	// the cell's time zone, such as 20:00 and 07:00; its morning brief
+	// comes at QuietTo. Empty is the admin's.
+	// +kubebuilder:validation:Pattern=`^([01][0-9]|2[0-3]):[0-5][0-9]$`
+	QuietFrom string `json:"quietFrom,omitempty"`
+	// +kubebuilder:validation:Pattern=`^([01][0-9]|2[0-3]):[0-5][0-9]$`
+	QuietTo string `json:"quietTo,omitempty"`
+}
+
+// IsAssistant tells whether the app is a person's own assistant (E-503).
+func (s *AppSpec) IsAssistant() bool { return s.Owner != "" && s.Assistant != nil }
+
+// OwnTrial tells whether the app is a person's own app other than their
+// assistant: its data is a trial's, with no backups, and it expires
+// (E-189, E-192).
+func (s *AppSpec) OwnTrial() bool { return s.Owner != "" && s.Assistant == nil }
+
+// Paused tells whether the app's copy is stopped by its owner (E-506).
+func (s *AppSpec) Paused() bool { return s.IsAssistant() && s.Assistant.Paused }
 
 // CopyOf names the original of a copy and the backup it came from.
 type CopyOf struct {

@@ -72,7 +72,7 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 	}
 	for i, u := range us {
 		if name, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok && own[name] != "" {
-			us[i].Account = cell.OwnAccountPrefix + own[name] + "/" + name
+			us[i].Account = own[name]
 		}
 	}
 	if err := s.Usage.RecordGatewayUsage(ctx, us); err != nil {
@@ -133,9 +133,23 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	if err != nil {
 		return err
 	}
+	// An assistant goes on while the feature is on and its person's
+	// assistant limit holds (E-506).
+	as, err := s.assistantSpend(ctx, b)
+	if err != nil {
+		return err
+	}
 	var allowed []string
 	for _, name := range slices.Sorted(maps.Keys(own)) {
-		if b.OwnApps > 0 && !slices.Contains(sp.PeopleReached, own[name]) {
+		if person, ok := strings.CutPrefix(own[name], cell.AssistantAccountPrefix); ok {
+			if !as.reached(person) {
+				allowed = append(allowed, name)
+			}
+			continue
+		}
+		person := strings.TrimPrefix(own[name], cell.OwnAccountPrefix)
+		person = person[:max(strings.LastIndex(person, "/"), 0)]
+		if b.OwnApps > 0 && !slices.Contains(sp.PeopleReached, person) {
 			allowed = append(allowed, name)
 		}
 	}

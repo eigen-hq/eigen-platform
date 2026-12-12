@@ -558,10 +558,11 @@ func (a *App) HasData() bool {
 }
 
 // Backed tells whether the platform backs the app up: an app with data
-// that is neither personal (E-189) nor a copy (E-318). A copy reads its
-// original's backups and writes none.
+// that is neither a person's trial (E-189; their assistant is backed,
+// E-503) nor a copy (E-318). A copy reads its original's backups and
+// writes none.
 func (a *App) Backed() bool {
-	return a.HasData() && a.Spec.Owner == "" && a.Spec.CopyOf == nil
+	return a.HasData() && !a.Spec.OwnTrial() && a.Spec.CopyOf == nil
 }
 
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):

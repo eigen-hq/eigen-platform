@@ -52,7 +52,7 @@ type ExpiryReconciler struct {
 func (r *ExpiryReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	personal := predicate.NewPredicateFuncs(func(o client.Object) bool {
 		app, ok := o.(*cellv1.App)
-		return ok && app.Spec.Owner != ""
+		return ok && app.Spec.OwnTrial()
 	})
 	// Status updates do not wake it: it asks the login on its own schedule.
 	return ctrl.NewControllerManagedBy(mgr).Named("expiry").
@@ -71,7 +71,7 @@ func (r *ExpiryReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err := r.Get(ctx, req.NamespacedName, &app); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	if app.Spec.Owner == "" || !app.DeletionTimestamp.IsZero() {
+	if !app.Spec.OwnTrial() || !app.DeletionTimestamp.IsZero() {
 		return ctrl.Result{}, nil
 	}
 	used, err := r.LastUse(ctx, app.Name, app.Spec.Owner)

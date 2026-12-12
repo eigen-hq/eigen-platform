@@ -749,6 +749,45 @@ func TestSecretKeyNamesMustDiffer(t *testing.T) {
 	}
 }
 
+// An assistant is a person's (E-503): the field needs an owner, and an
+// app neither becomes one nor stops being one.
+func TestAssistantField(t *testing.T) {
+	ctx := context.Background()
+	spec := func(owner string, a *cellv1.AssistantSettings) cellv1.AppSpec {
+		return cellv1.AppSpec{Version: "1", Owner: owner, Assistant: a, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
+			Access: cellv1.Access{Subdomain: "helper-" + owner, Port: 80, Auth: cellv1.Auth{Mode: "proxy"}}}
+	}
+	if err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "helper-none"}, Spec: spec("", &cellv1.AssistantSettings{})}); !apierrors.IsInvalid(err) {
+		t.Errorf("an assistant without a person: %v", err)
+	}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "helper-ada"}, Spec: spec("ada", &cellv1.AssistantSettings{Limit: "2.50", QuietFrom: "21:00", QuietTo: "06:30"})}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatalf("a person's assistant: %v", err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
+	app.Spec.Assistant.Paused = true
+	if err := k8s.Update(ctx, app); err != nil {
+		t.Errorf("pause: %v", err)
+	}
+	app.Spec.Assistant = nil
+	if err := k8s.Update(ctx, app); !apierrors.IsInvalid(err) {
+		t.Errorf("an assistant becomes an app: %v", err)
+	}
+	other := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "helper-bob"}, Spec: spec("bob", nil)}
+	if err := k8s.Create(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, other) })
+	other.Spec.Assistant = &cellv1.AssistantSettings{}
+	if err := k8s.Update(ctx, other); !apierrors.IsInvalid(err) {
+		t.Errorf("an app becomes an assistant: %v", err)
+	}
+	bad := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "helper-cy"}, Spec: spec("cy", &cellv1.AssistantSettings{QuietTo: "25:00"})}
+	if err := k8s.Create(ctx, bad); !apierrors.IsInvalid(err) {
+		t.Errorf("quiet hours at 25:00: %v", err)
+	}
+}
+
 // An app checks who reads its documents only for the cell's accounts
 // (E-241).
 func TestContextCheckNeedsLogin(t *testing.T) {

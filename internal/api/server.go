@@ -152,6 +152,10 @@ type Identity interface {
 	SignOutAssistant(ctx context.Context, username, clientID string) error
 	SignOutAssistants(ctx context.Context, username string) (int, error)
 	PruneAssistants(ctx context.Context, before time.Time) (int, error)
+	// The client of a person's assistant in the cell (E-504).
+	OwnAssistant(ctx context.Context, clientID, name, redirect string) error
+	RedeemAssistant(ctx context.Context, clientID, code, verifier, redirect string) (refresh, username string, err error)
+	RemoveOwnAssistant(ctx context.Context, clientID string) error
 	// Assistants known by their client ID metadata document (E-438).
 	DocumentFetched(ctx context.Context, address string) (time.Time, bool, error)
 	EnsureDocument(ctx context.Context, d keycloak.Document) error
@@ -467,7 +471,8 @@ func (s *Server) routes() []route {
 		// Web access for agents (E-359).
 		{"GET", "/v0/web-access", RoleAgent, s.getWebAccess},
 		{"PUT", "/v0/web-access", RoleAdmin, s.setWebAccess},
-		{"GET", "/v0/web/search", RoleAgent, s.webSearch},
+		// People's assistants search too (E-505); a page stays the agents'.
+		{"GET", "/v0/web/search", RoleNone, s.webSearch},
 		{"GET", "/v0/web/page", RoleAgent, s.readWebPage},
 		{"PUT", "/v0/models", RoleAdmin, s.setModels},
 		{"PUT", "/v0/models/routing", RoleAdmin, s.setModelRouting},
@@ -590,6 +595,14 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/requests/{id}", RoleAdmin, s.getRequest},
 		{"POST", "/v0/requests/{id}/decision", RoleAdmin, s.decideRequest},
 		{"PUT", "/v0/requests/preparation", RoleAgent, s.prepareRequest},
+		// A person's own assistant in the cell (E-502 to E-506).
+		{"GET", "/v0/me/assistant", RoleNone, s.getMyAssistant},
+		{"POST", "/v0/me/assistant", RoleNone, s.switchOnAssistant},
+		{"POST", "/v0/me/assistant/signin", RoleNone, s.finishAssistantSignin},
+		{"PATCH", "/v0/me/assistant", RoleNone, s.updateMyAssistant},
+		{"DELETE", "/v0/me/assistant", RoleNone, s.removeMyAssistant},
+		{"GET", "/v0/assistants", RoleAdmin, s.listAssistants},
+		{"PUT", "/v0/assistants/settings", RoleAdmin, s.setAssistantSettings},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
 		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},

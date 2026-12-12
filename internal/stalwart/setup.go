@@ -51,7 +51,7 @@ var rules = []rule{
 	{"MtaStageRcpt", "script", `{"match":{},"else":"'` + noReplyScript + `'"}`},
 	{"MtaStageRcpt", "allowRelaying", `{"match":{"0":{"if":"listener == 'internal'","then":"true"}},"else":"!is_empty(authenticated_as)"}`},
 	{"MtaStageData", "dkimSignDomain", `{"match":{"0":{"if":"is_local_domain(sender_domain) && (!is_empty(authenticated_as) || listener == 'internal')","then":"sender_domain"}},"else":"false"}`},
-	{"MtaStageData", "script", `{"match":{"0":{"if":"!is_empty(authenticated_as)","then":"'` + fromScript + `'"}},"else":"false"}`},
+	{"MtaStageData", "script", `{"match":{"0":{"if":"!is_empty(authenticated_as)","then":"'` + fromScript + `'"},"1":{"if":"listener != 'internal'","then":"'` + assistantInScript + `'"}},"else":"false"}`},
 	{"MtaStageData", "enableSpamFilter", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"is_empty(authenticated_as)"}`},
 	{"Security", "authBanPeriod", `3600000`},
 	{"DataRetention", "backupTarget", `{"@type":"FileSystem","path":"/var/lib/stalwart/backup"}`},
@@ -154,21 +154,16 @@ func (c *Client) Setup(ctx context.Context) error {
 	if err := c.ensureScanner(ctx); err != nil {
 		return fmt.Errorf("the malware scanner: %w", err)
 	}
-	addrs, err := c.appAddresses(ctx)
+	changed, err := c.ensureScript(ctx, fromScript, "Mail only from the address of the login (E-341)", fromSieve)
 	if err != nil {
 		return err
 	}
-	for _, x := range []struct{ name, description, contents string }{
-		{fromScript, "Mail only from the address of the login (E-341)", fromSieve},
-		{noReplyScript, "No mail to apps' addresses (E-341)", noReplySieve(addrs)},
-	} {
-		changed, err := c.ensureScript(ctx, x.name, x.description, x.contents)
-		if err != nil {
-			return err
-		}
-		if changed {
-			c.settled = false
-		}
+	more, err := c.ensureMailScripts(ctx)
+	if err != nil {
+		return err
+	}
+	if changed || more {
+		c.settled = false
 	}
 
 	// The identity as directory comes last: mail and its certificate do

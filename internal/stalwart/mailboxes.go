@@ -117,7 +117,7 @@ func (c *Client) Create(ctx context.Context, name, description string) (Mailbox,
 	if domain == "" {
 		return Mailbox{}, ErrNotReady
 	}
-	if strings.HasPrefix(description, appMarker) {
+	if strings.HasPrefix(description, appMarker) || strings.HasPrefix(description, assistantMarker) {
 		return Mailbox{}, fmt.Errorf("a person's name may not start with %q: it marks an app's mail account", appMarker)
 	}
 	id, err := c.create(ctx, "Account", map[string]any{"@type": "User", "name": name, "domainId": domain, "description": description})

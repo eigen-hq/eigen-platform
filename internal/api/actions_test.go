@@ -368,13 +368,52 @@ func (f *fakeIdentity) Discovery(context.Context) (map[string]any, error) {
 		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, nil
 }
 
-// Every account has two assistants: its own name's and ChatGPT.
+// Every account has two assistants: its own name's and ChatGPT; and its
+// assistant in the cell once it agreed to it.
 func (f *fakeIdentity) Assistants(_ context.Context, username string) ([]keycloak.Assistant, error) {
 	since := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
-	return []keycloak.Assistant{
+	out := []keycloak.Assistant{
 		{ID: keycloak.AssistantPrefix + "a", Name: "ChatGPT", Since: since.Add(time.Hour), LastUsed: &since},
 		{ID: keycloak.AssistantPrefix + "b", Name: username + " on this computer", Since: since},
-	}, nil
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for id, who := range f.own {
+		if who == username {
+			out = append(out, keycloak.Assistant{ID: id, Name: "Your assistant in the cell", Since: since})
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeIdentity) OwnAssistant(_ context.Context, clientID, _, _ string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.own == nil {
+		f.own = map[string]string{}
+	}
+	if _, ok := f.own[clientID]; !ok {
+		f.own[clientID] = ""
+	}
+	return nil
+}
+
+// RedeemAssistant takes "code-<username>" as that person's consent.
+func (f *fakeIdentity) RedeemAssistant(_ context.Context, clientID, code, verifier, _ string) (string, string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.own[clientID]; !ok || verifier == "" || !strings.HasPrefix(code, "code-") {
+		return "", "", fmt.Errorf("%w: client %s", keycloak.ErrNotFound, clientID)
+	}
+	f.own[clientID] = strings.TrimPrefix(code, "code-")
+	return "refresh-" + f.own[clientID], f.own[clientID], nil
+}
+
+func (f *fakeIdentity) RemoveOwnAssistant(_ context.Context, clientID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.own, clientID)
+	return nil
 }
 
 func (f *fakeIdentity) SignOutAssistant(_ context.Context, _, clientID string) error {
