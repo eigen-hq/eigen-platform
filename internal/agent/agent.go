@@ -610,6 +610,21 @@ func (a *Agent) limit(ctx context.Context) (int, error) {
 
 var errTaken = errors.New("the API refused the claim")
 
+// Take claims the named task, works on it and finishes it.
+func (a *Agent) Take(ctx context.Context, name string) error {
+	t, err := a.claim(ctx, name, -1)
+	// A task just made may still be written to (a 409 like another's
+	// claim): try a few more times, as the loop does at its next poll.
+	for i := 0; i < 5 && errors.Is(err, errTaken); i++ {
+		time.Sleep(time.Second)
+		t, err = a.claim(ctx, name, -1)
+	}
+	if err != nil {
+		return err
+	}
+	return a.serve(ctx, t)
+}
+
 // claim claims the named task: a pending one, or with resume at least 0
 // the run that runs for this agent at that attempt.
 func (a *Agent) claim(ctx context.Context, name string, resume int) (task, error) {
