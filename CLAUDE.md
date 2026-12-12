@@ -50,7 +50,7 @@ No feature ships as a mechanism alone. Whatever a person meets (a console screen
 - Every item on a screen leads to an action: open it, fix it, or hand it to an agent from the ask box right there, with that item as context.
 - Wherever an agent speaks, the person can answer: its text sits in the task conversation with a reply box and answer blocks, never as read-only output.
 - An agent's answer shows what it understood, the causes it checked (confirmed and ruled out, with evidence), its plan, and a receipt that proves the result. Numbers come from the platform, never from the model.
-- A failure says what failed, why in plain words, and what to do next (try again, adjust, ask the agent), with the evidence one click deeper. Never a raw error alone, never only "I can't".
+- A failure says what failed, why in plain words, and what to do next (try again, adjust, ask the agent), with the evidence one click deeper. Never a raw error alone, never only "I can't". The shape is E-519: the API answers `error`, `code`, `detail`, `next`, `evidence` and `raw`; the operator writes messages with `cell.Failure`, `cell.TimedOut` and `cell.Took` (never `5m0s`); the console shows them with `Failure.svelte`.
 - The visual system is in E-93 (a calm UI where only live agent work moves). Both tones, a narrow screen, keyboard and screen reader basics.
 - Done means walked: go through each use case in `make console-mock` (`http://localhost:5210`) as the person would, in both tones and at a narrow width, and fix what is awkward before you hand over. This is design work, not testing, and no speed rule skips it. If the use is still awkward, the report says so instead of calling the feature done.
 
