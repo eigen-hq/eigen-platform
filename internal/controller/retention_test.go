@@ -404,7 +404,7 @@ func TestBackupScriptRetention(t *testing.T) {
 		if files, err := os.ReadDir(cell); err != nil || len(files) != 2 || files[0].Name() != "backup.json" || files[1].Name() != "keys" {
 			t.Errorf("files in /data/.cell: %v, %v", files, err)
 		}
-		// The app's keys travel in the snapshot and show nowhere else (E-500).
+		// The app's keys travel in the snapshot and show nowhere else (E-501).
 		if key, err := os.ReadFile(filepath.Join(cell, "keys", "secret-key", "password")); err != nil || string(key) != "the-key" {
 			t.Errorf("the app's key in the snapshot: %q %v", key, err)
 		}

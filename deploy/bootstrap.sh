@@ -5,6 +5,8 @@
 #
 # Configuration (environment):
 #   CELL_DOMAIN        apps live under <subdomain>.CELL_DOMAIN (required)
+#   CELL_APPS_DOMAIN   people's own apps live under <name>.CELL_APPS_DOMAIN, another
+#                      registrable domain whose wildcard points at the cell (E-500)
 #   CELL_TLS           selfsigned (default) | acme
 #   CELL_ACME_EMAIL    required for acme
 #   CELL_ACME_SERVER   default: Let's Encrypt production
@@ -75,7 +77,7 @@ source "$here/versions.env"
 export BRIDGE_IMAGE=${BRIDGE_IMAGE:-}
 case $CELL_DOMAIN in *.localhost | localhost) [ -n "$BRIDGE_IMAGE" ] || refuse "BRIDGE_IMAGE must be set for *.localhost cells" ;; esac
 export CELL_JOIN_SERVER=${CELL_JOIN_SERVER:-}
-export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION
+export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION FALCO_VERSION
 export CELL_TLS=${CELL_TLS:-selfsigned}
 export CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-}
 export CELL_ACME_SERVER=${CELL_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
@@ -165,6 +167,7 @@ data:
   address: "$address"
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
   address6: "${address:+$CELL_INGRESS_IP6}"
+  appsDomain: "${CELL_APPS_DOMAIN:-}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the
@@ -414,6 +417,15 @@ metadata:
   name: coredns-custom
   namespace: kube-system
 data:
+  # Every outside name the cell answers, one line per lookup, and every one
+  # the own apps' DNS refuses (above): the API reads them to show where apps
+  # go (E-512). k3s imports *.override into its default block, the one that
+  # forwards outside names; NXDOMAIN, such as the search path's tries, stays
+  # out.
+  log.override: |
+    log . "cell-out {remote} {type} {name} {rcode}" {
+      class success
+    }
   cell.server: |
     $CELL_DOMAIN:53 {
       view copies {
@@ -457,7 +469,15 @@ data:
       kubernetes cluster.local
       cache 30
     }
+    $CELL_DOMAIN:5353 {
+      errors
+      rewrite name regex ^auth\.$domain_re\.?\$ keycloak.cell-system.svc.cluster.local answer auto
+      rewrite name regex ^mail\.$domain_re\.?\$ mail.cell-system.svc.cluster.local answer auto
+      rewrite name regex ^mcp\.$domain_re\.?\$ traefik.kube-system.svc.cluster.local answer auto
+      kubernetes cluster.local
+    }
     .:5353 {
+      log . "cell-shut {remote} {type} {name} {rcode}"
       template ANY ANY {
         rcode NXDOMAIN
       }
@@ -465,7 +485,9 @@ data:
 EOF
 )
 # People's own apps that reach nothing outside ask here (E-491): no name
-# from outside the cell, so a question for one carries nothing out.
+# from outside the cell, so a question for one carries nothing out. The
+# cell's identity, mail server and MCP gateway answer at their own names,
+# for a person's assistant (E-503); its policy reaches them, others' none.
 kubectl apply -f - >/dev/null <<'EOF'
 apiVersion: v1
 kind: Service
@@ -754,6 +776,9 @@ fi
 apply models.yaml
 apply web.yaml
 apply scan.yaml
+# The sensor for apps that run (E-515) and the key it posts with.
+ensure_secret cell-system cell-sensor Opaque key="$(rand)"
+apply sensor.yaml
 # Not waited for: speech in and out in the console work once they are up.
 apply speech.yaml
 apply agent.yaml

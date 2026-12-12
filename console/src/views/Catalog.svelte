@@ -80,6 +80,7 @@
   // What the cell gives the app, in words a person who never ran a server reads.
   function gets(e: Entry): [IconName, string][] {
     const out: [IconName, string][] = [];
+    if (e.perPerson) return [["user", "One for each person who wants it, in their name"], ["mail", "Talks by mail from its own address"], ["backups", "Its memory backed up every night"]];
     out.push(e.auth === "oidc" ? ["user", "Sign-in with your cell account"] : e.auth === "proxy" ? ["lock", "Behind your cell's sign-in"] : ["globe", "Open to anyone with the link"]);
     if (e.database) out.push(["database", "A database of its own"]);
     if (e.storage) out.push(["disk", `${size(e.storage)} for its files`]);
@@ -159,7 +160,9 @@
               <small>{e.category}</small>
             </span>
             <span class="act">
-              {#if a && a.phase !== "Installing"}
+              {#if e.perPerson}
+                <Button kind="plain" size="sm" href="/assistant">Switch on<Icon name="right" size={13} stroke={2} /></Button>
+              {:else if a && a.phase !== "Installing"}
                 <Button kind="plain" size="sm" href="/apps/{encodeURIComponent(a.name)}">Installed<Icon name="right" size={13} stroke={2} /></Button>
               {:else if underway.has(e.name) || a}
                 <small class="busy">{underway.get(e.name) ?? "Installing"}</small>
@@ -183,7 +186,7 @@
                 <span>{#each same.slice(0, 3) as x, i (x.app.name)}{i ? (i === Math.min(same.length, 3) - 1 ? " and " : ", ") : ""}<a href="/apps/{encodeURIComponent(x.app.name)}">{x.app.title || x.app.name}</a>{/each} {same.length === 1 ? "is" : "are"} already here for {andList([...new Set(same.flatMap((x) => x.jobs.map((j) => j.title)))])}</span>
               </p>
             {/if}
-            <p class="at mono">{a?.url?.replace(/^https?:\/\//, "") ?? `${e.subdomain}.${cell}`}</p>
+            {#if !e.perPerson}<p class="at mono">{a?.url?.replace(/^https?:\/\//, "") ?? `${e.subdomain}.${cell}`}</p>{/if}
             {#if asked[e.name]?.bad}<p class="fail" role="alert">{asked[e.name]!.text}</p>{/if}
           </div>
         </li>

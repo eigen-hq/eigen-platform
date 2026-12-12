@@ -22,7 +22,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// An app's keys (E-500): the Secrets of its namespace its data may need. A
+// An app's keys (E-501): the Secrets of its namespace its data may need. A
 // backup's restic job mounts them and copies them into the snapshot, under
 // keysPath. A restore reads them back with an exec in a pod that only
 // waits, so their values pass through the operator's memory and appear in

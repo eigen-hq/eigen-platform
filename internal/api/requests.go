@@ -395,6 +395,9 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		if spec.For == "me" {
 			return errorf(http.StatusBadRequest, "for: groups or everyone; %s is yours already", titleOf(a))
 		}
+		if a.Spec.IsAssistant() {
+			return errorf(http.StatusBadRequest, "%s is your assistant and holds your mail and memory: it is for you alone (E-503)", titleOf(a))
+		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	default:
 		return errorf(http.StatusBadRequest, "kind: app (something new), access (an app that runs but is closed to you) or share (your own app, for the company)")

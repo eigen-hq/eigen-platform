@@ -2,7 +2,7 @@
 title: "Connect your own assistant"
 summary: "The AI assistant you use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights."
 area: Get started
-order: 3
+order: 4
 icon: spark
 page: /assistant
 ---
@@ -12,6 +12,8 @@ The AI assistant you already use, in a chat app, your code editor or a terminal,
 The cell's MCP address: `https://mcp.{{domain}}/mcp`
 
 The page **Your assistant**, `https://console.{{domain}}/assistant`, has the steps for each assistant with this address, its command or its config file ready to copy, a button that adds the cell in one click where the assistant offers one, and turns green as soon as your assistant signs in. It is in the account menu at the top right, for everyone with an account. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account, then agree once to that assistant. The page names who asks: the platform for a chat app or editor that signs in through its website (ChatGPT, Claude, VS Code, ...), or the name the assistant gave with "on this computer" for one that signs in on your own computer. Agree only to an assistant you just connected yourself.
+
+To have an assistant of your own that lives in the cell and that you write to by mail, see Guide: Switch on your assistant in the cell.
 
 ## Chat apps
 

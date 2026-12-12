@@ -34,7 +34,7 @@ func appSecret(name string, chart bool, data map[string]string) *corev1.Secret {
 }
 
 // A backup's job mounts what the app's data may need and nothing that
-// belongs to the cell (E-500).
+// belongs to the cell (E-501).
 func TestBackupTakesKeys(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}}
 	shared := appSecret("secret-shared", false, nil)
@@ -107,7 +107,7 @@ func archive(t *testing.T, keys map[string]string) []byte {
 	return b.Bytes()
 }
 
-// A restore puts the app's keys back before its data (E-500): on another
+// A restore puts the app's keys back before its data (E-501): on another
 // cell all of them, so it opens what it encrypted there; on the
 // installation that made the backup only a generated one made anew since,
 // and all of them again once a restore brought another cell's.
@@ -252,7 +252,7 @@ func TestRestorePutsKeysBack(t *testing.T) {
 
 // A backup made without the app's keys restores only where they still are:
 // elsewhere the app would start and not open its data, so the restore says
-// so before it touches the app (E-500).
+// so before it touches the app (E-501).
 func TestRestoreWithoutKeys(t *testing.T) {
 	ctx := context.Background()
 	for same, want := range map[bool]string{true: stepStop, false: stepLookup} {
@@ -288,7 +288,7 @@ func TestReadKeysLimit(t *testing.T) {
 }
 
 // Object storage that refuses the bucket fails the restore with the cause
-// in time, and before the app's other keys changed (E-500).
+// in time, and before the app's other keys changed (E-501).
 func TestRestoreKeysFail(t *testing.T) {
 	ctx := context.Background()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", UID: "quill-uid"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Bucket: true}}}

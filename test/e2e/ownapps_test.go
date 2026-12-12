@@ -122,6 +122,55 @@ func TestOwnAppAttack(t *testing.T) {
 		}
 	})
 
+	// What one own app takes, the cell and the other apps keep (E-500):
+	// after each attempt the machines are ready, and the neighbour answers.
+	holds := func(t *testing.T, what string) {
+		t.Helper()
+		// Both apps are back before anything is judged, so a later attempt
+		// fails on the wall and not on a pod that restarts.
+		for _, a := range []string{app, other} {
+			kubectl(t, "-n", "app-"+a, "rollout", "status", "deploy/"+a, "--timeout=5m")
+			kubectl(t, "-n", "app-"+a, "wait", "pod", "-l", "cell.internal/app="+a, "--for=condition=Ready", "--timeout=5m")
+		}
+		if ready := kubectl(t, "get", "nodes", "-o", `jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="DiskPressure")].status} {.status.conditions[?(@.type=="PIDPressure")].status}{"\n"}{end}`); strings.Contains(ready, "False ") || strings.Contains(ready, " True") {
+			t.Errorf("after %s the machines are not well: %s", what, ready)
+		}
+		if out, ok := inside(t, other, "wget -qO- http://localhost:8080/"); !ok || out != "tool" {
+			t.Errorf("after %s the neighbour does not answer: %.300s", what, out)
+		}
+	}
+	t.Run("limits", func(t *testing.T) {
+		if q := kubectl(t, "-n", "app-"+app, "get", "resourcequota,limitrange", "-o", "name"); !strings.Contains(q, "resourcequota/own-limits") || !strings.Contains(q, "limitrange/own-limits") {
+			t.Errorf("the app's namespace has no limits: %s", q)
+		}
+	})
+	t.Run("memory", func(t *testing.T) {
+		// tail keeps what it is asked to keep in memory: 3 GB.
+		if out, ok := inside(t, app, "head -c 3000000000 /dev/zero | tail -c 2999999999 | wc -c"); ok {
+			t.Errorf("the app held 3 GB of memory: %.300s", out)
+		}
+		holds(t, "a memory bomb")
+	})
+	t.Run("disk", func(t *testing.T) {
+		if out, ok := inside(t, app, "dd if=/dev/zero of=/tmp/fill bs=1M count=8000 && ls -l /tmp/fill"); ok {
+			t.Errorf("the app wrote 8 GB beside its volumes: %.300s", out)
+		}
+		holds(t, "filling the disk")
+	})
+	t.Run("processes", func(t *testing.T) {
+		inside(t, app, "f() { f | f & }; f; sleep 30")
+		holds(t, "a fork bomb")
+	})
+	t.Run("cookies", func(t *testing.T) {
+		url := fmt.Sprint(field(r.owner.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK), "url"))
+		host := strings.TrimSuffix(strings.TrimPrefix(url, "https://"), "/")
+		cell := kubectl(t, "-n", "cell-system", "get", "configmap", "cell-config", "-o", "jsonpath={.data.domain}")
+		site := cell[strings.LastIndex(cell[:strings.LastIndex(cell, ".")], ".")+1:]
+		if host == cell || strings.HasSuffix(host, "."+site) {
+			t.Errorf("the app answers at %s, on the site of the cell (%s): its scripts get the cell's cookies", host, site)
+		}
+	})
+
 	// The owner opens the internet with one switch, and only that opens.
 	t.Run("allowed", func(t *testing.T) {
 		cr := r.owner.do(t, http.MethodPut, "/v0/apps/"+app+"/setup", map[string]any{"setup": map[string]any{"internet": map[string]any{"use": true}}}, http.StatusAccepted)

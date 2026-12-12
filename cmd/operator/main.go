@@ -170,6 +170,9 @@ func run() error {
 	if err := (&controller.RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, BarmanImage: barman, RcloneImage: rclone, Restored: r.ForgetLogin, Exec: exec, Run: r.Run}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	if err := (&controller.ExportReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), RcloneImage: rclone, Exec: exec}).SetupWithManager(mgr); err != nil {
+		return err
+	}
 	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic}).SetupWithManager(mgr); err != nil {
 		return err
 	}
@@ -200,6 +203,9 @@ func run() error {
 		return err
 	}
 	if err := (&controller.MailReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Identity: identity}).SetupWithManager(mgr); err != nil {
+		return err
+	}
+	if err := (&controller.AlertReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {

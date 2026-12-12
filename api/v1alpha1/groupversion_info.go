@@ -47,6 +47,12 @@ var (
 	// plain words what the app is for and where the catalog files it.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
+	// AnnotationPerPerson "true" on a catalog entry: it runs one copy per
+	// person who switches theirs on, never for the company (E-502).
+	AnnotationPerPerson = GroupVersion.Group + "/per-person"
+	// AnnotationDefaultSet "true" on a catalog entry: a new cell starts
+	// with it (the default set); the first setup reads it (E-502).
+	AnnotationDefaultSet = GroupVersion.Group + "/default-set"
 	// AnnotationCapabilities on a catalog entry names the jobs the app does
 	// (E-464), ids of internal/capability with commas between.
 	AnnotationCapabilities = GroupVersion.Group + "/capabilities"
@@ -60,7 +66,7 @@ var (
 	// the namespace goes with the copy, and only one made for it does.
 	AnnotationCopyOf = GroupVersion.Group + "/copy-of"
 	// AnnotationKeysSince on an app is when a restore last gave it the keys
-	// of another installation (E-500), in RFC 3339: its backups from before
+	// of another installation (E-501), in RFC 3339: its backups from before
 	// hold other keys than it has.
 	AnnotationKeysSince = GroupVersion.Group + "/keys-since"
 	// AnnotationAppGeneration on a change is the app's generation its patch
@@ -97,4 +103,9 @@ var (
 	// it has now (E-444), so it restarts when one arrives or goes, a
 	// chart's pods too.
 	AnnotationNeeds = GroupVersion.Group + "/needs"
+	// LabelMovedIn on an install change, and AnnotationMovedIn on the app
+	// it installs, name the export folder a move brings the app back from
+	// (E-508): the operator then fills the app from it once.
+	LabelMovedIn      = GroupVersion.Group + "/moved-in"
+	AnnotationMovedIn = GroupVersion.Group + "/moved-in"
 )

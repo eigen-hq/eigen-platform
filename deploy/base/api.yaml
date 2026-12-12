@@ -27,6 +27,14 @@ rules:
   - apiGroups: [cell.internal]
     resources: [deploys]
     verbs: [get, list, watch, create, update]
+  # What the sensor saw apps do (E-516): the API records it from the
+  # sensor's hits and the agent's verdict; the operator acts on it.
+  - apiGroups: [cell.internal]
+    resources: [alerts]
+    verbs: [get, list, watch, create]
+  - apiGroups: [cell.internal]
+    resources: [alerts/status]
+    verbs: [update, patch]
   # What staff ask for (E-494): only the API writes it (cell-requests).
   - apiGroups: [cell.internal]
     resources: [requests]
@@ -69,6 +77,14 @@ rules:
   - apiGroups: [cell.internal]
     resources: [apps]
     verbs: [create, update]
+  # Exports (E-507): the API starts them, writes the cell's parts and ends
+  # them; the operator writes the apps' parts.
+  - apiGroups: [cell.internal]
+    resources: [exports]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [cell.internal]
+    resources: [exports/status]
+    verbs: [patch]
   # The machines of the cell (E-44). What they use comes from the metrics
   # store (E-87), their disks from Longhorn (Role in
   # storage-longhorn-classes.yaml).
@@ -117,6 +133,34 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: cell-api-pods
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
+---
+# The cell's DNS log: the outside names apps look up (E-512).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-dns
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-dns
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-dns
 subjects:
   - kind: ServiceAccount
     name: cell-api
@@ -248,10 +292,21 @@ rules:
     resources: [configmaps]
     resourceNames: [backup-target-status, backup-settings]
     verbs: [get]
+  # Its key at the backup gateway to the exports folder (E-507), which the
+  # operator writes.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-exports-key]
+    verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [backup-settings]
     verbs: [patch]
+  # Who may start own apps (E-500): admins or everyone.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-own-apps]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -272,11 +327,30 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # People's assistants (E-506): on or off, their limit and quiet hours.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-assistants]
+    verbs: [get, patch]
   # The malware scanner for files and mail (E-470): auto, on or off.
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-scan]
     verbs: [get, patch]
+  # What admins let each app do for good, the sensor's DaemonSet for how
+  # many machines it watches, and its key (E-515, E-518).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-sensor]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-sensor]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [daemonsets]
+    resourceNames: [cell-sensor]
+    verbs: [get]
   # The hosting profile (E-473) and the first person (E-474), from the
   # installer: the API writes how far it is with them.
   - apiGroups: [""]

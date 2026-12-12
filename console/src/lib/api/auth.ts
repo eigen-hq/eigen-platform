@@ -96,10 +96,13 @@ export async function signIn(): Promise<never> {
  * Finishes a login when the identity sent the browser back with a code.
  * Returns false when the page was not opened by a login.
  */
+/** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
+export const ASSISTANT_RETURN = "/assistant";
+
 export async function finishSignIn(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   const code = params.get("code"), error = params.get("error");
-  if (!code && !error) return false;
+  if ((!code && !error) || location.pathname === ASSISTANT_RETURN) return false;
   const pending = load<Pending>(PENDING);
   sessionStorage.removeItem(PENDING);
   history.replaceState(null, "", pending?.back ?? "/");

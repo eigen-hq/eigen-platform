@@ -99,7 +99,7 @@ func (tc *testCell) sealed(t *testing.T, app string) (note, entered, bucket, obj
 
 // Through the API: apps are restored into a fresh cell from their backups,
 // with complete data, also one that opens its data only with the keys the
-// lost cell made for it (E-500). Destroys and recreates the local
+// lost cell made for it (E-501). Destroys and recreates the local
 // cell; the backup bucket next to it survives, like a bucket at a
 // provider. Run: make dr-test.
 func TestRestoreIntoFreshCell(t *testing.T) {

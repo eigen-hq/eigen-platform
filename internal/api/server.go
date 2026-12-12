@@ -55,7 +55,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -152,6 +152,10 @@ type Identity interface {
 	SignOutAssistant(ctx context.Context, username, clientID string) error
 	SignOutAssistants(ctx context.Context, username string) (int, error)
 	PruneAssistants(ctx context.Context, before time.Time) (int, error)
+	// The client of a person's assistant in the cell (E-504).
+	OwnAssistant(ctx context.Context, clientID, name, redirect string) error
+	RedeemAssistant(ctx context.Context, clientID, code, verifier, redirect string) (refresh, username string, err error)
+	RemoveOwnAssistant(ctx context.Context, clientID string) error
 	// Assistants known by their client ID metadata document (E-438).
 	DocumentFetched(ctx context.Context, address string) (time.Time, bool, error)
 	EnsureDocument(ctx context.Context, d keycloak.Document) error
@@ -199,6 +203,9 @@ type Server struct {
 	// Usage keeps the tokens of agents' model calls for their budget
 	// (E-169); nil records nothing and bounds nothing priced.
 	Usage Usage
+	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
+	// records nothing, and the page of what leaves shows no names.
+	Lookups Lookups
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
@@ -250,6 +257,11 @@ type Server struct {
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
+	// ExportsURL is where the API reaches the exports in the backup target
+	// (E-507); empty means the backup gateway (tests set it).
+	ExportsURL string
+	// moving is the move-in under way (E-508).
+	moving moving
 	// ListModels asks a model provider for its models, which checks its key
 	// before it is taken; nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
@@ -382,6 +394,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/apps/{name}/data-copy", RoleViewer, s.askDataCopy},
 		{"POST", "/v0/apps/{name}/restart", RoleAgent, s.restartApp},
 		{"GET", "/v0/apps/{name}/access", RoleViewer, s.getAccess},
+		{"GET", "/v0/own-apps", RoleAdmin, s.listOwnApps},
+		{"PUT", "/v0/own-apps/policy", RoleAdmin, s.setOwnPolicy},
 		{"GET", "/v0/deploys", RoleAdmin, s.listDeploys},
 		{"POST", "/v0/deploys", RoleAdmin, s.createDeploy},
 		{"POST", "/v0/deploys/upload", RoleAdmin, s.uploadDeploy},
@@ -412,6 +426,12 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/quarantine/{id}/content", RoleAdmin, s.getFindContent},
 		{"DELETE", "/v0/quarantine/{id}", RoleAdmin, s.deleteFind},
 		{"POST", "/v0/apps/{name}/reconnect", RoleAdmin, s.reconnectApp},
+		{"PUT", "/v0/apps/{name}/sensor", RoleAdmin, s.setSensorAllowed},
+		{"POST", "/v0/sensor/hits", "", s.takeSensorHits},
+		{"GET", "/v0/alerts", RoleAgent, s.listAlerts},
+		{"GET", "/v0/alerts/{name}", RoleAgent, s.getAlert},
+		{"POST", "/v0/alerts/{name}/sort", RoleAgent, s.sortAlert},
+		{"POST", "/v0/alerts/{name}/decide", RoleAdmin, s.decideAlert},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
@@ -431,6 +451,8 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/users/{name}/mailbox/passwords/{id}", RoleAdmin, s.removeMailPassword},
 		{"GET", "/v0/security", RoleAdmin, s.security},
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
+		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
+		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
@@ -449,7 +471,8 @@ func (s *Server) routes() []route {
 		// Web access for agents (E-359).
 		{"GET", "/v0/web-access", RoleAgent, s.getWebAccess},
 		{"PUT", "/v0/web-access", RoleAdmin, s.setWebAccess},
-		{"GET", "/v0/web/search", RoleAgent, s.webSearch},
+		// People's assistants search too (E-505); a page stays the agents'.
+		{"GET", "/v0/web/search", RoleNone, s.webSearch},
 		{"GET", "/v0/web/page", RoleAgent, s.readWebPage},
 		{"PUT", "/v0/models", RoleAdmin, s.setModels},
 		{"PUT", "/v0/models/routing", RoleAdmin, s.setModelRouting},
@@ -544,6 +567,17 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/backup-target", RoleAdmin, s.setBackupTarget},
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
+		// Move out with all data (E-507), and into another cell (E-508).
+		{"GET", "/v0/exports", RoleAdmin, s.listExports},
+		{"POST", "/v0/exports", RoleAdmin, s.createExport},
+		{"PUT", "/v0/exports/schedule", RoleAdmin, s.setExportSchedule},
+		{"GET", "/v0/exports/{folder}", RoleAdmin, s.getExport},
+		{"DELETE", "/v0/exports/{folder}", RoleAdmin, s.deleteExport},
+		{"GET", "/v0/exports/{folder}/download", RoleAdmin, s.downloadExport},
+		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
+		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
+		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
+		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
@@ -561,6 +595,14 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/requests/{id}", RoleAdmin, s.getRequest},
 		{"POST", "/v0/requests/{id}/decision", RoleAdmin, s.decideRequest},
 		{"PUT", "/v0/requests/preparation", RoleAgent, s.prepareRequest},
+		// A person's own assistant in the cell (E-502 to E-506).
+		{"GET", "/v0/me/assistant", RoleNone, s.getMyAssistant},
+		{"POST", "/v0/me/assistant", RoleNone, s.switchOnAssistant},
+		{"POST", "/v0/me/assistant/signin", RoleNone, s.finishAssistantSignin},
+		{"PATCH", "/v0/me/assistant", RoleNone, s.updateMyAssistant},
+		{"DELETE", "/v0/me/assistant", RoleNone, s.removeMyAssistant},
+		{"GET", "/v0/assistants", RoleAdmin, s.listAssistants},
+		{"PUT", "/v0/assistants/settings", RoleAdmin, s.setAssistantSettings},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},
 		{"DELETE", "/v0/me/assistants", RoleNone, s.signOutAssistants},
 		{"DELETE", "/v0/me/assistants/{id}", RoleNone, s.signOutAssistant},
@@ -652,7 +694,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			// A support account without a running grant calls nothing but
 			// whoami (E-405), not even what is open to everyone signed in.
 			noGrant := c.Support != "" && c.Role == RoleNone && rt.method+" "+rt.path != "GET /v0/whoami"
-			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) {
+			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) {
 				if c.Support != "" {
 					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
 					return
@@ -725,6 +767,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					// What staff write steers this task, so no tool or right of
 					// the agent's counts beyond these (E-496).
 					err = errorf(http.StatusForbidden, "a request's task only looks for what the request would be: %s", opList(cellv1.RequestCalls))
+				}
+				if err == nil && task.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, op.ID) {
+					// What the app called its programs steers this task, so it
+					// reads the app and gives its verdict, nothing more (E-517).
+					err = errorf(http.StatusForbidden, "an alert's task only reads the app and sorts the alert: %s", opList(cellv1.AlertCalls))
 				}
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)

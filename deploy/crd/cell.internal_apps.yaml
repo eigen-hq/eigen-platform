@@ -431,6 +431,35 @@ spec:
                 maxItems: 2
                 type: array
                 x-kubernetes-list-type: set
+              assistant:
+                description: |-
+                  Assistant makes a personal app its owner's own assistant (E-503): a
+                  copy of the catalog's assistant, one per person. Unlike other
+                  personal apps it is backed up, never expires, updates with the
+                  catalog, gets a mailbox that talks to its owner alone and reaches the
+                  cell's tools as its owner. Set at install, never removed; only the
+                  API's switch sets it.
+                properties:
+                  limit:
+                    description: |-
+                      Limit is what it may spend on the AI models a month, in the budget's
+                      currency, at most what an admin allows; empty is the admin's.
+                    pattern: ^[0-9]{1,6}(\.[0-9]{1,2})?$
+                    type: string
+                  paused:
+                    description: 'Paused stops it: no copy runs, its memory stays.'
+                    type: boolean
+                  quietFrom:
+                    description: |-
+                      QuietFrom and QuietTo are the hours it starts nothing on its own, in
+                      the cell's time zone, such as 20:00 and 07:00; its morning brief
+                      comes at QuietTo. Empty is the admin's.
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                    type: string
+                  quietTo:
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                    type: string
+                type: object
               autoUpdate:
                 description: |-
                   AutoUpdate lets the operator update the app to the catalog's version
@@ -2199,6 +2228,11 @@ spec:
             - message: owner is set once, at install, and never changes
               rule: has(self.owner) == has(oldSelf.owner) && (!has(self.owner) ||
                 self.owner == oldSelf.owner)
+            - message: 'an assistant (assistant set) belongs to one person: owner
+                is set'
+              rule: '!has(self.assistant) || has(self.owner)'
+            - message: assistant is set once, at install, and never removed
+              rule: has(self.assistant) == has(oldSelf.assistant)
             - message: copyOf is set once, at install, and never changes
               rule: has(self.copyOf) == has(oldSelf.copyOf) && (!has(self.copyOf)
                 || self.copyOf == oldSelf.copyOf)

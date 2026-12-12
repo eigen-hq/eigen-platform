@@ -177,6 +177,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&cellv1.App{}).
 		Watches(&corev1.Secret{}, allApps, backupTarget).
+		// An admin switches people's assistants off or on (E-506).
+		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Assistants
+		}))).
 		// A new mail domain moves the apps' mail logins (E-340, E-341).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail
@@ -309,7 +313,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {
 			return ctrl.Result{}, err
-		} else if target != nil && app.HasData() && app.Spec.Owner == "" {
+		} else if target != nil && app.HasData() && !app.Spec.OwnTrial() {
 			if _, err := r.apply(ctx, backupResources(&app, target)...); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -332,12 +336,16 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err := r.restoreCopy(ctx, &app); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.restoreMovedIn(ctx, &app); err != nil {
+		return ctrl.Result{}, err
+	}
 	target, err := appTarget(ctx, r, &app, r.now())
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if app.Spec.Owner != "" {
-		// A personal app's data is a trial's: no backups (E-189).
+	if app.Spec.OwnTrial() {
+		// A personal app's data is a trial's: no backups (E-189). An
+		// assistant's memory is kept like an app's (E-503).
 		target = nil
 	}
 	healthy, msg, err := r.install(ctx, &app, target)
@@ -537,7 +545,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Block() {
 		return r.installBlock(ctx, app, cfg, target)
 	}
-	host := cfg.Host(app.Spec.Access.Subdomain)
+	host := cfg.AppHost(app.Spec.Access.Subdomain, app.Spec.Owner != "")
 	// A changed port closes before any step of the change can hold it up.
 	if err := r.closeChanged(ctx, app, cfg); err != nil {
 		return false, "", err
@@ -576,7 +584,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		cellNet = cellv1.NetworkOf(nodes.Items)
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
-	if _, err := r.apply(ctx, append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs))...); err != nil {
+	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
 		return false, "", err
 	}
 	served, err := r.ensureDomains(ctx, app, cfg)
@@ -714,6 +722,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		data["mail"] = mail
 	} else if err := r.dropMail(ctx, app); err != nil {
 		return false, "", err
+	}
+	if app.Spec.IsAssistant() {
+		a, err := r.assistantData(ctx, app, cfg)
+		if err != nil {
+			return false, "", err
+		}
+		data["assistant"] = a
 	}
 	if app.Spec.Needs.Mailboxes {
 		mb, wait, err := r.ensureMailboxes(ctx, app, cfg)
@@ -936,7 +951,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropSetupGuard(ctx, app); err != nil {
 		return false, "", err
 	}
-	if cfg.Wildcard {
+	// The wildcard covers the cell's domain only: an own app under the
+	// second one keeps a certificate of its own (E-500).
+	if cfg.Wildcard && cell.InDomain(host, cfg.Domain) {
 		objs = onWildcard(app, objs)
 		// Its own certificate from before goes; the wildcard serves it.
 		if err := r.deleteOwn(ctx, obj(gvkCertificate, ns, app.Name+"-tls")); err != nil {
@@ -980,6 +997,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	app.Status.Hosts = hostStates(open, served.hosts)
 
+	if stop, err := r.stopped(ctx, app); err != nil || stop {
+		// Nothing runs to answer the health check (E-506).
+		return stop, "", err
+	}
 	path := app.Spec.Health.Path
 	if path == "" {
 		path = "/"
@@ -1176,6 +1197,16 @@ func serviceURL(app *cellv1.App, data map[string]any, path string) (string, erro
 		return "", err
 	}
 	return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), app.Spec.Access.Port, path), nil
+}
+
+// stopped tells whether app runs no pod: an assistant its person paused, or
+// any assistant while an admin switched them off (E-506).
+func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, error) {
+	if !app.Spec.IsAssistant() || app.Spec.Paused() {
+		return app.Spec.Paused(), nil
+	}
+	s, err := cell.LoadAssistants(ctx, r)
+	return s.Off, err
 }
 
 // rolledOut reports whether every pod of d runs its current template and is
@@ -1429,11 +1460,22 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		if err != nil {
 			return false, "", err
 		}
-		applied, err := r.apply(ctx, imageWorkload(app, img, bridge, restart, routed)...)
+		// An assistant that is stopped runs no pod (E-506).
+		w, stop := app, false
+		if stop, err = r.stopped(ctx, app); err != nil {
+			return false, "", err
+		} else if stop && !app.Spec.Paused() {
+			w = app.DeepCopy()
+			w.Spec.Assistant.Paused = true
+		}
+		applied, err := r.apply(ctx, imageWorkload(w, img, bridge, restart, routed)...)
 		if err != nil {
 			return false, "", err
 		}
 		app.Status.WorkloadGeneration = app.Generation
+		if stop {
+			return true, "", nil
+		}
 		var d appsv1.Deployment
 		if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(applied, "Deployment").Object, &d); err != nil {
 			return false, "", err
@@ -2106,7 +2148,7 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 			data[c.Name] = []byte{}
 			app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "credential", Name: c.Name, Message: credentialWithout(c)})
 		case app.Spec.CopyOf != nil:
-			// Its backup brings what people entered for its original (E-500).
+			// Its backup brings what people entered for its original (E-501).
 			data[c.Name] = []byte{}
 		default:
 			absent = append(absent, c.Name)

@@ -415,6 +415,10 @@ const (
 	// PolicyMalware cuts an app that runs a known malicious package off from
 	// the network, and puts it back after a false alarm (E-463).
 	PolicyMalware = "policy:malware"
+	// PolicySensor cuts an app off from the network that the sensor saw do
+	// what no app does for its work, or that the agent judged malicious
+	// (E-516). Only an admin puts it back.
+	PolicySensor = "policy:sensor"
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"
@@ -606,7 +610,8 @@ type DeployList struct {
 // open to its owner only (E-190); a company app opens to the groups an admin
 // chose (E-496). It says what of the manifest an own app goes without.
 func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
-	spec.Owner, spec.Access.Subdomain = s.Owner, s.Name
+	// A person's assistant comes from its switch alone (E-503).
+	spec.Owner, spec.Access.Subdomain, spec.Assistant = s.Owner, s.Name, nil
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
 		// other names (E-189), and of the cell's services only what Own

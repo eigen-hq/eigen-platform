@@ -15,7 +15,7 @@ import (
 )
 
 // A copy starts like the app on a new cell, with keys of its own, and fills
-// itself, its original's keys included (E-500), from the backup it names by
+// itself, its original's keys included (E-501), from the backup it names by
 // a restore of its own, which goes with it (E-318). Its copyOf never changes.
 func TestCopyOfApp(t *testing.T) {
 	ctx := context.Background()

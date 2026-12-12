@@ -38,7 +38,7 @@ func TestBackupGaps(t *testing.T) {
 		backup("notes-2", "notes", cellv1.RunFailed, 2*time.Hour, "restic: no answer"),
 		app("wiki", "daily", 48*time.Hour, true, ""), backup("wiki-1", "wiki", cellv1.RunCompleted, 3*time.Hour, ""),
 		app("chat", "weekly", 2*time.Hour, true, ""),
-		// Its copy is there, but without the app's keys (E-500).
+		// Its copy is there, but without the app's keys (E-501).
 		app("old", "daily", 48*time.Hour, true, ""), backup("old-1", "old", cellv1.RunCompleted, 3*time.Hour, ""),
 		app("plain", "daily", 48*time.Hour, false, ""),
 		app("mine", "daily", 48*time.Hour, true, "lea"),
@@ -69,7 +69,7 @@ func TestBackupGaps(t *testing.T) {
 }
 
 // A completed backup says which parts of the app it has, by name and never
-// by value (E-500).
+// by value (E-501).
 func TestBackupHolds(t *testing.T) {
 	full := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-2"}, Spec: cellv1.BackupSpec{App: "notes"},
 		Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, Claims: []string{"data"}, Dump: "mariadb", Bucket: true, Keys: true}}

@@ -148,7 +148,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if !app.DeletionTimestamp.IsZero() {
 			return fail("app " + app.Name + " is being removed")
 		}
-		if app.Spec.Owner != "" {
+		if app.Spec.OwnTrial() {
 			// Its database archives nothing, so a backup would wait forever.
 			return fail("app " + app.Name + " is personal: the platform keeps no backups of it (E-189)")
 		}

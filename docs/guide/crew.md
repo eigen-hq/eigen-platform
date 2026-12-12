@@ -40,7 +40,7 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 - **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
 - **Tasks at once**: how many tasks it runs in parallel. More run at once and spend faster; the rest queue.
-- **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**.
+- **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**, **Sort out what apps did** (what the sensor saw, Guide: An app did something no app should).
 - **Tools**: one switch for each platform call it may use, such as "restart app". The platform refuses a tool you switch off, so an agent cannot get around it.
 
 ## Take back a right you gave

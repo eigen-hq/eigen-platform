@@ -21,7 +21,7 @@ const (
 	BackupNone   = "none"   // no copy yet, an hour after the install
 	BackupFailed = "failed" // the backup that ended last failed
 	BackupLate   = "late"   // the newest copy is older than the schedule allows
-	// The newest copy holds no keys of the app (E-500): a new cell may not
+	// The newest copy holds no keys of the app (E-501): a new cell may not
 	// open its data. The next backup takes them along.
 	BackupIncomplete = "incomplete"
 )

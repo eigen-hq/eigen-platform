@@ -84,7 +84,7 @@ type BackupStatus struct {
 	Dump string `json:"dump,omitempty"`
 	// Keys is true when the snapshot holds the app's keys: its generated
 	// secrets and passwords and what people entered for it, without which a
-	// new cell may not open its data (E-500).
+	// new cell may not open its data (E-501).
 	Keys bool `json:"keys,omitempty"`
 	// Hooks are how the app's backup hooks went, in the order they ran
 	// (E-402).
@@ -176,6 +176,11 @@ type RestoreSpec struct {
 	// volume was there. The app keeps all else as it is.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="machine is immutable"
 	Machine string `json:"machine,omitempty"`
+	// Export names the folder of an export (E-507) under exports/ of the
+	// backup target: the restore fills the app from its part there instead
+	// of a backup (E-508). Backup is then ignored.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="export is immutable"
+	Export string `json:"export,omitempty"`
 }
 
 // LostClaim is a volume claim of the app whose only copy was on a machine
@@ -559,10 +564,11 @@ func (a *App) HasData() bool {
 }
 
 // Backed tells whether the platform backs the app up: an app with data
-// that is neither personal (E-189) nor a copy (E-318). A copy reads its
-// original's backups and writes none.
+// that is neither a person's trial (E-189; their assistant is backed,
+// E-503) nor a copy (E-318). A copy reads its original's backups and
+// writes none.
 func (a *App) Backed() bool {
-	return a.HasData() && a.Spec.Owner == "" && a.Spec.CopyOf == nil
+	return a.HasData() && !a.Spec.OwnTrial() && a.Spec.CopyOf == nil
 }
 
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):

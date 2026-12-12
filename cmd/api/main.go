@@ -274,7 +274,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.Identity, platform.Authenticate = identity, tokens.Check
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
-	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds = db, db, db, db, db, db, db
+	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups = db, db, db, db, db, db, db, db
 	platform.ModelKey = cell.PlatformModelKey(secret)
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
@@ -282,10 +282,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.RecordRuns(ctx, 30*time.Second)
 	go platform.WarnSecurity(ctx, 30*time.Second)
 	go platform.MeterKeys(ctx, time.Minute)
+	go platform.MeterLookups(ctx, time.Minute)
 	go platform.WatchCommits(ctx, 5*time.Minute)
 	go platform.WatchPush(ctx)
 	// What staff asked for moves on and is told of (E-494 to E-496).
 	go platform.KeepRequests(ctx, 5*time.Second)
+	go platform.KeepExports(ctx, 15*time.Second)
 	go platform.SweepAppEntries(ctx, time.Minute)
 	go platform.KeepMeaning(ctx)
 	// What belongs together goes by the rules of this release (E-466).

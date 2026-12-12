@@ -1,9 +1,13 @@
 package api
 
 import (
+	"cmp"
 	"context"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"net/http"
 	"slices"
+	"strings"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -12,8 +16,9 @@ import (
 // with its own key, what one person's apps spend counts together against
 // the monthly limit an admin sets once, and no limit means closed.
 
-// ownModelApps are the people's own apps that call models, each with its
-// owner.
+// ownModelApps are the people's own apps that call models, each with the
+// account its spend is booked on: own-<person>/<app>, or for a person's
+// assistant assistant-<person> (E-506).
 func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 	var l cellv1.AppList
 	if err := s.Kube.List(ctx, &l); err != nil {
@@ -21,8 +26,11 @@ func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 	}
 	out := map[string]string{}
 	for _, a := range l.Items {
-		if a.Spec.Owner != "" && a.Spec.Needs.ModelKey() {
-			out[a.Name] = a.Spec.Owner
+		switch {
+		case a.Spec.IsAssistant():
+			out[a.Name] = cell.AssistantAccountPrefix + a.Spec.Owner
+		case a.Spec.Owner != "" && a.Spec.Needs.ModelKey():
+			out[a.Name] = cell.OwnAccountPrefix + a.Spec.Owner + "/" + a.Name
 		}
 	}
 	return out, nil
@@ -84,6 +92,30 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 		return errorf(http.StatusConflict, "%s", l.Closed)
 	case l.Reached:
 		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it under Organization, Budget.", l.Limit, l.Currency)
+	}
+	return nil
+}
+
+// ownAppsPerPerson is how many own apps one person runs at most (E-500).
+const ownAppsPerPerson = 5
+
+// ownAppsLeft refuses a new own app of person once they run
+// ownAppsPerPerson; name is the one being started, which may replace one of
+// theirs.
+func (s *Server) ownAppsLeft(ctx context.Context, person, name string) error {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	var theirs []string
+	for _, a := range apps.Items {
+		// A person's assistant is no app they started (E-503).
+		if a.Spec.Owner == person && a.Name != name && !a.Spec.IsAssistant() {
+			theirs = append(theirs, cmp.Or(a.Spec.Title, a.Name))
+		}
+	}
+	if len(theirs) >= ownAppsPerPerson {
+		return errorf(http.StatusConflict, "%s runs %d own apps (%s), the most one person runs: remove one on its page first", person, len(theirs), strings.Join(theirs, ", "))
 	}
 	return nil
 }

@@ -8,6 +8,15 @@ metadata:
   name: cell-web
   namespace: cell-system
 ---
+# People's assistants (E-502, E-506): on by default, 5 a month each, quiet
+# from 20:00 to 07:00. Ships without data, so an update keeps the admin's
+# choice; the API writes it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-assistants
+  namespace: cell-system
+---
 # The search engine answers only the API, and reaches only public search
 # engines: no address inside the cell, the mesh or the machines' networks.
 apiVersion: networking.k8s.io/v1
@@ -43,3 +52,11 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
+---
+# Who may start own apps (E-191, E-500): admins until an admin lets
+# everyone. Ships without data, so an update keeps the admin's choice.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-own-apps
+  namespace: cell-system

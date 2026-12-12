@@ -8,7 +8,7 @@ type Request = components["schemas"]["BackupTargetRequest"];
 type Backup = components["schemas"]["Backup"];
 
 // Whether a copy lacks the app's keys: without them a new cell may not open
-// the rest (E-500).
+// the rest (E-501).
 export const incomplete = (b: Backup) => b.phase === "Completed" && !b.holds?.includes("keys");
 
 export const protocols = [

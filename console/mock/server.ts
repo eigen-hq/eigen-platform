@@ -4,7 +4,8 @@
 // complete; of the writes only an install from the catalog, a decision on a change, starting or stopping
 // a task, the steps of a deploy, signing out assistants, sharing knowledge,
 // the mailboxes, outside agents and tools, a new backup target and its
-// retention and the files sent with a task or a reply are played, in memory.
+// retention, an export and a move into the cell, and the files sent with a
+// task or a reply are played, in memory.
 // Every other write says so.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
@@ -13,18 +14,20 @@ import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { boundary } from "./boundary.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
+import { moves } from "./moveout.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
-// MOCK_ROLE=viewer or none (a person without a console role) signs in as such.
-const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, none: { username: "lea", groups: ["finance"] } };
-const role = (["viewer", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
+// MOCK_ROLE=viewer, auditor or none (a person without a console role) signs in as such.
+const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
+const role = (["viewer", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
 const me = { ...people[role], role };
 
 // The token the console's login would have stored. It expires never and was
@@ -94,6 +97,62 @@ let connecting: ReturnType<typeof setTimeout> | undefined;
 // An assistant signs in while someone follows its steps, on a page that
 // reads again within seconds: Overview alone still shows none.
 let lastRead = 0;
+// The person's own assistant in the cell (E-502): off at first; switching
+// it on goes through a made-up sign-in back to its page, then it starts
+// and runs a few seconds later. Everyone's list holds three more.
+type Own = S["MyAssistant"];
+const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", unpriced: false, quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+let own: Own = ownOff();
+let ownLimit: number | undefined;
+const others = [
+  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12, unpriced: false },
+  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48, unpriced: false },
+  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5, unpriced: false },
+];
+function ownView(): Own {
+  if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
+  const limit = Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit);
+  const state = own.state === "removing" ? own.state : ownSettings.off ? "stopped" : own.paused ? "paused" : own.state === "stopped" || own.state === "paused" ? "running" : own.state;
+  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
+  return { ...own, state, why: why[state], limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
+}
+function ownAnswer(method: string, d: string | undefined, body: Record<string, unknown>): unknown {
+  if (method === "GET" && !d) return ownView();
+  if (method === "POST" && !d) {
+    if (ownSettings.off) throw new Refused(409, "An admin switched assistants off for this cell.");
+    return { authorizeUrl: "/assistant?code=mock&state=mock" };
+  }
+  if (method === "POST" && d === "signin") {
+    if (own.state === "off") own = { ...own, state: "starting", app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
+    else own = { ...own, state: "starting" };
+    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37 }), 8000);
+    return ownView();
+  }
+  if (own.state === "off") throw new Refused(404, "you have no assistant");
+  if (method === "PATCH" && !d) {
+    const { paused, limit, quietFrom, quietTo } = body as { paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string };
+    if (limit !== undefined && limit > ownSettings.limit) throw new Refused(400, `limit: at most ${ownSettings.limit}, as an admin allows`);
+    if (limit !== undefined) ownLimit = limit;
+    own = { ...own, paused: paused ?? own.paused, quietFrom: quietFrom ?? own.quietFrom, quietTo: quietTo ?? own.quietTo };
+    return ownView();
+  }
+  if (method === "DELETE" && !d) {
+    own = { ...own, state: "removing" };
+    setTimeout(() => ((own = ownOff()), (ownLimit = undefined)), 6000);
+    return undefined;
+  }
+  throw new Refused(404, `No route ${method} /v0/me/assistant/${d}.`);
+}
+function everyone(): S["AssistantsOverview"] {
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
+  const people = [...mine, ...others].map((p) => {
+    const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
+    return { ...p, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: p.spent >= limit };
+  });
+  return { settings: { ...ownSettings }, currency: "USD", timeZone: "Europe/Berlin", people };
+}
+
 // The cell's domain, for the guide's addresses.
 let domain = "localhost";
 const streams = new Set<ServerResponse>();
@@ -416,6 +475,15 @@ function settle(c: Cell, v: S["Models"]): S["Models"] {
   return m;
 }
 
+// sensed is an alert as the API shows it: allowed once its app may do it
+// for good (E-518).
+function sensed(c: Cell, x: S["Alert"]): S["Alert"] {
+  return c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)) ? { ...x, state: "allowed" } : x;
+}
+
+// The outside names an admin marked expected, by app (E-512).
+const expectedHosts: Record<string, string[]> = { nextcloud: ["apps.nextcloud.com"] };
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
@@ -430,7 +498,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     assistants = assistants.filter((x) => x.id !== d);
     return undefined;
   }
+  if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
+  if (a === "assistants") {
+    if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
+    if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
+    else if (method !== "GET" || b) throw new Refused(404, `No route ${method} ${path}.`);
+    return everyone();
+  }
+  if (a === "exports" || a === "move-in") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return moves(c, domain, method, a, b, d, body, me.username);
+  }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");
     const d = task.todos.find((x) => String(x.id) === e);
@@ -675,8 +754,45 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       Object.assign(f, { state: method === "POST" ? "released" : "deleted", by: me.username, decided: now, kept: method === "POST" && f.kind === "file" && f.kept });
       return { find: f, ...(method === "POST" ? { delivered: sends } : {}) };
     }
+    // The sensor for apps that run (E-515 to E-518).
+    case "GET alerts": {
+      const only = query.get("app");
+      return {
+        machines: c.nodes.length,
+        watched: c.nodes.length,
+        alerts: c.sensor.alerts.filter((x) => !only || x.app === only).map((x) => sensed(c, x)),
+        allowed: c.sensor.allowed.filter((x) => !only || x.app === only),
+      };
+    }
+    case "GET alerts/:name": {
+      const x = find(c.sensor.alerts, b!, "alert");
+      return { alert: sensed(c, x), others: c.sensor.alerts.filter((o) => o.app === x.app && o.name !== x.name).map((o) => sensed(c, o)) };
+    }
+    case "POST alerts/:name/decide": {
+      const x = find(c.sensor.alerts, b!, "alert");
+      const verdict = body.verdict as "harmless" | "malicious";
+      if (verdict !== "harmless" && verdict !== "malicious") throw new Refused(400, "an admin's verdict is harmless or malicious");
+      Object.assign(x, { verdict, reason: `An admin judged it ${verdict}`, sortedAt: now, decidedBy: me.username });
+      if (verdict === "malicious") {
+        const a = find(c.apps, x.app, "app");
+        if (a.cutOff) throw new Refused(409, `app ${a.name} is cut off already`);
+        a.cutOff = true;
+        const cr = { ...c.changes.find((y) => y.action === "isolate")!, name: `${a.name}-isolate-1`, app: a.name, reason: "An admin judged it malicious", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: "none" };
+        c.changes.unshift(cr);
+        Object.assign(x, { state: "cut", cut: cr.name, toldAt: now });
+      } else x.state = "harmless";
+      return sensed(c, x);
+    }
+    case "PUT apps/:name/sensor": {
+      const a = find(c.apps, b!, "app");
+      const rules = [...new Set((body.allowed as S["SensorRule"][] | undefined) ?? [])].sort();
+      c.sensor.allowed = c.sensor.allowed.filter((x) => x.app !== a.name);
+      if (rules.length) c.sensor.allowed.push({ app: a.name, title: a.title || a.name, rules });
+      return { app: a.name, title: a.title || a.name, rules };
+    }
     case "POST apps/:name/reconnect": {
       const a = find(c.apps, b!, "app");
+      for (const x of c.sensor.alerts) if (x.app === a.name && x.state === "cut") x.state = "back";
       const m = c.malware[a.name];
       if (!a.cutOff) throw new Refused(409, `app ${a.name} is on the network`);
       if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "reason: say in at most 1000 bytes why this is a false alarm");
@@ -1214,6 +1330,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET actions":
       return { actions: c.actions };
+    // Who gets in and what leaves (E-511); the names marked expected are kept.
+    case "GET boundary":
+      return boundary(c, Date.now(), expectedHosts);
+    case "PUT apps/:name/expected-hosts": {
+      find(c.apps, b!, "app");
+      const hosts = (body.hosts as string[] | undefined) ?? [];
+      if (hosts.length > 200) throw new Refused(400, `at most 200 names, not ${hosts.length}`);
+      expectedHosts[b!] = [...new Set(hosts)].sort();
+      return { hosts: expectedHosts[b!] };
+    }
     case "GET actions/:name/impact":
       return impact(c, b!);
     case "GET deploys":
@@ -1320,6 +1446,28 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       deploy.summary = "The app starts; the platform checks that it answers.";
       deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
       return deploy;
+    }
+    case "GET own-apps": {
+      const day = (d: number) => new Date(Date.now() - d * 86400e3).toISOString();
+      const mine = c.apps.filter((a) => a.owner).map((a, i) => ({ name: a.name, title: a.title || a.name, owner: a.owner!, phase: a.phase, url: a.url, since: day(3 + i), reaches: ["Uses the cell's AI models, which can cost money"] }));
+      const apps = [
+        ...mine,
+        { name: "lead-scorer", title: "Lead scorer", owner: "jonas", phase: "Ready", since: day(1), reaches: ["Reaches websites and services on the internet", "Works on a copy of the data of crm, from its backup crm-20261211-0200"] },
+        { name: "shift-planner", title: "Shift planner", owner: "jonas", phase: "Ready", since: day(12), reaches: [] },
+        { name: "label-printer", title: "Label printer", owner: "mia", phase: "Ready", since: day(30), reaches: ["Reaches Label printer in your own network, port 9100"] },
+      ].filter((a) => !c.ended?.includes(a.name));
+      return { policy: c.ownPolicy ?? { who: "admins", missing: ["the cell has no second domain for own apps (appsDomain)"] }, perPerson: 5, apps, spent: { jonas: 7.4, mia: 0, [me.username]: 1.2 }, limit: 10, currency: "EUR" };
+    }
+    case "PUT own-apps/policy": {
+      const who = String((body as { who?: string }).who);
+      if (who === "everyone" && !c.ownPolicy) throw new Refused(409, "everyone may start own apps once the cell has every wall they need; missing: the cell has no second domain for own apps (appsDomain)");
+      c.ownPolicy = { who: who === "everyone" ? "everyone" : "admins", missing: [] };
+      return c.ownPolicy;
+    }
+    case "DELETE apps/:name": {
+      c.ended = [...(c.ended ?? []), b!];
+      c.apps = c.apps.filter((a) => a.name !== b);
+      return { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, requester: { kind: "Human" as const, name: me.username }, reason: "remove " + b, phase: "Running" as const, createdAt: new Date().toISOString() };
     }
     case "GET apps/:name/data-copy":
       return [

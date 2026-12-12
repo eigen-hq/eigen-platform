@@ -36,8 +36,9 @@ type TaskSpec struct {
 	// the cell's, and propose the repair), package (make a manifest from Input and propose installing
 	// it as App), ask (do what a person asked in Input, about App if set) or
 	// request (prepare what someone of the company asked for, for an admin:
-	// E-496; the API takes only RequestCalls in it).
-	// +kubebuilder:validation:Enum=diagnose;package;ask;request
+	// E-496; the API takes only RequestCalls in it) or alert (sort what the
+	// sensor saw App do: E-517, only AlertCalls).
+	// +kubebuilder:validation:Enum=diagnose;package;ask;request;alert
 	Kind string `json:"kind"`
 	// App to diagnose, the name the packaged app gets, or the app an ask is
 	// about. A task without one is about the cell: it sees the cell, not

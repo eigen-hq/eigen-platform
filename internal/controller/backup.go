@@ -41,7 +41,7 @@ import (
 // backup-crypt).
 
 const (
-	gatewayRegion  = "us-east-1" // the gateway takes any; clients want one
+	gatewayRegion  = cell.GatewayRegion
 	backupSecret   = "backup-s3"
 	cryptStore     = "backup-crypt"
 	cryptArchive   = "crypt-"
@@ -55,7 +55,7 @@ var (
 )
 
 // gatewayURL is the backup gateway's S3 endpoint.
-const gatewayURL = "http://backup-gateway." + cell.SystemNamespace + ".svc:8080"
+const gatewayURL = cell.GatewayURL
 
 // backupTarget is what apps need of the cell-system/backup-target secret
 // written by bootstrap; the target itself stays with the gateway.
@@ -302,7 +302,7 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 		// A copy's key only reads (E-318): restic must not write a lock.
 		container.Env = append(container.Env, corev1.EnvVar{Name: "NO_LOCK", Value: "--no-lock"})
 	}
-	// In memory: a backup stages the app's keys there (E-500).
+	// In memory: a backup stages the app's keys there (E-501).
 	volumes := []corev1.Volume{{Name: "cell", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{Medium: corev1.StorageMediumMemory}}}}
 	for i, c := range claims {
 		v := fmt.Sprintf("v%d", i)

@@ -326,7 +326,7 @@ done
   --add-drop-database --databases "$DATABASE" > "$STAGE/dump.sql.part"
 mv "$STAGE/dump.sql.part" "$STAGE/dump.sql"`
 	// The app's user gets the password of the Secret, which a restore may
-	// have put back (E-500): the dump holds no users.
+	// have put back (E-501): the dump holds no users.
 	loadScript = waitScript + `printf "ALTER USER '%s'@'%%' IDENTIFIED BY '%s'" "$DB_USER" "$DB_PASSWORD" | "$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root
 "$CLIENT" --defaults-extra-file=/tmp/my.cnf -h "$HOST" -u root < "$STAGE/dump.sql"`
 )
@@ -387,7 +387,7 @@ func stageIn(job *batchv1.Job, volume, path string, marker corev1.EnvVar, c core
 	restic := &spec.Containers[0]
 	if restore {
 		// restic first, then the parts in parallel.
-		if i := len(spec.InitContainers); i == 0 || spec.InitContainers[i-1].Name != "restic" {
+		if i := len(spec.InitContainers); i == 0 || spec.InitContainers[i-1].Name != "restic" && spec.InitContainers[i-1].Name != exportMain {
 			spec.InitContainers = append(spec.InitContainers, spec.Containers[0])
 			spec.Containers = nil
 		}

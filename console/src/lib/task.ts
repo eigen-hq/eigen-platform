@@ -9,11 +9,11 @@ export type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"
 /** The longest request the ask box sends (the API's limit). */
 export const MAX_ASK = 4000;
 
-const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes" };
+const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes, sorts what the sensor sees" };
 const packer = { name: "Packer", does: "makes an open-source project installable" };
 
 /** The agent that does a kind of task, and what it does. */
-export const agents = { diagnose: ops, package: packer, ask: ops, request: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
+export const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
 
 /** The agent a task names, else the one whose account took it, if any. */
 export function agentName(t: Task): string | undefined {
@@ -30,7 +30,7 @@ export function agentFor(t: Task): { name: string; does: string } {
 
 /** Each agent once, with the kinds of task it does. */
 export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
-  { ...ops, kinds: ["diagnose", "ask", "request"] },
+  { ...ops, kinds: ["diagnose", "ask", "request", "alert"] },
   { ...packer, kinds: ["package"] },
 ];
 
@@ -45,6 +45,9 @@ export function task(t: Task, title: string): string {
       return `Package ${title} from a Compose file`;
     case "request":
       return "Find out what someone's request would be";
+    case "alert":
+      // What the sensor saw an app do (E-517).
+      return `Sort out what ${title} did while it ran`;
     case "ask": {
       const q = (t.input ?? "").trim().split("\n")[0] ?? "";
       const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;

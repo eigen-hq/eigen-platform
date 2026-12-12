@@ -1,0 +1,198 @@
+package sensor
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Relay takes the hits of both watchers, counts the same hit once per
+// flush, and posts them to the platform API with the sensor's key.
+type Relay struct {
+	API, Key string
+	HTTP     *http.Client
+	Log      *slog.Logger
+
+	mu      sync.Mutex
+	pending map[string]*Hit
+	dropped int
+}
+
+// maxPending is the most distinct hits one flush holds: an app that names
+// each of its programs anew must not fill the sensor's memory.
+const maxPending = 2000
+
+// Found queues h.
+func (r *Relay) Found(h Hit) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.pending == nil {
+		r.pending = map[string]*Hit{}
+	}
+	key := h.Rule + "\x00" + h.Container + "\x00" + h.Program + "\x00" + h.File
+	if p, ok := r.pending[key]; ok {
+		p.Count += max(h.Count, 1)
+		return
+	}
+	if len(r.pending) >= maxPending {
+		r.dropped++
+		return
+	}
+	h.Count = max(h.Count, 1)
+	r.pending[key] = &h
+}
+
+// Run posts what is queued every interval until ctx ends. A post that fails
+// keeps its hits for the next.
+func (r *Relay) Run(ctx context.Context, interval time.Duration) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		r.mu.Lock()
+		hits := make([]Hit, 0, len(r.pending))
+		for _, h := range r.pending {
+			hits = append(hits, *h)
+		}
+		dropped := r.dropped
+		r.pending, r.dropped = nil, 0
+		r.mu.Unlock()
+		if dropped > 0 {
+			r.Log.Warn("hits dropped: too many different ones at once", "dropped", dropped)
+		}
+		if len(hits) == 0 {
+			continue
+		}
+		if err := r.post(ctx, hits); err != nil {
+			r.Log.Warn("posting hits", "error", err, "hits", len(hits))
+			for _, h := range hits {
+				r.Found(h)
+			}
+		}
+	}
+}
+
+func (r *Relay) post(ctx context.Context, hits []Hit) error {
+	for len(hits) > 0 {
+		n := min(len(hits), 500)
+		body, err := json.Marshal(hits[:n])
+		if err != nil {
+			return err
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.API+"/v0/sensor/hits", bytes.NewReader(body))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Authorization", "Bearer "+r.Key)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := r.HTTP.Do(req)
+		if err != nil {
+			return err
+		}
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		_ = resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			return fmt.Errorf("HTTP %d: %s", resp.StatusCode, msg)
+		}
+		hits = hits[n:]
+	}
+	return nil
+}
+
+// falcoEvent is what Falco's http_output posts for each event.
+type falcoEvent struct {
+	Rule   string         `json:"rule"`
+	Time   time.Time      `json:"time"`
+	Tags   []string       `json:"tags"`
+	Fields map[string]any `json:"output_fields"`
+}
+
+// Falco takes Falco's events: the rule is in a tag of ours, cell.<rule>.
+func (r *Relay) Falco(w http.ResponseWriter, req *http.Request) {
+	var e falcoEvent
+	if err := json.NewDecoder(io.LimitReader(req.Body, 1<<20)).Decode(&e); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if h, ok := FromFalco(e); ok {
+		r.Found(h)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// FromFalco is the hit of a Falco event of our rules.
+func FromFalco(e falcoEvent) (Hit, bool) {
+	str := func(k string) string {
+		s, _ := e.Fields[k].(string)
+		if s == "<NA>" {
+			return ""
+		}
+		return s
+	}
+	h := Hit{Container: str("container.id"), Namespace: str("k8s.ns.name"), Pod: str("k8s.pod.name"),
+		Program: cmp.Or(str("proc.exepath"), str("proc.name")), Command: str("proc.cmdline"), Parent: str("proc.pname"), At: e.Time}
+	for _, t := range e.Tags {
+		if rule, ok := strings.CutPrefix(t, "cell."); ok {
+			h.Rule = rule
+		}
+	}
+	switch h.Rule {
+	case RuleSecrets:
+		h.File = str("fd.name")
+	case RuleReverseShell:
+		// Its own end, an arrow, the other end.
+		_, peer, _ := strings.Cut(str("fd.name"), "->")
+		h.Connection = peer
+	}
+	return h, h.Rule != "" && h.Container != ""
+}
+
+// Reattach has every sandbox that runs report to the socket again: a
+// sandbox connects once, when it starts, so after the sensor restarted they
+// would stay silent (gVisor's remote sink does not reconnect). runscs are
+// the installed releases of gVisor, root is containerd's state of runsc.
+func Reattach(ctx context.Context, runscs []string, root, config string, log *slog.Logger) {
+	for _, runsc := range runscs {
+		out, err := exec.CommandContext(ctx, runsc, "--root", root, "list", "-quiet").Output()
+		if err != nil {
+			log.Warn("listing sandboxes", "runsc", runsc, "error", err)
+			continue
+		}
+		for _, id := range strings.Fields(string(out)) {
+			// Containers of a sandbox other than its first are refused: the
+			// sandbox's own ID is the one that counts.
+			if out, err := exec.CommandContext(ctx, runsc, "--root", root, "trace", "create", "--force", "--config", config, id).CombinedOutput(); err == nil {
+				log.Info("sandbox reports again", "sandbox", id)
+			} else if !strings.Contains(string(out), "doesn't belong to a sandbox") {
+				log.Warn("a sandbox does not report", "sandbox", id, "error", strings.TrimSpace(string(out)))
+			}
+		}
+	}
+}
+
+// Runscs are the runsc binaries of the gVisor releases under dir.
+func Runscs(dir string) []string {
+	found, _ := filepath.Glob(filepath.Join(dir, "*", "runsc")) // only a bad pattern errs
+	var out []string
+	for _, f := range found {
+		if st, err := os.Stat(f); err == nil && st.Mode().IsRegular() {
+			out = append(out, f)
+		}
+	}
+	return out
+}

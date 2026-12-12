@@ -87,7 +87,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Own apps for everyone, in a sandbox (gate 2 of E-191). Use cases: someone in marketing has built a small tool with an AI assistant and says "put it on our cell"; minutes later it runs at an address only they can open, without an admin, and whatever is wrong with it harms nobody else; they share it with a colleague or propose it for the company, and an admin reads what it gets and says yes; the admin sees all own apps, whose they are, what they take, and ends one with a press. It is the personal app that exists (E-189, E-362), not a new kind of app; what is missing is the boundary: a sandbox runtime for the app and its build, a second domain so its scripts never meet the cell's cookies, quotas per app and person. The sandbox is gVisor, and an own app reaches nothing until its owner allows it (E-488). Built: the sandbox (E-490), nothing reached until the owner allows it (E-491), the cell's services and AI models within a limit per person (E-492); proposing one for the company is a staff request (E-494). A copy of company data (E-493). Left: the second domain, quotas per app and person, the admin's overview of own apps. `everyone` opens after an adversarial run on the test cell (`TestOwnAppAttack`). Learned from: Sandstorm (each app reaches only what it was granted), and tools that put the review where an app is shared, not where it is built | open | A-23 |
+| Own apps for everyone, in a sandbox (gate 2 of E-191). Use cases: someone in marketing has built a small tool with an AI assistant and says "put it on our cell"; minutes later it runs at an address only they can open, without an admin, and whatever is wrong with it harms nobody else; they share it with a colleague or propose it for the company, and an admin reads what it gets and says yes; the admin sees all own apps, whose they are, what they take, and ends one with a press. It is the personal app that exists (E-189, E-362), not a new kind of app; what is missing is the boundary: a sandbox runtime for the app and its build, a second domain so its scripts never meet the cell's cookies, quotas per app and person. The sandbox is gVisor, and an own app reaches nothing until its owner allows it (E-488). Built: the sandbox (E-490), nothing reached until the owner allows it (E-491), the cell's services and AI models within a limit per person (E-492); proposing one for the company is a staff request (E-494). A copy of company data (E-493); the second domain, limits per app and person, the admin's overview and the switch (E-500). Left before `everyone`: a member removes their own app, starts one from the Office UI, and a build never bases an own app on another app's image from the cell's registry (E-500); then run `TestOwnAppAttack` on the test cell with a second domain set, and switch. Learned from: Sandstorm (each app reaches only what it was granted), and tools that put the review where an app is shared, not where it is built | open | A-23 |
 | User namespaces (`hostUsers: false`) for every app: root in a container is nobody on the machine. Works on our machines with volumes of one machine, fails on volumes several machines share (NFS cannot map ids, checked 2026-12-11), so a rule has to know which apps have one; no boundary for strangers' code, that is the sandbox (E-490) | open | NFS with idmapped mounts |
 
 ### Monitoring and observability
@@ -98,7 +98,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Diagnosis by the ops agent | running | |
 | Metrics: CPU, RAM, disk per app and cell, history | CPU and memory per container and machine, now and over 1 h, 24 h or 7 d, running (E-87); disk history and growth per machine (E-266) | Metrics component |
 | Action record: every action in the cell (changes, restores, restarts, rollbacks, machines joining or leaving, cell settings), by people, agents or the operator, with actor, start and end, targets, what it affected, outcome and task; in the platform database | built (E-118): every changing API call, refusals of known callers, the operator's runs and machines joining or leaving; not yet verified on a cell | Platform database |
-| Map: wiring, traffic, outbound connections, agents | open | Metrics |
+| Map: wiring and traffic between apps and agents inside the cell (outbound connections are on In and out, E-511) | open | Metrics |
 | Findings with an agent action (e.g. unused apps): duplicate ones are on the map of what apps do, with the question to Ops (E-464) | open | Usage numbers |
 | Warnings and notifications to IT | built: a mail to the admins when an app needs attention (E-82), the default warnings (E-260), security warnings (E-261) and backup health (E-262), also to chat, push and incident services (E-267); other events open | System mail |
 
@@ -110,7 +110,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Restore over the current state | running | |
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
 | Set and change the backup target (console, API) | running | |
-| Export of all data and move to own infrastructure | open | |
 
 ### Audit and security
 
@@ -118,9 +117,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 |---|---|---|
 | Change history with originator and result | running | |
 | Audit log with export | built (E-118): console audit log per period with CSV export; not yet verified on a cell | Action record |
-| What goes to the model provider | open | E-48 |
-| Who can open what, what leaves the cell | open | Data access per app |
-| Sensor for apps that run (part C of E-451): a hijacked app that mines, opens a shell to the outside or reads what it should not is noticed on the machine, cut off from the network, and explained by an agent. Candidates: Falco, Tetragon; what they take on every machine is to be measured first. After A and B, once an agent sorts the false alarms, so an admin who is not technical never sees a raw one | open: after B | Malware scanner as a building block |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |

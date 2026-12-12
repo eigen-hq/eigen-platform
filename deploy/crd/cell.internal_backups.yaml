@@ -152,7 +152,7 @@ spec:
                 description: |-
                   Keys is true when the snapshot holds the app's keys: its generated
                   secrets and passwords and what people entered for it, without which a
-                  new cell may not open its data (E-500).
+                  new cell may not open its data (E-501).
                 type: boolean
               message:
                 type: string

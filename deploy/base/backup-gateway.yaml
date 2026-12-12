@@ -27,13 +27,15 @@ data:
   # (E-318): a union whose upstreams are all read-only refuses every write
   # and delete (a union takes two: the second is empty). A copy of an app
   # restores its original's backups with it.
+  # Exports (E-507) live beside the cell's folder, in <parent>/exports, in
+  # plain open formats: "cell-exports" (the API) reads and writes that
+  # folder, "<app>.export.<folder>" writes an app's part of one export
+  # (files, database, bucket and keys always there), "<app>.import.<folder>"
+  # reads it and writes nothing (E-508).
   proxy: |
     #!/bin/sh
     set -eu
     user=$(tr -d '\n' | sed -n 's/.*"user" *: *"\([^"]*\)".*/\1/p')
-    id=${user%.read}
-    app=${id%.db}
-    case "$app" in '' | *[!a-z0-9-]* | -* | *-) echo "bad access key id" >&2; exit 1 ;; esac
     # A JSON string value: backslash and quote escaped.
     json() { printf %s "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
     # One entry of a space-separated upstream list, quoted as a whole with
@@ -43,6 +45,28 @@ data:
     root=$(cat /target/root)
     # The secret is of the whole key id: a read key is no write key.
     secret=$(printf '%s:%s' "$key" "$user" | sha256sum | cut -c1-64)
+    exports="$(dirname "$root")/exports"
+    case "$user" in
+      cell-exports)
+        printf '{"type":"alias","remote":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "target:$exports")" "$secret"
+        exit ;;
+      *.export.* | *.import.*)
+        app=${user%%.*}; rest=${user#*.}; kind=${rest%%.*}; folder=${rest#*.}
+        case "$app" in '' | *[!a-z0-9-]* | -* | *-) echo "bad access key id" >&2; exit 1 ;; esac
+        case "$folder" in '' | *[!a-z0-9.-]* | [.-]* | *..*) echo "bad access key id" >&2; exit 1 ;; esac
+        case "$kind" in export | import) ;; *) echo "bad access key id" >&2; exit 1 ;; esac
+        base="target:$exports/$folder/apps/$app"
+        if [ "$kind" = export ]; then
+          ups="$(quote "files=$base/files") $(quote "database=$base/database") $(quote "bucket=$base/bucket") $(quote "keys=$base/keys")"
+          printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$ups")" "$secret"
+        else
+          printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "$base:ro") :memory::ro")" "$secret"
+        fi
+        exit ;;
+    esac
+    id=${user%.read}
+    app=${id%.db}
+    case "$app" in '' | *[!a-z0-9-]* | -* | *-) echo "bad access key id" >&2; exit 1 ;; esac
     if [ "$id" = "$app" ] && [ "$user" = "$id" ]; then
       printf '{"type":"alias","remote":"target:%s/apps/%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$root")" "$app" "$secret"
       exit
