@@ -267,6 +267,14 @@ func (s *Server) exportEvery(ctx context.Context) (string, error) {
 	return cm.Data[exportEveryKey], client.IgnoreNotFound(err)
 }
 
+// checkEvery refuses an export schedule the cell does not run.
+func checkEvery(every string) error {
+	if every != "" && every != "month" && every != "quarter" {
+		return errorf(http.StatusBadRequest, `every: "", "month" or "quarter"`)
+	}
+	return nil
+}
+
 func (s *Server) setExportSchedule(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Every string `json:"every"`
@@ -274,8 +282,8 @@ func (s *Server) setExportSchedule(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if req.Every != "" && req.Every != "month" && req.Every != "quarter" {
-		return errorf(http.StatusBadRequest, `every: "", "month" or "quarter"`)
+	if err := checkEvery(req.Every); err != nil {
+		return err
 	}
 	if req.Every != "" {
 		if t, err := s.backupTarget(r.Context()); err != nil {
@@ -809,10 +817,7 @@ func (s *Server) exportGroups(w *partWriter) error {
 
 // exportSettingsFile is settings/settings.json.
 type exportSettingsFile struct {
-	Backups struct {
-		RetentionDays int `json:"retentionDays"`
-		KeepCopies    int `json:"keepCopies"`
-	} `json:"backups"`
+	Backups     BackupSettings        `json:"backups"`
 	Updates     cell.UpdateWindow     `json:"updates"`
 	LoginPolicy *keycloak.LoginPolicy `json:"loginPolicy,omitempty"`
 	// MailDomain is the domain of people's addresses on the own mail

@@ -111,6 +111,18 @@ type BackupSettings struct {
 	KeepCopies    int `json:"keepCopies"`
 }
 
+// check refuses what is out of range, from the settings page and from a
+// moved cell's export alike.
+func (b BackupSettings) check() error {
+	if b.RetentionDays < cell.RetentionMin || b.RetentionDays > cell.RetentionMax {
+		return errorf(http.StatusBadRequest, "retentionDays: from %d to %d", cell.RetentionMin, cell.RetentionMax)
+	}
+	if b.KeepCopies < cell.KeepCopiesMin || b.KeepCopies > cell.KeepCopiesMax {
+		return errorf(http.StatusBadRequest, "keepCopies: from %d to %d", cell.KeepCopiesMin, cell.KeepCopiesMax)
+	}
+	return nil
+}
+
 func (s *Server) getBackupSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	days, err := cell.RetentionDays(r.Context(), s.Kube)
 	if err != nil {
@@ -131,11 +143,8 @@ func (s *Server) setBackupSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err := readJSON(r, &b); err != nil {
 		return err
 	}
-	if b.RetentionDays < cell.RetentionMin || b.RetentionDays > cell.RetentionMax {
-		return errorf(http.StatusBadRequest, "retentionDays: from %d to %d", cell.RetentionMin, cell.RetentionMax)
-	}
-	if b.KeepCopies < cell.KeepCopiesMin || b.KeepCopies > cell.KeepCopiesMax {
-		return errorf(http.StatusBadRequest, "keepCopies: from %d to %d", cell.KeepCopiesMin, cell.KeepCopiesMax)
+	if err := b.check(); err != nil {
+		return err
 	}
 	if err := s.patchConfig(r.Context(), cell.BackupSettings, map[string]string{cell.RetentionKey: strconv.Itoa(b.RetentionDays), cell.KeepCopiesKey: strconv.Itoa(b.KeepCopies)}); err != nil {
 		return err

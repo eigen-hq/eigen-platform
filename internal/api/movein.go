@@ -603,19 +603,30 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 		return errors.New("the export holds no settings")
 	}
 	s.moving.step("settings", func(m *moveStep) { m.Total = 3 })
-	data := map[string]string{
-		cell.RetentionKey:  fmt.Sprint(f.Backups.RetentionDays),
-		cell.KeepCopiesKey: fmt.Sprint(f.Backups.KeepCopies),
-		exportEveryKey:     f.Every,
+	// What the settings page would refuse stays as this cell has it; the
+	// rest comes, and the step says what stayed.
+	var kept []string
+	data := map[string]string{}
+	if err := f.Backups.check(); err != nil {
+		kept = append(kept, "backups ("+err.Error()+")")
+	} else {
+		data[cell.RetentionKey], data[cell.KeepCopiesKey] = strconv.Itoa(f.Backups.RetentionDays), strconv.Itoa(f.Backups.KeepCopies)
 	}
-	if err := s.patchConfig(ctx, cell.BackupSettings, data); err != nil {
-		return err
+	if err := checkEvery(f.Every); err != nil {
+		kept = append(kept, "the export schedule ("+err.Error()+")")
+	} else {
+		data[exportEveryKey] = f.Every
 	}
-	s.moving.step("settings", func(m *moveStep) { m.Done++ })
-	if u := f.Updates; u.Valid() == "" {
-		if err := s.patchConfig(ctx, cell.Updates, map[string]string{"start": strconv.Itoa(u.Start), "hours": strconv.Itoa(u.Hours), "timeZone": u.TimeZone, "sourceUpdates": u.SourceUpdates}); err != nil {
+	if len(data) > 0 {
+		if err := s.patchConfig(ctx, cell.BackupSettings, data); err != nil {
 			return err
 		}
+	}
+	s.moving.step("settings", func(m *moveStep) { m.Done++ })
+	if u := f.Updates; u.Valid() != "" {
+		kept = append(kept, "the update window ("+u.Valid()+")")
+	} else if err := s.patchConfig(ctx, cell.Updates, map[string]string{"start": strconv.Itoa(u.Start), "hours": strconv.Itoa(u.Hours), "timeZone": u.TimeZone, "sourceUpdates": u.SourceUpdates}); err != nil {
+		return err
 	}
 	s.moving.step("settings", func(m *moveStep) { m.Done++ })
 	if f.LoginPolicy != nil {
@@ -624,6 +635,9 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 		}
 	}
 	s.moving.step("settings", func(m *moveStep) { m.Done++ })
+	if len(kept) > 0 {
+		return fmt.Errorf("the export's values were out of range, so this cell kept its own: %s", strings.Join(kept, "; "))
+	}
 	return nil
 }
 
