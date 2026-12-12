@@ -8,6 +8,7 @@ import { plain } from "./prose.ts";
 import { needsYou } from "./rights.ts";
 import { itemPath } from "./route.ts";
 import { task, type Task } from "./task.ts";
+import { plural } from "./text.ts";
 
 type App = components["schemas"]["App"];
 type Change = components["schemas"]["ChangeRequest"];
@@ -57,7 +58,6 @@ type Mood = "you" | "busy" | "good";
  * agent's question. */
 export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0): { lines: [string, string]; mood: Mood } {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const needs = waiting.length + others;
   const wait = others ? `${plural(needs, "thing waits", "things wait")} for you.` : waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
   const fixFor = (a: App) => waiting.some((c) => c.app === a.name);

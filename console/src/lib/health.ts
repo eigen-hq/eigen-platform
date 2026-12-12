@@ -2,6 +2,7 @@
 import { api } from "./api/client";
 import type { components } from "./api/schema";
 import type { Finding } from "./finding";
+import { clock24 } from "./time";
 
 export { what } from "./finding";
 
@@ -37,19 +38,18 @@ export const healthOf = (): Promise<Health | null> =>
 
 type Work = components["schemas"]["PlannedWork"];
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** Planned work on a machine in a few words (E-421): what it is, and for a
  * window until when and who set it. */
 export function plannedWords(w: Work): string {
-  if (w.kind === "window") return `Planned work until ${clock(w.until!)}${w.by ? `, set by ${w.by}` : ""}`;
+  if (w.kind === "window") return `Planned work until ${clock24(w.until!)}${w.by ? `, set by ${w.by}` : ""}`;
   if (w.kind === "packages") return "Updating its system";
   return "Restarting as planned";
 }
 
 /** What planned work means for the cell, in one sentence. */
 export function plannedLine(w: Work): string {
-  if (w.kind === "window") return `Until ${clock(w.until!)}${w.by ? `, set by ${w.by}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
+  if (w.kind === "window") return `Until ${clock24(w.until!)}${w.by ? `, set by ${w.by}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
   if (w.kind === "packages") return "It updates its system: the cell leaves it alone until the update ends.";
   return "It restarts: the cell waits for it to come back.";
 }
