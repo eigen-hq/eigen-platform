@@ -178,7 +178,7 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 	a := s.actionOf(rt, r, c)
 	id, err := s.Actions.StartAction(r.Context(), a)
 	if err != nil {
-		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "the action record cannot be written, so nothing changed"))
+		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "The action record cannot be written, so nothing changed"))
 		return
 	}
 	note := &actionNote{id: id}

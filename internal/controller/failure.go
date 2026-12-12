@@ -18,8 +18,15 @@ func subject(cr *cellv1.ChangeRequest, app *cellv1.App) string {
 	if app != nil {
 		title = cmp.Or(app.Spec.Title, app.Name)
 	}
-	return "The " + cmp.Or(cr.Spec.Action, actionUpdate) + " of " + title
+	action := cmp.Or(cr.Spec.Action, actionUpdate)
+	if noun, ok := actionNouns[action]; ok {
+		action = noun
+	}
+	return "The " + action + " of " + title
 }
+
+// actionNouns are the actions whose name is no noun.
+var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "reconnect": "reconnection"}
 
 // plainCause says the cause in an app's health message in plain words
 // (E-519): the part of the app that is not ready, and the part's own text

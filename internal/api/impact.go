@@ -150,7 +150,7 @@ func (s *Server) impactOn(ctx context.Context, a store.Action, target string, fi
 	wg.Wait()
 	// A figure is missing only when the store has no samples of it.
 	if err := errors.Join(errs...); err != nil {
-		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "the metrics store does not answer")
+		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
 	}
 	for i, q := range asks {
 		if values[i] == nil {

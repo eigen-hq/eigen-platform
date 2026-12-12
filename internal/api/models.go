@@ -542,7 +542,7 @@ func (s *Server) gatewayTokens(ctx context.Context) (map[series]sums, error) {
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusServiceUnavailable, err, "the model gateway does not answer")
+		return nil, upstream(http.StatusServiceUnavailable, err, "The model gateway does not answer")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {

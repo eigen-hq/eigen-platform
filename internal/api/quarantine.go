@@ -303,7 +303,7 @@ func (s *Server) releaseFind(w http.ResponseWriter, r *http.Request, c *Caller) 
 	mail := q.Kind == cell.ScanMail && !q.Sent && q.Kept
 	if mail {
 		if err := s.sendHeld(r.Context(), fs, q); err != nil {
-			return upstream(http.StatusBadGateway, err, "the mail server did not take the mail, it stays in quarantine")
+			return upstream(http.StatusBadGateway, err, "The mail server did not take the mail, it stays in quarantine")
 		}
 	}
 	q, err = fs.Decide(r.Context(), q.ID, store.FindReleased, c.Username, q.Kind == cell.ScanMail)

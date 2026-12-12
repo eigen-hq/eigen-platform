@@ -93,7 +93,7 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string) (read bool, e
 			NextCursor string `json:"nextCursor"`
 		}
 		if err := json.Unmarshal(res, &page); err != nil {
-			return false, upstream(http.StatusBadGateway, err, "app %s listed no tools", r.PathValue("name"))
+			return false, upstream(http.StatusBadGateway, err, "App %s listed no tools", r.PathValue("name"))
 		}
 		for _, t := range page.Tools {
 			if t.Name != tool {

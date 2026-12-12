@@ -115,7 +115,7 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request, c *Caller) error
 	now := s.now()
 	values, err := s.trendFigures(ctx, span, now, targets, router)
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "the metrics store does not answer")
+		return upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
 	}
 	shifts := []trendShift{}
 	for target, figs := range values {
