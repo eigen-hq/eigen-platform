@@ -92,7 +92,8 @@ func (s *Server) listWishes(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return errorf(http.StatusForbidden, "app %s is not yours", app.Name)
 	}
 	out := []wishView{}
-	if app.Spec.Owner == "" || app.Spec.Internet() {
+	// An assistant's log can hold what its person told it (E-505).
+	if app.Spec.Owner == "" || app.Spec.Internet() || app.Spec.IsAssistant() {
 		writeJSON(w, http.StatusOK, out)
 		return nil
 	}
