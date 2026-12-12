@@ -316,6 +316,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 |---|---|---|
 | `CELL_VERSION` | Release that is installed | the latest |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
+| `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps | none |
 | `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |

@@ -159,6 +159,10 @@ rules:
   - apiGroups: [""]
     resources: [configmaps, secrets, services, persistentvolumeclaims, serviceaccounts]
     verbs: [get, list, create, update, patch, delete]
+  # A person's own app is walled in by limits of its namespace (E-500).
+  - apiGroups: [""]
+    resources: [limitranges, resourcequotas]
+    verbs: [get, list, create, update, patch, delete]
   # delete: a pod stuck on a dead machine moves to its second copy (E-244).
   - apiGroups: [""]
     resources: [pods]

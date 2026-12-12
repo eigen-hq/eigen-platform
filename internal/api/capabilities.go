@@ -239,7 +239,8 @@ type appUse struct {
 	Storage     int64     `json:"storage"`
 	InstalledAt time.Time `json:"installedAt"`
 
-	who map[string]bool // the accounts that may open it
+	who    map[string]bool // the accounts that may open it
+	signed map[string]bool // the people of who who signed in
 }
 
 type overlap struct {
@@ -365,13 +366,13 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App) ([]appUse, error) 
 				errs[i] = err
 				return
 			}
-			n := 0
+			u.signed = map[string]bool{}
 			for _, id := range ids {
 				if people[id] {
-					n++
+					u.signed[id] = true
 				}
 			}
-			u.SignedIn = &n
+			u.SignedIn = new(len(u.signed))
 		})
 	}
 	wg.Wait()

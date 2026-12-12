@@ -72,7 +72,7 @@ func newAdapted(t *testing.T, fit cellv1.DeployFit, objs ...client.Object) *adap
 		Needs:   cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
 	app.Status.Phase = cellv1.PhaseReady
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "board-2", UID: "ud"}, Spec: cellv1.DeploySpec{
-		Input:     cellv1.DeployInput{Kind: "git", URL: "https://git.example.com/acme/board", Ref: "main"},
+		Input:     cellv1.DeployInput{Kind: "git", URL: "https://git.example.com/acme/board", Ref: "main", SignIn: true},
 		Adapts:    &cellv1.DeployAdapts{Project: "ssh://git@host.example/project/board", Take: "v2.10.0", Through: []string{"v2.9.0"}},
 		Start:     &cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: "board", Mode: "company", AppUID: "ub", ImageOnly: true},
 		Requester: cellv1.Requester{Kind: "Operator", Name: "commit watch"}}}
@@ -186,12 +186,20 @@ func TestAdaptedFits(t *testing.T) {
 		env["PROJECT_KEY"].ValueFrom.SecretKeyRef.Key != cell.GitRepo(a.d.Spec.Adapts.Project)+cell.GitKey || !*env["PROJECT_KEY"].ValueFrom.SecretKeyRef.Optional {
 		t.Fatalf("the fetch: %+v", env)
 	}
-	// It alone reaches the cell's ingress, for a repository in an app of the
-	// cell; a build does not.
+	// A deploy nobody let use the cell's access gets none of it.
+	a.d.Spec.Input.SignIn = false
+	for _, e := range a.r.Builder.clone(a.d).Env {
+		if e.ValueFrom != nil && e.ValueFrom.SecretKeyRef.Name == cell.GitAccess {
+			t.Errorf("without its access the fetch gets %s", e.Name)
+		}
+	}
+	a.d.Spec.Input.SignIn = true
+	a.built()
+	// The fetch alone reaches the cell's ingress, for a repository in an app
+	// of the cell; a build does not.
 	if job.Spec.Template.Labels[fetchLabel] != "true" || a.r.Builder.buildJob(a.d).Spec.Template.Labels[fetchLabel] != "" {
 		t.Errorf("the fetch's labels: %v", job.Spec.Template.Labels)
 	}
-	a.built()
 	if a.d.Status.Stage != cellv1.DeployTry || a.d.Status.Change != "" {
 		t.Fatalf("after the build: %s %s %+v", a.d.Status.Stage, a.d.Status.Summary, a.d.Status.Fit.Trial)
 	}

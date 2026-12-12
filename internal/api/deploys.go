@@ -196,7 +196,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 				return err
 			}
 			adapts = &cellv1.DeployAdapts{Project: project.URL}
-		} else {
+		} else if usesAccess(c) {
 			adapts = s.adaptsFound(r.Context(), in.URL)
 		}
 	case "image":
@@ -229,6 +229,11 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		if a.Spec.Owner == "" {
 			return errorf(http.StatusBadRequest, "app %s is a company app already", a.Name)
+		}
+		// Sharing is the owner's act, or an admin's (E-500): the deploy
+		// reads the app's whole manifest.
+		if a.Spec.Owner != c.Username && c.Role != RoleAdmin {
+			return errorf(http.StatusForbidden, "app %s is %s's: only they or an admin share it", a.Name, a.Spec.Owner)
 		}
 		in.App, in.AppUID = a.Name, string(a.UID)
 	case "upload":
@@ -264,11 +269,17 @@ func folder(p string) (string, error) {
 	return p, nil
 }
 
+// usesAccess says whether c's deploys read with the cell's access to
+// private repositories (E-499): an admin gave it, for the company's deploys.
+// A person who asks for a source of their own reads as anyone outside would.
+func usesAccess(c *Caller) bool { return c.Role == RoleAdmin && !forViewer(c) }
+
 // newDeploy records a deploy for c. One with a start runs another deploy
 // again (E-195) or an app from another source (E-498): the operator reads
 // the input and goes on by itself.
 func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, meta metav1.ObjectMeta, spec cellv1.DeploySpec) error {
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	spec.Input.SignIn = spec.Input.Kind == "git" && usesAccess(c)
 	d, in, start := &cellv1.Deploy{ObjectMeta: meta, Spec: spec}, spec.Input, spec.Start
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
@@ -322,7 +333,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 			return err
 		}
 		if start != nil {
-			if err := s.mayStartPersonal(c, start.Mode); err != nil {
+			if err := s.mayStartPersonal(r.Context(), c, start.Mode); err != nil {
 				return err
 			}
 		}
@@ -420,7 +431,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusBadRequest, "note: deploy %s was never started, so no packer reads it", old.Name)
 	}
 	if start != nil {
-		if err := s.mayStartPersonal(c, start.Mode); err != nil {
+		if err := s.mayStartPersonal(r.Context(), c, start.Mode); err != nil {
 			return err
 		}
 		start.Note = note
@@ -491,6 +502,11 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		if err := s.subdomainFree(ctx, st.Name, st.Name); err != nil {
 			return nil, err
 		}
+		if st.Mode == "personal" {
+			if err := s.ownAppsLeft(ctx, st.Owner, st.Name); err != nil {
+				return nil, err
+			}
+		}
 	case err != nil:
 		return nil, err
 	default:
@@ -535,13 +551,17 @@ func (s *Server) deploy(ctx context.Context, name string) (*cellv1.Deploy, error
 	return &d, nil
 }
 
-func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var list cellv1.DeployList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
 	}
 	out := make([]deployView, 0, len(list.Items))
 	for i := range list.Items {
+		// A person who is no admin sees their own deploys (E-500).
+		if c.Role != RoleAdmin && !memberOwns(&list.Items[i], c) {
+			continue
+		}
 		v := viewDeploy(&list.Items[i])
 		// A list stays light: the scan is on the deploy's own page.
 		if v.Detected != nil && v.Detected.Scan != nil {
@@ -1046,7 +1066,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := checkStart(c, &req); err != nil {
 		return err
 	}
-	if err := s.mayStartPersonal(c, req.Mode); err != nil {
+	if err := s.mayStartPersonal(r.Context(), c, req.Mode); err != nil {
 		return err
 	}
 	var d *cellv1.Deploy
@@ -1133,6 +1153,14 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
 	}
+	if req.Mode != "personal" && c.Role != RoleAdmin {
+		return errorf(http.StatusForbidden, "only admins start company apps: yours starts as your own app (mode personal)")
+	}
+	if req.Mode == "personal" {
+		if err := s.ownAppsLeft(ctx, c.Username, req.Name); err != nil {
+			return err
+		}
+	}
 	if set := req.Setup; req.Mode == "personal" && set != nil && set.Models != nil && set.Models.Use {
 		if err := s.ownModelsOpen(ctx, c.Username); err != nil {
 			return err
@@ -1189,7 +1217,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err := checkStart(c, &req); err != nil {
 		return err
 	}
-	if err := s.mayStartPersonal(c, req.Mode); err != nil {
+	if err := s.mayStartPersonal(r.Context(), c, req.Mode); err != nil {
 		return err
 	}
 	old, err := s.deploy(r.Context(), r.PathValue("name"))
@@ -1222,6 +1250,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if in.Kind == "upload" {
 		in.From = cmp.Or(in.From, old.Name)
 	}
+	in.SignIn = in.Kind == "git" && usesAccess(c)
 	// The console sends what differs from what this deploy prepared, which
 	// holds what the person chose before.
 	req.Setup = old.Spec.Start.Setup.Merged(req.Setup)
@@ -1276,15 +1305,18 @@ func (s *Server) deployHolding(ctx context.Context, name, self string) (string, 
 }
 
 // mayStartPersonal is gate 1 of E-191: personal apps are for admins until
-// the cell opens them to everyone.
-func (s *Server) mayStartPersonal(c *Caller, mode string) error {
+// an admin opens them to everyone (E-500).
+func (s *Server) mayStartPersonal(ctx context.Context, c *Caller, mode string) error {
 	if c.Role == RoleAdmin {
 		return nil
 	}
 	if mode == "company" {
 		return errorf(http.StatusForbidden, "a company app needs an admin")
 	}
-	return errorf(http.StatusForbidden, "personal apps are for admins in this cell: ask an admin")
+	if p, err := s.ownPolicy(ctx); err != nil || p.Who != "everyone" {
+		return cmp.Or(err, error(errorf(http.StatusForbidden, "personal apps are for admins in this cell: ask an admin")))
+	}
+	return nil
 }
 
 // cancelDeploy stops a deploy: the operator takes back its changes that did
