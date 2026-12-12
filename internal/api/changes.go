@@ -1,0 +1,330 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"sort"
+	"time"
+
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// viewChangeFor is a change as the caller sees it. One of the kind the
+// caller decides they see whole, as they must to decide, and still after
+// the decision and the run (E-391); any other as a viewer.
+func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bool, changes []cellv1.ChangeRequest) changeView {
+	v := changeForAgent(c, viewChange(cr))
+	v.Rollback = rollbackOf(cr, app)
+	v.Tried = triedOn(cr, changes)
+	v.MayDecide = mine && cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == ""
+	if v.MayDecide {
+		v.Revision = revisionOf(app)
+	}
+	// A rejection's reason is a person's words to the task (E-178): admins
+	// read it here, a model (an agent, a person's assistant) hears it only
+	// as that person's reply.
+	if c.Role != RoleAdmin || c.Via != "" {
+		v.Approval.Reason = ""
+	}
+	if mine || !forViewer(c) {
+		return v
+	}
+	v.Patch, v.Replace, v.Message = json.RawMessage("null"), nil, ""
+	// A check's message names pods and containers; viewers see the verdict.
+	for i := range v.Checks {
+		v.Checks[i].Message = ""
+	}
+	if v.Tried != nil {
+		v.Tried.Message = ""
+		for i := range v.Tried.Checks {
+			v.Tried.Checks[i].Message = ""
+		}
+	}
+	if v.Requester.Kind == "Agent" {
+		v.Reason = ""
+	}
+	return v
+}
+
+// --- change log ------------------------------------------------------------
+
+type changeView struct {
+	Name      string          `json:"name"`
+	App       string          `json:"app"`
+	Action    string          `json:"action"`
+	Requester requesterView   `json:"requester"`
+	Reason    string          `json:"reason"`
+	Risk      string          `json:"risk"`
+	Patch     json.RawMessage `json:"patch"`
+	// Replace is the whole manifest an update writes in place of Patch.
+	Replace    json.RawMessage `json:"replace,omitempty"`
+	Restores   string          `json:"restores,omitempty"`
+	DeleteData bool            `json:"deleteData,omitempty"`
+	Approval   approvalView    `json:"approval"`
+	Phase      string          `json:"phase"`
+	Message    string          `json:"message,omitempty"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	StartedAt  *time.Time      `json:"startedAt"`
+	FinishedAt *time.Time      `json:"finishedAt"`
+	Backup     string          `json:"backup,omitempty"`
+	Restore    string          `json:"restore,omitempty"`
+	Task       string          `json:"task,omitempty"`
+	MayDecide  bool            `json:"mayDecide"`
+	// Revision is the app as it is now, for one who may decide: their
+	// approval names it (E-247).
+	Revision string `json:"revision,omitempty"`
+	// Checks are the change's checks with their results (E-108).
+	Checks      []checkView `json:"checks"`
+	CheckedFrom *time.Time  `json:"checkedFrom"`
+	// Rollback is what a rollback of the change brings back and what it
+	// loses, shown before approval (E-314).
+	Rollback *rollbackView `json:"rollback,omitempty"`
+	// Tried is how the same task's change of the app's copy went (E-319):
+	// the agent tried it there first.
+	Tried *triedView `json:"tried,omitempty"`
+	// PlatformAPI are the operations the manifest lets the app call for
+	// people (E-445), in the contract's words; empty when it names none.
+	PlatformAPI []platformOp `json:"platformApi"`
+}
+
+type triedView struct {
+	Change  string      `json:"change"`
+	Phase   string      `json:"phase"`
+	Message string      `json:"message,omitempty"`
+	Checks  []checkView `json:"checks"`
+}
+
+// triedOn is the newest update or restart of app's copy that the task of
+// cr proposed before it, of changes (E-319); nil for none.
+func triedOn(cr *cellv1.ChangeRequest, changes []cellv1.ChangeRequest) *triedView {
+	var last *cellv1.ChangeRequest
+	for i := range changes {
+		t := &changes[i]
+		if cr.Spec.Task != "" && t.Spec.Task == cr.Spec.Task && t.Spec.App == copyName(cr.Spec.App) &&
+			(t.Spec.Action == "update" || t.Spec.Action == "restart") && !cr.CreationTimestamp.Before(&t.CreationTimestamp) &&
+			(last == nil || last.CreationTimestamp.Before(&t.CreationTimestamp)) {
+			last = t
+		}
+	}
+	if last == nil {
+		return nil
+	}
+	v := viewChange(last)
+	return &triedView{Change: v.Name, Phase: v.Phase, Message: v.Message, Checks: v.Checks}
+}
+
+type rollbackView struct {
+	// Kind: restore (the previous spec, then the data of the backup taken
+	// right before the change), spec (the previous spec on the data as the
+	// change left it) or none (nothing goes back by itself).
+	Kind string `json:"kind"`
+	// Loses names the stores whose writes since that backup a restore
+	// loses: database, volume:<name>, bucket, chart (a chart's volumes).
+	Loses []string `json:"loses,omitempty"`
+	// Keeps names what the change grows, which no rollback shrinks again
+	// (E-383), such as "volume data from 1Gi to 2Gi".
+	Keeps []string `json:"keeps,omitempty"`
+}
+
+// rollbackOf says what a rollback of cr does to app as it is now, by the
+// change controller's rules: an update backs up an app with data first
+// unless it is personal (E-189), and restores that backup on a rollback
+// unless it applied itself (E-205).
+func rollbackOf(cr *cellv1.ChangeRequest, app *cellv1.App) *rollbackView {
+	if (cr.Spec.Action != "" && cr.Spec.Action != "update") || app == nil {
+		return &rollbackView{Kind: "none"}
+	}
+	var keeps []string
+	if next, ok, err := cr.Spec.Next(app); ok && err == nil {
+		keeps = cellv1.Grown(app.Spec, next)
+	}
+	if !app.Backed() || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
+		return &rollbackView{Kind: "spec", Keeps: keeps}
+	}
+	v := &rollbackView{Kind: "restore", Loses: []string{}, Keeps: keeps}
+	n := app.Spec.Needs
+	if n.Database != nil {
+		v.Loses = append(v.Loses, "database")
+	}
+	for _, vol := range n.Volumes {
+		v.Loses = append(v.Loses, "volume:"+vol.Name)
+	}
+	if n.Bucket {
+		v.Loses = append(v.Loses, "bucket")
+	}
+	if app.Spec.Source.Helm != nil {
+		v.Loses = append(v.Loses, "chart")
+	}
+	return v
+}
+
+type checkView struct {
+	Kind     string     `json:"kind"`
+	Max      int64      `json:"max,omitempty"`
+	Text     string     `json:"text,omitempty"`
+	For      int64      `json:"for"`
+	State    string     `json:"state,omitempty"`
+	Observed *int64     `json:"observed"`
+	Before   *int64     `json:"before"`
+	Message  string     `json:"message,omitempty"`
+	At       *time.Time `json:"at"`
+}
+
+type requesterView struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+}
+
+type approvalView struct {
+	Required bool       `json:"required"`
+	Decision string     `json:"decision,omitempty"`
+	By       string     `json:"by,omitempty"`
+	At       *time.Time `json:"at"`
+	Reason   string     `json:"reason,omitempty"`
+}
+
+func timePtr(t *metav1.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	return &t.Time
+}
+
+func viewChange(cr *cellv1.ChangeRequest) changeView {
+	v := changeView{
+		Name: cr.Name, App: cr.Spec.App, Action: cr.Spec.Action, Reason: cr.Spec.Reason, Risk: cr.Spec.Risk,
+		Requester: requesterView{Kind: cr.Spec.Requester.Kind, Name: cr.Spec.Requester.Name},
+		Restores:  cr.Spec.Backup, DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
+		Approval: approvalView{Required: cr.Spec.Approval.Required, Decision: cr.Spec.Approval.Decision,
+			By: cr.Spec.Approval.By, At: timePtr(cr.Spec.Approval.At), Reason: cr.Spec.Approval.Reason},
+		Phase: string(cr.Status.Phase), Message: cr.Status.Message, CreatedAt: cr.CreationTimestamp.Time,
+		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
+		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
+		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
+	}
+	for i, c := range cr.Spec.Checks {
+		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
+		if i < len(cr.Status.Checks) {
+			res := cr.Status.Checks[i]
+			cv.State, cv.Observed, cv.Before, cv.Message, cv.At = res.State, res.Observed, res.Before, res.Message, timePtr(res.At)
+		}
+		v.Checks = append(v.Checks, cv)
+	}
+	if v.Action == "" {
+		v.Action = "update"
+	}
+	if cr.Spec.Patch != nil {
+		v.Patch = cr.Spec.Patch.Raw
+	}
+	if cr.Spec.Replace != nil {
+		v.Replace = cr.Spec.Replace.Raw
+	}
+	m := v.Patch
+	if v.Replace != nil {
+		m = v.Replace
+	}
+	v.PlatformAPI = platformOpsOf(m)
+	return v
+}
+
+func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var list cellv1.ChangeRequestList
+	if err := s.Kube.List(r.Context(), &list); err != nil {
+		return err
+	}
+	app := r.URL.Query().Get("app")
+	if err := agentApp(r.Context(), c, &app); err != nil {
+		return err
+	}
+	mine, _, err := s.decider(r.Context(), c)
+	if err != nil {
+		return err
+	}
+	apps := map[string]*cellv1.App{}
+	var al cellv1.AppList
+	if err := s.Kube.List(r.Context(), &al); err != nil {
+		return err
+	}
+	for i := range al.Items {
+		apps[al.Items[i].Name] = &al.Items[i]
+	}
+	out := []changeView{}
+	for i := range list.Items {
+		cr := &list.Items[i]
+		if app != "" && cr.Spec.App != app {
+			continue
+		}
+		a := apps[cr.Spec.App]
+		out = append(out, viewChangeFor(c, cr, a, mine(cr, a), list.Items))
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// agentApp keeps an agent in an app's task to that app: a change's reason
+// and message can quote what the app's logs say. An empty app becomes the
+// task's; another app is refused unless an admin gave the agent that one
+// (E-462). A cell's task reads the whole log.
+//
+// Collections (apps, changes) and installs go through it too, not only the
+// routes under /v0/apps/{name}.
+func agentApp(ctx context.Context, c *Caller, app *string) error {
+	task := taskOf(ctx)
+	if c.Role != RoleAgent || task.App == "" {
+		return nil
+	}
+	if *app != "" && *app != task.App && task.reaches(*app) {
+		return nil
+	}
+	if *app != "" && *app != task.App {
+		return errorf(http.StatusForbidden, "task %s is about app %s, not %s", task.Name, task.App, *app)
+	}
+	*app = task.App
+	return nil
+}
+
+func (s *Server) change(ctx context.Context, name string) (*cellv1.ChangeRequest, error) {
+	var cr cellv1.ChangeRequest
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, errorf(http.StatusNotFound, "no change %q", name)
+		}
+		return nil, err
+	}
+	return &cr, nil
+}
+
+func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	cr, err := s.change(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	// An agent reads the changes of its task, also of the app's copy
+	// (E-319), and of the app its task is about.
+	app := cr.Spec.App
+	if task := taskOf(r.Context()); c.Role != RoleAgent || task.Name == "" || cr.Spec.Task != task.Name {
+		if err := agentApp(r.Context(), c, &app); err != nil {
+			return err
+		}
+	}
+	mine, _, err := s.decider(r.Context(), c)
+	if err != nil {
+		return err
+	}
+	a, err := s.appNow(r.Context(), cr.Spec.App)
+	if err != nil {
+		return err
+	}
+	var all cellv1.ChangeRequestList
+	if err := s.Kube.List(r.Context(), &all); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewChangeFor(c, cr, a, mine(cr, a), all.Items))
+	return nil
+}
