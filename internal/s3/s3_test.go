@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -84,5 +85,36 @@ func TestLiveRclone(t *testing.T) {
 	}
 	if names, _ := c.Buckets(ctx); slices.Contains(names, bucket) {
 		t.Error("the bucket stayed")
+	}
+}
+
+// A connection that moves goes on as long as it moves; one where nothing
+// moves fails after the idle time (E-520).
+func TestIdle(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/hang" {
+			<-r.Context().Done()
+			return
+		}
+		for range 10 {
+			_, _ = w.Write([]byte("x"))
+			w.(http.Flusher).Flush()
+			time.Sleep(50 * time.Millisecond)
+		}
+	}))
+	defer srv.Close()
+	c := Idle(200 * time.Millisecond)
+	resp, err := c.Get(srv.URL + "/slow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil || len(b) != 10 {
+		t.Errorf("a slow answer that moves: %q %v", b, err)
+	}
+	start := time.Now()
+	if _, err := c.Get(srv.URL + "/hang"); !errors.Is(err, os.ErrDeadlineExceeded) || time.Since(start) > 2*time.Second {
+		t.Errorf("a request that hangs: %v after %v", err, time.Since(start))
 	}
 }

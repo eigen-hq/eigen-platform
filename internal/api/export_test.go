@@ -5,11 +5,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -345,6 +347,42 @@ func TestExportAndMoveIn(t *testing.T) {
 	if code != 200 || len(found) != 1 || field(found[0], "folder") != folder || field(found[0], "people") != float64(3) {
 		t.Fatalf("found: %d %v", code, body)
 	}
+	// A folder an export left without export.json is listed for an admin
+	// to delete, never as an export to bring in (E-520).
+	left := "example.org-2026-12-12-060211"
+	s3.mu.Lock()
+	s3.buckets[left] = map[string][]byte{"apps/notes/files/data/a.txt": []byte("a")}
+	s3.mu.Unlock()
+	// The old cell's first export failed: its folder has none either.
+	leftovers := func() []string {
+		t.Helper()
+		code, body := fresh.do("GET", "/v0/exports", "admin", nil)
+		if code != 200 || len(field(body, "found").([]any)) != 1 {
+			t.Fatalf("leftovers: %d %v", code, body)
+		}
+		var out []string
+		for _, l := range field(body, "leftovers").([]any) {
+			out = append(out, field(l, "folder").(string))
+		}
+		return out
+	}
+	if l := leftovers(); !slices.Equal(l, []string{"example.org-2026-11-19-120000", left}) {
+		t.Fatalf("leftovers: %v", l)
+	}
+	if code, body := fresh.do("DELETE", "/v0/exports/"+left, "admin", nil); code != 204 {
+		t.Fatalf("delete a leftover: %d %v", code, body)
+	}
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		s3.mu.Lock()
+		_, there := s3.buckets[left]
+		s3.mu.Unlock()
+		if !there {
+			break
+		}
+	}
+	if l := leftovers(); slices.Contains(l, left) {
+		t.Errorf("the leftover stays: %v", l)
+	}
 	code, body = fresh.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder})
 	if code != 200 || field(nth(field(body, "apps"), 0), "what") != "bring" || field(body, "people", "new") != float64(2) || field(body, "mail", "messages") != float64(2) {
 		t.Fatalf("check: %d %v", code, body)
@@ -427,5 +465,17 @@ func TestExportReadable(t *testing.T) {
 	b.WriteString(exportReadme(&cell.ExportIndex{Cell: "example.org", Complete: false, Completed: time.Now()}, "f"))
 	if !strings.Contains(b.String(), "not complete") {
 		t.Error("an incomplete export's README does not say so")
+	}
+}
+
+// A part of the cell's own that hung says which limit stopped it (E-520).
+func TestPartFailure(t *testing.T) {
+	err := fmt.Errorf("put people/people.csv: %w", os.ErrDeadlineExceeded)
+	want := "The export of the people stopped after 12 minutes: the copy to the backup target made no progress for 10 minutes. The rest of the export goes on without it. Export again, or ask Ops. Details: put people/people.csv: i/o timeout."
+	if got := partFailure("people", 12*time.Minute, err); got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	if got := partFailure("mail", time.Minute, errors.New("mail server: 503")); got != "mail server: 503" {
+		t.Errorf("another failure: %q", got)
 	}
 }

@@ -127,13 +127,16 @@ function start(by: string): S["MoveRun"] {
   return r;
 }
 
+// A folder an export deleted halfway left behind (E-520).
+let leftovers = [{ folder: "example.com-2026-12-12-060211", why: "It holds no export.json: an export deleted halfway, one that never finished, or another cell's still being written." }];
+
 /** Answers /v0/exports and /v0/move-in. */
 export function moves(c: Cell, domain: string, method: string, a: string, b: string | undefined, d: string | undefined, body: Record<string, unknown>, me: string): unknown {
   exports ??= seed(domain);
   const key = `${method} ${[a, b && (b === "schedule" || b === "check" || b === "invites" ? b : ":folder"), d].filter(Boolean).join("/")}`;
   switch (key) {
     case "GET exports":
-      return { target: { configured: c.backupTarget.configured, where: c.backupTarget.where }, every, exports, found: run ? [] : [{ folder: other.folder, cell: other.cell, completed: at(3 * DAY), apps: 4, people: 9, mailboxes: 9, bytes: 42.6 * GB }] };
+      return { target: { configured: c.backupTarget.configured, where: c.backupTarget.where }, every, exports, found: run ? [] : [{ folder: other.folder, cell: other.cell, completed: at(3 * DAY), apps: 4, people: 9, mailboxes: 9, bytes: 42.6 * GB }], leftovers };
     case "POST exports": {
       if (exports.some((x) => x.phase === "Running")) throw new Refused(409, `export ${exports[0]!.folder} is still being written; wait until it ends`);
       const x = write(c, domain);
@@ -147,6 +150,7 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
       return exports.find((x) => x.folder === b) ?? (() => { throw new Refused(404, `no export ${b} of this cell`); })();
     case "DELETE exports/:folder":
       exports = exports.filter((x) => x.folder !== b);
+      leftovers = leftovers.filter((x) => x.folder !== b);
       return undefined;
     case "GET exports/:folder/download":
       throw new Refused(409, "The mock keeps no files: in a cell this downloads the export as one zip.");
