@@ -362,8 +362,9 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			return fail("volume " + c + " of the backup does not exist in the app")
 		}
 		// On another installation the data needs the keys it was written
-		// with, and only the backup has them (E-501).
-		if !resolved.Keys && !move {
+		// with, and only the backup has them (E-501). An export leaves them
+		// behind on purpose (E-507), so a move-in goes on without them.
+		if !resolved.Keys && !move && rs.Spec.Export == "" {
 			if same, err := r.sameInstall(ctx, &app, resolved); err != nil {
 				return ctrl.Result{}, err
 			} else if !same {

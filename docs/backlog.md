@@ -110,6 +110,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Restore over the current state | running | |
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
 | Set and change the backup target (console, API) | running | |
+| An export carries each app's keys (E-501, E-507). Use case: a company moves its cell with **Bring it all in**, and an app that encrypts with a key the old cell made opens its data at once, without a restore of each app's backup. Today the export leaves those keys behind and lists them; backups hold them since E-501. Also: a new cell lists a lost cell's backups by itself, so an admin need not know a backup's name | open | |
 
 ### Audit and security
 

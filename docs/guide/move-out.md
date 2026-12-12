@@ -29,7 +29,7 @@ The export is **not encrypted**: whoever can read your backup target can read it
 - `knowledge/`: what people and agents shared, one Markdown file each.
 - `settings/settings.json`: backups, update window, sign-in rules, mail domain.
 
-**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the passwords and keys apps made for themselves, the keys of your model providers, DNS records, programs built in the cell, and personal apps.
+**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the passwords and keys apps made for themselves, which each app's backup holds (Guide: Restore data from a backup), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
 
 ## Export by itself
 

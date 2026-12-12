@@ -44,6 +44,8 @@ Warning: mail that arrived after the copy is lost, and mail passwords made after
 
 When the whole cell is lost, install a new one and give it the old backups. You need the target, its login and the backup key (Guide: How backups keep your data safe).
 
+While the old cell still runs, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app at once. A move leaves behind the keys apps made for themselves; bringing back each app's backup as below brings them too.
+
 1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
 2. Install each app again, under the same name. Type a value the app asks for, such as an API key; the restore brings back the one it had.
 3. Bring back the backup. One you had kept on purpose shows on the app's page after the app's first backup on the new cell: press **Bring back**. Any other you name in `restoreApp`: the app's name and the time of the backup in UTC, such as `wiki-20261211-020000`.
