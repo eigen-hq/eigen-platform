@@ -38,6 +38,8 @@ const left = (domain: string): S["ExportLeft"][] => [
   { what: `DNS records of outline.example.com, ${domain}`, why: "they point at this cell's address", todo: "Point them at the new cell: its Mail page and each app's page show every record" },
   { what: "The keys of your model providers", why: "they belong to your accounts there, and the cell never reads them back", todo: "Enter them again under Models on the new cell" },
 ];
+const PAPERLESS_STOPPED =
+  "The export of Paperless-ngx stopped after 38 minutes: the copy to the export made no progress for 10 minutes. The app runs as before; this export holds no complete copy of it. Export again, or ask Ops. Details: copy: rclone: 2026/11/09 04:12:31 ERROR : media/documents/originals/0004812.pdf: Failed to copy: write tcp 10.42.1.18:44120->10.43.0.9:9000: i/o timeout\nWarnings: BackOff: Back-off restarting failed container copy"
 const total = (x: S["Export"]) => x.apps.reduce((s, a) => s + (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0), 0) + x.parts.reduce((s, p) => s + (p.bytes ?? 0), 0);
 
 let exports: S["Export"][] | undefined;
@@ -49,7 +51,9 @@ const other = { folder: "acme-old.example-2026-12-09-2210", cell: "acme-old.exam
 
 function seed(domain: string): S["Export"][] {
   const t = Date.now() - 33 * DAY;
-  const x: S["Export"] = { name: "export-1", folder: stamp(t, domain), phase: "Completed", by: "anna", reason: "by anna", scheduled: false, started: at(33 * DAY), completed: at(33 * DAY - 41 * MIN), apps: apps(), parts: parts(), left: left(domain), bytes: 0 };
+  const x: S["Export"] = { name: "export-1", folder: stamp(t, domain), phase: "Failed", message: "not complete: Paperless-ngx failed; the rest is in the folder", by: "anna", reason: "by anna", scheduled: false, started: at(33 * DAY), completed: at(33 * DAY - 41 * MIN), apps: apps(), parts: parts(), left: left(domain), bytes: 0 };
+  // A copy that hung, as the watchdog ends it (E-520).
+  x.apps[4] = { name: "paperless", title: "Paperless-ngx", phase: "Failed", message: PAPERLESS_STOPPED };
   x.bytes = total(x);
   return [x];
 }
