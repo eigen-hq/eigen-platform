@@ -11,6 +11,7 @@
   import { ago } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import Drawer from "../lib/ui/Drawer.svelte";
+  import Failure from "../lib/ui/Failure.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
@@ -65,7 +66,7 @@
   };
   const appBytes = (a: Export["apps"][number]) => (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0);
   function partLine(p: Export["parts"][number]): string {
-    if (p.phase === "Failed") return p.message ?? "failed";
+    if (p.phase === "Failed") return p.message ? "" : "failed";
     if (p.message && !p.count) return p.message;
     const n = p.count ?? 0;
     switch (p.name) {
@@ -83,7 +84,7 @@
     return "backups, updates, sign-in rules";
   }
   function appLine(a: Export["apps"][number]): string {
-    if (a.phase === "Failed") return a.message ?? "failed";
+    if (a.phase === "Failed") return a.message ? "" : "failed";
     if (live(a.phase) || !a.phase) return a.message || "waiting";
     const bits = a.volumes?.length ? [plural(a.files ?? 0, "file", "files")] : [];
     if (a.database) bits.push(`its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL`);
@@ -301,11 +302,12 @@
                 </summary>
                 <ul class="parts inner">
                   {#each latest.apps as a (a.name)}
-                    <li>
+                    <li class:failed={a.phase === "Failed" && a.message}>
                       <Logo app={{ name: a.name }} title={a.title || a.name} size={26} />
                       <span class="pn"><strong>{a.title || a.name}</strong><small class:msg={a.phase === "Failed"}>{appLine(a)}</small></span>
                       {#if a.phase === "Completed"}<span class="size">{bytes(appBytes(a))}</span><span class="ok" title="In the backup target, checked"><Icon name="check" size={14} stroke={2.4} /></span>
                       {:else}<Tag tone={phaseTag(a.phase)}>{phaseWord(a.phase)}</Tag>{/if}
+                      {#if a.phase === "Failed" && a.message}<div class="failbox"><Failure error={a.message} doing={`the export of ${a.title || a.name}`} onretry={exportAll} /></div>{/if}
                     </li>
                   {/each}
                 </ul>
@@ -313,11 +315,12 @@
             </li>
           {/if}
           {#each latest.parts as p (p.name)}
-            <li>
+            <li class:failed={p.phase === "Failed" && p.message}>
               <span class="pi"><Icon name={partNames[p.name]?.[1] ?? "file"} size={15} /></span>
               <span class="pn"><strong>{partNames[p.name]?.[0] ?? p.name}</strong><small class:msg={p.phase === "Failed"}>{partLine(p)}</small></span>
               {#if p.phase === "Completed"}<span class="size">{p.bytes ? bytes(p.bytes) : ""}</span><span class="ok" title="Written and checked"><Icon name="check" size={14} stroke={2.4} /></span>
               {:else}<Tag tone={phaseTag(p.phase)}>{phaseWord(p.phase)}</Tag>{/if}
+              {#if p.phase === "Failed" && p.message}<div class="failbox"><Failure error={p.message} doing={`the export of ${partNames[p.name]?.[0] ?? p.name}`} onretry={exportAll} /></div>{/if}
             </li>
           {/each}
         </ul>
@@ -628,6 +631,18 @@
   }
   .parts li:first-child {
     border-top: 0;
+  }
+  .parts li.failed {
+    flex-wrap: wrap;
+  }
+  .failed .pn {
+    flex-basis: 0;
+  }
+  .failbox {
+    flex: 1 0 100%;
+  }
+  .failbox :global(.failure) {
+    margin: 0 0 4px;
   }
   .parts li.sub {
     padding-left: 34px;
