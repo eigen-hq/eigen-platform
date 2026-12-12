@@ -886,6 +886,16 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	if !st.ImageOnly {
 		left = st.Settle(&spec)
 	}
+	// An own app's copy of company data stays with it over a deploy that
+	// updates it (E-493): only an admin's yes puts one in.
+	if d := spec.Needs.Database; st.Owner != "" && d != nil && d.CopyOf == nil {
+		var app cellv1.App
+		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		} else if err == nil && app.Spec.Owner == st.Owner && app.Spec.Needs.Database != nil {
+			d.CopyOf = app.Spec.Needs.Database.CopyOf
+		}
+	}
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
 	if !st.ImageOnly && st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {

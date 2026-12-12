@@ -610,7 +610,13 @@ func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
 		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases = nil, nil, nil, "", nil
 		left = spec.Needs.Own()
 		spec.Access.Auth.Mode = "proxy"
-	} else if len(s.Groups) > 0 {
+	} else if d := spec.Needs.Database; d != nil && d.CopyOf != nil {
+		// A company app starts with its own data, not a copy (E-493).
+		c := *d
+		c.CopyOf = nil
+		spec.Needs.Database = &c
+	}
+	if s.Owner == "" && len(s.Groups) > 0 {
 		spec.Access.Groups = s.Groups
 		if spec.Access.Auth.Mode == "none" {
 			// Nobody checks a group without a login.
