@@ -99,10 +99,16 @@ func (c *Client) host() string {
 	return "mail." + c.domain()
 }
 
-// call runs one JMAP method and decodes its result into out.
+// call runs one JMAP method of Stalwart's management and decodes its
+// result into out.
 func (c *Client) call(ctx context.Context, method string, args, out any) error {
+	return c.callWith(ctx, []string{"urn:ietf:params:jmap:core", "urn:stalwart:jmap"}, method, args, out)
+}
+
+// callWith runs one JMAP method with the capabilities using.
+func (c *Client) callWith(ctx context.Context, using []string, method string, args, out any) error {
 	body, err := json.Marshal(map[string]any{
-		"using":       []string{"urn:ietf:params:jmap:core", "urn:stalwart:jmap"},
+		"using":       using,
 		"methodCalls": []any{[]any{method, args, "0"}},
 	})
 	if err != nil {

@@ -110,7 +110,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Restore over the current state | running | |
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
 | Set and change the backup target (console, API) | running | |
-| Export of all data and move to own infrastructure | open | |
 
 ### Audit and security
 

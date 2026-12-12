@@ -1,0 +1,1175 @@
+package api
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/csv"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// Move out with all data (E-507): an export is everything of the cell in
+// open formats, in exports/<folder> beside the cell's folder in its backup
+// target. The operator writes each app's part; the API writes the cell's
+// own parts, then export.json, which marks it complete, and README.md.
+
+// The cell's own parts of an export, in the order they are written.
+var exportParts = []string{"manifests", "people", "groups", "settings", "knowledge", "mail"}
+
+// exportEveryKey in ConfigMap cell.BackupSettings is how often an export
+// starts by itself: "" (never), "month" or "quarter".
+const exportEveryKey = "exportEvery"
+
+// scheduledKept is how many exports the schedule made stay; older ones go.
+const scheduledKept = 4
+
+// MailArchive reads and writes people's mail (E-507, E-508); implemented
+// by *stalwart.Client.
+type MailArchive interface {
+	AccountID(ctx context.Context, name string) (string, error)
+	Folders(ctx context.Context, accountID string) ([]stalwart.Folder, error)
+	EachMessage(ctx context.Context, accountID, folderID string, fn func(m stalwart.Message, raw []byte) error) error
+	EnsureFolder(ctx context.Context, accountID, path, role string) (string, error)
+	Import(ctx context.Context, accountID, folderID string, m stalwart.Message, raw []byte) error
+}
+
+// exportsStore reaches the exports folder through the backup gateway with
+// the key the operator hands the API.
+func (s *Server) exportsStore(ctx context.Context) (*s3.Client, error) {
+	var sec corev1.Secret
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ExportsKeySecret}, &sec)
+	if apierrors.IsNotFound(err) {
+		return nil, errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &s3.Client{URL: cmpOr(s.ExportsURL, cell.GatewayURL), Region: cell.GatewayRegion,
+		KeyID: string(sec.Data["accessKeyId"]), Secret: string(sec.Data["secretAccessKey"]), HTTP: &http.Client{}}, nil
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// exported tells whether an export takes app in, as the operator does.
+func exported(app *cellv1.App) bool {
+	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
+}
+
+type exportView struct {
+	Name      string               `json:"name"`
+	Folder    string               `json:"folder"`
+	Phase     string               `json:"phase"`
+	Message   string               `json:"message,omitempty"`
+	Reason    string               `json:"reason,omitempty"`
+	By        string               `json:"by,omitempty"`
+	Scheduled bool                 `json:"scheduled"`
+	Started   *time.Time           `json:"started,omitempty"`
+	Completed *time.Time           `json:"completed,omitempty"`
+	Apps      []cellv1.ExportedApp `json:"apps"`
+	Parts     []cellv1.ExportPart  `json:"parts"`
+	Left      []cellv1.ExportLeft  `json:"left"`
+	Bytes     int64                `json:"bytes"`
+}
+
+func viewExport(ex *cellv1.Export) exportView {
+	v := exportView{Name: ex.Name, Folder: ex.Spec.Folder, Phase: string(ex.Status.Phase), Message: ex.Status.Message, Reason: ex.Spec.Reason,
+		By: ex.Spec.By, Scheduled: ex.Spec.Reason == "scheduled", Apps: ex.Status.Apps, Parts: ex.Status.Parts, Left: ex.Status.Left}
+	if v.Phase == "" {
+		v.Phase = string(cellv1.RunPending)
+	}
+	if t := ex.Status.StartedAt; t != nil {
+		v.Started = &t.Time
+	}
+	if t := ex.Status.CompletedAt; t != nil {
+		v.Completed = &t.Time
+	}
+	for _, a := range ex.Status.Apps {
+		v.Bytes += a.Bytes + a.DatabaseBytes + a.BucketBytes
+	}
+	for _, p := range ex.Status.Parts {
+		v.Bytes += p.Bytes
+	}
+	for _, l := range []*[]cellv1.ExportedApp{&v.Apps} {
+		if *l == nil {
+			*l = []cellv1.ExportedApp{}
+		}
+	}
+	if v.Parts == nil {
+		v.Parts = []cellv1.ExportPart{}
+	}
+	if v.Left == nil {
+		v.Left = []cellv1.ExportLeft{}
+	}
+	return v
+}
+
+// foundExport is a complete export in the target's exports folder that no
+// Export of this cell names: another cell's, or an earlier installation's.
+type foundExport struct {
+	Folder    string    `json:"folder"`
+	Cell      string    `json:"cell"`
+	Completed time.Time `json:"completed"`
+	Apps      int       `json:"apps"`
+	People    int64     `json:"people"`
+	Mailboxes int64     `json:"mailboxes"`
+	Bytes     int64     `json:"bytes"`
+}
+
+type exportsView struct {
+	Target struct {
+		Configured bool   `json:"configured"`
+		Where      string `json:"where,omitempty"`
+	} `json:"target"`
+	// Every is how often an export starts by itself: "", "month", "quarter".
+	Every   string        `json:"every"`
+	Exports []exportView  `json:"exports"`
+	Found   []foundExport `json:"found"`
+	// FoundError says why the target's exports could not be read.
+	FoundError string `json:"foundError,omitempty"`
+}
+
+func (s *Server) listExports(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	t, err := s.backupTarget(ctx)
+	if err != nil {
+		return err
+	}
+	v := exportsView{Exports: []exportView{}, Found: []foundExport{}}
+	v.Target.Configured, v.Target.Where = t.Configured, t.Where
+	if v.Every, err = s.exportEvery(ctx); err != nil {
+		return err
+	}
+	var list cellv1.ExportList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	slices.SortFunc(list.Items, func(a, b cellv1.Export) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	mine := map[string]bool{}
+	for i := range list.Items {
+		v.Exports = append(v.Exports, viewExport(&list.Items[i]))
+		mine[list.Items[i].Spec.Folder] = true
+	}
+	if t.Configured {
+		found, err := s.foundExports(ctx, mine)
+		if err != nil {
+			v.FoundError = err.Error()
+		}
+		v.Found = append(v.Found, found...)
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// foundExports reads the complete exports in the target that the cell
+// has no Export of, newest first, at most 20.
+func (s *Server) foundExports(ctx context.Context, mine map[string]bool) ([]foundExport, error) {
+	st, err := s.exportsStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	folders, err := st.Buckets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []foundExport
+	for _, f := range folders {
+		if mine[f] || !cell.ValidExportFolder(f) {
+			continue
+		}
+		x, err := readIndex(ctx, st, f)
+		if err != nil {
+			continue
+		}
+		e := foundExport{Folder: f, Cell: x.Cell, Completed: x.Completed, Apps: len(x.Apps)}
+		for _, a := range x.Apps {
+			e.Bytes += a.Bytes + a.DatabaseBytes + a.BucketBytes
+		}
+		for _, p := range x.Parts {
+			e.Bytes += p.Bytes
+			switch p.Name {
+			case "people":
+				e.People = p.Count
+			case "mail":
+				e.Mailboxes = p.Count
+			}
+		}
+		out = append(out, e)
+	}
+	slices.SortFunc(out, func(a, b foundExport) int { return b.Completed.Compare(a.Completed) })
+	return out[:min(len(out), 20)], nil
+}
+
+func readIndex(ctx context.Context, st *s3.Client, folder string) (*cell.ExportIndex, error) {
+	raw, err := st.ReadAll(ctx, folder, "export.json", 16<<20)
+	if err != nil {
+		return nil, err
+	}
+	var x cell.ExportIndex
+	if err := json.Unmarshal(raw, &x); err != nil {
+		return nil, fmt.Errorf("export.json of %s: %w", folder, err)
+	}
+	return &x, x.Check()
+}
+
+func (s *Server) exportEvery(ctx context.Context) (string, error) {
+	var cm corev1.ConfigMap
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupSettings}, &cm)
+	return cm.Data[exportEveryKey], client.IgnoreNotFound(err)
+}
+
+func (s *Server) setExportSchedule(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var req struct {
+		Every string `json:"every"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if req.Every != "" && req.Every != "month" && req.Every != "quarter" {
+		return errorf(http.StatusBadRequest, `every: "", "month" or "quarter"`)
+	}
+	if req.Every != "" {
+		if t, err := s.backupTarget(r.Context()); err != nil {
+			return err
+		} else if !t.Configured {
+			return errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+		}
+	}
+	patch, err := json.Marshal(map[string]any{"data": map[string]string{exportEveryKey: req.Every}})
+	if err != nil {
+		return err
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupSettings}}
+	if err := s.Kube.Patch(r.Context(), cm, client.RawPatch(types.MergePatchType, patch)); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, req)
+	return nil
+}
+
+// startExport starts an export of everything, unless one runs.
+func (s *Server) startExport(ctx context.Context, by, reason string) (*cellv1.Export, error) {
+	if t, err := s.backupTarget(ctx); err != nil {
+		return nil, err
+	} else if !t.Configured {
+		return nil, errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+	}
+	var list cellv1.ExportList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return nil, err
+	}
+	for _, ex := range list.Items {
+		if p := ex.Status.Phase; p != cellv1.RunCompleted && p != cellv1.RunFailed {
+			return nil, errorf(http.StatusConflict, "export %s is still being written; wait until it ends", ex.Spec.Folder)
+		}
+	}
+	now := s.now()
+	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-" + now.UTC().Format("20060102t150405")},
+		Spec: cellv1.ExportSpec{Folder: cell.ExportFolder(s.Domain, now), Reason: reason, By: by}}
+	if err := s.Kube.Create(ctx, ex); err != nil {
+		if apierrors.IsAlreadyExists(err) {
+			return nil, errorf(http.StatusConflict, "an export started this second; wait a moment")
+		}
+		return nil, err
+	}
+	return ex, nil
+}
+
+func (s *Server) createExport(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ex, err := s.startExport(r.Context(), c.Username, "by "+c.Username)
+	if err != nil {
+		return err
+	}
+	affects(r.Context(), "export/"+ex.Spec.Folder)
+	writeJSON(w, http.StatusCreated, viewExport(ex))
+	return nil
+}
+
+// exportOf is the cell's Export of the folder, nil if none.
+func (s *Server) exportOf(ctx context.Context, folder string) (*cellv1.Export, error) {
+	var list cellv1.ExportList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return nil, err
+	}
+	for i := range list.Items {
+		if list.Items[i].Spec.Folder == folder {
+			return &list.Items[i], nil
+		}
+	}
+	return nil, nil
+}
+
+func (s *Server) getExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ex, err := s.exportOf(r.Context(), r.PathValue("folder"))
+	if err != nil {
+		return err
+	}
+	if ex == nil {
+		return errorf(http.StatusNotFound, "no export %s of this cell", r.PathValue("folder"))
+	}
+	writeJSON(w, http.StatusOK, viewExport(ex))
+	return nil
+}
+
+// downloadExport streams an export from the target as one zip: nothing of
+// it is kept on the cell's disks.
+func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	folder := r.PathValue("folder")
+	if !cell.ValidExportFolder(folder) {
+		return errorf(http.StatusBadRequest, "no export folder: %s", folder)
+	}
+	st, err := s.exportsStore(r.Context())
+	if err != nil {
+		return err
+	}
+	if _, err := readIndex(r.Context(), st, folder); err != nil {
+		if errors.Is(err, s3.ErrNotFound) {
+			return errorf(http.StatusNotFound, "export %s is not complete, or not in the backup target", folder)
+		}
+		return errorf(http.StatusConflict, "export %s: %v", folder, err)
+	}
+	objects, err := st.List(r.Context(), folder, "")
+	if err != nil {
+		return err
+	}
+	actionDetail(r.Context(), fmt.Sprintf("%d files", len(objects)))
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+folder+`.zip"`)
+	w.WriteHeader(http.StatusOK)
+	zw := zip.NewWriter(w)
+	for _, o := range objects {
+		if err := copyToZip(r.Context(), zw, st, folder, o); err != nil {
+			// The status went out: the cut-off zip tells the browser.
+			s.log().Warn("export download cut off", "folder", folder, "file", o.Key, "error", err)
+			return nil
+		}
+	}
+	if err := zw.Close(); err != nil {
+		s.log().Warn("export download cut off", "folder", folder, "error", err)
+	}
+	return nil
+}
+
+func copyToZip(ctx context.Context, zw *zip.Writer, st *s3.Client, folder string, o s3.Object) error {
+	body, _, err := st.Get(ctx, folder, o.Key)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = body.Close() }()
+	h := &zip.FileHeader{Name: folder + "/" + o.Key, Method: zip.Deflate, Modified: time.Now()}
+	if compressed(o.Key) {
+		h.Method = zip.Store
+	}
+	f, err := zw.CreateHeader(h)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(f, body)
+	return err
+}
+
+// compressed tells by its name whether a file is packed already.
+func compressed(name string) bool {
+	switch strings.ToLower(name[strings.LastIndex(name, ".")+1:]) {
+	case "zip", "gz", "tgz", "xz", "zst", "bz2", "7z", "jpg", "jpeg", "png", "gif", "webp", "mp4", "mov", "mp3", "m4a", "pdf", "docx", "xlsx", "pptx", "odt", "ods":
+		return true
+	}
+	return false
+}
+
+func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	folder := r.PathValue("folder")
+	if !cell.ValidExportFolder(folder) {
+		return errorf(http.StatusBadRequest, "no export folder: %s", folder)
+	}
+	ex, err := s.exportOf(r.Context(), folder)
+	if err != nil {
+		return err
+	}
+	if ex != nil && ex.Status.Phase != cellv1.RunCompleted && ex.Status.Phase != cellv1.RunFailed {
+		return errorf(http.StatusConflict, "export %s is still being written; wait until it ends", folder)
+	}
+	st, err := s.exportsStore(r.Context())
+	if err != nil {
+		return err
+	}
+	if s.moving.folder() == folder {
+		return errorf(http.StatusConflict, "export %s is being brought in", folder)
+	}
+	affects(r.Context(), "export/"+folder)
+	if ex != nil {
+		if err := client.IgnoreNotFound(s.Kube.Delete(r.Context(), ex)); err != nil {
+			return err
+		}
+	}
+	// Many files take a while: the folder goes after the answer.
+	go func(ctx context.Context) {
+		if err := removeFolder(ctx, st, folder); err != nil {
+			s.log().Warn("removing an export", "folder", folder, "error", err)
+		}
+	}(context.WithoutCancel(r.Context()))
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// removeFolder deletes an export's files, export.json first, so a folder
+// half gone is never taken for complete.
+func removeFolder(ctx context.Context, st *s3.Client, folder string) error {
+	if err := st.Delete(ctx, folder, "export.json"); err != nil {
+		return err
+	}
+	objects, err := st.List(ctx, folder, "")
+	if err != nil {
+		return err
+	}
+	for _, o := range objects {
+		if err := st.Delete(ctx, folder, o.Key); err != nil {
+			return err
+		}
+	}
+	return st.Delete(ctx, folder, "")
+}
+
+// KeepExports writes the cell's parts of each running export and ends it
+// once the operator wrote the apps', starts scheduled ones and lets the
+// oldest scheduled ones go.
+func (s *Server) KeepExports(ctx context.Context, every time.Duration) {
+	for {
+		if err := s.keepExports(ctx); err != nil && ctx.Err() == nil {
+			s.log().Warn("exports", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+func (s *Server) keepExports(ctx context.Context) error {
+	var list cellv1.ExportList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	running := false
+	for i := range list.Items {
+		ex := &list.Items[i]
+		if ex.Status.Phase == cellv1.RunCompleted || ex.Status.Phase == cellv1.RunFailed {
+			continue
+		}
+		running = true
+		if err := s.writeExport(ctx, ex); err != nil {
+			return fmt.Errorf("export %s: %w", ex.Spec.Folder, err)
+		}
+	}
+	if running {
+		return nil
+	}
+	return s.scheduleExports(ctx, list.Items)
+}
+
+// scheduleExports starts an export when the schedule says so and removes
+// the scheduled ones beyond the newest scheduledKept.
+func (s *Server) scheduleExports(ctx context.Context, all []cellv1.Export) error {
+	every, err := s.exportEvery(ctx)
+	if err != nil || every == "" {
+		return err
+	}
+	var scheduled []cellv1.Export
+	for _, ex := range all {
+		if ex.Spec.Reason == "scheduled" {
+			scheduled = append(scheduled, ex)
+		}
+	}
+	slices.SortFunc(scheduled, func(a, b cellv1.Export) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	months := 1
+	if every == "quarter" {
+		months = 3
+	}
+	if len(scheduled) == 0 || !s.now().Before(scheduled[0].CreationTimestamp.AddDate(0, months, 0)) {
+		if _, err := s.startExport(ctx, "", "scheduled"); err != nil {
+			var e *Error
+			if errors.As(err, &e) {
+				return nil // no target now: the screen says so
+			}
+			return err
+		}
+		return nil
+	}
+	if len(scheduled) <= scheduledKept {
+		return nil
+	}
+	st, err := s.exportsStore(ctx)
+	if err != nil {
+		return nil
+	}
+	for _, ex := range scheduled[scheduledKept:] {
+		if err := removeFolder(ctx, st, ex.Spec.Folder); err != nil {
+			return err
+		}
+		if err := client.IgnoreNotFound(s.Kube.Delete(ctx, &ex)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// patchStatus writes the API's fields of an export's status.
+func (s *Server) patchStatus(ctx context.Context, ex *cellv1.Export, change func(st *cellv1.ExportStatus)) error {
+	before := ex.DeepCopy()
+	change(&ex.Status)
+	return s.Kube.Status().Patch(ctx, ex, client.MergeFrom(before))
+}
+
+// writeExport writes what is due of an export: the cell's parts, then, once
+// the operator wrote every app's, export.json and README.md.
+func (s *Server) writeExport(ctx context.Context, ex *cellv1.Export) error {
+	if ex.Status.Phase == "" || ex.Status.Phase == cellv1.RunPending {
+		if err := s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
+			st.Phase, st.Message, st.StartedAt = cellv1.RunRunning, "copying", &metav1.Time{Time: s.now()}
+		}); err != nil {
+			return err
+		}
+	}
+	st, err := s.exportsStore(ctx)
+	if err != nil {
+		var e *Error
+		if errors.As(err, &e) {
+			// The operator hands the key within 5 minutes of a new target.
+			if s.now().Sub(ex.CreationTimestamp.Time) < 6*time.Minute {
+				return nil
+			}
+			return s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
+				st.Phase, st.Message, st.CompletedAt = cellv1.RunFailed, e.Msg, &metav1.Time{Time: s.now()}
+			})
+		}
+		return err
+	}
+	folder := ex.Spec.Folder
+	if err := st.MakeBucket(ctx, folder); err != nil {
+		return err
+	}
+	// The folder exists in the target once it holds a file.
+	if err := st.PutBytes(ctx, folder, "README.md", []byte("This export is still being written. It is complete once export.json is here.\n")); err != nil {
+		return err
+	}
+	for _, name := range exportParts {
+		if slices.ContainsFunc(ex.Status.Parts, func(p cellv1.ExportPart) bool {
+			return p.Name == name && (p.Phase == cellv1.RunCompleted || p.Phase == cellv1.RunFailed)
+		}) {
+			continue
+		}
+		part := s.writePart(ctx, st, ex, name)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
+			st.Parts = append(slices.DeleteFunc(st.Parts, func(p cellv1.ExportPart) bool { return p.Name == name }), part)
+		}); err != nil {
+			return err
+		}
+	}
+	if !ex.Status.AppsDone {
+		return nil
+	}
+	return s.endExport(ctx, st, ex)
+}
+
+// writePart writes one of the cell's parts; its failure is its own.
+func (s *Server) writePart(ctx context.Context, st *s3.Client, ex *cellv1.Export, name string) cellv1.ExportPart {
+	p := cellv1.ExportPart{Name: name, Phase: cellv1.RunCompleted}
+	var err error
+	w := &partWriter{ctx: ctx, st: st, folder: ex.Spec.Folder, part: &p}
+	switch name {
+	case "manifests":
+		err = s.exportManifests(w)
+	case "people":
+		err = s.exportPeople(w)
+	case "groups":
+		err = s.exportGroups(w)
+	case "settings":
+		err = s.exportSettings(w)
+	case "knowledge":
+		err = s.exportKnowledge(w)
+	case "mail":
+		err = s.exportMail(w)
+	}
+	if err != nil {
+		p.Phase, p.Message = cellv1.RunFailed, err.Error()
+	}
+	return p
+}
+
+// partWriter writes the files of one part and counts their bytes.
+type partWriter struct {
+	ctx    context.Context
+	st     *s3.Client
+	folder string
+	part   *cellv1.ExportPart
+}
+
+func (w *partWriter) put(key string, r io.Reader) error {
+	n, err := w.st.Put(w.ctx, w.folder, key, r)
+	w.part.Bytes += n
+	return err
+}
+
+func (w *partWriter) bytes(key string, b []byte) error { return w.put(key, bytes.NewReader(b)) }
+
+func (w *partWriter) json(key string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return w.bytes(key, append(b, '\n'))
+}
+
+func (w *partWriter) csv(key string, rows [][]string) error {
+	var b bytes.Buffer
+	cw := csv.NewWriter(&b)
+	if err := cw.WriteAll(rows); err != nil {
+		return err
+	}
+	return w.bytes(key, b.Bytes())
+}
+
+// exportManifests writes each app as any cell installs it.
+func (s *Server) exportManifests(w *partWriter) error {
+	var apps cellv1.AppList
+	if err := s.Kube.List(w.ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		if !exported(&a) {
+			continue
+		}
+		doc := cellv1.App{TypeMeta: metav1.TypeMeta{APIVersion: cellv1.GroupVersion.String(), Kind: "App"},
+			ObjectMeta: metav1.ObjectMeta{Name: a.Name}, Spec: a.Spec}
+		raw, err := yaml.Marshal(doc)
+		if err != nil {
+			return err
+		}
+		raw = bytes.Replace(raw, []byte("  creationTimestamp: null\n"), nil, 1)
+		raw = bytes.Replace(raw, []byte("status: {}\n"), nil, 1)
+		if err := w.bytes("apps/"+a.Name+"/app.yaml", raw); err != nil {
+			return err
+		}
+		w.part.Count++
+	}
+	return nil
+}
+
+// exportPerson is a person in people.json.
+type exportPerson struct {
+	Username string   `json:"username"`
+	Name     string   `json:"name"`
+	Email    string   `json:"email,omitempty"`
+	Groups   []string `json:"groups"`
+	Admin    bool     `json:"admin"`
+	Locked   bool     `json:"locked"`
+	// Machine is an account agents sign in with.
+	Machine bool `json:"machine,omitempty"`
+	// ID is the account's id on the cell it came from, which entries of
+	// the knowledge name.
+	ID string `json:"id"`
+}
+
+func yes(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
+func (s *Server) exportPeople(w *partWriter) error {
+	users, err := s.Identity.ListUsers(w.ctx)
+	if err != nil {
+		return err
+	}
+	people := []exportPerson{}
+	rows := [][]string{{"username", "name", "email", "groups", "admin", "locked"}}
+	for _, u := range users {
+		if u.Removed != nil || u.Support != nil {
+			continue
+		}
+		p := exportPerson{Username: u.Username, Name: u.Name, Email: u.Email, Groups: u.Groups, Admin: slices.Contains(u.Groups, cell.AdminGroup),
+			Locked: !u.Active, Machine: u.Machine, ID: u.UID}
+		if p.Groups == nil {
+			p.Groups = []string{}
+		}
+		people = append(people, p)
+		if !u.Machine {
+			rows = append(rows, []string{u.Username, u.Name, u.Email, strings.Join(u.Groups, "; "), yes(p.Admin), yes(p.Locked)})
+			w.part.Count++
+		}
+	}
+	if err := w.csv("people/people.csv", rows); err != nil {
+		return err
+	}
+	return w.json("people/people.json", people)
+}
+
+func (s *Server) exportGroups(w *partWriter) error {
+	groups, err := s.Identity.ListGroups(w.ctx)
+	if err != nil {
+		return err
+	}
+	rows := [][]string{{"group", "kind", "part of", "members"}}
+	for i, g := range groups {
+		if groups[i].Members == nil {
+			groups[i].Members = []string{}
+		}
+		rows = append(rows, []string{g.Name, g.Kind, g.Parent, strings.Join(g.Members, "; ")})
+	}
+	w.part.Count = int64(len(groups))
+	if err := w.csv("people/groups.csv", rows); err != nil {
+		return err
+	}
+	type group struct {
+		Name    string   `json:"name"`
+		Members []string `json:"members"`
+		Kind    string   `json:"kind,omitempty"`
+		Parent  string   `json:"parent,omitempty"`
+	}
+	out := make([]group, 0, len(groups))
+	for _, g := range groups {
+		out = append(out, group(g))
+	}
+	return w.json("people/groups.json", out)
+}
+
+// exportSettingsFile is settings/settings.json.
+type exportSettingsFile struct {
+	Backups struct {
+		RetentionDays int `json:"retentionDays"`
+		KeepCopies    int `json:"keepCopies"`
+	} `json:"backups"`
+	Updates     cell.UpdateWindow     `json:"updates"`
+	LoginPolicy *keycloak.LoginPolicy `json:"loginPolicy,omitempty"`
+	// MailDomain is the domain of people's addresses on the own mail
+	// server, "" without one.
+	MailDomain string `json:"mailDomain,omitempty"`
+	// Every is how often an export started by itself.
+	Every string `json:"exportEvery,omitempty"`
+}
+
+func (s *Server) exportSettings(w *partWriter) error {
+	var f exportSettingsFile
+	var err error
+	if f.Backups.RetentionDays, err = cell.RetentionDays(w.ctx, s.Kube); err != nil {
+		return err
+	}
+	if f.Backups.KeepCopies, err = cell.KeepCopies(w.ctx, s.Kube); err != nil {
+		return err
+	}
+	if f.Updates, err = cell.ReadUpdateWindow(w.ctx, s.Kube); err != nil {
+		return err
+	}
+	if p, err := s.Identity.LoginPolicy(w.ctx); err == nil {
+		f.LoginPolicy = &p
+	} else {
+		return err
+	}
+	if o, err := s.ownMail(w.ctx); err != nil {
+		return err
+	} else if o != nil {
+		f.MailDomain = o.domain
+	}
+	if f.Every, err = s.exportEvery(w.ctx); err != nil {
+		return err
+	}
+	w.part.Count = 5
+	return w.json("settings/settings.json", f)
+}
+
+// exportEntry is an entry of the knowledge in entries.json.
+type exportEntry struct {
+	ID       int64     `json:"id"`
+	Title    string    `json:"title"`
+	Body     string    `json:"body,omitempty"`
+	Ref      string    `json:"ref,omitempty"`
+	App      string    `json:"app,omitempty"`
+	Owner    string    `json:"owner"`
+	OwnerID  string    `json:"ownerId"`
+	Readers  []string  `json:"readers"`
+	ReviewBy string    `json:"reviewBy,omitempty"`
+	Created  time.Time `json:"created"`
+	Updated  time.Time `json:"updated"`
+	File     string    `json:"file"`
+}
+
+var notInName = regexp.MustCompile(`[^a-z0-9]+`)
+
+// exportKnowledge writes what people and agents shared, each entry as
+// Markdown with who owns it and who reads it on top. What apps wrote comes
+// again from the apps; the guide comes with the release.
+func (s *Server) exportKnowledge(w *partWriter) error {
+	if s.ContextIndex == nil {
+		w.part.Message = "the cell keeps no knowledge"
+		return nil
+	}
+	users, err := s.Identity.ListUsers(w.ctx)
+	if err != nil {
+		return err
+	}
+	entries := []exportEntry{}
+	for _, u := range users {
+		list, err := s.ContextIndex.ContextEntries(w.ctx, store.ContextQuery{User: u.UID, Owners: []string{u.UID}, Limit: 1000000})
+		if err != nil {
+			return err
+		}
+		for _, e := range list {
+			if e.ExternalID != "" {
+				continue
+			}
+			slug := strings.Trim(notInName.ReplaceAllString(strings.ToLower(e.Title), "-"), "-")
+			if len(slug) > 60 {
+				slug = strings.Trim(slug[:60], "-")
+			}
+			file := fmt.Sprintf("knowledge/%d-%s.md", e.ID, cmpOr(slug, "entry"))
+			x := exportEntry{ID: e.ID, Title: e.Title, Body: e.Body, Ref: e.Ref, App: e.App, Owner: e.Owner, OwnerID: e.OwnerID,
+				Readers: e.Readers, ReviewBy: e.ReviewBy, Created: e.CreatedAt, Updated: e.UpdatedAt, File: file}
+			if x.Readers == nil {
+				x.Readers = []string{}
+			}
+			var md strings.Builder
+			fmt.Fprintf(&md, "---\ntitle: %q\nowner: %s\nreaders: [%s]\n", e.Title, e.Owner, strings.Join(x.Readers, ", "))
+			if e.App != "" {
+				fmt.Fprintf(&md, "app: %s\n", e.App)
+			}
+			if e.Ref != "" {
+				fmt.Fprintf(&md, "link: %s\n", e.Ref)
+			}
+			fmt.Fprintf(&md, "created: %s\nupdated: %s\n---\n\n# %s\n\n%s\n", e.CreatedAt.UTC().Format(time.RFC3339), e.UpdatedAt.UTC().Format(time.RFC3339), e.Title, e.Body)
+			if err := w.bytes(file, []byte(md.String())); err != nil {
+				return err
+			}
+			entries = append(entries, x)
+		}
+	}
+	w.part.Count = int64(len(entries))
+	return w.json("knowledge/entries.json", entries)
+}
+
+// folderFile makes a folder's path a file name every system takes.
+var notInFile = regexp.MustCompile(`[\\:*?"<>|\x00-\x1f]`)
+
+func folderFile(path string) string {
+	parts := strings.Split(path, "/")
+	for i, p := range parts {
+		p = strings.TrimSpace(notInFile.ReplaceAllString(p, "_"))
+		if p == "" || p == "." || p == ".." {
+			p = "_"
+		}
+		parts[i] = p
+	}
+	return strings.Join(parts, "/") + ".mbox"
+}
+
+// exportMail writes every person's mailbox, a folder as an mbox, and
+// mail/mailboxes.json with what each holds.
+func (s *Server) exportMail(w *partWriter) error {
+	o, err := s.ownMail(w.ctx)
+	if err != nil {
+		return err
+	}
+	archive, ok := s.Mailboxes.(MailArchive)
+	if o == nil || s.Mailboxes == nil || !ok {
+		w.part.Message = "the cell runs no mail server of its own: the mail stays with the mail provider"
+		return w.json("mail/mailboxes.json", []cell.ExportMailbox{})
+	}
+	boxes, err := s.Mailboxes.List(w.ctx)
+	if err != nil {
+		return err
+	}
+	out := []cell.ExportMailbox{}
+	for _, b := range boxes {
+		account, err := archive.AccountID(w.ctx, b.Name)
+		if err != nil {
+			return fmt.Errorf("mailbox %s: %w", b.Name, err)
+		}
+		folders, err := archive.Folders(w.ctx, account)
+		if err != nil {
+			return fmt.Errorf("mailbox %s: %w", b.Name, err)
+		}
+		mb := cell.ExportMailbox{Username: b.Name, Folders: []cell.ExportMailFolder{}}
+		for _, f := range folders {
+			if f.Total == 0 {
+				continue
+			}
+			ef := cell.ExportMailFolder{Name: f.Path, File: folderFile(f.Path), Role: f.Role}
+			pr, pw := io.Pipe()
+			go func() {
+				pw.CloseWithError(archive.EachMessage(w.ctx, account, f.ID, func(m stalwart.Message, raw []byte) error {
+					ef.Messages++
+					return stalwart.WriteMbox(pw, m, raw)
+				}))
+			}()
+			n, err := w.st.Put(w.ctx, w.folder, "mail/"+b.Name+"/"+ef.File, pr)
+			_ = pr.CloseWithError(err)
+			if err != nil {
+				return fmt.Errorf("mailbox %s, folder %s: %w", b.Name, f.Path, err)
+			}
+			ef.Bytes = n
+			w.part.Bytes += n
+			mb.Folders, mb.Messages, mb.Bytes = append(mb.Folders, ef), mb.Messages+ef.Messages, mb.Bytes+n
+		}
+		out = append(out, mb)
+		w.part.Count++
+		w.part.Messages += mb.Messages
+	}
+	return w.json("mail/mailboxes.json", out)
+}
+
+// endExport writes export.json and README.md once every part is written,
+// after a check that each app's part is in the target.
+func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export) error {
+	left, err := s.exportLeft(ctx, ex)
+	if err != nil {
+		return err
+	}
+	objects, err := st.List(ctx, ex.Spec.Folder, "")
+	if err != nil {
+		return err
+	}
+	have := map[string]bool{}
+	for _, o := range objects {
+		have[o.Key] = true
+	}
+	var failed []string
+	apps := slices.Clone(ex.Status.Apps)
+	for i, a := range apps {
+		if a.Phase == cellv1.RunCompleted {
+			for _, v := range a.Volumes {
+				if !have["apps/"+a.Name+"/files/"+v+".owners"] {
+					apps[i].Phase, apps[i].Message = cellv1.RunFailed, "volume "+v+" is not in the backup target"
+				}
+			}
+			if a.Database != "" && !have["apps/"+a.Name+"/database/"+a.Name+".sql"] {
+				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "the database dump is not in the backup target"
+			}
+			if !have["apps/"+a.Name+"/app.yaml"] {
+				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "its manifest is not in the backup target"
+			}
+		}
+		if apps[i].Phase != cellv1.RunCompleted {
+			failed = append(failed, a.Name)
+		}
+	}
+	for _, p := range ex.Status.Parts {
+		if p.Phase != cellv1.RunCompleted {
+			failed = append(failed, p.Name)
+		}
+	}
+	now := s.now()
+	x := cell.ExportIndex{Format: cell.ExportFormat, Cell: s.Domain, Folder: ex.Spec.Folder, By: ex.Spec.By,
+		Completed: now, Complete: len(failed) == 0, Apps: apps, Parts: ex.Status.Parts, Left: left}
+	if t := ex.Status.StartedAt; t != nil {
+		x.Started = t.Time
+	}
+	w := &partWriter{ctx: ctx, st: st, folder: ex.Spec.Folder, part: &cellv1.ExportPart{}}
+	if err := w.bytes("README.md", []byte(exportReadme(&x, ex.Spec.Folder))); err != nil {
+		return err
+	}
+	// Last: a folder with export.json is complete.
+	if x.Complete {
+		if err := w.json("export.json", x); err != nil {
+			return err
+		}
+	}
+	phase, msg := cellv1.RunCompleted, "complete"
+	if !x.Complete {
+		phase, msg = cellv1.RunFailed, "not complete: "+strings.Join(failed, ", ")+" failed; the rest is in the folder"
+	}
+	return s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
+		st.Phase, st.Message, st.CompletedAt, st.Left = phase, msg, &metav1.Time{Time: now}, left
+	})
+}
+
+// exportLeft is what did not move, with what to do: worked out from the
+// cell, not a fixed list.
+func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.ExportLeft, error) {
+	left := []cellv1.ExportLeft{
+		{What: "Every person's password and second factor", Why: "nothing that signs in leaves a cell",
+			Todo: "On the new cell, press Send the invites: each person sets a new password and second factor"},
+		{What: "The backup target and the backup key", Why: "they belong to where this cell keeps its backups",
+			Todo: "Install the new cell with the same backup target to bring this export in; its backups then start anew"},
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	var personal, built, domains []string
+	for _, a := range apps.Items {
+		switch {
+		case a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
+		case a.Spec.Owner != "":
+			personal = append(personal, a.Name+" ("+a.Spec.Owner+")")
+		case a.Spec.Source.Image != nil && strings.HasPrefix(a.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
+			built = append(built, a.Name)
+		}
+		if exported(&a) {
+			domains = append(domains, a.Spec.Access.Domains()...)
+		}
+	}
+	if len(built) > 0 {
+		left = append(left, cellv1.ExportLeft{What: "The programs of " + strings.Join(built, ", "), Why: "they were built in this cell; their data and settings are in the export",
+			Todo: "On the new cell, deploy each again from its source under the same name before you bring the export in"})
+	}
+	if len(personal) > 0 {
+		left = append(left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(personal, ", "), Why: "each belongs to its person, who tries it alone",
+			Todo: "Each person installs theirs again on the new cell"})
+	}
+	if o, err := s.ownMail(ctx); err != nil {
+		return nil, err
+	} else if o != nil {
+		domains = append(domains, o.domain)
+		left = append(left, cellv1.ExportLeft{What: "App passwords of mail programs", Why: "they are passwords",
+			Todo: "Each person makes new ones under their account on the new cell"})
+	}
+	if len(domains) > 0 {
+		slices.Sort(domains)
+		left = append(left, cellv1.ExportLeft{What: "DNS records of " + strings.Join(slices.Compact(domains), ", "),
+			Why: "they point at this cell's address", Todo: "Point them at the new cell: its Mail page and each app's page show every record"})
+	}
+	// The providers as the operator shows them, without their keys.
+	var models corev1.ConfigMap
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, &models); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	var view cell.ModelsView
+	if raw := models.Data[cell.ModelsStatusKey]; raw != "" {
+		if err := json.Unmarshal([]byte(raw), &view); err != nil {
+			return nil, fmt.Errorf("%s: %w", cell.ModelsStatus, err)
+		}
+	}
+	var providers []string
+	for _, p := range view.Providers {
+		providers = append(providers, p.Name)
+	}
+	if len(providers) > 0 {
+		left = append(left, cellv1.ExportLeft{What: "The keys of your model providers (" + strings.Join(providers, ", ") + ")", Why: "they belong to your accounts there, and the cell never reads them back",
+			Todo: "Enter them again under Models on the new cell"})
+	}
+	if m, err := s.Identity.GetMail(ctx); err == nil && m != nil && m.Host != "" {
+		left = append(left, cellv1.ExportLeft{What: "The login of the mail server that sends the cell's mail (" + m.Host + ")", Why: "it is a password",
+			Todo: "Enter it again under Mail on the new cell"})
+	}
+	return left, nil
+}
+
+// exportReadme is README.md: what is where, in plain words.
+func exportReadme(x *cell.ExportIndex, folder string) string {
+	var b strings.Builder
+	p := func(f string, a ...any) { fmt.Fprintf(&b, f, a...) }
+	p("# Everything of %s, taken out on %s\n\n", x.Cell, x.Completed.UTC().Format("January 2, 2006 at 15:04 UTC"))
+	p("This folder holds everything the company had in its cell: each app with its files, its database and its keys, the mailboxes, the people and groups, the knowledge and the settings. Every part is in a format that opens without our software.\n\n")
+	p("**This folder is not encrypted.** Whoever can read it reads all your data, and the keys your apps encrypt with. Keep it where only you can reach it.\n\n")
+	if !x.Complete {
+		p("**This export is not complete.** Some parts failed; see the end of this file.\n\n")
+	}
+	p("## What is where\n\n")
+	p("- `apps/<app>/` holds one app each:\n")
+	p("  - `app.yaml`: the app as a cell installs it (its program, version, address and settings).\n")
+	p("  - `files/<volume>/`: the app's files as they are, folder by folder. `<volume>.owners` beside it lists each file's owner and rights (`uid gid mode path`). A link is a small file ending in `.rclonelink` that names its target.\n")
+	p("  - `database/<app>.sql`: the app's database as plain SQL. PostgreSQL loads it with `psql -f`, MariaDB and MySQL with `mysql <`.\n")
+	p("  - `bucket/`: the files the app kept in its object storage.\n")
+	p("  - `keys/`: the keys and passwords the app made for itself, one file each. They open data the app encrypted.\n")
+	p("- `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role, and every group with its members. Any spreadsheet opens them. The `.json` files beside them hold the same for programs.\n")
+	p("- `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail opens it with File, Import Mailboxes; Thunderbird with the ImportExportTools NG add-on.\n")
+	p("- `knowledge/`: what people and agents shared, one Markdown file each, with who owns and who reads it on top.\n")
+	p("- `settings/settings.json`: how long backups stay, when updates run, the sign-in rules and the mail domain.\n")
+	p("- `export.json`: the same list for programs, with every part's size. It is written last: a folder without it is not complete.\n\n")
+	p("## Apps\n\n| App | Files | Database | Object storage | State |\n|---|---|---|---|---|\n")
+	for _, a := range x.Apps {
+		db := "none"
+		if a.Database != "" {
+			db = a.Database + ", " + humanBytes(a.DatabaseBytes)
+		}
+		bucket := "none"
+		if a.Bucket {
+			bucket = fmt.Sprintf("%d files, %s", a.BucketObjects, humanBytes(a.BucketBytes))
+		}
+		state := "complete"
+		if a.Phase != cellv1.RunCompleted {
+			state = "failed: " + a.Message
+		}
+		p("| %s | %d files, %s | %s | %s | %s |\n", cmpOr(a.Title, a.Name), a.Files, humanBytes(a.Bytes), db, bucket, state)
+	}
+	p("\n## The rest\n\n")
+	for _, part := range x.Parts {
+		state := ""
+		if part.Phase != cellv1.RunCompleted {
+			state = " (failed: " + part.Message + ")"
+		} else if part.Message != "" {
+			state = " (" + part.Message + ")"
+		}
+		p("- %s: %s%s\n", part.Name, partCount(part), state)
+	}
+	if len(x.Left) > 0 {
+		p("\n## What did not move\n\n")
+		for _, l := range x.Left {
+			p("- **%s**: %s. What to do: %s.\n", l.What, l.Why, l.Todo)
+		}
+	}
+	p("\n## Bring it up on another cell\n\n")
+	p("1. Install a cell with the installer at https://github.com/eigen-hq/eigen-platform and give it the same backup target (`CELL_BACKUP_S3_*`). It finds this folder under `exports/`.\n")
+	p("2. In its console open Backups, Bring a cell here, and pick `%s`.\n", folder)
+	p("3. If you downloaded this folder as a zip, unpack it and put it back under `exports/` of the new cell's backup target first, for example with `rclone copy ./%s <target>:<bucket>/exports/%s`.\n", folder, folder)
+	return b.String()
+}
+
+func partCount(p cellv1.ExportPart) string {
+	switch p.Name {
+	case "mail":
+		return fmt.Sprintf("%d mailboxes, %d messages, %s", p.Count, p.Messages, humanBytes(p.Bytes))
+	case "people":
+		return fmt.Sprintf("%d people", p.Count)
+	case "groups":
+		return fmt.Sprintf("%d groups", p.Count)
+	case "knowledge":
+		return fmt.Sprintf("%d entries", p.Count)
+	case "manifests":
+		return fmt.Sprintf("%d apps", p.Count)
+	}
+	return humanBytes(p.Bytes)
+}
+
+func humanBytes(n int64) string {
+	switch {
+	case n >= 1<<30:
+		return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GB"
+	case n >= 1<<20:
+		return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
+	case n >= 1<<10:
+		return strconv.FormatFloat(float64(n)/(1<<10), 'f', 0, 64) + " KB"
+	}
+	return strconv.FormatInt(n, 10) + " bytes"
+}

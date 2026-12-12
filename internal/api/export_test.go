@@ -1,0 +1,379 @@
+package api
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// fakeS3 is the exports folder as the backup gateway serves it: a bucket
+// per export, objects by key.
+type fakeS3 struct {
+	mu      sync.Mutex
+	buckets map[string]map[string][]byte
+}
+
+func newFakeS3(t *testing.T) (*fakeS3, string) {
+	f := &fakeS3{buckets: map[string]map[string][]byte{}}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	return f, srv.URL
+}
+
+func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	bucket, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+	switch {
+	case bucket == "":
+		var b strings.Builder
+		for name := range f.buckets {
+			fmt.Fprintf(&b, "<Bucket><Name>%s</Name></Bucket>", name)
+		}
+		_, _ = fmt.Fprintf(w, "<ListAllMyBucketsResult><Buckets>%s</Buckets></ListAllMyBucketsResult>", b.String())
+	case key == "" && r.Method == http.MethodPut:
+		if f.buckets[bucket] == nil {
+			f.buckets[bucket] = map[string][]byte{}
+		}
+	case key == "" && r.Method == http.MethodDelete:
+		delete(f.buckets, bucket)
+	case key == "" && r.Method == http.MethodGet:
+		type obj struct {
+			Key  string `xml:"Key"`
+			Size int    `xml:"Size"`
+		}
+		var out struct {
+			XMLName  xml.Name `xml:"ListBucketResult"`
+			Contents []obj    `xml:"Contents"`
+		}
+		for k, v := range f.buckets[bucket] {
+			if strings.HasPrefix(k, r.URL.Query().Get("prefix")) {
+				out.Contents = append(out.Contents, obj{k, len(v)})
+			}
+		}
+		_ = xml.NewEncoder(w).Encode(out)
+	case r.Method == http.MethodPut:
+		raw, _ := io.ReadAll(r.Body)
+		if f.buckets[bucket] == nil {
+			f.buckets[bucket] = map[string][]byte{}
+		}
+		f.buckets[bucket][key] = raw
+	case r.Method == http.MethodGet:
+		v, ok := f.buckets[bucket][key]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("<Error><Code>NoSuchKey</Code></Error>"))
+			return
+		}
+		_, _ = w.Write(v)
+	case r.Method == http.MethodDelete:
+		delete(f.buckets[bucket], key)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (f *fakeS3) get(bucket, key string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return string(f.buckets[bucket][key])
+}
+
+// fakeArchive is a mail server's folders and messages over fakeMailboxes.
+type fakeArchive struct {
+	*fakeMailboxes
+	folders map[string][]stalwart.Folder
+	mail    map[string][]string // account/folder id: messages
+}
+
+func (f *fakeArchive) AccountID(_ context.Context, name string) (string, error) {
+	return "acc-" + name, nil
+}
+func (f *fakeArchive) Folders(_ context.Context, account string) ([]stalwart.Folder, error) {
+	out := slices.Clone(f.folders[account])
+	for i := range out {
+		out[i].Total = int64(len(f.mail[account+"/"+out[i].ID]))
+	}
+	return out, nil
+}
+func (f *fakeArchive) EachMessage(_ context.Context, account, folder string, fn func(stalwart.Message, []byte) error) error {
+	for _, m := range f.mail[account+"/"+folder] {
+		if err := fn(stalwart.Message{Received: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), Keywords: []string{"$seen"}}, []byte(m)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func (f *fakeArchive) EnsureFolder(_ context.Context, account, path, role string) (string, error) {
+	for _, x := range f.folders[account] {
+		if x.Path == path {
+			return x.ID, nil
+		}
+	}
+	id := fmt.Sprint("f", len(f.folders[account]))
+	f.folders[account] = append(f.folders[account], stalwart.Folder{ID: id, Path: path, Role: role})
+	return id, nil
+}
+func (f *fakeArchive) Import(_ context.Context, account, folder string, _ stalwart.Message, raw []byte) error {
+	f.mail[account+"/"+folder] = append(f.mail[account+"/"+folder], string(raw))
+	return nil
+}
+
+func ownMailConfig() *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}
+}
+
+// exportCell is a harness with a backup target, the exports key and the
+// own mail server, its exports in the fake S3.
+func exportCell(t *testing.T, url string, objs ...client.Object) *harness {
+	t.Helper()
+	target := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus},
+		Data: map[string]string{cell.BackupTargetStatusKey: `{"configured":true,"kind":"s3","where":"bucket backups at s3.example.com"}`}}
+	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ExportsKeySecret},
+		Data: map[string][]byte{"accessKeyId": []byte(cell.ExportsKeyID), "secretAccessKey": []byte("s")}}
+	// Both ship with every cell, without data.
+	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupSettings}}
+	updates := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}}
+	h := newHarness(t, append([]client.Object{target, key, ownMailConfig(), settings, updates}, objs...)...)
+	h.server.ExportsURL, h.server.Domain = url, "example.org"
+	h.server.ContextIndex = &store.Memory{}
+	return h
+}
+
+// An export holds every part of the cell in open formats, is complete only
+// once the operator wrote every app's, and a second cell in the same
+// backup target brings it all in: people with the ids apps know them by,
+// their groups, mail, knowledge, settings, and each app as the admin's
+// decided install, marked for the operator to fill from the export.
+func TestExportAndMoveIn(t *testing.T) {
+	ctx := context.Background()
+	s3, url := newFakeS3(t)
+	notes := installed("notes", "oidc")
+	personal := installed("mine", "oidc")
+	personal.Spec.Owner = "ada"
+	old := exportCell(t, url, notes, personal)
+	id := old.server.Identity.(*fakeIdentity)
+	id.users["ada"] = keycloak.User{UID: "uid-ada", Username: "ada", Name: "Ada L", Email: "ada@example.org", Groups: []string{"sales"}, Active: true}
+	id.users["bob"] = keycloak.User{UID: "uid-bob", Username: "bob", Name: "Bob", Groups: []string{"sales"}}
+	id.groups["sales"] = []string{"ada", "bob"}
+	archive := &fakeArchive{fakeMailboxes: &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"ada": {Name: "ada"}}},
+		folders: map[string][]stalwart.Folder{"acc-ada": {{ID: "i", Path: "Inbox", Role: "inbox"}, {ID: "p", Path: "Projects/2026", Role: ""}}},
+		mail:    map[string][]string{"acc-ada/i": {"Subject: hi\r\n\r\nFrom the start\r\n"}, "acc-ada/p": {"Subject: plan\r\n\r\nplan\r\n"}}}
+	old.server.Mailboxes = archive
+	if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Where the keys are", Body: "In the drawer.", Owner: "ada", OwnerID: "uid-ada", Readers: []string{"*"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if code, body := old.do("POST", "/v0/exports", "viewer", nil); code != 403 {
+		t.Errorf("a viewer exports: %d %v", code, body)
+	}
+	code, body := old.do("POST", "/v0/exports", "admin", nil)
+	if code != 201 {
+		t.Fatalf("export: %d %v", code, body)
+	}
+	folder := field(body, "folder").(string)
+	if folder != "example.org-2026-11-19-120000" {
+		t.Errorf("folder %s", folder)
+	}
+	if code, _ := old.do("POST", "/v0/exports", "admin", nil); code != 409 {
+		t.Errorf("a second export at once: %d", code)
+	}
+	if err := old.server.keepExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var ex cellv1.Export
+	if err := old.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &ex); err != nil {
+		t.Fatal(err)
+	}
+	if ex.Status.Phase != cellv1.RunRunning || len(ex.Status.Parts) != len(exportParts) || s3.get(folder, "export.json") != "" {
+		t.Fatalf("before the apps: %+v, export.json %q", ex.Status, s3.get(folder, "export.json"))
+	}
+	for _, p := range ex.Status.Parts {
+		if p.Phase != cellv1.RunCompleted {
+			t.Errorf("part %s: %s %s", p.Name, p.Phase, p.Message)
+		}
+	}
+	if csv := s3.get(folder, "people/people.csv"); !strings.Contains(csv, `ada,Ada L,ada@example.org,sales,no,no`) || !strings.Contains(csv, "bob,Bob,,sales,no,yes") {
+		t.Errorf("people.csv %q", csv)
+	}
+	if mbox := s3.get(folder, "mail/ada/Projects/2026.mbox"); !strings.HasPrefix(mbox, "From ") || !strings.Contains(mbox, "Subject: plan") {
+		t.Errorf("mbox %q", mbox)
+	}
+	if md := s3.get(folder, "knowledge/1-where-the-keys-are.md"); !strings.Contains(md, "# Where the keys are") || !strings.Contains(md, "owner: ada") {
+		t.Errorf("knowledge %q, %v", md, s3.buckets[folder])
+	}
+	if y := s3.get(folder, "apps/notes/app.yaml"); !strings.Contains(y, "kind: App") || !strings.Contains(y, "name: notes") || strings.Contains(y, "status") {
+		t.Errorf("manifest %q", y)
+	}
+	if s3.get(folder, "apps/mine/app.yaml") != "" {
+		t.Error("a personal app's manifest is in the export")
+	}
+
+	// The operator wrote the app's part.
+	ex.Status.Apps = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}}
+	ex.Status.AppsDone = true
+	if err := old.kube.Status().Update(ctx, &ex); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.server.keepExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = old.kube.Get(ctx, client.ObjectKey{Name: ex.Name}, &ex)
+	if ex.Status.Phase != cellv1.RunFailed || !strings.Contains(ex.Status.Message, "notes") || s3.get(folder, "export.json") != "" {
+		t.Errorf("without the app's files in the target: %s %q", ex.Status.Phase, ex.Status.Message)
+	}
+
+	// Again, with the files there.
+	code, body = old.do("POST", "/v0/exports", "admin", nil)
+	if code != 409 {
+		t.Errorf("an export the same minute: %d %v", code, body)
+	}
+	old.server.Now = func() time.Time { return time.Date(2026, 11, 19, 12, 5, 0, 0, time.UTC) }
+	code, body = old.do("POST", "/v0/exports", "admin", nil)
+	if code != 201 {
+		t.Fatalf("export again: %d %v", code, body)
+	}
+	folder = field(body, "folder").(string)
+	s3.buckets[folder] = map[string][]byte{"apps/notes/files/data.owners": []byte(". 1000 1000 755\n")}
+	if err := old.server.keepExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = old.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &ex)
+	ex.Status.Apps, ex.Status.AppsDone = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}}, true
+	if err := old.kube.Status().Update(ctx, &ex); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.server.keepExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = old.kube.Get(ctx, client.ObjectKey{Name: ex.Name}, &ex)
+	if ex.Status.Phase != cellv1.RunCompleted || s3.get(folder, "export.json") == "" {
+		t.Fatalf("complete: %s %q", ex.Status.Phase, ex.Status.Message)
+	}
+	readme := s3.get(folder, "README.md")
+	for _, want := range []string{"not encrypted", "| Notes | 3 files, 4 KB |", "mine (ada)", "Bring a cell here", "Every person's password"} {
+		if !strings.Contains(readme, want) {
+			t.Errorf("README lacks %q:\n%s", want, readme)
+		}
+	}
+	if code, body := old.do("GET", "/v0/exports/"+folder, "admin", nil); code != 200 || field(body, "phase") != "Completed" || len(field(body, "left").([]any)) < 3 {
+		t.Errorf("get: %d %v", code, body)
+	}
+	if code, body := old.do("GET", "/v0/exports/"+folder+"/download", "admin", nil); code != 200 {
+		t.Errorf("download: %d %v", code, body)
+	} else if zr, err := zip.NewReader(strings.NewReader(body.(string)), int64(len(body.(string)))); err != nil || !slices.ContainsFunc(zr.File, func(f *zip.File) bool { return f.Name == folder+"/people/people.csv" }) {
+		t.Errorf("zip: %v", err)
+	}
+
+	// A new cell in the same backup target.
+	fresh := exportCell(t, url)
+	fresh.server.Mailboxes = &fakeArchive{fakeMailboxes: &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}, folders: map[string][]stalwart.Folder{}, mail: map[string][]string{}}
+	code, body = fresh.do("GET", "/v0/exports", "admin", nil)
+	found, _ := field(body, "found").([]any)
+	if code != 200 || len(found) != 1 || field(found[0], "folder") != folder || field(found[0], "people") != float64(3) {
+		t.Fatalf("found: %d %v", code, body)
+	}
+	code, body = fresh.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder})
+	if code != 200 || field(nth(field(body, "apps"), 0), "what") != "bring" || field(body, "people", "new") != float64(2) || field(body, "mail", "messages") != float64(2) {
+		t.Fatalf("check: %d %v", code, body)
+	}
+	if code, body := fresh.do("POST", "/v0/move-in", "admin", map[string]any{"folder": folder}); code != 202 {
+		t.Fatalf("move: %d %v", code, body)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for fresh.server.moving.folder() != "" && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	run := fresh.server.moving.view()
+	for _, st := range run.Steps {
+		if st.Phase != string(cellv1.RunCompleted) {
+			t.Errorf("step %s: %s %s", st.Name, st.Phase, st.Message)
+		}
+	}
+	ids := fresh.server.Identity.(*fakeIdentity)
+	if u := ids.users["ada"]; u.UID != "uid-ada" || u.Email != "ada@example.org" || !slices.Contains(u.Groups, "sales") {
+		t.Errorf("ada came as %+v", u)
+	}
+	if ids.users["bob"].Active {
+		t.Error("bob was locked and came unlocked")
+	}
+	box := fresh.server.Mailboxes.(*fakeArchive)
+	if got := box.mail["acc-ada/f1"]; len(got) != 1 || !strings.Contains(got[0], "Subject: plan") {
+		t.Errorf("mail: %v %v", box.folders, box.mail)
+	}
+	if es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: "uid-ada", Owners: []string{"uid-ada"}, Limit: 10}); len(es) != 1 || es[0].Owner != "ada" {
+		t.Errorf("knowledge %v", es)
+	}
+	var changes cellv1.ChangeRequestList
+	if err := fresh.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
+		t.Fatalf("changes %v %v", changes.Items, err)
+	}
+	cr := changes.Items[0]
+	if cr.Spec.App != "notes" || cr.Labels[cellv1.LabelMovedIn] != folder || cr.Spec.Approval.Decision != "Approved" || cr.Spec.Approval.By != "admin-user" {
+		t.Errorf("install %+v %v", cr.Spec, cr.Labels)
+	}
+	code, body = fresh.do("GET", "/v0/move-in", "admin", nil)
+	if code != 200 || len(field(body, "waiting").([]any)) != 1 {
+		t.Errorf("state: %d %v", code, body)
+	}
+	if code, body := fresh.do("POST", "/v0/move-in/invites", "admin", nil); code != 200 || field(nth(body, 0), "username") != "ada" {
+		t.Errorf("invites: %d %v", code, body)
+	}
+	// A second move adds nothing twice.
+	if code, _ := fresh.do("POST", "/v0/move-in", "admin", map[string]any{"folder": folder}); code != 202 {
+		t.Fatal(code)
+	}
+	for fresh.server.moving.folder() != "" && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := box.mail["acc-ada/f1"]; len(got) != 1 {
+		t.Errorf("mail twice: %v", got)
+	}
+	if code, body := old.do("DELETE", "/v0/exports/"+folder, "admin", nil); code != 204 {
+		t.Errorf("delete: %d %v", code, body)
+	}
+	for time.Now().Before(deadline) && s3.get(folder, "export.json") != "" {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if code, _ := old.do("GET", "/v0/exports/"+folder, "admin", nil); code != 404 || s3.get(folder, "export.json") != "" {
+		t.Errorf("after delete: %d", code)
+	}
+}
+
+func TestExportReadable(t *testing.T) {
+	for in, want := range map[string]string{"Inbox": "Inbox.mbox", "Projects/2026": "Projects/2026.mbox", "a:b/../c": "a_b/_/c.mbox", " ": "_.mbox"} {
+		if got := folderFile(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	for n, want := range map[int64]string{900: "900 bytes", 4096: "4 KB", 5 << 20: "5.0 MB", 3 << 30: "3.0 GB"} {
+		if got := humanBytes(n); got != want {
+			t.Errorf("%d: %s, want %s", n, got, want)
+		}
+	}
+	var b bytes.Buffer
+	b.WriteString(exportReadme(&cell.ExportIndex{Cell: "example.org", Complete: false, Completed: time.Now()}, "f"))
+	if !strings.Contains(b.String(), "not complete") {
+		t.Error("an incomplete export's README does not say so")
+	}
+}

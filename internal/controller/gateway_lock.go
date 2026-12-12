@@ -162,6 +162,14 @@ func usesGateway(ctx context.Context, rd client.Reader, user string) (bool, erro
 	case "change":
 		cr := &cellv1.ChangeRequest{}
 		o, phase = cr, func() cellv1.RunPhase { return cr.Status.Phase }
+	case "export":
+		ex := &cellv1.Export{}
+		o, phase = ex, func() cellv1.RunPhase {
+			if ex.Status.AppsDone {
+				return cellv1.RunCompleted
+			}
+			return ex.Status.Phase
+		}
 	default:
 		return false, nil
 	}

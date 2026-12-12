@@ -749,13 +749,18 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		// Data an earlier install left behind is set up only when its
 		// namespace says so; anything else waits for its setup.
+		// An app a move brings back is set up: its data comes (E-508).
+		movedIn := cr.Labels[cellv1.LabelMovedIn]
 		var kept corev1.Namespace
 		if err := r.Get(ctx, client.ObjectKey{Name: Namespace(cr.Spec.App)}, &kept); err != nil && !apierrors.IsNotFound(err) {
 			return ctrl.Result{}, err
-		} else if err != nil || !setUp(&kept, &spec) {
+		} else if movedIn == "" && (err != nil || !setUp(&kept, &spec)) {
 			guardNew(&spec)
 		}
 		annotations := map[string]string{lockKey: holder}
+		if movedIn != "" {
+			annotations[cellv1.AnnotationMovedIn] = movedIn
+		}
 		if by := r.installer(ctx, cr); by != "" {
 			annotations[cellv1.AnnotationInstalledBy] = by
 		}

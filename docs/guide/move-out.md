@@ -1,0 +1,50 @@
+---
+title: "Take everything out, or move to another cell"
+summary: "Export all of the company's data in open formats, keep a copy for safekeeping, or bring it all up on another cell."
+area: Data and backups
+order: 5
+icon: download
+page: /backups
+---
+
+Everything the company has in its cell can leave it: each app with its files, database and keys, every mailbox, the people and groups, the knowledge and the settings. It goes into one folder in your backup target, in formats any computer opens without our software. Use it when you leave, when you move the cell to your own servers or another host, or as a full copy for safekeeping or an auditor.
+
+Before you start: you need an admin role and a backup target (see Guide: Set where backups go). The export is written there, beside the backups, and nothing of it stays on the cell.
+
+## Export everything
+
+1. Open Backups, `https://console.{{domain}}/backups`, and find **Take everything out**.
+2. Press **Export everything**. The apps keep running; each pauses only as long as its backup would.
+3. Watch the parts fill in: each app, then the mail, people, groups, knowledge and settings, each with its size and a check mark once the cell read it back from the target.
+
+Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip; for many gigabytes, copying it straight from the target is faster.
+
+The export is **not encrypted**: whoever can read your backup target can read it, including the keys your apps encrypt with. Keep the target closed to others.
+
+## What is in the folder
+
+- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL, its stored objects and its keys.
+- `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role. Any spreadsheet opens them.
+- `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail and Thunderbird import it.
+- `knowledge/`: what people and agents shared, one Markdown file each.
+- `settings/settings.json`: backups, update window, sign-in rules, mail domain.
+
+**What does not move, and what to do** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
+
+## Export by itself
+
+Next to **Export everything**, pick **Every month** or **Every quarter**. The newest 4 exports made this way stay; older ones are deleted. **By hand** stops it.
+
+## Move to another cell
+
+1. Install the new cell with the public installer and give it the same backup target as the old one.
+2. On the new cell, open Backups and find **Bring a cell here**. The old cell's export shows up with its size.
+3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.
+4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in; each app is installed and filled with its data from the export.
+5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, the list shows a one-time password to hand over.
+
+Then point your DNS records at the new cell, as **What does not move, and what to do** says.
+
+Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.
+
+If something fails: the part or app that failed says why, and the rest goes on. Press **Export everything** again once the cause is fixed. On a move, a failed step shows its reason; press **Bring it all in** again and only what is missing comes.

@@ -286,6 +286,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go platform.WatchPush(ctx)
 	// What staff asked for moves on and is told of (E-494 to E-496).
 	go platform.KeepRequests(ctx, 5*time.Second)
+	go platform.KeepExports(ctx, 15*time.Second)
 	go platform.SweepAppEntries(ctx, time.Minute)
 	go platform.KeepMeaning(ctx)
 	// What belongs together goes by the rules of this release (E-466).

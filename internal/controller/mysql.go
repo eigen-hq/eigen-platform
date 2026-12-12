@@ -382,7 +382,7 @@ func stageIn(job *batchv1.Job, volume, path string, marker corev1.EnvVar, c core
 	restic := &spec.Containers[0]
 	if restore {
 		// restic first, then the parts in parallel.
-		if i := len(spec.InitContainers); i == 0 || spec.InitContainers[i-1].Name != "restic" {
+		if i := len(spec.InitContainers); i == 0 || spec.InitContainers[i-1].Name != "restic" && spec.InitContainers[i-1].Name != exportMain {
 			spec.InitContainers = append(spec.InitContainers, spec.Containers[0])
 			spec.Containers = nil
 		}
