@@ -418,13 +418,23 @@ metadata:
   namespace: kube-system
 data:
   # Every outside name the cell answers, one line per lookup, and every one
-  # the own apps' DNS refuses (above): the API reads them to show where apps
-  # go (E-512). k3s imports *.override into its default block, the one that
-  # forwards outside names; NXDOMAIN, such as the search path's tries, stays
-  # out.
+  # the own apps' DNS refuses (below): the log store keeps them and the API
+  # reads them to show where apps go (E-512). k3s imports *.override into
+  # its default block, the one that forwards outside names; NXDOMAIN, such
+  # as the search path's tries, stays out. The cell's own names answer in a
+  # block of their own (cluster.server), so the log holds only outside ones.
   log.override: |
     log . "cell-out {remote} {type} {name} {rcode}" {
       class success
+    }
+  cluster.server: |
+    cluster.local:53 {
+      errors
+      kubernetes cluster.local {
+        pods insecure
+      }
+      cache 30
+      loadbalance
     }
   cell.server: |
     $CELL_DOMAIN:53 {

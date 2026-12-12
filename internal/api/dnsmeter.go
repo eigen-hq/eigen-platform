@@ -1,16 +1,13 @@
 package api
 
 import (
-	"bufio"
 	"cmp"
 	"context"
-	"io"
 	"regexp"
 	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -27,13 +24,15 @@ type Lookups interface {
 	SetExpectedHosts(ctx context.Context, app string, hosts []string, by string) error
 }
 
-// The cell's DNS: k3s's CoreDNS, which logs each outside name it answers
-// with cell-out and each one the own apps' DNS refuses with cell-shut
-// (deploy/bootstrap.sh).
+// The cell's DNS, k3s's CoreDNS, logs each outside name it answers with
+// cell-out and each one the own apps' DNS refuses with cell-shut
+// (deploy/bootstrap.sh); the log store keeps those lines (E-512).
 const (
-	dnsNamespace = "kube-system"
-	dnsOut       = "cell-out "
-	dnsShut      = "cell-shut "
+	dnsOut  = "cell-out "
+	dnsShut = "cell-shut "
+	// dnsLag is how long a line may take from the machine to the log
+	// store: the meter reads up to this long ago.
+	dnsLag = 30 * time.Second
 )
 
 // Sources of lookups: an app, a part of the platform, or an address the
@@ -44,10 +43,10 @@ const (
 	sourceCell     = "cell"
 )
 
-// MeterLookups reads, every tick, the lines the cell's DNS logged since the
-// last read and keeps them per day, source and name (E-512). It starts
-// after the newest lookup kept; lines logged while the API was down are
-// read then too, as long as the DNS's log still holds them.
+// MeterLookups reads, every tick, the lines the cell's DNS logged since
+// the last read from the log store and keeps them per day, source and name
+// (E-512). It starts after the newest lookup kept, so lines logged while
+// the API was down are read then too, as long as the store holds them.
 func (s *Server) MeterLookups(ctx context.Context, every time.Duration) {
 	var since time.Time
 	t := time.NewTicker(every)
@@ -68,45 +67,38 @@ func (s *Server) MeterLookups(ctx context.Context, every time.Duration) {
 	}
 }
 
-// meterLookups records the lines after since and gives the time of the
-// newest line read; on an error since stays, and the next tick reads again.
+// meterLookups records the lines after since and gives where the next read
+// starts; on an error since stays, and the next tick reads again.
 func (s *Server) meterLookups(ctx context.Context, since time.Time) (time.Time, error) {
+	end := s.now().UTC().Add(-dnsLag)
 	if since.IsZero() {
 		last, err := s.Lookups.LastLookup(ctx)
 		if err != nil {
 			return since, err
 		}
 		since = last
+		if since.IsZero() {
+			since = end.Add(-time.Hour)
+		}
 	}
-	var dns corev1.PodList
-	if err := s.Kube.List(ctx, &dns, client.InNamespace(dnsNamespace), client.MatchingLabels{"k8s-app": "kube-dns"}); err != nil {
+	if !end.After(since) {
+		return since, nil
+	}
+	got, err := cell.DNSLines(ctx, s.Logs, since, end)
+	if err != nil {
 		return since, err
 	}
+	if len(got) == cell.DNSLinesMax {
+		end = got[len(got)-1].Time
+	}
 	var lines []dnsLine
-	for _, p := range dns.Items {
-		opts := &corev1.PodLogOptions{Timestamps: true, LimitBytes: new(int64(32 << 20))}
-		if !since.IsZero() {
-			// The log's own times are to the second: lines up to since are
-			// read again and dropped.
-			opts.SinceTime = &metav1.Time{Time: since.Add(-time.Second)}
+	for _, g := range got {
+		if l := readDNSLine(g.Time, g.Msg); l.host != "" {
+			lines = append(lines, l)
 		}
-		stream, err := s.Pods.Pods(dnsNamespace).GetLogs(p.Name, opts).Stream(ctx)
-		if err != nil {
-			continue // it has not started yet
-		}
-		ls, err := readDNSLog(stream, since)
-		_ = stream.Close()
-		if err != nil {
-			return since, err
-		}
-		lines = append(lines, ls...)
 	}
-	newest := since
-	for _, l := range lines {
-		newest = latest(newest, l.at)
-	}
-	if !hasLookup(lines) {
-		return newest, nil
+	if len(lines) == 0 {
+		return end, nil
 	}
 	sources, err := s.lookupSources(ctx)
 	if err != nil {
@@ -115,7 +107,7 @@ func (s *Server) meterLookups(ctx context.Context, since time.Time) (time.Time, 
 	if err := s.Lookups.RecordLookups(ctx, foldLookups(lines, sources)); err != nil {
 		return since, err
 	}
-	return newest, nil
+	return end, nil
 }
 
 func latest(a, b time.Time) time.Time {
@@ -125,8 +117,8 @@ func latest(a, b time.Time) time.Time {
 	return a
 }
 
-// dnsLine is one line of the DNS's log; host is empty for a line that is
-// no outside lookup.
+// dnsLine is an outside lookup in the DNS's log; host is empty for a line
+// that is none.
 type dnsLine struct {
 	at      time.Time
 	ip      string
@@ -134,47 +126,23 @@ type dnsLine struct {
 	refused bool
 }
 
-func hasLookup(ls []dnsLine) bool {
-	for _, l := range ls {
-		if l.host != "" {
-			return true
-		}
+// readDNSLine reads a line "[INFO] cell-out <ip> <type> <name> <rcode>"
+// the DNS wrote at at.
+func readDNSLine(at time.Time, msg string) dnsLine {
+	l := dnsLine{at: at.UTC()}
+	rest := strings.TrimPrefix(strings.TrimSpace(msg), "[INFO] ")
+	if r, ok := strings.CutPrefix(rest, dnsOut); ok {
+		rest = r
+	} else if r, ok := strings.CutPrefix(rest, dnsShut); ok {
+		rest, l.refused = r, true
+	} else {
+		return l
 	}
-	return false
-}
-
-// readDNSLog reads the lines after since from a log with the kubelet's
-// times in front: "<time> [INFO] cell-out <ip> <type> <name> <rcode>".
-func readDNSLog(in io.Reader, since time.Time) ([]dnsLine, error) {
-	var out []dnsLine
-	sc := bufio.NewScanner(in)
-	sc.Buffer(make([]byte, 64<<10), 1<<20)
-	for sc.Scan() {
-		stamp, rest, ok := strings.Cut(sc.Text(), " ")
-		if !ok {
-			continue
-		}
-		at, err := time.Parse(time.RFC3339Nano, stamp)
-		if err != nil || !at.After(since) {
-			continue
-		}
-		l := dnsLine{at: at.UTC()}
-		rest = strings.TrimPrefix(rest, "[INFO] ")
-		if r, ok := strings.CutPrefix(rest, dnsOut); ok {
-			rest = r
-		} else if r, ok := strings.CutPrefix(rest, dnsShut); ok {
-			rest, l.refused = r, true
-		} else {
-			out = append(out, l)
-			continue
-		}
-		f := strings.Fields(rest)
-		if len(f) == 4 && (f[1] == "A" || f[1] == "AAAA") && (l.refused || f[3] == "NOERROR") {
-			l.ip, l.host = f[0], outsideName(f[2])
-		}
-		out = append(out, l)
+	f := strings.Fields(rest)
+	if len(f) == 4 && (f[1] == "A" || f[1] == "AAAA") && (l.refused || f[3] == "NOERROR") {
+		l.ip, l.host = f[0], outsideName(f[2])
 	}
-	return out, sc.Err()
+	return l
 }
 
 // hostname is a name of letters, digits, hyphens and underscores, in
