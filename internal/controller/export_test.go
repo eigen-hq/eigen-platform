@@ -131,6 +131,22 @@ func TestExportImportScripts(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(tmp, "dump.sql")); string(b) != "CREATE TABLE notes();" {
 		t.Errorf("staged dump %q", b)
 	}
+
+	// A dump that fails says why, not which tables it was locking.
+	write(filepath.Join(bin, "pg_isready"), "#!/bin/sh\n", 0o755)
+	write(filepath.Join(bin, "pg_dump"), `#!/bin/sh
+echo "pg_dump: error: query failed: ERROR:  permission denied for table cell_marker" >&2
+printf 'pg_dump: detail: Query was: LOCK TABLE %s IN ACCESS SHARE MODE\n' "$(seq -s ', ' 1 2000)" >&2
+exit 1
+`, 0o755)
+	cmd := exec.Command("sh", "-c", "set -eu\n"+local(pgDumpScript))
+	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "STAGE="+tmp)
+	if out, err := cmd.CombinedOutput(); err == nil {
+		t.Fatalf("a failed dump passed: %s", out)
+	}
+	if log, _ := os.ReadFile(filepath.Join(dir, "log")); !strings.HasPrefix(string(log), "pg_dump: error: query failed: ERROR:  permission denied for table cell_marker") {
+		t.Errorf("a failed dump says %q", log)
+	}
 }
 
 // The operator exports one app at a time under its lock: an app without

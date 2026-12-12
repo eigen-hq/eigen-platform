@@ -174,6 +174,43 @@ func TestExistingDatabaseGetsThePinnedImage(t *testing.T) {
 	}
 }
 
+// The owner reads every table of its database, also one another role made,
+// so the export's dump as the owner does not stop at it (E-509). A cluster
+// made before gets the role's membership; one that has it is left alone.
+func TestDatabaseOwnerReadsEveryTable(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+	app.Name = "notes"
+	old := database(app, "")
+	role := map[string]any{"name": "notes", "ensure": "present", "login": true, "passwordSecret": map[string]any{"name": dbCredentials}}
+	if err := unstructured.SetNestedSlice(old.Object, []any{role}, "spec", "managed", "roles"); err != nil {
+		t.Fatal(err)
+	}
+	c := fakeClient(k8s.Scheme(), old)
+	r := &AppReconciler{Client: c}
+	got := &unstructured.Unstructured{}
+	got.SetGroupVersionKind(old.GroupVersionKind())
+	reconcile := func() {
+		t.Helper()
+		if _, _, err := r.ensureDatabase(ctx, app, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(old), got); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reconcile()
+	roles, _, _ := unstructured.NestedSlice(got.Object, "spec", "managed", "roles")
+	if len(roles) != 1 || fmt.Sprint(roles[0].(map[string]any)["inRoles"]) != "[pg_read_all_data]" {
+		t.Fatalf("roles %v", roles)
+	}
+	before := got.GetResourceVersion()
+	reconcile()
+	if got.GetResourceVersion() != before {
+		t.Error("a cluster with the owner role as declared was patched again")
+	}
+}
+
 // The digest belongs to its version: after a version-only update the image
 // must not keep the digest of the old one.
 func TestDigestFollowsTheVersion(t *testing.T) {

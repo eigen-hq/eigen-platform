@@ -113,7 +113,11 @@ spec:
       containers:
         - name: rclone
           image: rclone/rclone:${RCLONE_VERSION}
-          args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080"]
+          # Each access key id has its own view of the target, and an
+          # export's parts are written with other keys than the API's that
+          # reads them back: a view lists a folder as it is now, never as
+          # it was minutes before (E-509).
+          args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080", --dir-cache-time, "0s"]
           env:
             - name: RCLONE_CONFIG
               value: /target/rclone.conf

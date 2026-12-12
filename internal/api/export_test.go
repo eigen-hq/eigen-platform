@@ -242,6 +242,10 @@ func TestExportAndMoveIn(t *testing.T) {
 	if ex.Status.Phase != cellv1.RunFailed || !strings.Contains(ex.Status.Message, "notes") || s3.get(folder, "export.json") != "" {
 		t.Errorf("without the app's files in the target: %s %q", ex.Status.Phase, ex.Status.Message)
 	}
+	// The app's row says the same as the summary, and why.
+	if a := ex.Status.Apps; len(a) != 1 || a[0].Phase != cellv1.RunFailed || a[0].Message != "volume data is not in the backup target" {
+		t.Errorf("the app's row: %+v", a)
+	}
 
 	// Again, with the files there.
 	code, body = old.do("POST", "/v0/exports", "admin", nil)
