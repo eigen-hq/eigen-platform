@@ -189,6 +189,11 @@ spec:
       ports:
         - {protocol: TCP, port: 5000}
     - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: cell-build-daemon}
+      ports:
+        - {protocol: TCP, port: 1234}
+    - to:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
@@ -220,6 +225,58 @@ spec:
             matchLabels: {app.kubernetes.io/name: traefik}
       ports:
         - {protocol: TCP, port: websecure}
+---
+# The BuildKit of each build runs in a pod of its own (E-500): it runs the
+# steps a source names, which reach the internet and never the registry,
+# where anyone reads apps/ and with it the company's code. Its Job reaches
+# it through these names (<host>.cell-build-daemons), also before it
+# answers, which the Job waits for.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-build-daemons
+  namespace: cell-build
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: cell-build-daemon
+  ports:
+    - {name: buildkit, port: 1234}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-build-daemons
+  namespace: cell-build
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-build-daemon
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: cell-build-job}
+      ports:
+        - {protocol: TCP, port: 1234}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 80}
+        - {protocol: TCP, port: 22}
 ---
 # How the cell signs in at private Git repositories (E-499), read only: the
 # API writes and reads it, a fetch Job gets its own repository's keys. It
@@ -268,7 +325,7 @@ rules:
     verbs: [get, list, watch, create, delete]
   - apiGroups: [""]
     resources: [pods]
-    verbs: [get, list]
+    verbs: [get, list, create, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
