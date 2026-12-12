@@ -123,19 +123,97 @@ func (s *Server) listOwnApps(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		if !a.Spec.OwnTrial() {
 			continue
 		}
-		v := ownAppView{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, Phase: string(a.Status.Phase), URL: a.Status.URL, Since: a.CreationTimestamp.UTC(), Reaches: []string{}}
-		for _, g := range gains(a.Name, &a.Spec) {
-			// What it runs is no way out of its walls.
-			if g.Wide && !strings.HasPrefix(g.ID, "image/") && !slices.Contains(v.Reaches, g.Says) {
-				v.Reaches = append(v.Reaches, g.Says)
-			}
-		}
-		out.Apps = append(out.Apps, v)
+		out.Apps = append(out.Apps, ownAppView{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, Phase: string(a.Status.Phase), URL: a.Status.URL, Since: a.CreationTimestamp.UTC(), Reaches: reaches(&a)})
 		out.Spent[a.Spec.Owner] = sp.People[a.Spec.Owner]
 	}
 	slices.SortFunc(out.Apps, func(x, y ownAppView) int { return y.Since.Compare(x.Since) })
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// myOwnApps is what a person's own apps are to them (E-500): whether they
+// may start one and why not, theirs with what each reaches, and what waits
+// for their answer. DecideAt is the console's page where they answer and
+// remove one, signed in themselves: neither their assistant nor an app
+// acting for them decides what an own app reaches or takes its data.
+type myOwnApps struct {
+	May       bool         `json:"may"`
+	Why       string       `json:"why,omitempty"`
+	PerPerson int          `json:"perPerson"`
+	Apps      []ownAppView `json:"apps"`
+	Waiting   []ownWait    `json:"waiting"`
+	Starting  []ownStart   `json:"starting"`
+	DecideAt  string       `json:"decideAt"`
+}
+
+// ownStart is a start of the person's own app on its way: where it is.
+type ownStart struct {
+	Deploy  string `json:"deploy"`
+	App     string `json:"app"`
+	Stage   string `json:"stage"`
+	Summary string `json:"summary"`
+}
+
+// ownWait is a start of the person's own app that waits for their answer.
+type ownWait struct {
+	Deploy   string        `json:"deploy"`
+	App      string        `json:"app"`
+	Question string        `json:"question"`
+	Asks     []cellv1.Wish `json:"asks"`
+}
+
+func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	out := myOwnApps{May: true, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Waiting: []ownWait{}, Starting: []ownStart{}, DecideAt: "https://" + cfg.Host("console") + "/own"}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		if a.Spec.Owner != c.Username || !a.Spec.OwnTrial() {
+			continue
+		}
+		v := ownAppView{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, Phase: string(a.Status.Phase), URL: a.Status.URL, Since: a.CreationTimestamp.UTC(), Reaches: reaches(&a)}
+		out.Apps = append(out.Apps, v)
+	}
+	slices.SortFunc(out.Apps, func(x, y ownAppView) int { return y.Since.Compare(x.Since) })
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return err
+	}
+	for _, d := range starting(deploys.Items, c.Username) {
+		if d.Spec.Start.ByID != c.ID {
+			continue // an earlier account's of the same name
+		}
+		if d.Status.Stage == cellv1.DeployWaitingForYou && len(d.Status.Asks) > 0 {
+			out.Waiting = append(out.Waiting, ownWait{Deploy: d.Name, App: d.Spec.Start.Name, Question: d.Status.Question, Asks: d.Status.Asks})
+		} else {
+			out.Starting = append(out.Starting, ownStart{Deploy: d.Name, App: d.Spec.Start.Name, Stage: d.Status.Stage, Summary: d.Status.Summary})
+		}
+	}
+	if err := s.mayStartPersonal(ctx, c, "personal"); err != nil {
+		out.May, out.Why = false, err.Error()
+	} else if err := s.ownAppsLeft(ctx, c.Username, ""); err != nil {
+		out.May, out.Why = false, err.Error()
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// reaches is what an own app gets past its own walls, in plain words.
+func reaches(a *cellv1.App) []string {
+	out := []string{}
+	for _, g := range gains(a.Name, &a.Spec) {
+		// What it runs is no way out of its walls.
+		if g.Wide && !strings.HasPrefix(g.ID, "image/") && !slices.Contains(out, g.Says) {
+			out = append(out, g.Says)
+		}
+	}
+	return out
 }
 
 // memberDeploys are the routes a person who is no admin calls to run an own
@@ -151,9 +229,12 @@ var memberDeploys = map[string]bool{
 
 // memberMay lets a person who is no admin deploy once everyone may start
 // own apps: their own deploys only, which start as own apps (startFits);
-// GET /v0/deploys lists only theirs. Anything it cannot read refuses.
+// GET /v0/deploys lists only theirs. Anything it cannot read refuses. Also
+// through an app acting for them, such as the office (E-445): appMay lets
+// it call only what its manifest names and an assistant may, and a start
+// through it is asked like their assistant's (DeployStart.Assistant).
 func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
-	if !memberDeploys[rt.method+" "+rt.path] || c.Support != "" || c.Via == ViaApp || c.Role == RoleAgent {
+	if !memberDeploys[rt.method+" "+rt.path] || c.Support != "" || c.Role == RoleAgent {
 		return false
 	}
 	if p, err := s.ownPolicy(r.Context()); err != nil || p.Who != "everyone" {
@@ -179,7 +260,40 @@ func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
 	return err == nil && app.Spec.Owner == c.Username && !app.Spec.IsAssistant()
 }
 
+// memberWhy says why a person who is no admin may not call a deploy route,
+// and what to do; "" when it is no such route.
+func (s *Server) memberWhy(r *http.Request, c *Caller, rt route) string {
+	if !memberDeploys[rt.method+" "+rt.path] || c.Support != "" || c.Role == RoleAgent {
+		return ""
+	}
+	if p, err := s.ownPolicy(r.Context()); err != nil || p.Who != "everyone" {
+		return onlyAdminsStart
+	}
+	return fmt.Sprintf("deploy %s is not yours: you see and change only the deploys of your own apps", r.PathValue("name"))
+}
+
+// onlyAdminsStart is why a person who is no admin starts no own app.
+const onlyAdminsStart = "Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps."
+
 // memberOwns is whether d is a deploy of c's own app, or not started yet.
+// A run the cell started for their app, such as a new commit's, is theirs
+// too: it asks them what the new version wants to reach. Both by the
+// account's ID, which a later account of the same name does not get.
 func memberOwns(d *cellv1.Deploy, c *Caller) bool {
-	return d.Spec.Requester.ID == c.ID && (d.Spec.Start == nil || d.Spec.Start.Mode == "personal")
+	st := d.Spec.Start
+	return d.Spec.Requester.ID == c.ID && (st == nil || st.Mode == "personal") ||
+		st != nil && st.Mode == "personal" && st.ByID == c.ID
+}
+
+// starting are person's own apps that are started and neither run nor
+// ended: each counts against their five before it installs.
+func starting(deploys []cellv1.Deploy, person string) []cellv1.Deploy {
+	var out []cellv1.Deploy
+	for _, d := range deploys {
+		st := d.Spec.Start
+		if st != nil && st.Owner == person && !d.Spec.Cancelled && !slices.Contains([]string{cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled}, d.Status.Stage) {
+			out = append(out, d)
+		}
+	}
+	return out
 }

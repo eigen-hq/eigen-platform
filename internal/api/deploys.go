@@ -1314,7 +1314,7 @@ func (s *Server) mayStartPersonal(ctx context.Context, c *Caller, mode string) e
 		return errorf(http.StatusForbidden, "a company app needs an admin")
 	}
 	if p, err := s.ownPolicy(ctx); err != nil || p.Who != "everyone" {
-		return cmp.Or(err, error(errorf(http.StatusForbidden, "personal apps are for admins in this cell: ask an admin")))
+		return cmp.Or(err, error(errorf(http.StatusForbidden, "%s", onlyAdminsStart)))
 	}
 	return nil
 }

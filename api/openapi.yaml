@@ -875,11 +875,14 @@ paths:
   /v0/deploys/upload:
     post:
       operationId: uploadDeploy
+      x-assistant: true
       description: |
         Records a deploy of an app's files: the body is a .tar.gz or .zip
         archive of at most 100 MiB (a folder the console packs, or a file
         the person drops). The cell's registry keeps it; the platform then
-        reads it as it reads a repository (E-188).
+        reads it as it reads a repository (E-188). An app acting for a
+        person, such as the office, may send it (E-500); assistants get no
+        tool for it, as a tool sends no file.
       parameters:
         - {name: file, in: query, schema: {type: string, maxLength: 200}, description: The archive's file name; it proposes the app's name.}
         - {name: path, in: query, schema: {type: string}, description: "The app's folder inside the archive, such as apps/web."}
@@ -1027,6 +1030,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: cancelDeploy
+      x-assistant: true
       description: "Stops a deploy that has not ended: the operator takes back its changes that did not start, stops its packer and then marks it Cancelled. A running change ends first. Cancelling it again answers the same; 409 once it is ready or failed."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4294,6 +4298,23 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/me/own-apps:
+    get:
+      operationId: getMyOwnApps
+      x-assistant: true
+      description: >-
+        The caller's own apps (E-500): whether they may start one and, if not, why and
+        what to do; each of theirs with its address and what it reaches past its own
+        walls; and each start that waits for their answer to what it may reach. They
+        answer, and remove an app with its data, at decideAt, the console's page, signed
+        in themselves: their assistant and an app acting for them may start an own app
+        (createDeploy or uploadDeploy, getDeploy, startDeploy with mode personal,
+        cancelDeploy), never decide what it reaches or remove it. Open to everyone
+        signed in.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The caller's own apps., content: {application/json: {schema: {$ref: "#/components/schemas/MyOwnApps"}}}}
   /v0/me/apps:
     get:
       operationId: listMyApps
@@ -5949,6 +5970,60 @@ components:
               url: {type: string}
               since: {type: string, format: date-time}
               reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
+    MyOwnApps:
+      type: object
+      additionalProperties: false
+      required: [may, perPerson, apps, waiting, starting, decideAt]
+      properties:
+        may: {type: boolean, description: "Whether the caller may start an own app now."}
+        why: {type: string, description: "Why not, and what to do; only when may is false."}
+        perPerson: {type: integer, description: "How many own apps one person runs at most."}
+        decideAt: {type: string, description: "The console's page where the caller answers what an own app may reach and removes one."}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, owner, phase, since, reaches]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              owner: {type: string}
+              phase: {type: string}
+              url: {type: string}
+              since: {type: string, format: date-time}
+              reaches: {type: array, items: {type: string}, description: "What it gets past its own walls, in plain words."}
+        starting:
+          type: array
+          description: "Starts of the caller's own apps on their way, which count against perPerson before they run."
+          items:
+            type: object
+            additionalProperties: false
+            required: [deploy, app, stage, summary]
+            properties:
+              deploy: {type: string}
+              app: {type: string}
+              stage: {type: string}
+              summary: {type: string, description: One sentence on what happens.}
+        waiting:
+          type: array
+          description: "Starts of the caller's own apps that wait for their answer (allowDeploy, at decideAt)."
+          items:
+            type: object
+            additionalProperties: false
+            required: [deploy, app, question, asks]
+            properties:
+              deploy: {type: string}
+              app: {type: string}
+              question: {type: string}
+              asks:
+                type: array
+                items:
+                  type: object
+                  required: [key, text]
+                  properties:
+                    key: {type: string}
+                    text: {type: string}
     WebAccess:
       type: object
       additionalProperties: false

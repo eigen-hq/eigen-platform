@@ -29,6 +29,7 @@
   import Changes from "./views/Changes.svelte";
   import Home from "./views/Home.svelte";
   import Knowledge from "./views/Knowledge.svelte";
+  import MyOwnApps from "./views/MyOwnApps.svelte";
   import Machines from "./views/Machines.svelte";
   import Malware from "./views/Malware.svelte";
   import Organization from "./views/Organization.svelte";
@@ -173,9 +174,9 @@
     })();
   });
 
-  // Pages for everyone, a person without a role too: the guide and their
-  // own assistant.
-  const own = $derived(section === "/guide" || section === "/assistant");
+  // Pages for everyone, a person without a role too: the guide, their own
+  // assistant and their own apps.
+  const own = $derived(section === "/guide" || section === "/assistant" || section === "/own");
   // A deploy, the catalog and the map belong to the apps.
   const current = (href: string) => (!runs && !own) || (href === "/" ? section === "/" : section === href || (href === "/apps" && (["/deploys", "/catalog", "/map", "/malware"].includes(section))));
 
@@ -228,6 +229,7 @@
               </a>
             {/if}
             <a href="/assistant"><Icon name="spark" />Your assistant</a>
+            <a href="/own"><Icon name="apps" />Your own apps</a>
             {#if admin}<button onclick={() => { remote = true; menu = false; }}><Icon name="globe" />Outside agents</button>{/if}
             {#if admin}<button onclick={() => { outsideTools = true; menu = false; }}><Icon name="wrench" />Outside tools</button>{/if}
             <button onclick={() => tone.toggle()}><Icon name={tone.current === "night" ? "sun" : "moon"} />{tone.current === "night" ? "Paper tone" : "Night tone"}</button>
@@ -245,6 +247,8 @@
       <Guide open={rest} {admin} onnavigate={navigate} />
     {:else if section === "/assistant"}
       <Assistant {cell} {admin} />
+    {:else if section === "/own"}
+      <MyOwnApps />
     {:else if !runs || section === "/knowledge"}
       <Knowledge {me} seesApps={runs} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else if section === "/apps"}
