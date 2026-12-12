@@ -43,11 +43,12 @@ func newDeployRun(t *testing.T) *deployRun {
 }
 
 // person makes a person for the test, deleted when it ends. The name is
-// new for every run: a run that stopped early leaves its people behind.
+// the same in every run (account removes one a stopped run left), so a
+// person's own app keeps its address and the cell's kept certificate for
+// it (E-477): a new name per run asked Let's Encrypt for a new one each time.
 func person(t *testing.T, admin *apiClient, role string, groups ...string) *apiClient {
 	t.Helper()
-	name := fmt.Sprintf("%s%s-%d", deployPrefix(), role, time.Now().UnixNano()%1e4)
-	return admin.account(t, name, e2ePassword, groups...)
+	return admin.account(t, deployPrefix()+role, e2ePassword, groups...)
 }
 
 // deploy drops req in the box and returns the deploy's name; it starts
