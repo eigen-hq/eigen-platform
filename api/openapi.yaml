@@ -3852,6 +3852,197 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/exports:
+    get:
+      operationId: listExports
+      x-assistant: true
+      description: |
+        The cell's exports of everything (E-507), newest first, and the
+        complete exports of other cells (or of an earlier installation of
+        this one) in the same backup target, which a move brings in
+        (`found`). An export is written to `exports/<folder>` beside the
+        cell's folder in its backup target, in open formats; it is not
+        encrypted. Admins only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The exports., content: {application/json: {schema: {$ref: "#/components/schemas/Exports"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createExport
+      description: |
+        Takes everything out (E-507): each company app with its files,
+        database, object storage and keys, the people and groups, every
+        mailbox, the knowledge and the settings, into a new folder in the
+        backup target. Follow it at `GET /v0/exports/{folder}`; `export.json`
+        is written last and marks it complete, `README.md` says what is
+        where. Apps keep running; each stops for no longer than its backup
+        hooks take. 409: the cell has no backup target, or an export is
+        being written.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The export started., content: {application/json: {schema: {$ref: "#/components/schemas/Export"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/schedule:
+    put:
+      operationId: setExportSchedule
+      description: |
+        How often an export of everything starts by itself: `month`,
+        `quarter`, or `""` for never. The newest 4 such exports stay; older
+        ones go. 409: the cell has no backup target.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [every]
+              properties:
+                every: {type: string, enum: ["", month, quarter]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The schedule.
+          content: {application/json: {schema: {type: object, required: [every], properties: {every: {type: string}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/{folder}:
+    parameters:
+      - {name: folder, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getExport
+      x-assistant: true
+      description: One export of the cell, with each app's and each part's state and size, and what did not move.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The export., content: {application/json: {schema: {$ref: "#/components/schemas/Export"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteExport
+      description: |
+        Deletes an export from the backup target, `export.json` first; also
+        an export of another cell from `found`. 409: it is being written or
+        brought in.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: "The export is gone from the list; its files go in the background, export.json first."}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/exports/{folder}/download:
+    parameters:
+      - {name: folder, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: downloadExport
+      description: |
+        A complete export as one zip, streamed from the backup target:
+        nothing of it is kept on the cell. Unpacked, it is the folder as it
+        lies in the target.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The zip., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in:
+    get:
+      operationId: getMoveIn
+      x-assistant: true
+      description: |
+        How far the move into this cell got (E-508): each step of the cell's
+        own parts, each app from its install and the restore of its data,
+        and the people it brought in who have not signed in yet.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The move., content: {application/json: {schema: {$ref: "#/components/schemas/MoveIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startMoveIn
+      description: |
+        Brings a complete export in from the backup target (E-508): groups,
+        people (with the account ids apps know them by, without passwords),
+        settings, knowledge, mail, then each app, installed from its
+        manifest and filled from its part of the export. An app of a name
+        that runs here already stays as it is. Starting it is the admin's
+        decision on each app's install. Check it first with
+        `POST /v0/move-in/check`; once it ran, send the invites.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The move started., content: {application/json: {schema: {$ref: "#/components/schemas/MoveRun"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in/check:
+    post:
+      operationId: checkMoveIn
+      x-assistant: true
+      description: What a move of the export would bring, and what it leaves, before anything changes.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The preview., content: {application/json: {schema: {$ref: "#/components/schemas/MoveInPreview"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/move-in/invites:
+    post:
+      operationId: sendMoveInvites
+      description: |
+        Invites everyone the move brought in who has not signed in yet:
+        each sets a new password, and a second factor where the cell
+        requires one. Where the cell sends no mail, or a person has no
+        address, the answer holds a one-time password to hand over.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Each invite.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [username, mailed]
+                  properties:
+                    username: {type: string}
+                    mailed: {type: boolean}
+                    link: {type: string}
+                    password: {type: string}
+                    expires: {type: string, format: date-time}
+                    error: {type: string}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -7026,6 +7217,164 @@ components:
             properties:
               app: {type: string}
               reason: {type: string}
+    Exports:
+      type: object
+      required: [target, every, exports, found]
+      properties:
+        target:
+          type: object
+          required: [configured]
+          properties:
+            configured: {type: boolean}
+            where: {type: string}
+        every: {type: string, description: "How often an export starts by itself: month, quarter or empty for never."}
+        exports: {type: array, items: {$ref: "#/components/schemas/Export"}}
+        found:
+          type: array
+          description: Complete exports in the backup target that are not this cell's.
+          items:
+            type: object
+            required: [folder, cell, completed, apps, people, mailboxes, bytes]
+            properties:
+              folder: {type: string}
+              cell: {type: string}
+              completed: {type: string, format: date-time}
+              apps: {type: integer}
+              people: {type: integer}
+              mailboxes: {type: integer}
+              bytes: {type: integer}
+        foundError: {type: string, description: Why the exports in the target could not be read.}
+    Export:
+      type: object
+      required: [name, folder, phase, scheduled, apps, parts, left, bytes]
+      properties:
+        name: {type: string}
+        folder: {type: string, description: "Its folder under exports/ in the backup target: the cell's domain and the UTC time it started."}
+        phase: {type: string, enum: [Pending, Running, Completed, Failed]}
+        message: {type: string}
+        reason: {type: string}
+        by: {type: string}
+        scheduled: {type: boolean}
+        started: {type: string, format: date-time}
+        completed: {type: string, format: date-time}
+        bytes: {type: integer}
+        apps:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              phase: {type: string}
+              message: {type: string}
+              volumes: {type: array, items: {type: string}}
+              files: {type: integer}
+              bytes: {type: integer}
+              database: {type: string}
+              databaseBytes: {type: integer}
+              bucket: {type: boolean}
+              bucketObjects: {type: integer}
+              bucketBytes: {type: integer}
+              keys: {type: integer}
+              hooks: {type: array, items: {type: object}}
+        parts:
+          type: array
+          description: "The cell's own parts: manifests, people, groups, settings, knowledge, mail."
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string}
+              phase: {type: string}
+              message: {type: string}
+              count: {type: integer}
+              messages: {type: integer}
+              bytes: {type: integer}
+        left:
+          type: array
+          description: What does not move, why, and what to do about it.
+          items: {$ref: "#/components/schemas/ExportLeft"}
+    ExportLeft:
+      type: object
+      required: [what, why, todo]
+      properties:
+        what: {type: string}
+        why: {type: string}
+        todo: {type: string}
+    MoveInRequest:
+      type: object
+      additionalProperties: false
+      required: [folder]
+      properties:
+        folder: {type: string, description: "An export's folder, from found or exports of GET /v0/exports."}
+    MoveApp:
+      type: object
+      required: [name, title, what, bytes]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        what: {type: string, enum: [bring, here, skip], description: "bring: installed and filled from the export; here: an app of the name runs here and stays as it is; skip: it cannot come (why says what to do)."}
+        why: {type: string}
+        bytes: {type: integer}
+        phase: {type: string}
+        message: {type: string}
+    MoveInPreview:
+      type: object
+      required: [folder, from, completed, apps, people, groups, knowledge, mail, settings, left]
+      properties:
+        folder: {type: string}
+        from: {type: string, description: The domain of the cell the export came from.}
+        completed: {type: string, format: date-time}
+        apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
+        people:
+          type: object
+          required: [total, new, here, admins]
+          properties:
+            total: {type: integer}
+            new: {type: integer}
+            here: {type: array, items: {type: string}, description: "People of the same username here already; they stay as they are, with the account they have here, so apps that know people by their account see them as new."}
+            admins: {type: array, items: {type: string}, description: The people who come as the cell's admins.}
+        groups: {type: integer}
+        knowledge: {type: integer}
+        mail:
+          type: object
+          required: [mailboxes, messages, bytes]
+          properties:
+            mailboxes: {type: integer}
+            messages: {type: integer}
+            bytes: {type: integer}
+            why: {type: string, description: Why the mail cannot come; empty when it can.}
+        settings: {type: boolean}
+        left: {type: array, items: {$ref: "#/components/schemas/ExportLeft"}}
+    MoveRun:
+      type: object
+      required: [folder, from, by, started, phase, steps]
+      properties:
+        folder: {type: string}
+        from: {type: string}
+        by: {type: string}
+        started: {type: string, format: date-time}
+        ended: {type: string, format: date-time}
+        phase: {type: string, enum: [Running, Completed, Failed]}
+        steps:
+          type: array
+          items:
+            type: object
+            required: [name, phase, done, total]
+            properties:
+              name: {type: string, enum: [groups, people, settings, knowledge, mail, apps]}
+              phase: {type: string}
+              message: {type: string}
+              done: {type: integer}
+              total: {type: integer}
+    MoveIn:
+      type: object
+      required: [run, apps, waiting]
+      properties:
+        run: {allOf: [{$ref: "#/components/schemas/MoveRun"}], nullable: true, description: The move since the platform last started; null for none.}
+        apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
+        waiting: {type: array, items: {type: string}, description: People the move brought in who have not signed in yet.}
     BackupSettings:
       type: object
       additionalProperties: false

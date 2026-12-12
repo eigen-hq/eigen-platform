@@ -253,6 +253,11 @@ type Server struct {
 	// Mailboxes keeps people's mailboxes on the own mail server (E-120);
 	// nil answers 409.
 	Mailboxes Mailboxes
+	// ExportsURL is where the API reaches the exports in the backup target
+	// (E-507); empty means the backup gateway (tests set it).
+	ExportsURL string
+	// moving is the move-in under way (E-508).
+	moving moving
 	// ListModels asks a model provider for its models, which checks its key
 	// before it is taken; nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
@@ -551,6 +556,17 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/backup-target", RoleAdmin, s.setBackupTarget},
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
+		// Move out with all data (E-507), and into another cell (E-508).
+		{"GET", "/v0/exports", RoleAdmin, s.listExports},
+		{"POST", "/v0/exports", RoleAdmin, s.createExport},
+		{"PUT", "/v0/exports/schedule", RoleAdmin, s.setExportSchedule},
+		{"GET", "/v0/exports/{folder}", RoleAdmin, s.getExport},
+		{"DELETE", "/v0/exports/{folder}", RoleAdmin, s.deleteExport},
+		{"GET", "/v0/exports/{folder}/download", RoleAdmin, s.downloadExport},
+		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
+		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
+		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
+		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},

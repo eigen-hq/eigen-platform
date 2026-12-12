@@ -1,0 +1,266 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: exports.cell.internal
+spec:
+  group: cell.internal
+  names:
+    kind: Export
+    listKind: ExportList
+    plural: exports
+    singular: export
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.folder
+      name: Folder
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .status.completedAt
+      name: Completed
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          Export is one copy of everything the company has in the cell, in open
+          formats, in the folder exports/<folder> of the backup target (E-507).
+          The operator writes each app's part, the API the cell's own parts and,
+          last, export.json, which marks it complete.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              by:
+                description: By is the person who started it.
+                type: string
+              folder:
+                description: |-
+                  Folder is the export's folder under exports/ of the backup target:
+                  the cell's domain and the UTC time it started.
+                pattern: ^[a-z0-9][a-z0-9.-]{0,120}$
+                type: string
+                x-kubernetes-validations:
+                - message: folder is immutable
+                  rule: self == oldSelf
+              reason:
+                description: |-
+                  Reason: "by <who>" for one started by hand, "scheduled" for one the
+                  schedule started.
+                type: string
+            required:
+            - folder
+            type: object
+          status:
+            description: |-
+              ExportStatus is written by two: the operator owns Apps and AppsDone, the
+              API everything else. Each writes its fields with a merge patch.
+            properties:
+              apps:
+                description: Apps are the apps' parts, in the order they ran.
+                items:
+                  description: ExportedApp is one app's part of an export.
+                  properties:
+                    bucket:
+                      description: 'Bucket: the objects of the app''s bucket are in
+                        bucket/.'
+                      type: boolean
+                    bucketBytes:
+                      format: int64
+                      type: integer
+                    bucketObjects:
+                      format: int64
+                      type: integer
+                    bytes:
+                      format: int64
+                      type: integer
+                    database:
+                      description: Database is the engine of the dump in database/,
+                        if any.
+                      type: string
+                    databaseBytes:
+                      format: int64
+                      type: integer
+                    files:
+                      format: int64
+                      type: integer
+                    hooks:
+                      description: Hooks are how the app's backup hooks went around
+                        its part (E-402).
+                      items:
+                        description: HookResult is how one backup hook went (E-402).
+                        properties:
+                          at:
+                            format: date-time
+                            type: string
+                          message:
+                            description: |-
+                              Message says why it failed or was skipped: an exit code, a timeout.
+                              The command's output is not kept: it may hold a secret.
+                            type: string
+                          name:
+                            type: string
+                          phase:
+                            description: |-
+                              Phase: Succeeded, Failed, or Skipped while no pod of the app runs
+                              its container.
+                            type: string
+                          when:
+                            type: string
+                        required:
+                        - at
+                        - name
+                        - phase
+                        - when
+                        type: object
+                      type: array
+                    keys:
+                      description: 'Keys: the app''s keys are in keys/ (E-500).'
+                      type: boolean
+                    message:
+                      description: Message says why the part failed, or what runs
+                        now.
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      description: Lifecycle of Backup, Restore, ChangeRequest and
+                        Task.
+                      enum:
+                      - Pending
+                      - WaitingForApproval
+                      - WaitingForInput
+                      - Running
+                      - Completed
+                      - Failed
+                      - Succeeded
+                      - RolledBack
+                      - Rejected
+                      type: string
+                    title:
+                      type: string
+                    volumes:
+                      description: Volumes are the app's volumes in files/.
+                      items:
+                        type: string
+                      type: array
+                  required:
+                  - name
+                  - phase
+                  type: object
+                type: array
+              appsDone:
+                description: 'AppsDone: every app''s job ran.'
+                type: boolean
+              completedAt:
+                format: date-time
+                type: string
+              left:
+                description: Left is what did not move, each with what to do.
+                items:
+                  description: ExportLeft is something that did not move, why, and
+                    what to do.
+                  properties:
+                    todo:
+                      type: string
+                    what:
+                      type: string
+                    why:
+                      type: string
+                  required:
+                  - todo
+                  - what
+                  - why
+                  type: object
+                type: array
+              message:
+                type: string
+              parts:
+                description: |-
+                  Parts are the cell's own parts: people, groups, mail, knowledge,
+                  settings, manifests.
+                items:
+                  description: ExportPart is one of the cell's own parts of an export.
+                  properties:
+                    bytes:
+                      format: int64
+                      type: integer
+                    count:
+                      description: |-
+                        Count is what the part holds: people, groups, mailboxes (with
+                        Messages), entries, settings or apps.
+                      format: int64
+                      type: integer
+                    message:
+                      type: string
+                    messages:
+                      format: int64
+                      type: integer
+                    name:
+                      description: 'Name: people, groups, mail, knowledge, settings
+                        or manifests.'
+                      type: string
+                    phase:
+                      description: Lifecycle of Backup, Restore, ChangeRequest and
+                        Task.
+                      enum:
+                      - Pending
+                      - WaitingForApproval
+                      - WaitingForInput
+                      - Running
+                      - Completed
+                      - Failed
+                      - Succeeded
+                      - RolledBack
+                      - Rejected
+                      type: string
+                  required:
+                  - name
+                  - phase
+                  type: object
+                type: array
+              phase:
+                description: Lifecycle of Backup, Restore, ChangeRequest and Task.
+                enum:
+                - Pending
+                - WaitingForApproval
+                - WaitingForInput
+                - Running
+                - Completed
+                - Failed
+                - Succeeded
+                - RolledBack
+                - Rejected
+                type: string
+              startedAt:
+                format: date-time
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -41,7 +41,7 @@ import (
 // backup-crypt).
 
 const (
-	gatewayRegion  = "us-east-1" // the gateway takes any; clients want one
+	gatewayRegion  = cell.GatewayRegion
 	backupSecret   = "backup-s3"
 	cryptStore     = "backup-crypt"
 	cryptArchive   = "crypt-"
@@ -55,7 +55,7 @@ var (
 )
 
 // gatewayURL is the backup gateway's S3 endpoint.
-const gatewayURL = "http://backup-gateway." + cell.SystemNamespace + ".svc:8080"
+const gatewayURL = cell.GatewayURL
 
 // backupTarget is what apps need of the cell-system/backup-target secret
 // written by bootstrap; the target itself stays with the gateway.

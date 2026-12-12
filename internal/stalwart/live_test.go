@@ -458,3 +458,118 @@ func TestLiveScanner(t *testing.T) {
 		t.Errorf("the released mail did not arrive whole: %s", box)
 	}
 }
+
+// TestLiveArchive moves a mailbox's folders out as mbox and into another
+// account over JMAP (E-507, E-508), against the image cells run, started as
+// for TestLiveAdminMail.
+func TestLiveArchive(t *testing.T) {
+	url := os.Getenv("STALWART_TEST_URL")
+	if url == "" {
+		t.Skip("STALWART_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{URL: url, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "move.test", HTTP: http.DefaultClient}
+	if id, err := c.domainID(ctx); err != nil {
+		t.Fatal(err)
+	} else if id == "" {
+		manual := map[string]any{"@type": "Manual"}
+		if _, err := c.create(ctx, "Domain", map[string]any{"name": c.Domain, "certificateManagement": manual, "dkimManagement": manual, "dnsManagement": manual}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	name := fmt.Sprintf("ada%d", time.Now().Unix())
+	if _, err := c.Create(ctx, name, "Ada"); err != nil {
+		t.Fatal(err)
+	}
+	from, err := c.AccountID(ctx, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folders, err := c.Folders(ctx, from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inbox := slices.IndexFunc(folders, func(f Folder) bool { return f.Role == "inbox" })
+	if inbox < 0 {
+		t.Fatalf("no inbox: %+v", folders)
+	}
+	sub, err := c.EnsureFolder(ctx, from, "Projects/2026", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := c.EnsureFolder(ctx, from, "Projects/2026", ""); err != nil || again != sub {
+		t.Errorf("a second EnsureFolder: %s %v, want %s", again, err, sub)
+	}
+	at := time.Date(2026, 11, 3, 8, 30, 0, 0, time.UTC)
+	msg := func(subject, body string) []byte {
+		return []byte("From: bob@example.org\r\nTo: " + name + "@move.test\r\nSubject: " + subject + "\r\nDate: Tue, 03 Nov 2026 08:30:00 +0000\r\nMessage-ID: <" + subject + "@example.org>\r\n\r\n" + body + "\r\n")
+	}
+	if err := c.Import(ctx, from, folders[inbox].ID, Message{Received: at, Keywords: []string{"$seen", "$flagged"}}, msg("hello", "From the start\r\n>From here")); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Import(ctx, from, sub, Message{Received: at}, msg("plan", "the plan")); err != nil {
+		t.Fatal(err)
+	}
+
+	// Out as mbox, folder by folder.
+	if folders, err = c.Folders(ctx, from); err != nil {
+		t.Fatal(err)
+	}
+	boxes := map[string]*strings.Builder{}
+	roles := map[string]string{}
+	for _, f := range folders {
+		if f.Total == 0 {
+			continue
+		}
+		var b strings.Builder
+		if err := c.EachMessage(ctx, from, f.ID, func(m Message, raw []byte) error { return WriteMbox(&b, m, raw) }); err != nil {
+			t.Fatal(err)
+		}
+		boxes[f.Path], roles[f.Path] = &b, f.Role
+	}
+	if len(boxes) != 2 || boxes["Projects/2026"] == nil || !strings.Contains(boxes[folders[inbox].Path].String(), "Status: RO\nX-Status: F\n") {
+		t.Fatalf("mboxes %v", boxes)
+	}
+
+	// In, into another account, as a move does.
+	to := name + "b"
+	if _, err := c.Create(ctx, to, "Ada again"); err != nil {
+		t.Fatal(err)
+	}
+	dst, err := c.AccountID(ctx, to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, b := range boxes {
+		id, err := c.EnsureFolder(ctx, dst, path, roles[path])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := ReadMbox(strings.NewReader(b.String()), func(m Message, raw []byte) error { return c.Import(ctx, dst, id, m, raw) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := c.Folders(ctx, dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range got {
+		if (f.Role == "inbox" || f.Path == "Projects/2026") && f.Total != 1 {
+			t.Errorf("%s holds %d messages", f.Path, f.Total)
+		}
+	}
+	var text string
+	i := slices.IndexFunc(got, func(f Folder) bool { return f.Role == "inbox" })
+	if err := c.EachMessage(ctx, dst, got[i].ID, func(m Message, raw []byte) error {
+		text = string(raw)
+		if !m.Received.Equal(at) || !slices.Contains(m.Keywords, "$flagged") || !slices.Contains(m.Keywords, "$seen") {
+			t.Errorf("message came as %+v", m)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "\r\n>From here") {
+		t.Errorf("text %q", text)
+	}
+}

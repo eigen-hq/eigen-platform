@@ -172,6 +172,11 @@ type RestoreSpec struct {
 	// volume was there. The app keeps all else as it is.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="machine is immutable"
 	Machine string `json:"machine,omitempty"`
+	// Export names the folder of an export (E-507) under exports/ of the
+	// backup target: the restore fills the app from its part there instead
+	// of a backup (E-508). Backup is then ignored.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="export is immutable"
+	Export string `json:"export,omitempty"`
 }
 
 // LostClaim is a volume claim of the app whose only copy was on a machine

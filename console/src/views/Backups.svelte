@@ -21,6 +21,7 @@
   import Tag from "../lib/ui/Tag.svelte";
   import Tile from "../lib/ui/Tile.svelte";
   import GuideHelp from "./GuideHelp.svelte";
+  import MoveOut from "./MoveOut.svelte";
 
   type App = components["schemas"]["App"];
   type Backup = components["schemas"]["Backup"];
@@ -400,6 +401,8 @@
     {/if}
   </section>
 {/if}
+
+{#if admin && target}<MoveOut />{/if}
 
 {#if mail}
   <section class="sec" aria-labelledby="h-mail">
