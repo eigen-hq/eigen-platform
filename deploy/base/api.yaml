@@ -69,6 +69,14 @@ rules:
   - apiGroups: [cell.internal]
     resources: [apps]
     verbs: [create, update]
+  # Exports (E-507): the API starts them, writes the cell's parts and ends
+  # them; the operator writes the apps' parts.
+  - apiGroups: [cell.internal]
+    resources: [exports]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [cell.internal]
+    resources: [exports/status]
+    verbs: [patch]
   # The machines of the cell (E-44). What they use comes from the metrics
   # store (E-87), their disks from Longhorn (Role in
   # storage-longhorn-classes.yaml).
@@ -275,6 +283,12 @@ rules:
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [backup-target-status, backup-settings]
+    verbs: [get]
+  # Its key at the backup gateway to the exports folder (E-507), which the
+  # operator writes.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-exports-key]
     verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]

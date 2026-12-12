@@ -336,6 +336,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err := r.restoreCopy(ctx, &app); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.restoreMovedIn(ctx, &app); err != nil {
+		return ctrl.Result{}, err
+	}
 	target, err := appTarget(ctx, r, &app, r.now())
 	if err != nil {
 		return ctrl.Result{}, err

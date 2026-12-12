@@ -317,6 +317,16 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				resolved = &cellv1.ResolvedBackup{ClaimsRecorded: true}
 			}
 		}
+		if resolved == nil && rs.Spec.Export != "" {
+			// A move brings the app back from its part of an export (E-508).
+			var done bool
+			if resolved, done, err = r.fromExport(ctx, &rs, &app, target); err != nil {
+				if done {
+					return fail(err.Error())
+				}
+				return ctrl.Result{}, err
+			}
+		}
 		if resolved == nil {
 			var done bool
 			resolved, done, err = r.lookup(ctx, &rs, &app, name)
@@ -330,7 +340,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				return wait, nil
 			}
 		}
-		database := app.Postgres() && (!move || rs.Status.LostDatabase)
+		database := app.Postgres() && (!move || rs.Status.LostDatabase) && rs.Spec.Export == ""
 		if database && (resolved.Database == nil || resolved.Database.BackupID == "") {
 			return fail("backup " + resolved.Backup + " has no database backup")
 		}
@@ -433,10 +443,21 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// loads it only when the database's volume was lost, made again
 		// empty above.
 		dump := app.MySQL() && rs.Status.Resolved.Dump == app.Spec.Needs.Database.Engine && (!move || lostMySQL(&rs, &app))
-		if len(claims) > 0 || bucket || dump {
+		// From an export the Postgres dump is loaded as MariaDB's is (E-508).
+		pgDump := app.Postgres() && rs.Spec.Export != "" && rs.Status.Resolved.Dump == "postgres"
+		if len(claims) > 0 || bucket || dump || pgDump {
 			job := resticJob(&app, r.ResticImage, jobName("restore", rs.Name), restoreScript, claims, false,
 				corev1.EnvVar{Name: "SNAPSHOT", Value: rs.Status.Resolved.VolumesSnapshot},
 				corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")})
+			if rs.Spec.Export != "" {
+				if err := r.importKey(ctx, &rs, &app, target); err != nil {
+					return ctrl.Result{}, err
+				}
+				job = copyJob(&app, r.RcloneImage, jobName("restore", rs.Name), importScript, claims, false)
+			}
+			if pgDump {
+				withPostgresDump(job, &app, true)
+			}
 			if bucket {
 				withBucket(job, r.RcloneImage, true)
 			}
@@ -508,7 +529,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return next(stepDatabase, "restoring the database")
 
 	case stepDatabase:
-		if app.Postgres() && (!move || rs.Status.LostDatabase) {
+		if app.Postgres() && (!move || rs.Status.LostDatabase) && rs.Spec.Export == "" {
 			ready, msg, err := r.recoverDatabase(ctx, &rs, &app)
 			if errors.Is(err, errRecoveryFailed) {
 				if move {
@@ -539,6 +560,12 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// with the configuration being rolled back on the restored data.
 		// An app being removed is not started again; it keeps the data.
 		rs.Status.Message = "restored from " + rs.Status.Resolved.Backup
+		if rs.Spec.Export != "" {
+			rs.Status.Message = "brought back from export " + rs.Spec.Export
+			if err := client.IgnoreNotFound(r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret}})); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
 		if move {
 			rs.Status.Message = movedMessage(&rs, &app)
 		}

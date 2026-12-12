@@ -4,7 +4,8 @@
 // complete; of the writes only an install from the catalog, a decision on a change, starting or stopping
 // a task, the steps of a deploy, signing out assistants, sharing knowledge,
 // the mailboxes, outside agents and tools, a new backup target and its
-// retention and the files sent with a task or a reply are played, in memory.
+// retention, an export and a move into the cell, and the files sent with a
+// task or a reply are played, in memory.
 // Every other write says so.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
@@ -18,6 +19,7 @@ import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
+import { moves } from "./moveout.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -497,6 +499,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
     else if (method !== "GET" || b) throw new Refused(404, `No route ${method} ${path}.`);
     return everyone();
+  }
+  if (a === "exports" || a === "move-in") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return moves(c, domain, method, a, b, d, body, me.username);
   }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");

@@ -447,7 +447,8 @@ func (c *Client) checkPassword(ctx context.Context, password string) error {
 // CreateUser creates a person (active, in the given groups) and sets an
 // initial password if one is given; the password rules apply to it. With
 // u.Machine it creates a machine account instead, e.g. for a script: it
-// signs in with an app password and no second factor.
+// signs in with an app password and no second factor. With u.UID the
+// account gets that id.
 func (c *Client) CreateUser(ctx context.Context, u User, password string) (User, error) {
 	if hiddenUser(u.Username) {
 		return User{}, fmt.Errorf("user %q: %w", u.Username, ErrReserved)
@@ -473,8 +474,15 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 	} else if u.First {
 		rep["attributes"] = map[string][]string{firstAttr: {"true"}}
 	}
-	id, err := c.create(ctx, "users", rep)
-	if err != nil {
+	id, err := u.UID, error(nil)
+	if id != "" {
+		// A person brought in from another cell keeps their account's id,
+		// the sub apps know them by (E-508); only an import sets an id.
+		rep["id"] = id
+		if err := c.do(ctx, http.MethodPost, "partialImport", map[string]any{"ifResourceExists": "FAIL", "users": []any{rep}}, nil); err != nil {
+			return User{}, err
+		}
+	} else if id, err = c.create(ctx, "users", rep); err != nil {
 		return User{}, err
 	}
 	if password != "" {

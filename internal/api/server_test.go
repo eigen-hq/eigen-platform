@@ -100,7 +100,9 @@ func (f *fakeIdentity) CreateUser(_ context.Context, u keycloak.User, _ string) 
 	}
 	u.Active = true
 	f.made++
-	u.UID = fmt.Sprint("uid-", f.made)
+	if u.UID == "" {
+		u.UID = fmt.Sprint("uid-", f.made)
+	}
 	f.users[u.Username] = u
 	return u, nil
 }
@@ -325,7 +327,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		return c.Create(ctx, o, opts...)
 	}
 	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners())...).WithInterceptorFuncs(funcs).
-		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}).Build()
+		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}).Build()
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)

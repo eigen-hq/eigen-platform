@@ -3,19 +3,16 @@ package garage
 import (
 	"bytes"
 	"context"
-	"crypto/hmac"
 	"crypto/md5" // S3 asks for Content-MD5 on DeleteObjects
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
-	"sort"
-	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // The few S3 calls the platform makes itself: emptying a bucket before it
@@ -77,7 +74,7 @@ func (c *Client) s3(ctx context.Context, method, bucket string, query url.Values
 		sum := md5.Sum(body)
 		req.Header.Set("Content-MD5", base64.StdEncoding.EncodeToString(sum[:]))
 	}
-	sign(req, body, keyID, secret, c.Region, time.Now())
+	s3.Sign(req, body, keyID, secret, c.Region, time.Now())
 	hc := c.HTTP
 	if hc == nil {
 		hc = http.DefaultClient
@@ -98,52 +95,4 @@ func (c *Client) s3(ctx context.Context, method, bucket string, query url.Values
 		return nil
 	}
 	return xml.Unmarshal(raw, out)
-}
-
-// sign adds the date, the payload hash and the Authorization header of
-// Signature Version 4, signing the host and every header set so far.
-func sign(req *http.Request, body []byte, keyID, secret, region string, now time.Time) {
-	now = now.UTC()
-	date, stamp := now.Format("20060102"), now.Format("20060102T150405Z")
-	payload := sha256.Sum256(body)
-	req.Header.Set("X-Amz-Date", stamp)
-	req.Header.Set("X-Amz-Content-Sha256", hex.EncodeToString(payload[:]))
-	headers := map[string]string{"host": req.URL.Host}
-	for k, v := range req.Header {
-		headers[strings.ToLower(k)] = strings.TrimSpace(strings.Join(v, ","))
-	}
-	names := make([]string, 0, len(headers))
-	for k := range headers {
-		names = append(names, k)
-	}
-	sort.Strings(names)
-	var canon strings.Builder
-	for _, k := range names {
-		canon.WriteString(k + ":" + headers[k] + "\n")
-	}
-	signed := strings.Join(names, ";")
-	path := req.URL.EscapedPath()
-	if path == "" {
-		path = "/"
-	}
-	// url.Values.Encode sorts by key and escapes all but unreserved
-	// characters, as the canonical query wants; S3 wants %20, not +.
-	query := strings.ReplaceAll(req.URL.Query().Encode(), "+", "%20")
-	req.URL.RawQuery = query
-	request := strings.Join([]string{req.Method, path, query, canon.String(), signed, hex.EncodeToString(payload[:])}, "\n")
-	scope := date + "/" + region + "/s3/aws4_request"
-	hashed := sha256.Sum256([]byte(request))
-	toSign := "AWS4-HMAC-SHA256\n" + stamp + "\n" + scope + "\n" + hex.EncodeToString(hashed[:])
-	key := []byte("AWS4" + secret)
-	for _, part := range []string{date, region, "s3", "aws4_request"} {
-		key = hmacSHA256(key, part)
-	}
-	req.Header.Set("Authorization", fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%x",
-		keyID, scope, signed, hmacSHA256(key, toSign)))
-}
-
-func hmacSHA256(key []byte, data string) []byte {
-	h := hmac.New(sha256.New, key)
-	h.Write([]byte(data))
-	return h.Sum(nil)
 }
