@@ -17,6 +17,7 @@
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../lib/ports";
   import { plural } from "../lib/text";
   import { answeredBy, answering, fastModel, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../lib/aimodels";
+  import { misfits } from "../lib/adapted";
   import { ago, localTimes } from "../lib/time";
   import Button from "../lib/ui/Button.svelte";
   import ContainerCard from "../lib/ui/ContainerCard.svelte";
@@ -40,6 +41,8 @@
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
   import AppActsFor from "./AppActsFor.svelte";
+  import AppAdapted from "./AppAdapted.svelte";
+  import AppChange from "./AppChange.svelte";
   import AppKnowledge from "./AppKnowledge.svelte";
   import AppDomain from "./AppDomain.svelte";
   import Composer from "./Composer.svelte";
@@ -524,9 +527,12 @@
     );
   }
 
+  // The company's changed copy of its project (E-497), and the way there.
+  const adapted = $derived(app.adapted);
+  let changing = $state(false);
   // What its Git source brings by itself (E-363): nothing until a person
   // runs it again, each new release, or each new commit of its branch.
-  const gitSource = $derived(source?.input.kind === "git" && source.start ? source : undefined);
+  const gitSource = $derived(source?.input.kind === "git" && source.start && !app.adapted ? source : undefined);
   const following = $derived(gitSource?.updates?.follow ?? "hold");
   // Whether a company app's new build applies itself (E-385): its own
   // choice, else the cell's.
@@ -789,6 +795,8 @@
           { text: `Why does ${title} fail?`, icon: "pulse" as const },
           { text: `Read the logs of ${title}`, icon: "logs" as const },
         ]
+      : adapted && misfits(adapted.state)
+        ? [{ text: `What does it mean that our changes to ${title} do not fit ${adapted.newest ?? "the new version"}?`, icon: "branch" as const }]
       : wantsCalls && !callsReach
         ? [{ text: `Why can callers not reach the calls of ${title}?`, icon: "phone" as const }]
         : [{ text: `Is ${title} close to its limits?`, icon: "cpu" as const }],
@@ -839,10 +847,13 @@
         {#if !trouble.length}
           <button class="item" onclick={picked(diagnose)}><Icon name="spark" size={15} stroke={2} /><span>Let Ops diagnose it<small>It only reads.</small></span></button>
         {/if}
+        {#if admin && !adapted && !app.copyOf && !block}
+          <button class="item" onclick={picked(() => (changing = true))}><Icon name="branch" size={15} stroke={2} /><span>Change what it can do<small>Run your own changed copy of its source.</small></span></button>
+        {/if}
         {#if admin && growable && !growAsked && app.data}
           <button class="item" onclick={picked(editRoom)}><Icon name="plus" size={15} stroke={2} /><span>Give it more room<small>Bigger volumes or database, never smaller again.</small></span></button>
         {/if}
-        {#if !trouble.length || (admin && growable && !growAsked && app.data)}<hr />{/if}
+        {#if !trouble.length || (admin && growable && !growAsked && app.data) || (admin && !adapted && !app.copyOf && !block)}<hr />{/if}
         {#each removals as [key, label, danger] (key)}
           {#if confirming === key}
             <div class="ask" class:danger>
@@ -925,9 +936,9 @@
   </div>
   <div class="fact">
     <h2><Tile icon="shield" size={26} />Version</h2>
-    <span class="big">{runs}</span>
+    <span class="big">{adapted?.on ? adapted.on.replace(/^v/, "") : runs}</span>
     <span class="sub">
-      {#if app.runningVersion && app.runningVersion !== app.version}Asked for {app.version}{updating ? "; the update waits or runs" : ""}.{:else if updating}An update waits or runs.{:else if admin && offered && offered !== app.version}The catalog has {offered}.{:else}An update backs up first and rolls back by itself if the health check fails.{/if}
+      {#if app.runningVersion && app.runningVersion !== app.version}Asked for {app.version}{updating ? "; the update waits or runs" : ""}.{:else if updating}An update waits or runs.{:else if adapted}With your changes to its source.{:else if admin && offered && offered !== app.version}The catalog has {offered}.{:else}An update backs up first and rolls back by itself if the health check fails.{/if}
     </span>
     {#if pinned}
       <span class="pinned" title={pinned}><Icon name="lock" size={12} stroke={2.2} />Fixed to image <span class="mono">{shortDigest(pinned)}</span></span>
@@ -938,11 +949,12 @@
     {#if admin && obj(obj(app.spec).needs).malwareScan === true}<AppScan app={app.name} />{/if}
     {#if admin && (nextVersion === null || source)}
       <span class="more-links">
-        {#if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
-        {#if source && again(source) === "read"}
+        {#if adapted}<a class="go" href="#changes">Do your changes still fit?<Icon name="arrow" size={13} stroke={2.2} /></a>
+        {:else if nextVersion === null}<button class="go" onclick={() => (nextVersion = offered && offered !== app.version ? offered : app.version)}>Change version<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        {#if source && !adapted && again(source) === "read"}
           <button class="go" onclick={() => toDeploy(async () => must(await api.POST("/v0/deploys/{name}/again", { params: { path: { name: source.name } }, body: {} })))}>Update from source<Icon name="arrow" size={13} stroke={2.2} /></button>
         {/if}
-        {#if source}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
+        {#if source && !adapted}<a class="from" href={itemPath("/deploys", source.name)}>From {given(source)}</a>{/if}
       </span>
     {/if}
     {#if gitSource}
@@ -975,7 +987,7 @@
         {/if}
       {/if}
     {/if}
-    {#if autoUpdate || (admin && offered && !app.owner && !app.copyOf)}
+    {#if !adapted && (autoUpdate || (admin && offered && !app.owner && !app.copyOf))}
       <span class="sub">{autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : "Holds its version: updates from the catalog wait for you."}</span>
       {#if admin}
         <span class="more-links">
@@ -1013,6 +1025,8 @@
     </ul>
   </section>
 {/if}
+
+{#if adapted}<AppAdapted {app} {admin} {me} {onnavigate} {onchange} />{/if}
 
 {#if app.purpose}
   <section class="sec" aria-labelledby="h-for">
@@ -1661,6 +1675,8 @@
 {#if admin && inspected}
   <ContainerPanel app={app.name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} onclose={() => (inspect = null)} />
 {/if}
+
+{#if admin && changing}<AppChange {app} {onnavigate} onclose={() => (changing = false)} />{/if}
 
 {#if admin && nextVersion !== null}
   <Drawer title="Update {title}" subtitle="Runs {runs}. The update backs up first and rolls back by itself if the health check fails." onclose={() => (nextVersion = null)}>

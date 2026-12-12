@@ -161,8 +161,8 @@ spec:
       targetPort: registry
 ---
 # Fetch and build Jobs reach the cluster DNS, the registry and public
-# addresses on 80 and 443 (A-24), nothing inside the cell; nothing reaches
-# them.
+# addresses on 80 and 443 (A-24) and on 22 for Git over SSH (E-499), nothing
+# inside the cell; nothing reaches them.
 # ponytail: the cell's own public addresses stay reachable on 80 and 443,
 # as they are from anywhere.
 apiVersion: networking.k8s.io/v1
@@ -196,6 +196,42 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 80}
+        - {protocol: TCP, port: 22}
+---
+# How the cell signs in at private Git repositories (E-499), read only: the
+# API writes and reads it, a fetch Job gets its own repository's keys. It
+# ships without data, and applying the base again keeps what the API wrote.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-git-access
+  namespace: cell-build
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-git-access
+  namespace: cell-build
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-git-access]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-git-access
+  namespace: cell-build
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-git-access
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
 ---
 # The operator runs the Jobs and reads how they ended.
 apiVersion: rbac.authorization.k8s.io/v1

@@ -11,7 +11,8 @@
 //	source malware <dir>            a fresh copy of the malware index (E-463)
 //	source edit <dir>               the agent's edits (EDITS) in an unpacked source
 //
-// pack also stores the source's package list when the scanner wrote one.
+// pack also stores the source's package list when the scanner wrote one, and
+// how a copied source went onto its project's version (E-497).
 // pack and push write what they made to the termination log, where the
 // operator reads it. Everything they read came from a stranger: names stay
 // inside their directory, sizes have caps, only files, directories and
@@ -153,6 +154,9 @@ func pack(ctx context.Context, r *oci.Registry, dir, ref, keep string) error {
 		return err
 	}
 	if err := sourcePackages(ctx, r, dir, tag, keep); err != nil {
+		return err
+	}
+	if err := storeFit(ctx, r, tag); err != nil {
 		return err
 	}
 	return report(map[string]string{"commit": commit, "artifact": artifact})

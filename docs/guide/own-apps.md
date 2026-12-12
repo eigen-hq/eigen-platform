@@ -14,7 +14,7 @@ Before you start: you need an admin role and one of these: the app's name, a lin
 ## Start the deploy
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press **Add an app**.
-2. Under **From anything else**, give what you have and press **Read it** (for an app's name, **Find it**). For a repository, paste the link of the page you look at, such as a branch, a folder or a release. The cell reads it and lists what it found, such as the port, the services and the settings. Nothing installs yet.
+2. Under **From anything else**, give what you have and press **Read it** (for an app's name, **Find it**). For a repository, paste the link of the page you look at, such as a branch, a folder or a release. For a private repository, the cell asks for read access right there: a token, or a key it makes. The cell reads it and lists what it found, such as the port, the services and the settings. Nothing installs yet.
 3. Give the app a name, which is also its address, and choose **Who it is for**: the company, or just you (Guide: Run an app just for yourself).
 4. Press **Prepare it**. The cell builds the image if the app has none. When the rules cannot settle how to run the app, the cell's packer agent works it out. You follow its work on the deploy page and can answer its questions there.
 
@@ -33,6 +33,7 @@ Result: the cell installs the app and checks that it answers on its address.
 - An app whose Compose file brings a ClamAV uses the cell's malware scanner instead (Guide: Keep malware out of files and mail).
 - Before it builds or installs anything, the cell checks the app's packages against its list of malicious ones. A find stops the deploy, and the agent can replace the package (Guide: Deal with a malicious package).
 - On the deploy page, press a step to see what went in and what came out. You can cancel a deploy until it is ready.
+- A copy of an open-source app with changes of your own keeps them over the project's new versions (Guide: Run your own version of an app).
 - To update the app, run the deploy again or press **Update from source** on the app's page (Guide: Keep apps up to date).
 
 ## If it does not work
@@ -48,7 +49,7 @@ Result: the cell installs the app and checks that it answers on its address.
 ## Details
 
 - A link may name a branch, a tag or a commit, and a folder. Page links of GitHub, GitLab, Forgejo and Gitea work. A Compose file or manifest is pasted or chosen as a file, up to 65,536 characters.
-- A separate job fetches a repository: https and git only, no submodules, limits on size, number of files and time, only public addresses. A source is never run while it is read.
+- A separate job fetches a repository: Git over https, or over ssh on port 22, no submodules, limits on size, number of files and time, only public addresses. A source is never run while it is read.
 - The cell sorts the variables it finds: what only you enter, what it generates, and what it provides itself (a database, a cache, a bucket, mail, a login). A Compose file's own Postgres or Redis becomes the cell's.
 - The packer tries a manifest up to 5 times for a personal app. Images are built in the cell, in the sandbox that own apps run in, and pinned by their digest, so what you approved is what runs.
 - An app that does not answer on its health address within 3 minutes fails the deploy. It stays installed so an agent can find out why. The deploy keeps a history, so a restart of the cell or a closed browser loses nothing.
