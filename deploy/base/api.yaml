@@ -319,6 +319,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # People's assistants (E-506): on or off, their limit and quiet hours.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-assistants]
+    verbs: [get, patch]
   # The malware scanner for files and mail (E-470): auto, on or off.
   - apiGroups: [""]
     resources: [configmaps]

@@ -119,7 +119,8 @@ func (s *Server) listOwnApps(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	out := ownAppsView{Policy: p, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Spent: map[string]float64{}, Limit: b.OwnApps, Currency: b.Currency}
 	for _, a := range apps.Items {
-		if a.Spec.Owner == "" {
+		// Assistants show under Everyone's assistants (E-506).
+		if !a.Spec.OwnTrial() {
 			continue
 		}
 		v := ownAppView{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, Phase: string(a.Status.Phase), URL: a.Status.URL, Since: a.CreationTimestamp.UTC(), Reaches: []string{}}

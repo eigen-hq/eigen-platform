@@ -121,8 +121,9 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		a := &apps.Items[i]
 		last := cellv1.NewestCompleted(backups.Items, a.Name)
 		// An app on a shared database has no copy (E-372): the schema
-		// refuses one, which would change the live data.
-		if !a.Backed() || a.Spec.Needs.SharedDatabase != "" || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
+		// refuses one, which would change the live data. An assistant's
+		// copy would act with its person's sign-in (E-503).
+		if !a.Backed() || a.Spec.Needs.SharedDatabase != "" || a.Spec.IsAssistant() || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
 			!copyName.MatchString(a.Name+restoreTestSuffix) || !restoreTestDue(a, now) {
 			continue
 		}

@@ -177,6 +177,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&cellv1.App{}).
 		Watches(&corev1.Secret{}, allApps, backupTarget).
+		// An admin switches people's assistants off or on (E-506).
+		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Assistants
+		}))).
 		// A new mail domain moves the apps' mail logins (E-340, E-341).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail
@@ -309,7 +313,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {
 			return ctrl.Result{}, err
-		} else if target != nil && app.HasData() && app.Spec.Owner == "" {
+		} else if target != nil && app.HasData() && !app.Spec.OwnTrial() {
 			if _, err := r.apply(ctx, backupResources(&app, target)...); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -339,8 +343,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if app.Spec.Owner != "" {
-		// A personal app's data is a trial's: no backups (E-189).
+	if app.Spec.OwnTrial() {
+		// A personal app's data is a trial's: no backups (E-189). An
+		// assistant's memory is kept like an app's (E-503).
 		target = nil
 	}
 	healthy, msg, err := r.install(ctx, &app, target)
@@ -722,6 +727,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	} else if err := r.dropMail(ctx, app); err != nil {
 		return false, "", err
 	}
+	if app.Spec.IsAssistant() {
+		a, err := r.assistantData(ctx, app, cfg)
+		if err != nil {
+			return false, "", err
+		}
+		data["assistant"] = a
+	}
 	if app.Spec.Needs.Mailboxes {
 		mb, wait, err := r.ensureMailboxes(ctx, app, cfg)
 		if err != nil || wait != "" {
@@ -989,6 +1001,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	app.Status.Hosts = hostStates(open, served.hosts)
 
+	if stop, err := r.stopped(ctx, app); err != nil || stop {
+		// Nothing runs to answer the health check (E-506).
+		return stop, "", err
+	}
 	path := app.Spec.Health.Path
 	if path == "" {
 		path = "/"
@@ -1193,6 +1209,16 @@ func serviceURL(app *cellv1.App, data map[string]any, path string) (string, erro
 		return "", err
 	}
 	return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), app.Spec.Access.Port, path), nil
+}
+
+// stopped tells whether app runs no pod: an assistant its person paused, or
+// any assistant while an admin switched them off (E-506).
+func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, error) {
+	if !app.Spec.IsAssistant() || app.Spec.Paused() {
+		return app.Spec.Paused(), nil
+	}
+	s, err := cell.LoadAssistants(ctx, r)
+	return s.Off, err
 }
 
 // rolledOut reports whether every pod of d runs its current template and is
@@ -1446,11 +1472,22 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		if err != nil {
 			return false, "", err
 		}
-		applied, err := r.apply(ctx, imageWorkload(app, img, bridge, restart, routed)...)
+		// An assistant that is stopped runs no pod (E-506).
+		w, stop := app, false
+		if stop, err = r.stopped(ctx, app); err != nil {
+			return false, "", err
+		} else if stop && !app.Spec.Paused() {
+			w = app.DeepCopy()
+			w.Spec.Assistant.Paused = true
+		}
+		applied, err := r.apply(ctx, imageWorkload(w, img, bridge, restart, routed)...)
 		if err != nil {
 			return false, "", err
 		}
 		app.Status.WorkloadGeneration = app.Generation
+		if stop {
+			return true, "", nil
+		}
 		var d appsv1.Deployment
 		if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(applied, "Deployment").Object, &d); err != nil {
 			return false, "", err

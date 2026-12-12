@@ -208,6 +208,10 @@ func (s *Server) printsCredentials(ctx context.Context, c *Caller, name string, 
 
 // appLogs returns the end of a container's log as text.
 func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	// An assistant's log can hold what its person told it (E-505).
+	if a, err := s.app(r.Context(), r.PathValue("name")); err == nil && a.Spec.IsAssistant() {
+		return errorf(http.StatusForbidden, "app %s is %s's assistant: its log is theirs, and nobody reads it (E-505)", a.Name, a.Spec.Owner)
+	}
 	pods, ns, err := s.pods(r)
 	if err != nil {
 		return err

@@ -4425,6 +4425,114 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant:
+    get:
+      operationId: getMyAssistant
+      description: >-
+        The caller's own assistant in the cell (E-502): its state in a sentence, its
+        address to write to, what it spent this month against its limit and its quiet
+        hours; with state off, whether it can be switched on and why not.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
+    post:
+      operationId: switchOnAssistant
+      description: >-
+        Switches the caller's assistant on, or signs it in again (E-504): answers the
+        identity's sign-in address to send the browser to. The identity asks the person
+        to agree and sends the browser back to the console's /assistant with a code,
+        which finishAssistantSignin takes. Not for assistants.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Where the browser signs in.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [authorizeUrl]
+                properties:
+                  authorizeUrl: {type: string}
+        "409": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateMyAssistant
+      description: >-
+        Pauses or starts the caller's assistant, sets its monthly limit (at most what an
+        admin allows) and its quiet hours (E-506). Applies within a minute, decided by
+        its person. Not for assistants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                paused: {type: boolean}
+                limit: {type: number, minimum: 0, description: "In the budget's currency, per month."}
+                quietFrom: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+                quietTo: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
+    delete:
+      operationId: removeMyAssistant
+      description: >-
+        Removes the caller's assistant with its memory, its schedules and its mailbox, and
+        signs it out at once. Cannot be undone. Not for assistants.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed or being removed.}
+  /v0/me/assistant/signin:
+    post:
+      operationId: finishAssistantSignin
+      description: >-
+        Takes the code the identity sent the browser back with (E-504): the assistant's
+        sign-in goes to its copy, and an assistant that does not exist yet is installed.
+        Not for assistants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, state]
+              properties:
+                code: {type: string}
+                state: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
+  /v0/assistants:
+    get:
+      operationId: listAssistants
+      description: >-
+        Everyone's assistants for admins (E-506): who has one, its state and its cost this
+        month, and the cell's settings. Never what an assistant holds.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Assistants., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantsOverview"}}}}
+  /v0/assistants/settings:
+    put:
+      operationId: setAssistantSettings
+      description: >-
+        Switches everyone's assistants on or off and sets the monthly limit of each and the
+        default quiet hours (E-506). Off stops every assistant; their memory stays.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/AssistantSettings"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Assistants., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantsOverview"}}}}
   /v0/me/assistants:
     get:
       operationId: getAssistants
@@ -4947,8 +5055,9 @@ paths:
     get:
       operationId: webSearch
       x-agent: true
+      x-assistant: true
       description: |
-        Searches the web through the cell's own search engine (E-359), which
+        Searches the web through the cell's own search engine (E-359, E-505), which
         asks public search engines for you without an account. Answers
         titles, addresses and a short text of each result; read a page with
         readWebPage. The search words leave the cell: never put a password,
@@ -5483,6 +5592,66 @@ components:
         method: {type: string, description: Empty when the contract has no such operation.}
         path: {type: string}
         says: {type: string, description: "The first sentence of the operation's description."}
+    MyAssistant:
+      type: object
+      description: A person's own assistant in the cell (E-502).
+      additionalProperties: false
+      required: [state, paused, limit, maxLimit, spent, reached, currency, unpriced, quietFrom, quietTo, timeZone, software, memory, changing]
+      properties:
+        state: {type: string, enum: [off, starting, running, paused, stopped, signedOut, failed, removing]}
+        why: {type: string, description: "What the state means for the person, in a sentence."}
+        unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
+        app: {type: string}
+        address: {type: string, description: Its mail address; the person talks to it by mail.}
+        since: {type: string, format: date-time}
+        paused: {type: boolean}
+        limit: {type: number, description: What it may spend a month.}
+        maxLimit: {type: number, description: What an admin allows each.}
+        spent: {type: number, description: What it spent this month.}
+        reached: {type: boolean, description: It gets no answers from the models now.}
+        currency: {type: string}
+        unpriced: {type: boolean, description: "Its model has no price, so the limit stops it."}
+        quietFrom: {type: string}
+        quietTo: {type: string}
+        timeZone: {type: string}
+        software: {type: string}
+        memory: {type: string, description: What one takes of the cell's memory while on.}
+        changing: {type: boolean, description: A change of it is under way.}
+    AssistantSettings:
+      type: object
+      description: The cell's settings for everyone's assistants (E-506).
+      additionalProperties: false
+      required: [off, limit, quietFrom, quietTo]
+      properties:
+        off: {type: boolean}
+        limit: {type: number, minimum: 0, description: "What each may spend a month, in the budget's currency."}
+        quietFrom: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+        quietTo: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+    AssistantsOverview:
+      type: object
+      additionalProperties: false
+      required: [settings, currency, timeZone, people]
+      properties:
+        settings: {$ref: "#/components/schemas/AssistantSettings"}
+        currency: {type: string}
+        timeZone: {type: string}
+        unavailable: {type: string, description: "Why nobody can switch one on now, besides the switch."}
+        people:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [person, name, app, state, spent, limit, reached, unpriced]
+            properties:
+              person: {type: string}
+              name: {type: string}
+              app: {type: string}
+              state: {type: string, enum: [starting, running, paused, stopped, failed, removing]}
+              since: {type: string, format: date-time}
+              spent: {type: number}
+              limit: {type: number}
+              reached: {type: boolean}
+              unpriced: {type: boolean}
     Assistant:
       type: object
       description: One of a person's own assistants, a client of its own they agreed to (E-430).
@@ -5552,6 +5721,7 @@ components:
         name: {type: string}
         title: {type: string}
         capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
+        perPerson: {type: boolean, description: "Each person switches their own copy on under Your assistant; nobody installs it for the company (E-502)."}
         description: {type: string, description: "What the app is for, in one plain sentence."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
         version: {type: string}

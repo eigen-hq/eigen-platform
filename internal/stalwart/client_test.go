@@ -78,7 +78,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
 		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx", "ipLookupStrategy": "v4Only"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
-		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil), "isActive": true}},
+		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
@@ -245,9 +245,51 @@ func TestSetupNoReply(t *testing.T) {
 	if err := c.Setup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	want := noReplySieve([]string{"wiki@example.org"})
+	want := noReplySieve([]string{"wiki@example.org"}, nil)
 	if got := objects["SieveSystemScript"][1]["contents"]; got != want || reloads != 1 || !strings.Contains(want, `"wiki@example.org"`) {
 		t.Errorf("script %q after %d reloads, want %q", got, reloads, want)
+	}
+}
+
+// A person's assistant hears and writes its person alone (E-505): at RCPT
+// its login may send only to them and mail to it only comes from them; at
+// DATA mail from other servers must pass DMARC with their From. Its
+// account is no app's no-reply address, and a new address of its person
+// changes the rules at once.
+func TestAssistantMail(t *testing.T) {
+	objects := settled(t)
+	objects["Account"] = []map[string]any{{"id": "a", "@type": "User", "domainId": "b", "name": "assistant-jane", "emailAddress": "assistant-jane@example.org",
+		"description": assistantMarker + "assistant-jane jane@example.com jane@example.org"}}
+	srv := fakeServer(objects, func() bool { return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true}
+	ctx := context.Background()
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	script := func(name string) string {
+		for _, o := range objects["SieveSystemScript"] {
+			if o["name"] == name {
+				return o["contents"].(string)
+			}
+		}
+		return ""
+	}
+	as := []assistantMail{{login: "assistant-jane", address: "assistant-jane@example.org", person: []string{"jane@example.com", "jane@example.org"}}}
+	if got := script(noReplyScript); got != noReplySieve(nil, as) || !strings.Contains(got, `writes only to its person`) || strings.Contains(got, "only sends an app's notifications") {
+		t.Errorf("RCPT rules: %q", got)
+	}
+	if got := script(assistantInScript); got != assistantInSieve(as) || !strings.Contains(got, `"pass"`) || !strings.Contains(got, `["jane@example.com", "jane@example.org"]`) {
+		t.Errorf("DATA rules: %q", got)
+	}
+	if _, err := c.AssistantLogin(ctx, "assistant-jane", []string{"Jane@New.example"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := script(noReplyScript); !strings.Contains(got, `["jane@new.example"]`) || strings.Contains(got, "jane@example.com") {
+		t.Errorf("after a new address: %q", got)
+	}
+	if _, err := c.AssistantLogin(ctx, "assistant-joe", nil, ""); err == nil {
+		t.Error("an assistant without its person: no error")
 	}
 }
 

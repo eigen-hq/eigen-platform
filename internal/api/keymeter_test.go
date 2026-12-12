@@ -284,3 +284,56 @@ func TestOwnAppsLimit(t *testing.T) {
 		t.Errorf("spent %v", field(body, "spent", "people"))
 	}
 }
+
+// An assistant's spend is booked on its person's assistant account, apart
+// from their own apps (E-506): it goes on while own apps are closed, and
+// the gateway stops it at the limit an admin set for each.
+func TestAssistantLimit(t *testing.T) {
+	var metrics string
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(metrics)) }))
+	defer gw.Close()
+	serve := func(in int) {
+		metrics = fmt.Sprintf(`agentgateway_gen_ai_client_token_usage_sum{gen_ai_token_type="input",gen_ai_request_model="m1",gen_ai_response_model="m1",route="r",account="app-assistant-none-user"} %d`+"\n", in)
+	}
+	models := cellv1.Needs{Models: []cellv1.AppModel{{Name: "assistant"}}}
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}, Data: map[string]string{"limit": "1"}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user"}, Spec: cellv1.AppSpec{Owner: "none-user", Assistant: &cellv1.AssistantSettings{}, Needs: models}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Owner: "none-user", Needs: models}})
+	h.server.ModelsMetrics, h.server.Usage = gw.URL, &store.Memory{}
+	ctx := context.Background()
+	var last map[series]sums
+	tick := func(want string) {
+		t.Helper()
+		next, err := h.server.meterKeys(ctx, last)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = next
+		if err := h.server.stopKeysNow(ctx); err != nil {
+			t.Fatal(err)
+		}
+		h.server.warning.Wait()
+		var cm corev1.ConfigMap
+		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}, &cm); err != nil {
+			t.Fatal(err)
+		}
+		if got := cm.Annotations[cell.ModelOwnAppsAllowed]; got != want {
+			t.Fatalf("let in %q, want %q", got, want)
+		}
+	}
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "prices": map[string]any{"m1": map[string]any{"input": 1, "output": 1}}}); code != 200 {
+		t.Fatalf("set: %d %v", code, body)
+	}
+	serve(0)
+	tick("assistant-none-user")
+	serve(1_100_000)
+	tick("")
+	if _, body := h.do("GET", "/v0/me/assistant", "none", nil); field(body, "spent") != 1.1 || field(body, "reached") != true || field(body, "limit") != 1.0 {
+		t.Errorf("its card: %v", body)
+	}
+	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "people", "none-user") != nil {
+		t.Errorf("counted on the person's own apps: %v", field(body, "spent", "people"))
+	}
+}
