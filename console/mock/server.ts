@@ -36,6 +36,14 @@ const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access:
 
 // What the API refuses of a device in the company's network (E-419), in
 // its words, for the addresses people try most.
+// A size as the API reads it (cell.ParseSize): "8 GB" or "8Gi" is 8Gi; null when it is none.
+function sized(q: string): string | null {
+  const t = q.trim();
+  const w = /^(\d+(?:\.\d+)?)\s*([kmgt])i?b$/i.exec(t);
+  const v = w ? `${w[1]}${w[2]!.toUpperCase()}i` : t;
+  return /^(\d+(?:\.\d+)?)([KMGT]i?)?$/.test(v) && Number.parseFloat(v) > 0 ? v : null;
+}
+
 function officeClosed(patch: unknown, machines: string[]): string {
   const needs = (patch as { needs?: { outbound?: { address?: string }[] } } | null)?.needs;
   for (const { address: a } of needs?.outbound ?? []) {
@@ -1190,8 +1198,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET models/room": {
       const units: Record<string, number> = { Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, K: 1e3, M: 1e6, G: 1e9 };
       const q = query.get("memory");
-      const m = q && /^(\d+(?:\.\d+)?)([KMGT]i?)?$/.exec(q);
-      if (q && !m) throw new Refused(400, "memory: the memory a copy needs, such as 8Gi");
+      const m = q && /^(\d+(?:\.\d+)?)([KMGT]i?)?$/.exec(sized(q) ?? "");
+      if (q && !m) throw new Refused(400, "memory: the memory a copy needs, such as 8 GB");
       const need = m ? Number(m[1]) * (units[m[2] ?? ""] ?? 1) : 0;
       const own = query.get("model") ?? "";
       let all = 0;
@@ -1204,7 +1212,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return { machines, copies: need ? all : undefined };
     }
     case "PUT models/cell/:name": {
-      const { file, memory, replicas = 1, storage } = body as { file: string; memory: string; replicas?: number; storage?: string };
+      const { file, replicas = 1, ...asked } = body as { file: string; memory: string; replicas?: number; storage?: string };
+      const memory = sized(asked.memory);
+      if (!memory) throw new Refused(400, "memory: the memory a copy needs for its file and context, such as 8 GB");
+      const storage = asked.storage ? sized(asked.storage) : undefined;
+      if (storage === null) throw new Refused(400, "storage: room for the file, such as 8 GB");
       const was = c.cellModels.find((m) => m.name === d);
       const m: S["CellModel"] = { name: d, model: `cell-${d}`, file, memory, replicas, storage: was?.storage ?? storage ?? "8Gi", ready: was ? Math.min(was.ready, replicas) : 0, apps: was?.apps ?? [], agents: was?.agents ?? [] };
       c.cellModels = [...c.cellModels.filter((x) => x.name !== d), m].sort((x, y) => x.name.localeCompare(y.name));

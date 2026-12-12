@@ -56,7 +56,7 @@ test("people and trail tell how a change went", () => {
 test("a restart promises neither backup nor rollback", () => {
   const restart = { ...base, action: "restart", patch: null, risk: "low", phase: "Succeeded", backup: "none" } as const;
   assert.equal(headline(restart, "Code"), "Restart Code");
-  assert.deepEqual(trail(restart).map((s) => `${s.step}:${s.state}`), ["Start new pods:done", "Health check:done", "Done:done"]);
+  assert.deepEqual(trail(restart).map((s) => `${s.step}:${s.state}`), ["Start it again:done", "Health check:done", "Done:done"]);
   assert.doesNotMatch(safety(restart), /backup|roll(s)? back by itself/i);
 });
 

@@ -10,7 +10,7 @@
   import { andList } from "../lib/deploy";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
-  import { plural } from "../lib/text";
+  import { plural, quantity as size } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
   import Icon from "../lib/ui/Icon.svelte";
   import type { IconName } from "../lib/ui/icons";
@@ -95,7 +95,6 @@
     const names = [...new Set(ds.map((d) => ({ desktop: "computers", ios: "iPhone", android: "Android" })[d.platform]))];
     return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
   };
-  const size = (q: string) => q.replace(/^(\d+)Gi$/, "$1 GB").replace(/^(\d+)Mi$/, "$1 MB");
 
   const moving = $derived(underway.size > 0 || apps.some((a) => a.phase === "Installing"));
   $effect(() => {

@@ -464,7 +464,7 @@
             {#if m.leaving}
               <div class="leave">
                 {#if m.leaving.stage === "stopping"}
-                  <p>Everything moved off. k3s stops on it now, and it leaves the cell in a minute or two. Then you can cancel it at your hoster.</p>
+                  <p>Everything moved off. The platform stops on it now, and it leaves the cell in a minute or two. Then you can cancel it at your hoster.</p>
                 {:else}
                   <p>
                     Leaving, since <time datetime={m.leaving.since}>{ago(m.leaving.since)}</time>: {m.apps.length
@@ -600,10 +600,15 @@
               <!-- The machine's own IPv6 address, as it reports it (E-432, E-435). -->
               {#if m.address6}<div><dt>IPv6</dt><dd class="mono">{m.address6}</dd></div>{/if}
               <div><dt>System</dt><dd>{m.os}</dd></div>
-              <div><dt>Kubernetes</dt><dd class="mono">{m.version}</dd></div>
               <div><dt>Joined</dt><dd><time datetime={m.joined}>{ago(m.joined)}</time></dd></div>
               <div><dt>{m.ready ? "Ready since" : "Not ready since"}</dt><dd><time datetime={m.since}>{ago(m.since)}</time></dd></div>
             </dl>
+            <details class="more">
+              <summary>Details</summary>
+              <dl class="facts">
+                <div><dt>Kubernetes</dt><dd class="mono">{m.version}</dd></div>
+              </dl>
+            </details>
           </article>
         {:else}
           <p class="empty">No machine reports yet.</p>
@@ -1067,6 +1072,21 @@
   }
   .facts dd.mono {
     font-size: 12px;
+  }
+  .more {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  .more summary {
+    cursor: pointer;
+    width: max-content;
+  }
+  .more .facts {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 0;
+    color: var(--color-ink);
   }
   .stats {
     display: flex;

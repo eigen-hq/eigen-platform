@@ -15,7 +15,7 @@
   import { audience, authMode, tagTone } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import { cores, mb, type Container, type Pod } from "../lib/container";
-  import { plural } from "../lib/text";
+  import { plural, quantity } from "../lib/text";
   import { target } from "../lib/aimodels";
   import { misfits } from "../lib/adapted";
   import { ago, localTimes } from "../lib/time";
@@ -344,7 +344,7 @@
   const livekit = mark(["livekit"]);
   const copyOn = $derived(obj(app.spec).secondCopy === true);
   const copyAsked = $derived(changes.some((c) => open(c) && c.action === "update" && typeof obj(c.patch).secondCopy === "boolean"));
-  const size = $derived(data ? data.size.replace(/^([\d.]+)([KMGTP])i$/, "$1 $2B") : "");
+  const size = $derived(data ? quantity(data.size) : "");
   const copyWord = $derived(
     !data ? "" : !copyOn ? "Off" : ({ On: "On", Copying: "Copying", Waiting: "Waiting for a machine", Off: "Starting" } as const)[data.secondCopy],
   );
@@ -1183,7 +1183,7 @@
       <section class="sec" aria-labelledby="h-runs">
         <div class="sec-head">
           <h2 id="h-runs">What runs</h2>
-          <span>{pods ? `${plural(count, "container")} in ${plural(pods.length, "pod")}` : ""}</span>
+          <span>{pods ? plural(count, "container") : ""}</span>
           <span class="end"><Spans bind:value={span} /></span>
         </div>
         {#if history?.usage}
@@ -1301,7 +1301,7 @@
 </div>
 
 {#if !admin}
-  <p class="hint sec">Pods, events and logs are for admins: they can hold anything the app prints.</p>
+  <p class="hint sec">Containers, events and logs are for admins: they can hold anything the app prints.</p>
 {/if}
 
 {#if admin && inspected}
