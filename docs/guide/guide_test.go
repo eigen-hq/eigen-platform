@@ -54,7 +54,7 @@ func TestReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	pages := map[string]bool{"/": true}
-	for _, m := range regexp.MustCompile(`section === "(/[a-z]+)"|href: "(/[a-z]*)"`).FindAllStringSubmatch(string(app), -1) {
+	for _, m := range regexp.MustCompile(`section === "(/[a-z-]+)"|href: "(/[a-z]*)"`).FindAllStringSubmatch(string(app), -1) {
 		pages[m[1]+m[2]] = true
 	}
 	var console strings.Builder
@@ -70,7 +70,7 @@ func TestReferences(t *testing.T) {
 	}
 
 	operation := regexp.MustCompile("`([a-z]+[A-Z][A-Za-z]*)`")
-	page := regexp.MustCompile(`https://console\.` + regexp.QuoteMeta(Placeholder) + `(/[a-z]*)`)
+	page := regexp.MustCompile(`https://console\.` + regexp.QuoteMeta(Placeholder) + `(/[a-z-]*)`)
 	label := regexp.MustCompile(`\*\*([^*]+)\*\*`)
 	var nOps, nPages, nLabels int
 	icons, err := os.ReadFile("../../console/src/lib/ui/icons.ts")

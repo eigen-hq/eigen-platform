@@ -13,6 +13,7 @@ import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { boundary } from "./boundary.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
@@ -22,9 +23,9 @@ import type { components } from "../src/lib/api/schema";
 type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
-// MOCK_ROLE=viewer or none (a person without a console role) signs in as such.
-const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, none: { username: "lea", groups: ["finance"] } };
-const role = (["viewer", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
+// MOCK_ROLE=viewer, auditor or none (a person without a console role) signs in as such.
+const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
+const role = (["viewer", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
 const me = { ...people[role], role };
 
 // The token the console's login would have stored. It expires never and was
@@ -415,6 +416,9 @@ function settle(c: Cell, v: S["Models"]): S["Models"] {
   setTimeout(() => c.models === m && (c.models = { ...m, configured: m.providers.length > 0, pending: undefined }), 3000);
   return m;
 }
+
+// The outside names an admin marked expected, by app (E-512).
+const expectedHosts: Record<string, string[]> = { nextcloud: ["apps.nextcloud.com"] };
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
@@ -1214,6 +1218,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET actions":
       return { actions: c.actions };
+    // Who gets in and what leaves (E-511); the names marked expected are kept.
+    case "GET boundary":
+      return boundary(c, Date.now(), expectedHosts);
+    case "PUT apps/:name/expected-hosts": {
+      find(c.apps, b!, "app");
+      const hosts = (body.hosts as string[] | undefined) ?? [];
+      if (hosts.length > 200) throw new Refused(400, `at most 200 names, not ${hosts.length}`);
+      expectedHosts[b!] = [...new Set(hosts)].sort();
+      return { hosts: expectedHosts[b!] };
+    }
     case "GET actions/:name/impact":
       return impact(c, b!);
     case "GET deploys":

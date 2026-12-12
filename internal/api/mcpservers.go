@@ -102,9 +102,9 @@ func mcpView(m *cellv1.MCPServer, creds map[string]remoteCred) mcpServerView {
 		Version: m.ResourceVersion}
 }
 
-func orEmpty(s []string) []string {
+func orEmpty[T any](s []T) []T {
 	if s == nil {
-		return []string{}
+		return []T{}
 	}
 	return s
 }

@@ -414,6 +414,15 @@ metadata:
   name: coredns-custom
   namespace: kube-system
 data:
+  # Every outside name the cell answers, one line per lookup, and every one
+  # the own apps' DNS refuses (above): the API reads them to show where apps
+  # go (E-512). k3s imports *.override into its default block, the one that
+  # forwards outside names; NXDOMAIN, such as the search path's tries, stays
+  # out.
+  log.override: |
+    log . "cell-out {remote} {type} {name} {rcode}" {
+      class success
+    }
   cell.server: |
     $CELL_DOMAIN:53 {
       view copies {
@@ -458,6 +467,7 @@ data:
       cache 30
     }
     .:5353 {
+      log . "cell-shut {remote} {type} {name} {rcode}"
       template ANY ANY {
         rcode NXDOMAIN
       }
