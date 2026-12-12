@@ -294,7 +294,9 @@ func assistantContract() (string, error) {
 			if !slices.Contains([]string{"get", "put", "post", "delete", "patch", "head", "options", "trace"}, method) {
 				continue
 			}
-			if o, _ := op.(map[string]any); o["x-assistant"] == true {
+			// A tool sends JSON: an operation that takes a file is for apps
+			// acting for a person (E-500).
+			if o, _ := op.(map[string]any); o["x-assistant"] == true && !takesFile(o) {
 				ops++
 			} else {
 				delete(item, method)
@@ -306,6 +308,18 @@ func assistantContract() (string, error) {
 	}
 	out, err := yaml.Marshal(doc)
 	return string(out), err
+}
+
+// takesFile tells whether an operation's body is anything but JSON.
+func takesFile(op map[string]any) bool {
+	body, _ := op["requestBody"].(map[string]any)
+	content, _ := body["content"].(map[string]any)
+	for t := range content {
+		if t != "application/json" {
+			return true
+		}
+	}
+	return false
 }
 
 // trustBundle is the public roots and, on a self-signed cell, the cell CA.

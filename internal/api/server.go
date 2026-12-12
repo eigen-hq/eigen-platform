@@ -585,6 +585,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
+		{"GET", "/v0/me/own-apps", RoleNone, s.getMyOwnApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
 		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
 		{"GET", "/v0/me/models", RoleNone, s.getMyModels},
@@ -699,6 +700,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) && !s.ownerMay(r, c, rt) {
 				if c.Support != "" {
 					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
+					return
+				}
+				if why := s.memberWhy(r, c, rt); why != "" {
+					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s", why))
 					return
 				}
 				if c.Role == RoleNone {

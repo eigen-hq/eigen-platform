@@ -505,7 +505,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     return undefined;
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
-  if (role === "none" && !openToAll.includes(key)) throw new Refused(403, noRole);
+  // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
+  const ownersOwn = ["POST deploys/:name/allow", "DELETE apps/:name"].includes(key);
+  if (role === "none" && !openToAll.includes(key) && !ownersOwn) throw new Refused(403, noRole);
   if (a === "assistants") {
     if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
     if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
@@ -585,6 +587,27 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return { ...closed, limit: ownApps, spent: spent.people[me.username] ?? 0, currency, reached: false };
     }
     case "GET me/:name":
+      // A person's own apps (E-500).
+      if (b === "own-apps") {
+        const day = (d: number) => new Date(Date.now() - d * 86400e3).toISOString();
+        const apps = [
+          { name: "quote-calc", title: "Quote calculator", owner: me.username, phase: "Ready", url: "https://quote-calc.example-apps.com", since: day(2), reaches: ["Uses the cell's AI models, which can cost money"] },
+          { name: "trip-costs", title: "Trip costs", owner: me.username, phase: "Ready", url: "https://trip-costs.example-apps.com", since: day(9), reaches: [] },
+          { name: "price-watch", title: "Price watch", owner: me.username, phase: "Failed", url: "https://price-watch.example-apps.com", since: day(16), reaches: ["Reaches websites and services on the internet"] },
+        ].filter((a) => !c.ended?.includes(a.name));
+        const waiting = c.deploys
+          .filter((d) => d.asks?.length && d.start?.owner === "lea" && !d.cancelled)
+          .map((d) => ({ deploy: d.name, app: d.start!.name, question: d.question ?? "", asks: d.asks! }));
+        const may = me.role === "admin" || c.ownPolicy?.who === "everyone";
+        return {
+          may: may && apps.length < 5,
+          ...(may ? {} : { why: "Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps." }),
+          perPerson: 5,
+          apps,
+          waiting,
+          decideAt: "https://console.cell.example.org/own",
+        };
+      }
       if (b === "apps") {
         const q = query.get("for")?.trim() ?? "";
         const want = asked(q);

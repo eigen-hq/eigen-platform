@@ -366,6 +366,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 			if username, ok := strings.CutPrefix(token, "support:"); ok {
 				return &Caller{Username: username, ID: "uid-" + username, Role: RoleNone, Groups: []string{GroupSupport}}, nil
 			}
+			// member-app:<name>: app <name>'s exchanged token for none-user (E-500).
+			if app, ok := strings.CutPrefix(token, "member-app:"); ok {
+				return &Caller{Username: "none-user", ID: "uid-none-user", Role: RoleNone, Groups: []string{}, Via: ViaApp, App: app}, nil
+			}
 			// app:<name>: a token app <name>'s client exchanged for the admin (E-445).
 			if app, ok := strings.CutPrefix(token, "app:"); ok {
 				return &Caller{Username: "admin-user", ID: "uid-admin-user", Role: RoleAdmin, Groups: []string{GroupAdmins}, Via: ViaApp, App: app}, nil

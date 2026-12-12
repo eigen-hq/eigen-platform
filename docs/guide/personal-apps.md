@@ -9,7 +9,7 @@ page: /apps
 
 A personal app is an app only you use: your own feed reader, a notes app, or a tool you want to try. Nobody else can open it, nobody approves it, and it goes away by itself when you stop using it.
 
-Before you start: in this cell only admins start personal apps. The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
+Before you start: only admins start personal apps until an admin lets everyone, on the Apps page under People's own apps (**Everyone may start own apps**). The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
 
 ## Start a personal app
 
@@ -20,6 +20,17 @@ Before you start: in this cell only admins start personal apps. The app must wor
 Result: it installs at once. Its page says "Personal app of" with your name and the date it goes away, and only you can open it.
 
 Warning: a personal app has no backups. Removing it, or letting it expire, deletes its data.
+
+## Start one from your office or your assistant
+
+Once everyone may, you need no admin and no console to start one: start it in your office, or ask your assistant to put your tool on the cell. Both start it as an app just for you.
+
+What it may reach is yours to decide, signed in yourself, never your assistant's or the office's. When the app wants to reach something outside its walls, they send you to **Your own apps** in the console (also in your account menu at https://console.{{domain}}/own).
+
+1. Read what it wants to reach, such as the internet or the company's AI models.
+2. Press **Allow and install** when you know why it needs it, or **Install without**.
+
+Result: it installs within a few minutes and shows under Running for you, with its address, what it reaches, and **Open**.
 
 ## It runs in a sandbox
 
@@ -49,7 +60,7 @@ Under Setup, **Change its setup** switches on what your app needs from the cell:
 
 ## Keep it, or let it go
 
-A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**. It goes at once.
+A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **More actions**, then **Remove it and its data**, or on **Your own apps** press **Remove** on its row and confirm. It goes at once, with its data.
 
 ## Work on a copy of company data
 
@@ -99,7 +110,8 @@ The switch at the top says who may start own apps. It turns on for everyone only
 
 ## If it does not work
 
-- "Ask an admin": personal apps are for admins in this cell. Ask an admin to start it for you.
+- "Only admins start own apps in this cell": ask an admin to let everyone, or to start it for you.
+- The office or your assistant says the app waits for you: it wants to reach something outside its walls. Open **Your own apps** and answer there.
 - The app vanished: it expired. A new deploy of the same source makes it again, with fresh data.
 - A change waits: it asked for outbound port 25, every port, or a device in the company's own network. An admin decides it under Changes, `https://console.{{domain}}/changes`.
 - "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.
@@ -108,7 +120,7 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
 - Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it under Budget, `https://console.{{domain}}/organization`.
 - The name is taken: pick another name when you start it.
-- "the most one person runs": you have five own apps. Remove one on its page first.
+- "the most one person runs": you have five own apps. Remove one on **Your own apps** first.
 - The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 

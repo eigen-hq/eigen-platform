@@ -1454,6 +1454,19 @@ export function cell(now: number, domain: string): Cell {
   });
   const started = (name: string, ago: number, mode: "company" | "personal" = "company") => ({ by: "anna", at: at(ago), name, mode, ...(mode === "personal" ? { owner: "lea" } : {}) });
   const deploys = [
+    // Lea's own app, started from the office: what it reaches waits for her (E-500).
+    deploy("campaign-p4z8", { kind: "git", url: "https://github.com/lea-tools/campaign-board", ref: "main" }, "WaitingForYou", 4 * MIN, [["Reading", 4 * MIN], ["Understood", 3 * MIN], ["Build", 3 * MIN - 10_000], ["WaitingForYou", MIN, "App campaign-board wants to reach the internet and the cell's AI models."]], {
+      requester: { kind: "Human", name: "lea" },
+      summary: "App campaign-board wants to reach the internet and the cell's AI models.",
+      question: "It wants to reach the internet and the cell's AI models. Allow it?",
+      asks: [
+        { key: "internet", text: "the internet (\"posts the campaign plan to our newsletter tool\")" },
+        { key: "models", text: "the cell's AI models" },
+      ],
+      proposedName: "campaign-board",
+      detected: { kind: "language", path: "package.json", port: 3000 },
+      start: { by: "lea", at: at(3 * MIN), name: "campaign-board", mode: "personal", owner: "lea", assistant: true },
+    }),
     // Stopped at a malicious package before its build (E-463).
     deploy("tickets-m4w2", { kind: "git", url: "https://github.com/example/tickets", ref: "main" }, "WaitingForYou", 7 * MIN, [["Reading", 7 * MIN], ["Understood", 6 * MIN], ["WaitingForYou", 6 * MIN - 5_000, "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm)."]], {
       summary: "Stopped before it is installed: it brings the known malicious package colour-logger-demo 2.1.4 (npm).",

@@ -283,9 +283,10 @@ func TestAssistantContract(t *testing.T) {
 		slices.Sort(ids)
 		return ids
 	}
-	marked := func(op map[string]any) bool { return op["x-assistant"] == true }
+	// A tool sends JSON: an operation that takes a file is no tool.
+	marked := func(op map[string]any) bool { return op["x-assistant"] == true && !takesFile(op) }
 	got := ids(doc.Paths, func(map[string]any) bool { return true })
-	if want := ids(full.Paths, marked); len(want) == 0 || !slices.Equal(got, want) || slices.Contains(got, "") {
+	if want := ids(full.Paths, marked); len(want) == 0 || !slices.Equal(got, want) || slices.Contains(got, "") || slices.Contains(got, "uploadDeploy") {
 		t.Errorf("operations %v, want %v", got, want)
 	}
 	// The gateway resolves parameter refs and schema refs inside the

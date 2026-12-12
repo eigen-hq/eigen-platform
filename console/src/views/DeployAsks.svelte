@@ -11,7 +11,8 @@
   import Icon from "../lib/ui/Icon.svelte";
 
   type Ask = NonNullable<Deploy["asks"]>[number];
-  let { asks, title, busy, ondecide }: { asks: Ask[]; title: string; busy: boolean; ondecide: (allow: string[], refuse: string[]) => void } = $props();
+  // later says where the person changes it afterwards; "" says nothing.
+  let { asks, title, busy, ondecide, later = "you change it on its page at any time" }: { asks: Ask[]; title: string; busy: boolean; ondecide: (allow: string[], refuse: string[]) => void; later?: string } = $props();
 
   let off = $state<string[]>([]);
   // The AI models cost money: closed until an admin set a limit (E-492).
@@ -30,7 +31,7 @@
   <span class="badge" aria-hidden="true"><Icon name="globe" size={18} stroke={2} /></span>
   <div class="body">
     <h2 id="h-allow">{title} wants to reach {andList(asks.map((a) => a.text))}</h2>
-    <p>It runs in a sandbox and reaches nothing but its own data until you say so. Allow it when you know why it needs it; you change it on its page at any time.</p>
+    <p>It runs in a sandbox and reaches nothing but its own data until you say so. Allow it when you know why it needs it{later ? `; ${later}` : ""}.</p>
     {#if asks.length > 1}
       <ul>
         {#each asks as a (a.key)}

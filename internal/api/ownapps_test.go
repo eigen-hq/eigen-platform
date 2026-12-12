@@ -133,3 +133,48 @@ func TestOwnerRemoves(t *testing.T) {
 		t.Errorf("removal: %+v", cr)
 	}
 }
+
+// A person reads their own apps, whether they may start one and why not,
+// and what waits for their answer; the office starts one for them, and
+// what it reaches waits for them on the console's page (E-500).
+func TestMyOwnApps(t *testing.T) {
+	office := installed("office", "oidc")
+	office.Spec.Access.PlatformAPI = []string{"getMyOwnApps", "createDeploy", "getDeploy", "startDeploy", "cancelDeploy", "allowDeploy"}
+	waits := ownDeploy("waits", "none-user", "personal")
+	waits.Status.Stage, waits.Status.Question = cellv1.DeployWaitingForYou, "It wants to reach the internet. Allow it?"
+	waits.Status.Asks = []cellv1.Wish{{Key: "internet", Text: "the internet"}}
+	waits.Spec.Start.At = metav1.Now()
+	h := newHarness(t, cellConfigWith("example-apps.com"), office, waits,
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "my-tool"}, Spec: cellv1.AppSpec{Owner: "none-user", Title: "Tool"}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
+	code, body := h.do("GET", "/v0/me/own-apps", "member-app:office", nil)
+	if code != 200 || field(body, "may") != false || field(body, "why") != onlyAdminsStart || field(body, "decideAt") != "https://console.cell.example.org/own" {
+		t.Fatalf("own apps: %d %v", code, body)
+	}
+	if apps, waiting := field(body, "apps").([]any), field(body, "waiting").([]any); len(apps) != 1 || field(apps[0], "title") != "Tool" || len(waiting) != 1 || field(waiting[0], "deploy") != "waits" {
+		t.Errorf("own apps: %v", body)
+	}
+	if code, body := h.do("POST", "/v0/deploys", "member-app:office", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "Only admins start own apps") {
+		t.Errorf("a start while only admins may: %d %v", code, body)
+	}
+	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
+	if err := h.server.Kube.Create(t.Context(), everyone); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != true {
+		t.Errorf("everyone may: %v", body)
+	}
+	if code, body := h.do("POST", "/v0/deploys", "member-app:office", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != http.StatusCreated {
+		t.Errorf("the office starts a deploy for a member: %d %v", code, body)
+	}
+	// What an own app reaches is the person's to say, signed in themselves.
+	if code, body := h.do("POST", "/v0/deploys/waits/allow", "member-app:office", map[string]any{"allow": []string{"internet"}}); code != http.StatusForbidden {
+		t.Errorf("the office allows the internet: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/deploys/waits/allow", "none", map[string]any{"allow": []string{"internet"}}); code != 200 {
+		t.Errorf("the owner allows the internet: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/deploys/someone-elses", "none", nil); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "not yours") {
+		t.Errorf("another's deploy: %d %v", code, body)
+	}
+}
