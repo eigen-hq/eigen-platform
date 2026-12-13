@@ -8,10 +8,15 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -513,24 +518,51 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 	return c.one(ctx, id)
 }
 
-// GiveAddresses gives every person without an address their address on
-// the cell, <username>@domain, and moves such an address when the mail
-// domain changes (E-540): apps know people by their address. Machine and
-// support accounts get none; an address the person was given stays, and
-// one in taken (an app's sender, whose login reads its mail) is not given.
-func (c *Client) GiveAddresses(ctx context.Context, domain string, taken []string) error {
+// GiveAddresses gives every person without an address one on the cell
+// (E-540), as mail systems' address policies do: firstname.lastname@domain
+// from their name, umlauts written out, a number added when it is taken
+// (peter.otto2@). A person with a mailbox in mailboxes gets its address,
+// <username>@domain, where their mail arrives. A given address keeps its
+// local part and moves when the mail domain changes. Machine and support
+// accounts get none; an address the person entered stays. taken holds
+// addresses that are not a person's (an app's sender, postmaster@).
+func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailboxes []string) error {
 	all, err := c.users(ctx)
 	if err != nil {
 		return err
 	}
+	kept, used := map[string]bool{}, map[string]bool{}
+	for _, a := range taken {
+		kept[strings.ToLower(a)] = true
+	}
+	for _, u := range all {
+		used[strings.ToLower(u.Email)] = true
+		// A username is that person's mailbox name on the cell.
+		used[strings.ToLower(u.Username+"@"+domain)] = true
+	}
 	var errs []error
 	for _, u := range all {
-		want := u.Username + "@" + domain
-		if u.machine() || len(u.Attributes[supportAttr]) > 0 || u.entered() != "" || strings.EqualFold(u.Email, want) {
+		if u.machine() || len(u.Attributes[supportAttr]) > 0 || u.entered() != "" {
 			continue
 		}
-		if slices.ContainsFunc(taken, func(a string) bool { return strings.EqualFold(a, want) }) {
-			errs = append(errs, fmt.Errorf("%s is an app's sender: give %s an address in People", want, u.Username))
+		own := strings.ToLower(u.Username + "@" + domain)
+		var want string
+		switch local, d, _ := strings.Cut(u.Email, "@"); {
+		case slices.Contains(mailboxes, u.Username):
+			want = own
+		case local != "" && strings.EqualFold(d, domain):
+			continue
+		case local != "":
+			want = strings.ToLower(local + "@" + domain)
+		default:
+			base := LocalPart(u.FirstName+" "+u.LastName, u.Username)
+			want = base + "@" + domain
+			// Its own mailbox name is the person's, never taken by them.
+			for n := 2; kept[want] || (used[want] && want != own); n++ {
+				want = base + strconv.Itoa(n) + "@" + domain
+			}
+		}
+		if strings.EqualFold(u.Email, want) {
 			continue
 		}
 		if err := c.update(ctx, u.ID, func(rep map[string]any) {
@@ -543,9 +575,32 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken []strin
 			rep["attributes"] = attrs
 		}); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", want, err))
+			continue
 		}
+		used[want] = true
 	}
 	return errors.Join(errs...)
+}
+
+// spelled writes out letters that a mail address cannot hold the way
+// German, Nordic and similar names expect; other accents lose their mark.
+var spelled = strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue", "ß", "ss", "æ", "ae", "ø", "oe", "å", "aa", "œ", "oe", "ł", "l", "đ", "d", "ð", "d", "þ", "th")
+
+// LocalPart is the local part of a person's address from their name:
+// lowercase ASCII words joined by dots ("Peter Otto" peter.otto, "Jürgen
+// Weiß" juergen.weiss); username when the name has no such letters.
+func LocalPart(name, username string) string {
+	s := spelled.Replace(strings.ToLower(name))
+	s, _, _ = transform.String(transform.Chain(norm.NFKD, runes.Remove(runes.In(unicode.Mn))), s)
+	words := strings.FieldsFunc(s, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') })
+	l := strings.Join(words, ".")
+	if len(l) > 60 {
+		l = strings.TrimRight(l[:60], ".")
+	}
+	if l == "" {
+		return username
+	}
+	return l
 }
 
 // RemoveUser deletes a person or a script's machine account, and with the

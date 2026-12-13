@@ -91,17 +91,22 @@ func TestSignIns(t *testing.T) {
 	}
 }
 
-// A person without an address gets the one on the cell, marked, and it
-// follows the mail domain; an address they were given, machine and support
-// accounts stay as they are. The marked one is the apps', never the
-// platform's (E-540).
+// A person without an address gets firstname.lastname@ the mail domain,
+// numbered when taken, their mailbox's address when they have one, and a
+// given one follows the mail domain; an address they entered, machine and
+// support accounts stay as they are. The marked one is the apps', never
+// the platform's (E-540).
 func TestGiveAddresses(t *testing.T) {
 	users := map[string]map[string]any{
-		"1": {"id": "1", "username": "admin"},
-		"2": {"id": "2", "username": "anna", "email": "anna@example.com"},
-		"3": {"id": "3", "username": "bob", "email": "bob@old.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
+		"1": {"id": "1", "username": "admin", "firstName": "Admin"},
+		"2": {"id": "2", "username": "anna", "firstName": "Anna Schmidt", "email": "anna@example.com"},
+		"3": {"id": "3", "username": "bob", "firstName": "Bob", "email": "bob.lee@old.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
 		"4": {"id": "4", "username": "script", "attributes": map[string]any{machineAttr: []string{"true"}}},
 		"5": {"id": "5", "username": "help", "attributes": map[string]any{supportAttr: []string{"{}"}}},
+		"6": {"id": "6", "username": "jw", "firstName": "Jürgen Weiß"},
+		"7": {"id": "7", "username": "jw2", "firstName": "Jürgen Weiß"},
+		"8": {"id": "8", "username": "root", "firstName": "Root"},
+		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali"},
 	}
 	var put []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -125,25 +130,35 @@ func TestGiveAddresses(t *testing.T) {
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
 
-	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"ADMIN@cell.test", "bob@cell.test"}); err == nil || len(put) != 0 {
-		t.Fatalf("gave an app's sender: %v, %v", put, err)
-	}
-	if err := c.GiveAddresses(t.Context(), "cell.test", nil); err != nil {
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(put, []string{"1", "3"}) {
-		t.Fatalf("changed %v, want admin and bob", put)
+	want := map[string]string{"1": "admin@cell.test", "2": "anna@example.com", "3": "bob.lee@cell.test", "4": "", "5": "",
+		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test"}
+	for id, w := range want {
+		if got, _ := users[id]["email"].(string); got != w {
+			t.Errorf("%s: %q, want %q", users[id]["username"], got, w)
+		}
 	}
-	if err := c.GiveAddresses(t.Context(), "cell.test", nil); err != nil || len(put) != 2 {
-		t.Fatalf("a second pass changed %v: %v", put, err)
+	n := len(put)
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil || len(put) != n {
+		t.Fatalf("a second pass changed %v: %v", put[n:], err)
 	}
-	raw, _ := json.Marshal(users["1"])
-	var admin kuser
-	_ = json.Unmarshal(raw, &admin)
-	if v := admin.view(nil, false, nil); v.Email != "" || v.Address != "admin@cell.test" {
-		t.Errorf("admin: email %q, address %q", v.Email, v.Address)
+	raw, _ := json.Marshal(users["6"])
+	var jw kuser
+	_ = json.Unmarshal(raw, &jw)
+	if v := jw.view(nil, false, nil); v.Email != "" || v.Address != "juergen.weiss@cell.test" {
+		t.Errorf("jw: email %q, address %q", v.Email, v.Address)
 	}
-	if users["3"]["email"] != "bob@cell.test" || users["2"]["email"] != "anna@example.com" {
-		t.Errorf("bob %v, anna %v", users["3"]["email"], users["2"]["email"])
+}
+
+func TestLocalPart(t *testing.T) {
+	for name, want := range map[string]string{
+		"Peter Otto": "peter.otto", "  Anna-Lena  Müller ": "anna.lena.mueller", "José García": "jose.garcia",
+		"Søren Ødegård": "soeren.oedegaard", "O'Brien": "o.brien", "李雷": "ll", "": "ll",
+	} {
+		if got := LocalPart(name, "ll"); got != want {
+			t.Errorf("%q: %q, want %q", name, got, want)
+		}
 	}
 }

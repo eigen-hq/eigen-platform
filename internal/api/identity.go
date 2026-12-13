@@ -182,9 +182,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return nil
 }
 
-// KeepAddresses gives everyone without an address their address on the
-// cell, <username>@<mail domain>, every interval (E-540): the address
-// apps know them by. The mail domain is the own mail server's, else the
+// KeepAddresses gives everyone without an address one on the cell every
+// interval (E-540), firstname.lastname@<mail domain>: the address apps know
+// them by. The mail domain is the own mail server's, else the
 // cell's.
 func (s *Server) KeepAddresses(ctx context.Context, every time.Duration) {
 	for {
@@ -228,7 +228,18 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 			senders = append(senders, m.Address)
 		}
 	}
-	return s.Identity.GiveAddresses(ctx, d, senders)
+	// A person with a mailbox here is reached at it.
+	var boxes []string
+	if o != nil && s.Mailboxes != nil {
+		list, err := s.Mailboxes.List(ctx)
+		if err != nil {
+			return mailboxError(err)
+		}
+		for _, m := range list {
+			boxes = append(boxes, m.Name)
+		}
+	}
+	return s.Identity.GiveAddresses(ctx, d, senders, boxes)
 }
 
 // nameFree checks that no app holds the username or the address of a new

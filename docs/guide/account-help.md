@@ -55,6 +55,6 @@ They sign in again with the password and second factor they had. App passwords a
 
 - You cannot unlock, sign out or reset the second factor of yourself, a machine account, an agent's account or a superuser: another admin does it.
 - A person with no authenticator device keeps everything when you press **Reset second factor**: nothing changes.
-- **Edit** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away: invites then show a one-time password, and apps know the person by their address on the cell, `<username>@{{domain}}`.
+- **Edit** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away: invites then show a one-time password, and apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`.
 - If the cell has no running mail server, mail passwords end once one answers, and the row says so.
 - Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the admins.

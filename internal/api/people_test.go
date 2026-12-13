@@ -56,7 +56,7 @@ func (f *fakeIdentity) UpdateUser(_ context.Context, username string, name, emai
 	return u, nil
 }
 
-func (f *fakeIdentity) GiveAddresses(_ context.Context, domain string, _ []string) error {
+func (f *fakeIdentity) GiveAddresses(_ context.Context, domain string, _, _ []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for name, u := range f.users {
