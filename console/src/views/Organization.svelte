@@ -793,7 +793,7 @@
         <li>
           <div class="person row">
             <Avatar name={u.name || u.username} size={30} />
-            <span class="who"><strong>{u.name || u.username}</strong><small>{u.username}{u.email ? `, ${u.email}` : ""}</small></span>
+            <span class="who"><strong>{u.name || u.username}</strong><small>{u.username}{u.email ? `, ${u.email}` : u.address ? `, ${u.address} in apps` : ""}</small></span>
             <span class="in">{#if u.machine}<Tag>Machine</Tag>{/if}{#if u.deleteAt}<Tag tone="warn">Removed, deleted on {day(u.deleteAt)}{u.mailboxGoes ? " with the mailbox" : ""}</Tag>{:else if !u.active}<Tag tone="warn">Locked</Tag>{/if}{#if noFactor.has(u.username)}<Tag tone="warn">No second factor</Tag>{/if}{#if dormant.has(u.username)}<Tag>Unused</Tag>{/if}{#each [...new Set(u.groups)] as g (g)}<Tag>{g}</Tag>{/each}</span>
             <span class="acts">
               {#if admin && removing === u.username}
@@ -1052,7 +1052,7 @@
       <form class="form" onsubmit={savePerson}>
         {#if editError}<p class="fail" role="alert">{editError}</p>{/if}
         <label class="field">Name<input bind:value={edit.name} required autocomplete="off" /></label>
-        <label class="field">Email<input type="email" bind:value={edit.email} autocomplete="off" placeholder="empty: invites show the link" /></label>
+        <label class="field">Email<input type="email" bind:value={edit.email} autocomplete="off" placeholder="empty: apps get their address on the cell" /></label>
         <div class="buttons"><Button type="submit" disabled={minting}>Save</Button><Button kind="plain" onclick={closeEdit}>Cancel</Button></div>
       </form>
       {@const u = editing}

@@ -2,10 +2,12 @@ package keycloak
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,5 +88,62 @@ func TestSignIns(t *testing.T) {
 		{At: time.UnixMilli(5000).UTC(), Client: "notes", Failed: true}}
 	if len(asked) != 2 || asked[0] != ConsoleClient+" LOGIN,LOGIN_ERROR" || !slices.Equal(got, want) {
 		t.Errorf("asked %q, got %+v", asked, got)
+	}
+}
+
+// A person without an address gets the one on the cell, marked, and it
+// follows the mail domain; an address they were given, machine and support
+// accounts stay as they are. The marked one is the apps', never the
+// platform's (E-540).
+func TestGiveAddresses(t *testing.T) {
+	users := map[string]map[string]any{
+		"1": {"id": "1", "username": "admin"},
+		"2": {"id": "2", "username": "anna", "email": "anna@example.com"},
+		"3": {"id": "3", "username": "bob", "email": "bob@old.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
+		"4": {"id": "4", "username": "script", "attributes": map[string]any{machineAttr: []string{"true"}}},
+		"5": {"id": "5", "username": "help", "attributes": map[string]any{supportAttr: []string{"{}"}}},
+	}
+	var put []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		switch {
+		case r.Method == http.MethodGet && id == "users":
+			all := []map[string]any{}
+			for _, k := range slices.Sorted(maps.Keys(users)) {
+				all = append(all, users[k])
+			}
+			_ = json.NewEncoder(w).Encode(all)
+		case r.Method == http.MethodGet:
+			_ = json.NewEncoder(w).Encode(users[id])
+		case r.Method == http.MethodPut:
+			var rep map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&rep)
+			users[id] = rep
+			put = append(put, id)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"ADMIN@cell.test", "bob@cell.test"}); err == nil || len(put) != 0 {
+		t.Fatalf("gave an app's sender: %v, %v", put, err)
+	}
+	if err := c.GiveAddresses(t.Context(), "cell.test", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(put, []string{"1", "3"}) {
+		t.Fatalf("changed %v, want admin and bob", put)
+	}
+	if err := c.GiveAddresses(t.Context(), "cell.test", nil); err != nil || len(put) != 2 {
+		t.Fatalf("a second pass changed %v: %v", put, err)
+	}
+	raw, _ := json.Marshal(users["1"])
+	var admin kuser
+	_ = json.Unmarshal(raw, &admin)
+	if v := admin.view(nil, false, nil); v.Email != "" || v.Address != "admin@cell.test" {
+		t.Errorf("admin: email %q, address %q", v.Email, v.Address)
+	}
+	if users["3"]["email"] != "bob@cell.test" || users["2"]["email"] != "anna@example.com" {
+		t.Errorf("bob %v, anna %v", users["3"]["email"], users["2"]["email"])
 	}
 }
