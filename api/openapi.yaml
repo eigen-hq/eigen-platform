@@ -557,13 +557,14 @@ paths:
       description: >-
         Proposes a change of the app with the switches of a deploy's start
         (E-255, E-361): building blocks on or off with the variables they
-        fill, how people sign in, ports and names, storage, settings, a
+        fill, ports and names, storage, settings, a
         secret taken away. Start from the app's setup (GET /v0/apps/{name})
         and send what differs; an entry marked remove takes it away. It
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
         their own, a company app waits for an admin unless it can be undone
-        (E-95). A personal app keeps the cell's login, no ports, names or
+        (E-95). How people sign in stays as installed (409 login-fixed:
+        remove and reinstall the app to change it). A personal app keeps the cell's login, no ports, names or
         models. A new secret comes with a deploy, whose page takes its value.
         409 when the setup changes nothing.
       requestBody:
