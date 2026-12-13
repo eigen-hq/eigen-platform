@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -342,8 +343,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	s := &Server{
 		Kube:        kube,
 		Transcripts: &store.Memory{},
-		Pods:        k8sfake.NewSimpleClientset(pods...).CoreV1(),
-		Identity:    ident,
+		// Public DNS knows no office device's name.
+		Public:   func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
+		Pods:     k8sfake.NewSimpleClientset(pods...).CoreV1(),
+		Identity: ident,
 		Authenticate: func(_ context.Context, token string) (*Caller, error) {
 			switch token {
 			case "admin", "viewer", "none":

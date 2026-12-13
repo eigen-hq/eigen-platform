@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -94,6 +95,9 @@ type AppReconciler struct {
 	// Lookup looks up the device names apps reach (E-424); nil is the
 	// cell's DNS.
 	Lookup cellv1.Lookup
+	// Public looks a device's name up in public DNS (E-538); nil asks
+	// the cell's public resolvers.
+	Public func(ctx context.Context, name string) ([]netip.Addr, error)
 	// MySQLLogins makes the logins of clients outside the cell on an app's
 	// MariaDB or MySQL (E-418); nil means the server itself, as root.
 	MySQLLogins MySQLLogins
@@ -238,10 +242,41 @@ func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, cellNe
 			for _, a := range addrs {
 				n.Addresses = append(n.Addresses, a.String())
 			}
+			// A name that moved is followed only while the office's own DNS
+			// answers it, not public DNS (E-538); else it holds where it was.
+			if i < 0 || !slices.Equal(n.Addresses, app.Status.OfficeNames[i].Addresses) {
+				if hold := r.publicName(ctx, o, addrs); hold != "" {
+					n.Addresses, n.Message = nil, hold
+					if i >= 0 {
+						n.Addresses = app.Status.OfficeNames[i].Addresses
+						n.Message += ". The app reaches it where it was last until an admin gives its address or another name"
+					}
+				}
+			}
 		}
 		out = append(out, n)
 	}
 	return out
+}
+
+// publicName says why o's name is not followed to addrs, "" when the
+// office's own DNS answers it (E-538).
+func (r *AppReconciler) publicName(ctx context.Context, o cellv1.Outbound, addrs []netip.Addr) string {
+	at, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	public := r.Public
+	if public == nil {
+		cfg, err := cell.LoadConfig(at, r.Client)
+		if err != nil {
+			return "the cell could not read its config to ask public DNS about " + o.Address + ": " + err.Error()
+		}
+		public = cfg.PublicAddrs
+	}
+	pub, err := public(at, o.Address)
+	if err != nil {
+		return "the cell could not ask public DNS whether " + o.Address + " is a public name (" + err.Error() + ")"
+	}
+	return o.PublicName(addrs, pub)
 }
 
 // officeApps are the apps that reach a device in the company's network.

@@ -264,6 +264,7 @@ func TestOfficePolicyValid(t *testing.T) {
 func TestOfficeNames(t *testing.T) {
 	machine := netip.MustParseAddr("192.168.1.10")
 	dns := map[string][]string{"nas.office.lan.": {"192.168.1.21", "192.168.1.20"}, "meta.office.lan.": {"169.254.169.254"}}
+	public := map[string]string{}
 	r := &AppReconciler{Lookup: func(_ context.Context, _, host string) ([]netip.Addr, error) {
 		var out []netip.Addr
 		for _, a := range dns[host] {
@@ -273,6 +274,11 @@ func TestOfficeNames(t *testing.T) {
 			return nil, errors.New("no such host")
 		}
 		return out, nil
+	}, Public: func(_ context.Context, name string) ([]netip.Addr, error) {
+		if a, ok := public[name]; ok {
+			return []netip.Addr{netip.MustParseAddr(a)}, nil
+		}
+		return nil, nil
 	}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Outbound: []cellv1.Outbound{
 		{Address: "nas.office.lan", Port: 445, Purpose: "NAS"}, {Address: "nas.office.lan", Port: 139, Purpose: "NAS"},
@@ -314,9 +320,36 @@ func TestOfficeNames(t *testing.T) {
 	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || !strings.Contains(n.Message, "does not resolve now") {
 		t.Errorf("a failed lookup: %+v", n)
 	}
+	// After a power cut the NAS has another address: followed, as public
+	// DNS does not know its name.
+	dns["nas.office.lan."] = []string{"192.168.1.35"}
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, cellv1.Network{Machines: []netip.Addr{machine}})
+	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.35"}) || n.Message != "" {
+		t.Errorf("a NAS that moved: %+v", n)
+	}
+	// Public DNS leads the name to another office device: it holds where
+	// it was (E-538).
+	dns["nas.office.lan."] = []string{"192.168.1.1"}
+	public["nas.office.lan"] = "192.168.1.1"
+	app.Status.OfficeNames = r.officeNames(context.Background(), app, cellv1.Network{Machines: []netip.Addr{machine}})
+	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.35"}) || !strings.Contains(n.Message, "public name") {
+		t.Errorf("a name made public: %+v", n)
+	}
 	copied := app.DeepCopy()
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "docs", Backup: "b"}
 	if n := r.officeNames(context.Background(), copied, cellv1.Network{}); n != nil {
 		t.Errorf("a copy looked up %+v", n)
+	}
+}
+
+// The cluster DNS answers only the hosts the cell serves with the ingress
+// (E-538): not the mail server's name, wildcards, or names of other domains.
+func TestServedHostsFile(t *testing.T) {
+	got := ServedHostsFile("10.43.0.10", "example.com", []string{"console.example.com", "wiki.example.com.", "Wiki.example.com",
+		"mail.example.com", "*.example.com", "shop.example.org", "example.com", "notexample.com"})
+	want := "# The hosts the cell serves, at its ingress (E-538); the operator writes this.\n" +
+		"10.43.0.10 console.example.com\n10.43.0.10 example.com\n10.43.0.10 wiki.example.com\n"
+	if got != want {
+		t.Errorf("got\n%s", got)
 	}
 }
