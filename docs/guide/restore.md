@@ -65,7 +65,7 @@ While the old cell still runs, or when it made an export before it was lost, mov
 
 Result: each app runs with its data, its files and the keys it had, so it opens also what it had locked with a key of the lost cell. People sign in with the new cell's accounts: add them under People (Guide: Add a person), since backups hold the apps alone.
 
-The cell's own records come back by themselves at the install, before any step above: the conversations with the agents, their notes, the audit log, the knowledge and what the models cost, up to the last few minutes before the loss. The old conversations read as they were, but they no longer run: start a new task to go on. Nothing the lost cell finished runs again, and what was still running when it was lost shows as ended.
+The cell's own records come back by themselves at the install, before any step above: the conversations with the agents, their notes, the audit log, the knowledge and what the models cost, up to the last few minutes before the loss. The old conversations read as they were, but they no longer run: start a new task to go on. Nothing the lost cell finished runs again, and what was still running when it was lost shows as ended. This needs the target at the install (step 1): a target set later under Backups brings the apps, not these records.
 
 Note: a person's own app does not come; they install it again themselves. A backup made before backups held keys cannot come either: only the lost cell could open it.
 
