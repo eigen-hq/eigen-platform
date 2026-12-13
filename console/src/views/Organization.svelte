@@ -377,12 +377,17 @@
   const titles = (apps: { title: string }[]) => apps.map((a) => a.title).join(", ").replace(/, ([^,]*)$/, " and $1");
   const goes = (apps?: { title: string }[]) =>
     apps?.length ? ` ${apps.length === 1 ? "Their own app" : "Their own apps"}, ${titles(apps)}, ${apps.length === 1 ? "goes" : "go"} with them, with ${apps.length === 1 ? "its" : "their"} data; Changes shows ${apps.length === 1 ? "its removal" : "the removals"}.` : "";
-  async function share(app: string) {
+  async function share(u: User, app: string) {
+    if (minting) return;
+    minting = true;
     tokenError = "";
+    about = u.username;
     try {
       onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name));
     } catch (err) {
       tokenError = `${app}: ${msg(err)}`;
+    } finally {
+      minting = false;
     }
   }
   async function remove(u: User, now = false) {
@@ -825,7 +830,7 @@
                   <li>
                     <Logo keys={[a.image ? imageKey(a.image) : "", a.name].filter((k) => k)} title={a.title} size={28} />
                     <span class="who"><strong>{a.title}</strong><small>{a.assistant ? "Their assistant, which works with their rights" : a.title === a.name ? "Their own app" : a.name}</small></span>
-                    {#if !a.assistant}<Button kind="outline" size="sm" disabled={minting} onclick={() => share(a.name)}>Make it a company app</Button>{/if}
+                    {#if !a.assistant}<Button kind="outline" size="sm" disabled={minting} onclick={() => share(u, a.name)}>Make it a company app</Button>{/if}
                   </li>
                 {/each}
               </ul>
