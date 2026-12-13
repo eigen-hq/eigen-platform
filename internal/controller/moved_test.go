@@ -580,7 +580,7 @@ func TestRestoreRetriesFailedMove(t *testing.T) {
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
 		t.Fatal(err)
 	}
-	want := "volumes: the restore of files did not start within 30m0s (no room on the machines?); they stay empty and the app stopped until the move is retried: declare m2 gone again"
+	want := "volumes: the restore of files did not start within 30 minutes (no room on the machines?); they stay empty and the app stopped until the move is retried: declare m2 gone again"
 	if err := c.Get(ctx, client.ObjectKeyFromObject(rs), &got); err != nil || got.Status.Phase != cellv1.RunFailed || got.Status.Message != want {
 		t.Fatalf("after the wait: %s %q %v", got.Status.Phase, got.Status.Message, err)
 	}
@@ -1030,7 +1030,7 @@ func TestRestoreThatNeverStartsFails(t *testing.T) {
 		t.Fatalf("before the wait is up: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	now = now.Add(2 * time.Minute)
-	want := "volumes: the restore of files did not start within 30m0s (volume is not ready for workloads); the app stays stopped until a restore succeeds"
+	want := "volumes: the restore of files did not start within 30 minutes (volume is not ready for workloads); the app stays stopped until a restore succeeds"
 	if got := step(); got.Status.Phase != cellv1.RunFailed || got.Status.Message != want {
 		t.Errorf("after the wait: %s %q", got.Status.Phase, got.Status.Message)
 	}

@@ -112,7 +112,7 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 	})
 	switch {
 	case wait.Interrupted(err):
-		return "", errorf(http.StatusGatewayTimeout, "the check of the backup target did not end within %s: see Backups, and approve again if it failed", backupWait)
+		return "", errorf(http.StatusGatewayTimeout, "the check of the backup target did not end within %s: see Backups, and approve again if it failed", cell.Took(backupWait))
 	case err != nil:
 		return "", err
 	case t.Check.State == cell.CheckFailed:
