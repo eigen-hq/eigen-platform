@@ -1,0 +1,193 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// A whole job is one plan, which an admin approves once (E-531): an
+// agent's plan is checked and kept; the approval runs its steps as the
+// admin, and a step already true changes nothing.
+func TestPlan(t *testing.T) {
+	ctx := context.Background()
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	crm := installed("crm", "oidc")
+	crm.Spec.Admin = &cellv1.AppAdmin{Commands: []cellv1.AdminCommand{{Name: "lock", Description: "Locks someone.", Effect: cellv1.EffectChange,
+		Command: []string{"lock", "{user}"}, Params: []cellv1.CommandParam{{Name: "user", Pattern: "[a-z]+"}}}}}
+	own := crm.DeepCopy()
+	own.Name, own.Spec.Owner = "bens-crm", "ben"
+	h := newHarness(t, job, crm, own)
+	h.agentTask = "job"
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"Anna moves to Finance"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["anna"] = keycloak.User{UID: "uid-anna", Username: "anna", Name: "Anna", Active: true}
+	ident.groups["Sales"] = []string{"anna"}
+
+	// The agent reads people and groups.
+	for _, path := range []string{"/v0/users", "/v0/groups", "/v0/apps/crm/access"} {
+		if code, body := h.do("GET", path, "agent", nil); code != 200 {
+			t.Errorf("GET %s: %d %v", path, code, body)
+		}
+	}
+	// The platform's roles stay an admin's; nobody comes in unnamed.
+	for _, st := range []map[string]any{
+		{"members": map[string]any{"group": "cell-admins", "add": []string{"anna"}}},
+		{"members": map[string]any{"group": "Sales", "add": []string{"nobody"}}},
+		{"person": map[string]any{"username": "ben", "name": "Ben", "password": "x"}},
+		{"person": map[string]any{"username": "ben", "name": "Ben", "email": "ben@example.com", "invite": true}},
+		{"person": map[string]any{"username": "anna", "name": "Anna", "email": "other@example.com"}}, // a plan never moves where a password goes
+		{"group": map[string]any{"name": "Ops"}, "access": map[string]any{"app": "crm", "groups": []string{}}},
+	} {
+		if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{st}}); code < 400 {
+			t.Errorf("plan %v: %d %v", st, code, body)
+		}
+	}
+	// A task about the cell runs an app's declared command too, as a change.
+	if code, body := h.do("POST", "/v0/apps/crm/commands/lock", "agent", map[string]any{"args": map[string]string{"user": "anna"}}); code != 202 || field(body, "app") != "crm" {
+		t.Errorf("a command from the cell's task: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/bens-crm/commands/lock", "agent", map[string]any{"args": map[string]string{"user": "anna"}}); code != 403 {
+		t.Errorf("a command in a person's own app from the cell's task: %d %v", code, body)
+	}
+	plan := map[string]any{"summary": "Anna moves to Finance", "steps": []any{
+		map[string]any{"group": map[string]any{"name": "Finance", "kind": "department"}},
+		map[string]any{"members": map[string]any{"group": "Finance", "add": []string{"anna"}}},
+		map[string]any{"members": map[string]any{"group": "Sales", "remove": []string{"anna"}}},
+		map[string]any{"access": map[string]any{"app": "crm", "groups": []string{"Finance"}}, "why": "Finance works in the CRM"},
+	}}
+	code, body := h.do("POST", "/v0/plans", "agent", plan)
+	if code != 202 || field(body, "operation") != "runPlan" || field(nth(field(body, "values", "steps"), 0), "says") != "Create Finance as a department" ||
+		field(nth(field(body, "values", "steps"), 3), "says") != "Open crm to Finance (now: everyone)" {
+		t.Fatalf("plan: %d %v", code, body)
+	}
+	if _, ok := ident.groups["Finance"]; ok {
+		t.Fatal("a proposed plan ran")
+	}
+	var tk cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &tk); err != nil {
+		t.Fatal(err)
+	}
+	tk.Status.Phase = cellv1.RunSucceeded
+	if err := h.kube.Status().Update(ctx, &tk); err != nil {
+		t.Fatal(err)
+	}
+	code, body = h.do("POST", "/v0/tasks/job/proposal/approve", "admin", map[string]any{"step": field(body, "step")})
+	reply := fmt.Sprint(field(body, "reply", "text"))
+	if code != 200 || !strings.Contains(reply, "1. Create Finance as a department: done") || !strings.Contains(reply, "4. Open crm to Finance (now: everyone): started as change") {
+		t.Fatalf("approve: %d %v", code, body)
+	}
+	// The record keeps how each step went.
+	if all, err := mem.Actions(ctx, store.ActionFilter{Limit: 50}); err != nil || !slices.ContainsFunc(all, func(a store.Action) bool {
+		return strings.Contains(a.Detail, "applied runPlan") && strings.Contains(a.Detail, "3. Take anna out of Sales: done")
+	}) {
+		t.Errorf("the record of the plan: %v %+v", err, all)
+	}
+	if !slices.Equal(ident.groups["Finance"], []string{"anna"}) || slices.Contains(ident.groups["Sales"], "anna") || ident.structure["Finance"].Kind != keycloak.KindDepartment {
+		t.Errorf("groups after the plan: %v %v", ident.groups, ident.structure)
+	}
+	var changes cellv1.ChangeRequestList
+	if err := h.kube.List(ctx, &changes); err != nil {
+		t.Fatal(err)
+	}
+	changes.Items = slices.DeleteFunc(changes.Items, func(cr cellv1.ChangeRequest) bool { return cr.Spec.Command != nil })
+	if len(changes.Items) != 1 || changes.Items[0].Spec.Approval.Decision != "Approved" {
+		t.Fatalf("the access change, approved with the plan: %+v", changes.Items)
+	}
+
+	// Run again, a step already true changes nothing.
+	again := map[string]any{"steps": slices.Clone(plan["steps"].([]any))[:3]}
+	if code, body := h.do("POST", "/v0/plans", "admin", again); code != 200 || fmt.Sprint(field(body, "steps")) == "" ||
+		field(nth(field(body, "steps"), 0), "outcome") != "unchanged" || field(nth(field(body, "steps"), 2), "outcome") != "unchanged" {
+		t.Errorf("again: %d %v", code, body)
+	}
+}
+
+// A step that fails stops the plan: the steps before stay done, the rest
+// do not run, and the agent hears which and why (E-531).
+func TestPlanStops(t *testing.T) {
+	h := newHarness(t)
+	admin := &Caller{Username: "admin-user", ID: "uid-admin-user", Role: RoleAdmin}
+	res := h.server.runSteps(context.Background(), admin, plan{Steps: []planStep{
+		{Group: &planGroup{Name: "Support", Kind: keycloak.KindDepartment}, Says: "Create Support"},
+		{Members: &planMembers{Group: "Ghost", Add: []string{"anna"}}, Says: "Add anna to Ghost"},
+		{Group: &planGroup{Name: "Finance"}, Says: "Create Finance"},
+	}})
+	got := []string{res.Steps[0].Outcome, res.Steps[1].Outcome, res.Steps[2].Outcome}
+	if !slices.Equal(got, []string{stepDone, stepFailed, stepSkipped}) || !strings.Contains(res.Steps[1].Detail, "Ghost") {
+		t.Fatalf("outcomes %v: %+v", got, res)
+	}
+	text := planText(res)
+	if !strings.Contains(text, "2. Add anna to Ghost: failed: group Ghost does not exist") || !strings.Contains(text, "3. Create Finance: skipped") {
+		t.Errorf("what the agent hears: %s", text)
+	}
+}
+
+// An app's own admin command: a read runs at once and answers with what
+// it printed, a change waits for a person (E-531).
+func TestAppCommands(t *testing.T) {
+	ctx := context.Background()
+	app := installed("notes", "oidc")
+	app.Spec.Admin = &cellv1.AppAdmin{Commands: []cellv1.AdminCommand{
+		{Name: "list-groups", Description: "Lists the groups.", Effect: cellv1.EffectRead, Command: []string{"occ", "group:list"}},
+		{Name: "add-to-group", Description: "Adds someone to a group.", Effect: cellv1.EffectChange, Command: []string{"occ", "group:adduser", "{group}", "{user}"},
+			Params: []cellv1.CommandParam{{Name: "group", Pattern: "[a-z]+"}, {Name: "user", Pattern: "[a-z]+"}}},
+	}}
+	h := newHarness(t, app)
+	h.agentTask = agentWork
+	if code, body := h.do("GET", "/v0/apps/notes/commands", "agent", nil); code != 200 || field(nth(body, 1), "effect") != "change" {
+		t.Errorf("list: %d %v", code, body)
+	}
+	for args, want := range map[string]int{`{"group":"-x","user":"anna"}`: 400, `{"group":"editors"}`: 400, `{"group":"editors","user":"anna","x":"y"}`: 400} {
+		var a map[string]string
+		if err := json.Unmarshal([]byte(args), &a); err != nil {
+			t.Fatal(err)
+		}
+		if code, body := h.do("POST", "/v0/apps/notes/commands/add-to-group", "agent", map[string]any{"args": a}); code != want {
+			t.Errorf("args %s: %d %v", args, code, body)
+		}
+	}
+	code, body := h.do("POST", "/v0/apps/notes/commands/add-to-group", "agent", map[string]any{"args": map[string]string{"group": "editors", "user": "anna"}})
+	if code != 202 || field(body, "action") != "command" || field(body, "approval", "decision") != nil || field(body, "risk") != "medium" {
+		t.Errorf("a change waits: %d %v", code, body)
+	}
+	// The operator runs the read: here the fake ends it with its output.
+	defer func(w time.Duration) { commandWait = w }(commandWait)
+	commandWait = 3 * time.Second
+	go func() {
+		for range 50 {
+			var l cellv1.ChangeRequestList
+			if err := h.kube.List(ctx, &l); err == nil {
+				for _, cr := range l.Items {
+					if cr.Spec.Command != nil && cr.Spec.Command.Name == "list-groups" {
+						cr.Status.Phase, cr.Status.Output = cellv1.RunSucceeded, "editors: anna"
+						_ = h.kube.Update(ctx, &cr)
+						return
+					}
+				}
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}()
+	code, body = h.do("POST", "/v0/apps/notes/commands/list-groups", "agent", map[string]any{})
+	if code != 200 || field(body, "output") != "editors: anna" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Errorf("a read runs at once: %d %v", code, body)
+	}
+}

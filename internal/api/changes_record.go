@@ -96,6 +96,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
+			if c := cr.Spec.Command; c != nil && c.Effect == cellv1.EffectRead {
+				continue // it changed nothing (E-531)
+			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
 				last = &changes.Items[i]
 			}
@@ -131,7 +134,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		// A change of a copy applies itself also after another failed:
 		// trying is what the copy is for (E-319).
 		tries := target != nil && target.Spec.CopyOf != nil
-		if (n == 0 && !open && !rejected && !relapse || tries) && spec.AppliesItselfOn(target) {
+		// A command that only reads changes nothing to repeat (E-531).
+		reads := spec.Command != nil && spec.Command.Effect == cellv1.EffectRead
+		if (n == 0 && !open && !rejected && !relapse || tries || reads) && spec.AppliesItselfOn(target) {
 			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
 			if err != nil {
 				return nil, err
@@ -288,7 +293,8 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}
-		if a.NeedsPerson(spec.Patch) {
+		// A command that reads or adds changes neither spec nor version.
+		if !spec.Command.Harmless() && a.NeedsPerson(spec.Patch) {
 			return false, nil
 		}
 		var pods corev1.PodList
@@ -394,7 +400,10 @@ func changeForAgent(c *Caller, v changeView) changeView {
 // agent (E-462). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
-	given := spec.App != task.App && task.reaches(spec.App)
+	// A task about the cell runs the declared commands of the company's
+	// apps, not of a person's own (E-531).
+	cellWide := task.App == "" && spec.Action == "command" && !task.reaches(spec.App)
+	given := spec.App != task.App && (task.reaches(spec.App) || cellWide)
 	if spec.App != task.App && spec.App != copyName(task.App) && !given {
 		return nil, refuse
 	}
@@ -405,7 +414,7 @@ func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec
 	}
 	if given {
 		// An admin gave the agent this app (E-462).
-		if err != nil {
+		if err != nil || cellWide && app.Spec.Owner != "" {
 			return nil, refuse
 		}
 		return &app, nil

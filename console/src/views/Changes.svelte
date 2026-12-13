@@ -262,6 +262,9 @@
         {#if patch}
           <details><summary>{current?.replace ? "Show the whole manifest it writes (a null stays a null)" : "Show the details"}</summary><pre class="mono">{patch}</pre></details>
         {/if}
+        {#if c.output}
+          <details><summary>Show what the command printed</summary><pre class="mono">{c.output}</pre></details>
+        {/if}
         {#if c.task && admin}<a class="go" href={itemPath("/agents", c.task)}>How the agent got there<Icon name="right" size={13} stroke={2} /></a>{/if}
       </div>
     </section>

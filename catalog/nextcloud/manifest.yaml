@@ -133,6 +133,63 @@ spec:
   health:
     path: /status.php
     timeoutSeconds: 900
+  # What agents and admins may do inside Nextcloud (E-531), through its own
+  # occ as www-data: pods/exec runs as root and takes no user, so runuser.
+  # A cell account becomes a Nextcloud account at its first sign-in.
+  admin:
+    commands:
+      - name: list-accounts
+        description: Lists Nextcloud's accounts. A person of the cell has one once they signed in to Nextcloud.
+        effect: read
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, user:list, --output=json]
+      - name: account
+        description: Shows one account with its groups, address, quota, the storage it uses and when it was last seen.
+        effect: read
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, user:info, "{user}", --output=json]
+        params:
+          - {name: user, description: "The person's username in the cell, which is their account in Nextcloud.", pattern: "[a-z0-9][a-z0-9._-]{1,62}"}
+      - name: list-groups
+        description: Lists Nextcloud's groups with their members; members of the group admin are admins of Nextcloud.
+        effect: read
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, group:list, --output=json]
+      - name: add-group
+        description: Creates an empty Nextcloud group to share with; it grants no rights. Fails when the group exists.
+        effect: add
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, group:add, "{group}"]
+        params:
+          - {name: group, description: "The Nextcloud group; its group admin makes its members admins of Nextcloud.", pattern: "[A-Za-z0-9][A-Za-z0-9 ._@-]{0,63}"}
+      - name: add-to-group
+        description: Adds a person to a Nextcloud group, which grants what the group may (admin makes them an admin of Nextcloud). They must have signed in to Nextcloud once.
+        effect: change
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, group:adduser, "{group}", "{user}"]
+        params:
+          - {name: group, description: "The Nextcloud group; its group admin makes its members admins of Nextcloud.", pattern: "[A-Za-z0-9][A-Za-z0-9 ._@-]{0,63}"}
+          - {name: user, description: "The person's username in the cell, which is their account in Nextcloud.", pattern: "[a-z0-9][a-z0-9._-]{1,62}"}
+      - name: remove-from-group
+        description: Takes a person out of a Nextcloud group.
+        effect: change
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, group:removeuser, "{group}", "{user}"]
+        params:
+          - {name: group, description: "The Nextcloud group; its group admin makes its members admins of Nextcloud.", pattern: "[A-Za-z0-9][A-Za-z0-9 ._@-]{0,63}"}
+          - {name: user, description: "The person's username in the cell, which is their account in Nextcloud.", pattern: "[a-z0-9][a-z0-9._-]{1,62}"}
+      - name: disable-account
+        description: Stops a person from signing in to Nextcloud; their files stay.
+        effect: change
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, user:disable, "{user}"]
+        params:
+          - {name: user, description: "The person's username in the cell, which is their account in Nextcloud.", pattern: "[a-z0-9][a-z0-9._-]{1,62}"}
+      - name: enable-account
+        description: Lets a person sign in to Nextcloud again.
+        effect: change
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, user:enable, "{user}"]
+        params:
+          - {name: user, description: "The person's username in the cell, which is their account in Nextcloud.", pattern: "[a-z0-9][a-z0-9._-]{1,62}"}
+      - name: delete-group
+        description: Deletes a Nextcloud group; what was shared with it is no longer shared with its members.
+        effect: delete
+        command: [runuser, -u, www-data, --, php, /var/www/html/occ, group:delete, "{group}"]
+        params:
+          - {name: group, description: "The Nextcloud group; its group admin makes its members admins of Nextcloud.", pattern: "[A-Za-z0-9][A-Za-z0-9 ._@-]{0,63}"}
   # Nextcloud's own apps, links from nextcloud.com/install (checked
   # 2026-12-05). They ask for the server's address and sign in through it in
   # the browser, with the cell account, then keep an app password of their own.

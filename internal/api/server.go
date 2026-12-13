@@ -59,7 +59,8 @@ var granted = map[string]map[string]bool{
 		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
-	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
+	// So is its plan (E-531); its reads of people and groups are open to it.
+	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -402,6 +403,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}/data-copy", RoleViewer, s.listDataSources},
 		{"POST", "/v0/apps/{name}/data-copy", RoleViewer, s.askDataCopy},
 		{"POST", "/v0/apps/{name}/restart", RoleAgent, s.restartApp},
+		{"GET", "/v0/apps/{name}/commands", RoleAgent, s.listAppCommands},
+		{"POST", "/v0/apps/{name}/commands/{command}", RoleAgent, s.runAppCommand},
 		{"GET", "/v0/apps/{name}/access", RoleViewer, s.getAccess},
 		{"GET", "/v0/own-apps", RoleAdmin, s.listOwnApps},
 		{"PUT", "/v0/own-apps/policy", RoleAdmin, s.setOwnPolicy},
@@ -507,6 +510,7 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/apps/{name}/database/clients/{client}", RoleAdmin, s.removeDBClient},
 		{"GET", "/v0/groups", RoleAdmin, s.listGroups},
 		{"POST", "/v0/groups", RoleAdmin, s.createGroup},
+		{"POST", "/v0/plans", RoleAdmin, s.runPlan},
 		{"PATCH", "/v0/groups/{name}", RoleAdmin, s.setGroupStructure},
 		{"PATCH", "/v0/groups/{name}/members", RoleAdmin, s.changeGroupMembers},
 		{"GET", "/v0/sso-clients", RoleAdmin, s.listSSO},
@@ -795,7 +799,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)
 				}
-				if err == nil && pathApp(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
+				if err == nil && pathApp(rt.method+" "+rt.path) && !task.cellWide(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
 					// Or its copy (E-319), which it reads and changes too, or
 					// one an admin gave it (E-462).
 					_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)

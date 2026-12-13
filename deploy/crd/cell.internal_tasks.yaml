@@ -493,6 +493,7 @@ spec:
                     - callMCPTool
                     - createDeploy
                     - grantSupport
+                    - runPlan
                     type: string
                   outcome:
                     description: |-

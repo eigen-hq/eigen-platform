@@ -65,6 +65,8 @@ var proposable = map[string]settingProposal{
 	"POST /v0/deploys": {op: "createDeploy", check: proposeDeploy, done: deployDone},
 	// Letting a person from outside into the cell (E-392).
 	"POST /v0/support": {op: "grantSupport", check: proposeSupport, done: supportDone},
+	// The operations work of one job, approved once (E-531).
+	"POST /v0/plans": {op: "runPlan", done: planDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }
@@ -522,6 +524,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		if err != nil {
 			detail += "; it failed and may have run"
 		}
+	}
+	if p.Operation == "runPlan" {
+		detail += ": " + done // each step, as the record of what it did (E-531)
 	}
 	actionDetail(ctx, detail)
 	text := "Approved your proposal of step " + strconv.Itoa(int(p.Step)) + ": " + done + "."

@@ -181,7 +181,12 @@ func run() error {
 	if err := mgr.Add(&controller.BackupFinder{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Logs: r.Logs}); err != nil {
 		return err
 	}
-	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic}).SetupWithManager(mgr); err != nil {
+	// An app's own admin commands run in its container (E-531).
+	command, err := controller.PodCommand(mgr.GetConfig())
+	if err != nil {
+		return err
+	}
+	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Command: command}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	builder := &controller.Builder{BuildKit: os.Getenv("BUILDKIT_IMAGE"), Railpack: os.Getenv("RAILPACK_IMAGE"), Source: os.Getenv("SOURCE_IMAGE"), Scanner: os.Getenv("OSV_SCANNER_IMAGE"),

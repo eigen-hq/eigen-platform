@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -59,7 +60,13 @@ type Run func(ctx context.Context, ns, pod, container string, command []string, 
 type Logs func(ctx context.Context, ns, pod, container string, previous bool, limit int64) ([]byte, error)
 
 // PodRun is Run through the Kubernetes API (pods/exec).
-func PodRun(cfg *rest.Config) (Run, error) {
+func PodRun(cfg *rest.Config) (Run, error) { return podRun(cfg, false) }
+
+// PodCommand is PodRun that keeps what the command wrote to its errors
+// too, mixed with its output as it came (E-531).
+func PodCommand(cfg *rest.Config) (Run, error) { return podRun(cfg, true) }
+
+func podRun(cfg *rest.Config, stderr bool) (Run, error) {
 	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		return nil, err
@@ -72,7 +79,11 @@ func PodRun(cfg *rest.Config) (Run, error) {
 			return nil, err
 		}
 		out := &capped{left: limit}
-		err = ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: out, Stderr: io.Discard})
+		errs := io.Discard
+		if stderr {
+			errs = out
+		}
+		err = ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: out, Stderr: errs})
 		return out.buf, err
 	}, nil
 }
@@ -98,12 +109,16 @@ func PodLogs(cfg *rest.Config) (Logs, error) {
 }
 
 // capped keeps the first left bytes written to it and drops the rest.
+// Output and errors may write at once.
 type capped struct {
+	mu   sync.Mutex
 	buf  []byte
 	left int64
 }
 
 func (c *capped) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	n := min(int64(len(p)), c.left)
 	c.buf = append(c.buf, p[:n]...)
 	c.left -= n

@@ -44,6 +44,7 @@ A team moved to another department, or made a plain group, loses the old departm
 
 ## Good to know
 
+- Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and approve its plan once (Guide: Ask the agents).
 - Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Here, each row shows the logos of the apps the group gets. The first row, **Everyone**, shows the apps open to everyone with an account.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
 - You can also tick groups when you add a person (Guide: Add a person).
