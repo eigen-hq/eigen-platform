@@ -533,6 +533,9 @@ func (s *Server) setRouteLimits(w http.ResponseWriter, r *http.Request, c *Calle
 				Detail: fmt.Sprintf("%q: a path starts with / and holds letters, digits and . _ ~ %% / - only.", l.Path)}
 		case seen[l.Path]:
 			return &Error{Status: http.StatusBadRequest, Code: "limits-path", Msg: "A path has one limit", Detail: l.Path + " is named twice."}
+		case l.MaxBody != nil && l.MaxBody.Sign() <= 0:
+			return &Error{Status: http.StatusBadRequest, Code: "limits-body", Msg: "The largest upload is more than 0",
+				Detail: l.Path + ": give a size such as 2Mi, or leave maxBody out for none."}
 		case l.PerMinute == 0 && l.PerDay == 0 && l.MaxBody == nil:
 			return &Error{Status: http.StatusBadRequest, Code: "limits-empty", Msg: "A limit names perMinute, perDay or maxBody", Detail: l.Path + " has none."}
 		}

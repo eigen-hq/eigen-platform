@@ -182,7 +182,7 @@ func limitMiddlewares(app *cellv1.App, key string, l cellv1.RouteLimit) []client
 		mw("limit-"+key+"-day", map[string]any{"rateLimit": map[string]any{
 			"average": int64(l.PerDay), "period": "24h", "burst": int64(l.PerDay), "sourceCriterion": source}})
 	}
-	if l.MaxBody != nil {
+	if l.MaxBody != nil && l.MaxBody.Sign() > 0 {
 		mw("limit-"+key+"-body", map[string]any{"buffering": map[string]any{"maxRequestBodyBytes": l.MaxBody.Value()}})
 	}
 	return out

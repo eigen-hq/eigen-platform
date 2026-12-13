@@ -7,6 +7,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -173,6 +174,15 @@ func TestProtectionAPI(t *testing.T) {
 	code, body = ha.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "perDay": 100}}})
 	if code != 202 || field(body, "risk") != "low" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
 		t.Errorf("an agent tightens a limit: %d %v", code, body)
+	}
+	// A size of 0 is no limit at the ingress: refused, and never tighter.
+	code, body = ha.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "maxBody": "0"}}})
+	if code != 400 || field(body, "code") != "limits-body" {
+		t.Errorf("an agent sets maxBody 0: %d %v", code, body)
+	}
+	one, zero := resource.MustParse("1Mi"), resource.MustParse("0")
+	if (cellv1.RouteLimit{Path: "/a", MaxBody: &zero}).Tighter(cellv1.RouteLimit{Path: "/a", MaxBody: &one}) {
+		t.Error("maxBody 0 counts as tighter")
 	}
 	code, body = h.do("PUT", "/v0/apps/site/limits", "admin", map[string]any{"limits": []map[string]any{{"path": "no-slash", "perMinute": 1}}})
 	if code != 400 || field(body, "code") != "limits-path" {
