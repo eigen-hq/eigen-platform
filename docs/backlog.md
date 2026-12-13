@@ -34,7 +34,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | |
 | Platform database backed up and restored, so a lost first machine costs no agent conversation, note, audit entry or knowledge: `cell-db` (E-98; notes E-105, the action record E-118, the knowledge E-147, model usage E-169) backed up like an app's database and restored by `make dr-test`; after a restore, conversations whose header is gone come back read-only and no run resumes, and the test proves that no finished change runs again; the tasks themselves (today resources) move in once | open | |
 | Platform database survives an outage: on a cell with two or more machines, `cell-db` runs a standby on another machine with automatic failover, so a lost Postgres pod or machine does not stop changes through the API (each change writes its audit row first); one machine keeps one instance; the API reconnects without a restart; a test kills the primary and a change succeeds afterwards; later, only if outages show up: audit rows held in Kubernetes while the database is down | open | |
-| Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | |
 
 ### Approvals
 
@@ -46,11 +45,26 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
+| Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | deliberately not now (2026-12-13) | First setup |
 | Data access per app, the rest: an agent working for someone acts inside an app with that person's rights. Apps behind the cell's sign-in that take its username header do so today (E-143); apps with their own sign-in refuse agents, as agents hold no token of the person (E-445), so there an agent reaches nothing. Also open: the used app's own API besides its tools, and work an app does for another while nobody is signed in. Built: one app uses another app's tools as the person signed in, for the groups an admin names, enforced by the MCP gateway and shown on the slip, the app's page and In and out (E-529) | open | |
-| Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
-| The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | open | |
+| Support tiers (built-in, integrated, generic, custom-built, adapted) | deliberately not now (2026-12-13) | |
+| The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | deliberately not now (2026-12-13) | |
 | Technical actions in an app by an agent, the rest of E-531: an app's MCP tools that change or delete, and its own API (OpenAPI) called as the person with its own login, as plan steps a person approves (needs E-529's grant check before the call). Runs: plans, commands found out from docs and CLI help, the help read, commands like an approved one applying themselves by an admin's rule; plans that only narrow keep waiting (E-531 says why) | open | |
+| Agents reach an app's files and database directly, as the last resort: for a recovery or an emergency, when the app's API, CLI or tools cannot do it (the app does not start, its data is broken). The agent says why the usual way does not work; an admin approves every such step; the platform backs up first and restores when the app ends unhealthy; the step is logged as direct access. Not for normal work: deleting a ticket in the database skips what the app's API does with it (side effects, its own checks, its sign-in) | open | |
+
+### The new console
+
+The user designed the console anew (2026-12-13, the artifact "Eigen Console: Design-Tokens"); the current console's look is replaced completely, nothing of it is kept. A comparison of that design with the API found these gaps; the rows built since are E-532 (one inbox), E-533 (daily figures) and E-534 (databases).
+
+| Feature | Status | Depends on |
+|---|---|---|
+| The console built anew from the design: overview with one answer and the inbox (E-532), the tiles and their sheets, the map (E-530), the knowledge graph, the conversation; every figure from the API | open: waits for the design | |
+| Answer blocks with actions: the design draws about 18 blocks (person, access, option, restore, budget, address, database and more) with buttons that answer in place; the API has 8 evidence components without actions (`TaskAnswer.blocks`, E-126). Numbers in them come from the platform, never from the model's text | open | The console built anew |
+| Security facts: per app which update waits and when it runs, sign-ins refused and failed tries per day; later a scan of the apps' images for known vulnerabilities (a new building block) | open | |
+| Storage by kind: how much of the cells' disks files, backups, databases and the system take | open | |
+| Pause and start an app: an app nobody needs for a while gives its memory back and keeps its data | open | |
+| Search over apps, people and changes, not only knowledge (`searchContext`) | open | |
+| Small fields the design shows: when an address's certificate ends, the size of a backup, an invited person who has not signed in yet, a reminder to set up a second factor, a task asked about one area or item instead of an app or the whole cell, who wrote an entry of the context graph, an app's own database in `getWiring`, the memory of all apps in one call | open | |
 
 ### Building blocks (E-230)
 
@@ -58,10 +72,10 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Outside clients for a queue: another server or a laptop reaches the cell's queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves; models, PostgreSQL, MariaDB and MySQL have it (E-231, E-370, E-372, E-418) | open | Message queue for apps |
-| Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
-| Event streaming for apps (the Kafka protocol) | open | |
-| Stores for data a plain relational database handles badly, chosen by the problem and not by the product: (1) records without a fixed form, different from entry to entry; (2) relations over many steps (who worked with whom, which part is in which product, what a failure affects); (3) search by meaning, for assistants and recommendations; (4) quick search over a lot of text, typos included; (5) measurements over time, many per second; (6) reports over millions of rows. Use cases: someone builds an app with an AI assistant, says what it should do and never picks a database, and the app gets a store that fits, with backup, restore and updates like every other; an admin installs a finished app that needs such a store and it just runs, instead of the packer turning it away. How: first what the cell's Postgres can do, by itself or with an extension, as that adds nothing to run; an engine of its own only where Postgres falls short at the sizes our customers reach, or where a finished app speaks only that engine's protocol. The packer reads from the source which of these problems an app has. Every new store follows the contract of the building blocks (E-230) and has a license that lets us run it for customers | open: which problem comes first follows from the first apps that have it | |
+| Outside clients for a queue: another server or a laptop reaches the cell's queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves; models, PostgreSQL, MariaDB and MySQL have it (E-231, E-370, E-372, E-418) | deliberately not now (2026-12-13): too heavy for the small test server | Message queue for apps |
+| Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | deliberately not now (2026-12-13): too heavy for the small test server | |
+| Event streaming for apps (the Kafka protocol) | deliberately not now (2026-12-13): too heavy for the small test server | |
+| Stores for data a plain relational database handles badly, chosen by the problem and not by the product: (1) records without a fixed form, different from entry to entry; (2) relations over many steps (who worked with whom, which part is in which product, what a failure affects); (3) search by meaning, for assistants and recommendations; (4) quick search over a lot of text, typos included; (5) measurements over time, many per second; (6) reports over millions of rows. Use cases: someone builds an app with an AI assistant, says what it should do and never picks a database, and the app gets a store that fits, with backup, restore and updates like every other; an admin installs a finished app that needs such a store and it just runs, instead of the packer turning it away. How: first what the cell's Postgres can do, by itself or with an extension, as that adds nothing to run; an engine of its own only where Postgres falls short at the sizes our customers reach, or where a finished app speaks only that engine's protocol. The packer reads from the source which of these problems an app has. Every new store follows the contract of the building blocks (E-230) and has a license that lets us run it for customers | deliberately not now (2026-12-13): too heavy for the small test server; open: which problem comes first follows from the first apps that have it | |
 
 ### Own and adapted apps
 
@@ -76,16 +90,17 @@ They are written outside, with the tools people like; the platform runs them (E-
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Disk per app: how much space each app's data takes, with a history like its CPU and memory (CPU and memory per app and machine, E-87, and disk per machine, E-266, run) | open | |
+| Disk per app: how much space each app's data takes, with a history like its CPU and memory (CPU and memory per app and machine, E-87, and disk per machine, E-266, run) | deliberately not now (2026-12-13) | |
 | Map of the cell in the console: the picture of who uses which app, with the numbers of `getWiring` (E-530), drawn in the console's new design | open | |
-| Mail per day on the cell's own mail server: in, out, bounced and spam, as the console's new design draws them (E-533 left it open). Switch on Stalwart's Prometheus endpoint through its settings (one ensure rule in `internal/stalwart`), add the mail server as a target of the `cell` scrape job with a keep-regex for its delivery and spam counters, and read the increase per UTC day from VictoriaMetrics. First check at `STALWART_COMMIT` which counters the build without the enterprise code has and what they are called; the oldest day sits at the 30-day retention edge | open | |
-| Findings with an agent action beyond duplicate apps (those are on What they do, E-464): for example an app nobody signed in to for 30 days, with Ops proposing what to do about it | open | |
+| Mail per day on the cell's own mail server: in, out, bounced and spam, as the console's new design draws them (E-533 left it open). Switch on Stalwart's Prometheus endpoint through its settings (one ensure rule in `internal/stalwart`), add the mail server as a target of the `cell` scrape job with a keep-regex for its delivery and spam counters, and read the increase per UTC day from VictoriaMetrics. First check at `STALWART_COMMIT` which counters the build without the enterprise code has and what they are called; the oldest day sits at the 30-day retention edge | deliberately not now (2026-12-13) | |
+| Findings with an agent action beyond duplicate apps (those are on What they do, E-464): for example an app nobody signed in to for 30 days, with Ops proposing what to do about it | deliberately not now (2026-12-13) | |
 
 ### Backups and data
 
 | Feature | Status | Depends on |
 |---|---|---|
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
+| Restore to a minute after which the database wrote nothing: PostgreSQL's recovery then fails, and the restore notices it only when the database operator gives up or after 6 hours, so the app can stay stopped that long (E-534) | open | |
 
 ### Audit and security
 
@@ -94,6 +109,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |
+| A sensor alert keeps the verdict "harmless" after an admin allows the capability for good, where "allowed" is expected (`test/e2e/sensor_test.go`, live test 2026-12-13); whether the product or the test is wrong is not known yet | open | |
 
 ### Before the first customer cell (E-52)
 
@@ -109,6 +125,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Person changes with approval | open | |
+| Delete a department or team: groups can be made through the API but not removed (the live test of 2026-12-13 left Sales and Finance on the test cell) | open | |
 
 ### Agents
 
@@ -118,6 +135,7 @@ How people work with agents is in `agents.md`, the design in `architecture.md` (
 |---|---|---|
 | Tool gateway for all apps: the console lists an app's tools (the API has them, `listAppTools`), and apps without an MCP endpoint of their own get tools from their OpenAPI description, an MCP container only for an app without one (E-52); apps with an MCP endpoint run (E-36, E-143, E-445) | API running for apps with an MCP endpoint | |
 | Evals with real models: scenarios with a score per model and prompt; when reopened, fixed broken-app scenarios scored per model. Learned from: HolmesGPT | deliberately not now (E-89) | |
+| Ops writes down what it learned in an app as a note of that app, also when it was asked about the whole cell: after eight command tasks in Nextcloud it wrote none (live test 2026-12-13), and `createNote` refuses an app note from a task about the cell (`internal/api/notes.go`) | open | |
 
 ### Models
 
@@ -125,12 +143,13 @@ A core part of the platform, not an add-on (E-78): agents and apps reach models 
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Model failover inside one call for apps and keys from outside, which today see the failing calls before a provider pauses; weights between providers. The ordered list, the pause and a model for long conversations run (E-201, E-280). Learned from: LiteLLM (router) | open | |
-| Soft budget, the line in the task: a task says in its answer that its budget is nearly used (the mail to the admins is built, E-176). Learned from: LiteLLM | open | |
+| Model failover inside one call for apps and keys from outside, which today see the failing calls before a provider pauses; weights between providers. The ordered list, the pause and a model for long conversations run (E-201, E-280). Learned from: LiteLLM (router) | deliberately not now (2026-12-13) | |
+| Soft budget, the line in the task: a task says in its answer that its budget is nearly used (the mail to the admins is built, E-176). Learned from: LiteLLM | deliberately not now (2026-12-13) | |
 | System 1 decision models: a small, fast model answers a typed question (pick 1 of K, yes or no, a score) with probabilities in one pass and hands over to the full agent below a calibrated threshold. Only where fuzzy input must become a typed answer; a decision a rule can make stays a rule (guardrail 1). First candidate: a gate before the operator's diagnose task (transient, known cause, or needs the full agent); then sorting asks to agent, kind and app; screening logs and manifests for prompt injection only as an extra layer. Why not now: no volume, so nothing to save, and measured savings are small (arXiv 2610.02267: a claimed 23.9 % saving was 4.3 % once the gate's own tokens counted, a strict threshold cost 4.7 % more); confidence needs calibration per decision from real runs (26 % of an open model's answers at 0.9 or more were wrong, a 5 % miss target became up to 17 % on new data, about 50 runs per workflow, arXiv 2611.23751); not a safety gate (the open model missed about half of the injections hidden in documents); the wire API is unknown, an endpoint of its own would be a second adapter (guardrail 9, E-88, E-94); the strongest model is hosted only, against own models and EU hosting (E-48); its confidence is never a platform number (`agents.md`) and never decides an irreversible step (E-95). Meanwhile Model per task gives a simple task a smaller chat model through the same API, and the transcripts (E-98) already keep the typed steps a calibration needs. Revisit when paying cells make model cost or latency measurable: an open model behind the gateway as one more provider, judged by its miss rate on held-out runs and its full cost | deliberately not now | Evals with real models |
-| Live voice: speech to speech on its own realtime connection; the transcript lands in the task | open | |
-| The cell's own model as a Model: the provider `cell` (E-211) becomes a `Model` like any other, so its copies, memory and file follow the same contract and `cell-llm` goes | open: later, once a test machine has room for it | |
-| GPU machines: driver and container runtime set up by install and join, GPUs visible to the cluster, the operator places GPU apps and models on those machines, the console shows the GPUs per machine | open: no GPU to test on yet | |
+| Live voice: speech to speech on its own realtime connection; the transcript lands in the task | deliberately not now (2026-12-13) | |
+| The cell's own model as a Model: the provider `cell` (E-211) becomes a `Model` like any other, so its copies, memory and file follow the same contract and `cell-llm` goes | deliberately not now (2026-12-13); open: later, once a test machine has room for it | |
+| GPU machines: driver and container runtime set up by install and join, GPUs visible to the cluster, the operator places GPU apps and models on those machines, the console shows the GPUs per machine | deliberately not now (2026-12-13); open: no GPU to test on yet | |
+| A model call sent while the gateway rolls out after a change of the model settings hangs until the client gives up; rare, agents retry (live test 2026-12-13) | deliberately not now (2026-12-13) | |
 
 ### Cell
 
