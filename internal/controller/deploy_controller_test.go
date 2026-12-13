@@ -2077,3 +2077,47 @@ func TestDeployRepairKeepsSetupGuard(t *testing.T) {
 		t.Errorf("repair patch %s %s touches the setup guard", cr.Spec.Action, cr.Spec.Patch.Raw)
 	}
 }
+
+// An install that waits for its certificate alone says so and goes to no
+// packer: no manifest helps (E-477). It is ready once the app is.
+func TestDeployWaitsForCertificate(t *testing.T) {
+	ctx := context.Background()
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-memo"}, Spec: cellv1.DeploySpec{
+		Input: cellv1.DeployInput{Kind: "image", URL: "example/memo:1.0"},
+		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "memo", Mode: "personal", Owner: "ada"}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployCheck, Change: "deploy-memo-r0"}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "deploy-memo-r0", Labels: map[string]string{cellv1.LabelDeploy: "deploy-memo"}},
+		Spec:   cellv1.ChangeRequestSpec{App: "memo", Action: actionInstall},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: "u1", AppliedAt: ptr(metav1.Now())}}
+	limit := limitUsedUp + " on 2026-12-13 05:56 UTC"
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo", UID: "u1"}, Spec: plainSpec("memo"),
+		Status: cellv1.AppStatus{ObservedGeneration: 5, URL: "https://memo.cell.localhost", Conditions: []metav1.Condition{{
+			Type: condReady, Status: metav1.ConditionFalse, Reason: reasonCertLimit, Message: certPrefix + limit, ObservedGeneration: 5}}}}
+	cl := fakeClient(k8s.Scheme(), cr, app)
+	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
+	if _, err := r.follow(ctx, d); err != nil || d.Status.Summary != "The app runs; its address waits for its certificate: "+limit+"." {
+		t.Fatalf("while its install checks: %v %s %q", err, d.Status.Stage, d.Status.Summary)
+	}
+	cr.Status.Phase, cr.Status.FinishedAt = cellv1.RunFailed, ptr(metav1.Now())
+	if err := cl.Status().Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.follow(ctx, d); err != nil || d.Status.Stage != cellv1.DeployCheck || d.Status.Task != "" ||
+		!strings.Contains(d.Status.Summary, "waits for its certificate: "+limit+". The deploy is done by itself") {
+		t.Fatalf("after its install ran out of time: %v %s %q task %q", err, d.Status.Stage, d.Status.Summary, d.Status.Task)
+	}
+	var tasks cellv1.TaskList
+	if err := cl.List(ctx, &tasks); err != nil || len(tasks.Items) != 0 {
+		t.Errorf("a packer for a certificate: %v %d", err, len(tasks.Items))
+	}
+	if err := cl.Get(ctx, client.ObjectKey{Name: "memo"}, app); err != nil {
+		t.Fatal(err)
+	}
+	app.Status.Conditions[0].Status, app.Status.Conditions[0].Reason, app.Status.Conditions[0].Message = metav1.ConditionTrue, "Healthy", "health check passed"
+	if err := cl.Status().Update(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.follow(ctx, d); err != nil || d.Status.Stage != cellv1.DeployReady || d.Status.URL != "https://memo.cell.localhost" {
+		t.Errorf("once the certificate came: %v %s %q", err, d.Status.Stage, d.Status.Summary)
+	}
+}
