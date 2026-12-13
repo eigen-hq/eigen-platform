@@ -171,17 +171,17 @@ func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore,
 	} else if err != nil {
 		return false, "", err
 	}
-	var pods corev1.PodList
-	if err := r.List(ctx, &pods, client.InNamespace(ns), client.MatchingLabels{"batch.kubernetes.io/controller-uid": string(job.UID)}); err != nil {
+	pods, err := jobPods(ctx, r, job)
+	if err != nil {
 		return false, "", err
 	}
-	at := slices.IndexFunc(pods.Items, func(p corev1.Pod) bool { return p.Status.Phase == corev1.PodRunning && p.DeletionTimestamp == nil })
+	at := slices.IndexFunc(pods, func(p corev1.Pod) bool { return p.Status.Phase == corev1.PodRunning && p.DeletionTimestamp == nil })
 	if at < 0 {
 		return false, "", nil
 	}
 	rctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	out, err := r.Run(rctx, ns, pods.Items[at].Name, "restic", []string{"sh", "-c", keysDump}, keysMax)
+	out, err := r.Run(rctx, ns, pods[at].Name, "restic", []string{"sh", "-c", keysDump}, keysMax)
 	if err != nil {
 		return false, "", fmt.Errorf("read the app's keys from backup %s: %w", rs.Status.Resolved.Backup, err)
 	}

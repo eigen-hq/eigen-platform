@@ -212,13 +212,12 @@ func (f *BackupFinder) collect(ctx context.Context, cm *corev1.ConfigMap, found 
 			"The list shows what the look before found", "It looks again within 6 hours, or press Look again").String()
 		return end(next)
 	}
-	var pods corev1.PodList
-	if err := apiReader(f.Reader, f).List(ctx, &pods, client.InNamespace(cell.SystemNamespace),
-		client.MatchingLabels{"batch.kubernetes.io/controller-uid": string(job.UID)}); err != nil {
+	pods, err := jobPods(ctx, apiReader(f.Reader, f), job)
+	if err != nil {
 		return err
 	}
 	var log []byte
-	for _, p := range pods.Items {
+	for _, p := range pods {
 		out, err := f.Logs(ctx, cell.SystemNamespace, p.Name, "find", false, findLog)
 		if err == nil && bytes.Contains(out, []byte("\nend")) {
 			log = out

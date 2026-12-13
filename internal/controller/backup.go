@@ -505,12 +505,12 @@ func jobResult(ctx context.Context, c client.Client, job *batchv1.Job) (done boo
 	if finished == "" {
 		return false, "", nil
 	}
-	var pods corev1.PodList
 	// By the Job's UID: pods of an earlier Job with the same name may linger.
-	if err := c.List(ctx, &pods, client.InNamespace(job.Namespace), client.MatchingLabels{"batch.kubernetes.io/controller-uid": string(job.UID)}); err != nil {
+	pods, err := jobPods(ctx, c, job)
+	if err != nil {
 		return false, "", err
 	}
-	for _, p := range pods.Items {
+	for _, p := range pods {
 		// An init container that failed ran last: its message says why.
 		for _, st := range p.Status.InitContainerStatuses {
 			if t := st.State.Terminated; t != nil && t.ExitCode != 0 {
@@ -659,18 +659,18 @@ func (r *BackupReconciler) staleJob(ctx context.Context, job *batchv1.Job, node 
 	if node == "" || pinnedNode(&job.Spec.Template.Spec) == node {
 		return false, nil
 	}
-	var pods corev1.PodList
 	// Past the cache: a pod that has just started must not look pending.
-	if err := apiReader(r.Reader, r).List(ctx, &pods, client.InNamespace(job.Namespace), client.MatchingLabels{"batch.kubernetes.io/controller-uid": string(job.UID)}); err != nil {
+	pods, err := jobPods(ctx, apiReader(r.Reader, r), job)
+	if err != nil {
 		return false, err
 	}
-	for _, p := range pods.Items {
+	for _, p := range pods {
 		if p.Status.Phase != corev1.PodPending {
 			return false, nil
 		}
 	}
 	uid := job.UID
-	err := r.Delete(ctx, job, client.Preconditions{UID: &uid}, client.PropagationPolicy(metav1.DeletePropagationForeground))
+	err = r.Delete(ctx, job, client.Preconditions{UID: &uid}, client.PropagationPolicy(metav1.DeletePropagationForeground))
 	return true, client.IgnoreNotFound(err)
 }
 
