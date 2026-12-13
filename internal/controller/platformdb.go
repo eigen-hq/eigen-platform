@@ -156,7 +156,7 @@ func (p *PlatformDB) keep(ctx context.Context, cluster *unstructured.Unstructure
 		spec["plugins"] = []any{storePlugin(platformDBStore, newServerName(p.now()))}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
-	for _, k := range []string{"instances", "resources", "imageName"} {
+	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout"} {
 		if !hasAll(cur[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -210,6 +210,17 @@ func hasAll(cur, want any) bool {
 	}
 }
 
+// archiving reports whether the cluster's WAL reaches the target.
+func archiving(cluster *unstructured.Unstructured) bool {
+	conds, _, _ := unstructured.NestedSlice(cluster.Object, "status", "conditions")
+	for _, c := range conds {
+		if m, _ := c.(map[string]any); m["type"] == "ContinuousArchiving" {
+			return m["status"] == "True"
+		}
+	}
+	return false
+}
+
 // ensureStore keeps the database's keys and object store, with the cell's
 // retention.
 func (p *PlatformDB) ensureStore(ctx context.Context, t *backupTarget) error {
@@ -232,7 +243,10 @@ func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, cluster 
 	if sn == "" {
 		return nil
 	}
-	if n, _, _ := unstructured.NestedInt64(cluster.Object, "status", "readyInstances"); n < 1 {
+	// The first base backup only once WAL reaches the target: an
+	// instance that does not run the plugin yet fails it at once, and the
+	// schedule would not try again before the night.
+	if !archiving(cluster) {
 		return nil
 	}
 	sb := &unstructured.Unstructured{}
@@ -302,6 +316,10 @@ func platformCluster(machines int, archive, from string) *unstructured.Unstructu
 		"instances": instances,
 		"imageName": PostgresImage,
 		"storage":   map[string]any{"size": "2Gi"},
+		// A restart in place does not wait for the API's pooled
+		// connections, which never end by themselves: CloudNativePG 1.30
+		// waits 180 s for them by default, and the API waits with it.
+		"smartShutdownTimeout": int64(0),
 		// One instance per machine, the first on the cell's server
 		// (E-233), the standby on another.
 		"affinity": map[string]any{
