@@ -28,6 +28,14 @@ func subject(cr *cellv1.ChangeRequest, app *cellv1.App) string {
 // actionNouns are the actions whose name is no noun.
 var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "reconnect": "reconnection"}
 
+// The causes of an app whose certificate the cell could not get. No
+// manifest fixes them, so a deploy ends on them instead of asking the
+// packer (E-519).
+const (
+	certNotYet    = "its certificate is not there yet"
+	certNotIssued = "its certificate was not issued"
+)
+
 // plainCause says the cause in an app's health message in plain words
 // (E-519): the part of the app that is not ready, and the part's own text
 // as raw where it is a tool's, not ours.
@@ -38,11 +46,11 @@ func plainCause(msg string) (why, raw string) {
 	}
 	if strings.HasPrefix(rest, "Let's Encrypt") {
 		// Already said for people (issueProblem).
-		return "its certificate is not there yet: " + rest, ""
+		return certNotYet + ": " + rest, ""
 	}
 	switch part {
 	case "certificate":
-		return "its certificate was not issued", rest
+		return certNotIssued, rest
 	case "workload":
 		return "its program did not start", rest
 	case "database":

@@ -171,6 +171,10 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 				return ctrl.Result{RequeueAfter: time.Minute}, nil
 			}
 		}
+		// The app gone or no longer waiting: the change's own words end it.
+		if strings.Contains(cr.Status.Message, certNotYet) || strings.Contains(cr.Status.Message, certNotIssued) {
+			return r.fail(d, cr.Status.Message)
+		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
 			return r.fail(d, failure+" That was the last of five manifests.")
 		}
