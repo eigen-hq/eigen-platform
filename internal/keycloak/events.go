@@ -246,6 +246,8 @@ type SignIn struct {
 	// UserID is "" for a failed try with a name the realm does not know.
 	UserID string
 	Failed bool
+	// Address is where the sign-in came from, as the ingress saw it.
+	Address string
 }
 
 // SignIns are the people's sign-ins to the clients and the failed tries
@@ -264,10 +266,11 @@ func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time)
 			q := url.Values{"type": {"LOGIN", "LOGIN_ERROR"}, "client": {client}, "dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)},
 				"first": {strconv.Itoa(page)}, "max": {"1000"}}
 			var part []struct {
-				Time    int64  `json:"time"`
-				Type    string `json:"type"`
-				UserID  string `json:"userId"`
-				Details struct {
+				Time      int64  `json:"time"`
+				Type      string `json:"type"`
+				UserID    string `json:"userId"`
+				IPAddress string `json:"ipAddress"`
+				Details   struct {
 					Username string `json:"username"`
 				} `json:"details"`
 			}
@@ -279,7 +282,7 @@ func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time)
 				if !failed && (strings.HasPrefix(e.Details.Username, cell.AgentPrefix) || hiddenUser(e.Details.Username)) {
 					continue
 				}
-				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: client, UserID: e.UserID, Failed: failed})
+				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: client, UserID: e.UserID, Failed: failed, Address: e.IPAddress})
 			}
 			if len(part) < 1000 {
 				break

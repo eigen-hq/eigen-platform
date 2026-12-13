@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -26,6 +27,8 @@ type Hosting struct {
 	PlanName, PlanURL string
 	// SupportEmail gets a support account (E-393), SupportName is its name.
 	SupportName, SupportEmail string
+	// Ceilings bound the cell's outbound protections (E-541).
+	Ceilings Ceilings
 }
 
 // ReadHosting reads HostingProfile's data. A wrong value is an error, never
@@ -50,6 +53,17 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 	if h.SupportEmail != "" && !PlainAddress(h.SupportEmail) {
 		return bad("supportEmail %q is no mail address", h.SupportEmail)
 	}
+	var bandwidth int
+	for k, to := range map[string]*int{"mailHourMax": &h.Ceilings.MailHour, "mailDayMax": &h.Ceilings.MailDay, "bandwidthMax": &bandwidth, "fanOutMax": &h.Ceilings.FanOut} {
+		if v := data[k]; v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n <= 0 || n > 10_000_000 {
+				return bad("%s %q is no number above 0", k, v)
+			}
+			*to = n
+		}
+	}
+	h.Ceilings.Bandwidth = int32(bandwidth)
 	return h, nil
 }
 

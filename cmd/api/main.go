@@ -283,6 +283,13 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups, platform.Traffic = db, db, db, db, db, db, db, db, db
 	platform.ModelKey = cell.PlatformModelKey(secret)
+	// The detection at the edge (E-541), on a cell reachable from the
+	// internet; the API's password there comes from the platform's secret.
+	if token := os.Getenv("CROWDSEC_REGISTRATION"); token != "" {
+		sum := sha256.Sum256([]byte("crowdsec\x00" + secret))
+		platform.CrowdSec = &cellapi.CrowdSec{URL: env("CROWDSEC_URL", "http://cell-crowdsec.cell-system.svc.cluster.local:8080"),
+			Token: token, Password: hex.EncodeToString(sum[:]), HTTP: hc}
+	}
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
 	}
@@ -305,6 +312,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.MeterKeys(ctx, time.Minute)
 		go platform.MeterLookups(ctx, time.Minute)
 		go platform.MeterTraffic(ctx, time.Minute)
+		// The edge as its settings say, the flood rule and the mail guard
+		// (E-541).
+		go platform.KeepProtection(ctx, time.Minute)
 		go platform.WatchCommits(ctx, 5*time.Minute)
 		go platform.WatchPush(ctx)
 		// What staff asked for moves on and is told of (E-494 to E-496).

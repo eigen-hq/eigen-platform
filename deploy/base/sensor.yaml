@@ -50,7 +50,7 @@ data:
     priority: warning
     # What the platform reads of every alert (sensor.FromFalco).
     append_output:
-      - extra_fields: [container.id, k8s.ns.name, k8s.pod.name, proc.name, proc.exepath, proc.cmdline, proc.pname, fd.name]
+      - extra_fields: [container.id, k8s.ns.name, k8s.pod.name, proc.name, proc.exepath, proc.cmdline, proc.pname, fd.name, fd.sip]
     json_output: true
     json_include_output_property: false
     json_include_tags_property: true
@@ -97,6 +97,17 @@ data:
       output: secrets %proc.cmdline %fd.name
       priority: CRITICAL
       tags: [cell.secrets]
+    # Every connection an app opens to the internet (E-541): the watcher
+    # counts the servers per app and minute, and only an app that reaches
+    # very many (a scan, a flood) becomes a hit.
+    - list: cell_private_nets
+      items: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "fc00::/7", "fe80::/10", "::1/128"]
+    - rule: cell fan-out
+      desc: A connection an app opens to a server on the internet.
+      condition: evt.type=connect and evt.dir=< and fd.typechar in (4, 6) and evt.rawres in (0, -115) and cell_app and not fd.snet in (cell_private_nets)
+      output: connect %fd.sip
+      priority: WARNING
+      tags: [cell.fan-out]
     - rule: cell shell
       desc: A shell started by the app's own program, not by a shell or by the platform.
       condition: cell_spawn and proc.name in (cell_shells) and proc.vpid != 1 and proc.pname exists and not proc.pname in (cell_shells) and not proc.pname in (cell_platform_parents)

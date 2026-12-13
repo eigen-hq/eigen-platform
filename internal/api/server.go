@@ -57,11 +57,13 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
+		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
-	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
+	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
+		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -298,6 +300,9 @@ type Server struct {
 	// Metrics is the metrics store's address; empty means the one in the
 	// cell.
 	Metrics string
+	// CrowdSec is the detection at the cell's edge (E-541); nil on a cell
+	// without it.
+	CrowdSec *CrowdSec
 	// Logs is the log store's address; empty means the one in the cell.
 	Logs string
 	// DBMetrics is the database exporters' address, for tests; empty means
@@ -469,6 +474,19 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"DELETE", "/v0/apps/{name}/command-rules/{n}", RoleAdmin, s.takeBackCommandRule},
 		{"PUT", "/v0/apps/{name}/reach", RoleAgent, s.setReach},
+		{"PUT", "/v0/apps/{name}/limits", RoleAgent, s.setRouteLimits},
+		{"PUT", "/v0/apps/{name}/bandwidth", RoleAgent, s.setAppBandwidth},
+		{"PUT", "/v0/apps/{name}/under-attack", RoleAgent, s.setUnderAttack},
+		{"GET", "/v0/protection", RoleAgent, s.getProtection},
+		{"PUT", "/v0/protection", RoleAdmin, s.setProtection},
+		{"GET", "/v0/protection/bans", RoleAgent, s.listBans},
+		{"DELETE", "/v0/protection/bans/{address}", RoleAdmin, s.liftBan},
+		{"GET", "/v0/mail/senders", RoleAgent, s.listMailSenders},
+		{"POST", "/v0/mail/senders/{address}/hold", RoleAgent, s.holdMailSender},
+		{"POST", "/v0/mail/senders/{address}/release", RoleAdmin, s.releaseMailSender},
+		{"POST", "/v0/mail/senders/{address}/lock", RoleAdmin, s.lockMailSender},
+		{"PUT", "/v0/mail/sender-limits", RoleAdmin, s.setSenderLimit},
+		{"GET", "/v0/refused/{status}", "", s.getRefused},
 		{"PUT", "/v0/apps/{name}/app-tools", RoleAgent, s.setAppTools},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},

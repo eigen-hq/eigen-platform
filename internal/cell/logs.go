@@ -70,11 +70,24 @@ const DNSLinesMax = 100000
 // at base (LogsURL if empty). The collector keeps CoreDNS's log for this
 // alone, so the API reads no pod in kube-system.
 func DNSLines(ctx context.Context, base string, start, end time.Time) ([]LogLine, error) {
+	return logLines(ctx, base, `_stream:{kubernetes.pod_namespace="kube-system"} kubernetes.container_name:=coredns ("cell-out" or "cell-shut")`, start, end)
+}
+
+// MailLines are the lines the cell's mail server wrote after start and up
+// to end about mail handed in and bounces (stalwart.Events, E-541), oldest
+// first, at most DNSLinesMax.
+func MailLines(ctx context.Context, base string, start, end time.Time) ([]LogLine, error) {
+	return logLines(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=stalwart ("queue.authenticated-message-queued" or "queue.dsn-queued" or "queue.message-queued")`, start, end)
+}
+
+// logLines are the lines query selects after start and up to end, oldest
+// first, at most DNSLinesMax. The query is the platform's own.
+func logLines(ctx context.Context, base, query string, start, end time.Time) ([]LogLine, error) {
 	if base == "" {
 		base = LogsURL
 	}
 	q := url.Values{
-		"query": {`_stream:{kubernetes.pod_namespace="kube-system"} kubernetes.container_name:=coredns ("cell-out" or "cell-shut") | fields _time, _msg | sort by (_time)`},
+		"query": {query + " | fields _time, _msg | sort by (_time)"},
 		"start": {start.Add(time.Nanosecond).UTC().Format(time.RFC3339Nano)}, "end": {end.UTC().Format(time.RFC3339Nano)},
 		"limit": {strconv.Itoa(DNSLinesMax)},
 	}

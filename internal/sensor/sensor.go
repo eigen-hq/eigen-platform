@@ -25,7 +25,7 @@ const (
 )
 
 // Rules are all rules, the ones that act first.
-var Rules = []string{RuleMiner, RuleReverseShell, RuleSecrets, RuleShell, RuleNewProgram}
+var Rules = []string{RuleMiner, RuleReverseShell, RuleSecrets, RuleFanOut, RuleShell, RuleNewProgram}
 
 // Hit is what a rule saw an app do.
 type Hit struct {

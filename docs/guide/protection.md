@@ -1,0 +1,45 @@
+---
+title: "How the cell protects itself"
+summary: "What the cell does on its own against attacks from the internet and against spam or floods from inside, and what you decide."
+area: How it works
+order: 7
+icon: shield
+---
+
+Every cell reachable from the internet is scanned by bots within hours. The cell keeps them out by itself, and it also keeps its own apps and mailboxes from harming others when someone takes one over. All of it is on from the start; you never need to set anything. You decide only when the cell holds something back that may be wanted, such as a newsletter.
+
+## What comes in
+
+- Bans: The cell watches every request to its addresses. An address that scans for weak spots (`/wp-login.php`, `.env`, known attacks), guesses passwords or crawls far faster than a person reads is refused for 4 hours, by itself. The visitor sees a page that says why.
+- Web firewall: Requests that attack known weaknesses of web apps are stopped before they reach the app.
+- Limits per visitor: For a page that costs money or effort, such as speech-to-text on your website, you or an agent say in words how much one visitor may do ("at most 10 a minute and 100 a day, recordings up to 60 seconds"). Past it the visitor reads that they should wait.
+- Under attack: When a crawler storm or a flood hits one app, an agent or the cell itself switches the app to a visitor check: every browser, and every crawler that poses as one, solves a small sum once, invisibly, before it gets in; most crawler storms stop there. You hear of it, and it ends by itself.
+- AI features: Each app may spend a set amount of model tokens a day; a script that abuses an app's AI feature stops there, and an agent looks at which page draws it.
+
+The cell never bans its own machines, your office's addresses, or an address someone signed in from in the last day. A whole office behind one address never meets any of this.
+
+## What goes out
+
+- Mail limits: Each sender sends at most 100 mails an hour and 500 a day. Past that, the rest waits in the queue and goes later; nothing is lost.
+- Holding a sender: A mailbox that suddenly sends far more than usual, whose mail bounces a lot, or that sends more while the cell is on a blocklist, is held: its outgoing mail waits, mail to it still arrives. You get one item in your inbox: release it if it was wanted (a newsletter), or lock the mailbox if someone took it over.
+- Bandwidth: Each app sends out at most 50 Mbit/s, so an app someone took over cannot flood others.
+- Fan-out: An app that reaches more than 1,000 servers on the internet in a minute is cut off from the network at once, as a scan or a flood does that and an app at its work does not.
+
+## What you decide
+
+- Lift a ban of an address that should get in, or add your office's address so it is never banned.
+- Release or lock a held sender.
+- Give a sender a limit of its own, such as a newsletter to 3,000 people a month.
+- Loosen or switch off a protection. The cell says in plain words what that leaves open. If a hosting provider runs your cell, some protections keep a ceiling it sets and stay on.
+
+Ask an agent in your words, such as "why is the cell banning 203.0.113.7?" or "our newsletter goes to 3,000 people on the first of each month".
+
+## Details
+
+- The overview: `getProtection`; the settings: `setProtection` (an agent's call is a proposal an admin approves). Its fields are bans, appSec, communityBlocklist (the CrowdSec community's list of attackers, off by default), office, mailHour, mailDay, mailHold, bandwidth (Mbit/s), fanOut (servers a minute) and aiDay (tokens per app a day). 0 or false switches one off.
+- Bans: `listBans` (reason, evidence, until), `liftBan` (admin). The detection is CrowdSec in the cell; a ban lasts 4 hours.
+- Limits per path of an app: `setRouteLimits` (per minute, per day, largest upload). A tighter limit from an agent applies itself; a looser one waits for an admin. The ingress forgets a visitor who paused longer than the gap between two allowed requests (about 15 minutes for 100 a day), who then starts afresh; a script that keeps calling stays held.
+- Visitor check: `setUnderAttack` (on or off, paths, minutes; it ends by itself). The cell's own flood rule switches it on for an hour when an app gets more than 50 requests a second over five minutes and ten times its usual rate.
+- Mail: `listMailSenders`, `holdMailSender` (agents too), `releaseMailSender`, `lockMailSender`, `setSenderLimit`.
+- Bandwidth per app: `setAppBandwidth`; 0 takes the cell's own.
+- Volumetric floods that fill the line to the cell are filtered by the hosting provider before they reach it.

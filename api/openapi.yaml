@@ -782,6 +782,118 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/limits:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setRouteLimits
+      x-agent: true
+      description: >-
+        Sets how often and how much one visitor may call paths of an app's
+        web address (E-541), such as "transcription: at most 10 a minute and
+        100 a day per visitor, recordings up to 60 seconds". Each limit names
+        a path (it holds for everything below it) and any of `perMinute`,
+        `perDay` and `maxBody` (the largest request, such as 2Mi; translate a
+        duration into the size of a recording at the app's format). A visitor
+        is one address (an IPv6 /64). Past a limit the visitor gets a page
+        that says to wait (429) or that the upload is too large (413). The
+        list replaces the app's limits; an empty one takes them away; the
+        app's limits now are `access.limits` of GET /v0/apps/{name}. It is a
+        change like PATCH /v0/apps/{name}: an agent's change that only
+        tightens applies itself and the admins are told, a looser one waits
+        for an admin (E-95). The ingress forgets a visitor who paused longer
+        than the gap between two allowed requests, who then starts afresh; a
+        caller that keeps calling stays held. 409 limits-no-web for an app
+        without a web address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [limits]
+              properties:
+                limits: {type: array, maxItems: 16, items: {$ref: "#/components/schemas/RouteLimit"}}
+                reason: {type: string, description: "Why, for the change log."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/bandwidth:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppBandwidth
+      x-agent: true
+      description: >-
+        Sets what an app sends out at most, in Mbit/s (E-541); 0 takes the
+        cell's own (`settings.bandwidth` of GET /v0/protection, 50 by
+        default). It caps an app someone took over that floods others; the
+        app's pods start again with it. On a hosted cell it is at most the
+        host's ceiling. A change like PATCH /v0/apps/{name}: an agent's that
+        lowers it applies itself, a higher one waits for an admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mbit]
+              properties:
+                mbit: {type: integer, minimum: 0, maximum: 10000}
+                reason: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/under-attack:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setUnderAttack
+      x-agent: true
+      description: >-
+        Switches an app's visitor check on or off (E-541): while it is on,
+        every browser solves a small proof-of-work once, invisibly, before
+        it reaches the app (or only the `paths` named); scripts and crawlers
+        that do not are kept out, and programs that are no browser pass as
+        before. Use it when a crawler storm or a flood hits the app (the
+        app's requests in appUsage, the bans in listBans), tell the
+        admins in your answer, and switch it off when the flood ends. It ends
+        by itself after `minutes` (60 by default, at most a week); the cell's
+        flood rule also switches it on for an hour in a flood. Takes about
+        half a minute. 409 attack-no-web for an app without a web address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["on"]
+              properties:
+                "on": {type: boolean}
+                paths: {type: array, maxItems: 8, items: {type: string}, description: "Paths to check, with all below them; none: the whole app."}
+                minutes: {type: integer, minimum: 1, maximum: 10080}
+                reason: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The check as it is now., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/access:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -1777,6 +1889,242 @@ paths:
         "204": {description: Recorded.}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
+  /v0/protection:
+    get:
+      operationId: getProtection
+      x-agent: true
+      description: >-
+        How the cell protects itself at its edge (E-541), in plain words:
+        `says` sums it up; `settings` are what is on and the limits; `off`
+        says what each protection that is off leaves open; `ceilings` what
+        whoever hosts the cell allows at most; `today` what the detection
+        caught in the last day and why, the addresses banned now and the
+        requests the limits turned away; the apps that check their visitors
+        now; the mail senders held for an admin; the apps with limits of
+        their own. What could not be read is in `today.unknown`.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The protection., content: {application/json: {schema: {$ref: "#/components/schemas/Protection"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setProtection
+      x-agent: true
+      description: >-
+        Changes how the cell protects itself (E-541); a field left out
+        stays. Every protection is on by default. `bans` refuses addresses
+        the detection caught for 4 hours, `appSec` also checks requests
+        against known attacks on web apps, `communityBlocklist` takes the
+        community's list of attackers (and shares the cell's catches; off by
+        default), `office` the company's own addresses (and ranges), never
+        refused. `mailHour` and `mailDay` limit each mail sender, `mailHold`
+        holds a sender who sends like a spammer, `bandwidth` caps what an app
+        sends out (Mbit/s), `fanOut` cuts off an app that reaches more
+        servers than that in a minute, `aiDay` caps the tokens each app
+        spends on models a day. 0 or false switches one off; the answer's
+        `off` says what that exposes. On a hosted cell a protection with a
+        ceiling stays on and at most at it (409 protection-ceiling). An
+        agent's call proposes it in its task instead (E-202).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                bans: {type: boolean}
+                appSec: {type: boolean}
+                communityBlocklist: {type: boolean}
+                office: {type: array, maxItems: 32, items: {type: string}, description: "Addresses or ranges such as 203.0.113.7 or 203.0.113.0/28."}
+                mailHour: {type: integer, minimum: 0}
+                mailDay: {type: integer, minimum: 0}
+                mailHold: {type: boolean}
+                bandwidth: {type: integer, minimum: 0, maximum: 10000}
+                fanOut: {type: integer, minimum: 0}
+                aiDay: {type: integer, minimum: 0}
+                reason: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The protection as it is now., content: {application/json: {schema: {$ref: "#/components/schemas/Protection"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/protection/bans:
+    get:
+      operationId: listBans
+      x-agent: true
+      description: >-
+        The addresses the ingress refuses now (E-541), the newest first: what
+        each did in plain words (`reason`), the detection's scenario, a few
+        of its requests as evidence, its country and network, and until when
+        the ban holds (4 hours). A ban applies itself; an admin lifts one
+        with liftBan. 503 detection-down when the detection does not answer;
+        409 detection-none on a cell without it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The bans., content: {application/json: {schema: {$ref: "#/components/schemas/Bans"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/protection/bans/{address}:
+    parameters: [{name: address, in: path, required: true, schema: {type: string}}]
+    delete:
+      operationId: liftBan
+      description: >-
+        Lets a banned address in again at once (E-541); the detection bans it
+        anew only for what it does from now on. To never ban an office, add
+        it to `office` with setProtection. 404 ban-none when it is not
+        banned.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Lifted., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/mail/senders:
+    get:
+      operationId: listMailSenders
+      x-agent: true
+      description: >-
+        The mail guard (E-541): the limits every sender has an hour and a
+        day (past them mail waits in the queue and goes later), the senders
+        held for an admin with why and the evidence, the senders with a
+        limit of their own, and who sent to the most recipients today
+        against their usual day.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The senders., content: {application/json: {schema: {$ref: "#/components/schemas/MailSenders"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/mail/senders/{address}/hold:
+    parameters: [{name: address, in: path, required: true, schema: {type: string}}]
+    post:
+      operationId: holdMailSender
+      x-agent: true
+      description: >-
+        Holds a sender's outgoing mail for an admin to decide (E-541): its
+        mail waits in the queue and never bounces while held; at most 100
+        more a day are taken in, then its mail program is asked to try
+        later. Mail to it arrives as before. Hold a mailbox that sends spam
+        or an app that mails in bulk, with the evidence in `why`; the admins
+        decide in their inbox: release, or lock the mailbox. 409
+        hold-already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [why]
+              properties:
+                why: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Held., content: {application/json: {schema: {$ref: "#/components/schemas/HeldSender"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/mail/senders/{address}/release:
+    parameters: [{name: address, in: path, required: true, schema: {type: string}}]
+    post:
+      operationId: releaseMailSender
+      description: >-
+        Releases a held sender (E-541): what waits goes out now, within its
+        limits, and the guard leaves it alone for a day. For a newsletter
+        that sends this much regularly, give it a limit of its own with
+        setSenderLimit. 404 hold-none.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Released., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/mail/senders/{address}/lock:
+    parameters: [{name: address, in: path, required: true, schema: {type: string}}]
+    post:
+      operationId: lockMailSender
+      description: >-
+        Locks the person whose mailbox sent spam (E-541): they can no longer
+        sign in, their mail passwords end, and the mail waiting in the queue
+        is deleted without a bounce. Mail to them still arrives. Unlock them
+        once they choose a new password (unlockUser). 409 sender-no-person
+        for an address an app or a program sends as.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Locked., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/mail/sender-limits:
+    put:
+      operationId: setSenderLimit
+      x-agent: true
+      description: >-
+        Gives a mail sender a limit of its own (E-541), such as a newsletter
+        to 3,000 people a month: `day` 3000 lets it go out in a day, `hour`
+        spreads it. 0 for both takes it away. Past it the rest waits in the
+        queue. The answer has advice for bulk mail (List-Unsubscribe, an
+        address of its own). On a hosted cell at most the host's ceiling. An
+        agent's call proposes it in its task instead (E-202).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [address, hour, day]
+              properties:
+                address: {type: string}
+                hour: {type: integer, minimum: 0, maximum: 1000000}
+                day: {type: integer, minimum: 0, maximum: 1000000}
+                why: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Set., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/refused/{status}:
+    parameters: [{name: status, in: path, required: true, schema: {type: string}}]
+    get:
+      operationId: getRefused
+      security: []
+      description: >-
+        The page the ingress shows a visitor an app's route limit turned
+        away (E-541): 429 (too many requests) or 413 (too large), in plain
+        words; a program that asks for JSON gets the usual failure.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
   /v0/alerts:
     get:
       operationId: listAlerts
@@ -7557,6 +7905,70 @@ components:
               title: {type: string}
               cutOff: {type: boolean}
               malware: {$ref: "#/components/schemas/MalwareCheck"}
+    RouteLimit:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path: {type: string, description: "A path of the app, such as /api/transcribe; it holds for everything below it."}
+        perMinute: {type: integer, minimum: 1, maximum: 100000}
+        perDay: {type: integer, minimum: 1, maximum: 10000000}
+        maxBody: {type: string, description: "The largest request, such as 2Mi."}
+        why: {type: string, maxLength: 200}
+    Said:
+      type: object
+      description: What was done, in plain words (`says`), with its facts.
+      properties:
+        says: {type: string}
+      additionalProperties: true
+    Protection:
+      type: object
+      properties:
+        says: {type: string}
+        settings: {type: object, additionalProperties: true}
+        ceilings: {type: object, additionalProperties: true}
+        "off": {type: array, items: {type: string}}
+        today: {type: object, additionalProperties: true}
+        underAttack: {type: array, items: {type: object, additionalProperties: true}}
+        held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
+        apps: {type: array, items: {type: object, additionalProperties: true}}
+    Bans:
+      type: object
+      properties:
+        "on": {type: boolean}
+        bans:
+          type: array
+          items:
+            type: object
+            properties:
+              address: {type: string}
+              reason: {type: string}
+              scenario: {type: string}
+              evidence: {type: array, items: {type: string}}
+              requests: {type: integer}
+              country: {type: string}
+              network: {type: string}
+              since: {type: string, format: date-time}
+              until: {type: string, format: date-time}
+              shared: {type: boolean}
+    HeldSender:
+      type: object
+      properties:
+        address: {type: string}
+        at: {type: string, format: date-time}
+        by: {type: string}
+        why: {type: string}
+        evidence: {type: array, items: {type: string}}
+        says: {type: string}
+    MailSenders:
+      type: object
+      properties:
+        hour: {type: integer}
+        day: {type: integer}
+        hold: {type: boolean}
+        held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
+        own: {type: array, items: {type: object, additionalProperties: true}}
+        today: {type: array, items: {type: object, additionalProperties: true}}
     SensorRule:
       type: string
       enum: [miner, reverse-shell, secrets, shell, new-program]
@@ -9450,7 +9862,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert]}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack]}
         title: {type: string, description: "What it is about, in plain words."}
         why: {type: string, description: "Why it was asked, when that is known."}
         app: {type: string, description: "The app it is about; none for the cell."}

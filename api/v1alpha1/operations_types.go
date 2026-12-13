@@ -606,7 +606,7 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 		// A new reach only: NeedsPerson lets it apply itself while it
 		// narrows (E-528).
 		_, reach := reachOnly(s.Patch)
-		return s.Patch != nil && (patchWithin(s.Patch.Raw, selfApplying) || reach)
+		return s.Patch != nil && (patchWithin(s.Patch.Raw, selfApplying) || reach || edgeOnly(s.Patch))
 	}
 	return false
 }
@@ -884,6 +884,16 @@ func (a *App) NeedsPerson(patch *apiextensionsv1.JSON) bool {
 	// one that lets in nobody new applies itself (E-95, E-528).
 	if to, ok := reachOnly(patch); ok {
 		return !a.Spec.Narrows(to)
+	}
+	// Route limits and bandwidth change the app's routes and pods, never
+	// its data: what only holds it back more applies itself (E-541).
+	if edgeOnly(patch) {
+		raw, err := json.Marshal(a.Spec)
+		if err == nil {
+			raw, err = jsonpatch.MergePatch(raw, patch.Raw)
+		}
+		var next AppSpec
+		return err != nil || json.Unmarshal(raw, &next) != nil || !a.Spec.HoldsBack(next)
 	}
 	tries := a.Spec.CopyOf != nil
 	down := meta.IsStatusConditionFalse(a.Status.Conditions, "Ready")
@@ -1427,6 +1437,31 @@ func (s *AppSpec) Narrows(to string) bool {
 }
 
 // reachOnly reads a patch that sets access.reach and nothing else.
+// edgeOnly tells whether a patch changes only an app's route limits or
+// what it sends out (E-541).
+func edgeOnly(patch *apiextensionsv1.JSON) bool {
+	return patch != nil && patchWithin(patch.Raw, map[string]any{"access": map[string]any{"limits": true}, "needs": map[string]any{"bandwidth": true}})
+}
+
+// HoldsBack tells whether next holds the app back at least as much as s:
+// no route limit taken away or loosened, and no more bandwidth. From the
+// cell's own bandwidth (0) only a person decides, as the cell's figure is
+// not known here.
+func (s *AppSpec) HoldsBack(next AppSpec) bool {
+	was := map[string]RouteLimit{}
+	for _, l := range s.Access.Limits {
+		was[l.Path] = l
+	}
+	for _, l := range next.Access.Limits {
+		if m, ok := was[l.Path]; ok && !l.Tighter(m) {
+			return false
+		}
+		delete(was, l.Path)
+	}
+	b, n := s.Needs.Bandwidth, next.Needs.Bandwidth
+	return len(was) == 0 && (n == b || b > 0 && n > 0 && n <= b)
+}
+
 func reachOnly(patch *apiextensionsv1.JSON) (string, bool) {
 	if patch == nil || !patchWithin(patch.Raw, map[string]any{"access": map[string]any{"reach": true}}) {
 		return "", false

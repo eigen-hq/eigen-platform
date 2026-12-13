@@ -71,8 +71,9 @@ spec:
                 maxLength: 1024
                 type: string
               connection:
-                description: Connection its input or output went to, for a reverse
-                  shell.
+                description: |-
+                  Connection its input or output went to, for a reverse shell; for
+                  fan-out how many addresses it reached in a minute, and some of them.
                 maxLength: 256
                 type: string
               file:
@@ -98,6 +99,7 @@ spec:
                 - secrets
                 - shell
                 - new-program
+                - fan-out
                 type: string
               sandboxed:
                 description: 'Sandboxed: seen inside the sandbox of own apps (gVisor).'

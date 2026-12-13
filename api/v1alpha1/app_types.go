@@ -807,6 +807,13 @@ type Needs struct {
 	// either.
 	// +optional
 	Internet *bool `json:"internet,omitempty"`
+	// Bandwidth is what the app sends out at most, in Mbit/s (E-541);
+	// unset: the cell's default, 50. A compromised app that floods others
+	// stays a small one.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=10000
+	// +optional
+	Bandwidth int32 `json:"bandwidth,omitempty"`
 }
 
 // Outbound is a port the app reaches on the internet (E-381), or with an
@@ -1325,6 +1332,55 @@ type Access struct {
 	// +listMapKey=app
 	// +kubebuilder:validation:MaxItems=16
 	AppTools []AppTools `json:"appTools,omitempty"`
+	// Limits hold for visitors of a path of the app's address and
+	// everything below it (E-541), so its code stays simple: "transcription:
+	// at most 10 a minute and 100 a day per visitor, recordings up to 60 s"
+	// is /api/transcribe with perMinute 10, perDay 100 and maxBody 2Mi. A
+	// visitor is an address, an IPv6 address by its /64. The ingress refuses
+	// what goes past with 429 or 413 and a page that says why.
+	// +listType=map
+	// +listMapKey=path
+	// +kubebuilder:validation:MaxItems=16
+	Limits []RouteLimit `json:"limits,omitempty"`
+}
+
+// RouteLimit is what one visitor may ask of a path (E-541). A field left
+// out holds nothing.
+// +kubebuilder:validation:XValidation:rule="has(self.perMinute) || has(self.perDay) || has(self.maxBody)",message="a limit names perMinute, perDay or maxBody"
+type RouteLimit struct {
+	// Path starts at /: the limit holds for it and every path below.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~%/-]*$`
+	Path string `json:"path"`
+	// PerMinute is the most requests a visitor makes in a minute.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=100000
+	// +optional
+	PerMinute int32 `json:"perMinute,omitempty"`
+	// PerDay is the most requests a visitor makes in a day: used up, one
+	// comes back every 1/perDay of a day.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=10000000
+	// +optional
+	PerDay int32 `json:"perDay,omitempty"`
+	// MaxBody is the largest request a visitor sends, such as 2Mi. A length
+	// of speech becomes a size: a minute is about 0.5 MiB compressed (Opus,
+	// WebM) and 2 MiB as 16 kHz WAV.
+	// +optional
+	MaxBody *resource.Quantity `json:"maxBody,omitempty"`
+	// Why is what the limit is for, in the words of whoever set it.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Why string `json:"why,omitempty"`
+}
+
+// Tighter says whether l lets a visitor do less than m or the same, so
+// an agent's change to it applies itself (E-95): no field is lifted or
+// raised.
+func (l RouteLimit) Tighter(m RouteLimit) bool {
+	tighter := func(a, b int32) bool { return a != 0 && (b == 0 || a <= b) || a == 0 && b == 0 }
+	body := l.MaxBody != nil && (m.MaxBody == nil || l.MaxBody.Cmp(*m.MaxBody) <= 0) || l.MaxBody == nil && m.MaxBody == nil
+	return tighter(l.PerMinute, m.PerMinute) && tighter(l.PerDay, m.PerDay) && body
 }
 
 // AppTools lets an app use another app's tools for people.

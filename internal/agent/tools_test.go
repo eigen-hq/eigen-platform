@@ -61,9 +61,18 @@ func TestOperations(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "editAppFile", "findAppApi", "getAccess", "getAdaptation", "getAgentTask", "getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getQuarantine", "getRemoteTask", "getSignIns", "getWiring", "grantSupport", "hosting", "installApp", "keepBackup", "listAllBackups",
-		"listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDatabases", "listDeployFiles", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMyApps", "listNodes", "listPods", "listRemoteAgents", "listTodos", "listUsers", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "replaceDeployPackages", "requestRight", "restartApp",
-		"restoreApp", "restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords", "setDNSZone", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setReach", "sortAlert", "trends", "updateApp", "updateNote", "webSearch"}
+	want := []string{
+		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkTodo",
+		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "editAppFile", "findAppApi", "getAccess", "getAdaptation", "getAgentTask",
+		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getMail", "getMailDomain", "getMalware",
+		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getProtection", "getQuarantine", "getRemoteTask", "getSignIns", "getWiring", "grantSupport", "holdMailSender", "hosting",
+		"installApp", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listCatalog", "listCellModels", "listChanges",
+		"listDatabases", "listDeployFiles", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPods", "listRemoteAgents", "listTodos",
+		"listUsers", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "replaceDeployPackages", "requestRight", "restartApp", "restoreApp",
+		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
+		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setProtection", "setReach", "setRouteLimits", "setSenderLimit", "setUnderAttack",
+		"sortAlert", "trends", "updateApp", "updateNote", "webSearch",
+	}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %q, want %q", names, want)
 	}

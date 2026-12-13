@@ -173,6 +173,16 @@ if [ "$(sysctl -n net.core.rmem_max)" -lt 5000000 ]; then
   echo 'net.core.rmem_max = 5000000' >/etc/sysctl.d/90-cell-udp.conf
   sysctl -q -p /etc/sysctl.d/90-cell-udp.conf
 fi
+# Every program that follows files takes an inotify instance; a cell's
+# pods use more than Ubuntu's 128, after which the next one fails to start
+# (CrowdSec's reading of the ingress's log did on the test cell, E-541). A
+# higher limit stays.
+if [ "$(sysctl -n fs.inotify.max_user_instances)" -lt 1024 ] || [ "$(sysctl -n fs.inotify.max_user_watches)" -lt 524288 ]; then
+  printf 'fs.inotify.max_user_instances = %s\nfs.inotify.max_user_watches = %s\n' \
+    "$(( $(sysctl -n fs.inotify.max_user_instances) > 1024 ? $(sysctl -n fs.inotify.max_user_instances) : 1024 ))" \
+    "$(( $(sysctl -n fs.inotify.max_user_watches) > 524288 ? $(sysctl -n fs.inotify.max_user_watches) : 524288 ))" >/etc/sysctl.d/90-cell-inotify.conf
+  sysctl -q -p /etc/sysctl.d/90-cell-inotify.conf
+fi
 if [ "$CELL_STORAGE" = longhorn ]; then
   # Longhorn needs iSCSI; multipathd must not grab its block devices.
   systemctl enable --now iscsid >/dev/null 2>&1
@@ -368,7 +378,7 @@ install_sandbox() {
 # and the files it opens, over the socket of the sensor's watcher. A sandbox
 # that finds no socket starts unwatched; the watcher takes it up when it
 # starts. internal/sensor's PodInitConfig is the same; a test says so.
-sandbox_watch='{"trace_session":{"name":"Default","ignore_missing":true,"points":[{"name":"sentry/execve","optional_fields":["fd_info","binary_info"],"context_fields":["container_id","process_name","is_exec_session"]},{"name":"syscall/openat/enter","optional_fields":["fd_path"],"context_fields":["container_id","group_id","process_name","cwd"]},{"name":"syscall/open/enter","context_fields":["container_id","group_id","process_name","cwd"]}],"sinks":[{"name":"remote","ignore_setup_error":true,"config":{"endpoint":"/run/cell-sensor/gvisor.sock"}}]}}'
+sandbox_watch='{"trace_session":{"name":"Default","ignore_missing":true,"points":[{"name":"sentry/execve","optional_fields":["fd_info","binary_info"],"context_fields":["container_id","process_name","is_exec_session"]},{"name":"syscall/openat/enter","optional_fields":["fd_path"],"context_fields":["container_id","group_id","process_name","cwd"]},{"name":"syscall/open/enter","context_fields":["container_id","group_id","process_name","cwd"]},{"name":"syscall/connect/enter","context_fields":["container_id","process_name"]}],"sinks":[{"name":"remote","ignore_setup_error":true,"config":{"endpoint":"/run/cell-sensor/gvisor.sock"}}]}}'
 # runsc_conf <dir> prints the sandbox's settings: read by containerd at
 # every sandbox's start, so a change needs no restart.
 runsc_conf() { printf 'binary_name = "%s/runsc"\n[runsc_config]\n  systemd-cgroup = "true"\n  pod-init-config = "/etc/cell-sensor/pod-init.json"\n' "$1"; }

@@ -80,7 +80,7 @@ source "$here/versions.env"
 : "${OPERATOR_IMAGE:?OPERATOR_IMAGE must be set}"
 export BRIDGE_IMAGE=${BRIDGE_IMAGE:-}
 export CELL_JOIN_SERVER=${CELL_JOIN_SERVER:-}
-export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION FALCO_VERSION
+export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION FALCO_VERSION CROWDSEC_VERSION BOUNCER_PLUGIN_VERSION ANUBIS_VERSION
 export CELL_TLS=${CELL_TLS:-selfsigned}
 export CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-}
 export CELL_ACME_SERVER=${CELL_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
@@ -232,6 +232,10 @@ kubectl -n cell-system rollout status deployment/backup-gateway --timeout=5m >/d
 step "Ingress"
 retry apply tls-options.yaml
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  # The bouncer's key, the same for CrowdSec and the ingress, and the token
+  # the API registers with as CrowdSec's machine (E-541).
+  ensure_secret cell-system cell-crowdsec Opaque bouncer="$(rand)" registration="$(rand)$(rand)"
+  ensure_secret kube-system cell-crowdsec Opaque key="$(secret_value cell-system cell-crowdsec bouncer)"
   apply ingress-address.yaml
   ingress_on() { [ "$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.externalIPs[0]}')" = "$CELL_INGRESS_IP" ]; }
   retry ingress_on
@@ -809,6 +813,8 @@ fi
 apply models.yaml
 apply web.yaml
 apply scan.yaml
+# The edge's detection (E-541), beside an ingress with an address of its own.
+if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then apply crowdsec.yaml; fi
 # The sensor for apps that run (E-515) and the key it posts with.
 ensure_secret cell-system cell-sensor Opaque key="$(rand)"
 out=$(render sensor.yaml | kubectl apply -f -)

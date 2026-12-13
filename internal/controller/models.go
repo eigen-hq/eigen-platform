@@ -54,7 +54,7 @@ func (r *ModelsReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}))).
 		// By name: the reconcile writes another ConfigMap there.
 		Watches(&corev1.ConfigMap{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.ModelKeys
+			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.ModelKeys || o.GetName() == cell.ProtectionConfig)
 		}))).
 		Watches(&cellv1.App{}, one, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Watches(&cellv1.Agent{}, one).
@@ -74,6 +74,11 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	if m.Check() != nil {
 		m = cell.Models{}
 	}
+	p, _, err := readProtection(ctx, r.Client)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	m.AppTokensPerDay = p.AIDay
 	view := m.View()
 	// The open model runs while a provider names it (E-211).
 	open := slices.ContainsFunc(m.Providers, func(p cell.ModelProvider) bool { return p.Provider == cell.ProviderCell })
@@ -342,6 +347,10 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 // (E-447): the account's for audio, else one of the account and second.
 const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`
 
+// appDayBucket is the bucket of an app's tokens for its day (E-541): the
+// app's account; every other account gets one per second, never emptied.
+var appDayBucket = fmt.Sprintf(`apiKey.account.startsWith(%q) ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`, cell.AppAccountPrefix)
+
 // tokenBucket is the bucket a request's tokens count in: the account's. The
 // platform's own gets one per second, which it never empties: the hour's
 // limit is for agents and apps, and the knowledge is read once (E-482).
@@ -383,6 +392,12 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		limits = append(limits, map[string]any{
 			"type": "tokens", "key": tokenBucket,
 			"maxTokens": m.TokensPerHour, "tokensPerFill": m.TokensPerHour, "fillInterval": "1h",
+		})
+	}
+	if m.AppTokensPerDay > 0 && slices.ContainsFunc(accounts, func(a modelsKey) bool { return a.app != "" }) {
+		limits = append(limits, map[string]any{
+			"type": "tokens", "key": appDayBucket,
+			"maxTokens": m.AppTokensPerDay, "tokensPerFill": m.AppTokensPerDay, "fillInterval": "24h",
 		})
 	}
 	if slices.ContainsFunc(accounts, func(a modelsKey) bool { return a.speech }) {

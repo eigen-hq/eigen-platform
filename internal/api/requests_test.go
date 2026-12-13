@@ -791,7 +791,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 	reaches := []string{
 		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning",
 		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents", "Access.Reach", "Access.AppTools",
-		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound", "Needs.Internet",
+		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound", "Needs.Internet", "Needs.Bandwidth",
 		"Host.Subdomain", "Host.Kind", "Host.Domain",
 	}
 	stays := []string{
@@ -800,6 +800,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 		"AppSpec.CommandRules", // only an admin's yes on a command sets them, never a manifest (E-531)
 		"AppSpec.Title", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
+		"Access.Limits", // it only holds the app back (E-541)
 	}
 	for _, v := range []any{cellv1.AppSpec{}, cellv1.Access{}, cellv1.Needs{}, cellv1.Host{}} {
 		x := reflect.TypeOf(v)

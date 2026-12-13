@@ -31,6 +31,14 @@ import (
 // (E-82).
 const securityWindow = time.Hour
 
+// guardWho names the cell's own rule that acted, "" for a person or agent.
+func guardWho(a store.Action) string {
+	if a.ActorKind == store.ByOperator {
+		return a.Actor
+	}
+	return ""
+}
+
 // securityEvent says what a recorded action means for the cell's security,
 // or "" when nothing. Only actions that went through count.
 func securityEvent(a store.Action) string {
@@ -68,6 +76,15 @@ func securityEvent(a store.Action) string {
 		return fmt.Sprintf("Password of %s set by %s", users(), who)
 	case a.Action == "impersonate":
 		return fmt.Sprintf("%s impersonated by %s", users(), who)
+	// The edge's own protection (E-541): an admin hears when mail is held
+	// and when an app checks its visitors, and when a protection goes off.
+	case a.Action == "holdMailSender":
+		return fmt.Sprintf("Outgoing mail of %s held by %s: %s", strings.TrimPrefix(strings.Join(a.Targets, ", "), "sender/"), cmp.Or(guardWho(a), who), a.Detail)
+	case a.Action == "setUnderAttack" && strings.HasPrefix(a.Detail, "visitor check on"):
+		return fmt.Sprintf("%s checks its visitors, switched on by %s (%s)", strings.TrimPrefix(strings.Join(a.Targets, ", "), "app/"), cmp.Or(guardWho(a), who), a.Detail)
+	case a.Action == "setProtection" && strings.Contains(a.Detail, "now open: "):
+		_, open, _ := strings.Cut(a.Detail, "now open: ")
+		return fmt.Sprintf("A protection of the cell loosened by %s: %s", who, open)
 	case a.Action == "auditOn":
 		return "Recording of changes in the identity was found off and turned on again"
 	}

@@ -27,14 +27,19 @@ type Relay struct {
 	mu      sync.Mutex
 	pending map[string]*Hit
 	dropped int
+	fan     fan
 }
 
 // maxPending is the most distinct hits one flush holds: an app that names
 // each of its programs anew must not fill the sensor's memory.
 const maxPending = 2000
 
-// Found queues h.
+// Found queues h; a connection counts towards fan-out.
 func (r *Relay) Found(h Hit) {
+	if h.Rule == RuleFanOut && h.Count == 0 {
+		r.fan.saw(h)
+		return
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.pending == nil {
@@ -68,6 +73,9 @@ func (r *Relay) Run(ctx context.Context, interval time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		}
+		for _, h := range r.fan.due(time.Now()) {
+			r.Found(h)
 		}
 		r.mu.Lock()
 		hits := make([]Hit, 0, len(r.pending))
@@ -190,6 +198,8 @@ func FromFalco(e falcoEvent) (Hit, bool) {
 		// Its own end, an arrow, the other end.
 		_, peer, _ := strings.Cut(str("fd.name"), "->")
 		h.Connection = peer
+	case RuleFanOut:
+		h.Connection = str("fd.sip")
 	}
 	return h, h.Rule != "" && h.Container != ""
 }

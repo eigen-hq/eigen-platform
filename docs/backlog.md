@@ -104,6 +104,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 
 | Feature | Status | Depends on |
 |---|---|---|
+| The cell's protection on the new console (E-541): what is on, today's bans with their reasons and a one-click lift, held mail senders, apps under attack, each from the API's `getProtection`, `listBans` and `listMailSenders`; the inbox already carries the decisions | open | the new console |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |
