@@ -8,7 +8,7 @@ import { env, signIn, watchErrors } from "./helpers";
 test("an auditor reads people and the audit log and changes nothing", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_AUDITOR_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/audit");
-  await expect(page.getByRole("status").filter({ hasText: "the audit log, and change nothing" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /the audit log .*and change nothing/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
   // The run made the test accounts, so the record has entries.
   await expect(page.locator("ul.log li").first()).toBeVisible();

@@ -16,6 +16,9 @@ test("the admin sees the machines and gets a join command", async ({ page, baseU
   await expect(plate).toHaveCount(1);
   await expect(plate.getByText("cell services")).toBeVisible();
   await expect(plate.getByText("Processor").first()).toBeVisible();
+  // The version of the cell's base waits one click deeper.
+  await expect(plate.getByText("Kubernetes")).toBeHidden();
+  await plate.getByText("Details", { exact: true }).click();
   await expect(plate.getByText("Kubernetes")).toBeVisible();
 
   // A cell that takes no more machines refuses a join; the console says why.
