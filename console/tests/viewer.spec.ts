@@ -43,7 +43,7 @@ test("a viewer sees the state of the cell and nothing of people, agents or app i
   const rows = page.getByRole("list", { name: "Installed apps" }).getByRole("link");
   if ((await rows.count()) > 0) {
     await rows.first().click();
-    await expect(page.getByText(/Pods, events and logs are for admins/)).toBeVisible();
+    await expect(page.getByText(/Containers, events and logs are for admins/)).toBeVisible();
     await expect(h2(/^Backups/)).toBeVisible();
     for (const name of [/^What runs/, /^Events/, /^Actions/]) await expect(h2(name)).toHaveCount(0);
     // Reading is all a viewer can do on an app's page: no change, backup,
