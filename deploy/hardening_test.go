@@ -1,6 +1,11 @@
 package deploy
 
-import "testing"
+import (
+	"testing"
+
+	networkingv1 "k8s.io/api/networking/v1"
+	"sigs.k8s.io/yaml"
+)
 
 // TestPlatformContainersHoldNoRights pins that the containers which still run
 // as root, because their images do, can neither gain rights nor use the
@@ -22,6 +27,30 @@ func TestPlatformContainersHoldNoRights(t *testing.T) {
 					t.Errorf("%s/%s/%s: capabilities not dropped", file, d.Name, c.Name)
 				}
 			}
+		}
+	}
+}
+
+// TestOnlyFetchReachesSSH pins E-499: Git over SSH is the fetch Jobs' alone.
+// A build and its BuildKit run the source's own steps, which must not reach
+// SSH anywhere, the cell's own machines included.
+func TestOnlyFetchReachesSSH(t *testing.T) {
+	for _, doc := range docs(t, "build.yaml", "NetworkPolicy") {
+		var p networkingv1.NetworkPolicy
+		if err := yaml.UnmarshalStrict([]byte(doc), &p); err != nil {
+			t.Fatal(err)
+		}
+		ssh := false
+		for _, e := range p.Spec.Egress {
+			for _, port := range e.Ports {
+				if port.Port != nil && port.Port.IntValue() == 22 {
+					ssh = true
+				}
+			}
+		}
+		fetch := p.Spec.PodSelector.MatchLabels["cell.internal/fetch"] == "true"
+		if ssh != fetch {
+			t.Errorf("%s: reaches port 22: %v, selects fetch Jobs only: %v", p.Name, ssh, fetch)
 		}
 	}
 }
