@@ -126,12 +126,15 @@ func TestMCPGateway(t *testing.T) {
 			t.Errorf("%s %s with a gateway token: HTTP %d %.200s, want %d", method, path, resp.StatusCode, body, want)
 		}
 	}
-	if n, ok := field(member.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK), "signedIn").(float64); !ok || n < 0 {
-		t.Errorf("signed-in assistants: %v", n)
+	// The member signed in through assistants of their own, with a consent each.
+	if as, ok := member.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK).([]any); !ok || len(as) == 0 {
+		t.Errorf("signed-in assistants: %v", as)
 	}
-	member.do(t, http.MethodDelete, "/v0/me/assistants", nil, http.StatusOK)
-	if n := field(member.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK), "signedIn"); n != 0.0 {
-		t.Errorf("signed-in assistants after signing them out: %v", n)
+	if n, _ := field(member.do(t, http.MethodDelete, "/v0/me/assistants", nil, http.StatusOK), "signedOut").(float64); n < 1 {
+		t.Errorf("assistants signed out: %v", n)
+	}
+	if as, ok := member.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK).([]any); !ok || len(as) != 0 {
+		t.Errorf("signed-in assistants after signing them out: %v", as)
 	}
 	t.Logf("the member's assistant calls cell-api_whoami as the member; its token opens only the assistant's operations at the API")
 
@@ -265,9 +268,10 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 		return
 	}
 	// The first address a client reads the metadata at (RFC 8414): its issuer
-	// is the server's address (RFC 8414 3.3) and the identity's own.
+	// is the server's address (RFC 8414 3.3) and the identity's own; sign-in
+	// starts at the cell's step before Keycloak's (E-438).
 	server := get(metadata)
-	if auth, _ := server["authorization_endpoint"].(string); !strings.HasPrefix(auth, issuer+"/") || server["issuer"] != issuer ||
+	if server["authorization_endpoint"] != "https://"+tc.cfg.Host("auth")+"/assistants/authorize" || server["issuer"] != issuer ||
 		server["registration_endpoint"] != metadata+"/client-registration" {
 		t.Errorf("authorization server metadata: %v", server)
 	}
