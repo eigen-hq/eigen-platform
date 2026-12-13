@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"text/template"
 
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	corev1 "k8s.io/api/core/v1"
@@ -940,7 +939,7 @@ func ServiceName(tmpl, app string) (string, error) {
 	if tmpl == "" {
 		return app, nil
 	}
-	t, err := template.New("service").Option("missingkey=error").Parse(tmpl)
+	t, err := Placeholder(tmpl)
 	if err != nil {
 		return "", err
 	}
