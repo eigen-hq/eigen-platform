@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -48,6 +50,9 @@ func TestInbox(t *testing.T) {
 		Proposal: &cellv1.TaskProposal{Operation: "setBackupTarget", Values: "{}", Credentials: []string{"secretKey"}, Step: 3, At: at},
 		Rights:   []cellv1.TaskRight{{ID: 1, Right: cellv1.Right{Tool: "restartApp", App: "notes"}, What: "Restart Notes", Why: "It hangs", State: cellv1.RightOpen, AskedAt: at}},
 		Todos:    []cellv1.TaskTodo{{ID: 1, Title: "Open port 25", State: cellv1.TodoOpen, CreatedAt: at}, {ID: 2, Title: "Done already", State: cellv1.TodoClosed, CreatedAt: at}}}
+	// A proposal waits for the agent's answer before anyone decides it.
+	busy := setup.DeepCopy()
+	busy.Name, busy.Status = "busy", cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, Proposal: &cellv1.TaskProposal{Operation: "setMail", Values: "{}", Step: 2, At: at}}
 	alert := &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "wiki-shell"}, Spec: cellv1.AlertSpec{App: "wiki", AppUID: "uid-wiki", Rule: sensor.RuleShell},
 		Status: cellv1.AlertStatus{Verdict: cellv1.VerdictUnsure, LastAt: &at}}
 	request := &cellv1.Request{ObjectMeta: metav1.ObjectMeta{Name: "drawing"},
@@ -55,7 +60,8 @@ func TestInbox(t *testing.T) {
 		Status: cellv1.RequestStatus{State: cellv1.RequestSent}}
 	h := newHarness(t, crm, installed("wiki", "oidc"), installed("notes", "oidc"),
 		waiting("crm-update", "crm", "update", `{"version":"2"}`), waiting("wiki-restart", "wiki", "restart", ""), done,
-		asks, child, private, setup, alert, request,
+		asks, child, private, setup, busy, alert, request,
+		waiting("crm-reach", "crm", "update", `{"access":{"reach":"anyone"}}`),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: inboxLater}})
 	h.server.Now = func() time.Time { return now }
 	id := h.server.Identity.(*fakeIdentity)
@@ -82,9 +88,9 @@ func TestInbox(t *testing.T) {
 		return out
 	}
 	question := "question:asks:1795086000"
-	all := []string{"alert:wiki-shell", "change:crm-update", "change:wiki-restart", "proposal:setup:3", question, "request:drawing", "right:setup:1", "todo:setup:1"}
+	all := []string{"alert:wiki-shell", "change:crm-reach", "change:crm-update", "change:wiki-restart", "proposal:setup:3", question, "request:drawing", "right:setup:1", "todo:setup:1"}
 	n, items, _ := inbox("admin")
-	if n != 8 || !slices.Equal(ids(items), all) {
+	if n != 9 || !slices.Equal(ids(items), all) {
 		t.Fatalf("admin's inbox: %v %v", n, ids(items))
 	}
 	update := items["change:crm-update"]
@@ -92,6 +98,9 @@ func TestInbox(t *testing.T) {
 	if field(update, "title") != "Update Notes to 2" || field(update, "why") != "planned" || field(field(update, "by"), "kind") != "agent" ||
 		field(yes, "operation") != "approveChange" || field(field(yes, "params"), "name") != "crm-update" || field(field(yes, "body"), "revision") != "uid-crm/0" {
 		t.Errorf("a change: %v", update)
+	}
+	if r := items["change:crm-reach"]; field(r, "title") != "Open Notes to anyone who reaches the cell" || field(field(r, "open"), "operation") != "getChange" {
+		t.Errorf("a change of reach: %v", r)
 	}
 	if q := items[question]; field(q, "title") != "Which domain should mail use?" || field(field(q, "actions").([]any)[0], "input").([]any)[0] != "text" {
 		t.Errorf("a question: %v", q)
@@ -104,7 +113,7 @@ func TestInbox(t *testing.T) {
 	}
 
 	// A manager decides their department's app; a viewer decides nothing.
-	if n, items, _ := inbox("manager:sales"); n != 1 || items["change:crm-update"] == nil {
+	if n, items, _ := inbox("manager:sales"); n != 2 || items["change:crm-update"] == nil || items["change:wiki-restart"] != nil {
 		t.Errorf("manager's inbox: %v %v", n, ids(items))
 	}
 	if n, _, _ := inbox("viewer"); n != 0 {
@@ -114,11 +123,11 @@ func TestInbox(t *testing.T) {
 	// no call it may not make; an assistant the person's with the calls it
 	// may make, and never staff's words.
 	if n, items, _ := inbox("agent"); n != 3 || !slices.Equal(ids(items), []string{"proposal:setup:3", "right:setup:1", "todo:setup:1"}) ||
-		len(field(items["right:setup:1"], "actions").([]any)) != 0 {
+		len(field(items["right:setup:1"], "actions").([]any)) != 0 || field(items["right:setup:1"], "open") != nil {
 		t.Errorf("agent's inbox: %v %v", n, items)
 	}
 	n, items, _ = inbox("assistant")
-	if n != 8 || field(items["request:drawing"], "title") != "An app" || len(field(items[question], "actions").([]any)) != 1 || len(field(items["change:crm-update"], "actions").([]any)) != 0 {
+	if n != 9 || field(items["request:drawing"], "title") != "An app" || field(items["request:drawing"], "open") != nil || len(field(items[question], "actions").([]any)) != 1 || len(field(items["change:crm-update"], "actions").([]any)) != 0 {
 		t.Errorf("assistant's inbox: %v %v", n, items)
 	}
 
@@ -142,18 +151,32 @@ func TestInbox(t *testing.T) {
 		}
 	}
 	code, body := snooze("admin", map[string]any{"item": "change:wiki-restart", "until": tomorrow})
-	if code != 200 || field(body, "count") != 7.0 || len(field(body, "later").([]any)) != 1 || field(field(body, "later").([]any)[0], "later") != tomorrow {
+	if code != 200 || field(body, "count") != 8.0 || len(field(body, "later").([]any)) != 1 || field(field(body, "later").([]any)[0], "later") != tomorrow {
 		t.Fatalf("snooze: %d %v", code, body)
 	}
-	if n, _, later := inbox("assistant"); n != 7 || len(later) != 1 {
+	if n, _, later := inbox("assistant"); n != 8 || len(later) != 1 {
 		t.Errorf("the person's assistant: %v %v", n, later)
 	}
 	h.server.Now = func() time.Time { return now.Add(25 * time.Hour) }
-	if n, _, later := inbox("admin"); n != 8 || len(later) != 0 {
+	if n, _, later := inbox("admin"); n != 9 || len(later) != 0 {
 		t.Errorf("after its time: %v %v", n, later)
 	}
 	h.server.Now = func() time.Time { return now }
-	if code, body := snooze("admin", map[string]any{"item": "change:wiki-restart"}); code != 200 || field(body, "count") != 8.0 {
+	if code, body := snooze("admin", map[string]any{"item": "change:wiki-restart"}); code != 200 || field(body, "count") != 9.0 {
 		t.Errorf("back now: %d %v", code, body)
+	}
+
+	// A task that ran for a viewer reads as one, also once its person is
+	// an admin (E-234).
+	var work cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &work); err != nil {
+		t.Fatal(err)
+	}
+	work.Status.For = RoleViewer
+	if err := h.kube.Status().Update(context.Background(), &work); err != nil {
+		t.Fatal(err)
+	}
+	if n, items, _ := inbox("agent"); n != 0 {
+		t.Errorf("a viewer's task: %v %v", n, ids(items))
 	}
 }

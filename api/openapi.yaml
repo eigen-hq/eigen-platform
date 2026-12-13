@@ -8807,7 +8807,7 @@ components:
     InboxItem:
       type: object
       additionalProperties: false
-      required: [id, kind, title, by, at, open, actions]
+      required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
         kind: {type: string, enum: [change, request, question, proposal, right, todo, alert]}
@@ -8823,7 +8823,7 @@ components:
             kind: {type: string, enum: [person, agent, operator]}
             name: {type: string}
         at: {type: string, format: date-time, description: "When it was asked."}
-        open: {$ref: "#/components/schemas/InboxCall"}
+        open: {allOf: [{$ref: "#/components/schemas/InboxCall"}], description: "The call that reads the item; left out where you may not make it."}
         actions: {type: array, description: "The answers you may give, each one call.", items: {$ref: "#/components/schemas/InboxAction"}}
         later: {type: string, format: date-time, description: "Until when you put it off; only in later."}
     InboxCall:

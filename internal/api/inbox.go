@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ type inboxItem struct {
 	App     string        `json:"app,omitempty"`
 	By      inboxBy       `json:"by"`
 	At      time.Time     `json:"at"`
-	Open    inboxRef      `json:"open"`
+	Open    *inboxRef     `json:"open,omitempty"`
 	Actions []inboxAction `json:"actions"`
 	Later   *time.Time    `json:"later,omitempty"`
 }
@@ -76,17 +77,21 @@ func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) er
 }
 
 // inbox is what waits for c: a person's own, an agent's that of the person
-// its task works for, with their snoozes. An operator's task works for
-// nobody, so nothing waits for its agent.
+// its task works for, as the role the task ran under, with their snoozes.
+// An operator's task works for nobody, so nothing waits for its agent.
 func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 	out := inboxView{Items: []inboxItem{}, Later: []inboxItem{}}
 	who := c
-	if c.Role == RoleAgent {
-		u, err := s.requesterOf(ctx, taskOf(ctx).Requester)
-		if err != nil || u == nil {
+	if task := taskOf(ctx); c.Role == RoleAgent {
+		if task.Requester.Kind != "Human" {
+			return out, nil
+		}
+		u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
+		if err != nil {
 			return out, err
 		}
-		who = &Caller{ID: u.UID, Username: u.Username, Groups: u.Groups, Role: RoleOf(u.Groups)}
+		// A role gained since the task ran does not widen what it reads (E-234).
+		who = &Caller{ID: u.UID, Username: u.Username, Groups: capped(u.Groups, task.For), Role: cmp.Or(task.For, RoleOf(u.Groups))}
 	}
 	items, err := s.waiting(ctx, c, who)
 	if err != nil {
@@ -132,6 +137,9 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 			return
 		}
 		it.Actions = slices.DeleteFunc(it.Actions, func(a inboxAction) bool { return !offered(c, a.Operation) })
+		if it.Open != nil && !offered(c, it.Open.Operation) {
+			it.Open = nil
+		}
 		out = append(out, it)
 	}
 	if err := s.waitingChanges(ctx, who, add); err != nil {
@@ -188,6 +196,11 @@ func ref(op string, kv ...string) inboxRef {
 	return r
 }
 
+func refp(op string, kv ...string) *inboxRef {
+	r := ref(op, kv...)
+	return &r
+}
+
 func act(answer, label string, r inboxRef, body map[string]any, input ...string) inboxAction {
 	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input}
 }
@@ -218,7 +231,7 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		}
 		name := ref("", "name", cr.Name)
 		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Title: changeTitle(cr, a), Why: cr.Spec.Reason, App: cr.Spec.App,
-			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: ref("getChange", "name", cr.Name),
+			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
 				act("no", "Decline", with(name, "rejectChange"), nil),
@@ -255,17 +268,77 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 	case "reconnect":
 		return "Put " + title + " back on the network"
 	case "command":
-		return "Run a command in " + title
-	}
-	var patch map[string]any
-	if cr.Spec.Patch != nil && json.Unmarshal(cr.Spec.Patch.Raw, &patch) == nil {
-		delete(patch, "digests")
-		delete(patch, "architectures")
-		if v, ok := patch["version"].(string); ok && len(patch) == 1 {
-			return "Update " + title + " to " + v
+		cmd := cr.Spec.Command
+		switch {
+		case cmd == nil:
+			return "Run a command in " + title
+		case len(cmd.Help) > 0:
+			return "Read the help of " + strings.Join(cmd.Help, " ") + " in " + title
+		case cmd.User != "":
+			return "Run " + argvText(cmd.Argv) + " in " + title + " as " + cmd.User
 		}
+		return "Run " + argvText(cmd.Argv) + " in " + title
+	}
+	var p map[string]any
+	if cr.Spec.Patch == nil || json.Unmarshal(cr.Spec.Patch.Raw, &p) != nil {
+		return "Change the settings of " + title
+	}
+	// A version comes with the digest it was fixed to and the machines its
+	// image runs on (E-417).
+	delete(p, "digests")
+	delete(p, "architectures")
+	access, _ := p["access"].(map[string]any)
+	needs, _ := p["needs"].(map[string]any)
+	only := func(m map[string]any, keys ...string) bool {
+		for k := range m {
+			if !slices.Contains(keys, k) {
+				return false
+			}
+		}
+		return len(p) == 1 && len(m) > 0
+	}
+	version, _ := p["version"].(string)
+	reach, _ := access["reach"].(string)
+	second, isSecond := p["secondCopy"].(bool)
+	switch {
+	case version != "" && len(p) == 1:
+		return "Update " + title + " to " + version
+	case only(access, "groups"):
+		return "Change who can open " + title
+	case reach == "anyone" && only(access, "reach", "groups"):
+		return "Open " + title + " to anyone who reaches the cell"
+	case reach == "network" && only(access, "reach", "groups"):
+		return "Open " + title + " only from the company's network"
+	case reach != "" && only(access, "reach", "groups"):
+		return "Open " + title + " only to people signed in to the cell"
+	case only(access, "ports"):
+		return "Change the ports of " + title
+	case only(access, "appTools"):
+		return "Change which apps " + title + " uses for people"
+	case only(needs, "volumes", "database"):
+		return "Give " + title + " more room"
+	case only(needs, "outbound"):
+		return "Change what " + title + " reaches outside the cell"
+	case isSecond && len(p) == 1 && second:
+		return "Keep a second copy of the data of " + title
+	case isSecond && len(p) == 1:
+		return "Drop the second copy of the data of " + title
 	}
 	return "Change the settings of " + title
+}
+
+// plainArg is a word of a command shown as it is; any other is quoted.
+var plainArg = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
+
+func argvText(argv []string) string {
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		out[i] = a
+		if !plainArg.MatchString(a) {
+			out[i] = strconv.Quote(a)
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // waitingRequests are what staff asked for that waits for an admin (E-496).
@@ -309,7 +382,7 @@ func (s *Server) waitingRequests(ctx context.Context, model bool, add func(inbox
 		}
 		id := ref("", "id", first.Name)
 		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Why: why, App: first.Status.App,
-			By: inboxBy{Kind: "person", Name: first.Spec.Person.Name}, At: first.CreationTimestamp.UTC(), Open: ref("getRequest", "id", first.Name),
+			By: inboxBy{Kind: "person", Name: first.Spec.Person.Name}, At: first.CreationTimestamp.UTC(), Open: refp("getRequest", "id", first.Name),
 			Actions: []inboxAction{
 				act("yes", "Yes", with(id, "decideRequest"), map[string]any{"outcome": "yes"}, "revision"),
 				act("no", "No", with(id, "decideRequest"), map[string]any{"outcome": "no"}),
@@ -335,14 +408,16 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 	}
 	for i := range list.Items {
 		t := &list.Items[i]
-		if t.IsPrivate() && (c.Role == RoleAgent || onlyRequester(ctx, who, t) != nil) {
+		if t.IsPrivate() && (c.Role == RoleAgent || onlyRequester(ctx, who, t) != nil) || c.Role == RoleAgent && !agentSees(ctx, c, t) {
 			continue
 		}
+		// A decision reaches the agent once it answered or asked.
+		ended := t.Status.Phase == cellv1.RunSucceeded || t.Status.Phase == cellv1.RunFailed || t.Status.Phase == cellv1.RunWaitingForInput
 		agent, _, _ := cell.AgentOf(t.Status.Assignee)
 		by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
 		task := ref("", "name", t.Name)
-		open := ref("getTask", "name", t.Name)
-		if p := t.Status.Proposal; p != nil && p.Sent == nil {
+		open := refp("getTask", "name", t.Name)
+		if p := t.Status.Proposal; p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
 			step := int(p.Step)
 			var input []string
 			if len(p.Credentials) > 0 {
@@ -354,8 +429,11 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 					act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
 					act("no", "Decline", with(task, "replyTask"), map[string]any{"text": "Rejected.", "proposal": step}),
 				}})
-		} else if t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" && t.Status.FinishedAt != nil {
-			at := t.Status.FinishedAt.UTC()
+		} else if p == nil && t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" {
+			at := t.CreationTimestamp.UTC()
+			if t.Status.FinishedAt != nil {
+				at = t.Status.FinishedAt.UTC()
+			}
 			add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Title: cmp.Or(summaryOf(t), "The agent asks you something"),
 				App: t.Spec.App, By: by, At: at, Open: open,
 				Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
@@ -438,7 +516,7 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 			at = *v.LastAt
 		}
 		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: v.Text.Why, App: a.Spec.App,
-			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: ref("getAlert", "name", a.Name),
+			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
 			Actions: []inboxAction{
 				act("harmless", "Harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
 				act("malicious", "Malicious", name, map[string]any{"verdict": cellv1.VerdictMalicious}),
