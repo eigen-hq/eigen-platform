@@ -80,11 +80,6 @@ const (
 	exportPartLimit = 12 * time.Hour
 )
 
-// exported tells whether an export takes app in, as the operator does.
-func exported(app *cellv1.App) bool {
-	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
-}
-
 type exportView struct {
 	Name      string               `json:"name"`
 	Folder    string               `json:"folder"`
@@ -721,7 +716,7 @@ func (s *Server) exportManifests(w *partWriter) error {
 		return err
 	}
 	for _, a := range apps.Items {
-		if !exported(&a) {
+		if !cell.Exported(&a) {
 			continue
 		}
 		raw, err := cell.AppManifest(&a)
@@ -1082,7 +1077,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		case a.Spec.Source.Image != nil && strings.HasPrefix(a.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
 			built = append(built, a.Name)
 		}
-		if exported(&a) {
+		if cell.Exported(&a) {
 			domains = append(domains, a.Spec.Access.Domains()...)
 		}
 	}
