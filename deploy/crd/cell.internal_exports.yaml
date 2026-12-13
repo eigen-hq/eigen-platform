@@ -138,7 +138,7 @@ spec:
                     keys:
                       description: |-
                         Keys is how many of the app's keys are in keys/<Secret>/<key>: what
-                        the cell made for it and people entered for it (E-501, E-519).
+                        the cell made for it and people entered for it (E-501, E-521).
                       format: int64
                       type: integer
                     message:
