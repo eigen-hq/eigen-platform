@@ -93,7 +93,10 @@ func TestWikiInKnowledge(t *testing.T) {
 	if field(app, "knowledge", "connector") != true || field(app, "knowledge", "off") == true {
 		t.Fatalf("this BookStack brings nothing to Knowledge: %v; one installed before E-479 has to be removed with its data and installed again", field(app, "knowledge"))
 	}
-	writer, reader := person(t, admin, "writer", "cell-admins"), person(t, admin, "reader")
+	// BookStack keeps the account of an earlier run's writer and turns a
+	// new account of the same name and mail away, so each run has its own.
+	writer := person(t, admin, fmt.Sprintf("writer-%d", time.Now().UnixNano()%1e4), "cell-admins")
+	reader := person(t, admin, "reader")
 	w := wiki{base: strings.TrimSuffix(field(app, "url").(string), "/"), b: tc.browser(t)}
 	readBody(t, tc.login(t, w.b, w.signIn(t), writer.username, writer.password))
 
