@@ -858,39 +858,24 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/commands:
     parameters: [{$ref: "#/components/parameters/name"}]
-    get:
-      operationId: listAppCommands
-      x-agent: true
-      description: |
-        Commands in the app found before and kept in its manifest, which a
-        person approved (E-531), each with what it does, its effect and its
-        arguments. Usually empty: apps need not declare anything. Find out
-        the rest from the app's docs and its CLI's help (readAppHelp), and
-        keep what you learned as a note of the app (createNote).
-      responses:
-        "429": {$ref: "#/components/responses/TooManyRequests"}
-        default: {$ref: "#/components/responses/Error"}
-        "200": {description: The commands., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AppCommand"}}}}}
-        "401": {$ref: "#/components/responses/Error"}
-        "403": {$ref: "#/components/responses/Error"}
-        "404": {$ref: "#/components/responses/Error"}
     post:
       operationId: runAppCommand
       x-agent: true
       description: |
-        Runs a command in the app's container, as a change (E-531): one the
-        app keeps (command, from listAppCommands) or one you found out from
-        its docs and help (argv: one program and its arguments, run as
-        given, no shell; an interpreter runs a script of the app, never
-        inline code; user runs it as that user of the container). A kept
-        read runs at once and the answer holds what it printed (output); a
-        kept add applies itself in a task from an admin. Everything else
-        waits for an admin, who reads exactly what runs and the effect you
-        expect, backs the app up first and restores that backup when the
-        app is not healthy a minute after it. Several commands, or commands
-        with changes to people and groups, go into one plan (runPlan). An
-        answer whose phase has not ended is still running: read it with
-        getChange.
+        Runs a command you found out from the app's docs and its CLI's help
+        in the app's container, as a change (E-531): argv is one program
+        and its arguments, run as given (no shell; an interpreter runs a
+        script of the app, never inline code; user runs it as that user of
+        the container). It waits for an admin, who reads exactly what runs
+        and the effect you expect, backs the app up first and restores that
+        backup when the app is not healthy a minute after it. Set fixed to
+        how many leading words are the command itself (the rest plain
+        values): the admin may then let commands like it run by themselves
+        in this app. One such a rule covers applies itself: a read or add
+        at once, with what it printed in output; a change or delete with
+        its backup and health check. Several commands, or commands with
+        changes to people and groups, go into one plan (runPlan). An answer
+        whose phase has not ended is still running: read it with getChange.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppCommandRun"}}}
@@ -904,6 +889,23 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/command-rules/{n}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: n, in: path, required: true, description: "The rule's number in getApp's commandRules, from 1.", schema: {type: integer, minimum: 1}}
+    delete:
+      operationId: takeBackCommandRule
+      description: |
+        Takes back a rule that lets commands run by themselves in the app
+        (E-531): commands like it wait for a person again. A change, which
+        the admin approves like any other.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/help:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -3744,6 +3746,7 @@ paths:
                   maxItems: 8
                   items: {$ref: "#/components/schemas/Check"}
                 patch: {type: object, additionalProperties: true, description: "The update's JSON merge patch on the app as it is now, as the decider edited it."}
+                trust: {type: boolean, description: "Only an admin, on a command whose like is set: commands like it, with other values, run by themselves in the app from now on (E-531), as a second change the admin approves with this one. takeBackCommandRule takes it back."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6359,10 +6362,21 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, reach, open, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, appTools, usedBy, cutOff]
+      required: [name, uid, version, phase, groups, reach, open, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, appTools, usedBy, cutOff, commandRules]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
+        commandRules:
+          type: array
+          description: "Commands that run by themselves in the app, as admins let them when approving one (E-531), numbered from 1 for takeBackCommandRule."
+          items:
+            type: object
+            additionalProperties: false
+            required: [like, effect]
+            properties:
+              like: {type: string, description: "The command's fixed words, then <value> for each plain value."}
+              user: {type: string}
+              effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup."}
         title: {type: string}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
@@ -7192,35 +7206,16 @@ components:
           maxItems: 8
           items: {$ref: "#/components/schemas/Check"}
           description: "What the app must show once it is healthy with the change. A check that fails within the first 15 minutes fails the change; a later one opens a diagnose task."
-    AppCommand:
-      type: object
-      additionalProperties: false
-      required: [name, description, effect, params]
-      properties:
-        name: {type: string}
-        description: {type: string}
-        effect: {type: string, enum: [read, add, change, delete], description: "read changes nothing and runs at once; add makes something new that opens nothing to more people and applies itself; change and delete wait for an admin."}
-        params:
-          type: array
-          items:
-            type: object
-            additionalProperties: false
-            required: [name, pattern]
-            properties:
-              name: {type: string}
-              description: {type: string}
-              pattern: {type: string, description: "What the whole value matches; it never starts with -."}
     AppCommandRun:
       type: object
       additionalProperties: false
-      description: "Exactly one of command (with args) or argv (with container, user and effect)."
+      required: [argv, effect]
       properties:
-        command: {type: string, description: "A command the app keeps, from listAppCommands."}
-        args: {type: object, additionalProperties: {type: string}, description: "A value for each of the kept command's params, by name."}
-        argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}, description: "A command you found out: the program and its arguments, run as given."}
-        container: {type: string, description: "argv: the container of the app's pods; default app."}
-        user: {type: string, description: "argv: a user of the container to run it as, such as www-data."}
-        effect: {type: string, enum: [read, add, change, delete], description: "argv: what you expect it to do, for the admin who reads it; it decides nothing."}
+        argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}, description: "The program and its arguments, run as given."}
+        container: {type: string, description: "The container of the app's pods; default app."}
+        user: {type: string, description: "A user of the container to run it as, such as www-data."}
+        effect: {type: string, enum: [read, add, change, delete], description: "What you expect it to do, for the admin who reads it; it decides nothing."}
+        fixed: {type: integer, minimum: 1, description: "How many leading words of argv are the command itself; the rest must be plain values. Offers the admin to let commands like it run by themselves."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the command does."}
     Plan:
       type: object
@@ -7274,16 +7269,15 @@ components:
         command:
           type: object
           additionalProperties: false
-          required: [app]
-          description: "A command in the app, as runAppCommand takes it: one it keeps (command, args) or one found out (argv, container, user, effect). A kept read runs at once with runAppCommand instead."
+          required: [app, argv, effect]
+          description: "A command in the app, as runAppCommand takes it. One that a rule covers and that only reads runs at once with runAppCommand instead."
           properties:
             app: {type: string}
-            command: {type: string}
-            args: {type: object, additionalProperties: {type: string}}
             argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}}
             container: {type: string}
             user: {type: string}
             effect: {type: string, enum: [read, add, change, delete]}
+            fixed: {type: integer, minimum: 1}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
     PlanResult:
       type: object
@@ -8061,15 +8055,16 @@ components:
           type: object
           additionalProperties: false
           required: [effect]
-          description: "command: what it runs in the app's container (E-531): a command the app keeps (name, args), one found out (argv), or the help of its CLI (help). Viewers see name, help and effect only."
+          description: "command: what it runs in the app's container (E-531): a command found out (argv) or the help of its CLI (help). Viewers see help, effect and trusted only."
           properties:
-            name: {type: string}
-            args: {type: object, additionalProperties: {type: string}}
             argv: {type: array, items: {type: string}}
             help: {type: array, items: {type: string}}
             container: {type: string}
             user: {type: string}
-            effect: {type: string, enum: [read, add, change, delete], description: "A kept command's as its manifest marks it; argv's as the agent expects; read for help."}
+            fixed: {type: integer, description: "How many leading words of argv are the command itself."}
+            trusted: {type: boolean, description: "A rule an admin gave the app lets it run by itself; effect is then the rule's."}
+            effect: {type: string, enum: [read, add, change, delete], description: "argv's as the agent expects, or the rule's when trusted; read for help."}
+        like: {type: string, description: "command: the rule an admin's yes may make, commands like this run by themselves in the app (approveChange's trust)."}
         output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; admins and agents only."}
         requester:
           type: object

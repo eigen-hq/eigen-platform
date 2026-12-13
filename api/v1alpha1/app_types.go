@@ -5,10 +5,10 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -130,9 +130,11 @@ type AppSpec struct {
 	// FirstSignIn is how the app's first admin gets in (E-420), as the
 	// app's docs say: the platform takes it over and shows it to admins.
 	FirstSignIn *FirstSignIn `json:"firstSignIn,omitempty"`
-	// Admin declares the app's own admin commands (E-531): what agents and
-	// admins may do inside the app, run in its container.
-	Admin *AppAdmin `json:"admin,omitempty"`
+	// CommandRules let commands an agent found out run by themselves in the
+	// app (E-531): an admin adds one when approving such a command, never
+	// a manifest.
+	// +kubebuilder:validation:MaxItems=32
+	CommandRules []CommandRule `json:"commandRules,omitempty"`
 	// Provisioning makes the app know the cell's people before they first
 	// sign in (E-428): the platform creates, changes, locks and deletes
 	// them in the app. Needs auth oidc.
@@ -431,15 +433,7 @@ type BackupHook struct {
 	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
 }
 
-// AppAdmin is what the platform may do inside the app (E-531).
-type AppAdmin struct {
-	// +kubebuilder:validation:MaxItems=32
-	// +listType=map
-	// +listMapKey=name
-	Commands []AdminCommand `json:"commands,omitempty"`
-}
-
-// Effects of an app's admin command (E-531, E-95).
+// Effects of a command in an app (E-531, E-95).
 const (
 	EffectRead   = "read"
 	EffectAdd    = "add"
@@ -447,103 +441,68 @@ const (
 	EffectDelete = "delete"
 )
 
-// AdminCommand is one of the app's own admin commands, run in a running
-// pod of the app without a shell unless the command starts one (E-531).
-type AdminCommand struct {
-	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
-	// +kubebuilder:validation:MaxLength=40
-	Name string `json:"name"`
-	// Description says what the command does, for agents and admins.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=300
-	Description string `json:"description"`
-	// Effect: read changes nothing; add makes something new that opens
-	// nothing to more people and grants no rights; change and delete wait
-	// for a person.
-	// +kubebuilder:validation:Enum=read;add;change;delete
-	Effect string `json:"effect"`
-	// Container is the app's container to run in.
+// CommandRule lets commands like one an admin approved run by themselves
+// in the app (E-531): the same program and fixed words, then as many plain
+// values, in the same container as the same user. Effect is what the admin
+// approved it as: one that reads or adds makes no backup.
+type CommandRule struct {
+	// Prefix is the program and the words every such command starts with.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:items:MaxLength=1000
+	Prefix []string `json:"prefix"`
+	// Values is how many plain values follow.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=24
+	Values int32 `json:"values,omitempty"`
 	// +kubebuilder:validation:MaxLength=63
 	Container string `json:"container,omitempty"`
-	// Command is the argv; an element {param} is replaced by that
-	// argument, as one argument.
-	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:MaxItems=32
-	Command []string `json:"command"`
-	// +kubebuilder:validation:MaxItems=8
-	Params []CommandParam `json:"params,omitempty"`
-	// +kubebuilder:validation:Minimum=1
-	// +kubebuilder:validation:Maximum=300
-	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
+	// +kubebuilder:validation:MaxLength=32
+	User string `json:"user,omitempty"`
+	// +kubebuilder:validation:Enum=read;add;change;delete
+	Effect string `json:"effect"`
 }
 
-// CommandParam is an argument of an admin command.
-type CommandParam struct {
-	// +kubebuilder:validation:Pattern=`^[a-z][a-zA-Z0-9]*$`
-	// +kubebuilder:validation:MaxLength=40
-	Name string `json:"name"`
-	// +kubebuilder:validation:MaxLength=300
-	Description string `json:"description,omitempty"`
-	// Pattern is what the whole value matches (RE2).
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=200
-	Pattern string `json:"pattern"`
+// plainValue is a value a rule's command may take: no option, no path.
+var plainValue = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._@:+=,-]{0,199}$`)
+
+// PlainValues tells whether every one of vs is a plain value.
+func PlainValues(vs []string) bool {
+	return !slices.ContainsFunc(vs, func(v string) bool { return !plainValue.MatchString(v) })
 }
 
-// ContainerName is the container the command runs in.
-func (c AdminCommand) ContainerName() string { return cmp.Or(c.Container, "app") }
-
-// Timeout is how long the command may run.
-func (c AdminCommand) Timeout() time.Duration {
-	return time.Duration(cmp.Or(c.TimeoutSeconds, 60)) * time.Second
+// Matches tells whether argv run in container as user is a command like
+// the rule's.
+func (r CommandRule) Matches(argv []string, container, user string) bool {
+	n := len(r.Prefix)
+	return len(argv) == n+int(r.Values) && slices.Equal(argv[:n], r.Prefix) && PlainValues(argv[n:]) &&
+		cmp.Or(container, "app") == cmp.Or(r.Container, "app") && user == r.User
 }
 
-// AdminCommand is the app's command of the name.
-func (s AppSpec) AdminCommand(name string) (AdminCommand, bool) {
-	if s.Admin == nil {
-		return AdminCommand{}, false
+// Like is the rule as a person reads it: the fixed words, then <value> for
+// each value.
+func (r CommandRule) Like() string {
+	return ArgvText(r.Prefix) + strings.Repeat(" <value>", int(r.Values))
+}
+
+// CommandRule is the app's rule a command found out runs by, if any.
+func (s *AppSpec) CommandRule(c *ChangeCommand) (CommandRule, bool) {
+	if c == nil || len(c.Argv) == 0 {
+		return CommandRule{}, false
 	}
-	i := slices.IndexFunc(s.Admin.Commands, func(c AdminCommand) bool { return c.Name == name })
+	i := slices.IndexFunc(s.CommandRules, func(r CommandRule) bool { return r.Matches(c.Argv, c.Container, c.User) })
 	if i < 0 {
-		return AdminCommand{}, false
+		return CommandRule{}, false
 	}
-	return s.Admin.Commands[i], true
+	return s.CommandRules[i], true
 }
 
-// Resolve is the argv of the command with args. Every param has a value
-// and no other is given; a value matches its whole pattern and does not
-// start with "-", so it never becomes an option of the command.
-func (c AdminCommand) Resolve(args map[string]string) ([]string, error) {
-	for name := range args {
-		if !slices.ContainsFunc(c.Params, func(p CommandParam) bool { return p.Name == name }) {
-			return nil, fmt.Errorf("%s takes no argument %s", c.Name, name)
-		}
-	}
-	for _, p := range c.Params {
-		v, ok := args[p.Name]
-		if !ok {
-			return nil, fmt.Errorf("%s needs the argument %s", c.Name, p.Name)
-		}
-		re, err := regexp.Compile("^(?:" + p.Pattern + ")$")
-		if err != nil {
-			return nil, fmt.Errorf("%s: the pattern of %s: %w", c.Name, p.Name, err)
-		}
-		if strings.HasPrefix(v, "-") || !re.MatchString(v) {
-			return nil, fmt.Errorf("%s: %s %q does not match %s (and never starts with -)", c.Name, p.Name, v, p.Pattern)
-		}
-	}
-	argv := make([]string, len(c.Command))
-	for i, e := range c.Command {
-		argv[i] = e
-		if name, ok := strings.CutPrefix(e, "{"); ok && strings.HasSuffix(name, "}") {
-			name = strings.TrimSuffix(name, "}")
-			if !slices.ContainsFunc(c.Params, func(p CommandParam) bool { return p.Name == name }) {
-				return nil, fmt.Errorf("%s: {%s} names no param", c.Name, name)
-			}
-			argv[i] = args[name]
-		}
-	}
-	return argv, nil
+// AddsCommandRules tells whether after lets commands run by themselves that
+// before does not: only an admin gives that (E-531).
+func AddsCommandRules(before, after *AppSpec) bool {
+	return slices.ContainsFunc(after.CommandRules, func(r CommandRule) bool {
+		return !slices.ContainsFunc(before.CommandRules, func(b CommandRule) bool { return reflect.DeepEqual(b, r) })
+	})
 }
 
 // Source says where the app comes from. Strings in it may contain

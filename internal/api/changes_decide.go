@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -87,7 +89,8 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
 			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) && cellv1.GrantsAppTools(a.Spec.Access, spec.Access) == "" &&
-			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec) && !cellv1.WidensReach(&a.Spec, spec)
+			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec) && !cellv1.WidensReach(&a.Spec, spec) &&
+			!cellv1.AddsCommandRules(&a.Spec, spec)
 	}, scope, nil
 }
 
@@ -203,9 +206,19 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 		Checks *[]cellv1.Check `json:"checks"`
 		// Patch, when sent, replaces an update's patch (E-527).
 		Patch json.RawMessage `json:"patch"`
+		// Trust lets commands like this one run by themselves in the app
+		// from now on (E-531).
+		Trust bool `json:"trust"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
+	}
+	var rule *cellv1.CommandRule
+	if req.Trust {
+		var err error
+		if rule, err = s.trusting(r.Context(), c, r.PathValue("name")); err != nil {
+			return err
+		}
 	}
 	var edit *changeEdit
 	if len(req.Patch) > 0 && string(req.Patch) != "null" {
@@ -214,7 +227,69 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 	}
-	return s.decide(w, r, c, "Approved", "", req.Revision, req.Checks, edit)
+	if rule == nil {
+		return s.decide(w, r, c, "Approved", "", req.Revision, req.Checks, edit)
+	}
+	rec := httptest.NewRecorder()
+	if err := s.decide(rec, r, c, "Approved", "", req.Revision, req.Checks, edit); err != nil {
+		return err
+	}
+	if err := s.trust(r.Context(), c, r.PathValue("name"), *rule); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(rec.Code)
+	_, err := w.Write(rec.Body.Bytes())
+	return err
+}
+
+// trusting is the rule an admin's yes on a command found out makes (E-531):
+// commands like it, with other values, run by themselves in the app from
+// then on. Only an admin gives it, in their own name, on a command that
+// offers one.
+func (s *Server) trusting(ctx context.Context, c *Caller, name string) (*cellv1.CommandRule, error) {
+	if c.Role != RoleAdmin || c.Via != "" {
+		return nil, errorf(http.StatusForbidden, "only an admin lets commands run by themselves in an app, and only themself")
+	}
+	cr, err := s.change(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	rule, ok := cr.Spec.Command.Rule()
+	if cr.Spec.Action != "command" || !ok {
+		return nil, &Error{Status: http.StatusBadRequest, Code: "no-rule", Msg: "This change offers no rule",
+			Detail:   "Only a command an agent found out, with its fixed words and plain values marked, can let commands like it run by themselves.",
+			Next:     []Step{{Text: "Approve it without the rule."}},
+			Evidence: "/v0/changes/" + name}
+	}
+	return &rule, nil
+}
+
+// trust adds rule to the app as a change the admin approves at once: it
+// changes the app's spec, so it runs as every change does.
+func (s *Server) trust(ctx context.Context, c *Caller, change string, rule cellv1.CommandRule) error {
+	cr, err := s.change(ctx, change)
+	if err != nil {
+		return err
+	}
+	app, err := s.app(ctx, cr.Spec.App)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(app.Spec.CommandRules, func(r cellv1.CommandRule) bool { return reflect.DeepEqual(r, rule) }) {
+		return nil
+	}
+	patch, err := json.Marshal(map[string]any{"commandRules": append(slices.Clone(app.Spec.CommandRules), rule)})
+	if err != nil {
+		return err
+	}
+	like := rule.Like()
+	next, err := s.newChange(ctx, c, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
+		Reason: fmt.Sprintf("Let commands like `%s` run by themselves in %s (approved with change %s)", like, app.Name, change)})
+	if err != nil {
+		return fmt.Errorf("change %s is approved, but the rule did not go in: %w", change, err)
+	}
+	return s.approveAs(ctx, c, next.Name)
 }
 
 // changeEdit is an update's patch as the decider edited it (E-527), made

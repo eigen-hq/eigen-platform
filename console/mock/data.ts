@@ -137,6 +137,7 @@ export function cell(now: number, domain: string): Cell {
     title,
     version,
     runningVersion: version,
+    commandRules: [],
     phase: "Ready",
     url: `https://${name}.${domain}`,
     groups,
@@ -232,6 +233,7 @@ export function cell(now: number, domain: string): Cell {
     // other names live, waiting for DNS, failing to get a certificate.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       firstSignIn: { way: "password", pending: false },
+      commandRules: [{ like: "/var/www/html/occ group:list <value>", user: "www-data", effect: "read" }],
       url: "https://files.example.com",
       downloads: nextcloudApps,
       spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
@@ -537,6 +539,15 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, decision: "Approved", by: "anna", at: at(39 * MIN) },
       message:
         "The install of office stopped after 10 minutes: the cell's mail server refused the app's mail login, so the app could not start. The app is removed again; nothing else changed. The packer works on a new manifest. Details: mail server: Account: invalidPatch: Invalid key for object ().",
+    }),
+    change("nextcloud-command-q8w2", "nextcloud", "command", "WaitingForApproval", 9 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      task: "ask-departments-q4ms",
+      reason: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+      risk: "high",
+      approval: { required: true, at: null },
+      command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change", fixed: 2 },
+      like: "/var/www/html/occ group:adduser <value> <value>",
     }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },

@@ -370,72 +370,91 @@ type ChangeRequestSpec struct {
 }
 
 // ChangeCommand is a command a change runs in the app's container
-// (E-531): one the app's manifest keeps (name and args), one an agent found
-// out from the app's docs and help (argv), or the help of the app's CLI
-// (help).
-// +kubebuilder:validation:XValidation:rule="(has(self.name) ? 1 : 0) + (has(self.argv) ? 1 : 0) + (has(self.help) ? 1 : 0) == 1",message="a command is exactly one of name, argv or help"
-// +kubebuilder:validation:XValidation:rule="has(self.name) || !has(self.args)",message="args are only for a command by name"
-// +kubebuilder:validation:XValidation:rule="!has(self.name) || !has(self.container) && !has(self.user)",message="a command by name brings its own container and user"
-// +kubebuilder:validation:XValidation:rule="!has(self.help) || self.effect == 'read'",message="reading help only reads"
+// (E-531): one an agent found out from the app's docs and help (argv), or
+// the help of the app's CLI (help).
+// +kubebuilder:validation:XValidation:rule="has(self.argv) != has(self.help)",message="a command is exactly one of argv or help"
+// +kubebuilder:validation:XValidation:rule="!has(self.help) || self.effect == 'read' && !has(self.fixed) && !has(self.trusted)",message="reading help only reads"
+// +kubebuilder:validation:XValidation:rule="!has(self.fixed) || has(self.argv) && self.fixed <= size(self.argv)",message="fixed counts words of argv"
+// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="command is immutable"
 type ChangeCommand struct {
-	// Name is a command of the app's admin.commands.
-	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
-	// +kubebuilder:validation:MaxLength=40
-	// +optional
-	Name string `json:"name,omitempty"`
-	// +kubebuilder:validation:MaxProperties=8
-	Args map[string]string `json:"args,omitempty"`
 	// Argv is a command found out, run as given: no shell.
 	// +kubebuilder:validation:MaxItems=32
 	// +kubebuilder:validation:items:MaxLength=1000
 	// +optional
 	Argv []string `json:"argv,omitempty"`
 	// Help are the words of the app's CLI and its subcommands whose help is
-	// read: the operator runs them with --help added.
+	// read: the operator runs the program with --help right after it.
 	// +kubebuilder:validation:MaxItems=6
 	// +kubebuilder:validation:items:Pattern=`^[A-Za-z0-9/][A-Za-z0-9/:._@=+-]*$`
 	// +kubebuilder:validation:items:MaxLength=200
 	// +optional
 	Help []string `json:"help,omitempty"`
-	// Container runs argv or help; default app.
+	// Container runs it; default app.
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
 	// +kubebuilder:validation:MaxLength=63
 	// +optional
 	Container string `json:"container,omitempty"`
-	// User runs argv or help as this user of the container, through
-	// runuser; default the container's own.
+	// User runs it as this user of the container, through runuser; default
+	// the container's own.
 	// +kubebuilder:validation:Pattern=`^[a-z_][a-z0-9_-]*$`
 	// +kubebuilder:validation:MaxLength=32
 	// +optional
 	User string `json:"user,omitempty"`
-	// Effect is a named command's as the manifest recorded it, which the
-	// operator checks again; for argv the agent's word, which decides
-	// nothing; read for help.
+	// Fixed is how many leading words of argv are the command itself, the
+	// rest values: an admin who approves it may let commands like it, with
+	// other values, run by themselves (a CommandRule).
+	// +kubebuilder:validation:Minimum=1
+	// +optional
+	Fixed int32 `json:"fixed,omitempty"`
+	// Trusted says that a rule of the app lets it run by itself; Effect is
+	// then the rule's. The operator checks the rule again before it runs.
+	// +optional
+	Trusted bool `json:"trusted,omitempty"`
+	// Effect is what the agent expects for argv, which decides nothing, or
+	// the rule's for a trusted one; read for help.
 	// +kubebuilder:validation:Enum=read;add;change;delete
 	Effect string `json:"effect"`
 }
 
-// Harmless tells a command that changes nothing or only adds, as far as the
-// platform knows (E-531): the help of a CLI, or a command the manifest a
-// person approved marks so. It needs no backup, and an agent's applies
-// itself. An agent's word on a command it found out counts for nothing.
-func (c *ChangeCommand) Harmless() bool {
-	return c != nil && (len(c.Help) > 0 || c.Name != "" && (c.Effect == EffectRead || c.Effect == EffectAdd))
+// ByItself tells a command that runs without a person deciding (E-531):
+// the help of a CLI, or one an admin's rule covers. An agent's word on a
+// command it found out counts for nothing.
+func (c *ChangeCommand) ByItself() bool {
+	return c != nil && (len(c.Help) > 0 || c.Trusted)
 }
 
-// Reads tells a command that changes nothing, as far as the platform knows.
+// Quiet tells a command that changes nothing or only adds, as far as an
+// admin said: it needs no backup and has nothing to roll back.
+func (c *ChangeCommand) Quiet() bool {
+	return c != nil && (len(c.Help) > 0 || c.Trusted && (c.Effect == EffectRead || c.Effect == EffectAdd))
+}
+
+// Reads tells a command that changes nothing, as far as an admin said.
 func (c *ChangeCommand) Reads() bool {
-	return c != nil && (len(c.Help) > 0 || c.Name != "" && c.Effect == EffectRead)
+	return c != nil && (len(c.Help) > 0 || c.Trusted && c.Effect == EffectRead)
 }
 
-// ArgvText is argv as a person reads it before it runs, whole: an argument
-// with a space, a quote or nothing in it is quoted, so where one ends shows.
+// Rule is the rule an admin's yes on the command makes, if it offers one:
+// its fixed words, then as many plain values.
+func (c *ChangeCommand) Rule() (CommandRule, bool) {
+	if c == nil || c.Trusted || c.Fixed == 0 || int(c.Fixed) > len(c.Argv) || !PlainValues(c.Argv[c.Fixed:]) {
+		return CommandRule{}, false
+	}
+	return CommandRule{Prefix: slices.Clone(c.Argv[:c.Fixed]), Values: int32(len(c.Argv)) - c.Fixed, Container: c.Container, User: c.User, Effect: c.Effect}, true
+}
+
+// plainArg is an argument a person reads as it is, without quotes.
+var plainArg = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
+
+// ArgvText is argv as a person reads it before it runs, whole: any argument
+// but plain ASCII is quoted, and what is not ASCII shows as its escape, so
+// where one ends and what it holds both show.
 func ArgvText(argv []string) string {
 	out := make([]string, len(argv))
 	for i, a := range argv {
 		out[i] = a
-		if a == "" || strings.ContainsAny(a, " \t\n\"'`\\") {
-			out[i] = strconv.Quote(a)
+		if !plainArg.MatchString(a) {
+			out[i] = strconv.QuoteToASCII(a)
 		}
 	}
 	return strings.Join(out, " ")
@@ -443,13 +462,10 @@ func ArgvText(argv []string) string {
 
 // Says is the command as a person reads it.
 func (c *ChangeCommand) Says() string {
-	switch {
-	case len(c.Help) > 0:
+	if len(c.Help) > 0 {
 		return "the help of " + strings.Join(c.Help, " ")
-	case len(c.Argv) > 0:
-		return ArgvText(c.Argv)
 	}
-	return c.Name
+	return ArgvText(c.Argv)
 }
 
 // FollowTask is status.followedBy of a change its task hears the news of
@@ -471,12 +487,13 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	case "restart":
 		return s.Patch == nil
 	case "command":
-		return s.Patch == nil && s.Command.Harmless()
+		return s.Patch == nil && s.Command.ByItself()
 	case "install":
 		// An app that reaches people's mailboxes (E-446) or other apps'
-		// tools in their names (E-529) waits for a person.
+		// tools in their names (E-529), or comes with rules for commands
+		// (E-531), waits for a person.
 		var spec AppSpec
-		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes && len(spec.Access.AppTools) == 0
+		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes && len(spec.Access.AppTools) == 0 && len(spec.CommandRules) == 0
 	case "update":
 		// Also with checks (E-460): one that fails puts the spec back and
 		// leaves the data, and NeedsPerson holds a change the data may not
@@ -572,6 +589,9 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	}
 	if b := GrantsAppTools(cur.Access, next.Access); b != "" {
 		return "it uses the tools of " + b + " for people, in their names"
+	}
+	if AddsCommandRules(&cur, &next) {
+		return "it lets commands run in the app without anyone deciding"
 	}
 	same := func(a, b Outbound) bool {
 		return a.Address == b.Address && a.Port == b.Port && cmp.Or(a.Protocol, corev1.ProtocolTCP) == cmp.Or(b.Protocol, corev1.ProtocolTCP)

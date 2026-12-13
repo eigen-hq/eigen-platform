@@ -3,14 +3,18 @@ package api
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -19,44 +23,18 @@ import (
 
 // Commands in an app's container (E-531). Apps need not adapt: an agent
 // finds out from the app's docs and its CLI's help what to run, and the
-// operator runs it as a change. The manifest only keeps, as a cache a
-// person approved, commands found before.
-
-type appCommandView struct {
-	Name        string                `json:"name"`
-	Description string                `json:"description"`
-	Effect      string                `json:"effect"`
-	Params      []cellv1.CommandParam `json:"params"`
-}
-
-func (s *Server) listAppCommands(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	app, err := s.app(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return err
-	}
-	out := []appCommandView{}
-	if app.Spec.Admin != nil {
-		for _, c := range app.Spec.Admin.Commands {
-			p := c.Params
-			if p == nil {
-				p = []cellv1.CommandParam{}
-			}
-			out = append(out, appCommandView{Name: c.Name, Description: c.Description, Effect: c.Effect, Params: p})
-		}
-	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
-}
+// operator runs it as a change. A person decides each one, unless an admin
+// let commands like it run by themselves in the app (a CommandRule).
 
 // commandRequest is a command in an app as an agent or admin asks for it:
-// one the manifest keeps, by name, or one found out, as argv.
+// one found out, as argv.
 type commandRequest struct {
-	Command   string            `json:"command,omitempty"`
-	Args      map[string]string `json:"args,omitempty"`
-	Argv      []string          `json:"argv,omitempty"`
-	Container string            `json:"container,omitempty"`
-	User      string            `json:"user,omitempty"`
-	Effect    string            `json:"effect,omitempty"`
+	Argv      []string `json:"argv"`
+	Container string   `json:"container,omitempty"`
+	User      string   `json:"user,omitempty"`
+	Effect    string   `json:"effect"`
+	// Fixed is how many leading words are the command itself (E-531).
+	Fixed int32 `json:"fixed,omitempty"`
 }
 
 var (
@@ -102,6 +80,11 @@ func checkArgv(argv []string) error {
 		if len(a) > 1000 {
 			return errorf(http.StatusBadRequest, "an argument is at most 1000 characters")
 		}
+		// What a person reads is what runs: no control, format or other
+		// invisible character turns it into something else on screen.
+		if i := strings.IndexFunc(a, func(r rune) bool { return !unicode.IsPrint(r) }); i >= 0 {
+			return errorf(http.StatusBadRequest, "argument %q holds a character that does not show (%U)", a, []rune(a[i:])[0])
+		}
 	}
 	if n := len([]rune(cellv1.ArgvText(argv))); n > 2000 {
 		return errorf(http.StatusBadRequest, "the command is %d characters: an admin reads it whole before it runs, so at most 2000", n)
@@ -144,29 +127,9 @@ func checkHelp(words []string) error {
 	return nil
 }
 
-// commandOf checks a command for app and makes it the change's.
+// commandOf checks a command for app and makes it the change's. One an
+// admin's rule of the app covers runs by itself, with the rule's effect.
 func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, error) {
-	if (req.Command == "") == (len(req.Argv) == 0) {
-		return nil, errorf(http.StatusBadRequest, "name a command the app keeps (command, from listAppCommands) or one you found out (argv), not both")
-	}
-	if req.Command != "" {
-		if req.Container != "" || req.User != "" || req.Effect != "" {
-			return nil, errorf(http.StatusBadRequest, "a command the app keeps brings its own container, user and effect")
-		}
-		c, ok := app.Spec.AdminCommand(req.Command)
-		if !ok {
-			return nil, &Error{Status: http.StatusNotFound, Code: "no-such-command", Msg: fmt.Sprintf("App %s keeps no command %s", app.Name, req.Command),
-				Detail: "listAppCommands has the commands found before; any other the app's docs and help name runs as argv.",
-				Next:   []Step{{Text: "Read the app's commands.", Operation: "listAppCommands"}, {Text: "Read its CLI's help.", Operation: "readAppHelp"}}}
-		}
-		if _, err := c.Resolve(req.Args); err != nil {
-			return nil, errorf(http.StatusBadRequest, "%v", err)
-		}
-		return &cellv1.ChangeCommand{Name: c.Name, Args: req.Args, Effect: c.Effect}, nil
-	}
-	if len(req.Args) > 0 {
-		return nil, errorf(http.StatusBadRequest, "args are for a command the app keeps; put the arguments into argv")
-	}
 	if !slices.Contains([]string{cellv1.EffectRead, cellv1.EffectAdd, cellv1.EffectChange, cellv1.EffectDelete}, req.Effect) {
 		return nil, errorf(http.StatusBadRequest, "effect: what you expect it to do, read, add, change or delete; an admin reads it with the command")
 	}
@@ -176,49 +139,45 @@ func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, erro
 	if err := checkPlace(req.Container, req.User); err != nil {
 		return nil, err
 	}
-	return &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect}, nil
+	if req.Fixed < 0 || int(req.Fixed) > len(req.Argv) || req.Fixed > 0 && !cellv1.PlainValues(req.Argv[req.Fixed:]) {
+		return nil, errorf(http.StatusBadRequest, "fixed: how many leading words of argv are the command itself; the words after them must be plain values (no option, no path)")
+	}
+	cc := &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect, Fixed: req.Fixed}
+	if r, ok := app.Spec.CommandRule(cc); ok {
+		cc.Trusted, cc.Effect, cc.Fixed = true, r.Effect, 0
+	}
+	return cc, nil
 }
 
 // commandSays is the command in words, as a person reads it before it
-// runs: by name with its arguments, or exactly what runs.
+// runs: exactly what runs.
 func commandSays(app string, c *cellv1.ChangeCommand) string {
 	if len(c.Help) > 0 {
 		return "In " + app + ", read " + c.Says()
 	}
-	if len(c.Argv) > 0 {
-		s := "In " + app + ", run `" + c.Says() + "`"
-		if c.User != "" {
-			s += " as " + c.User
-		}
-		return s + " (the agent expects it to " + c.Effect + ")"
+	s := "In " + app + ", run `" + c.Says() + "`"
+	if c.User != "" {
+		s += " as " + c.User
 	}
-	keys := make([]string, 0, len(c.Args))
-	for k := range c.Args {
-		keys = append(keys, k)
+	if c.Trusted {
+		return s + " (an admin let commands like it run by themselves; it " + effectWord(c.Effect) + ")"
 	}
-	slices.Sort(keys)
-	var args []string
-	for _, k := range keys {
-		args = append(args, k+" "+c.Args[k])
-	}
-	s := "In " + app + ", run " + c.Name
-	if len(args) > 0 {
-		s += " with " + strings.Join(args, ", ")
-	}
-	if c.Effect == cellv1.EffectDelete {
-		s += " (it deletes)"
-	}
-	return s
+	return s + " (the agent expects it to " + c.Effect + ")"
+}
+
+func effectWord(e string) string {
+	return map[string]string{cellv1.EffectRead: "only reads", cellv1.EffectAdd: "only adds", cellv1.EffectChange: "changes", cellv1.EffectDelete: "deletes"}[e]
 }
 
 // commandSpec is the change that runs c in app. A command found out is
-// high risk: nothing but the person who reads it knows what it does.
+// high risk: nothing but the person who reads it knows what it does; one
+// by an admin's rule as that admin said.
 func commandSpec(app string, c *cellv1.ChangeCommand, reason string) cellv1.ChangeRequestSpec {
 	risk := "high"
 	switch {
-	case c.Harmless():
+	case c.Quiet():
 		risk = "low"
-	case c.Name != "" && c.Effect == cellv1.EffectChange:
+	case c.Trusted:
 		risk = "medium"
 	}
 	return cellv1.ChangeRequestSpec{App: app, Action: "command", Reason: cmp.Or(reason, commandSays(app, c)), Risk: risk, Command: c}
@@ -312,15 +271,15 @@ func (s *Server) commandEnded(ctx context.Context, name string, limit time.Durat
 	return &cr, nil
 }
 
-// planCommandOf checks a plan's command step: one that only reads, as the
-// manifest marks it, runs at once instead.
+// planCommandOf checks a plan's command step: one that runs by itself
+// and only reads runs at once instead.
 func planCommandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, error) {
 	cc, err := commandOf(app, req)
 	if err != nil {
 		return nil, err
 	}
 	if cc.Reads() {
-		return nil, errorf(http.StatusBadRequest, "%s only reads: run it at once with runAppCommand, not in a plan", cc.Name)
+		return nil, errorf(http.StatusBadRequest, "%s only reads, as an admin said: run it at once with runAppCommand, not in a plan", cc.Says())
 	}
 	return cc, nil
 }
@@ -342,4 +301,26 @@ func (s *Server) runCommandStep(ctx context.Context, c *Caller, st planStep, r *
 	}
 	r.Outcome, r.Change = stepStarted, cr.Name
 	return s.approveAs(ctx, c, cr.Name)
+}
+
+// takeBackCommandRule takes one of the app's rules for commands back
+// (E-531), numbered from 1 as getApp lists them: commands like it wait for
+// a person again. A change, as setAccess makes one.
+func (s *Server) takeBackCommandRule(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	n, err := strconv.Atoi(r.PathValue("n"))
+	if err != nil || n < 1 || n > len(app.Spec.CommandRules) {
+		return errorf(http.StatusNotFound, "app %s has %d rules for commands; give the number of one, from 1", app.Name, len(app.Spec.CommandRules))
+	}
+	gone := app.Spec.CommandRules[n-1]
+	patch, err := json.Marshal(map[string]any{"commandRules": slices.Delete(slices.Clone(app.Spec.CommandRules), n-1, n)})
+	if err != nil {
+		return err
+	}
+	like := gone.Like()
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "low", Patch: &apiextensionsv1.JSON{Raw: patch},
+		Reason: fmt.Sprintf("Commands like `%s` wait for a person again in %s", like, app.Name)})
 }

@@ -492,6 +492,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return nil
 	}
 	ctx = context.WithValue(context.WithValue(ctx, backupRequestKey{}, new(types.UID)), sentKey{}, out)
+	// A change the proposal starts is the task's: the agent hears how it
+	// ends and writes the receipt (E-109, E-531).
+	ctx = context.WithValue(ctx, proposalTaskKey{}, t.Name)
 	// The setting applies: its check and the agent hear of it even if the
 	// person left.
 	ctx = context.WithoutCancel(ctx)

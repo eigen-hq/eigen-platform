@@ -542,7 +542,7 @@ func planText(res planResult) string {
 		line := fmt.Sprintf("%d. %s: %s", i+1, r.Says, r.Outcome)
 		switch {
 		case r.Change != "":
-			line += " as change " + r.Change + ", which runs on: read it with getChange"
+			line += " as change " + r.Change + ", which runs on: you hear how it ends"
 		case r.Detail != "":
 			line += ": " + r.Detail
 		}

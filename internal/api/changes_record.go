@@ -51,6 +51,10 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	return nil
 }
 
+// proposalTaskKey carries the task whose proposal a person approves, so
+// the changes it starts are that task's.
+type proposalTaskKey struct{}
+
 // newChange is record without the answer.
 func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) (*cellv1.ChangeRequest, error) {
 	// A person's assistant changes only on Your assistant (E-503): its
@@ -72,6 +76,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
+	if task, ok := ctx.Value(proposalTaskKey{}).(string); ok && spec.Task == "" {
+		spec.Task = task
+	}
 	if c.Role == RoleAgent {
 		// An agent proposes changes only for the app its task is about,
 		// and for that app's copy (E-319).
@@ -294,7 +301,7 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 			return false, client.IgnoreNotFound(err)
 		}
 		// A command that reads or adds changes neither spec nor version.
-		if !spec.Command.Harmless() && a.NeedsPerson(spec.Patch) {
+		if !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
 			return false, nil
 		}
 		var pods corev1.PodList

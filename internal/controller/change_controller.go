@@ -355,6 +355,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if ok && cellv1.WidensReach(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "the change opens app "+app.Name+" to people it kept out, past the departments of "+cr.Spec.Approval.By+", who approved: propose the change again for an admin")
 				}
+				if ok && cellv1.AddsCommandRules(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "the change lets commands run in app "+app.Name+" without anyone deciding, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
+				}
 				if ok && cellv1.AddsMailboxes(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "the change lets app "+app.Name+" read and send people's mail, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}

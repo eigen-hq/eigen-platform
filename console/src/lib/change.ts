@@ -46,13 +46,11 @@ export function headline(c: Change, title: string): string {
     case "reconnect":
       return `Put ${title} back on the network`;
     case "command": {
-      // A command in the app (E-531): its help, one found out as it runs,
-      // or one the app keeps, with its arguments.
+      // A command in the app (E-531): its help, or one found out, exactly
+      // as it runs.
       const cmd = c.command;
       if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
-      if (cmd?.argv?.length) return `Run ${argvText(cmd.argv)} in ${title}${cmd.user ? ` as ${cmd.user}` : ""}`;
-      const args = Object.entries(cmd?.args ?? {}).map(([k, v]) => `${k} ${v}`);
-      return `Run ${cmd?.name ?? "a command"} in ${title}${args.length ? ` (${args.join(", ")})` : ""}`;
+      return `Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}`;
     }
     case "update": {
       // A version comes with the digest it was fixed to and the machines
@@ -88,7 +86,8 @@ export function steps(c: Change): string[] {
     // nothing leaves while the backup runs.
     isolate: ["Cut off", "Stop what it ran", "Backup", "Done"],
     reconnect: ["Put back", "Done"],
-    // A help, or a kept command that reads or adds, makes no backup (E-531).
+    // A help, or a command an admin's rule says reads or adds, makes no
+    // backup (E-531).
     command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
@@ -233,16 +232,19 @@ export const safety = (c: Change): string =>
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 
-/** A command found out, whole and quoted where an argument holds a space or
- * a quote: a person reads exactly what runs (E-531). */
-const quoted = /[\s"'`\\]/;
-const argvText = (argv: string[]) => argv.map((a) => (a === "" || quoted.test(a) ? JSON.stringify(a) : a)).join(" ");
+/** A command found out, whole: any argument but plain ASCII is quoted and
+ * what is not printable ASCII shows as its escape, as the API writes it, so
+ * a person reads exactly what runs (E-531). */
+const plainArg = /^[A-Za-z0-9_@%+=:,./-]+$/;
+const escaped = (a: string) =>
+  `"${[...a].map((ch) => (ch === '"' || ch === "\\" ? `\\${ch}` : ch >= " " && ch <= "~" ? ch : `\\u${ch.codePointAt(0)!.toString(16).padStart(4, "0")}`)).join("")}"`;
+export const argvText = (argv: string[]) => argv.map((a) => (plainArg.test(a) ? a : escaped(a))).join(" ");
 
 /** A command the platform knows only reads or adds: its CLI's help, or one
- * the app keeps marked so. An agent's word on one it found out counts for
- * nothing (E-531). */
+ * an admin's rule says so of. An agent's word on one it found out counts
+ * for nothing (E-531). */
 const quiet = (c: Change) =>
-  !!c.command?.help?.length || (!!c.command?.name && (c.command.effect === "read" || c.command.effect === "add"));
+  !!c.command?.help?.length || (!!c.command?.trusted && (c.command.effect === "read" || c.command.effect === "add"));
 
 /** Whether a change still waits for someone's decision or is under way. */
 export const open = (c: Change) => c.phase === "WaitingForApproval" || c.phase === "Pending" || c.phase === "" || c.phase === "Running";

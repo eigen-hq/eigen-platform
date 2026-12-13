@@ -231,3 +231,52 @@ func TestWidensReach(t *testing.T) {
 		}
 	}
 }
+
+// Commands like one an admin approved run by themselves (E-531): the same
+// fixed words, as many plain values, in the same container as the same
+// user. Only an admin gives such a rule: an install that brings one, or an
+// update that adds one, is an admin's.
+func TestCommandRules(t *testing.T) {
+	r := CommandRule{Prefix: []string{"/var/www/html/occ", "group:adduser"}, Values: 2, User: "www-data", Effect: EffectChange}
+	for name, c := range map[string]struct {
+		argv            []string
+		container, user string
+		want            bool
+	}{
+		"like it":           {[]string{"/var/www/html/occ", "group:adduser", "finance", "Ben Ode"}, "", "www-data", true},
+		"in its container":  {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "app", "www-data", true},
+		"a value more":      {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben", "x"}, "", "www-data", false},
+		"an option":         {[]string{"/var/www/html/occ", "group:adduser", "finance", "--force"}, "", "www-data", false},
+		"a path":            {[]string{"/var/www/html/occ", "group:adduser", "finance", "/etc/passwd"}, "", "www-data", false},
+		"another command":   {[]string{"/var/www/html/occ", "group:delete", "finance", "ben"}, "", "www-data", false},
+		"another user":      {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "", "root", false},
+		"another container": {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "cron", "www-data", false},
+	} {
+		if got := r.Matches(c.argv, c.container, c.user); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+	if got := r.Like(); got != "/var/www/html/occ group:adduser <value> <value>" {
+		t.Errorf("like: %q", got)
+	}
+	app := &App{Spec: AppSpec{Title: "Notes"}}
+	with := `{"commandRules":[{"prefix":["occ"],"effect":"read"}]}`
+	if (ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}}).AppliesItself() {
+		t.Error("an install with a rule applied itself")
+	}
+	if got := (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}}).ForAdmin(app); got == "" {
+		t.Error("a rule added by an update is not an admin's")
+	}
+	app.Spec.CommandRules = []CommandRule{r}
+	if got := (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"commandRules":[]}`)}}).ForAdmin(app); got != "" {
+		t.Errorf("taking a rule back is an admin's: %s", got)
+	}
+	// A command the agent found out runs by itself only when trusted.
+	if (&ChangeCommand{Argv: []string{"occ"}, Effect: EffectRead}).ByItself() || !(&ChangeCommand{Help: []string{"occ"}, Effect: EffectRead}).Quiet() ||
+		(&ChangeCommand{Argv: []string{"occ"}, Trusted: true, Effect: EffectChange}).Quiet() {
+		t.Error("ByItself and Quiet")
+	}
+	if got := ArgvText([]string{"occ", "group:add", "Sales Team", "x\u202ey"}); got != `occ group:add "Sales Team" "x\u202ey"` {
+		t.Errorf("argv text: %q", got)
+	}
+}
