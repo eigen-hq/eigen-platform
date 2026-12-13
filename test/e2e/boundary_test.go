@@ -20,6 +20,12 @@ func TestBoundary(t *testing.T) {
 	t.Cleanup(func() { admin.removed(t, app) })
 	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "whoami", map[string]any{"name": app, "subdomain": app}))
 	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
+	// What the cell knew of the name stays after an app goes (E-512): the
+	// lookups for 35 days, the names marked expected for the next app of
+	// the name. This run starts from none marked and waits for its own
+	// lookup.
+	admin.do(t, http.MethodPut, "/v0/apps/"+app+"/expected-hosts", map[string]any{"hosts": []string{}}, http.StatusOK)
+	start := time.Now()
 
 	// The pod stays, so the meter ties its address to the app; removing
 	// the app takes it along.
@@ -39,7 +45,8 @@ func TestBoundary(t *testing.T) {
 		return nil
 	}
 	waitFor(t, 5*time.Minute, func() error {
-		if looked(admin) == nil {
+		last, _ := time.Parse(time.RFC3339, fmt.Sprint(field(looked(admin), "last")))
+		if last.Before(start) {
 			return fmt.Errorf("%s's lookup of example.com is not shown yet", app)
 		}
 		return nil
