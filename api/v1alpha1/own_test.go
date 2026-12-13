@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
@@ -121,5 +122,21 @@ func TestTurnLeavesOptional(t *testing.T) {
 	(&DeploySetup{Turn: &SetupBlock{}}).Apply(&spec)
 	if len(spec.Needs.Optional) != 0 {
 		t.Errorf("setup without TURN keeps optional %v", spec.Needs.Optional)
+	}
+}
+
+// An own app whose owner says no to the company's AI models installs
+// without them: nothing is left that reads {{ .models.* }}.
+func TestRefusedModelsLeaveNoPlaceholder(t *testing.T) {
+	spec := AppSpec{Owner: "ann", Needs: Needs{Models: []AppModel{{Name: "default"}}}, Source: Source{Image: &ImageSource{
+		Env: []corev1.EnvVar{{Name: "OPENAI_BASE_URL", Value: "{{ .models.openaiUrl }}"}, {Name: "TZ", Value: "UTC"},
+			{Name: "OPENAI_API_KEY", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "{{ .models.secretName }}"}, Key: "apiKey"}}}},
+		Containers: []Container{{Name: "worker", Env: []corev1.EnvVar{{Name: "OPENAI_BASE_URL", Value: "{{ .models.openaiUrl }}"}}}},
+	}}}
+	spec.Refuse([]string{WishModels})
+	img := spec.Source.Image
+	if len(img.Env) != 1 || img.Env[0].Name != "TZ" || len(img.Containers[0].Env) != 0 {
+		t.Errorf("env left: %+v, %+v", img.Env, img.Containers[0].Env)
 	}
 }
