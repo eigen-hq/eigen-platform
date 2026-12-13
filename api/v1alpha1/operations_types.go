@@ -191,6 +191,11 @@ type RestoreSpec struct {
 	// of a backup (E-508). Backup is then ignored.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="export is immutable"
 	Export string `json:"export,omitempty"`
+	// At brings back only the app's PostgreSQL database, as it was at this
+	// moment, from Backup's base backup and the WAL archive after it
+	// (E-534). The volumes, bucket and keys stay as they are.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="at is immutable"
+	At *metav1.Time `json:"at,omitempty"`
 }
 
 // LostClaim is a volume claim of the app whose only copy was on a machine
@@ -289,6 +294,8 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.command) == has(oldSelf.command) && (!has(self.command) || self.command == oldSelf.command)",message="command is immutable"
 // +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command']) || !has(self.patch)",message="restart, isolate, reconnect and command take no patch"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.backup)",message="backup is only for action restore"
+// +kubebuilder:validation:XValidation:rule="has(self.at) == has(oldSelf.at) && (!has(self.at) || self.at == oldSelf.at)",message="at is immutable"
+// +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.at)",message="at is only for action restore"
 // +kubebuilder:validation:XValidation:rule="self.action != 'restore' || (has(self.backup) && size(self.backup) > 0 && self.backup != 'latest')",message="restore needs the name of a backup"
 // +kubebuilder:validation:XValidation:rule="self.action == 'remove' || !has(self.deleteData) || !self.deleteData",message="deleteData is only for action remove"
 // +kubebuilder:validation:XValidation:rule="has(self.accepts) == has(oldSelf.accepts) && (!has(self.accepts) || self.accepts == oldSelf.accepts)",message="accepts is immutable"
@@ -311,6 +318,10 @@ type ChangeRequestSpec struct {
 	// Backup to restore (action restore), by name: approvers see what comes
 	// back, and the change's own backup cannot be mistaken for "latest".
 	Backup string `json:"backup,omitempty"`
+	// At (action restore) brings back only the app's PostgreSQL database,
+	// as it was at this moment: Backup is then the base backup it starts
+	// from, replayed from the WAL archive up to At (E-534).
+	At *metav1.Time `json:"at,omitempty"`
 	// DeleteData (action remove) also deletes the data the app leaves in
 	// the cell: volumes, database and secrets. Its backups stay.
 	DeleteData bool `json:"deleteData,omitempty"`
@@ -746,6 +757,16 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 // outside (E-476).
 func (a *App) Hidden() bool {
 	return a.Spec.CopyOf != nil && a.Labels[LabelRestoreTest] != ""
+}
+
+// DatabaseName is the name of the app's PostgreSQL database and of its
+// owner: its source's for a copy of company data (E-493), else the one of
+// the app whose backups it reads.
+func (a *App) DatabaseName() string {
+	if d := a.Spec.Needs.Database; d != nil && d.CopyOf != nil {
+		return strings.ReplaceAll(d.CopyOf.App, "-", "_")
+	}
+	return strings.ReplaceAll(a.BackupApp(), "-", "_")
 }
 
 // BackupApp is the app whose backups the app's restores read: its original

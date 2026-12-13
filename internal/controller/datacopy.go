@@ -88,7 +88,7 @@ func (r *AppReconciler) ensureDataCopy(ctx context.Context, app *cellv1.App, tar
 	if _, err := r.apply(ctx, objs...); err != nil {
 		return false, "", err
 	}
-	u := recoveryDatabase(app, *b.Status.Database, "", "")
+	u := recoveryDatabase(app, *b.Status.Database, "", "", nil)
 	u.SetAnnotations(map[string]string{dataCopyAnnotation: key})
 	if err := r.Create(ctx, u); client.IgnoreAlreadyExists(err) != nil {
 		return false, "", err

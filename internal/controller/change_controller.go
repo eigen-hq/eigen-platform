@@ -985,19 +985,24 @@ func (r *ChangeReconciler) deleteData(ctx context.Context, cr *cellv1.ChangeRequ
 // change's own backup of the current state. A restore that fails while
 // replacing data is rolled back onto that backup, once (E-185).
 func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, removing bool, set setFunc, end endFunc) (ctrl.Result, error) {
+	// To a moment, only the database comes back (E-534).
+	what := "backup " + cr.Spec.Backup
+	if cr.Spec.At != nil {
+		what = "the database as of " + cr.Spec.At.UTC().Format(cell.Stamp)
+	}
 	if cr.Status.Restore == "" {
 		cr.Status.Restore = cr.Name + "-restore"
-		return set(cellv1.RunRunning, "restoring backup "+cr.Spec.Backup, time.Second)
+		return set(cellv1.RunRunning, "restoring "+what, time.Second)
 	}
 	// While rolling back, the message keeps why; the change ends Failed.
 	rollback := cr.Status.Restore == cr.Name+"-rollback"
-	backup, done, restored := cr.Spec.Backup, cellv1.RunSucceeded, "backup "+cr.Spec.Backup+" restored"
+	backup, at, done, restored := cr.Spec.Backup, cr.Spec.At, cellv1.RunSucceeded, what+" restored"
 	if rollback {
-		backup, done, restored = cr.Status.Backup, cellv1.RunFailed, cr.Status.Message+"; backup "+cr.Status.Backup+" restored"
+		backup, at, done, restored = cr.Status.Backup, nil, cellv1.RunFailed, cr.Status.Message+"; backup "+cr.Status.Backup+" restored"
 	}
 	rs := &cellv1.Restore{
 		ObjectMeta: metav1.ObjectMeta{Name: cr.Status.Restore, Labels: runLabels(map[string]string{cellv1.LabelApp: app.Name}, labelChange, cr.Name)},
-		Spec:       cellv1.RestoreSpec{App: app.Name, Backup: backup, Change: cr.Name},
+		Spec:       cellv1.RestoreSpec{App: app.Name, Backup: backup, Change: cr.Name, At: at},
 	}
 	if ok, err := ensureChild(ctx, r, rs, string(cr.UID)); err != nil || !ok {
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, err
@@ -1017,7 +1022,7 @@ func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest
 		if rollback {
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 		}
-		return set(cellv1.RunRunning, "restoring backup "+cr.Spec.Backup, 5*time.Second)
+		return set(cellv1.RunRunning, "restoring "+what, 5*time.Second)
 	}
 	if removing {
 		return end(cellv1.RunFailed, restored+", but app "+app.Name+" was removed")

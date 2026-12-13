@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -28,6 +29,9 @@ type Traffic interface {
 	TrafficSince(ctx context.Context, since time.Time) ([]store.Traffic, error)
 	TrafficReadTo(ctx context.Context, kind string) (time.Time, error)
 	AgentWork(ctx context.Context, since time.Time) ([]store.Work, error)
+	// The size of each app's database, a sample a day (E-534).
+	RecordDatabaseSizes(ctx context.Context, sizes []store.DatabaseSize) error
+	DatabaseSizes(ctx context.Context, since time.Time) ([]store.DatabaseSize, error)
 }
 
 // sourcePerson is a person's own assistant, by their username.
@@ -79,6 +83,61 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) {
 	if err := s.meterConnections(ctx, sources); err != nil {
 		s.log().Error("traffic meter", "kind", store.TrafficConnections, "err", err)
 	}
+	// The databases' sizes once an hour (E-534).
+	if s.now().Sub(since[sizesRead]) >= time.Hour {
+		if err := s.meterSizes(ctx); err != nil {
+			s.log().Error("traffic meter", "kind", sizesRead, "err", err)
+		} else {
+			since[sizesRead] = s.now()
+		}
+	}
+}
+
+// sizesRead keys when the meter last read the databases' sizes.
+const sizesRead = "sizes"
+
+// dbSizeLine is the exporter's line with a database's size (CloudNativePG's
+// default query pg_database).
+var dbSizeLine = regexp.MustCompile(`^cnpg_pg_database_size_bytes\{(?:[^}]*,)?datname="([^"]*)"[^}]*\} (\S+)$`)
+
+// meterSizes records the size of each app's PostgreSQL database as it is
+// now, read from its exporter. MariaDB and MySQL have none.
+func (s *Server) meterSizes(ctx context.Context) error {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	now := s.now().UTC()
+	var sizes []store.DatabaseSize
+	for _, a := range apps.Items {
+		if !a.Postgres() || !a.DeletionTimestamp.IsZero() || a.Hidden() {
+			continue
+		}
+		var pods corev1.PodList
+		if err := s.Kube.List(ctx, &pods, client.InNamespace("app-"+a.Name), client.MatchingLabels{"cnpg.io/cluster": "db"}); err != nil {
+			s.log().Warn("traffic meter cannot read the database's pods", "app", a.Name, "error", err)
+			continue
+		}
+		i := slices.IndexFunc(pods.Items, func(p corev1.Pod) bool { return p.Status.Phase == corev1.PodRunning && p.Status.PodIP != "" })
+		if i < 0 {
+			continue
+		}
+		db := a.DatabaseName()
+		err := s.dbMetrics(ctx, pods.Items[i].Status.PodIP, func(line string) {
+			if m := dbSizeLine.FindStringSubmatch(line); m != nil && m[1] == db {
+				if v, err := strconv.ParseFloat(m[2], 64); err == nil {
+					sizes = append(sizes, store.DatabaseSize{App: a.Name, Bytes: int64(v), At: now})
+				}
+			}
+		})
+		if err != nil {
+			s.log().Warn("traffic meter cannot read the database's size", "app", a.Name, "error", err)
+		}
+	}
+	if len(sizes) == 0 {
+		return nil
+	}
+	return s.Traffic.RecordDatabaseSizes(ctx, sizes)
 }
 
 // meterLog records kind's lines after since and gives where the next read
@@ -252,35 +311,15 @@ type dbClient struct{ open, busy int64 }
 // dbConnections reads the connections per client address from the exporter of
 // the database instance at ip.
 func (s *Server) dbConnections(ctx context.Context, ip string) (map[string]dbClient, error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	base := "http://" + net.JoinHostPort(ip, strconv.Itoa(cell.DBMetricsPort))
-	if s.DBMetrics != "" {
-		base = s.DBMetrics
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/metrics", nil)
-	if err != nil {
-		return nil, err
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("the database's exporter answered %d", res.StatusCode)
-	}
 	out := map[string]dbClient{}
-	sc := bufio.NewScanner(io.LimitReader(res.Body, 16<<20))
-	sc.Buffer(nil, 1<<20)
-	for sc.Scan() {
-		m := dbClientLine.FindStringSubmatch(sc.Text())
+	err := s.dbMetrics(ctx, ip, func(line string) {
+		m := dbClientLine.FindStringSubmatch(line)
 		if m == nil {
-			continue
+			return
 		}
 		v, err := strconv.ParseFloat(m[3], 64)
 		if err != nil {
-			continue
+			return
 		}
 		c := out[m[2]]
 		if m[1] == "connections" {
@@ -289,6 +328,35 @@ func (s *Server) dbConnections(ctx context.Context, ip string) (map[string]dbCli
 			c.busy = int64(v)
 		}
 		out[m[2]] = c
+	})
+	return out, err
+}
+
+// dbMetrics hands each line of the exporter of the database instance at ip
+// to each.
+func (s *Server) dbMetrics(ctx context.Context, ip string, each func(line string)) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	base := "http://" + net.JoinHostPort(ip, strconv.Itoa(cell.DBMetricsPort))
+	if s.DBMetrics != "" {
+		base = s.DBMetrics
 	}
-	return out, sc.Err()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/metrics", nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("the database's exporter answered %d", res.StatusCode)
+	}
+	sc := bufio.NewScanner(io.LimitReader(res.Body, 16<<20))
+	sc.Buffer(nil, 1<<20)
+	for sc.Scan() {
+		each(sc.Text())
+	}
+	return sc.Err()
 }

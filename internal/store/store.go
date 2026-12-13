@@ -247,6 +247,14 @@ var migrations = []string{
 		peak bigint not null check (peak >= 0),
 		read_to timestamptz not null,
 		primary key (hour, source, target, kind))`,
+	// The size of each app's database, its newest sample per UTC day
+	// (E-534).
+	`create table database_sizes (
+		day date not null,
+		app text not null,
+		bytes bigint not null check (bytes >= 0),
+		at timestamptz not null,
+		primary key (day, app))`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -728,6 +736,7 @@ type Memory struct {
 	gateway []GatewayUsage
 	lookups []Lookup
 	traffic []Traffic
+	sizes   []DatabaseSize
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile
