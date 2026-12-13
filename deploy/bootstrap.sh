@@ -814,7 +814,11 @@ apply models.yaml
 apply web.yaml
 apply scan.yaml
 # The edge's detection (E-541), beside an ingress with an address of its own.
-if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then apply crowdsec.yaml; fi
+# CrowdSec reads its configuration only at start.
+if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  out=$(render crowdsec.yaml | kubectl apply -f -)
+  if configured "$out" configmap/cell-crowdsec; then kubectl -n cell-system rollout restart deployment/cell-crowdsec >/dev/null; fi
+fi
 # The sensor for apps that run (E-515) and the key it posts with.
 ensure_secret cell-system cell-sensor Opaque key="$(rand)"
 out=$(render sensor.yaml | kubectl apply -f -)
