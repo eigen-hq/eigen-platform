@@ -20,7 +20,7 @@ Before you start: only admins ask Ops today (Guide: Ask the agents); everyone el
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.
 
-Reads run at once, and so do app tools that only add something. Nothing that changes or deletes runs before you approve it.
+Reads run at once, and so do app tools that only add something. Nothing that changes or deletes runs before you approve it. Once Ops has read an app as you, the task is yours alone: only you reply to it, and it sends nothing out of the cell.
 
 ## When an app wants a key of yours
 
