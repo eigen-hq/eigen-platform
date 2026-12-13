@@ -40,6 +40,11 @@ func (r *Relay) Found(h Hit) {
 	if r.pending == nil {
 		r.pending = map[string]*Hit{}
 	}
+	// What an app runs names its programs and files, so it sets their
+	// length: cut them, so no hit outgrows a post.
+	for _, f := range []*string{&h.Container, &h.Namespace, &h.Pod, &h.Program, &h.Command, &h.Parent, &h.File, &h.Connection} {
+		*f = cut(*f)
+	}
 	key := h.Rule + "\x00" + h.Container + "\x00" + h.Program + "\x00" + h.File
 	if p, ok := r.pending[key]; ok {
 		p.Count += max(h.Count, 1)
@@ -87,13 +92,40 @@ func (r *Relay) Run(ctx context.Context, interval time.Duration) {
 	}
 }
 
+// maxField is the longest a hit's text gets; maxBatch the most hits and
+// maxBody the most bytes one post carries, below the API's 1 MiB.
+const (
+	maxField = 512
+	maxBatch = 500
+	maxBody  = 900 << 10
+)
+
+func cut(s string) string {
+	if len(s) > maxField {
+		return s[:maxField]
+	}
+	return s
+}
+
 func (r *Relay) post(ctx context.Context, hits []Hit) error {
 	for len(hits) > 0 {
-		n := min(len(hits), 500)
-		body, err := json.Marshal(hits[:n])
-		if err != nil {
-			return err
+		body := []byte{'['}
+		n := 0
+		for n < len(hits) && n < maxBatch {
+			one, err := json.Marshal(hits[n])
+			if err != nil {
+				return err
+			}
+			if n > 0 && len(body)+len(one)+2 > maxBody {
+				break
+			}
+			if n > 0 {
+				body = append(body, ',')
+			}
+			body = append(body, one...)
+			n++
 		}
+		body = append(body, ']')
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.API+"/v0/sensor/hits", bytes.NewReader(body))
 		if err != nil {
 			return err
