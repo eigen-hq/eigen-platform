@@ -444,12 +444,12 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 // record whose snapshot went without that word stays listed; restoring it
 // fails at the lookup, before the app stops (E-174).
 func (r *BackupReconciler) pruneRecords(ctx context.Context, app string, job *batchv1.Job) error {
-	var pods corev1.PodList
-	if err := r.List(ctx, &pods, client.InNamespace(job.Namespace), client.MatchingLabels{"batch.kubernetes.io/controller-uid": string(job.UID)}); err != nil {
+	pods, err := jobPods(ctx, r, job)
+	if err != nil {
 		return err
 	}
 	var removed []string
-	for _, p := range pods.Items {
+	for _, p := range pods {
 		for _, st := range p.Status.ContainerStatuses {
 			if t := st.State.Terminated; t != nil {
 				ids, _ := removedLine(t.Message)
