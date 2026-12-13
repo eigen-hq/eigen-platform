@@ -281,6 +281,9 @@ func planCommandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, 
 	if cc.Reads() {
 		return nil, errorf(http.StatusBadRequest, "%s only reads, as an admin said: run it at once with runAppCommand, not in a plan", cc.Says())
 	}
+	// The plan's person approves it: it runs as a change, backed up, and
+	// its task follows it to its end (E-109).
+	cc.Trusted, cc.Effect = false, req.Effect
 	return cc, nil
 }
 

@@ -122,7 +122,7 @@
     <Button kind="plain" aria-expanded={plan} onclick={() => (plan = !plan)}>{plan ? "Hide the plan" : "See the plan"}</Button>
   </div>
   {#if c.mayDecide && admin && c.like && !declining}
-    <label class="trust"><input type="checkbox" bind:checked={trust} disabled={busy} /> <span>From now on, let commands like <code>{c.like}</code> run in {title} without asking</span></label>
+    <label class="trust"><input type="checkbox" bind:checked={trust} disabled={busy} /> <span>From now on, let commands like <code>{c.like}</code> run in {title} without asking. {c.command?.effect === "read" || c.command?.effect === "add" ? `You agree they only ${c.command.effect}: they run at once, without a backup.` : `Each backs ${title} up first and is undone when ${title} is not healthy after it.`}</span></label>
   {/if}
   {#if c.mayDecide && declining}
     <label class="field reason">Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
@@ -386,6 +386,7 @@
     }
     .failbox,
     .reason,
+    .trust,
     .plan {
       grid-column: 1;
     }

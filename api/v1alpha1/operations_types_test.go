@@ -2,6 +2,7 @@ package v1alpha1
 
 import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"reflect"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -258,6 +259,14 @@ func TestCommandRules(t *testing.T) {
 	}
 	if got := r.Like(); got != "/var/www/html/occ group:adduser <value> <value>" {
 		t.Errorf("like: %q", got)
+	}
+	// A rule names the program and one word at least: never every
+	// subcommand of it.
+	if _, ok := (&ChangeCommand{Argv: []string{"/var/www/html/occ", "user:delete", "admin"}, Fixed: 1, Effect: EffectDelete}).Rule(); ok {
+		t.Error("a rule of the program alone was offered")
+	}
+	if rr, ok := (&ChangeCommand{Argv: []string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, User: "www-data", Fixed: 2, Effect: EffectChange}).Rule(); !ok || !reflect.DeepEqual(rr, r) {
+		t.Errorf("rule offered: %+v %v", rr, ok)
 	}
 	app := &App{Spec: AppSpec{Title: "Notes"}}
 	with := `{"commandRules":[{"prefix":["occ"],"effect":"read"}]}`

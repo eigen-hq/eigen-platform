@@ -435,9 +435,10 @@ func (c *ChangeCommand) Reads() bool {
 }
 
 // Rule is the rule an admin's yes on the command makes, if it offers one:
-// its fixed words, then as many plain values.
+// its fixed words, at least the program and one more, then as many plain
+// values.
 func (c *ChangeCommand) Rule() (CommandRule, bool) {
-	if c == nil || c.Trusted || c.Fixed == 0 || int(c.Fixed) > len(c.Argv) || !PlainValues(c.Argv[c.Fixed:]) {
+	if c == nil || c.Trusted || c.Fixed < 2 || int(c.Fixed) > len(c.Argv) || !PlainValues(c.Argv[c.Fixed:]) {
 		return CommandRule{}, false
 	}
 	return CommandRule{Prefix: slices.Clone(c.Argv[:c.Fixed]), Values: int32(len(c.Argv)) - c.Fixed, Container: c.Container, User: c.User, Effect: c.Effect}, true

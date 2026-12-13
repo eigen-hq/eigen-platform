@@ -35,7 +35,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Proposed, v.Message, v.Output = json.RawMessage("null"), nil, nil, "", ""
+	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.Like = json.RawMessage("null"), nil, nil, "", "", ""
 	if v.Command != nil {
 		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}

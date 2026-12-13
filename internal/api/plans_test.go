@@ -257,3 +257,13 @@ func TestAppCommands(t *testing.T) {
 		t.Errorf("take the rule back: %d %v", code, body)
 	}
 }
+
+// A command in a plan runs as a change its task follows to its end, also
+// one an admin's rule would let run by itself (E-109).
+func TestPlanCommandFollowed(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{CommandRules: []cellv1.CommandRule{{Prefix: []string{"/var/www/html/occ", "group:add"}, Values: 1, Effect: cellv1.EffectAdd}}}}
+	cc, err := planCommandOf(app, commandRequest{Argv: []string{"/var/www/html/occ", "group:add", "finance"}, Effect: cellv1.EffectAdd})
+	if err != nil || cc.Trusted || cc.Quiet() {
+		t.Fatalf("plan command: %+v %v", cc, err)
+	}
+}

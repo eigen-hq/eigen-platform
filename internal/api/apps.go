@@ -243,6 +243,7 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 		v.Without[i].Name, v.Without[i].Message = "", ""
 	}
 	v.Credentials = []appCredential{}
+	v.CommandRules = []commandRuleView{}
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}
