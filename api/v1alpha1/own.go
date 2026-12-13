@@ -160,6 +160,14 @@ func (s *AppSpec) Refuse(keys []string) {
 	}
 	if slices.Contains(keys, WishModels) {
 		s.Needs.Models = nil
+		// Without models there is nothing for {{ .models.* }} to read.
+		if img := s.Source.Image; img != nil {
+			models := func(e corev1.EnvVar) bool { return refersTo(e, "models") }
+			img.Env = slices.DeleteFunc(img.Env, models)
+			for i := range img.Containers {
+				img.Containers[i].Env = slices.DeleteFunc(img.Containers[i].Env, models)
+			}
+		}
 	}
 	s.Needs.Outbound = slices.DeleteFunc(s.Needs.Outbound, func(o Outbound) bool { return slices.Contains(keys, o.Key()) })
 }
