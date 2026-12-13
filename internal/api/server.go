@@ -56,7 +56,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	RoleAgent: {"POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
@@ -207,6 +207,9 @@ type Server struct {
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
 	// records nothing, and the page of what leaves shows no names.
 	Lookups Lookups
+	// Traffic keeps who uses which app (E-530); nil records nothing, and
+	// the wiring shows what is declared alone.
+	Traffic Traffic
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
@@ -274,8 +277,11 @@ type Server struct {
 	Metrics string
 	// Logs is the log store's address; empty means the one in the cell.
 	Logs string
-	Now  func() time.Time
-	Log  *slog.Logger
+	// DBMetrics is the database exporters' address, for tests; empty means
+	// each instance's own.
+	DBMetrics string
+	Now       func() time.Time
+	Log       *slog.Logger
 	// Send is cell.Mail.Send for the budget warning; tests replace it.
 	Send func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 	// SendChannel sends to a warning channel (E-267); nil means
@@ -457,6 +463,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/security", RoleAdmin, s.security},
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
 		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
+		{"GET", "/v0/wiring", RoleAgent, s.getWiring},
 		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},

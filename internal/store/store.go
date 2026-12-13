@@ -235,6 +235,18 @@ var migrations = []string{
 		by_user text not null,
 		at timestamptz not null default now(),
 		primary key (app, host))`,
+	// The traffic between apps, assistants and the databases apps share,
+	// per UTC hour (E-530): calls through the ingress, tool calls through
+	// the MCP gateway and connections to a shared database.
+	`create table traffic (
+		hour timestamptz not null,
+		source text not null,
+		target text not null,
+		kind text not null check (kind in ('calls', 'tools', 'connections')),
+		n bigint not null check (n >= 0),
+		peak bigint not null check (peak >= 0),
+		read_to timestamptz not null,
+		primary key (hour, source, target, kind))`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -715,6 +727,7 @@ type Memory struct {
 	usage   []Usage
 	gateway []GatewayUsage
 	lookups []Lookup
+	traffic []Traffic
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile

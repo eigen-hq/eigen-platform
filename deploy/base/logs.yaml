@@ -65,9 +65,11 @@ spec:
           image: victoriametrics/vlagent:${VICTORIALOGS_VERSION}
           args:
             - -kubernetesCollector
-            # Only the apps' logs, which the checks count, and the DNS's,
-            # which logs nothing but outside lookups (E-512).
-            - -kubernetesCollector.excludeFilter=not (kubernetes.pod_namespace:~"^app-" or (kubernetes.pod_namespace:=kube-system and kubernetes.container_name:=coredns))
+            # Only the apps' logs, which the checks count, the DNS's, which
+            # logs nothing but outside lookups (E-512), and the ingress's and
+            # the MCP gateway's, whose request lines say who calls which app
+            # (E-530).
+            - -kubernetesCollector.excludeFilter=not (kubernetes.pod_namespace:~"^app-" or (kubernetes.pod_namespace:=kube-system and kubernetes.container_name:in(coredns, traefik)) or (kubernetes.pod_namespace:=cell-system and kubernetes.container_name:=gateway and kubernetes.pod_name:"cell-mcp-"*))
             # A line's time is when the machine wrote it, never a field of
             # an app's JSON line, which may be skewed or lack a zone: a
             # check's span must hold the lines written in it.

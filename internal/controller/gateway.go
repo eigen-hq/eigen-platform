@@ -211,7 +211,15 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	issuer := keycloak.Issuer("https://" + cfg.Host("auth"))
 	jwks := map[string]any{"url": "http://" + keycloakHost + "/realms/" + keycloak.Realm + "/protocol/openid-connect/certs"}
 	conf := map[string]any{
-		"gateways": map[string]any{"default": map[string]any{"port": 3000}, "agents": map[string]any{"port": cell.AppToolsPort}},
+		// Each request a JSON line, which the log store splits into fields;
+		// the line of a call with a person's token names them and the
+		// client that asked, an assistant's or an app's (E-529), so the API
+		// counts the tool calls of each person's assistant and each app per
+		// app (E-530).
+		// No arguments or results: the line says which tool, not what.
+		"config":           map[string]any{"logging": map[string]any{"format": "json"}},
+		"frontendPolicies": map[string]any{"accessLog": map[string]any{"add": map[string]any{"cell.user": "jwt.preferred_username", "cell.client": "jwt.azp"}}},
+		"gateways":         map[string]any{"default": map[string]any{"port": 3000}, "agents": map[string]any{"port": cell.AppToolsPort}},
 		"routes": append([]any{map[string]any{
 			"gateways": []string{"default"},
 			// The OAuth metadata lets an MCP client (Claude, ...) find the

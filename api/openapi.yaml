@@ -1378,6 +1378,44 @@ paths:
         "200": {description: Who gets in and what leaves., content: {application/json: {schema: {$ref: "#/components/schemas/Boundary"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/wiring:
+    get:
+      operationId: getWiring
+      x-agent: true
+      x-assistant: true
+      description: |
+        The wiring of the cell (E-530): which app, agent or person's own
+        assistant uses which app, shared database or model, as the apps and
+        agents declare it and as the cell measured it over the range. Ask
+        it for "what talks to payroll?" or "what breaks if I remove the
+        shared database?" with `app`: the links into an app are what uses
+        it, and what breaks without it. Ask it for "which app floods the
+        shop?" with range 1h. Measured are the calls through the ingress
+        from the pods of each app (calls), the tool calls through the MCP
+        gateway of each person's assistant and of each app that uses
+        another's tools for its people (toolCalls), the connections to
+        each shared PostgreSQL database per app (busyMinutes, peak), the
+        agents' actions on each app (actions) and the tokens apps and
+        agents used of each model (tokens). Every number is the platform's
+        own record; say it as it comes and never make one up. A declared
+        model link names the app's setting (default, fast, cell-<name> or
+        <provider>/<model>), a measured one the model that answered. Not measured:
+        an app's own database, shared MariaDB and MySQL, what an app sends
+        to another without the ingress, and calls of the platform's own
+        parts other than by their pods. A source that does not answer
+        leaves its part empty and is named in `problems`. An agent whose
+        task is about one app reads only that app's links.
+      parameters:
+        - {name: app, in: query, schema: {type: string}, description: "Only the links from and to this app."}
+        - {name: range, in: query, schema: {type: string, enum: [1h, 24h, 7d, 30d], default: 7d}, description: "The span the measured numbers cover."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The wiring., content: {application/json: {schema: {$ref: "#/components/schemas/Wiring"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/malware:
     get:
       operationId: getMalware
@@ -7047,6 +7085,48 @@ components:
         groups: {type: array, items: {type: string}}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
         pending: {type: boolean, readOnly: true, description: "Only the cell's admins reach the app until an admin marks its setup done (E-420); groups apply then."}
+    Wiring:
+      type: object
+      additionalProperties: false
+      required: [at, since, range, nodes, links, problems]
+      properties:
+        at: {type: string, format: date-time}
+        since: {type: string, format: date-time, description: "The start of the range the measured numbers cover."}
+        range: {type: string, enum: [1h, 24h, 7d, 30d]}
+        app: {type: string, description: "The app asked about: only its links are listed."}
+        nodes: {type: array, items: {$ref: "#/components/schemas/WiringNode"}, description: "Every app (or the one asked about) and what the links name besides."}
+        links: {type: array, items: {$ref: "#/components/schemas/WiringLink"}}
+        problems: {type: array, items: {type: string}, description: "Sources that did not answer, with why: their links lack what they hold."}
+    WiringNode:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title]
+      properties:
+        id: {type: string, description: "app/<name>, agent/<name>, model/<name>, person/<username> (their own assistant), platform/<part>, or cell for an address in the cell that belongs to no app or part the platform knows."}
+        kind: {type: string, enum: [app, database, agent, model, person, platform, other], description: "database is a database apps share."}
+        title: {type: string}
+    WiringLink:
+      type: object
+      additionalProperties: false
+      required: [from, to, via, declared]
+      properties:
+        from: {type: string}
+        to: {type: string}
+        via:
+          type: string
+          enum: [sharedDatabase, model, platformApi, agent, calls, tools]
+          description: "How from uses to: shares its database, asks the model, calls the platform API for its people, an agent's actions on the app, calls through the ingress, or tool calls of a person's assistant or of an app for the person signed in to it."
+        declared: {type: boolean, description: "The app's manifest or the agent's settings name it."}
+        used:
+          type: object
+          additionalProperties: false
+          required: [count, unit]
+          description: "What the cell measured in the range; absent when nothing."
+          properties:
+            count: {type: integer, format: int64}
+            unit: {type: string, enum: [calls, toolCalls, actions, tokens, busyMinutes], description: "busyMinutes: per minute, the connections that ran a query."}
+            peak: {type: integer, format: int64, description: "For a shared database, the most connections open at once."}
+            last: {type: string, format: date-time, description: "The newest hour it was measured in, for what the cell measures per hour."}
     Boundary:
       type: object
       additionalProperties: false

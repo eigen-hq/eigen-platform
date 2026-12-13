@@ -657,12 +657,29 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	if archive != "" {
 		spec["plugins"] = []any{archiverPlugin(archive)}
 	}
+	if app.Block() {
+		spec["monitoring"] = dbClientsMonitoring()
+	}
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1",
 		"kind":       "Cluster",
 		"metadata":   map[string]any{"name": dbCluster, "namespace": Namespace(app.Name), "labels": toAny(labels(app))},
 		"spec":       spec,
 	}}
+}
+
+// dbClientsMonitoring has the exporter of a database apps share count the
+// connections per client address (E-530).
+func dbClientsMonitoring() map[string]any {
+	return map[string]any{"customQueriesConfigMap": []any{map[string]any{"name": cell.DBClientsConfigMap, "key": cell.DBClientsKey}}}
+}
+
+// dbClients holds the query of dbClientsMonitoring; the label has the
+// database reload it when it changes.
+func dbClients(app *cellv1.App) *corev1.ConfigMap {
+	m := meta(app, cell.DBClientsConfigMap)
+	m.Labels["cnpg.io/reload"] = ""
+	return &corev1.ConfigMap{ObjectMeta: m, Data: map[string]string{cell.DBClientsKey: cell.DBClientsQuery}}
 }
 
 // outsideTLS refuses the logins of clients outside the cell without TLS
