@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Kinds of traffic (E-528).
+// Kinds of traffic (E-530).
 const (
 	// TrafficCalls are requests through the ingress.
 	TrafficCalls = "calls"
@@ -20,7 +20,7 @@ const (
 	TrafficConnections = "connections"
 )
 
-// Traffic is how much a source used a target in a UTC hour (E-528).
+// Traffic is how much a source used a target in a UTC hour (E-530).
 type Traffic struct {
 	// Hour is the UTC hour; summed over a span, the newest one.
 	Hour time.Time

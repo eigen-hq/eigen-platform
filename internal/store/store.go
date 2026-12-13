@@ -236,7 +236,7 @@ var migrations = []string{
 		at timestamptz not null default now(),
 		primary key (app, host))`,
 	// The traffic between apps, assistants and the databases apps share,
-	// per UTC hour (E-528): calls through the ingress, tool calls through
+	// per UTC hour (E-530): calls through the ingress, tool calls through
 	// the MCP gateway and connections to a shared database.
 	`create table traffic (
 		hour timestamptz not null,

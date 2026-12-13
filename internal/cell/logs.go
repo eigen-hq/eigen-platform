@@ -138,7 +138,7 @@ func countLogsBy(ctx context.Context, base, query string, by []string, start, en
 
 // IngressCalls counts the ingress's (Traefik's) access log lines in
 // [start, end) by the client's address (ClientHost) and the route
-// (RouterName) (E-528). The ingress logs those two fields alone: no path,
+// (RouterName) (E-530). The ingress logs those two fields alone: no path,
 // query, header or user.
 func IngressCalls(ctx context.Context, base string, start, end time.Time) ([]LogCount, error) {
 	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="kube-system"} kubernetes.container_name:=traefik RouterName:*`,
@@ -146,10 +146,12 @@ func IngressCalls(ctx context.Context, base string, start, end time.Time) ([]Log
 }
 
 // ToolCalls counts the MCP gateway's access log lines of tool calls in
-// [start, end) by the app (mcp.target) and the person whose token called
-// it (cell.user) (E-528). Calls through the API's listener carry no token,
-// so no person: agents' calls are the API's own record.
+// [start, end) by the app (mcp.target), the person whose token called it
+// (cell.user) and the client that holds the token (cell.client), a
+// person's assistant or an app acting for them (E-530). Calls through the
+// API's listener carry no token, so no person: agents' calls are the API's
+// own record.
 func ToolCalls(ctx context.Context, base string, start, end time.Time) ([]LogCount, error) {
 	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=gateway mcp.method.name:="tools/call" cell.user:*`,
-		[]string{"mcp.target", "cell.user"}, start, end)
+		[]string{"mcp.target", "cell.user", "cell.client"}, start, end)
 }

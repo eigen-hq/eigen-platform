@@ -32,7 +32,7 @@ func sharedDB(name string) *cellv1.App {
 // route, the MCP gateway's tool calls per person and app, and the
 // connections to a shared database per app at the client's address; a
 // visitor from outside, a call of an app to itself and a call to a route
-// of no app are left out, and a read stays in one hour (E-528).
+// of no app are left out, and a read stays in one hour (E-530).
 func TestMeterTraffic(t *testing.T) {
 	now := time.Date(2026, 12, 12, 10, 0, 40, 0, time.UTC)
 	var asked []url.Values
@@ -53,7 +53,8 @@ func TestMeterTraffic(t *testing.T) {
 			}
 		case strings.Contains(q, `mcp.method.name:="tools/call"`):
 			rows = []map[string]string{
-				{"mcp.target": "shop", "cell.user": "ada", "n": "6"},
+				{"mcp.target": "shop", "cell.user": "ada", "cell.client": "cell-assistant-x1", "n": "6"},
+				{"mcp.target": "shop", "cell.user": "ada", "cell.client": "reports", "n": "2"},
 				{"mcp.target": "cell-api", "cell.user": "ada", "n": "4"},
 				// Lines an app's log could forge: no such app, no account's name.
 				{"mcp.target": "gone", "cell.user": "ada", "n": "1"},
@@ -102,7 +103,7 @@ func TestMeterTraffic(t *testing.T) {
 	for _, x := range ts {
 		got[x.Kind+" "+x.Source+" "+x.Target] = x
 	}
-	if len(got) != 4 {
+	if len(got) != 5 {
 		t.Errorf("kept %+v", ts)
 	}
 	// The read of the first start went back an hour and stopped at the
@@ -113,6 +114,9 @@ func TestMeterTraffic(t *testing.T) {
 	}
 	if c := got["tools person/ada app/shop"]; c.N != 6 {
 		t.Errorf("ada's assistant called the shop's tools: %+v", c)
+	}
+	if c := got["tools app/reports app/shop"]; c.N != 2 {
+		t.Errorf("reports called the shop's tools for ada: %+v", c)
 	}
 	if c := got["connections app/reports app/data"]; c.N != 1 || c.Peak != 6 {
 		t.Errorf("reports holds connections to the shared database: %+v", c)
@@ -131,7 +135,7 @@ func TestMeterTraffic(t *testing.T) {
 
 // The wiring joins what apps and agents declare with what the cell
 // measured; an app asked about keeps its own links, an agent in a task
-// about one app reads that app's alone, and viewers read none (E-528).
+// about one app reads that app's alone, and viewers read none (E-530).
 func TestWiring(t *testing.T) {
 	shop, reports, notes := installed("shop", "proxy"), installed("reports", "oidc"), installed("notes", "proxy")
 	shop.Spec.Title, reports.Spec.Title = "Shop", "Reports"
@@ -139,6 +143,7 @@ func TestWiring(t *testing.T) {
 	shop.Spec.Needs.SharedDatabase = "data"
 	reports.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
 	reports.Spec.Access.PlatformAPI = []string{"listMyApps"}
+	reports.Spec.Access.AppTools = []cellv1.AppTools{{App: "shop", Groups: []string{"sales"}}}
 	bookkeeper := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "bookkeeper"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"shop"}, Tools: []string{"*"}}}
 	viewers := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "viewer-ask", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}},
@@ -209,6 +214,9 @@ func TestWiring(t *testing.T) {
 	if l := find(v, "agent/bookkeeper", "app/shop", "agent"); l == nil || !l.Declared || l.Used.Count != 1 || l.Used.Unit != "actions" {
 		t.Errorf("the bookkeeper works on the shop: %+v", l)
 	}
+	if l := find(v, "app/reports", "app/shop", "tools"); l == nil || !l.Declared || l.Used != nil {
+		t.Errorf("reports uses the shop's tools for sales: %+v", l)
+	}
 	if l := find(v, "person/ada", "app/shop", "tools"); l == nil || l.Used.Count != 3 {
 		t.Errorf("ada's assistant: %+v", l)
 	}
@@ -254,7 +262,7 @@ func TestWiring(t *testing.T) {
 // The MCP gateway gets the contract through YAML 1.1 (the operator's
 // assistantContract), which reads names such as n, y, on and off as
 // booleans: a property or required entry so named breaks the gateway's
-// reading of every tool (found with getWiring's n, E-528).
+// reading of every tool (found with getWiring's n, E-530).
 func TestContractReadsAsYAML11(t *testing.T) {
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {

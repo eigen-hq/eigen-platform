@@ -207,7 +207,7 @@ type Server struct {
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
 	// records nothing, and the page of what leaves shows no names.
 	Lookups Lookups
-	// Traffic keeps who uses which app (E-528); nil records nothing, and
+	// Traffic keeps who uses which app (E-530); nil records nothing, and
 	// the wiring shows what is declared alone.
 	Traffic Traffic
 	// Attachments keeps the files people send to agents (E-209); nil

@@ -13,7 +13,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// The wiring of the cell (E-528): which app, agent or person's assistant
+// The wiring of the cell (E-530): which app, agent or person's assistant
 // uses which app, shared database or model, as the apps and agents declare
 // it and as the cell measured it over a span. A rule joins them, no model:
 // every number is the platform's own record.
@@ -45,7 +45,8 @@ type wiringLink struct {
 	To   string `json:"to"`
 	// Via is how From uses To: sharedDatabase, model, platformApi, agent
 	// (an agent's actions on an app), calls (through the ingress) or tools
-	// (a person's assistant's tool calls).
+	// (tool calls of a person's assistant, or of an app for the person
+	// signed in to it, E-529).
 	Via string `json:"via"`
 	// Declared: the app's manifest or the agent's settings name it.
 	Declared bool `json:"declared"`
@@ -135,6 +136,9 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		for _, m := range a.Spec.Needs.Models {
 			link(id, "model/"+m.Target(), "model").Declared = true
+		}
+		for _, t := range a.Spec.Access.AppTools {
+			link(id, sourceApp+t.App, "tools").Declared = true
 		}
 		if len(a.Spec.Access.PlatformAPI) > 0 {
 			link(id, sourcePlatform+"api", "platformApi").Declared = true

@@ -30,7 +30,7 @@ spec:
     metrics:
       prometheus:
         addRoutersLabels: true
-    # Who calls which app through the ingress (E-528): one JSON line per
+    # Who calls which app through the ingress (E-530): one JSON line per
     # request with the client's address and the route, nothing else (no
     # path, query, header or user). The log store keeps it 7 days; the API
     # counts the lines of the cell's own pods.

@@ -1,4 +1,4 @@
-// The wiring of the made-up cell (E-528): what its apps declare, and some
+// The wiring of the made-up cell (E-530): what its apps declare, and some
 // traffic between them, as getWiring answers it.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";

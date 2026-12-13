@@ -1384,15 +1384,16 @@ paths:
       x-agent: true
       x-assistant: true
       description: |
-        The wiring of the cell (E-528): which app, agent or person's own
+        The wiring of the cell (E-530): which app, agent or person's own
         assistant uses which app, shared database or model, as the apps and
         agents declare it and as the cell measured it over the range. Ask
         it for "what talks to payroll?" or "what breaks if I remove the
         shared database?" with `app`: the links into an app are what uses
         it, and what breaks without it. Ask it for "which app floods the
         shop?" with range 1h. Measured are the calls through the ingress
-        from the pods of each app (calls), the tool calls of each person's
-        assistant through the MCP gateway (toolCalls), the connections to
+        from the pods of each app (calls), the tool calls through the MCP
+        gateway of each person's assistant and of each app that uses
+        another's tools for its people (toolCalls), the connections to
         each shared PostgreSQL database per app (busyMinutes, peak), the
         agents' actions on each app (actions) and the tokens apps and
         agents used of each model (tokens). Every number is the platform's
@@ -7114,7 +7115,7 @@ components:
         via:
           type: string
           enum: [sharedDatabase, model, platformApi, agent, calls, tools]
-          description: "How from uses to: shares its database, asks the model, calls the platform API for its people, an agent's actions on the app, calls through the ingress, or a person's assistant's tool calls."
+          description: "How from uses to: shares its database, asks the model, calls the platform API for its people, an agent's actions on the app, calls through the ingress, or tool calls of a person's assistant or of an app for the person signed in to it."
         declared: {type: boolean, description: "The app's manifest or the agent's settings name it."}
         used:
           type: object

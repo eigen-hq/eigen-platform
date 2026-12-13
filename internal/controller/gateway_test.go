@@ -124,8 +124,8 @@ func TestGatewayConfig(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	// Each request a JSON line naming the person whose token called it
-	// (E-528).
-	if conf.Config.Logging.Format != "json" || conf.FrontendPolicies.AccessLog.Add["cell.user"] != "jwt.preferred_username" {
+	// (E-530).
+	if conf.Config.Logging.Format != "json" || conf.FrontendPolicies.AccessLog.Add["cell.user"] != "jwt.preferred_username" || conf.FrontendPolicies.AccessLog.Add["cell.client"] != "jwt.azp" {
 		t.Errorf("access log: %s", out)
 	}
 	if len(conf.Routes) != 3 || len(conf.Routes[0].Backends) != 1 || conf.Gateways["default"].Port != 3000 ||

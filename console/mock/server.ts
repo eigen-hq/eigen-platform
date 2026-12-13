@@ -1417,7 +1417,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);
-    // The wiring (E-528): admins, auditors and agents.
+    // The wiring (E-530): admins, auditors and agents.
     case "GET wiring":
       if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
       if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `no app ${query.get("app")}`);

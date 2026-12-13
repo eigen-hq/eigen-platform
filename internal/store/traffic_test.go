@@ -37,7 +37,7 @@ func TestDBTraffic(t *testing.T) {
 // Traffic of the same hour, source, target and kind adds up, its peak is
 // the highest; a span sums its hours and names the newest; the newest read
 // of a kind is where its meter goes on; agents' actions count per target
-// (E-528).
+// (E-530).
 func testTraffic(t *testing.T, s traffic) {
 	ctx := context.Background()
 	hour := time.Now().UTC().Truncate(time.Hour)

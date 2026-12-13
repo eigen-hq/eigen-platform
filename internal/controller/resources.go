@@ -669,7 +669,7 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 }
 
 // dbClientsMonitoring has the exporter of a database apps share count the
-// connections per client address (E-528).
+// connections per client address (E-530).
 func dbClientsMonitoring() map[string]any {
 	return map[string]any{"customQueriesConfigMap": []any{map[string]any{"name": cell.DBClientsConfigMap, "key": cell.DBClientsKey}}}
 }

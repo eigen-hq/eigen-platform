@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What uses an app and what it uses (E-528), from getWiring: declared by
+  // What uses an app and what it uses (E-530), from getWiring: declared by
   // the manifests and agents, and measured over a week. A plain reading
   // until the console's map is designed; the numbers are the platform's.
   import { api, must } from "../lib/api/client";
@@ -40,7 +40,7 @@
     platformApi: "calls the platform for its people",
     agent: "agent works on it",
     calls: "calls it through the ingress",
-    tools: "their assistant calls its tools",
+    tools: "calls its tools for people",
   };
   const units: Record<string, [string, string]> = {
     calls: ["call", "calls"],

@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## See what uses an app
 
 1. Open Apps, `https://console.{{domain}}/apps`, and open the app.
-2. Look at **Wiring**. **Uses** lists what needs the app: other apps that call it or share its database, agents that work on it, and people whose own assistant calls its tools. Below, what the app itself uses: a shared database, a model, the platform.
+2. Look at **Wiring**. **Uses** lists what needs the app: other apps that call it, use its tools for their people or share its database, agents that work on it, and people whose own assistant calls its tools. Below, what the app itself uses: a shared database, a model, the platform.
 3. Each line says how much in the last 7 days, such as calls, tool calls or busy minutes of the database. **declared** means the app's settings or the agent's name it, so it is there even when it was not used this week.
 
 Result: what you would break by removing the app is the list under **Uses**.
@@ -35,6 +35,6 @@ Ask Ops "what talks to payroll?", "what breaks if I remove the shared database?"
 
 ## Details
 
-- Measured: calls through the ingress from the pods of each app (each request's client address and route, kept 7 days in the log store, counted every minute), tool calls of each person's assistant through the MCP gateway, the connections to a shared PostgreSQL database per app (every minute: how many are open, how many run a query), the actions agents took on each app and the tokens apps and agents used of each model. The counts are kept per hour for 35 days.
+- Measured: calls through the ingress from the pods of each app (each request's client address and route, kept 7 days in the log store, counted every minute), tool calls through the MCP gateway of each person's assistant and of each app that uses another app's tools for its people (Guide: Let one app use another app's data), the connections to a shared PostgreSQL database per app (every minute: how many are open, how many run a query), the actions agents took on each app and the tokens apps and agents used of each model. The counts are kept per hour for 35 days.
 - Not measured: an app's own database, shared MariaDB and MySQL, and an address the cell ties to no app (shown as something else in the cell).
 - For assistants and scripts: `getWiring` with `app` and `range` (1h, 24h, 7d or 30d). Admins and auditors read it; an agent working on one app reads only that app's links.

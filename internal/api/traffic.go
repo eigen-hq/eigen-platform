@@ -20,7 +20,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// Traffic keeps who uses which app (E-528): the calls through the ingress,
+// Traffic keeps who uses which app (E-530): the calls through the ingress,
 // the tool calls of people's assistants and the connections to the
 // databases apps share, per hour, and the actions of agents.
 type Traffic interface {
@@ -36,7 +36,7 @@ const sourcePerson = "person/"
 // MeterTraffic records, every tick, the calls through the ingress and the
 // tool calls through the MCP gateway since the last read, from their
 // access logs in the log store, and the connections to each database apps
-// share as they are now (E-528). Each log is read on from where its last
+// share as they are now (E-530). Each log is read on from where its last
 // recorded read ended, so lines logged while the API was down count then,
 // as long as the store holds them.
 func (s *Server) MeterTraffic(ctx context.Context, every time.Duration) {
@@ -150,8 +150,15 @@ func (s *Server) meterLog(ctx context.Context, kind string, since time.Time, sou
 		// An app's own log line can pose as the gateway's (E-317): only an
 		// installed app and a name of an account count, so no other words
 		// reach people and agents. The platform API's tools are no app's.
+		// A token an app's client holds is that app's call for a person
+		// (E-529); an assistant's client is never named as an app.
 		for _, c := range counts {
-			if app, user := c.By["mcp.target"], c.By["cell.user"]; installed[app] && username.MatchString(user) {
+			app, user, by := c.By["mcp.target"], c.By["cell.user"], c.By["cell.client"]
+			switch {
+			case !installed[app]:
+			case installed[by]:
+				add(sourceApp+by, sourceApp+app, c.N)
+			case username.MatchString(user):
 				add(sourcePerson+user, sourceApp+app, c.N)
 			}
 		}

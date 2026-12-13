@@ -144,7 +144,7 @@ func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql stri
 	return out, nil
 }
 
-// The connections to a database apps share (E-528): CloudNativePG's
+// The connections to a database apps share (E-530): CloudNativePG's
 // exporter, on port DBMetricsPort of each instance, runs DBClientsQuery
 // from ConfigMap DBClientsConfigMap (key DBClientsKey) and answers, per
 // client address, cnpg_cell_clients_connections (open) and

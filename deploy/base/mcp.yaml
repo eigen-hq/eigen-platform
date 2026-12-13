@@ -1,7 +1,7 @@
 # The MCP gateway (agentgateway): one endpoint for the tools of all apps.
 # The operator writes its configuration (ConfigMap cell-mcp) from the apps'
 # manifests; the gateway reloads it when it changes, all but the log
-# format, which holds from its start (E-528). It runs stateless and
+# format, which holds from its start (E-530). It runs stateless and
 # needs no session key: its warnings about writing one into the read-only
 # configuration are expected.
 apiVersion: apps/v1
