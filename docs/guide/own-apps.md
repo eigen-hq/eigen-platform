@@ -41,6 +41,7 @@ Result: the cell installs the app and checks that it answers on its address.
 - The name is taken or invalid: the message says why. Pick another name.
 - No port found: say which port the app listens on. Its documentation names it, often 80, 3000 or 8080.
 - The deploy ends Failed: its page says which step failed, why, and what you can do, such as try again one of the ways the agent proposes, tell it what to change, or ask Ops.
+- The deploy ends Failed because the app's certificate is not there yet: no manifest fixes that, so the packer is not asked. Nothing is wrong with the app: it stays installed and opens by itself at the time the message names.
 - The deploy says Stopped: it brings a package known to be malicious. See Guide: Deal with a malicious package.
 - The deploy waits: a secret is still missing. Enter it.
 - The source is too big: split the app or drop what it does not need.
