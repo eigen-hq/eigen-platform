@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -99,8 +101,10 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 // other options first.
 //
 // An approval may bring the checks the decider edited (E-313): they
-// replace the change's checks in the same write as the decision.
-func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decision, reason string, revision *string, checks *[]cellv1.Check) error {
+// replace the change's checks in the same write as the decision. So may
+// an update's patch (E-527): the decider's right to decide is checked on
+// the change as edited, and the patch as proposed is kept beside it.
+func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decision, reason string, revision *string, checks *[]cellv1.Check, edit *changeEdit) error {
 	mine, scope, err := s.decider(r.Context(), c)
 	if err != nil {
 		return err
@@ -116,15 +120,35 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			return err
 		}
 		// The owner decides on their own app, also what an agent proposes,
-		// unless it reaches others (E-384, E-491).
-		own := a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
-		if !mine(cr, a) && !own {
+		// unless it reaches others (E-384, E-491). One who edits decides on
+		// the change as proposed and as edited (E-527).
+		may := func() bool {
+			return mine(cr, a) || a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
+		}
+		edited := edit != nil && cr.Spec.Approval.Decision == "" && !jsonpatch.Equal(cr.Spec.Patch.Raw, edit.patch)
+		ok := may()
+		if ok && edited {
+			edit.apply(cr)
+			ok = may()
+		}
+		if !ok {
+			if edited && cr.Spec.Proposed != nil {
+				return &Error{Status: http.StatusForbidden, Code: "decision-not-yours", Msg: "Only an admin decides on this change as you edited it",
+					Detail:   fmt.Sprintf("Your edit makes this update of %s reach further than you decide on: more people, a port, the platform or people's mail.", cr.Spec.App),
+					Next:     []Step{{Text: "Approve it as proposed, or edit less."}, {Text: "Ask an admin to decide."}},
+					Evidence: "/v0/changes/" + cr.Name}
+			}
 			return &Error{Status: http.StatusForbidden, Code: "decision-not-yours", Msg: "Only an admin decides on this change",
 				Detail:   fmt.Sprintf("You decide on updates, restarts and restores of apps open only to your departments. This %s of %s needs an admin.", cr.Spec.Action, cr.Spec.App),
 				Next:     []Step{{Text: "Ask an admin to decide."}},
 				Evidence: "/v0/changes/" + cr.Name}
 		}
 		switch {
+		case cr.Spec.Approval.By == cellv1.PolicyRevised:
+			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was replaced",
+				Detail:   "The agent proposed another change for the app in a later turn of its task: " + cr.Spec.Approval.Reason + ".",
+				Next:     []Step{{Text: "Decide on the revised change instead."}},
+				Evidence: "/v0/changes/" + cr.Name}
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
@@ -161,6 +185,9 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if checks != nil && apierrors.IsInvalid(err) {
 			return errorf(http.StatusBadRequest, "checks: %v", err)
 		}
+		if edit != nil && apierrors.IsInvalid(err) {
+			return errorf(http.StatusBadRequest, "patch: %v", err)
+		}
 		return err
 	}
 	affects(r.Context(), "app/"+cr.Spec.App)
@@ -174,11 +201,110 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 		Revision *string `json:"revision"`
 		// Checks, when sent, replace the change's checks (E-313).
 		Checks *[]cellv1.Check `json:"checks"`
+		// Patch, when sent, replaces an update's patch (E-527).
+		Patch json.RawMessage `json:"patch"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	return s.decide(w, r, c, "Approved", "", req.Revision, req.Checks)
+	var edit *changeEdit
+	if len(req.Patch) > 0 && string(req.Patch) != "null" {
+		var err error
+		if edit, err = s.editing(r.Context(), r.PathValue("name"), req.Patch, req.Revision); err != nil {
+			return err
+		}
+	}
+	return s.decide(w, r, c, "Approved", "", req.Revision, req.Checks, edit)
+}
+
+// changeEdit is an update's patch as the decider edited it (E-527), made
+// on app as they saw it.
+type changeEdit struct {
+	patch json.RawMessage
+	// reason is what the edit adds to the change's reason: the cost of a
+	// second copy, a move to other machines.
+	reason string
+	app    *cellv1.App
+}
+
+// editing makes the patch a decider sent with their yes what an update
+// writes, as a proposal's is (prepareUpdate): on the app as it is now,
+// which must be the revision they saw. Only an update's own patch is
+// edited; a whole manifest (a deploy's build, an undo) stays as it was
+// read. nil for a change already decided or ended: decide says why.
+func (s *Server) editing(ctx context.Context, name string, patch json.RawMessage, revision *string) (*changeEdit, error) {
+	cr, err := s.change(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if cr.Spec.Approval.Decision != "" || cr.Status.Phase.Ended() {
+		return nil, nil
+	}
+	switch {
+	case cr.Spec.Action == "install":
+		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "An install cannot be edited",
+			Detail:   fmt.Sprintf("The install of %s brings a whole manifest, which an edit would no longer match.", cr.Spec.App),
+			Next:     []Step{{Text: "Approve it as it is and change the app afterwards, or decline it and say what you want instead.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	case cr.Spec.Action != "update" || cr.Spec.Patch == nil:
+		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change has no settings to edit",
+			Detail:   fmt.Sprintf("A %s of %s changes no version or setting.", cr.Spec.Action, cr.Spec.App),
+			Next:     []Step{{Text: "Approve it as it is, or decline it and say what you want instead.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	case cr.Spec.Replace != nil || cr.Spec.Manifest != nil:
+		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change cannot be edited",
+			Detail:   fmt.Sprintf("It puts a whole manifest of %s in place, from a deploy or an undo, which an edit would no longer match.", cr.Spec.App),
+			Next:     []Step{{Text: "Decline it and run the deploy again with the setting you want.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	}
+	app, err := s.app(ctx, cr.Spec.App)
+	if err != nil {
+		return nil, err
+	}
+	if err := sawRevision(cr, app, revision); err != nil {
+		return nil, err
+	}
+	// The edited change runs on the app as it is now in any case (apply).
+	req := updateRequest{Patch: patch}
+	if _, err := s.prepareUpdate(ctx, app, &req); err != nil {
+		return nil, err
+	}
+	return &changeEdit{patch: req.Patch, reason: req.Reason, app: app}, nil
+}
+
+// apply puts the edit in cr: the patch, its risk, what it adds to the
+// reason, the patch as proposed beside it, and the pin to the app it was
+// made on.
+func (e *changeEdit) apply(cr *cellv1.ChangeRequest) {
+	cr.Spec.Proposed, cr.Spec.Patch = cr.Spec.Patch, &apiextensionsv1.JSON{Raw: e.patch}
+	cr.Spec.Risk = patchRisk(e.patch)
+	if e.reason != "" && !strings.Contains(cr.Spec.Reason, strings.TrimSpace(e.reason)) {
+		cr.Spec.Reason += e.reason
+	}
+	if cr.Annotations == nil {
+		cr.Annotations = map[string]string{}
+	}
+	cr.Annotations[cellv1.AnnotationAppGeneration] = strconv.FormatInt(e.app.Generation, 10)
+	cr.Annotations[cellv1.AnnotationAppUID] = string(e.app.UID)
+}
+
+// sawRevision checks the revision of app a person saw when they decided on cr
+// against the app as it is now (E-247).
+func sawRevision(cr *cellv1.ChangeRequest, app *cellv1.App, revision *string) error {
+	switch {
+	case revision == nil:
+		return errorf(http.StatusBadRequest, "an approval names the revision of app %s it saw: send the change's revision", cr.Spec.App)
+	case *revision != revisionOf(app):
+		name := cr.Spec.App
+		if app != nil {
+			name = titleOf(app)
+		}
+		return &Error{Status: http.StatusConflict, Code: "app-changed", Msg: fmt.Sprintf("%s changed since you looked at this change", name),
+			Detail:   "Another change reached the app after you opened this one, so an approval now could cover something you did not see.",
+			Next:     []Step{{Text: "Look at the change again, then decide."}},
+			Evidence: "/v0/changes/" + cr.Name}
+	}
+	return nil
 }
 
 // revisionOf names an app as it is now: its UID and generation, "" for
@@ -212,19 +338,8 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 	if err != nil {
 		return err
 	}
-	now := revisionOf(app)
-	switch {
-	case revision == nil:
-		return errorf(http.StatusBadRequest, "an approval names the revision of app %s it saw: send the change's revision", cr.Spec.App)
-	case *revision != now:
-		name := cr.Spec.App
-		if app != nil {
-			name = titleOf(app)
-		}
-		return &Error{Status: http.StatusConflict, Code: "app-changed", Msg: fmt.Sprintf("%s changed since you looked at this change", name),
-			Detail:   "Another change reached the app after you opened this one, so an approval now could cover something you did not see.",
-			Next:     []Step{{Text: "Look at the change again, then decide."}},
-			Evidence: "/v0/changes/" + cr.Name}
+	if err := sawRevision(cr, app, revision); err != nil {
+		return err
 	}
 	if app != nil && cr.Spec.Action != "install" && cr.Annotations[cellv1.AnnotationAppGeneration] == "" {
 		if cr.Annotations == nil {
@@ -308,47 +423,64 @@ func (s *Server) rejectChange(w http.ResponseWriter, r *http.Request, c *Caller)
 	if n := utf8.RuneCountInString(reason); n > maxRejectReason {
 		return errorf(http.StatusBadRequest, "the reason has %d characters, at most %d", n, maxRejectReason)
 	}
-	return s.decide(w, r, c, "Rejected", reason, nil, nil)
+	return s.decide(w, r, c, "Rejected", reason, nil, nil, nil)
 }
 
-// undoChange puts back the manifest a finished update replaced (E-221): a
-// new update like any other, with a backup first and a rollback on
-// failure, approved by the admin who asks. Only while the app is as that
-// update left it, so no later change is lost.
+// undoChange puts back the manifest a finished update replaced (E-221),
+// or the data a finished restore replaced (E-527): a new update or restore
+// like any other, with a backup first and a rollback on failure, approved
+// by the admin who asks. Only while the app is as that change left it, so
+// no later change is lost.
 func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	cr, err := s.change(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
 	}
-	if cr.Spec.Action != "update" || cr.Status.Phase != cellv1.RunSucceeded || cr.Status.PreviousSpec == nil || cr.Status.AppliedGeneration == 0 {
-		return errorf(http.StatusConflict, "change %s is no update that went through: nothing to undo", cr.Name)
+	if cr.Spec.App == cell.MailBackupKey {
+		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A restore of the mailboxes has no undo",
+			Detail:   "The mailboxes come back from their nightly copy, not from a backup of an app.",
+			Next:     []Step{{Text: "Bring back the copy from the night before under Backups, Mailboxes."}},
+			Evidence: "/v0/changes/" + cr.Name}
 	}
 	app, err := s.app(r.Context(), cr.Spec.App)
 	if err != nil {
 		return err
 	}
-	if app.Generation != cr.Status.AppliedGeneration || cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
-		return errorf(http.StatusConflict, "app %s changed after change %s: undo the later changes first, newest first", app.Name, cr.Name)
+	var spec cellv1.ChangeRequestSpec
+	switch {
+	case cr.Spec.Action == "restore":
+		if spec, err = s.undoRestore(r.Context(), cr, app); err != nil {
+			return err
+		}
+	case cr.Spec.Action != "update" || cr.Status.Phase != cellv1.RunSucceeded || cr.Status.PreviousSpec == nil || cr.Status.AppliedGeneration == 0:
+		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: fmt.Sprintf("Change %s has nothing to undo", cr.Name),
+			Detail:   "Only an update or a restore that went through is undone. A restart changed nothing; an install is undone by removing the app.",
+			Next:     []Step{{Text: "Remove the app to undo an install.", Operation: "removeApp"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	default:
+		if app.Generation != cr.Status.AppliedGeneration || cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
+			return errorf(http.StatusConflict, "app %s changed after change %s: undo the later changes first, newest first", app.Name, cr.Name)
+		}
+		cur, err := json.Marshal(app.Spec)
+		if err != nil {
+			return err
+		}
+		prev := cr.Status.PreviousSpec.Raw
+		patch, err := jsonpatch.CreateMergePatch(cur, prev)
+		if err != nil {
+			return err
+		}
+		spec = cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: patchRisk(patch), Patch: &apiextensionsv1.JSON{Raw: patch}}
+		// A merge patch removes what it sets to null: one the old manifest
+		// held is written whole.
+		if got, err := jsonpatch.MergePatch(cur, patch); err != nil || !jsonpatch.Equal(got, prev) {
+			spec.Replace = &apiextensionsv1.JSON{Raw: prev}
+		}
 	}
-	cur, err := json.Marshal(app.Spec)
-	if err != nil {
-		return err
-	}
-	prev := cr.Status.PreviousSpec.Raw
-	patch, err := jsonpatch.CreateMergePatch(cur, prev)
-	if err != nil {
-		return err
-	}
-	spec := cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: "Undo of " + cr.Name, Risk: patchRisk(patch),
-		Patch:     &apiextensionsv1.JSON{Raw: patch},
-		Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID},
-		Approval:  cellv1.Approval{Required: true}}
-	// A merge patch removes what it sets to null: one the old manifest
-	// held is written whole.
-	if got, err := jsonpatch.MergePatch(cur, patch); err != nil || !jsonpatch.Equal(got, prev) {
-		spec.Replace = &apiextensionsv1.JSON{Raw: prev}
-	}
-	undo := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: app.Name + "-update-",
+	spec.Reason = "Undo of " + cr.Name
+	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	spec.Approval = cellv1.Approval{Required: true}
+	undo := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: app.Name + "-" + spec.Action + "-",
 		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID)}}, Spec: spec}
 	affects(r.Context(), "app/"+app.Name)
 	if err := s.Kube.Create(r.Context(), undo); err != nil {
@@ -369,4 +501,50 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	writeJSON(w, http.StatusAccepted, viewChange(undo))
 	return nil
+}
+
+// undoRestore is the restore that undoes restore cr of app (E-527): it
+// brings back the backup cr took right before it, while that backup is
+// kept and no later change of the app could be lost. A restore leaves the
+// app's generation as it was, so later changes are read from the log.
+func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App) (cellv1.ChangeRequestSpec, error) {
+	refuse := func(msg, detail string, next ...Step) (cellv1.ChangeRequestSpec, error) {
+		return cellv1.ChangeRequestSpec{}, &Error{Status: http.StatusConflict, Code: "no-undo", Msg: msg, Detail: detail, Next: next, Evidence: "/v0/changes/" + cr.Name}
+	}
+	title := titleOf(app)
+	pre := cr.Status.Backup
+	switch {
+	case cr.Status.Phase != cellv1.RunSucceeded || cr.Status.FinishedAt == nil:
+		return refuse(fmt.Sprintf("Restore %s did not go through", cr.Name),
+			"Only a restore that brought its backup back is undone; a failed one rolled back by itself.")
+	case cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID):
+		return refuse(fmt.Sprintf("%s was installed again after restore %s", title, cr.Name),
+			"The app the restore changed is gone, and with it what the restore replaced.")
+	case pre == "" || pre == "none":
+		return refuse(fmt.Sprintf("Nothing was kept from before restore %s", cr.Name),
+			"The restore took no backup first, so there is no state to go back to.")
+	}
+	var b cellv1.Backup
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: pre}, &b); apierrors.IsNotFound(err) || err == nil && b.Status.Phase != cellv1.RunCompleted {
+		return refuse(fmt.Sprintf("The backup from before restore %s is gone", cr.Name),
+			fmt.Sprintf("Backup %s held %s as it was before the restore. It is no longer kept, so the state before cannot come back.", pre, title),
+			Step{Text: "Bring back another backup of the app.", Operation: "restoreApp"})
+	} else if err != nil {
+		return cellv1.ChangeRequestSpec{}, err
+	}
+	var all cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &all); err != nil {
+		return cellv1.ChangeRequestSpec{}, err
+	}
+	for _, later := range all.Items {
+		// A restart or a cut off network changes neither spec nor data.
+		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || later.Status.StartedAt.Before(cr.Status.FinishedAt) ||
+			slices.Contains([]string{"restart", "isolate", "reconnect"}, later.Spec.Action) {
+			continue
+		}
+		return refuse(fmt.Sprintf("%s changed after restore %s", title, cr.Name),
+			fmt.Sprintf("Change %s (%s) ran after the restore. Going back to the state before the restore would lose it.", later.Name, cmp.Or(later.Spec.Action, "update")),
+			Step{Text: "Undo the later changes first, newest first.", Operation: "undoChange"})
+	}
+	return cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Backup: pre, Risk: "high"}, nil
 }

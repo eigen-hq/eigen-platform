@@ -34,7 +34,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Message = json.RawMessage("null"), nil, ""
+	v.Patch, v.Replace, v.Proposed, v.Message = json.RawMessage("null"), nil, nil, ""
 	// A check's message names pods and containers; viewers see the verdict.
 	for i := range v.Checks {
 		v.Checks[i].Message = ""
@@ -62,7 +62,10 @@ type changeView struct {
 	Risk      string          `json:"risk"`
 	Patch     json.RawMessage `json:"patch"`
 	// Replace is the whole manifest an update writes in place of Patch.
-	Replace    json.RawMessage `json:"replace,omitempty"`
+	Replace json.RawMessage `json:"replace,omitempty"`
+	// Proposed is the patch as proposed, when the person who approved edited
+	// it (approval.by) (E-527).
+	Proposed   json.RawMessage `json:"proposed,omitempty"`
 	Restores   string          `json:"restores,omitempty"`
 	DeleteData bool            `json:"deleteData,omitempty"`
 	Approval   approvalView    `json:"approval"`
@@ -223,6 +226,9 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	}
 	if cr.Spec.Replace != nil {
 		v.Replace = cr.Spec.Replace.Raw
+	}
+	if cr.Spec.Proposed != nil {
+		v.Proposed = cr.Spec.Proposed.Raw
 	}
 	m := v.Patch
 	if v.Replace != nil {

@@ -1030,6 +1030,11 @@ func (in *ChangeRequestSpec) DeepCopyInto(out *ChangeRequestSpec) {
 		*out = new(v1.JSON)
 		(*in).DeepCopyInto(*out)
 	}
+	if in.Proposed != nil {
+		in, out := &in.Proposed, &out.Proposed
+		*out = new(v1.JSON)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Manifest != nil {
 		in, out := &in.Manifest, &out.Manifest
 		*out = new(v1.JSON)

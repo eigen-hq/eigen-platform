@@ -1878,6 +1878,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         if (!["update", "install", "restart"].includes(change.action)) throw new Refused(400, "checks: checks are only for update, install and restart");
         change.checks = body.checks.map((k: Record<string, unknown>) => ({ ...k, observed: null, before: null, at: null })) as typeof change.checks;
       }
+      // Approved with another version or setting (E-527).
+      if (approved && body.patch && typeof body.patch === "object") {
+        if (change.action !== "update" || change.replace) throw new Refused(409, "This change cannot be edited", { code: "not-editable", detail: "Only an update's own patch is edited.", next: [], evidence: `/v0/changes/${change.name}` });
+        const v = (body.patch as { version?: string }).version;
+        change.proposed = change.patch as typeof change.proposed;
+        change.patch = { ...body.patch, ...(v ? { digests: { [v]: `sha256:${"7e".repeat(32)}` } } : {}) };
+      }
       const reason = approved ? "" : String(body.reason ?? "").trim();
       change.approval = { ...change.approval, decision: approved ? "Approved" : "Rejected", by: me.username, at: now, ...(reason ? { reason } : {}) };
       change.phase = approved ? "Succeeded" : "Rejected";
@@ -1913,10 +1920,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "POST changes/:name/undo": {
       const done = find(c.changes, b!, "change");
-      if (done.action !== "update" || done.phase !== "Succeeded") throw new Refused(409, `change ${b} is no update that went through: nothing to undo`);
+      if (!["update", "restore"].includes(done.action) || done.phase !== "Succeeded") throw new Refused(409, `change ${b} is no update or restore that went through: nothing to undo`);
       const undo = {
         ...done,
-        name: `${done.app}-update-undo-${c.changes.length}`,
+        name: `${done.app}-${done.action}-undo-${c.changes.length}`,
+        ...(done.action === "restore" ? { risk: "high", restores: `${done.name}-pre`, backup: `${done.app}-${done.action}-undo-${c.changes.length}-pre` } : {}),
         reason: `Undo of ${done.name}`,
         requester: { kind: "Human" as const, name: me.username },
         approval: { required: true, decision: "Approved", by: me.username, at: now },

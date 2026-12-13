@@ -422,7 +422,19 @@ const (
 	// PolicyExclusive rejects the other options of an answer when a person
 	// approves one (E-247): the task hears of the approved one alone.
 	PolicyExclusive = "policy:exclusive"
+	// PolicyRevised sets aside a change of a task that still waits for a
+	// person when the task's agent proposes another for the same app in a
+	// later run (E-527): the revision replaces it, and its reason names the
+	// new change.
+	PolicyRevised = "policy:revised"
 )
+
+// SetAside tells whether a policy set the change aside for another, which
+// is no verdict on it: its task hears nothing of it and its next change
+// need not wait (E-247, E-527).
+func (a Approval) SetAside() bool {
+	return a.Decision == "Rejected" && (a.By == PolicyExclusive || a.By == PolicyRevised)
+}
 
 // Stages of a deploy.
 const (

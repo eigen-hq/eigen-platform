@@ -12,11 +12,13 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -108,8 +110,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			case cellv1.RunFailed, cellv1.RunRolledBack:
 				n++
 			case cellv1.RunRejected:
-				// Set aside for another option (E-247): no verdict on it.
-				rejected = rejected || cr.Spec.Approval.By != cellv1.PolicyExclusive
+				// Set aside for another option or a revision (E-247,
+				// E-527): no verdict on it.
+				rejected = rejected || !cr.Spec.Approval.SetAside()
 			case cellv1.RunSucceeded:
 			default:
 				open = true
@@ -167,13 +170,14 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
 		}
 	}
+	var run *metav1.Time
 	if c.Role == RoleAgent {
 		// Other tasks read the change log: a private task's evidence stays
 		// in the task (E-236). Read last: a parallel call may have marked it.
 		task := taskOf(ctx)
 		if t, err := s.task(ctx, task.Name); err != nil {
 			return nil, err
-		} else if t.IsPrivate() {
+		} else if run = t.Status.StartedAt; t.IsPrivate() {
 			warn := ""
 			if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
 				warn = reusesData + spec.App
@@ -196,7 +200,47 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		return nil, err
 	}
 	affects(ctx, "change/"+cr.Name)
+	if run != nil {
+		if err := s.setAsideRevised(ctx, cr, run.Time); err != nil {
+			return nil, err
+		}
+	}
 	return cr, nil
+}
+
+// setAsideRevised rejects, by policy:revised, the changes of cr's app that
+// cr's task proposed before its current run began at run and that still
+// wait for a person (E-527): a later run starts on a person's reply or a
+// change's news, and what the agent proposes then for the app is its
+// current proposal. Changes of the same run are the options of one answer
+// and stay (E-247).
+func (s *Server) setAsideRevised(ctx context.Context, cr *cellv1.ChangeRequest, run time.Time) error {
+	var list cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	for _, old := range list.Items {
+		if old.Name == cr.Name || old.Spec.Task != cr.Spec.Task || old.Spec.App != cr.Spec.App || !old.CreationTimestamp.Time.Before(run) {
+			continue
+		}
+		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			var cur cellv1.ChangeRequest
+			if err := s.Kube.Get(ctx, client.ObjectKeyFromObject(&old), &cur); err != nil {
+				return client.IgnoreNotFound(err)
+			}
+			if cur.Spec.Approval.Decision != "" || cur.Status.StartedAt != nil || cur.Status.Phase.Ended() {
+				return nil
+			}
+			cur.Spec.Approval.Decision, cur.Spec.Approval.By, cur.Spec.Approval.At = "Rejected", cellv1.PolicyRevised, &metav1.Time{Time: s.now()}
+			cur.Spec.Approval.Reason = "replaced by change " + cr.Name
+			return s.Kube.Update(ctx, &cur)
+		})
+		if err != nil {
+			return err
+		}
+		affects(ctx, "change/"+old.Name)
+	}
+	return nil
 }
 
 // asksFirst tells whether the agent, or one above its task (E-165), has
@@ -337,6 +381,9 @@ func changeForAgent(c *Caller, v changeView) changeView {
 		v.Patch = cell.WithholdJSON(v.Patch)
 		if v.Replace != nil {
 			v.Replace = cell.WithholdJSON(v.Replace)
+		}
+		if v.Proposed != nil {
+			v.Proposed = cell.WithholdJSON(v.Proposed)
 		}
 	}
 	return v

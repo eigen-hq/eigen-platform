@@ -36,6 +36,25 @@
   let draft = $state<components["schemas"]["Check"][] | null>(null);
   let draftOk = $state(true);
   const editable = $derived(c.mayDecide && ["update", "install", "restart"].includes(c.action));
+  // The update's patch as the decider edits it, sent with the approval
+  // (E-527); null keeps the proposed one. Its image is fixed again, so the
+  // proposal's digests stay out.
+  let edit = $state<string | null>(null);
+  const patchable = $derived(c.mayDecide && c.action === "update" && !c.replace && !!c.patch);
+  const edited = $derived.by(() => {
+    if (edit === null) return undefined;
+    try {
+      const v = JSON.parse(edit);
+      return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  });
+  function startEdit() {
+    const { digests: _, ...rest } = (c.patch ?? {}) as Record<string, unknown>;
+    edit = JSON.stringify(rest, null, 2);
+    plan = true;
+  }
 
   async function decide(verb: "approve" | "reject") {
     busy = true;
@@ -45,7 +64,7 @@
       const why = reason.trim();
       must(
         await (verb === "approve"
-          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}) } })
+          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}), ...(edited ? { patch: edited } : {}) } })
           : api.POST("/v0/changes/{name}/reject", why ? { ...path, body: { reason: why } } : path)),
       );
       ondecided();
@@ -90,7 +109,7 @@
       <Button kind="warn" disabled={busy} onclick={() => decide("reject")}>Yes, decline</Button>
       <Button kind="plain" disabled={busy} onclick={() => (declining = false)}>Keep it</Button>
     {:else if c.mayDecide}
-      <Button disabled={busy || (draft !== null && !draftOk)} onclick={() => decide("approve")}>{draft ? "Approve with these checks" : "Approve"}</Button>
+      <Button disabled={busy || (draft !== null && !draftOk) || edited === null} onclick={() => decide("approve")}>{edited ? "Approve as edited" : draft ? "Approve with these checks" : "Approve"}</Button>
       <Button kind="outline" disabled={busy} onclick={() => (declining = true)}>Decline</Button>
     {/if}
     <Button kind="plain" aria-expanded={plan} onclick={() => (plan = !plan)}>{plan ? "Hide the plan" : "See the plan"}</Button>
@@ -133,8 +152,17 @@
           {#if editable}<span><Button kind="outline" size="sm" onclick={() => ((draft = []), (draftOk = true))}>{c.checks.length ? "Edit the checks" : "Add checks"}</Button></span>{/if}
         </div>
       {/if}
-      {#if patch}
+      {#if edit !== null}
+        <div class="checks">
+          <label class="field">The change as you approve it: another version or setting (the image of a version is fixed again)
+            <textarea class="mono" bind:value={edit} rows="6" disabled={busy} spellcheck="false"></textarea>
+          </label>
+          {#if edited === null}<p>Not a valid change: it must be one JSON object.</p>{/if}
+          <span><Button kind="plain" size="sm" onclick={() => (edit = null)}>Keep the proposed change</Button></span>
+        </div>
+      {:else if patch}
         <details class="raw"><summary>{c.replace ? "The whole manifest it writes (a null stays a null)" : c.action === "install" ? "The manifest" : "The exact change"}</summary><pre class="mono">{patch}</pre></details>
+        {#if patchable}<span><Button kind="outline" size="sm" onclick={startEdit}>Edit the change</Button></span>{/if}
       {/if}
       <p class="ref">
         <span class="mono">{c.name}</span>, {agent ? "proposed" : "asked"} {ago(c.createdAt)}

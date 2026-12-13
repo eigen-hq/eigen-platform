@@ -3478,7 +3478,15 @@ paths:
         rejects the changes of its other options. `checks`, when sent,
         replace the change's checks as the decider edited them (E-313); an
         empty list removes them. 400 when they are invalid or the change
-        is no update, install or restart.
+        is no update, install or restart. `patch`, when sent, replaces an
+        update's patch as the decider edited it, another version or setting
+        instead of the one proposed (E-527): it is checked and its images
+        pinned as a proposal's, on the app as it is now, the change's risk
+        follows it, and the change keeps the patch as proposed in
+        `proposed`. The decider must be one who decides the change as
+        proposed and as edited (403 otherwise: a manager's edit that opens a
+        port waits for an admin). 409 for a restart, restore or removal, and
+        for an update that writes a whole manifest (a deploy's or an undo's).
       requestBody:
         required: false
         content:
@@ -3492,6 +3500,7 @@ paths:
                   type: array
                   maxItems: 8
                   items: {$ref: "#/components/schemas/Check"}
+                patch: {type: object, additionalProperties: true, description: "The update's JSON merge patch on the app as it is now, as the decider edited it."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3504,7 +3513,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/change"}]
     post:
       operationId: undoChange
-      description: "Undoes an update that went through (E-221): a new update, approved by the admin who asks, that puts back the manifest the update replaced, with a backup first and a rollback on failure like any update. 409 for a change that is no finished update, or when the app changed since."
+      description: "Undoes an update or a restore that went through (E-221, E-527): a new change, approved by the admin who asks, with a backup first and a rollback on failure like any other. An update's undo puts back the manifest it replaced; a restore's brings back the backup the restore took right before it (`backup` of the change), so what was written since the restore goes, and stays in the undo's own backup. 409 for any other change, when the app changed since (undo the later changes first, newest first), or when the backup from before the restore is no longer kept."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7641,6 +7650,7 @@ components:
         risk: {type: string, enum: [low, medium, high]}
         patch: {type: object, nullable: true, additionalProperties: true, description: "update: JSON merge patch; install: the manifest."}
         replace: {type: object, additionalProperties: true, description: "update: the whole manifest the change writes in place of patch, when it sets a null, which a merge patch would remove; a null in it stays a null (E-195)."}
+        proposed: {type: object, additionalProperties: true, description: "update: the patch as proposed, when the person who approved it (approval.by) edited it before their yes (E-527); patch is what runs."}
         restores: {type: string, description: "restore: the backup that comes back."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
         approval:

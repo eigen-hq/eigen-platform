@@ -165,8 +165,8 @@
   let patch = $derived(written && Object.keys(written).length ? JSON.stringify(written, null, 2) : "");
   let groups = $derived(current && groupsOf(current));
 
-  // Undo (E-221): a new update that puts back what this one replaced; the
-  // console follows it there.
+  // Undo (E-221, E-527): a new update or restore that puts back what this
+  // one replaced; the console follows it there.
   let undoing = $state(false);
   async function undo(name: string) {
     undoing = true;
@@ -197,7 +197,7 @@
       <div>
         <h1>{headline(c, title(c.app))}</h1>
         <p>{people(c).replace(/^./, (x) => x.toUpperCase())}{c.approval.at ? `, decided ${ago(c.approval.at)}` : ""}.</p>
-        {#if admin && c.action === "update" && c.phase === "Succeeded"}
+        {#if admin && (c.action === "update" || c.action === "restore" && c.app !== "cell-mail") && c.phase === "Succeeded"}
           <div class="undo"><Button kind="outline" size="sm" disabled={undoing} onclick={() => undo(c.name)}><Icon name="restore" size={14} stroke={2} />Undo this change</Button><small>Puts back what it replaced, with a backup first.</small></div>
         {/if}
       </div>
