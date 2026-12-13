@@ -94,7 +94,8 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	now := s.now().UTC()
-	since := now.Add(-span)
+	// The hours that hold the span: the newest is under way.
+	since := now.Add(-span).Truncate(time.Hour)
 	v := wiringView{At: now, Since: since, Range: rng, App: only, Nodes: []wiringNode{}, Links: []wiringLink{}, Problems: []string{}}
 	if only != "" && !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == only }) {
 		return errorf(http.StatusNotFound, "no app %s", only)
@@ -168,8 +169,11 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 			v.Problems = append(v.Problems, "the agents' actions could not be read: "+err.Error())
 		}
 		for _, w := range work {
-			if strings.HasPrefix(w.Target, sourceApp) {
-				use("agent/"+w.Agent, w.Target, "agent", "actions", w.N, 0, time.Time{})
+			// An agent acts as its account, cell-agent-<name>.<uid> (E-97).
+			name, ok := strings.CutPrefix(w.Agent, cell.AgentPrefix)
+			name, _, _ = strings.Cut(name, ".")
+			if ok && strings.HasPrefix(w.Target, sourceApp) {
+				use("agent/"+name, w.Target, "agent", "actions", w.N, 0, time.Time{})
 			}
 		}
 	}

@@ -15,14 +15,14 @@
   let failed = $state("");
   $effect(() => {
     let gone = false;
-    api.GET("/v0/wiring", { params: { query: { app, range: "7d" } } }).then(
-      (r) => {
+    api
+      .GET("/v0/wiring", { params: { query: { app, range: "7d" } } })
+      .then((r) => {
         if (!gone) view = must(r);
-      },
-      (e) => {
+      })
+      .catch((e) => {
         if (!gone) failed = e instanceof Error ? e.message : String(e);
-      },
-    );
+      });
     return () => {
       gone = true;
     };
@@ -75,7 +75,7 @@
 {/snippet}
 
 {#if failed}
-  <!-- Only admins and auditors read the wiring: for others, nothing to show. -->
+  <p class="note">The wiring could not be read: {failed}. Reload the page to try again.</p>
 {:else if view && (usedBy.length || uses.length)}
   <section class="sec" aria-labelledby="h-wiring">
     <div class="sec-head">

@@ -2,6 +2,7 @@ package api
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -9,7 +10,6 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -62,12 +62,19 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) {
 		return
 	}
 	for _, kind := range []string{store.TrafficCalls, store.TrafficTools} {
-		next, err := s.meterLog(ctx, kind, since[kind], sources)
-		if err != nil {
-			s.log().Error("traffic meter", "kind", kind, "err", err)
-			continue
+		// A read covers an hour at most: after a pause, read on until now,
+		// at most the store's week.
+		for range 24 * 8 {
+			next, err := s.meterLog(ctx, kind, since[kind], sources)
+			if err != nil {
+				s.log().Error("traffic meter", "kind", kind, "err", err)
+				break
+			}
+			if next.Equal(since[kind]) {
+				break
+			}
+			since[kind] = next
 		}
-		since[kind] = next
 	}
 	if err := s.meterConnections(ctx, sources); err != nil {
 		s.log().Error("traffic meter", "kind", store.TrafficConnections, "err", err)
@@ -89,6 +96,10 @@ func (s *Server) meterLog(ctx context.Context, kind string, since time.Time, sou
 		if since.IsZero() {
 			since = end.Add(-time.Hour)
 		}
+	}
+	// The log store keeps a week (E-317): before it, there is nothing.
+	if kept := end.Add(-logsKeep); since.Before(kept) {
+		since = kept
 	}
 	if h := since.Truncate(time.Hour).Add(time.Hour); end.After(h) {
 		end = h
@@ -128,10 +139,20 @@ func (s *Server) meterLog(ctx context.Context, kind string, since time.Time, sou
 		if err != nil {
 			return since, err
 		}
+		var apps cellv1.AppList
+		if err := s.Kube.List(ctx, &apps); err != nil {
+			return since, err
+		}
+		installed := map[string]bool{}
+		for _, a := range apps.Items {
+			installed[a.Name] = true
+		}
+		// An app's own log line can pose as the gateway's (E-317): only an
+		// installed app and a name of an account count, so no other words
+		// reach people and agents. The platform API's tools are no app's.
 		for _, c := range counts {
-			// The platform API's own tools are no app's.
-			if app := c.By["mcp.target"]; app != "" && !strings.HasPrefix(app, "cell-") {
-				add(sourcePerson+c.By["cell.user"], sourceApp+app, c.N)
+			if app, user := c.By["mcp.target"], c.By["cell.user"]; installed[app] && username.MatchString(user) {
+				add(sourcePerson+user, sourceApp+app, c.N)
 			}
 		}
 	}
@@ -142,6 +163,12 @@ func (s *Server) meterLog(ctx context.Context, kind string, since time.Time, sou
 	}
 	return end, nil
 }
+
+// logsKeep is how long the log store keeps lines (deploy/base/logs.yaml).
+const logsKeep = 7 * 24 * time.Hour
+
+// username is an account's name as the identity keeps it.
+var username = regexp.MustCompile(`^[a-z0-9][a-z0-9._@-]{0,254}$`)
 
 // foldTraffic sums ts per hour, source, target and kind: two addresses
 // can be one app's, and the connections of both are open at once.
@@ -167,7 +194,7 @@ func foldTraffic(ts []store.Traffic) []store.Traffic {
 
 // dbClientLine is a line of the database exporter with the connections of
 // one client address (cell.DBClientsQuery).
-var dbClientLine = regexp.MustCompile(`^cnpg_cell_clients_(connections|busy)\{address="([^"]*)"\} (\S+)$`)
+var dbClientLine = regexp.MustCompile(`^cnpg_cell_clients_(connections|busy)\{(?:[^}]*,)?address="([^"]*)"[^}]*\} (\S+)$`)
 
 // meterConnections records the connections open now to each PostgreSQL
 // database apps share, per app at the client's address: how many, and how
@@ -198,9 +225,9 @@ func (s *Server) meterConnections(ctx context.Context, sources map[string]string
 				continue
 			}
 			for addr, c := range clients {
-				src := sources[addr]
-				if src == "" {
-					src = sourceCell
+				src := cmp.Or(sources[addr], sourceCell)
+				if src == sourceApp+a.Name {
+					continue
 				}
 				ts = append(ts, store.Traffic{Hour: now.Truncate(time.Hour), Source: src, Target: sourceApp + a.Name,
 					Kind: store.TrafficConnections, N: c.busy, Peak: c.open, ReadTo: now})

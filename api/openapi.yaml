@@ -1396,7 +1396,9 @@ paths:
         each shared PostgreSQL database per app (busyMinutes, peak), the
         agents' actions on each app (actions) and the tokens apps and
         agents used of each model (tokens). Every number is the platform's
-        own record; say it as it comes and never make one up. Not measured:
+        own record; say it as it comes and never make one up. A declared
+        model link names the app's setting (default, fast, cell-<name> or
+        <provider>/<model>), a measured one the model that answered. Not measured:
         an app's own database, shared MariaDB and MySQL, what an app sends
         to another without the ingress, and calls of the platform's own
         parts other than by their pods. A source that does not answer
