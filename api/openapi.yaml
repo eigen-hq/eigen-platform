@@ -563,8 +563,9 @@ paths:
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
         their own, a company app waits for an admin unless it can be undone
-        (E-95). How people sign in stays as installed (409 login-fixed:
-        remove and reinstall the app to change it). A personal app keeps the cell's login, no ports, names or
+        (E-95). How the app signs people in itself stays as installed (409
+        login-fixed); the cell's sign-in in front of it and the limit to the
+        company network are its reach (setReach). A personal app keeps the cell's login, no ports, names or
         models. A new secret comes with a deploy, whose page takes its value.
         409 when the setup changes nothing.
       requestBody:
@@ -739,6 +740,48 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/reach:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setReach
+      x-agent: true
+      description: >-
+        Proposes from where people open an app that runs (E-528): `anyone`
+        (whoever reaches the cell's address; on a cell with a public address
+        the internet; the app's own sign-in, if it has one, still asks),
+        `signedIn` (only people signed in to the cell: its sign-in stands in
+        front, and the app's groups apply) or `network` (only devices in the
+        company network and the mesh, with the app's own way in; an app
+        without a sign-in of its own keeps the cell's). The app's current
+        reach is `reach` of GET /v0/apps/{name}. It is a change like
+        PATCH /v0/apps/{name}: an agent's change that lets in nobody new
+        applies itself, a wider one waits for an admin (E-95). 409
+        reach-same when the app has it already; reach-personal for a
+        personal app, which keeps the cell's sign-in; reach-no-web for one
+        nobody opens in a browser; reach-open-ports for `network` on an app
+        whose ports, tcp names or call server answer the internet past the
+        web; reach-clients for `signedIn` on an app whose own clients on
+        devices or extra names would be turned away.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reach]
+              properties:
+                reach: {type: string, enum: [anyone, signedIn, network]}
+                reason: {type: string, description: "Why, for the change log; default: the reach in words."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/access:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -6106,7 +6149,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, cutOff]
+      required: [name, uid, version, phase, groups, reach, open, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, cutOff]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -6130,6 +6173,8 @@ components:
             trial: {type: boolean, description: "An agent made the copy to try a change on, and removes it by itself (E-460)."}
         expiresAt: {type: string, format: date-time, description: "When the cell removes a personal app its owner has not opened; opening it moves the date (E-192)."}
         groups: {type: array, items: {type: string}, description: Groups who may use the app; empty means everyone.}
+        reach: {type: string, enum: ["", anyone, signedIn, network], description: "From where people open it (E-528): anyone who reaches the cell, only people signed in to the cell, or only devices in the company network and the mesh; empty for one nobody opens in a browser. Changed with setReach."}
+        open: {type: boolean, description: "No sign-in asks who opens it (none of its own, the cell's not in front), so groups cannot apply."}
         lastBackup:
           type: object
           nullable: true
@@ -6974,6 +7019,7 @@ components:
         owner: {type: string, description: "The person whose own app it is."}
         url: {type: string}
         wayIn: {type: string, enum: [proxy, oidc, none], description: "proxy: behind the cell's sign-in; oidc: its own sign-in with cell accounts; none: anyone with the link, or no web page at all (kind noWeb or block)."}
+        reach: {type: string, enum: [anyone, signedIn, network], description: "From where people open it (E-528); absent for one nobody opens in a browser. Against the cell's reach: anyone on a cell the internet does not reach is the company network."}
         kind: {type: string, enum: [noWeb, block], description: "noWeb: no web page; block: a database of its own, which the apps sharing it and the connections made for it reach."}
         adminsOnly: {type: boolean, description: "Its setup is not done: only admins reach it (E-420)."}
         groups: {type: array, items: {type: string}, description: "Empty: everyone with an account."}

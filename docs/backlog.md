@@ -49,7 +49,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 |---|---|---|
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
 | Data access per app: which of an app's data a person, or an agent working for them, gets below the level of the whole app (rights stay at app level until this is built, E-144), and which of another app's data an app may read (the CRM's customer list for the invoice app); set by an admin, enforced by the platform, shown before approval. Who opens an app runs (groups and departments, `setAccess`, E-117, E-511), and so does who reads what in the knowledge (E-161, E-241, E-479) | open | |
-| Reachability per app: an admin chooses whether anyone on the internet opens an app, only people signed in to the cell, or only devices in the company network or the mesh (E-43), also for an app that already runs. Today how an app signs people in is fixed at its install, and whether apps answer on the internet or only in the company network follows from the cell's address, for all apps at once; In and out shows both (E-511) | open | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
 | The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | open | |
 | Technical actions in an app by an agent (e.g. set up a mailbox in an app), also in apps that sign people in themselves (OIDC), and also steps that change or delete, which a person decides (E-95). Today agents call only an app's reading or adding tools, and only in apps behind the cell's login proxy (E-143, E-144) | open | |
@@ -148,7 +147,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 - Add a machine over SSH from the console, building on the join command
 - Latency per site
-- Access for people through the mesh: the console shows how a device joins; apps reachable only in the mesh (Reachability per app); the mesh joined to the company network (apps already reach office devices, E-419)
+- Access for people through the mesh: the console shows how a device joins; the mesh joined to the company network (apps already reach office devices, E-419)
 
 ### Self-hosting
 

@@ -7,7 +7,6 @@
   import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { authMode } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import Button from "../lib/ui/Button.svelte";
   import CopyValue from "../lib/ui/CopyValue.svelte";
@@ -72,7 +71,7 @@
   const an = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
   // Who reaches it once its setup is done, in words.
   const after = $derived(
-    authMode(app) === "none" ? "anyone with its address" : app.groups.length ? `members of ${[...new Set(app.groups)].join(", ")}` : "everyone with a cell account",
+    app.open ? "anyone with its address" : app.groups.length ? `members of ${[...new Set(app.groups)].join(", ")}` : "everyone with a cell account",
   );
 
   // What the person does to become its admin, in the app's terms.

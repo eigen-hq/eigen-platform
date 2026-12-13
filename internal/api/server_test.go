@@ -834,6 +834,20 @@ func TestAppChanges(t *testing.T) {
 			t.Errorf("access %v: %d", req, code)
 		}
 	}
+	// Reach (E-528): an agent's tool; narrowing is low, opening wider high.
+	code, body = h.do("PUT", "/v0/apps/notes/reach", "agent", map[string]any{"reach": "network"})
+	if code != 202 || field(body, "risk") != "low" || field(body, "patch", "access", "reach") != "network" {
+		t.Errorf("set reach: %d %v", code, body)
+	}
+	if code, body = h.do("PUT", "/v0/apps/notes/reach", "agent", map[string]any{"reach": "anyone"}); code != 409 || field(body, "code") != "reach-same" {
+		t.Errorf("reach it has: %d %v", code, body)
+	}
+	if code, _ = h.do("PUT", "/v0/apps/notes/reach", "admin", map[string]any{"reach": "internet"}); code != 400 {
+		t.Errorf("unknown reach: %d", code)
+	}
+	if code, body = h.do("GET", "/v0/apps/plain", "viewer", nil); code != 200 || field(body, "reach") != "anyone" || field(body, "open") != true {
+		t.Errorf("reach of an open app: %d %v", code, body)
+	}
 	if code, body = h.do("GET", "/v0/apps/notes/access", "viewer", nil); code != 200 || len(field(body, "groups").([]any)) != 0 {
 		t.Errorf("access before the change ran: %d %v", code, body)
 	}
@@ -885,7 +899,7 @@ func TestAppChanges(t *testing.T) {
 
 	// The change log, newest first and per app.
 	code, body = h.do("GET", "/v0/changes?app=notes", "viewer", nil)
-	if code != 200 || len(body.([]any)) != 11 {
+	if code != 200 || len(body.([]any)) != 12 {
 		t.Errorf("change log: %d %v", code, body)
 	}
 	if code, body = h.do("GET", "/v0/changes?app=plain", "viewer", nil); code != 200 || len(body.([]any)) != 0 {
@@ -985,6 +999,9 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		// Fixed to the image latest names now (E-417): no unpinned tag.
 		{"latest", map[string]any{"version": "latest", "source": map[string]any{"image": map[string]any{"tag": "latest"}}}, cellv1.PolicyAutonomy},
 		{"access", map[string]any{"access": map[string]any{"groups": []string{"finance"}}}, ""},
+		// A reach that lets in nobody new applies itself (E-528).
+		{"reach narrows", map[string]any{"access": map[string]any{"reach": "network"}}, cellv1.PolicyAutonomy},
+		{"reach and more", map[string]any{"access": map[string]any{"reach": "network", "groups": []string{"finance"}}}, ""},
 		{"backups", map[string]any{"backup": map[string]any{"schedule": "0 1 * * *"}}, ""},
 	} {
 		if by := update(c.patch); by != c.by {

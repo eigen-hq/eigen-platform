@@ -153,7 +153,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 // opens is whether the person gets into a now: its login lets them, and it
 // does not wait for an admin's first setup. An app without a login is open.
 func (s *Server) opens(ctx context.Context, username string, a *cellv1.App) (bool, error) {
-	if a.Spec.Access.Auth.Mode == "none" && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
+	if a.Spec.Open() && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 		return false, nil // nobody can check its groups
 	}
 	return s.mayUse(ctx, username, a)

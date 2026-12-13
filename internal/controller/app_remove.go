@@ -184,6 +184,8 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: aliasRoutes}},
 		obj(gvkMiddleware, ns, aliasRoutes),
 		obj(gvkMiddleware, ns, authMiddle),
+		obj(gvkMiddleware, ns, insideMiddle),
+		obj(gvkMiddleware, ns, stripMiddle),
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 	} {
@@ -288,8 +290,8 @@ func (r *AppReconciler) dropNamespace(ctx context.Context, ns *corev1.Namespace)
 	return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 }
 
-// dropSetupGuard takes the login proxy away from an app with a login of
-// its own (or none) once its setup is done (E-420), with its client.
+// dropSetupGuard takes the login proxy away from an app once neither its
+// setup (E-420) nor its reach (E-528) puts it in front, with its client.
 func (r *AppReconciler) dropSetupGuard(ctx context.Context, app *cellv1.App) error {
 	ns := Namespace(app.Name)
 	var d appsv1.Deployment

@@ -187,7 +187,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		// A copy is the admins' test of an app, not one to work in.
 		// A person's assistant is reached by mail, not on a page (E-502).
 		if a.Status.URL == "" || !a.DeletionTimestamp.IsZero() || a.Spec.CopyOf != nil || a.Block() || a.Spec.IsAssistant() ||
-			a.Spec.Access.Auth.Mode == "none" && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
+			a.Spec.Open() && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}

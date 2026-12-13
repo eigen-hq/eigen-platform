@@ -140,6 +140,8 @@ export function cell(now: number, domain: string): Cell {
     phase: "Ready",
     url: `https://${name}.${domain}`,
     groups,
+    reach: "anyone",
+    open: false,
     lastBackup: { name: `${name}-nightly-0`, at: at(5 * HOUR) },
     restoreTest: { at: at(2 * DAY), backup: `${name}-nightly-2`, passed: true, message: "the copy came up healthy" },
     conditions: ready,
@@ -415,6 +417,17 @@ export function cell(now: number, domain: string): Cell {
       ],
     }),
   ];
+
+  // From where each opens (E-528), as the API derives it from the spec;
+  // the password manager is open only in the company's network.
+  for (const a of apps) {
+    const spec = a.spec as { owner?: string; source: { image?: unknown; helm?: unknown }; access: { subdomain?: string; reach?: string; auth: { mode: string } } };
+    if (a.name === "vaultwarden") spec.access.reach = "network";
+    const mode = spec.access.auth.mode;
+    const web = !!spec.access.subdomain && !!(spec.source.image || spec.source.helm);
+    a.reach = (web ? (spec.access.reach ?? (mode === "proxy" ? "signedIn" : "anyone")) : "") as S["App"]["reach"];
+    a.open = mode !== "oidc" && a.reach !== "signedIn" && !(a.reach === "network" && mode === "proxy");
+  }
 
   // Image apps run as the digest their version was fixed to (E-417);
   // Vaultwarden was installed before and runs by its tag.

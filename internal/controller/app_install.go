@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 
@@ -19,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 // install brings every part of the app to its desired state, in order, and
@@ -80,13 +82,25 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	// A device in the company's network is reached without the cell's
 	// machines (E-419).
-	var cellNet cellv1.Network
-	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+	// An app open only in the company's network takes people from beside
+	// the machines too (E-528).
+	var cellNet, reachNet cellv1.Network
+	office := slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" })
+	if office || app.Spec.Reach() == cellv1.AppReachNetwork {
 		var nodes corev1.NodeList
 		if err := r.List(ctx, &nodes); err != nil {
 			return false, "", err
 		}
-		cellNet = cellv1.NetworkOf(nodes.Items)
+		reachNet = cellv1.NetworkOf(nodes.Items)
+		if office {
+			cellNet = reachNet
+		}
+		if a, err := netip.ParseAddr(cfg.Address); err != nil || oci.Public(a) {
+			// A rented server's IPv6 network may hold other customers'
+			// machines: only a cell in a private network takes people from
+			// its own (E-528).
+			reachNet.Machines = nil
+		}
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
 	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
@@ -441,7 +455,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Spec.Guarded() {
 		open = nil
 	}
-	objs := ingress(app, host, svc, open, live)
+	objs := ingress(app, host, svc, open, live, reachNet)
 	if len(aliases) > 0 {
 		objs = append(objs, aliasRoute(app, svc, aliases, addr)...)
 	} else {
@@ -476,6 +490,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	published, err := r.apply(ctx, objs...)
 	if err != nil {
 		return false, "", err
+	}
+	// A middleware the app's reach no longer takes goes once no route
+	// names it (E-528).
+	for _, name := range []string{insideMiddle, stripMiddle} {
+		if !slices.ContainsFunc(published, func(o *unstructured.Unstructured) bool { return o.GetKind() == "Middleware" && o.GetName() == name }) {
+			if err := r.deleteOwn(ctx, obj(gvkMiddleware, ns, name)); err != nil {
+				return false, "", err
+			}
+		}
 	}
 	// A tcp host, or a host's own name, that went: its route goes.
 	for _, rt := range ownTCP.Items {

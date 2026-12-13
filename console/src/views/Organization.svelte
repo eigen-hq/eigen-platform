@@ -9,7 +9,6 @@
   import Failure from "../lib/ui/Failure.svelte";
   import { api, applied, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { authMode } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import { newest, STALE, turns } from "../lib/newest";
@@ -521,7 +520,7 @@
   let byGroup = $derived.by(() => {
     const m = new Map<string, App[]>();
     for (const a of apps) {
-      if (authMode(a) === "none") continue;
+      if (a.open) continue;
       for (const g of a.groups.length ? new Set(a.groups) : [""]) m.set(g, [...(m.get(g) ?? []), a]);
     }
     return m;

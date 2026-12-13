@@ -49,7 +49,7 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	}
 	own := func(id, says string, args ...any) { out = append(out, gain{ID: id, Says: fmt.Sprintf(says, args...)}) }
 	a, n := s.Access, s.Needs
-	if a.Auth.Mode == "none" {
+	if s.Open() && s.Reach() != cellv1.AppReachNetwork {
 		wide("nologin", "Is open to anyone on the internet, without the cell's sign-in")
 	}
 	for _, p := range a.Ports {
@@ -147,11 +147,14 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 			}
 		}
 	}
-	switch a.Auth.Mode {
-	case "oidc":
-		own("login", "Signs people in with their cell account")
-	case "proxy":
+	switch {
+	case s.CellLogin():
 		own("login", "Stands behind the cell's sign-in")
+	case a.Auth.Mode == "oidc":
+		own("login", "Signs people in with their cell account")
+	}
+	if s.Reach() == cellv1.AppReachNetwork {
+		own("network", "Opens only from the company's network")
 	}
 	if d := n.Database; d != nil {
 		own("database", "A database of its own")

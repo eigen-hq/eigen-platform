@@ -127,8 +127,9 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			return err
 		}
 	}
-	if app.Spec.Guarded() && mode != "proxy" && (mode == "oidc" || !r.loginCurrent(app, launch)) {
-		// The proxy in front while the app waits for its setup (E-420).
+	if proxied(app) && mode != "proxy" && (mode == "oidc" || !r.loginCurrent(app, launch)) {
+		// The proxy in front while the app waits for its setup (E-420), or
+		// while its reach is only people signed in to the cell (E-528).
 		creds, err := r.ensureSecret(ctx, ns, loginProxy, corev1.SecretTypeOpaque,
 			map[string]string{"client-secret": token(), "cookie-secret": token()[:32]})
 		if err != nil {
@@ -138,14 +139,18 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		for _, h := range hosts {
 			redirects = append(redirects, "https://"+h+"/oauth2/callback")
 		}
+		title := cmp.Or(app.Spec.Title, app.Name) + " (sign-in)"
+		if app.Spec.Guarded() {
+			title = cmp.Or(app.Spec.Title, app.Name) + " (setup)"
+		}
 		if err := r.Identity.EnsureOIDC(ctx, keycloak.OIDC{
-			Slug: setupClient(app), Title: cmp.Or(app.Spec.Title, app.Name) + " (setup)", LaunchURL: "https://" + launch, Origins: origins(hosts),
+			Slug: setupClient(app), Title: title, LaunchURL: "https://" + launch, Origins: origins(hosts),
 			ClientSecret: string(creds["client-secret"]), RedirectURIs: redirects,
 		}); err != nil {
 			return err
 		}
 		if err := r.Identity.EnsureAccess(ctx, setupClient(app), accessGroups(app), ""); err != nil {
-			return fmt.Errorf("access during setup: %w", err)
+			return fmt.Errorf("access through the cell login: %w", err)
 		}
 	}
 	if mode != "none" {

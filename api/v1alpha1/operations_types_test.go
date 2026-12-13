@@ -174,3 +174,36 @@ func TestBuildOnly(t *testing.T) {
 		t.Error("an install applies itself")
 	}
 }
+
+// A reach that lets in nobody new applies itself, whatever data the app
+// keeps; one that opens wider waits for a person (E-95, E-528).
+func TestReachNarrows(t *testing.T) {
+	for _, c := range []struct {
+		mode, from, to string
+		narrows        bool
+	}{
+		{"proxy", "", "network", true},
+		{"proxy", "", "anyone", false},
+		{"proxy", "network", "signedIn", false},
+		{"oidc", "", "signedIn", true},
+		{"oidc", "", "network", true},
+		{"oidc", "signedIn", "network", false},
+		{"oidc", "network", "anyone", false},
+		{"none", "", "anyone", false},
+	} {
+		s := AppSpec{Access: Access{Reach: c.from, Auth: Auth{Mode: c.mode}}}
+		if got := s.Narrows(c.to); got != c.narrows {
+			t.Errorf("%s from %q to %s: %v", c.mode, c.from, c.to, got)
+		}
+		a := &App{Spec: s}
+		a.Spec.Needs.Database = &Database{Engine: "postgres"}
+		patch := &apiextensionsv1.JSON{Raw: []byte(`{"access":{"reach":"` + c.to + `"}}`)}
+		cr := ChangeRequestSpec{Action: "update", Patch: patch}
+		if !cr.AppliesItself() || a.NeedsPerson(patch) == c.narrows {
+			t.Errorf("%s from %q to %s: applies itself %v, needs a person %v", c.mode, c.from, c.to, cr.AppliesItself(), a.NeedsPerson(patch))
+		}
+	}
+	if (&AppSpec{Access: Access{Auth: Auth{Mode: "proxy"}}}).Open() || !(&AppSpec{Access: Access{Reach: "anyone", Auth: Auth{Mode: "proxy"}}}).Open() {
+		t.Error("open: a proxy app is open only without the cell login")
+	}
+}

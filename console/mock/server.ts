@@ -981,6 +981,22 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (typeof body.trusted === "boolean") n.trusted = body.trusted;
       return n;
     }
+    case "PUT apps/:name/reach": {
+      // From where an app opens (E-528): a change like any other; an app
+      // with ports answers the internet past its web address.
+      const a = find(c.apps, b!, "app");
+      const ports = (a.spec as { access?: { ports?: { port: number }[] } }).access?.ports ?? [];
+      if (body.reach === a.reach)
+        throw new Refused(409, `${a.title} already opens to ${String(body.reach)}`, { code: "reach-same", detail: "Nothing to change.", next: [{ text: "Choose another reach.", operation: "setReach" }] });
+      if (body.reach === "network" && ports.length)
+        throw new Refused(409, `${a.title} answers the internet past its web address`, {
+          code: "reach-open-ports",
+          detail: `${a.title} takes ${ports.map((p) => `port ${p.port}`).join(", ")} on the cell's address for its devices and calls; the limit to the company network covers only the web, so it would stay open there.`,
+          next: [{ text: "Take those away first, in its setup.", operation: "setAppSetup" }, { text: "Or let only people signed in to the cell open its web address.", operation: "setReach" }],
+        });
+      body.patch = { access: { reach: body.reach } };
+    }
+    // falls through: the change is recorded as an update
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");

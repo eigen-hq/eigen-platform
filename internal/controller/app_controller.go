@@ -189,7 +189,8 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == bucketBlock
 		}))).
 		// A machine that joins is carved out of the ranges apps reach in the
-		// company's network (E-419).
+		// company's network (E-419), and its IPv6 network takes people to an
+		// app open only there (E-528).
 		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
 			UpdateFunc: func(e event.UpdateEvent) bool {
 				return !cellv1.NetworkOf([]corev1.Node{*e.ObjectOld.(*corev1.Node)}).Equal(cellv1.NetworkOf([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
@@ -253,7 +254,7 @@ func officeApps(c client.Client) handler.MapFunc {
 		}
 		var out []reconcile.Request
 		for _, a := range apps.Items {
-			if slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+			if a.Spec.Reach() == cellv1.AppReachNetwork || slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
 				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
 			}
 		}

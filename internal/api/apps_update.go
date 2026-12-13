@@ -30,6 +30,8 @@ type updateRequest struct {
 	// pinned runs the change only on the app as it is now: its patch
 	// was made from it.
 	pinned bool
+	// risk, when set, is the caller's rating, which knows the app.
+	risk string
 }
 
 func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -72,7 +74,9 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return &Error{Status: http.StatusConflict, Code: "login-fixed",
 			Msg:    fmt.Sprintf("%s keeps how people sign in", app.Name),
 			Detail: "How people sign in is set when an app is installed and cannot change while it runs.",
-			Next:   []Step{{Text: "Leave sign-in as it is and change the rest."}, {Text: "To change it, remove the app and install it again with the new sign-in.", Operation: "removeApp"}}}
+			Next: []Step{{Text: "Leave sign-in as it is and change the rest."},
+				{Text: "To put the cell's sign-in in front or take it away, or to open it only in the company network, choose its reach.", Operation: "setReach"},
+				{Text: "To change the app's own sign-in, remove the app and install it again with the new sign-in.", Operation: "removeApp"}}}
 	}
 	next := app.Spec.DeepCopy()
 	req.Setup.Apply(next)
@@ -107,7 +111,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	if err != nil {
 		return err
 	}
-	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: cmp.Or(req.risk, patchRisk(req.Patch)),
 		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
 }
 
@@ -415,8 +419,8 @@ func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error)
 	if err := dec.Decode(&spec); err != nil {
 		return nil, errorf(http.StatusBadRequest, "patched manifest: %v", err)
 	}
-	if len(spec.Access.Groups) > 0 && spec.Access.Auth.Mode == "none" {
-		return nil, errorf(http.StatusBadRequest, "app %s has no login (auth mode none): access groups need one", app.Name)
+	if len(spec.Access.Groups) > 0 && spec.Open() {
+		return nil, errorf(http.StatusBadRequest, "app %s has no login in front (no login of its own, open to anyone): access groups need one", app.Name)
 	}
 	// Only a deploy takes a credential's value (E-199): a new name here
 	// would leave the app waiting for one nobody can enter.

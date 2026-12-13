@@ -55,6 +55,19 @@ func TestAppFieldValidation(t *testing.T) {
 		{"events-host", func(a *cellv1.App) {
 			a.Spec.Access.PlatformAPI, a.Spec.Access.PlatformEvents = []string{"getMyRequest"}, &cellv1.PlatformEvents{Path: "@x/hooks"}
 		}, false},
+		// From where it opens (E-528): the company network's limit covers
+		// the web alone, the cell login turns away an app's own clients.
+		{"reach-network", func(a *cellv1.App) { a.Spec.Access.Reach = "network" }, true},
+		{"reach-network-ports", func(a *cellv1.App) {
+			a.Spec.Access.Reach, a.Spec.Access.Ports = "network", []cellv1.Port{{Name: "ssh", Port: 2222}}
+		}, false},
+		{"reach-network-tcp", func(a *cellv1.App) {
+			a.Spec.Access.Reach, a.Spec.Access.Hosts = "network", []cellv1.Host{{Name: "turn", Subdomain: "turn-x", Kind: "tcp"}}
+		}, false},
+		{"reach-signed-in-clients", func(a *cellv1.App) {
+			a.Spec.Access.Reach, a.Spec.Access.Clients = "signedIn", []cellv1.Client{{Name: "phone", RedirectURIs: []string{"/cb"}}}
+		}, false},
+		{"reach-unknown", func(a *cellv1.App) { a.Spec.Access.Reach = "internet" }, false},
 		{"office-no-dot", func(a *cellv1.App) {
 			a.Spec.Needs.Outbound = []cellv1.Outbound{{Address: "nas", Port: 445, Purpose: "NAS"}}
 		}, false},

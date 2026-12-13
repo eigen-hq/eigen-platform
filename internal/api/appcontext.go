@@ -338,7 +338,7 @@ func (s *Server) appEntries(ctx context.Context, app *cellv1.App, docs []appDocu
 	// Only an app that signs people in with the cell's accounts names them as
 	// the cell does; another app's names are its own, and one of them may be
 	// an admin's: its entries are its own and read by everyone or nobody.
-	cellNames := app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy"
+	cellNames := app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy" && app.Spec.CellLogin()
 	es := make([]store.ContextEntry, 0, len(docs))
 	for i, d := range docs {
 		bad := func(format string, args ...any) error {

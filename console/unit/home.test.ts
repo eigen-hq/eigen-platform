@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { appState, doneLately, hero, isDown, lastBackup, looked, reach } from "../src/lib/home.ts";
 
 const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc", up = phase === "Ready") =>
-  ({ name, phase, groups, spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
+  ({ name, phase, groups, open: mode === "none", spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
 const change = (app: string, phase = "WaitingForApproval") => ({ app, phase }) as never;
 const title = (n: string) => n[0]!.toUpperCase() + n.slice(1);
 

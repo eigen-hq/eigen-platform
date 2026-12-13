@@ -46,8 +46,13 @@ const (
 	oidcSecret    = "oidc"
 	filesConfig   = "files"
 	authMiddle    = "login"
-	loginProxy    = "login-proxy"
-	loginPort     = 4180
+	// insideMiddle lets in only the company's network and the mesh, and
+	// stripMiddle drops the login headers where no login stands in front
+	// (E-528).
+	insideMiddle = "inside"
+	stripMiddle  = "no-login-headers"
+	loginProxy   = "login-proxy"
+	loginPort    = 4180
 	// componentLabel marks the login proxy's pods and those of the jobs
 	// that reach the backup gateway (backupClient).
 	componentLabel = "app.kubernetes.io/component"
@@ -1366,11 +1371,13 @@ func extraHosts(app *cellv1.App, cfg cell.Config) (hosts []extraHost, wait strin
 
 // ingress publishes the app under its subdomain and its extra hosts with its
 // certificate: http hosts on its Ingress, tcp hosts on a TCP route whose TLS
-// ends at the ingress. Proxy apps (never with extra hosts) go through the
-// login proxy's middleware (loginProxyObjects). A live own domain (E-330)
-// leads to the app as its subdomain does, with its own certificate; the
-// subdomain stays the first rule.
-func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string) []client.Object {
+// ends at the ingress. An app with the cell login in front (never with
+// extra hosts) goes through the login proxy's middleware
+// (loginProxyObjects); one open only in the company's network first through
+// the ranges of inside (E-528). A live own domain (E-330) leads to the app
+// as its subdomain does, with its own certificate; the subdomain stays the
+// first rule.
+func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string, inside cellv1.Network) []client.Object {
 	prefix := networkingv1.PathTypePrefix
 	rule := func(host, path, service string, port int32) networkingv1.IngressRule {
 		return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
@@ -1452,17 +1459,58 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 	}
 	objs = append(objs, ownRoutes...)
 	ing.Annotations = map[string]string{}
-	if !proxied(app) {
-		return objs
+	var chain []string
+	if app.Spec.Reach() == cellv1.AppReachNetwork {
+		chain = append(chain, insideMiddle)
+		objs = append(objs, middleware(app, insideMiddle, map[string]any{"ipAllowList": map[string]any{
+			// No ipStrategy: the connection's own address, which no
+			// header can fake.
+			"sourceRange": toAnySlice(inside.Inside()),
+		}}))
 	}
-	ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] = Namespace(app.Name) + "-" + authMiddle + "@kubernetescrd"
+	switch {
+	case proxied(app):
+		chain = append(chain, authMiddle)
+	case app.Spec.Access.Auth.Mode == "proxy":
+		// An app that trusts the login's headers, with no login in front:
+		// nobody may send them to pass as a person signed in.
+		chain = append(chain, stripMiddle)
+		drop := map[string]any{}
+		for _, h := range proxyHeaders {
+			drop[h] = ""
+		}
+		objs = append(objs, middleware(app, stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}))
+	}
+	if len(chain) > 0 {
+		ing.Annotations[routerMiddlewares] = middlewares(app, chain...)
+	}
 	return objs
 }
 
-// proxied tells whether the login proxy stands in front of the app: it
-// signs people in with it (auth proxy), or it waits for its setup (E-420).
+const routerMiddlewares = "traefik.ingress.kubernetes.io/router.middlewares"
+
+// middlewares names the app's middlewares as an Ingress lists them.
+func middlewares(app *cellv1.App, names ...string) string {
+	for i, n := range names {
+		names[i] = Namespace(app.Name) + "-" + n + "@kubernetescrd"
+	}
+	return strings.Join(names, ",")
+}
+
+// middleware is a Traefik middleware of the app's.
+func middleware(app *cellv1.App, name string, spec map[string]any) client.Object {
+	return &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "traefik.io/v1alpha1", "kind": "Middleware",
+		"metadata": map[string]any{"name": name, "namespace": Namespace(app.Name), "labels": toAny(labels(app))},
+		"spec":     spec,
+	}}
+}
+
+// proxied tells whether the login proxy stands in front of the app: its
+// reach puts the cell login there (E-528), or it waits for its setup
+// (E-420).
 func proxied(app *cellv1.App) bool {
-	return app.Spec.Access.Auth.Mode == "proxy" || app.Spec.Guarded()
+	return app.Spec.CellLogin() || app.Spec.Guarded()
 }
 
 // setupClient is the login client of the proxy in front of an app with a
@@ -1537,6 +1585,10 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 		callbacks.Spec.TLS = append(callbacks.Spec.TLS, networkingv1.IngressTLS{Hosts: []string{domain}, SecretName: domainCert(app, domain)})
 		callbacks.Spec.Rules = append(callbacks.Spec.Rules, callback(domain))
 	}
+	if app.Spec.Reach() == cellv1.AppReachNetwork {
+		// The sign-in's own paths answer only where the app does (E-528).
+		callbacks.Annotations = map[string]string{routerMiddlewares: middlewares(app, insideMiddle)}
+	}
 	secret := func(env, key string) corev1.EnvVar {
 		return corev1.EnvVar{Name: env, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: loginProxy}, Key: key}}}
@@ -1572,15 +1624,11 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 			ObjectMeta: meta(app, loginProxy),
 			Spec:       corev1.ServiceSpec{Selector: pods, Ports: []corev1.ServicePort{{Name: "http", Port: loginPort, TargetPort: port}}},
 		},
-		&unstructured.Unstructured{Object: map[string]any{
-			"apiVersion": "traefik.io/v1alpha1", "kind": "Middleware",
-			"metadata": map[string]any{"name": authMiddle, "namespace": Namespace(app.Name), "labels": toAny(labels(app))},
-			"spec": map[string]any{"forwardAuth": map[string]any{
-				"address":             fmt.Sprintf("http://%s.%s.svc.cluster.local:%d/", loginProxy, Namespace(app.Name), loginPort),
-				"trustForwardHeader":  true,
-				"authResponseHeaders": toAnySlice(proxyHeaders),
-			}},
-		}},
+		middleware(app, authMiddle, map[string]any{"forwardAuth": map[string]any{
+			"address":             fmt.Sprintf("http://%s.%s.svc.cluster.local:%d/", loginProxy, Namespace(app.Name), loginPort),
+			"trustForwardHeader":  true,
+			"authResponseHeaders": toAnySlice(proxyHeaders),
+		}}),
 		callbacks,
 	}
 }

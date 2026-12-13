@@ -34,16 +34,21 @@ type appView struct {
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
-	Digest         string              `json:"digest,omitempty"`
-	RunningVersion string              `json:"runningVersion,omitempty"`
-	Phase          string              `json:"phase"`
-	URL            string              `json:"url,omitempty"`
-	Owner          string              `json:"owner,omitempty"`
-	CopyOf         *cellv1.CopyOf      `json:"copyOf,omitempty"`
-	ExpiresAt      *time.Time          `json:"expiresAt,omitempty"`
-	Groups         []string            `json:"groups"`
-	LastBackup     *lastBackup         `json:"lastBackup"`
-	RestoreTest    *cellv1.RestoreTest `json:"restoreTest,omitempty"`
+	Digest         string         `json:"digest,omitempty"`
+	RunningVersion string         `json:"runningVersion,omitempty"`
+	Phase          string         `json:"phase"`
+	URL            string         `json:"url,omitempty"`
+	Owner          string         `json:"owner,omitempty"`
+	CopyOf         *cellv1.CopyOf `json:"copyOf,omitempty"`
+	ExpiresAt      *time.Time     `json:"expiresAt,omitempty"`
+	Groups         []string       `json:"groups"`
+	// Reach is from where people open it (E-528): anyone, signedIn or
+	// network; empty for one nobody opens in a browser. Open: no login
+	// asks who opens it, so groups cannot apply.
+	Reach       string              `json:"reach"`
+	Open        bool                `json:"open"`
+	LastBackup  *lastBackup         `json:"lastBackup"`
+	RestoreTest *cellv1.RestoreTest `json:"restoreTest,omitempty"`
 	// RestoreTestHeld is why the last restore test could not run (E-476).
 	RestoreTestHeld *cellv1.RestoreTestHeld   `json:"restoreTestHeld,omitempty"`
 	Conditions      []condition               `json:"conditions"`
@@ -134,6 +139,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	}
 	v.RestoreTest, v.RestoreTestHeld = a.Status.RestoreTest, a.Status.RestoreTestHeld
 	v.Owner = a.Spec.Owner
+	v.Reach, v.Open = reachOf(a), a.Spec.Open()
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data
 	v.Mail = a.Status.Mail

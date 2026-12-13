@@ -23,6 +23,7 @@
     type Boundary,
   } from "../lib/boundary";
   import type { Change } from "../lib/change";
+  import { reachLabel, reaches, type Reach } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import { plural } from "../lib/text";
   import Button from "../lib/ui/Button.svelte";
@@ -48,9 +49,11 @@
   let picked = $state<string[] | null>(null);
   let cutting = $state(false);
   let target = $state("");
+  let reachPick = $state<Reach | null>(null);
 
   const company = $derived(!a.owner && !a.copyOf);
   const narrowable = $derived(admin && company && a.wayIn !== "none" && a.kind !== "noWeb");
+  const reachable = $derived(admin && company && !!a.reach);
   const signed = $derived(new Set(a.signedIn ?? []));
   const people = $derived([...a.mayOpen].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x)) || nameOf(b, x).localeCompare(nameOf(b, y))));
   const shown = $derived(allPeople ? people : people.slice(0, 24));
@@ -88,6 +91,12 @@
     act(async () => {
       const c = must(await api.PUT("/v0/apps/{name}/access", { ...path, body: { groups: picked ?? [], reason: `who can open ${a.title} changed on In and out` } }));
       picked = null;
+      return outcome(c);
+    });
+  const setReach = () =>
+    act(async () => {
+      const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: reachPick!, reason: `${a.title}: ${reachLabel(reachPick!).toLowerCase()}, on In and out` } }));
+      reachPick = null;
       return outcome(c);
     });
   const internet = (on: boolean) =>
@@ -167,6 +176,20 @@
   <p class="line"><Icon name={wayInIcon(a)} size={16} />{wayIn(a, b.reach)}.</p>
   {#each skips(a) as s (s)}<p class="line warn"><Icon name="alert" size={16} />{s}</p>{/each}
   {#if a.domain}<p class="line"><Icon name="globe" size={16} />Also at your own name {a.domain}{a.aliases?.length ? ` and ${a.aliases.join(", ")}` : ""}.</p>{/if}
+  {#if reachable}
+    {#if reachPick}
+      <fieldset class="pick">
+        <legend>From where {a.title} opens</legend>
+        {#each reaches as r (r.reach)}
+          <label><input type="radio" name="reach-{a.name}" checked={reachPick === r.reach} onchange={() => (reachPick = r.reach)} /><span>{r.label}<small>{r.hint}</small></span></label>
+        {/each}
+        <p class="hint">The change waits for an approval like any other.</p>
+        <span class="row-acts"><Button size="sm" disabled={busy || reachPick === a.reach} onclick={setReach}>Propose</Button><Button kind="plain" size="sm" onclick={() => (reachPick = null)}>Cancel</Button></span>
+      </fieldset>
+    {:else}
+      <Button kind="outline" size="sm" onclick={() => (reachPick = a.reach as Reach)}><Icon name="globe" size={14} />Change from where it opens</Button>
+    {/if}
+  {/if}
 </section>
 
 <section aria-labelledby="h-where">
@@ -361,6 +384,9 @@
   }
   .pick small {
     color: var(--color-muted);
+  }
+  .pick span small {
+    display: block;
   }
   .row-acts {
     display: flex;

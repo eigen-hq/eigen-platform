@@ -3,7 +3,7 @@
 import type { components } from "./api/schema";
 import { ended, headline, open } from "./change.ts";
 import type { Finding } from "./finding.ts";
-import { appStatus, authMode, tagTone } from "./phase.ts";
+import { appStatus, tagTone } from "./phase.ts";
 import { plain } from "./prose.ts";
 import { needsYou } from "./rights.ts";
 import { itemPath } from "./route.ts";
@@ -18,7 +18,7 @@ type Backup = components["schemas"]["Backup"];
 
 /** How many people can open an app: everyone, or the members of its groups. */
 export function reach(app: App, people: User[], groups: Group[]): number {
-  if (authMode(app) === "none" || app.groups.length === 0) return people.length;
+  if (app.open || app.groups.length === 0) return people.length;
   const names = new Set(people.map((p) => p.username));
   const members = new Set(groups.filter((g) => app.groups.includes(g.name)).flatMap((g) => g.members));
   return [...members].filter((m) => names.has(m)).length;
