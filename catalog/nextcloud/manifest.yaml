@@ -133,9 +133,11 @@ spec:
   health:
     path: /status.php
     timeoutSeconds: 900
-  # What agents and admins may do inside Nextcloud (E-531), through its own
-  # occ as www-data: pods/exec runs as root and takes no user, so runuser.
-  # A cell account becomes a Nextcloud account at its first sign-in.
+  # Commands an agent found out from occ's help and kept, so they run
+  # without finding them out again (E-531); Nextcloud needs none of them to
+  # work here. occ runs as www-data: pods/exec runs as root and takes no
+  # user, so runuser. A cell account becomes a Nextcloud account at its
+  # first sign-in.
   admin:
     commands:
       - name: list-accounts

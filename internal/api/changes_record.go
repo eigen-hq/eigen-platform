@@ -96,7 +96,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
-			if c := cr.Spec.Command; c != nil && c.Effect == cellv1.EffectRead {
+			if cr.Spec.Command.Reads() {
 				continue // it changed nothing (E-531)
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
@@ -135,7 +135,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		// trying is what the copy is for (E-319).
 		tries := target != nil && target.Spec.CopyOf != nil
 		// A command that only reads changes nothing to repeat (E-531).
-		reads := spec.Command != nil && spec.Command.Effect == cellv1.EffectRead
+		reads := spec.Command.Reads()
 		if (n == 0 && !open && !rejected && !relapse || tries || reads) && spec.AppliesItselfOn(target) {
 			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
 			if err != nil {

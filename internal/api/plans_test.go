@@ -55,17 +55,23 @@ func TestPlan(t *testing.T) {
 		{"person": map[string]any{"username": "ben", "name": "Ben", "email": "ben@example.com", "invite": true}},
 		{"person": map[string]any{"username": "anna", "name": "Anna", "email": "other@example.com"}}, // a plan never moves where a password goes
 		{"group": map[string]any{"name": "Ops"}, "access": map[string]any{"app": "crm", "groups": []string{}}},
+		{"command": map[string]any{"app": "crm", "argv": []string{"bash", "-c", "crm lock anna"}, "effect": "change"}},
 	} {
 		if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{st}}); code < 400 {
 			t.Errorf("plan %v: %d %v", st, code, body)
 		}
 	}
 	// A task about the cell runs an app's declared command too, as a change.
-	if code, body := h.do("POST", "/v0/apps/crm/commands/lock", "agent", map[string]any{"args": map[string]string{"user": "anna"}}); code != 202 || field(body, "app") != "crm" {
+	if code, body := h.do("POST", "/v0/apps/crm/commands", "agent", map[string]any{"command": "lock", "args": map[string]string{"user": "anna"}}); code != 202 || field(body, "app") != "crm" {
 		t.Errorf("a command from the cell's task: %d %v", code, body)
 	}
-	if code, body := h.do("POST", "/v0/apps/bens-crm/commands/lock", "agent", map[string]any{"args": map[string]string{"user": "anna"}}); code != 403 {
+	if code, body := h.do("POST", "/v0/apps/bens-crm/commands", "agent", map[string]any{"command": "lock", "args": map[string]string{"user": "anna"}}); code != 403 {
 		t.Errorf("a command in a person's own app from the cell's task: %d %v", code, body)
+	}
+	// A command found out from the app's docs is a step too, read as it runs.
+	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"command": map[string]any{"app": "crm", "argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change"}}}}); code != 202 ||
+		field(nth(field(body, "values", "steps"), 0), "says") != `In crm, run "/opt/crm/bin/crm lock anna" (the agent expects it to change)` {
+		t.Errorf("a found-out command in a plan: %d %v", code, body)
 	}
 	plan := map[string]any{"summary": "Anna moves to Finance", "steps": []any{
 		map[string]any{"group": map[string]any{"name": "Finance", "kind": "department"}},
@@ -140,8 +146,10 @@ func TestPlanStops(t *testing.T) {
 	}
 }
 
-// An app's own admin command: a read runs at once and answers with what
-// it printed, a change waits for a person (E-531).
+// Commands in an app (E-531): the help of its CLI and a kept read run at
+// once and answer with what they printed; a command found out waits for a
+// person whatever the agent expects of it, as does a kept change; shells,
+// inline code and help that could run code are refused.
 func TestAppCommands(t *testing.T) {
 	ctx := context.Background()
 	app := installed("notes", "oidc")
@@ -155,39 +163,70 @@ func TestAppCommands(t *testing.T) {
 	if code, body := h.do("GET", "/v0/apps/notes/commands", "agent", nil); code != 200 || field(nth(body, 1), "effect") != "change" {
 		t.Errorf("list: %d %v", code, body)
 	}
-	for args, want := range map[string]int{`{"group":"-x","user":"anna"}`: 400, `{"group":"editors"}`: 400, `{"group":"editors","user":"anna","x":"y"}`: 400} {
-		var a map[string]string
-		if err := json.Unmarshal([]byte(args), &a); err != nil {
-			t.Fatal(err)
-		}
-		if code, body := h.do("POST", "/v0/apps/notes/commands/add-to-group", "agent", map[string]any{"args": a}); code != want {
-			t.Errorf("args %s: %d %v", args, code, body)
+	run := func(path string, body map[string]any) (int, any) {
+		t.Helper()
+		return h.do("POST", "/v0/apps/notes/"+path, "agent", body)
+	}
+	for name, body := range map[string]map[string]any{
+		"a leading dash":    {"command": "add-to-group", "args": map[string]string{"group": "-x", "user": "anna"}},
+		"an argument short": {"command": "add-to-group", "args": map[string]string{"group": "editors"}},
+		"both kinds":        {"command": "list-groups", "argv": []string{"occ"}},
+		"a shell":           {"argv": []string{"/bin/sh", "-c", "occ user:list"}, "effect": "read"},
+		"a wrapper":         {"argv": []string{"env", "A=1", "occ"}, "effect": "read"},
+		"inline code":       {"argv": []string{"php", "-r", "echo 1;"}, "effect": "read"},
+		"no effect":         {"argv": []string{"/var/www/html/occ", "user:list"}},
+	} {
+		if code, body := run("commands", body); code != 400 {
+			t.Errorf("%s: %d %v", name, code, body)
 		}
 	}
-	code, body := h.do("POST", "/v0/apps/notes/commands/add-to-group", "agent", map[string]any{"args": map[string]string{"group": "editors", "user": "anna"}})
+	for name, body := range map[string]map[string]any{
+		"an interpreter": {"words": []string{"php", "occ"}},
+		"a shell":        {"words": []string{"sh", "x.sh"}},
+		"a path after":   {"words": []string{"rm", "/data/x"}},
+		"an option":      {"words": []string{"/var/www/html/occ", "-v"}},
+	} {
+		if code, body := run("help", body); code != 400 {
+			t.Errorf("help of %s: %d %v", name, code, body)
+		}
+	}
+	code, body := run("commands", map[string]any{"command": "add-to-group", "args": map[string]string{"group": "editors", "user": "anna"}})
 	if code != 202 || field(body, "action") != "command" || field(body, "approval", "decision") != nil || field(body, "risk") != "medium" {
-		t.Errorf("a change waits: %d %v", code, body)
+		t.Errorf("a kept change waits: %d %v", code, body)
 	}
-	// The operator runs the read: here the fake ends it with its output.
+	code, body = run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "user:list"}, "user": "www-data", "effect": "read"})
+	if code != 202 || field(body, "approval", "decision") != nil || field(body, "risk") != "high" ||
+		field(body, "reason") != `In notes, run "/var/www/html/occ user:list" as www-data (the agent expects it to read)` {
+		t.Errorf("a command found out waits, whatever the agent expects: %d %v", code, body)
+	}
+	// The operator runs the reads: here the fake ends them with output.
 	defer func(w time.Duration) { commandWait = w }(commandWait)
 	commandWait = 3 * time.Second
-	go func() {
-		for range 50 {
-			var l cellv1.ChangeRequestList
-			if err := h.kube.List(ctx, &l); err == nil {
-				for _, cr := range l.Items {
-					if cr.Spec.Command != nil && cr.Spec.Command.Name == "list-groups" {
-						cr.Status.Phase, cr.Status.Output = cellv1.RunSucceeded, "editors: anna"
-						_ = h.kube.Update(ctx, &cr)
-						return
+	ends := func(match func(*cellv1.ChangeCommand) bool, out string) {
+		go func() {
+			for range 50 {
+				var l cellv1.ChangeRequestList
+				if err := h.kube.List(ctx, &l); err == nil {
+					for _, cr := range l.Items {
+						if match(cr.Spec.Command) {
+							cr.Status.Phase, cr.Status.Output = cellv1.RunSucceeded, out
+							_ = h.kube.Update(ctx, &cr)
+							return
+						}
 					}
 				}
+				time.Sleep(50 * time.Millisecond)
 			}
-			time.Sleep(50 * time.Millisecond)
-		}
-	}()
-	code, body = h.do("POST", "/v0/apps/notes/commands/list-groups", "agent", map[string]any{})
+		}()
+	}
+	ends(func(c *cellv1.ChangeCommand) bool { return c != nil && c.Name == "list-groups" }, "editors: anna")
+	code, body = run("commands", map[string]any{"command": "list-groups"})
 	if code != 200 || field(body, "output") != "editors: anna" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
-		t.Errorf("a read runs at once: %d %v", code, body)
+		t.Errorf("a kept read runs at once: %d %v", code, body)
+	}
+	ends(func(c *cellv1.ChangeCommand) bool { return c != nil && len(c.Help) > 0 }, "Usage: group:adduser <group> <user>")
+	code, body = run("help", map[string]any{"words": []string{"/var/www/html/occ", "group:adduser"}, "user": "www-data"})
+	if code != 200 || field(body, "output") != "Usage: group:adduser <group> <user>" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Errorf("a help read runs at once: %d %v", code, body)
 	}
 }

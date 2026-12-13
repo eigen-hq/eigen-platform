@@ -60,9 +60,8 @@ type planAccess struct {
 }
 
 type planCommand struct {
-	App     string            `json:"app"`
-	Command string            `json:"command"`
-	Args    map[string]string `json:"args,omitempty"`
+	App string `json:"app"`
+	commandRequest
 }
 
 // Outcomes of a step.
@@ -272,14 +271,11 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 	if err != nil {
 		return "", err
 	}
-	ac, err := appCommandOf(app, cmd.Command, cmd.Args)
+	cc, err := planCommandOf(app, cmd.commandRequest)
 	if err != nil {
 		return "", err
 	}
-	if ac.cmd.Effect == cellv1.EffectRead {
-		return "", errorf(http.StatusBadRequest, "%s only reads: run it at once with runAppCommand, not in a plan", ac.cmd.Name)
-	}
-	return ac.says(), nil
+	return commandSays(app.Name, cc), nil
 }
 
 // planApp is an app a step names. An agent in a task about one app plans

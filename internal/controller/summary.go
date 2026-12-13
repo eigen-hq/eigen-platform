@@ -64,7 +64,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	var due []cellv1.ChangeRequest
 	for _, cr := range changes.Items {
 		// A command that only read changed nothing to tell (E-531).
-		read := cr.Spec.Command != nil && cr.Spec.Command.Effect == cellv1.EffectRead
+		read := cr.Spec.Command.Reads()
 		if slices.Contains([]string{cellv1.PolicyAutonomy, cellv1.PolicyUpdates, cellv1.PolicySource}, cr.Spec.Approval.By) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" && !read {
 			due = append(due, cr)
 		}

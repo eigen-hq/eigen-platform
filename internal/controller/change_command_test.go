@@ -87,6 +87,26 @@ func TestCommand(t *testing.T) {
 	if phase, msg := run(stale); phase != cellv1.RunFailed || !strings.Contains(msg, "now marks it change") || len(ran) != 3 {
 		t.Errorf("stale effect: %s %q", phase, msg)
 	}
+	// The help of a CLI runs with --help added, as the user it names, and
+	// ends with what it printed.
+	out = "Usage: group:adduser\n"
+	help := change("help", cellv1.ChangeCommand{Help: []string{"/var/www/html/occ", "group:adduser"}, User: "www-data", Effect: cellv1.EffectRead})
+	if err := c.Create(ctx, help); err != nil {
+		t.Fatal(err)
+	}
+	if phase, _ := run(help); phase != cellv1.RunSucceeded || help.Status.Output != out ||
+		!slices.Equal(ran[3], []string{"runuser", "-u", "www-data", "--", "/var/www/html/occ", "group:adduser", "--help"}) {
+		t.Errorf("help: %s, ran %v", phase, ran[len(ran)-1])
+	}
+	// A command found out runs as given and goes on to the health check,
+	// whatever the agent expected of it.
+	found := change("found", cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:disable", "anna"}, Effect: cellv1.EffectRead})
+	if err := c.Create(ctx, found); err != nil {
+		t.Fatal(err)
+	}
+	if phase, _ := run(found); phase != "" || found.Status.AppliedGeneration != 4 || !slices.Equal(ran[4], []string{"/var/www/html/occ", "user:disable", "anna"}) {
+		t.Errorf("a command found out: %s, %+v, ran %v", phase, found.Status, ran[len(ran)-1])
+	}
 }
 
 // Through the controller: a read an agent's policy approved runs without a

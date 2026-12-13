@@ -368,23 +368,78 @@ type ChangeRequestSpec struct {
 	Accepts []string `json:"accepts,omitempty"`
 }
 
-// ChangeCommand is an admin command of the app a change runs (E-531).
+// ChangeCommand is a command a change runs in the app's container
+// (E-531): one the app's manifest keeps (name and args), one an agent found
+// out from the app's docs and help (argv), or the help of the app's CLI
+// (help).
+// +kubebuilder:validation:XValidation:rule="(has(self.name) ? 1 : 0) + (has(self.argv) ? 1 : 0) + (has(self.help) ? 1 : 0) == 1",message="a command is exactly one of name, argv or help"
+// +kubebuilder:validation:XValidation:rule="has(self.name) || !has(self.args)",message="args are only for a command by name"
+// +kubebuilder:validation:XValidation:rule="!has(self.name) || !has(self.container) && !has(self.user)",message="a command by name brings its own container and user"
+// +kubebuilder:validation:XValidation:rule="!has(self.help) || self.effect == 'read'",message="reading help only reads"
 type ChangeCommand struct {
+	// Name is a command of the app's admin.commands.
 	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
 	// +kubebuilder:validation:MaxLength=40
-	Name string `json:"name"`
+	// +optional
+	Name string `json:"name,omitempty"`
 	// +kubebuilder:validation:MaxProperties=8
 	Args map[string]string `json:"args,omitempty"`
-	// Effect is the command's effect as recorded: the operator runs it
-	// only while the manifest still says so.
+	// Argv is a command found out, run as given: no shell.
+	// +kubebuilder:validation:MaxItems=32
+	// +kubebuilder:validation:items:MaxLength=1000
+	// +optional
+	Argv []string `json:"argv,omitempty"`
+	// Help are the words of the app's CLI and its subcommands whose help is
+	// read: the operator runs them with --help added.
+	// +kubebuilder:validation:MaxItems=6
+	// +kubebuilder:validation:items:Pattern=`^[A-Za-z0-9/][A-Za-z0-9/:._@=+-]*$`
+	// +kubebuilder:validation:items:MaxLength=200
+	// +optional
+	Help []string `json:"help,omitempty"`
+	// Container runs argv or help; default app.
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Container string `json:"container,omitempty"`
+	// User runs argv or help as this user of the container, through
+	// runuser; default the container's own.
+	// +kubebuilder:validation:Pattern=`^[a-z_][a-z0-9_-]*$`
+	// +kubebuilder:validation:MaxLength=32
+	// +optional
+	User string `json:"user,omitempty"`
+	// Effect is a named command's as the manifest recorded it, which the
+	// operator checks again; for argv the agent's word, which decides
+	// nothing; read for help.
 	// +kubebuilder:validation:Enum=read;add;change;delete
 	Effect string `json:"effect"`
 }
 
-// Harmless tells a command that changes nothing or only adds (E-531): it
-// needs no backup, and an agent's applies itself.
+// Harmless tells a command that changes nothing or only adds, as far as the
+// platform knows (E-531): the help of a CLI, or a command the manifest a
+// person approved marks so. It needs no backup, and an agent's applies
+// itself. An agent's word on a command it found out counts for nothing.
 func (c *ChangeCommand) Harmless() bool {
-	return c != nil && (c.Effect == EffectRead || c.Effect == EffectAdd)
+	return c != nil && (len(c.Help) > 0 || c.Name != "" && (c.Effect == EffectRead || c.Effect == EffectAdd))
+}
+
+// Reads tells a command that changes nothing, as far as the platform knows.
+func (c *ChangeCommand) Reads() bool {
+	return c != nil && (len(c.Help) > 0 || c.Name != "" && c.Effect == EffectRead)
+}
+
+// Says is the command as a person reads it.
+func (c *ChangeCommand) Says() string {
+	switch {
+	case len(c.Help) > 0:
+		return "the help of " + strings.Join(c.Help, " ")
+	case len(c.Argv) > 0:
+		s := strings.Join(c.Argv, " ")
+		if r := []rune(s); len(r) > 200 {
+			s = string(r[:200]) + "..."
+		}
+		return s
+	}
+	return c.Name
 }
 
 // FollowTask is status.followedBy of a change its task hears the news of

@@ -71,7 +71,7 @@ func pathApp(call string) bool {
 // about one app: an app's declared commands, each run a change of its own
 // (E-531).
 func (t taskRef) cellWide(call string) bool {
-	return t.App == "" && call == "POST /v0/apps/{name}/commands/{command}"
+	return t.App == "" && (call == "POST /v0/apps/{name}/commands" || call == "POST /v0/apps/{name}/help")
 }
 
 // holds tells whether the agent was given this call's tool about app.
