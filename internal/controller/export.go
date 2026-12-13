@@ -117,12 +117,6 @@ func ensureExportsKey(ctx context.Context, c client.Client) error {
 	return c.Update(ctx, s)
 }
 
-// Exported tells whether an export takes app in: the company's apps, not
-// a person's own (E-189), a copy or a restore test's copy (E-318).
-func Exported(app *cellv1.App) bool {
-	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
-}
-
 func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var ex cellv1.Export
 	if err := r.Get(ctx, req.NamespacedName, &ex); err != nil {
@@ -143,7 +137,7 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	var todo []cellv1.App
 	for _, a := range apps.Items {
-		if Exported(&a) {
+		if cell.Exported(&a) {
 			todo = append(todo, a)
 		}
 	}

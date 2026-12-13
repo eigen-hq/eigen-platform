@@ -14,6 +14,12 @@ import (
 // holds each app's keys (E-521).
 const ExportFormat = 2
 
+// Exported tells whether an export takes app in: the company's apps, not
+// a person's own (E-189), a copy or a restore test's copy (E-318).
+func Exported(app *cellv1.App) bool {
+	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
+}
+
 // ExportIndex is export.json, the last file an export writes: what it
 // holds, and that it is complete. Programs read it; people read README.md.
 type ExportIndex struct {
