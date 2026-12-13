@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"text/template"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // Render executes every string inside v as a Go template over data and
@@ -36,7 +37,7 @@ func renderTree(v any, data map[string]any) (any, error) {
 		if !strings.Contains(t, "{{") {
 			return t, nil
 		}
-		tpl, err := template.New("").Option("missingkey=error").Parse(t)
+		tpl, err := cellv1.Placeholder(t)
 		if err != nil {
 			return nil, fmt.Errorf("placeholder %q: %w", t, err)
 		}
