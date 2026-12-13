@@ -48,7 +48,8 @@ const (
 // database's root, certificates, the call relay, the backup's own keys)
 // stays the cell's. A copy keeps its own sign-in, bucket and keys to the
 // platform: its original uses the ones in the backup (E-318). The login of
-// a database the app shares is that database's.
+// a database the app shares is that database's. A person's assistant holds
+// their sign-in in its credentials, which no backup takes (E-504).
 func holdsKeys(app *cellv1.App, s *corev1.Secret) bool {
 	if s.Name == exportSecret {
 		return false // the key to an export's part, while one runs
@@ -60,8 +61,10 @@ func holdsKeys(app *cellv1.App, s *corev1.Secret) bool {
 		return false
 	}
 	switch s.Name {
-	case dbCredentials, mysqlName, cacheName, cell.AppCredentialsSecret:
+	case dbCredentials, mysqlName, cacheName:
 		return true
+	case cell.AppCredentialsSecret:
+		return !app.Spec.IsAssistant()
 	case oidcSecret, bucketSecret, cell.AppModelsSecret, cell.AppContextSecret, cell.SignInSecret:
 		return app.Spec.CopyOf == nil
 	}
