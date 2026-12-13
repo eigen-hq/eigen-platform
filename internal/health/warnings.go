@@ -361,7 +361,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 				in := time.Duration(left / g * float64(24*time.Hour))
 				soon = in < diskSoon
 				if in < 30*24*time.Hour {
-					detail += ", past 75% in about " + span(in)
+					detail += ", past 75% in about " + cell.Took(max(in, time.Hour).Round(time.Hour))
 				}
 			}
 		}
@@ -391,14 +391,6 @@ func diskGrowth(ctx context.Context, metrics Query) map[string]float64 {
 		return nil
 	}
 	return g
-}
-
-// span says a duration in hours or days.
-func span(d time.Duration) string {
-	if d < 48*time.Hour {
-		return fmt.Sprintf("%d hours", max(1, int(d.Hours())))
-	}
-	return fmt.Sprintf("%d days", int(d.Hours()/24))
 }
 
 // diskParts says what takes a machine's space: the volumes' replicas on

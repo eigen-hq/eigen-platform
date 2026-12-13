@@ -342,7 +342,7 @@ func checkNode(n corev1.Node, now time.Time) Result {
 		case c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue:
 			ready = true
 		case c.Type == corev1.NodeReady:
-			bad = append(bad, fmt.Sprintf("not ready for %s: %s", now.Sub(c.LastTransitionTime.Time).Round(time.Second), c.Message))
+			bad = append(bad, fmt.Sprintf("not ready for %s: %s", cell.Took(now.Sub(c.LastTransitionTime.Time)), c.Message))
 		case c.Status == corev1.ConditionTrue:
 			bad = append(bad, string(c.Type)+": "+c.Message)
 		}
@@ -897,7 +897,7 @@ func Load(ctx context.Context, rd client.Reader, now time.Time) (Status, error) 
 	if age := now.Sub(st.Checked); age > StaleAfter {
 		detail := "the operator has not checked the cell yet"
 		if !st.Checked.IsZero() {
-			detail = fmt.Sprintf("the operator last checked the cell %s ago", age.Round(time.Minute))
+			detail = fmt.Sprintf("the operator last checked the cell %s ago", cell.Took(age.Round(time.Minute)))
 		}
 		st.State = StateDegraded
 		st.Findings = append(st.Findings, Finding{Result: Result{ID: StaleID, Layer: Platform, Component: "operator",
