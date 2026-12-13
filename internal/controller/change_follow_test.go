@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -162,19 +163,21 @@ func TestChangeFollowFallsBackToDiagnose(t *testing.T) {
 	}
 }
 
-// A change set aside for another option of its answer (E-247) wakes no
-// task: the task hears of the approved one.
+// A change set aside for another option of its answer (E-247), or for the
+// agent's own revision (E-527), wakes no task: the task hears of the other.
 func TestExclusiveRejectionWakesNoTask(t *testing.T) {
-	start := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
-	cr, app := checkedUpdate(t, start)
-	cr.Status = cellv1.ChangeRequestStatus{}
-	cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Rejected", By: cellv1.PolicyExclusive}
-	g := followRig(t, cr, answeredTask(), app)
-	if got := g.at(start); got.Status.Phase != cellv1.RunRejected {
-		t.Fatalf("rejected: %s", got.Status.Phase)
-	}
-	if got := g.at(start.Add(time.Minute)); got.Status.Told != "" || g.task("probe-fix").Status.Reply != nil {
-		t.Fatalf("woken: told %q, reply %+v", got.Status.Told, g.task("probe-fix").Status.Reply)
+	for _, by := range []string{cellv1.PolicyExclusive, cellv1.PolicyRevised} {
+		start := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+		cr, app := checkedUpdate(t, start)
+		cr.Status = cellv1.ChangeRequestStatus{}
+		cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Rejected", By: by, Reason: "replaced by change probe-update-2"}
+		g := followRig(t, cr, answeredTask(), app)
+		if got := g.at(start); got.Status.Phase != cellv1.RunRejected {
+			t.Fatalf("%s rejected: %s", by, got.Status.Phase)
+		}
+		if got := g.at(start.Add(time.Minute)); got.Status.Told != "" || g.task("probe-fix").Status.Reply != nil {
+			t.Fatalf("%s woken: told %q, reply %+v", by, got.Status.Told, g.task("probe-fix").Status.Reply)
+		}
 	}
 }
 
@@ -668,6 +671,19 @@ func TestNewsOfAChangeThatChangedNothing(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Message: "nothing to change"},
 	}
 	if got := news(cr); strings.Contains(got, "watch goes on") || strings.Contains(got, "watch is over") || !strings.Contains(got, "checks did not run") {
+		t.Errorf("news %q", got)
+	}
+}
+
+// A person who approved the change with another version (E-527): the
+// task's news says what ran, so its receipt is for that.
+func TestNewsOfAnEditedChange(t *testing.T) {
+	cr := &cellv1.ChangeRequest{
+		Spec: cellv1.ChangeRequestSpec{App: "probe", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"version":"2.3"}`)}, Proposed: &apiextensionsv1.JSON{Raw: []byte(`{"version":"2.4"}`)},
+			Approval: cellv1.Approval{Decision: "Approved", By: "ada"}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Message: "app healthy with the change"},
+	}
+	if got := news(cr); !strings.Contains(got, `ada edited it before approving: it ran the patch {"version":"2.3"}`) {
 		t.Errorf("news %q", got)
 	}
 }

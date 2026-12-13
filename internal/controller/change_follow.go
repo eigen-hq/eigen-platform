@@ -44,6 +44,11 @@ func news(cr *cellv1.ChangeRequest) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Your change %s (%s of %s) ended: %s (%s).", cr.Name, action, cr.Spec.App, cr.Status.Phase, cr.Status.Message)
+	// The person who approved may have edited it (E-527): the receipt is
+	// for what ran.
+	if cr.Spec.Proposed != nil && cr.Spec.Patch != nil {
+		fmt.Fprintf(&b, "\n%s edited it before approving: it ran the patch %s, not the one you proposed.", cr.Spec.Approval.By, cell.WithholdJSON(cr.Spec.Patch.Raw))
+	}
 	watched, over := false, true
 	for i, c := range cr.Spec.Checks {
 		watched = watched || checkSpan(c) > verifyWindow

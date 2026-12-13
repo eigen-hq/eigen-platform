@@ -41,7 +41,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | See before approval which data of other apps an app reads (what it gets from the cell and what it does in people's names are on the slip, E-222, E-445) | open | Data access per app |
-| Improve a change before the yes, and undo more than updates: an admin approves a proposed update with another version or setting instead of declining it and asking again, and undoes a restore with one call. Built: the checks of a change edited before the yes (E-313), the preview on a copy (E-319) and on the slip (E-222), what a rollback loses (E-314), undo of an update in one click (E-221) | open | |
 | Four-eyes principle | deliberately not now (E-49): an admin may approve their own change, the change log shows who approved | |
 
 ### Apps in operation

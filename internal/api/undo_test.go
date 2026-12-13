@@ -19,6 +19,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 func TestUndoChange(t *testing.T) {
@@ -152,5 +153,66 @@ func TestUndoPassesAdmission(t *testing.T) {
 		if a := undo.Spec.Approval; a.Decision != "Approved" || a.By != "admin-user" || a.ByID != "uid-admin-user" || (undo.Spec.Replace != nil) != whole {
 			t.Errorf("undo of %s: %+v", name, undo.Spec)
 		}
+	}
+
+	// E-527: the undo of a restore, an approval with an edited patch, and a
+	// change set aside for a revision, as the API writes them.
+	api := h.server.Kube
+	files := installed("files", "oidc")
+	if err := admin.Create(ctx, files); err != nil {
+		t.Fatal(err)
+	}
+	restored := change("files", "files-restore-a")
+	restored.Spec.Action, restored.Spec.Patch, restored.Spec.Backup = "restore", nil, "files-nightly"
+	if err := admin.Create(ctx, restored); err != nil {
+		t.Fatal(err)
+	}
+	finished := metav1.Now()
+	restored.Status = cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Backup: "files-restore-a-pre", AppUID: string(files.UID), FinishedAt: &finished}
+	if err := admin.Status().Update(ctx, restored); err != nil {
+		t.Fatal(err)
+	}
+	pre := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "files-restore-a-pre"}, Spec: cellv1.BackupSpec{App: "files"}}
+	if err := admin.Create(ctx, pre); err != nil {
+		t.Fatal(err)
+	}
+	pre.Status.Phase = cellv1.RunCompleted
+	if err := admin.Status().Update(ctx, pre); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/changes/files-restore-a/undo", "admin", nil); code != 202 || field(body, "restores") != "files-restore-a-pre" || field(body, "approval", "decision") != "Approved" {
+		t.Errorf("undo of a restore: %d %v", code, body)
+	}
+
+	proposed := change("files", "files-update-b")
+	if err := admin.Create(ctx, proposed); err != nil {
+		t.Fatal(err)
+	}
+	proposed.Status.Phase = cellv1.RunWaitingForApproval
+	if err := admin.Status().Update(ctx, proposed); err != nil {
+		t.Fatal(err)
+	}
+	edited := proposed.DeepCopy()
+	edited.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(`{"version":"1.3"}`)}
+	if err := api.Update(ctx, edited, client.DryRunAll); err == nil || !strings.Contains(err.Error(), "patch changes only in the approval") {
+		t.Errorf("a patch edited without a decision: %v", err)
+	}
+	h.server.Resolve = func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: pinDigest}, nil }
+	_, body := h.do("GET", "/v0/changes/files-update-b", "admin", nil)
+	code, body := h.do("POST", "/v0/changes/files-update-b/approve", "admin", map[string]any{"revision": field(body, "revision"), "patch": map[string]any{"version": "1.3"}})
+	if code != 200 || field(body, "patch", "version") != "1.3" || field(body, "proposed", "version") != "1.1" {
+		t.Errorf("approve with an edit: %d %v", code, body)
+	}
+
+	earlier := change("files", "files-update-c")
+	if err := admin.Create(ctx, earlier); err != nil {
+		t.Fatal(err)
+	}
+	revision := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "files-update-d"}, Spec: cellv1.ChangeRequestSpec{App: "files"}}
+	if err := h.server.setAsideRevised(ctx, revision, time.Now().Add(time.Minute)); err != nil {
+		t.Fatalf("set aside: %v", err)
+	}
+	if err := admin.Get(ctx, client.ObjectKeyFromObject(earlier), earlier); err != nil || earlier.Spec.Approval.By != cellv1.PolicyRevised {
+		t.Errorf("set aside: %v %+v", err, earlier.Spec.Approval)
 	}
 }

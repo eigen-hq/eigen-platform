@@ -277,7 +277,8 @@ type ChangeRequest struct {
 	Status ChangeRequestStatus `json:"status,omitempty"`
 }
 
-// +kubebuilder:validation:XValidation:rule="!has(oldSelf.patch) || self.patch == oldSelf.patch",message="patch is immutable"
+// +kubebuilder:validation:XValidation:rule="!has(oldSelf.patch) || self.patch == oldSelf.patch || (self.action == 'update' && !has(oldSelf.approval.decision) && has(self.approval.decision) && self.approval.decision == 'Approved')",message="patch changes only in the approval of an update"
+// +kubebuilder:validation:XValidation:rule="has(self.proposed) == has(oldSelf.proposed) ? (!has(self.proposed) || self.proposed == oldSelf.proposed) : (has(self.proposed) && has(oldSelf.patch) && self.patch != oldSelf.patch)",message="proposed is set with the edit of a patch, then kept"
 // +kubebuilder:validation:XValidation:rule="self.action == oldSelf.action",message="action is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.replace) == has(oldSelf.replace) && (!has(self.replace) || self.replace == oldSelf.replace)",message="replace is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.backup) == has(oldSelf.backup) && (!has(self.backup) || self.backup == oldSelf.backup)",message="backup is immutable"
@@ -322,6 +323,13 @@ type ChangeRequestSpec struct {
 	// +kubebuilder:validation:Schemaless
 	// +kubebuilder:validation:Type=object
 	Patch *apiextensionsv1.JSON `json:"patch,omitempty"`
+	// Proposed is the patch as it was proposed, kept when the person who
+	// approved the update edited it in the same write (E-527): the change
+	// log shows who changed what.
+	// +kubebuilder:pruning:PreserveUnknownFields
+	// +kubebuilder:validation:Schemaless
+	// +kubebuilder:validation:Type=object
+	Proposed *apiextensionsv1.JSON `json:"proposed,omitempty"`
 	// Manifest is the whole app spec a deploy's update puts in place, which
 	// later deploys of the app compare with (E-195); an install's is its
 	// Patch.

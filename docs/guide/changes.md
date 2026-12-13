@@ -1,6 +1,6 @@
 ---
 title: "Decide what waits for you"
-summary: "Approve or decline what agents and people propose, read the change log, and undo an update."
+summary: "Approve or decline what agents and people propose, approve an update with another version, read the change log, and undo an update or a restore."
 area: Agents and changes
 order: 2
 icon: changes
@@ -16,7 +16,8 @@ Before you start: admins decide everything. A manager decides updates, restarts 
 1. Open Changes. **Waiting for a decision** lists each change that needs a person, newest first, with who proposed it, the app and the reason.
 2. Press **See the plan** on a slip. Read the steps that run after a yes, the risk, what protects it and what a rollback would do.
 3. Optional: press **Edit the checks** (or **Add checks**) to set what proves the change worked.
-4. Press **Approve**, or press **Decline** and write why. The agent that proposed it hears your reason and proposes something else.
+4. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
+5. Press **Approve** (or **Approve as edited**), or press **Decline** and write why. The agent that proposed it hears your reason and proposes something else.
 
 Result: an approved change runs, and the **Change log** shows it **Applied**, or **Rolled back** if the app was not healthy afterwards.
 
@@ -31,19 +32,20 @@ The backup target, mail, models and calls of outside tools are proposals on the 
 
 Result: the keys go straight to the setting's secret, never to the task or the agent.
 
-## Undo an update
+## Undo an update or a restore
 
-1. In the **Change log**, open the finished update.
+1. In the **Change log**, open the finished update or restore.
 2. Press **Undo this change**.
 
-Result: a new update puts back what the update replaced, with a backup first and a health check. Only admins can undo.
+Result: a new change puts back what the first one replaced, with a backup first and a health check. An update gets its previous settings back. A restore gets back the data from just before it, from the backup it took first; what people wrote since the restore goes, and stays in the undo's own backup. Only admins can undo.
 
 ## Good to know
 
 - A check proves a change worked after the health check: memory, processor or response time below a limit, no restarts, or no log line with a given text, for a time you set.
 - The tabs of the **Change log** filter it: **All**, **By people**, **By agents**, **Not applied**. Press a bar of the chart for one day. Open a change for **Where it stands**; **How the agent got there** opens its task.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
-- Restarts, restores and installs have no undo. To undo an install, remove the app (Guide: Remove an app).
+- Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy under Backups, Mailboxes.
+- When an agent proposes a revised change after your reply, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
 
 ## If it does not work
 
@@ -52,7 +54,10 @@ Result: a new update puts back what the update replaced, with a backup first and
 - **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Restore data from a backup).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.
 - "Nextcloud changed since you looked at this change": the app moved on since you opened the slip. Read the new plan, then decide.
-- "undo the later changes first, newest first": the app changed after that update. Undo the later ones first.
+- "undo the later changes first, newest first": the app changed after that update. Undo the later ones first. The same holds for a restore: another update or restore of the app after it is undone first.
+- "The backup from before restore ... is gone": the backup a restore took first is no longer kept, so the state before cannot come back. Bring back another backup (Guide: Restore data from a backup).
+- "Only an admin decides on this change as you edited it": as a manager, your edit opens the app to more people, a port, the platform or people's mail. Approve it as proposed, or ask an admin.
+- "This change cannot be edited": a restart, restore or removal has no settings, and a deploy's update or an undo writes a whole manifest. Decline it and say what you want instead.
 - An update that changed nothing shows its checks as "Did not run".
 
 ## Details
@@ -60,10 +65,11 @@ Result: a new update puts back what the update replaced, with a backup first and
 - The plan also shows: for a restore, which backup it brings back; for an install or an update that touches access, what the app gets (who signs in, who may open it, ports past the sign-in, data, keys, models, the internet, the kind of machine it runs on), with what reaches past the sign-in marked as a warning; the image the version is fixed to ("image sha256:1ae5d2259a11 fixed now", the whole digest under **Image**); how a copy of the app ran when an agent tried the change there first; and **The exact change**.
 - A rollback either "puts the previous settings back on the data as it is", or "brings back the backup taken right before the change", losing what the app wrote since. A grown volume or database never shrinks again.
 - A yes holds for exactly what you saw. Choosing one option of an agent's answer sets the others aside. **Edit the checks** turns the button into **Approve with these checks**.
+- **Edit the change** approves your edit in the same step, never before: the platform checks it as it checks a proposal, fixes the image of the version you set, and rates its risk again. The change keeps what was proposed beside what runs (`proposed` and `patch` in `getChange`), and your name as the one who approved, so the log shows who changed what. The agent hears what ran. A manager decides an edit only when they decide both the change as proposed and as edited.
 - A decline's reason takes up to 1000 characters; a manager's stays on the change. Everyone else sees the plan only, marked "Waiting for an admin". Assistants never approve.
 - Checks: up to eight per install, update or restart, each for 1 minute to 7 days, starting two minutes after the app is healthy. States: Passed, Failed, Inconclusive (never counts as passed), Watching, Checking. A check that fails within 15 minutes rolls an update back, fails an install (the app stays for a diagnosis) or fails a restart and opens a diagnosis task; later it only opens a diagnosis task. While a change is in its checking window, no other change of the same app starts.
 - Overview lists the newest five changes that wait.
 - The log's chart covers 30 days. **Export** downloads the shown rows as CSV.
-- An undo works only while the app is as that update left it.
+- An undo works only while the app is as that update or restore left it. Agents and scripts call `undoChange`; an agent proposes the undo of a restore as `restoreApp` with the backup the restore took first, and you approve it.
 - A setting's proposal can be approved only once the agent has answered or asked ("Decide once the agent has answered"). **Reject** tells the agent, which hears your reason when you reply.
 - A change's impact compares 1 hour, 1 day and 1 week before it started and after it ended, with the other actions in those windows.

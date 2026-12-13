@@ -154,9 +154,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		} else {
 			r.passes.Delete(passKey(&cr))
 		}
-		// One set aside for another option of its answer: the task hears
-		// of the approved one (E-247).
-		if cr.Status.Phase == cellv1.RunRejected && cr.Spec.Task != "" && cr.Spec.Approval.By != cellv1.PolicyExclusive {
+		// One set aside for another option of its answer or for the
+		// agent's revision: the task hears of the other one (E-247, E-527).
+		if cr.Status.Phase == cellv1.RunRejected && cr.Spec.Task != "" && !cr.Spec.Approval.SetAside() {
 			return r.tellRejected(ctx, &cr)
 		}
 		if cr.Status.FollowedBy != followTask {

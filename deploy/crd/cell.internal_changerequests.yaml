@@ -225,6 +225,13 @@ spec:
                   the spec).'
                 type: object
                 x-kubernetes-preserve-unknown-fields: true
+              proposed:
+                description: |-
+                  Proposed is the patch as it was proposed, kept when the person who
+                  approved the update edited it in the same write (E-527): the change
+                  log shows who changed what.
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
               reason:
                 type: string
               replace:
@@ -270,8 +277,14 @@ spec:
             - requester
             type: object
             x-kubernetes-validations:
-            - message: patch is immutable
-              rule: '!has(oldSelf.patch) || self.patch == oldSelf.patch'
+            - message: patch changes only in the approval of an update
+              rule: '!has(oldSelf.patch) || self.patch == oldSelf.patch || (self.action
+                == ''update'' && !has(oldSelf.approval.decision) && has(self.approval.decision)
+                && self.approval.decision == ''Approved'')'
+            - message: proposed is set with the edit of a patch, then kept
+              rule: 'has(self.proposed) == has(oldSelf.proposed) ? (!has(self.proposed)
+                || self.proposed == oldSelf.proposed) : (has(self.proposed) && has(oldSelf.patch)
+                && self.patch != oldSelf.patch)'
             - message: action is immutable
               rule: self.action == oldSelf.action
             - message: replace is immutable

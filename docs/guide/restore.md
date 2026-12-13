@@ -62,7 +62,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 ## Choose the right one
 
 - Not sure what you need: **Copy** first. It costs a little disk and memory while it lives and risks nothing.
-- You know the last good time: **Bring back** that backup. If it was the wrong one, the safety backup lets you go back to now.
+- You know the last good time: **Bring back** that backup. If it was the wrong one, open the restore under Changes and press **Undo this change**: it brings back the safety backup, the state just before the restore (Guide: Decide what waits for you).
 - The cell or the target is lost: you need the target, its login and the backup key (Guide: How backups keep your data safe).
 
 ## If it does not work

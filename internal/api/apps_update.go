@@ -103,14 +103,27 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 
 // update records req as an update change of app, the way PATCH does.
 func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *cellv1.App, req updateRequest) error {
-	// An agent read the spec with its secrets withheld (viewAppFor).
-	cur, err := json.Marshal(app.Spec)
+	pin, err := s.prepareUpdate(r.Context(), app, &req)
 	if err != nil {
 		return err
 	}
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
+		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
+}
+
+// prepareUpdate checks req's patch on app and makes it what the change
+// writes: withheld values back, images pinned, the cost and a move in the
+// reason. pin is the app when the change must run on it as read. A patch a
+// person edits before their yes goes through it too (E-527).
+func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *updateRequest) ([]*cellv1.App, error) {
+	// An agent read the spec with its secrets withheld (viewAppFor).
+	cur, err := json.Marshal(app.Spec)
+	if err != nil {
+		return nil, err
+	}
 	sent := req.Patch
 	if req.Patch, err = cell.RestoreWithheld(req.Patch, cur); err != nil {
-		return errorf(http.StatusBadRequest, "patch: %v", err)
+		return nil, errorf(http.StatusBadRequest, "patch: %v", err)
 	}
 	// A value restored is the one read now: an admin who changes it
 	// before this change applies must not get the old one back.
@@ -120,24 +133,24 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	}
 	spec, err := checkPatch(app, req.Patch)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := growsOnly(app, spec); err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.officeFree(r.Context(), &app.Spec, spec); err != nil {
-		return err
+	if err := s.officeFree(ctx, &app.Spec, spec); err != nil {
+		return nil, err
 	}
 	// Another image runs as the one its registry names now (E-417): the
 	// change carries its digest, so a yes approves that image.
 	if movesImage(&app.Spec, spec) {
 		asked := spec.DeepCopy()
-		if err := s.pinImages(r.Context(), app.Name, spec, "version "+spec.Version, "Check the version's tag at the registry"); err != nil {
-			return err
+		if err := s.pinImages(ctx, app.Name, spec, "version "+spec.Version, "Check the version's tag at the registry"); err != nil {
+			return nil, err
 		}
 		var whole bool
 		if req.Patch, whole, err = withPins(req.Patch, asked, spec); err != nil {
-			return err
+			return nil, err
 		}
 		// A list it rewrites runs only on the app as it was read.
 		if whole && len(pin) == 0 {
@@ -145,17 +158,17 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 		}
 	}
 	if spec.SecondCopy && !app.Spec.SecondCopy {
-		if req.Reason, err = s.secondCopy(r.Context(), app, spec, req.Reason); err != nil {
-			return err
+		if req.Reason, err = s.secondCopy(ctx, app, spec, req.Reason); err != nil {
+			return nil, err
 		}
 	}
 	if spec.Placement != app.Spec.Placement {
-		if req.Reason, err = s.placementFits(r.Context(), app, spec, req.Reason); err != nil {
-			return err
+		if req.Reason, err = s.placementFits(ctx, app, spec, req.Reason); err != nil {
+			return nil, err
 		}
 	}
 	if err := checkPlatformAPI(spec); err != nil {
-		return err
+		return nil, err
 	}
 	// The cluster checks the changed app first (its ports, ...), so a
 	// change it would refuse is refused before anyone approves it.
@@ -164,9 +177,9 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	next := app.DeepCopy()
 	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		next.Spec = *spec
-		err := s.Kube.Update(r.Context(), next, client.DryRunAll)
+		err := s.Kube.Update(ctx, next, client.DryRunAll)
 		if apierrors.IsConflict(err) {
-			if err := s.Kube.Get(r.Context(), client.ObjectKeyFromObject(app), next); err != nil {
+			if err := s.Kube.Get(ctx, client.ObjectKeyFromObject(app), next); err != nil {
 				return err
 			}
 			// Only the status may have moved: the patch was built on this spec.
@@ -177,20 +190,19 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 		return err
 	})
 	if apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) {
-		return errorf(http.StatusBadRequest, "manifest: %v", err)
+		return nil, errorf(http.StatusBadRequest, "manifest: %v", err)
 	} else if err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.domainsFree(r.Context(), app.Name, &app.Spec, spec); err != nil {
-		return err
+	if err := s.domainsFree(ctx, app.Name, &app.Spec, spec); err != nil {
+		return nil, err
 	}
 	if subs := spec.Access.Subdomains(); !slices.Equal(subs, app.Spec.Access.Subdomains()) {
-		if err := s.subdomainFree(r.Context(), app.Name, subs...); err != nil {
-			return err
+		if err := s.subdomainFree(ctx, app.Name, subs...); err != nil {
+			return nil, err
 		}
 	}
-	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: patchRisk(req.Patch),
-		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
+	return pin, nil
 }
 
 // movesImage tells whether next runs other images than was: another
