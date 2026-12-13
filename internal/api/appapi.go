@@ -1,0 +1,605 @@
+package api
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+
+	"sigs.k8s.io/yaml"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// An app's own HTTP API, called as the person (E-535): the way in for an
+// app without MCP tools, and for what its tools leave out. The agent finds
+// the operation in the app's OpenAPI description (findAppApi) or its docs;
+// the platform sends the call to the app inside the cell with the person's
+// sign-in or key (asPerson). Only GET and HEAD are reads (RFC 9110): any
+// other call by an agent is a plan step a person approves.
+
+// appAPIClient calls apps inside the cell; it follows no redirect, which
+// would leave the app.
+var appAPIClient = &http.Client{Timeout: time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+// maxAppAnswer is what an app's answer may hold for the caller; the rest is
+// cut, as a model reads it.
+const maxAppAnswer = 32 << 10
+
+var apiMethods = []string{http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete}
+
+// reads tells a method that changes nothing (RFC 9110, safe methods).
+func reads(method string) bool { return method == http.MethodGet || method == http.MethodHead }
+
+var headerName = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+
+// apiCall is one call of an app's API.
+type apiCall struct {
+	Method string `json:"method"`
+	// Path is the app's path with its query, such as /api/v1/tasks?page=2.
+	Path string `json:"path"`
+	// Headers the app's API asks for, such as OCS-APIRequest; never the
+	// sign-in, which the platform sets.
+	Headers map[string]string `json:"headers,omitempty"`
+	// Body is JSON; a JSON string is sent as it is, with the Content-Type
+	// in Headers.
+	Body json.RawMessage `json:"body,omitempty"`
+}
+
+// check normalises and checks a call before it goes anywhere.
+func (a *apiCall) check() error {
+	a.Method = strings.ToUpper(strings.TrimSpace(a.Method))
+	if !slices.Contains(apiMethods, a.Method) {
+		return errorf(http.StatusBadRequest, "method %q: one of %s", a.Method, strings.Join(apiMethods, ", "))
+	}
+	if !strings.HasPrefix(a.Path, "/") || strings.HasPrefix(a.Path, "//") || len(a.Path) > 2048 ||
+		strings.ContainsFunc(a.Path, func(r rune) bool { return !unicode.IsPrint(r) || r == ' ' || r == '#' }) {
+		return errorf(http.StatusBadRequest, "path %q: the app's own path starting with one /, with its query, without spaces or #", a.Path)
+	}
+	if len(a.Headers) > 8 {
+		return errorf(http.StatusBadRequest, "at most 8 headers")
+	}
+	for k, v := range a.Headers {
+		l := strings.ToLower(k)
+		if !headerName.MatchString(k) || len(v) > 512 || strings.ContainsFunc(v, func(r rune) bool { return !unicode.IsPrint(r) }) {
+			return errorf(http.StatusBadRequest, "header %q: a name of letters, digits and dashes, a value of at most 512 printable characters", k)
+		}
+		// Who the call is for is the platform's to say, never the caller's.
+		if slices.Contains([]string{"authorization", "proxy-authorization", "cookie", "host", "content-length", "transfer-encoding", "connection"}, l) ||
+			strings.HasPrefix(l, "x-authentik-") || strings.HasPrefix(l, "x-forwarded-") || l == strings.ToLower(cell.UserHeader) {
+			return errorf(http.StatusBadRequest, "header %s is the platform's to set: it signs in as the person itself", k)
+		}
+	}
+	if len(a.Body) > 8<<10 {
+		return errorf(http.StatusBadRequest, "the body has %d bytes, at most 8192", len(a.Body))
+	}
+	if len(a.Body) > 0 && reads(a.Method) {
+		return errorf(http.StatusBadRequest, "a %s call has no body", a.Method)
+	}
+	return nil
+}
+
+// says is the call in words, whole, for the person who approves it.
+func (a *apiCall) says(app *cellv1.App) string {
+	s := fmt.Sprintf("In %s, call %s %s", appTitle(app), a.Method, a.Path)
+	if len(a.Body) > 0 {
+		s += " with " + string(a.Body)
+	}
+	return s
+}
+
+// apiAnswer is what the app answered.
+type apiAnswer struct {
+	Status      int    `json:"status"`
+	ContentType string `json:"contentType,omitempty"`
+	// Body is the app's answer: JSON as it came, other text as a string.
+	Body json.RawMessage `json:"body,omitempty"`
+	// Cut tells that the answer was longer and is cut.
+	Cut bool `json:"cut,omitempty"`
+	// As says as whom and how the app saw the call.
+	As string `json:"as"`
+}
+
+// appBase is where the API reaches an app's own service in the cell.
+func (s *Server) appBase(app *cellv1.App) (string, error) {
+	if s.Apps != "" {
+		return s.Apps, nil
+	}
+	svc, err := cellv1.ServiceName(app.Spec.Access.Service, app.Name)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", svc, app.Name, app.Spec.Access.Port), nil
+}
+
+// callApp sends a call to app as p and reads its answer. An app that
+// refuses the person's sign-in fails the call with what to do instead.
+func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall) (*apiAnswer, error) {
+	if err := a.check(); err != nil {
+		return nil, err
+	}
+	base, err := s.appBase(app)
+	if err != nil {
+		return nil, err
+	}
+	u, err := url.Parse(base + a.Path)
+	if err != nil {
+		return nil, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
+	}
+	if b, _ := url.Parse(base); b == nil || u.Host != b.Host {
+		return nil, errorf(http.StatusBadRequest, "path %q leaves the app", a.Path)
+	}
+	var body io.Reader
+	contentType := "application/json"
+	if len(a.Body) > 0 {
+		var text string
+		if json.Unmarshal(a.Body, &text) == nil {
+			body, contentType = strings.NewReader(text), ""
+		} else {
+			body = bytes.NewReader(a.Body)
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, a.Method, u.String(), body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json, */*;q=0.5")
+	if body != nil && contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	for k, v := range a.Headers {
+		req.Header.Set(k, v)
+	}
+	how, err := s.asPerson(ctx, req, app, p)
+	if err != nil {
+		return nil, err
+	}
+	res, err := appAPIClient.Do(req)
+	if err != nil {
+		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", appTitle(app))
+	}
+	defer func() { _ = res.Body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxAppAnswer+1))
+	if err != nil {
+		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", appTitle(app))
+	}
+	if res.StatusCode == http.StatusUnauthorized && app.Spec.Access.Auth.Mode == "oidc" {
+		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
+	}
+	ans := &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
+	if len(data) > maxAppAnswer {
+		data, ans.Cut = data[:maxAppAnswer], true
+	}
+	if len(data) > 0 {
+		if json.Valid(data) {
+			ans.Body = data
+		} else {
+			ans.Body, _ = json.Marshal(strings.ToValidUTF8(string(data), ""))
+		}
+	}
+	return ans, nil
+}
+
+// callAppAPI calls the app's own API as the person (E-535).
+func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var a apiCall
+	if err := readJSON(r, &a); err != nil {
+		return err
+	}
+	if err := a.check(); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	if c.Via == ViaApp {
+		return errorf(http.StatusForbidden, "an app reaches another app through a grant of its tools (E-529), not through the platform API")
+	}
+	app, err := s.app(ctx, r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	if c.Role == RoleAgent && !reads(a.Method) {
+		return proposeCall(app, a)
+	}
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return err
+	}
+	ans, err := s.callApp(ctx, app, p, a)
+	if err != nil {
+		return err
+	}
+	actionDetail(ctx, fmt.Sprintf("%s %s as %s: %d", a.Method, a.Path, ans.As, ans.Status))
+	if ans.Status >= 400 {
+		actionFailed(ctx)
+	}
+	writeJSON(w, http.StatusOK, ans)
+	return nil
+}
+
+// proposeCall is the answer to an agent's call that may change an app: a
+// person approves it as a plan step.
+func proposeCall(app *cellv1.App, a apiCall) *Error {
+	step, _ := json.Marshal(map[string]any{"call": map[string]any{"app": app.Name, "method": a.Method, "path": a.Path, "headers": a.Headers, "body": a.Body}})
+	return &Error{Status: http.StatusForbidden, Code: "propose-step",
+		Msg:    fmt.Sprintf("A %s call may change %s, so a person approves it", a.Method, appTitle(app)),
+		Detail: "Only GET and HEAD read without changing anything; the platform cannot tell what this call does.",
+		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
+}
+
+// apiDocs keeps the API descriptions apps serve for a while, so a search
+// does not fetch a large one each time.
+// ponytail: in memory, ten minutes, all apps; per app and smaller if it grows.
+type apiDocs struct {
+	mu sync.Mutex
+	m  map[string]cachedDoc
+}
+
+type cachedDoc struct {
+	doc   string
+	ops   []apiOp
+	title string
+	at    time.Time
+}
+
+// docPaths are where apps commonly serve their OpenAPI or Swagger
+// description, tried in order when the caller names none.
+var docPaths = []string{"/openapi.json", "/swagger.json", "/swagger.v1.json", "/api/v1/docs.json", "/openapi.yaml",
+	"/api/openapi.json", "/api/v1/openapi.json", "/api/swagger.json", "/v3/api-docs", "/api-docs", "/docs/openapi.json"}
+
+type apiParam struct {
+	Name     string `json:"name"`
+	In       string `json:"in"`
+	Type     string `json:"type,omitempty"`
+	Required bool   `json:"required,omitempty"`
+}
+
+// apiOp is one operation of an app's API, short.
+type apiOp struct {
+	Method  string     `json:"method"`
+	Path    string     `json:"path"`
+	Summary string     `json:"summary,omitempty"`
+	Params  []apiParam `json:"params,omitempty"`
+	// Body names the fields of a JSON body and their types; * marks a
+	// required one.
+	Body map[string]string `json:"body,omitempty"`
+	tags []string
+	text string
+}
+
+type tagCount struct {
+	Tag   string `json:"tag"`
+	Count int    `json:"count"`
+}
+
+type apiFound struct {
+	Doc        string     `json:"doc"`
+	Title      string     `json:"title,omitempty"`
+	Operations int        `json:"operations"`
+	Tags       []tagCount `json:"tags,omitempty"`
+	Found      []apiOp    `json:"found"`
+}
+
+// findAppAPI searches the API description an app serves for the
+// operations a job needs (E-535): the platform reads the description, the
+// model gets the few operations that match.
+func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	if c.Via == ViaApp {
+		return errorf(http.StatusForbidden, "an app reaches another app through a grant of its tools (E-529), not through the platform API")
+	}
+	app, err := s.app(ctx, r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	doc := r.URL.Query().Get("doc")
+	if doc != "" && (!strings.HasPrefix(doc, "/") || strings.HasPrefix(doc, "//")) {
+		return errorf(http.StatusBadRequest, "doc %q: the app's own path of its API description, such as /swagger.json", doc)
+	}
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return err
+	}
+	if ok, err := s.mayUse(ctx, p.Username, app); err != nil || !ok {
+		if err == nil {
+			err = errorf(http.StatusForbidden, "%s may not open app %s", p.Username, app.Name)
+		}
+		return err
+	}
+	d, err := s.apiDoc(ctx, app, p, doc)
+	if err != nil {
+		return err
+	}
+	out := apiFound{Doc: d.doc, Title: d.title, Operations: len(d.ops), Found: []apiOp{}}
+	words := strings.Fields(strings.ToLower(r.URL.Query().Get("find")))
+	if len(words) == 0 {
+		counts := map[string]int{}
+		for _, op := range d.ops {
+			for _, t := range op.tags {
+				counts[t]++
+			}
+		}
+		for t, n := range counts {
+			out.Tags = append(out.Tags, tagCount{t, n})
+		}
+		slices.SortFunc(out.Tags, func(a, b tagCount) int { return cmp.Or(b.Count-a.Count, strings.Compare(a.Tag, b.Tag)) })
+		out.Tags = out.Tags[:min(len(out.Tags), 40)]
+		writeJSON(w, http.StatusOK, out)
+		return nil
+	}
+	type scored struct {
+		op    apiOp
+		score int
+	}
+	var hits []scored
+	for _, op := range d.ops {
+		n := 0
+		for _, w := range words {
+			if strings.Contains(op.text, w) {
+				n++
+			}
+		}
+		if n > 0 {
+			hits = append(hits, scored{op, n})
+		}
+	}
+	slices.SortStableFunc(hits, func(a, b scored) int { return b.score - a.score })
+	for _, h := range hits[:min(len(hits), 15)] {
+		out.Found = append(out.Found, h.op)
+	}
+	actionDetail(ctx, fmt.Sprintf("searched %s of %s for %q: %d of %d", d.doc, app.Name, strings.Join(words, " "), len(out.Found), len(d.ops)))
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// apiDoc reads the API description app serves at doc, or at the first of
+// the common places that has one.
+func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string) (cachedDoc, error) {
+	key := app.Name + " " + doc
+	s.apiDocs.mu.Lock()
+	d, ok := s.apiDocs.m[key]
+	s.apiDocs.mu.Unlock()
+	if ok && s.now().Sub(d.at) < 10*time.Minute {
+		return d, nil
+	}
+	tried := []string{doc}
+	if doc == "" {
+		tried = docPaths
+	}
+	var last string
+	for _, path := range tried {
+		ans, err := s.readDoc(ctx, app, p, path)
+		if err != nil {
+			return cachedDoc{}, err
+		}
+		if ans == nil {
+			last = path
+			continue
+		}
+		d = cachedDoc{doc: path, ops: ans.ops, title: ans.title, at: s.now()}
+		s.apiDocs.mu.Lock()
+		if s.apiDocs.m == nil || len(s.apiDocs.m) > 100 {
+			s.apiDocs.m = map[string]cachedDoc{}
+		}
+		s.apiDocs.m[key] = d
+		s.apiDocs.mu.Unlock()
+		return d, nil
+	}
+	where := "at " + last
+	if doc == "" {
+		where = "at any of the usual places (" + strings.Join(docPaths, ", ") + ")"
+	}
+	return cachedDoc{}, &Error{Status: http.StatusNotFound, Code: "no-api-description",
+		Msg:    fmt.Sprintf("%s describes no API %s", appTitle(app), where),
+		Detail: "The platform reads OpenAPI and Swagger descriptions the app serves itself.",
+		Next: []Step{{Text: "Find in the app's docs where it describes its API, and search there with doc.", Operation: "searchContext"},
+			{Text: "Or call the operations its docs name directly.", Operation: "callAppApi"},
+			{Text: "Or do the job with its CLI.", Operation: "readAppHelp"}}}
+}
+
+type parsedDoc struct {
+	title string
+	ops   []apiOp
+}
+
+// readDoc fetches and reads one description; nil when the app has none
+// there. Descriptions are mostly public; one that asks for a sign-in is
+// read as the person.
+func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path string) (*parsedDoc, error) {
+	base, err := s.appBase(app)
+	if err != nil {
+		return nil, err
+	}
+	get := func(signed bool) (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json, application/yaml;q=0.9, */*;q=0.5")
+		if signed {
+			if _, err := s.asPerson(ctx, req, app, p); err != nil {
+				return nil, err
+			}
+		}
+		return appAPIClient.Do(req)
+	}
+	res, err := get(false)
+	if err == nil && (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden) {
+		_ = res.Body.Close()
+		res, err = get(true)
+	}
+	if err != nil {
+		var e *Error
+		if errors.As(err, &e) {
+			return nil, e
+		}
+		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", appTitle(app))
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return nil, nil
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	if err != nil {
+		return nil, upstream(http.StatusBadGateway, err, "%s's API description broke off", appTitle(app))
+	}
+	return parseAPIDoc(data), nil
+}
+
+// parseAPIDoc reads an OpenAPI 3 or Swagger 2 description, in JSON or
+// YAML; nil for anything else (an app's web page, for one).
+func parseAPIDoc(data []byte) *parsedDoc {
+	var raw map[string]any
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return nil
+	}
+	if raw["openapi"] == nil && raw["swagger"] == nil {
+		return nil
+	}
+	paths, _ := raw["paths"].(map[string]any)
+	if paths == nil {
+		return nil
+	}
+	info, _ := raw["info"].(map[string]any)
+	title, _ := info["title"].(string)
+	base, _ := raw["basePath"].(string)
+	if servers, _ := raw["servers"].([]any); len(servers) > 0 {
+		if s0, _ := servers[0].(map[string]any); s0 != nil {
+			if u, _ := s0["url"].(string); u != "" {
+				if pu, err := url.Parse(u); err == nil {
+					base = pu.Path
+				}
+			}
+		}
+	}
+	base = strings.TrimSuffix(base, "/")
+	ref := func(v any) map[string]any {
+		m, _ := v.(map[string]any)
+		r, _ := m["$ref"].(string)
+		if r == "" {
+			return m
+		}
+		var at any = raw
+		for _, part := range strings.Split(strings.TrimPrefix(r, "#/"), "/") {
+			mm, _ := at.(map[string]any)
+			at = mm[strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")]
+		}
+		out, _ := at.(map[string]any)
+		return out
+	}
+	typeOf := func(schema map[string]any) string {
+		if r, _ := schema["$ref"].(string); r != "" {
+			return r[strings.LastIndex(r, "/")+1:]
+		}
+		t, _ := schema["type"].(string)
+		if t == "array" {
+			items, _ := schema["items"].(map[string]any)
+			if r, _ := items["$ref"].(string); r != "" {
+				return "array of " + r[strings.LastIndex(r, "/")+1:]
+			}
+			it, _ := items["type"].(string)
+			return "array of " + it
+		}
+		return t
+	}
+	fields := func(schema map[string]any) map[string]string {
+		schema = ref(schema)
+		props, _ := schema["properties"].(map[string]any)
+		if len(props) == 0 {
+			return nil
+		}
+		req := map[string]bool{}
+		if list, _ := schema["required"].([]any); list != nil {
+			for _, x := range list {
+				if s, ok := x.(string); ok {
+					req[s] = true
+				}
+			}
+		}
+		out := map[string]string{}
+		for name, v := range props {
+			if len(out) == 30 {
+				break
+			}
+			ps, _ := v.(map[string]any)
+			t := typeOf(ps)
+			if req[name] {
+				t += " *"
+			}
+			out[name] = t
+		}
+		return out
+	}
+	var ops []apiOp
+	for path, v := range paths {
+		item, _ := v.(map[string]any)
+		shared, _ := item["parameters"].([]any)
+		for _, m := range []string{"get", "head", "post", "put", "patch", "delete"} {
+			op, _ := item[m].(map[string]any)
+			if op == nil {
+				continue
+			}
+			o := apiOp{Method: strings.ToUpper(m), Path: base + path}
+			o.Summary, _ = op["summary"].(string)
+			desc, _ := op["description"].(string)
+			if o.Summary == "" {
+				o.Summary = desc
+			}
+			if len(o.Summary) > 200 {
+				o.Summary = o.Summary[:200]
+			}
+			id, _ := op["operationId"].(string)
+			if tags, _ := op["tags"].([]any); tags != nil {
+				for _, t := range tags {
+					if s, ok := t.(string); ok {
+						o.tags = append(o.tags, s)
+					}
+				}
+			}
+			params, _ := op["parameters"].([]any)
+			for _, pv := range append(slices.Clone(shared), params...) {
+				pm := ref(pv)
+				name, _ := pm["name"].(string)
+				in, _ := pm["in"].(string)
+				if in == "body" {
+					sc, _ := pm["schema"].(map[string]any)
+					o.Body = fields(sc)
+					continue
+				}
+				t, _ := pm["type"].(string)
+				if sc, _ := pm["schema"].(map[string]any); sc != nil {
+					t = typeOf(sc)
+				}
+				req, _ := pm["required"].(bool)
+				if name != "" {
+					o.Params = append(o.Params, apiParam{Name: name, In: in, Type: t, Required: req})
+				}
+			}
+			if rb := ref(op["requestBody"]); rb != nil {
+				content, _ := rb["content"].(map[string]any)
+				if js, _ := content["application/json"].(map[string]any); js != nil {
+					if sc, _ := js["schema"].(map[string]any); sc != nil {
+						o.Body = fields(sc)
+					}
+				}
+			}
+			o.text = strings.ToLower(strings.Join([]string{o.Method, o.Path, o.Summary, desc[:min(len(desc), 300)], id, strings.Join(o.tags, " ")}, " "))
+			ops = append(ops, o)
+		}
+	}
+	slices.SortFunc(ops, func(a, b apiOp) int {
+		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.Method, b.Method))
+	})
+	return &parsedDoc{title: title, ops: ops}
+}

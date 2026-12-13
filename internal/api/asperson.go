@@ -1,0 +1,320 @@
+package api
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// Agents and assistants act inside an app as the person they work for,
+// with that person's rights there (E-535). The platform picks how the app
+// knows the person, and no credential ever reaches a model:
+//   - an app behind the cell's login proxy: the proxy's username header;
+//   - an app with its own sign-in: the person's own key for it, if they gave
+//     one, else a token of theirs from the identity meant for that app alone
+//     (RFC 8693), which apps that check the identity's tokens take;
+//   - an app without a login: nothing.
+
+// Exchanger trades tokens at the identity as the platform's own client.
+type Exchanger interface {
+	// ForApp exchanges a person's access token for one meant for app alone.
+	ForApp(ctx context.Context, token, app string) (string, error)
+	// Keep exchanges a person's access token for a refresh token bound to
+	// their session at the identity: it ends when they sign out.
+	Keep(ctx context.Context, token string) (string, error)
+	// Renew trades a refresh token for an access token and the next
+	// refresh token.
+	Renew(ctx context.Context, refresh string) (access, next string, err error)
+}
+
+const exchangeGrant = "urn:ietf:params:oauth:grant-type:token-exchange"
+
+func (t *Tokens) tokenURL() string { return strings.TrimSuffix(t.Introspect, "/introspect") }
+
+// grant asks the identity's token endpoint as the platform's client.
+func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh string, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.tokenURL(), strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", "", err
+	}
+	req.SetBasicAuth(keycloak.PlatformClient, t.Secret)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := t.HTTP.Do(req)
+	if err != nil {
+		return "", "", fmt.Errorf("identity unreachable: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	var tok struct {
+		Access  string `json:"access_token"`
+		Refresh string `json:"refresh_token"`
+		Error   string `json:"error_description"`
+	}
+	if json.Unmarshal(body, &tok) != nil || resp.StatusCode != http.StatusOK || tok.Access == "" {
+		return "", "", fmt.Errorf("identity refused (HTTP %d): %s", resp.StatusCode, strings.TrimSpace(tok.Error+" "+string(body[:min(len(body), 200)])))
+	}
+	return tok.Access, tok.Refresh, nil
+}
+
+func exchangeForm(token string) url.Values {
+	return url.Values{"grant_type": {exchangeGrant}, "subject_token": {token},
+		"subject_token_type": {"urn:ietf:params:oauth:token-type:access_token"}, "scope": {keycloak.AppsScope}}
+}
+
+func (t *Tokens) ForApp(ctx context.Context, token, app string) (string, error) {
+	form := exchangeForm(token)
+	form.Set("audience", app)
+	access, _, err := t.grant(ctx, form)
+	return access, err
+}
+
+func (t *Tokens) Keep(ctx context.Context, token string) (string, error) {
+	form := exchangeForm(token)
+	form.Set("requested_token_type", "urn:ietf:params:oauth:token-type:refresh_token")
+	_, refresh, err := t.grant(ctx, form)
+	if err == nil && refresh == "" {
+		err = errors.New("the identity gave no refresh token")
+	}
+	return refresh, err
+}
+
+func (t *Tokens) Renew(ctx context.Context, refresh string) (string, string, error) {
+	return t.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}})
+}
+
+// signIns keeps, per account id, a refresh token of the person's sign-in
+// from the last time they gave the agents work, so an agent working for
+// them acts in apps with their sign-in while it lasts (E-535).
+// ponytail: in the memory of the one API process; a restart forgets them,
+// and the person's next word to a task brings theirs back.
+type signIns struct {
+	mu sync.Mutex
+	m  map[string]string
+}
+
+func (k *signIns) get(id string) string {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return k.m[id]
+}
+
+func (k *signIns) set(id, refresh string) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.m == nil {
+		k.m = map[string]string{}
+	}
+	if refresh == "" {
+		delete(k.m, id)
+		return
+	}
+	k.m[id] = refresh
+}
+
+// keepSignIn keeps the caller's sign-in for the agents that work for them:
+// called where a person gives agents work (a task, a reply, an approval).
+// It never fails the call: the agent hears of a missing sign-in when it
+// needs one.
+func (s *Server) keepSignIn(ctx context.Context, c *Caller) {
+	if s.Exchange == nil || c == nil || c.Token == "" || c.ID == "" || c.Role == RoleAgent || c.Via == ViaApp {
+		return
+	}
+	refresh, err := s.Exchange.Keep(ctx, c.Token)
+	if err != nil {
+		s.log().Warn("sign-in for agents not kept", "user", c.Username, "err", err)
+		return
+	}
+	s.signIns.set(c.ID, refresh)
+}
+
+// whom is the person a call into an app is for.
+type whom struct {
+	ID, Username string
+	// Token is their own token when they call themselves; empty for an
+	// agent's call, which uses their kept sign-in.
+	Token string
+}
+
+// personOf is the caller, or the person an agent's task works for.
+func (s *Server) personOf(ctx context.Context, c *Caller) (whom, error) {
+	if c.Role != RoleAgent {
+		return whom{ID: c.ID, Username: c.Username, Token: c.Token}, nil
+	}
+	task := taskOf(ctx)
+	if task.Requester.Kind != "Human" {
+		return whom{}, errorf(http.StatusForbidden, "task %s was not opened by a person, so it works in no app for anyone", task.Name)
+	}
+	// The account's name now: a renamed person keeps their login, and a
+	// name given to someone else since is not theirs (E-234).
+	u, err := s.requesterOf(ctx, task.Requester)
+	if err != nil {
+		return whom{}, err
+	}
+	if u == nil {
+		return whom{}, errorf(http.StatusForbidden, "task %s works for %s, who has no active account", task.Name, task.Requester.Name)
+	}
+	return whom{ID: u.UID, Username: u.Username}, nil
+}
+
+// asPerson sets on req what tells app the person p. how says which way,
+// for the record and the answer. A person must be able to open the app.
+func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.App, p whom) (how string, err error) {
+	ok, err := s.mayUse(ctx, p.Username, app)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", errorf(http.StatusForbidden, "%s may not open app %s, so nobody works in it for them", p.Username, app.Name)
+	}
+	// The login proxy's header: apps behind it trust it, others ignore it.
+	req.Header.Set(cell.UserHeader, p.Username)
+	if app.Spec.Access.Auth.Mode != "oidc" {
+		if proxied := app.Spec.Access.Auth.Mode == "proxy"; proxied {
+			return "the cell's sign-in", nil
+		}
+		return "no sign-in (the app has none)", nil
+	}
+	key, err := s.appKey(ctx, app.Name, p.ID)
+	if err != nil {
+		return "", err
+	}
+	if key != nil {
+		req.Header.Set("Authorization", key.header())
+		return p.Username + "'s own key", nil
+	}
+	token, err := s.personToken(ctx, app, p)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	return p.Username + "'s sign-in", nil
+}
+
+// personToken is a token of p meant for app alone: from their own token,
+// or from the sign-in kept for agents.
+func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (string, error) {
+	if s.Exchange == nil {
+		return "", noSignIn(app, p.Username, "this platform exchanges no tokens")
+	}
+	subject := p.Token
+	if subject == "" {
+		refresh := s.signIns.get(p.ID)
+		if refresh == "" {
+			return "", noSignIn(app, p.Username, "the platform holds none of "+p.Username+"'s now: it keeps one from their last word to a task while they stay signed in, and the API started since or they gave none")
+		}
+		access, next, err := s.Exchange.Renew(ctx, refresh)
+		if err != nil {
+			s.signIns.set(p.ID, "")
+			return "", noSignIn(app, p.Username, p.Username+"'s sign-in at the cell has ended (signed out, or 12 hours without use)")
+		}
+		if next != "" {
+			s.signIns.set(p.ID, next)
+		}
+		subject = access
+	}
+	token, err := s.Exchange.ForApp(ctx, subject, app.Name)
+	if err != nil {
+		return "", upstream(http.StatusBadGateway, err, "The identity gave no token of %s for app %s", p.Username, app.Name)
+	}
+	return token, nil
+}
+
+// noSignIn is the failure of an agent that holds no sign-in of the person.
+func noSignIn(app *cellv1.App, username, why string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
+		Msg:    fmt.Sprintf("No sign-in of %s to act with in %s", username, appTitle(app)),
+		Detail: fmt.Sprintf("%s has its own sign-in, so it sees a person only through a token or key of theirs, and %s.", appTitle(app), why),
+		Next: []Step{{Text: "Ask " + username + " to reply to this task: their reply brings their sign-in back for the agents."},
+			{Text: username + " gives the platform a key of theirs for " + appTitle(app) + " once; agents then always work there as them.", Operation: "setMyAppKey"}}}
+}
+
+// refusedSignIn is the failure of an app that refused the person's token
+// from the identity: it takes only keys it makes itself.
+func refusedSignIn(app *cellv1.App, username string, status int, how string) *Error {
+	if strings.HasSuffix(how, "own key") {
+		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
+			Msg:    fmt.Sprintf("%s refused %s's key (%d)", appTitle(app), username, status),
+			Detail: "The key " + username + " gave for it no longer works there, or lacks the right for this.",
+			Next:   []Step{{Text: username + " makes a new key in " + appTitle(app) + " with the rights the job needs and gives it again.", Operation: "setMyAppKey"}}}
+	}
+	return &Error{Status: http.StatusBadGateway, Code: "app-refused-sign-in",
+		Msg: fmt.Sprintf("%s does not take the cell's sign-in as %s (%d)", appTitle(app), username, status),
+		Detail: appTitle(app) + " checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: " +
+			"API tokens, access tokens or app passwords.",
+		Next: []Step{{Text: username + " makes a key in " + appTitle(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
+			{Text: "Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand)."}}}
+}
+
+func appTitle(app *cellv1.App) string {
+	if app.Spec.Title != "" {
+		return app.Spec.Title
+	}
+	return app.Name
+}
+
+// AppKeys is the Secret (in the system namespace) that holds the keys people
+// gave the platform for apps, one entry per app and account id.
+const AppKeys = "cell-app-keys"
+
+// appKey is a person's own key for an app (E-535).
+type appKey struct {
+	// Scheme is how the app takes it: Bearer, token, Token or Basic.
+	Scheme string `json:"scheme"`
+	Key    string `json:"key"`
+	At     string `json:"at"`
+}
+
+func (k *appKey) header() string {
+	if k.Scheme == "Basic" {
+		return "Basic " + base64.StdEncoding.EncodeToString([]byte(k.Key))
+	}
+	return k.Scheme + " " + k.Key
+}
+
+func appKeyName(app, id string) string { return app + "." + id }
+
+func (s *Server) appKeys(ctx context.Context) (*corev1.Secret, error) {
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: AppKeys}, &sec); err != nil {
+		return nil, fmt.Errorf("people's keys for apps (secret %s): %w", AppKeys, err)
+	}
+	return &sec, nil
+}
+
+// appKey is p's key for app; nil when they gave none.
+func (s *Server) appKey(ctx context.Context, app, id string) (*appKey, error) {
+	if id == "" {
+		return nil, nil
+	}
+	sec, err := s.appKeys(ctx)
+	if apierrors.IsNotFound(err) {
+		return nil, nil // a cell from before the keys keeps none
+	}
+	if err != nil {
+		return nil, err
+	}
+	raw, ok := sec.Data[appKeyName(app, id)]
+	if !ok {
+		return nil, nil
+	}
+	var k appKey
+	if err := json.Unmarshal(raw, &k); err != nil {
+		return nil, fmt.Errorf("key of %s for %s: %w", id, app, err)
+	}
+	return &k, nil
+}

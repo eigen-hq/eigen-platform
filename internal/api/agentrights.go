@@ -69,9 +69,11 @@ func pathApp(call string) bool {
 
 // cellWide tells whether a task about the whole cell makes call, which is
 // about one app: an app's declared commands, each run a change of its own
-// (E-531).
+// (E-531), and work inside an app as the person the task is for, who sees
+// there only what they may (E-535).
 func (t taskRef) cellWide(call string) bool {
-	return t.App == "" && (call == "POST /v0/apps/{name}/commands" || call == "POST /v0/apps/{name}/help")
+	return t.App == "" && slices.Contains([]string{"POST /v0/apps/{name}/commands", "POST /v0/apps/{name}/help",
+		"GET /v0/apps/{name}/tools", "POST /v0/apps/{name}/tools/{tool}", "GET /v0/apps/{name}/api", "POST /v0/apps/{name}/api"}, call)
 }
 
 // holds tells whether the agent was given this call's tool about app.

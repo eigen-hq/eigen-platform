@@ -536,7 +536,7 @@ type TaskReply struct {
 // of doing it (E-202, E-203). It never holds a credential.
 type TaskProposal struct {
 	// Operation is the setting's operationId, such as setBackupTarget.
-	// +kubebuilder:validation:Enum=setBackupTarget;setMail;setMailDomain;setModels;setCellModel;callMCPTool;createDeploy;grantSupport;runPlan
+	// +kubebuilder:validation:Enum=setBackupTarget;setMail;setMailDomain;setModels;setCellModel;callMCPTool;createDeploy;grantSupport;runPlan;setMyAppKey
 	Operation string `json:"operation"`
 	// Values are the request's fields as the agent gave them, as JSON.
 	// +kubebuilder:validation:MaxLength=16384

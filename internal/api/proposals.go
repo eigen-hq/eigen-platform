@@ -67,6 +67,8 @@ var proposable = map[string]settingProposal{
 	"POST /v0/support": {op: "grantSupport", check: proposeSupport, done: supportDone},
 	// The operations work of one job, approved once (E-531).
 	"POST /v0/plans": {op: "runPlan", done: planDone},
+	// A person's own key for an app, which they enter as they approve (E-535).
+	"PUT /v0/me/app-keys/{name}": {op: "setMyAppKey", credentials: []string{"key"}, request: appKeyApproval, done: appKeyDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }
@@ -391,6 +393,8 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err := onlyRequester(ctx, c, t); err != nil {
 		return err
 	}
+	// The agent goes on with the approver's sign-in (E-535).
+	s.keepSignIn(ctx, c)
 	p := t.Status.Proposal
 	if p == nil {
 		return errorf(http.StatusConflict, "task %s has no proposal", t.Name)

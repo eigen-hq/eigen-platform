@@ -271,7 +271,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		join = &cellapi.Join{Server: server, APIHost: cellCfg.Host("api"), CAHash: hex.EncodeToString(sum[:]), Script: deploy.NodeScript}
 	}
 
-	platform.Identity, platform.Authenticate = identity, tokens.Check
+	platform.Identity, platform.Authenticate, platform.Exchange = identity, tokens.Check, tokens
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups, platform.Traffic = db, db, db, db, db, db, db, db, db

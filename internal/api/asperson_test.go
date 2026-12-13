@@ -1,0 +1,322 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+// fakeExchange stands for the identity's token exchange: a token for an
+// app names the app and the token it came from.
+type fakeExchange struct{}
+
+func (fakeExchange) ForApp(_ context.Context, token, app string) (string, error) {
+	return app + "-token-of:" + token, nil
+}
+
+func (fakeExchange) Keep(_ context.Context, token string) (string, error) {
+	return "refresh-of:" + token, nil
+}
+
+func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, error) {
+	if refresh == "dead" {
+		return "", "", errors.New("Session not active")
+	}
+	return "access-of:" + refresh, refresh, nil
+}
+
+// appHarness has app tasks (own sign-in) and app wiki (behind the cell's
+// sign-in), both open to admin-user, served by one fake app that records
+// what reached it.
+func appHarness(t *testing.T, answer func(w http.ResponseWriter, r *http.Request)) (*harness, *[]*http.Request, *[]string) {
+	t.Helper()
+	h := newHarness(t, installed("tasks", "oidc"), installed("wiki", "proxy"))
+	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"admin-user", "tasks"}: true, {"admin-user", "wiki"}: true}
+	h.server.Exchange = fakeExchange{}
+	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var reqs []*http.Request
+	var bodies []string
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		reqs, bodies = append(reqs, r), append(bodies, string(data))
+		mu.Unlock()
+		answer(w, r)
+	}))
+	t.Cleanup(app.Close)
+	h.server.Apps = app.URL
+	return h, &reqs, &bodies
+}
+
+func okJSON(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = io.WriteString(w, `{"id":7,"title":"Mueller offer"}`)
+}
+
+// A person calls an app's own API with their own rights there: the app
+// gets a token of theirs meant for it alone, or their own key for it once
+// they gave one, never what the caller sent (E-535).
+func TestCallAppAPIAsThePerson(t *testing.T) {
+	h, reqs, bodies := appHarness(t, okJSON)
+	call := map[string]any{"method": "PUT", "path": "/api/v1/projects/3/tasks?x=1", "body": map[string]any{"title": "Mueller offer"}}
+	code, body := h.do("POST", "/v0/apps/tasks/api", "admin", call)
+	if code != 200 || field(body, "status") != float64(200) || field(body, "body", "id") != float64(7) || field(body, "as") != "admin-user, with admin-user's sign-in" {
+		t.Fatalf("call: %d %v", code, body)
+	}
+	r := (*reqs)[0]
+	if r.Method != "PUT" || r.URL.Path != "/api/v1/projects/3/tasks" || r.URL.RawQuery != "x=1" || r.Header.Get("Authorization") != "Bearer tasks-token-of:admin" ||
+		r.Header.Get("Content-Type") != "application/json" || (*bodies)[0] != `{"title":"Mueller offer"}` {
+		t.Errorf("app got %s %s auth %q body %s", r.Method, r.URL, r.Header.Get("Authorization"), (*bodies)[0])
+	}
+	// Their own key, once given: shown nowhere, sent to the app alone.
+	code, body = h.do("PUT", "/v0/me/app-keys/tasks", "admin", map[string]any{"key": "tk_secret", "scheme": "Bearer"})
+	if code != 200 || strings.Contains(toJSON(body), "tk_secret") {
+		t.Fatalf("set key: %d %v", code, body)
+	}
+	code, body = h.do("GET", "/v0/me/app-keys", "admin", nil)
+	if code != 200 || field(nth(field(body, "data"), 0), "app") != "tasks" || strings.Contains(toJSON(body), "tk_secret") {
+		t.Errorf("list keys: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "admin", map[string]any{"method": "GET", "path": "/api/v1/tasks"}); code != 200 || field(body, "as") != "admin-user, with admin-user's own key" {
+		t.Fatalf("call with key: %d %v", code, body)
+	}
+	if got := (*reqs)[1].Header.Get("Authorization"); got != "Bearer tk_secret" {
+		t.Errorf("app got %q", got)
+	}
+	if code, _ := h.do("DELETE", "/v0/me/app-keys/tasks", "admin", nil); code != 204 {
+		t.Errorf("remove key: %d", code)
+	}
+	// An app behind the cell's sign-in knows the person by its header.
+	if code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": "/api/pages"}); code != 200 || field(body, "as") != "admin-user, with the cell's sign-in" {
+		t.Fatalf("proxy app: %d %v", code, body)
+	}
+	if r := (*reqs)[2]; r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "" {
+		t.Errorf("proxy app got user %q auth %q", r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"))
+	}
+	// Who the call is for is the platform's to say; nothing leaves the app.
+	for _, bad := range []map[string]any{
+		{"method": "GET", "path": "/x", "headers": map[string]string{"Authorization": "Bearer stolen"}},
+		{"method": "GET", "path": "/x", "headers": map[string]string{cell.UserHeader: "boss"}},
+		{"method": "GET", "path": "//evil.example/x"},
+		{"method": "TRACE", "path": "/x"},
+		{"method": "GET", "path": "/x", "body": map[string]any{"a": 1}},
+	} {
+		if code, body := h.do("POST", "/v0/apps/tasks/api", "admin", bad); code != 400 {
+			t.Errorf("%v: %d %v", bad, code, body)
+		}
+	}
+	if len(*reqs) != 3 {
+		t.Errorf("%d calls reached the app, want 3", len(*reqs))
+	}
+	// Someone who may not open the app works in it for nobody.
+	if code, _ := h.do("POST", "/v0/apps/tasks/api", "viewer", map[string]any{"method": "GET", "path": "/x"}); code != 403 {
+		t.Errorf("viewer without access: %d", code)
+	}
+}
+
+// An agent reads an app as the person its task works for, with the
+// sign-in kept from their last word; anything else it proposes as a plan
+// step, which runs as the person who approves it (E-535).
+func TestAgentWorksInAppForTheRequester(t *testing.T) {
+	h, reqs, _ := appHarness(t, okJSON)
+	h.agentTask = agentWork
+	// A task about the whole cell, as Ops gets for work inside apps.
+	var task cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Spec.App, task.Spec.Kind = "", "ask"
+	if err := h.kube.Update(context.Background(), &task); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"}); code != 409 || field(body, "code") != "no-sign-in" {
+		t.Fatalf("without a sign-in: %d %v", code, body)
+	}
+	h.server.signIns.set("uid-admin-user", "r1")
+	code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"})
+	if code != 200 || (*reqs)[0].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:r1" {
+		t.Fatalf("read: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "DELETE", "path": "/api/v1/tasks/7"})
+	if code != 403 || field(body, "code") != "propose-step" || field(nth(field(body, "next"), 0), "operation") != "runPlan" {
+		t.Fatalf("delete: %d %v", code, body)
+	}
+	if len(*reqs) != 1 {
+		t.Fatalf("%d calls reached the app", len(*reqs))
+	}
+	// An ended sign-in is dropped and said so.
+	h.server.signIns.set("uid-admin-user", "dead")
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 409 || !strings.Contains(field(body, "detail").(string), "ended") {
+		t.Errorf("ended sign-in: %d %v", code, body)
+	}
+	// The plan: kept for the person, run as them once they approve.
+	plan := map[string]any{"steps": []any{map[string]any{"call": map[string]any{"app": "tasks", "method": "DELETE", "path": "/api/v1/tasks/7"}}}}
+	if code, body := h.do("POST", "/v0/plans", "agent", plan); code != 202 {
+		t.Fatalf("propose: %d %v", code, body)
+	}
+	h.agentTask = ""
+	code, body = h.do("POST", "/v0/plans", "admin", plan)
+	if code != 200 || field(nth(field(body, "steps"), 0), "outcome") != "done" || !strings.HasSuffix(field(nth(field(body, "steps"), 0), "says").(string), ", call DELETE /api/v1/tasks/7") ||
+		!strings.HasPrefix(field(nth(field(body, "steps"), 0), "output").(string), `200 {"id":7`) {
+		t.Fatalf("run: %d %v", code, body)
+	}
+	if r := (*reqs)[1]; r.Method != "DELETE" || r.Header.Get("Authorization") != "Bearer tasks-token-of:admin" {
+		t.Errorf("app got %s auth %q", r.Method, r.Header.Get("Authorization"))
+	}
+}
+
+// A step the app refuses fails the plan with the app's words.
+func TestPlanCallStepFails(t *testing.T) {
+	h, _, _ := appHarness(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = io.WriteString(w, `{"message":"not your project"}`)
+	})
+	plan := map[string]any{"steps": []any{
+		map[string]any{"call": map[string]any{"app": "tasks", "method": "POST", "path": "/api/v1/tasks/7", "body": map[string]any{"done": true}}},
+		map[string]any{"call": map[string]any{"app": "tasks", "method": "POST", "path": "/api/v1/tasks/8", "body": map[string]any{"done": true}}},
+	}}
+	code, body := h.do("POST", "/v0/plans", "admin", plan)
+	steps := field(body, "steps")
+	if code != 200 || field(nth(steps, 0), "outcome") != "failed" || !strings.Contains(field(nth(steps, 0), "detail").(string), "not your project") || field(nth(steps, 1), "outcome") != "skipped" {
+		t.Fatalf("%d %v", code, body)
+	}
+}
+
+func TestFindAppAPI(t *testing.T) {
+	h, reqs, _ := appHarness(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/swagger.v1.json" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = io.WriteString(w, swagger2Doc)
+	})
+	code, body := h.do("GET", "/v0/apps/tasks/api?find=close+issue", "admin", nil)
+	if code != 200 || field(body, "doc") != "/swagger.v1.json" || field(body, "operations") != float64(3) {
+		t.Fatalf("%d %v", code, body)
+	}
+	top := nth(field(body, "found"), 0)
+	if field(top, "method") != "PATCH" || field(top, "path") != "/api/v1/repos/{owner}/{repo}/issues/{index}" || field(top, "body", "state") != "string" {
+		t.Errorf("top: %v", top)
+	}
+	// The description is read once and kept; it asked for no sign-in.
+	n := len(*reqs)
+	if code, body := h.do("GET", "/v0/apps/tasks/api", "admin", nil); code != 200 || field(nth(field(body, "tags"), 0), "tag") != "issue" {
+		t.Errorf("tags: %d %v", code, body)
+	}
+	if len(*reqs) != n {
+		t.Errorf("read again")
+	}
+	for _, r := range *reqs {
+		if r.Header.Get("Authorization") != "" {
+			t.Errorf("%s got a sign-in", r.URL.Path)
+		}
+	}
+}
+
+func TestParseOpenAPI3(t *testing.T) {
+	d := parseAPIDoc([]byte(openapi3Doc))
+	if d == nil || len(d.ops) != 1 || d.title != "Tasks" {
+		t.Fatalf("%+v", d)
+	}
+	op := d.ops[0]
+	if op.Method != "PUT" || op.Path != "/api/v1/projects/{id}/tasks" || op.Body["title"] != "string *" || op.Params[0].Name != "id" || !op.Params[0].Required {
+		t.Errorf("%+v", op)
+	}
+	if parseAPIDoc([]byte("<html>")) != nil || parseAPIDoc([]byte(`{"paths":{}}`)) != nil {
+		t.Errorf("not a description")
+	}
+}
+
+func toJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+const swagger2Doc = `{"swagger":"2.0","info":{"title":"Forge"},"basePath":"/api/v1","paths":{
+ "/repos/{owner}/{repo}/issues/{index}":{"parameters":[{"name":"owner","in":"path","type":"string","required":true}],
+  "patch":{"operationId":"issueEditIssue","summary":"Edit an issue, such as close it","tags":["issue"],
+   "parameters":[{"name":"body","in":"body","schema":{"$ref":"#/definitions/EditIssueOption"}}]},
+  "get":{"operationId":"issueGetIssue","summary":"Get an issue","tags":["issue"]}},
+ "/user":{"get":{"operationId":"userGetCurrent","summary":"Get the user","tags":["user"]}}},
+ "definitions":{"EditIssueOption":{"type":"object","properties":{"state":{"type":"string"},"title":{"type":"string"}}}}}`
+
+const openapi3Doc = `openapi: 3.0.0
+info: {title: Tasks}
+servers: [{url: "https://tasks.example/api/v1"}]
+paths:
+  /projects/{id}/tasks:
+    put:
+      summary: Create a task
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Task"}
+components:
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: integer}}
+  schemas:
+    Task: {type: object, required: [title], properties: {title: {type: string}, due_date: {type: string}}}
+`
+
+// An agent never holds a person's key: it proposes it, and the person
+// types it into the approval, which keeps it as theirs (E-535, E-202).
+func TestAgentProposesAppKey(t *testing.T) {
+	ctx := context.Background()
+	work := pendingTask("work")
+	work.UID = "u-work"
+	work.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	h := newHarness(t, work, installed("tasks", "oidc"))
+	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"admin-user", "tasks"}: true}
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	if err := mem.Append(ctx, "u-work", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "work"
+	if code, body := h.do("PUT", "/v0/me/app-keys/tasks", "agent", map[string]any{"key": "tk_x"}); code != 400 {
+		t.Errorf("key from the agent: %d %v", code, body)
+	}
+	code, body := h.do("PUT", "/v0/me/app-keys/tasks", "agent", map[string]any{"scheme": "Bearer"})
+	if code != 202 || field(body, "operation") != "setMyAppKey" || toJSON(field(body, "credentials")) != `["key"]` || field(body, "values", "app") != "tasks" {
+		t.Fatalf("proposal: %d %v", code, body)
+	}
+	step := field(body, "step")
+	var tk cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "work"}, &tk); err != nil {
+		t.Fatal(err)
+	}
+	tk.Status.Phase = cellv1.RunWaitingForInput
+	if err := h.kube.Status().Update(ctx, &tk); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = ""
+	code, body = h.do("POST", "/v0/tasks/work/proposal/approve", "admin", map[string]any{"step": step, "credentials": map[string]any{"key": "tk_secret"}})
+	if code != 200 || strings.Contains(toJSON(body), "tk_secret") {
+		t.Fatalf("approve: %d %v", code, body)
+	}
+	k, err := h.server.appKey(ctx, "tasks", "uid-admin-user")
+	if err != nil || k == nil || k.Key != "tk_secret" || k.header() != "Bearer tk_secret" {
+		t.Errorf("kept %+v %v", k, err)
+	}
+}
