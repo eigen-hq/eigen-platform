@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
-	"slices"
 	"strconv"
 	"time"
 
@@ -106,11 +105,10 @@ func catalogUpdate(app *cellv1.App, entries []cellv1.App) *cellv1.App {
 // updateDue says whether app may take version now: nothing else under way
 // for it, and no update to version rolled back.
 func updateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) bool {
-	ended := []cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}
 	for _, cr := range changes {
 		switch {
 		case cr.Spec.App != app.Name:
-		case !slices.Contains(ended, cr.Status.Phase):
+		case !cr.Status.Phase.Ended():
 			return false
 		case cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version:
 			return false

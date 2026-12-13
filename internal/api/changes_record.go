@@ -82,14 +82,13 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 			return err
 		}
 		n, open, rejected := 0, false, false
-		ended := []cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
 				last = &changes.Items[i]
 			}
 			// Another task's change that applied itself may yet fail too.
-			if cr.Spec.App == spec.App && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !slices.Contains(ended, cr.Status.Phase) {
+			if cr.Spec.App == spec.App && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !cr.Status.Phase.Ended() {
 				open = true
 			}
 			if cr.Spec.Task != task.Name {
