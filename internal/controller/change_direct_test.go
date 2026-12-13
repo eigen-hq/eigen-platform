@@ -128,3 +128,16 @@ func TestDirect(t *testing.T) {
 		t.Errorf("the access pod is not kept where the volume is: %v %q", err, pinnedNode(&job.Spec.Template.Spec))
 	}
 }
+
+// A JSON file's secrets go by its keys, also a value over lines; one with
+// none keeps its layout, so an edit can quote it (E-536).
+func TestDirectWithheld(t *testing.T) {
+	secret := "{\n  \"tokens\": [\n    \"abc\",\n    \"def\"\n  ]\n}\n"
+	if got := directWithheld(secret); strings.Contains(got, "abc") {
+		t.Errorf("a secret over lines: %q", got)
+	}
+	plain := "{\n  \"debug\": true,\n  \"name\": \"wiki\"\n}\n"
+	if got := directWithheld(plain); got != plain {
+		t.Errorf("a JSON file without secrets: %q", got)
+	}
+}

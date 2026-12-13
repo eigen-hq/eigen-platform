@@ -176,9 +176,8 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 		ctrl.LoggerFrom(ctx).Error(derr, "deleting the direct access pod", "job", job.Name)
 	}
 	// What it read reaches agents and their model provider (E-103):
-	// secrets stay back, as in logs, line by line: a JSON file keeps its
-	// form, so an edit can quote it.
-	cr.Status.Output, _ = cell.WithholdSecrets(strings.ToValidUTF8(out, "?"))
+	// secrets stay back, as in logs.
+	cr.Status.Output = directWithheld(strings.ToValidUTF8(out, "?"))
 	if n := len(cr.Status.Output); n > directOutput {
 		cr.Status.Output = strings.ToValidUTF8(cr.Status.Output[:directOutput], "") + "\n[cut at 32 KiB]"
 	}
@@ -221,6 +220,18 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }
 
+// directWithheld is what an access read, secrets withheld: a JSON file by
+// its keys, as WithholdText does, which writes it anew. One with no secret
+// under its keys keeps its layout, with the line patterns' secrets
+// withheld, so an edit can quote it.
+func directWithheld(out string) string {
+	w := cell.WithholdText(out)
+	if w != out && json.Valid([]byte(out)) && !strings.Contains(w, "withheld") {
+		w, _ = cell.WithholdSecrets(out)
+	}
+	return w
+}
+
 // directWhat is the access in a few words, SQL cut short.
 func directWhat(d *cellv1.ChangeDirect) string {
 	s := d.Says()
@@ -254,8 +265,7 @@ func (r *ChangeReconciler) directRun(ctx context.Context, ns, pod, file string, 
 	// stay).
 	text, err := exec([]string{"head", "-c", fmt.Sprint(directFile + 1), file}, directFile+1)
 	if err != nil {
-		text, _ = cell.WithholdSecrets(text)
-		return text, &directStop{"it could not be read: " + lastLine(text)}
+		return text, &directStop{"it could not be read: " + lastLine(directWithheld(text))}
 	}
 	if len(text) > directFile {
 		return "", &directStop{fmt.Sprintf("the file is larger than %d KiB, more than an edit rewrites", directFile>>10)}
