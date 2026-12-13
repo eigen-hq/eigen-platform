@@ -87,7 +87,7 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
 			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) && cellv1.GrantsAppTools(a.Spec.Access, spec.Access) == "" &&
-			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec)
+			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec) && !cellv1.WidensReach(&a.Spec, spec)
 	}, scope, nil
 }
 

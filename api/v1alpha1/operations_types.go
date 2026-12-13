@@ -1025,6 +1025,12 @@ func GrantsAppTools(before, after Access) string {
 // ports on the cell's address (E-448), so an admin decides.
 func AddsSFU(before, after *AppSpec) bool { return before.Needs.SFU == nil && after.Needs.SFU != nil }
 
+// WidensReach tells whether after opens the app to anyone before kept out
+// (E-528): beyond a manager's departments, so an admin decides.
+func WidensReach(before, after *AppSpec) bool {
+	return before.Reach() != after.Reach() && !before.Narrows(after.Reach())
+}
+
 // AddsMailboxes tells whether after lets the app read and send people's
 // mail where before does not: an admin decides (E-446).
 func AddsMailboxes(before, after *AppSpec) bool {
