@@ -140,6 +140,13 @@ func TestGrownFromNoSize(t *testing.T) {
 	if got := prev.Needs.Database.Size.String(); got != "2Gi" {
 		t.Errorf("kept %s", got)
 	}
+	// The same room, written out: a rollback to no size would shrink the
+	// field, which the App's rule refuses, so the rollback never ended.
+	prev = db("")
+	prev.KeepSizes(db("1Gi"))
+	if got := prev.Needs.Database.Size.String(); got != "1Gi" {
+		t.Errorf("kept %s of 1Gi", got)
+	}
 }
 
 // Only a new build applies itself from a followed source (E-385): another

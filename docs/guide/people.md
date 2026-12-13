@@ -49,7 +49,7 @@ To send an invite again, press **Invite** on their row. A new invite replaces th
 ## If it does not work
 
 - The username is taken: by a person, an agent, or a removed person not yet deleted. Restore them, or **Delete now** on their row frees the name.
-- A personal app holds the username: it still owns one, or one is being installed. Remove or cancel it first.
+- A personal app holds the username: it still owns one, or one is being installed. Remove or cancel it first. Deleting a person leaves their own apps: the message names the app, and once its removal has ended the name is free. When the removal is already under way, the message names that change.
 - The email is refused: it is the address an app sends mail from. Or the cell runs its own mail server and the address is on `{{domain}}` but is not `<username>@{{domain}}`: such an address belongs to that person's mailbox only.
 - The invite is refused for a locked person: unlock them first (Guide: Help someone who cannot sign in).
 - The buttons are missing: only admins add and change people. Auditors only read the list.

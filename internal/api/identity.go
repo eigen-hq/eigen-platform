@@ -126,7 +126,10 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return identityError(err)
 	}
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, req.Username) }); i >= 0 && users[i].Removed != nil {
-		return errorf(http.StatusConflict, "%s was removed and is deleted on %s: restore them, or delete them now to use the name again", req.Username, users[i].Removed.Add(removeAfter).Format("January 2"))
+		return &Error{Status: http.StatusConflict, Code: "removed-person",
+			Msg:    fmt.Sprintf("%s was removed and is deleted on %s", req.Username, users[i].Removed.Add(removeAfter).Format("January 2")),
+			Detail: "Until then the name stays theirs, so they can be restored.",
+			Next:   []Step{{Text: "Restore them"}, {Text: "Delete them now to use the name again"}}}
 	}
 	if err := s.nameFree(r.Context(), req.Username, req.Email); err != nil {
 		return err
@@ -154,7 +157,7 @@ func (s *Server) nameFree(ctx context.Context, username, email string) error {
 	}
 	for _, a := range apps.Items {
 		if a.Spec.Owner == username {
-			return errorf(http.StatusConflict, "username %s still owns the personal app %s: remove it or pick another username", username, a.Name)
+			return s.heldBy(ctx, username, &a)
 		}
 		if err := notAppMail(&a, email); err != nil {
 			return err
@@ -172,10 +175,43 @@ func (s *Server) nameFree(ctx context.Context, username, email string) error {
 			continue
 		}
 		if d.Spec.Start != nil && d.Spec.Start.Owner == username {
-			return errorf(http.StatusConflict, "username %s still has the personal deploy %s under way: cancel it or pick another username", username, d.Name)
+			return &Error{Status: http.StatusConflict, Code: "name-held",
+				Msg:      fmt.Sprintf("The name %s is still held by their own deploy %s, which is under way", username, d.Name),
+				Detail:   "A new person of the name would get the app it starts.",
+				Next:     []Step{{Text: "Cancel the deploy, or add the person again once it has ended"}, {Text: "Pick another username"}},
+				Evidence: "/v0/deploys/" + d.Name}
 		}
 	}
 	return nil
+}
+
+// heldBy refuses a name the own app a still holds: a new person of the
+// name would own it and its data. A removal under way says when the name
+// is free.
+func (s *Server) heldBy(ctx context.Context, username string, a *cellv1.App) error {
+	e := &Error{Status: http.StatusConflict, Code: "name-held",
+		Msg:      fmt.Sprintf("The name %s is still held by their own app %s", username, titleOf(a)),
+		Detail:   "A new person of the name would own it and its data.",
+		Next:     []Step{{Text: "Remove the app first; it goes with its data"}, {Text: "Pick another username"}},
+		Evidence: "/v0/apps/" + a.Name}
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return err
+	}
+	for _, cr := range crs.Items {
+		if cr.Spec.App != a.Name || cr.Spec.Action != "remove" || cr.Status.Phase.Ended() {
+			continue
+		}
+		e.Detail += " Its removal, change " + cr.Name + ", is under way"
+		if before, ok := strings.CutPrefix(cr.Status.Message, "waiting for ChangeRequest/"); ok {
+			e.Detail += " and waits for change " + before + " to end first"
+		}
+		e.Detail += "."
+		e.Next = []Step{{Text: "Add the person again once that removal has ended"}, {Text: "Pick another username"}}
+		e.Evidence = "/v0/changes/" + cr.Name
+		break
+	}
+	return e
 }
 
 // removeUser locks a person and marks them removed; the platform deletes
