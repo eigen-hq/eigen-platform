@@ -1029,13 +1029,10 @@ func takes(v any) string {
 		}
 		names = append(names, name)
 	}
-	switch len(names) {
-	case 0:
+	if len(names) == 0 {
 		return ""
-	case 1:
-		return "It takes " + names[0] + "."
 	}
-	return "It takes " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + "."
+	return "It takes " + cell.AndList(names) + "."
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request, _ *Caller) error {

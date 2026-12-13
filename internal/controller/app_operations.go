@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Labels linking objects to the run that created them: Backups and
@@ -213,9 +214,9 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 	}
 	if rs := brokenBy; !a.paused && !a.restoring && rs != nil {
 		a.paused, a.phase = true, cellv1.PhaseNeedsAttention
-		deleted := holding[0] + " is"
+		deleted := cell.AndList(holding) + " is"
 		if len(holding) > 1 {
-			deleted = strings.Join(holding[:len(holding)-1], ", ") + " and " + holding[len(holding)-1] + " are"
+			deleted = cell.AndList(holding) + " are"
 		}
 		a.reason = fmt.Sprintf("restore %s failed while replacing data (%s); the app stays stopped until a restore succeeds or %s deleted",
 			rs.Name, rs.Status.Message, deleted)
