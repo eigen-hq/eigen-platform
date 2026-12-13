@@ -354,7 +354,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   // It reads and sends mail as each person who signs in (E-446).
   if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
   // It reads and writes in other apps as the person signed in to it, for
-  // the groups named (E-527).
+  // the groups named (E-528).
   if (Array.isArray(access.appTools)) {
     const uses = access.appTools.map(obj);
     if (uses.length)

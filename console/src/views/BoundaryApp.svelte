@@ -146,7 +146,7 @@
     {#if people.length > shown.length}<button class="more" type="button" onclick={() => (allPeople = true)}>Show all {people.length}</button>{/if}
     <p class="key"><span class="dot full" aria-hidden="true"></span>signed in within 30 days <span class="dot" aria-hidden="true"></span>not</p>
   {/if}
-  <!-- Other apps that read and write in it as the person (E-527). -->
+  <!-- Other apps that read and write in it as the person (E-528). -->
   {#each a.usedBy as u (u.app)}
     <p class="line warn">
       <Icon name="apps" size={16} /><span

@@ -382,7 +382,7 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 		return s.Patch == nil
 	case "install":
 		// An app that reaches people's mailboxes (E-446) or other apps'
-		// tools in their names (E-527) waits for a person.
+		// tools in their names (E-528) waits for a person.
 		var spec AppSpec
 		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes && len(spec.Access.AppTools) == 0
 	case "update":
@@ -600,7 +600,7 @@ func (a *App) Backed() bool {
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,
 // people's mailboxes (E-446), call server (E-448), connector (E-479) and
-// other apps' tools (E-527: trying must not reach their real data). An app
+// other apps' tools (E-528: trying must not reach their real data). An app
 // on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
@@ -1000,7 +1000,7 @@ func GrantsPlatformAPI(before, after Access) bool {
 }
 
 // GrantsAppTools names an app whose tools access after lets the app use
-// for more people than access before does (E-527): a new app, groups
+// for more people than access before does (E-528): a new app, groups
 // added, or groups dropped so that it is for everyone. That reaches other
 // data in people's names, so an admin decides. "" when it grants nothing.
 func GrantsAppTools(before, after Access) string {

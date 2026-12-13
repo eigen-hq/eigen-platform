@@ -12,7 +12,7 @@ import (
 )
 
 // An app uses another app's tools for people only as an admin grants it
-// (E-527): what cannot work is refused with what to do, a manager of the
+// (E-528): what cannot work is refused with what to do, a manager of the
 // app's department takes a grant away but never makes one, and both apps
 // show it.
 func TestAppToolsGrant(t *testing.T) {

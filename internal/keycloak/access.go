@@ -54,7 +54,7 @@ const (
 	// app's own sign-ins never carry it.
 	PlatformScope = "cell-platform-api"
 	// AppToolsScope is the optional client scope of an app that uses other
-	// apps' tools for the person signed in to it (E-527): requested in a
+	// apps' tools for the person signed in to it (E-528): requested in a
 	// token exchange without an audience, it adds the MCP gateway to aud
 	// and the person's groups as paths (GroupPathsClaim), and the token
 	// keeps the person's app roles, which the gateway checks.
@@ -181,7 +181,7 @@ type OIDC struct {
 	// of the platform, through the optional scope PlatformScope.
 	PlatformAPI bool
 	// AppTools is the MCP gateway's client when the app uses other apps'
-	// tools for the person signed in to it (E-527): its client may
+	// tools for the person signed in to it (E-528): its client may
 	// exchange the person's token for one of the gateway, through the
 	// optional scope AppToolsScope. Empty: it does not.
 	AppTools string

@@ -14,7 +14,7 @@ import (
 )
 
 // An app uses another app's tools for the person signed in to it, for the
-// groups an admin names (E-527). The grant is the using app's
+// groups an admin names (E-528). The grant is the using app's
 // access.appTools; the MCP gateway enforces it, and the used app applies
 // that person's own rights.
 
@@ -113,7 +113,7 @@ func (s *Server) checkAppTools(ctx context.Context, app *cellv1.App, next *cellv
 }
 
 // setAppTools proposes the apps whose tools the app uses for people, the
-// whole list (E-527).
+// whole list (E-528).
 func (s *Server) setAppTools(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	app, err := s.app(r.Context(), r.PathValue("name"))
 	if err != nil {

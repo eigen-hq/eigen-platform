@@ -24,7 +24,7 @@ var exchangeApp string
 // assistant its tools get a token of the person that is meant for the app
 // alone; with it, or with the person's sign-in to the app, the app calls
 // the platform for them, and only what its manifest names. It uses a
-// second app's tools for them, for the groups it was granted (E-527).
+// second app's tools for them, for the groups it was granted (E-528).
 func TestTokenExchange(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
@@ -157,7 +157,7 @@ func TestTokenExchange(t *testing.T) {
 
 	// The app uses the second app's tools for the person, as the person:
 	// only with the scope, and only while the person is in the grant's
-	// groups (E-527). The second app checks that its token is the
+	// groups (E-528). The second app checks that its token is the
 	// gateway's, for itself.
 	otherTool := other + "_act"
 	if code := field(out, "appTools", "without"); code != 400.0 {

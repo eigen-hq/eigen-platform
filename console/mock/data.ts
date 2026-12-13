@@ -276,7 +276,7 @@ export function cell(now: number, domain: string): Cell {
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
-      // Paperless reads notes as the person, for finance (E-527).
+      // Paperless reads notes as the person, for finance (E-528).
       usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),

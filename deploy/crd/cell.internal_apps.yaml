@@ -69,7 +69,7 @@ spec:
                   appTools:
                     description: |-
                       AppTools are the other apps of the cell whose tools the app uses for
-                      the person signed in to it (E-527): its own client exchanges the
+                      the person signed in to it (E-528): its own client exchanges the
                       person's token for one of the MCP gateway, which passes it on to
                       those apps only, for people in the groups named, with that person's
                       rights in the app it calls.

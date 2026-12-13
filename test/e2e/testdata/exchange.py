@@ -70,7 +70,7 @@ def exchange(token, **form):
 
 
 def uses(token):
-    """The other apps' tools the person's token reaches through the gateway (E-527)."""
+    """The other apps' tools the person's token reaches through the gateway (E-528)."""
     out = {"without": exchange(token, audience="cell-mcp")[0]}
     status, answer = exchange(token, scope=E["APP_TOOLS_SCOPE"])
     if status != 200:

@@ -35,7 +35,7 @@ func TestGatewayConfig(t *testing.T) {
 	// An app with its own login gets a token of the person (E-445).
 	notes := mcpApp("notes", "http://notes.app-notes.svc.cluster.local:5230/mcp")
 	notes.Spec.Access.Auth.Mode = "oidc"
-	// Apps that use others' tools for people (E-527): invoice uses
+	// Apps that use others' tools for people (E-528): invoice uses
 	// journal for team (a department), board uses notes for everyone.
 	invoice := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "invoice"}}
 	invoice.Spec.Access.Auth.Mode = "oidc"
@@ -253,7 +253,7 @@ func TestGatewayConfig(t *testing.T) {
 		{"cell-api", map[string]any{}, true},
 		{"cell-api", map[string]any{"groups": []any{cell.AgentGroup}}, false},
 		// An app's token: only the apps it was granted, for the grant's
-		// groups and their teams, and never the API's tools (E-527).
+		// groups and their teams, and never the API's tools (E-528).
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, true},
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team/inside"}, "resource_access": access("journal")}, true},
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/steam", "/other/team-x"}, "resource_access": access("journal")}, false},

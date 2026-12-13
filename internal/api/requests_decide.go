@@ -108,7 +108,7 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if a.PlatformEvents != nil {
 		wide("events", "Hears when a request of someone who may open it changes")
 	}
-	// The groups are part of the id: wider ones are another yes (E-527).
+	// The groups are part of the id: wider ones are another yes (E-528).
 	for _, t := range a.AppTools {
 		groups := slices.Sorted(slices.Values(t.Groups))
 		whom := "everyone who may open both"

@@ -772,7 +772,7 @@ paths:
       x-agent: true
       description: |
         Proposes which other apps' tools the app uses for the person signed
-        in to it, and for whom (E-527): the whole list, `[]` for none. The
+        in to it, and for whom (E-528): the whole list, `[]` for none. The
         app must have its own sign-in with cell accounts (auth oidc); it
         then reads and writes in those apps as that person, with that
         person's rights there, and only for people in the groups named
@@ -5862,7 +5862,7 @@ components:
         says: {type: string, description: "The first sentence of the operation's description."}
     AppToolsUse:
       type: object
-      description: "One app using another app's tools for people (E-527): the other app, and the groups it does so for."
+      description: "One app using another app's tools for people (E-528): the other app, and the groups it does so for."
       additionalProperties: false
       required: [app, title, groups, tools]
       properties:
@@ -6376,11 +6376,11 @@ components:
         appTools:
           type: array
           items: {$ref: "#/components/schemas/AppToolsUse"}
-          description: "The other apps whose tools it uses for the person signed in to it, and for whom (E-527); setAppTools changes them."
+          description: "The other apps whose tools it uses for the person signed in to it, and for whom (E-528); setAppTools changes them."
         usedBy:
           type: array
           items: {$ref: "#/components/schemas/AppToolsUse"}
-          description: "The other apps that use its tools for the person signed in to them, and for whom (E-527)."
+          description: "The other apps that use its tools for the person signed in to them, and for whom (E-528)."
         cutOff: {type: boolean, description: "Cut off from the network: nobody reaches it and it sends nothing out, until an admin puts it back. For a package known as malicious (malware says which, E-463), for what the sensor saw it do (listAlerts, E-516), or by an admin's decision."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
@@ -7058,8 +7058,8 @@ components:
         expected: {type: array, items: {type: string}, description: "Outside names an admin marked expected."}
         waiting: {type: integer, description: "Changes of it that wait for a decision."}
         copyOf: {type: string}
-        appTools: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps whose tools it uses for the person signed in to it (E-527)."}
-        usedBy: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps that use its tools for the person signed in to them, and for whom (E-527): they read and write in it as that person."}
+        appTools: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps whose tools it uses for the person signed in to it (E-528)."}
+        usedBy: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps that use its tools for the person signed in to them, and for whom (E-528): they read and write in it as that person."}
     BoundaryHost:
       type: object
       additionalProperties: false

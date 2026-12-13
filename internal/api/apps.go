@@ -74,7 +74,7 @@ type appView struct {
 	// in to it (E-445), in the contract's words.
 	PlatformAPI []platformOp `json:"platformApi"`
 	// AppTools are the other apps whose tools it uses for the person
-	// signed in to it, UsedBy the apps that use its tools so (E-527).
+	// signed in to it, UsedBy the apps that use its tools so (E-528).
 	AppTools []appToolsUse `json:"appTools"`
 	UsedBy   []appToolsUse `json:"usedBy"`
 	// CutOff: the app is off the network for a malicious package (E-463).

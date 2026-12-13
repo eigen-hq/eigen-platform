@@ -4,7 +4,7 @@
   // operations it calls for the person signed in to it. Both with that
   // person's rights and no more. The chain first, as a picture; the token's
   // claims for the app's maintainers one click deeper. And the other apps
-  // whose tools it uses for that person, or that use its tools (E-527).
+  // whose tools it uses for that person, or that use its tools (E-528).
   import { api, must } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { obj, open, type Change } from "../lib/change";
@@ -33,7 +33,7 @@
   let busy = $state("");
   let error = $state("");
 
-  // Other apps (E-527): what it uses, who uses it, and the grant form.
+  // Other apps (E-528): what it uses, who uses it, and the grant form.
   const uses = $derived(app.appTools);
   const usedBy = $derived(app.usedBy);
   const canGrant = $derived(admin && obj(obj(spec.access).auth).mode === "oidc" && !spec.copyOf);

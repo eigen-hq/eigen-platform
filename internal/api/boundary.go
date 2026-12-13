@@ -76,7 +76,7 @@ type boundaryApp struct {
 	Kind     string             `json:"kind,omitempty"`
 	Reaches  []boundaryDeviceTo `json:"devices,omitempty"`
 	// AppTools and UsedBy: the apps whose tools it uses for people, and
-	// those that use its tools so (E-527).
+	// those that use its tools so (E-528).
 	AppTools []appToolsUse `json:"appTools"`
 	UsedBy   []appToolsUse `json:"usedBy"`
 }

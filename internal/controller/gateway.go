@@ -182,7 +182,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			rule += " && has(jwt.resource_access) && " + q + " in jwt.resource_access && \"access\" in jwt.resource_access[" + q + "].roles"
 		}
 		// An app's token reaches only the apps it was granted, for the
-		// people in the grant's groups (E-527).
+		// people in the grant's groups (E-528).
 		rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
 		rules = append(rules, rule)
 	}
@@ -274,7 +274,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 }
 
 // appGrants reads which apps use which other apps' tools for people
-// (E-527). notApp holds for a token that is no app's: an app gets one for
+// (E-528). notApp holds for a token that is no app's: an app gets one for
 // the gateway only through the scope keycloak.AppToolsScope, which the
 // token names, so the token tells, also of an app that is gone. grants
 // holds, per app whose tools are used, a rule for each app that uses
