@@ -24,7 +24,7 @@ Reads run at once, and so do app tools that only add something. Nothing that cha
 
 ## When an app wants a key of yours
 
-Some apps take only keys they make themselves, not the cell's sign-in: Forgejo, Vikunja, BookStack and Memos among them. Ops then says so and asks for one, once per app:
+Some apps take only keys they make themselves, not the cell's sign-in: Forgejo, Vikunja and BookStack among them. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
 2. Ops's card has a field for it: paste the key there and press **Approve and apply**. The key goes to the app only; Ops never sees it.
@@ -42,6 +42,6 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 ## Details
 
 - Ops finds an operation in the description the app serves of its API (`findAppApi`) or in its docs, and calls it (`callAppApi`). Only GET and HEAD read; any other call, and an app tool that may destroy, is a step of a plan (`runPlan`, step `call` or `tool`) that runs as the person who approves it.
-- An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
+- An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours, and makes your account there if you never opened it: that first call takes about half a minute. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
 - Your own assistant calls the same operations through the cell's MCP address, and its calls run at once: it is yours. It cannot give a key; `listMyAppKeys` lists the apps you gave one for and `removeMyAppKey` drops one.
 - Work an app does for another app while nobody is signed in is not covered: there is nobody to act as.
