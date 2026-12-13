@@ -151,8 +151,11 @@
     const now = clients?.find((c) => c.app === m.app && c.name === m.name)?.outside;
     if (now?.port && !m.outside?.port) made = { ...m, outside: now };
   }
+  // The wait ends when the page closes.
+  let shown = true;
+  $effect(() => () => (shown = false));
   async function waitForAddress() {
-    for (let i = 0; i < 40 && made && !made.outside?.port; i++) {
+    for (let i = 0; i < 40 && shown && made && !made.outside?.port; i++) {
       addressOf(made);
       if (made.outside?.port) return;
       await new Promise((r) => setTimeout(r, 3000));

@@ -70,8 +70,11 @@
   }
   // The database opens for its first program within a minute: the card
   // waits for its address, the password kept only in this page.
+  // The wait ends when the page closes.
+  let shown = true;
+  $effect(() => () => (shown = false));
   async function waitForAddress() {
-    for (let i = 0; i < 40 && made && !made.outside?.port; i++) {
+    for (let i = 0; i < 40 && shown && made && !made.outside?.port; i++) {
       const now = clients?.find((c) => c.name === made?.name)?.outside;
       if (now?.port) {
         made = { ...made, outside: now };
