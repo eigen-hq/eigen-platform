@@ -576,7 +576,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 					if err := r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 						return ctrl.Result{}, err
 					}
-					msg := "volumes: the restore of " + cmp.Or(strings.Join(claims, ", "), "the app's data") + " did not start within " + restoreStartWait.String() +
+					msg := "volumes: the restore of " + cmp.Or(strings.Join(claims, ", "), "the app's data") + " did not start within " + cell.Took(restoreStartWait) +
 						" (" + cmp.Or(why, "no room on the machines?") + ")"
 					rs.Status.Blocked = true
 					if move {
@@ -1152,7 +1152,7 @@ func recoveryFailed(cluster *unstructured.Unstructured, now time.Time) string {
 		return "CloudNativePG cannot recover the database: " + reason
 	}
 	if age := now.Sub(cluster.GetCreationTimestamp().Time); age > recoveryDeadline {
-		return fmt.Sprintf("the database was not recovered within %s", recoveryDeadline)
+		return "the database was not recovered within " + cell.Took(recoveryDeadline)
 	}
 	return ""
 }

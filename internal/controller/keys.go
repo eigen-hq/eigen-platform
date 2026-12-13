@@ -163,7 +163,7 @@ func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore,
 	}
 	if ended, _, err := jobResult(ctx, r, job); ended {
 		rs.Status.Blocked = true
-		why = fmt.Sprintf("not back from the backup within %s", restoreStartWait)
+		why = "not back from the backup within " + cell.Took(restoreStartWait)
 		if last, ok := strings.CutPrefix(rs.Status.Message, keysFailed); ok {
 			why += ": " + last
 		}

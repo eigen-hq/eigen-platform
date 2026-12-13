@@ -195,7 +195,7 @@ func (r *AppReconciler) runSetup(ctx context.Context, app *cellv1.App, f *cellv1
 		st.Ran = true
 		return "", nil
 	case late:
-		return fmt.Sprintf("The setup command did not end within %s (try %d of %d).", signInRun, st.Tries, signInTries), nil
+		return fmt.Sprintf("The setup command did not end within %s (try %d of %d).", cell.Took(signInRun), st.Tries, signInTries), nil
 	default:
 		return fmt.Sprintf("The setup command failed: %s (try %d of %d).", err, st.Tries, signInTries), nil
 	}
