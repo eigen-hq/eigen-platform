@@ -33,6 +33,9 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 		map[string]string{"username": dbName(app), "password": token()}); err != nil {
 		return false, "", err
 	}
+	if _, err := r.apply(ctx, dbQueries(app)); err != nil {
+		return false, "", err
+	}
 	cluster := &unstructured.Unstructured{}
 	cluster.SetGroupVersionKind(gvkCluster)
 	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
@@ -64,8 +67,8 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
 	}
 	// CloudNativePG fills in the rest of monitoring: only the queries count.
-	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); app.Block() && !equality.Semantic.DeepEqual(q, dbClientsMonitoring()["customQueriesConfigMap"]) {
-		spec["monitoring"] = dbClientsMonitoring()
+	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); !equality.Semantic.DeepEqual(q, dbQueriesMonitoring()["customQueriesConfigMap"]) {
+		spec["monitoring"] = dbQueriesMonitoring()
 	}
 	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
 		spec["imageName"] = PostgresImage

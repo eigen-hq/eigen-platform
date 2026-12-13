@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -20,6 +21,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -774,6 +776,19 @@ func TestCopyResources(t *testing.T) {
 	}
 	if plugins := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: "s", BackupID: "b"}, "", "u", nil).Object["spec"].(map[string]any)["plugins"]; plugins != nil {
 		t.Errorf("a copy's database archives: %v", plugins)
+	}
+	// Every database runs the platform's queries, its size among them, in
+	// the database postgres (E-534).
+	if m := database(app, "").Object["spec"].(map[string]any)["monitoring"]; !reflect.DeepEqual(m, dbQueriesMonitoring()) {
+		t.Errorf("monitoring %v", m)
+	}
+	var queries map[string]struct {
+		Query   string   `json:"query"`
+		Targets []string `json:"target_databases"`
+	}
+	if err := yaml.Unmarshal([]byte(dbQueries(app).Data[cell.DBQueriesKey]), &queries); err != nil || queries["cell_clients"].Query == "" ||
+		!strings.Contains(queries["cell_database"].Query, "pg_database_size") || !slices.Equal(queries["cell_database"].Targets, []string{"postgres"}) {
+		t.Errorf("queries %v %+v", err, queries)
 	}
 	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})
 	if err != nil || objs[3].(*unstructured.Unstructured).Object["spec"].(map[string]any)["releaseName"] != "notes" {

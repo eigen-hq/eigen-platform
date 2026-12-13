@@ -144,18 +144,21 @@ func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql stri
 	return out, nil
 }
 
-// The connections to a database apps share (E-530): CloudNativePG's
-// exporter, on port DBMetricsPort of each instance, runs DBClientsQuery
-// from ConfigMap DBClientsConfigMap (key DBClientsKey) and answers, per
-// client address, cnpg_cell_clients_connections (open) and
-// cnpg_cell_clients_busy (running a query now). Every app that shares the
-// database logs in as its owner (E-372), so the address is what tells them
-// apart.
+// The platform's queries on each PostgreSQL database (E-530, E-534):
+// CloudNativePG's exporter, on port DBMetricsPort of each instance, runs
+// DBQueries from ConfigMap DBQueriesConfigMap (key DBQueriesKey).
+// cell_clients answers, per client address, cnpg_cell_clients_connections
+// (open) and cnpg_cell_clients_busy (running a query now): every app that
+// shares a database logs in as its owner (E-372), so the address is what
+// tells them apart. cell_database answers each database's size as
+// cnpg_cell_database_bytes; it runs in the database postgres, as an app
+// may revoke the exporter's CONNECT on its own (Nextcloud does), and its
+// role pg_monitor may size every database.
 const (
-	DBClientsConfigMap = "cell-db-clients"
-	DBClientsKey       = "queries"
+	DBQueriesConfigMap = "cell-db-queries"
+	DBQueriesKey       = "queries"
 	DBMetricsPort      = 9187
-	DBClientsQuery     = `cell_clients:
+	DBQueries          = `cell_clients:
   primary: true
   query: "SELECT pg_catalog.host(client_addr) AS address, pg_catalog.count(*) AS connections, pg_catalog.count(*) FILTER (WHERE state = 'active') AS busy FROM pg_catalog.pg_stat_activity WHERE backend_type = 'client backend' AND client_addr IS NOT NULL GROUP BY 1"
   metrics:
@@ -168,5 +171,16 @@ const (
     - busy:
         usage: GAUGE
         description: Connections from the address running a query
+cell_database:
+  primary: true
+  target_databases: ["postgres"]
+  query: "SELECT datname, pg_catalog.pg_database_size(datname) AS bytes FROM pg_catalog.pg_database WHERE NOT datistemplate"
+  metrics:
+    - datname:
+        usage: LABEL
+        description: The database
+    - bytes:
+        usage: GAUGE
+        description: The database's size in bytes
 `
 )

@@ -78,8 +78,8 @@ func TestMeterTraffic(t *testing.T) {
 			`cnpg_cell_clients_connections{address="10.42.0.8"} 2`+"\n",
 			`cnpg_cell_clients_busy{address="10.42.0.8"} 0`+"\n",
 			`cnpg_cell_clients_connections{address="192.0.2.4"} 1`+"\n",
-			`cnpg_pg_database_size_bytes{datname="postgres"} 7.5e+06`+"\n",
-			`cnpg_pg_database_size_bytes{datname="data"} 1.2345e+07`+"\n",
+			`cnpg_cell_database_bytes{datname="postgres"} 7.5e+06`+"\n",
+			`cnpg_cell_database_bytes{datname="data"} 1.2345e+07`+"\n",
 			"cnpg_backends_total 9\n")
 	}))
 	defer exporter.Close()

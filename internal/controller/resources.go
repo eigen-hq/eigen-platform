@@ -653,9 +653,7 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	if archive != "" {
 		spec["plugins"] = []any{archiverPlugin(archive)}
 	}
-	if app.Block() {
-		spec["monitoring"] = dbClientsMonitoring()
-	}
+	spec["monitoring"] = dbQueriesMonitoring()
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1",
 		"kind":       "Cluster",
@@ -664,18 +662,19 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	}}
 }
 
-// dbClientsMonitoring has the exporter of a database apps share count the
-// connections per client address (E-530).
-func dbClientsMonitoring() map[string]any {
-	return map[string]any{"customQueriesConfigMap": []any{map[string]any{"name": cell.DBClientsConfigMap, "key": cell.DBClientsKey}}}
+// dbQueriesMonitoring has the database's exporter run the platform's
+// queries: the connections per client address (E-530) and the size
+// (E-534).
+func dbQueriesMonitoring() map[string]any {
+	return map[string]any{"customQueriesConfigMap": []any{map[string]any{"name": cell.DBQueriesConfigMap, "key": cell.DBQueriesKey}}}
 }
 
-// dbClients holds the query of dbClientsMonitoring; the label has the
-// database reload it when it changes.
-func dbClients(app *cellv1.App) *corev1.ConfigMap {
-	m := meta(app, cell.DBClientsConfigMap)
+// dbQueries holds the queries of dbQueriesMonitoring; the label has the
+// database reload them when they change.
+func dbQueries(app *cellv1.App) *corev1.ConfigMap {
+	m := meta(app, cell.DBQueriesConfigMap)
 	m.Labels["cnpg.io/reload"] = ""
-	return &corev1.ConfigMap{ObjectMeta: m, Data: map[string]string{cell.DBClientsKey: cell.DBClientsQuery}}
+	return &corev1.ConfigMap{ObjectMeta: m, Data: map[string]string{cell.DBQueriesKey: cell.DBQueries}}
 }
 
 // outsideTLS refuses the logins of clients outside the cell without TLS

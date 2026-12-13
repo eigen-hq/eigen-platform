@@ -96,9 +96,9 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) {
 // sizesRead keys when the meter last read the databases' sizes.
 const sizesRead = "sizes"
 
-// dbSizeLine is the exporter's line with a database's size (CloudNativePG's
-// default query pg_database).
-var dbSizeLine = regexp.MustCompile(`^cnpg_pg_database_size_bytes\{(?:[^}]*,)?datname="([^"]*)"[^}]*\} (\S+)$`)
+// dbSizeLine is the exporter's line with a database's size
+// (cell.DBQueries).
+var dbSizeLine = regexp.MustCompile(`^cnpg_cell_database_bytes\{(?:[^}]*,)?datname="([^"]*)"[^}]*\} (\S+)$`)
 
 // meterSizes records the size of each app's PostgreSQL database as it is
 // now, read from its exporter. MariaDB and MySQL have none.
@@ -259,7 +259,7 @@ func foldTraffic(ts []store.Traffic) []store.Traffic {
 }
 
 // dbClientLine is a line of the database exporter with the connections of
-// one client address (cell.DBClientsQuery).
+// one client address (cell.DBQueries).
 var dbClientLine = regexp.MustCompile(`^cnpg_cell_clients_(connections|busy)\{(?:[^}]*,)?address="([^"]*)"[^}]*\} (\S+)$`)
 
 // meterConnections records the connections open now to each PostgreSQL
