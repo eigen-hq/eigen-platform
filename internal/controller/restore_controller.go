@@ -658,11 +658,36 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 						}
 					}
 					msg, err := releaseFailed(ctx, r, ns)
-					if err != nil || msg == "" {
+					if err != nil {
 						return wait, err
 					}
+					if msg != "" {
+						rs.Status.Blocked = true
+						return fail("Flux could not deploy the app's spec (" + msg + "); the app was not started")
+					}
+					// A step of the platform before the workload may fail
+					// each time, such as the sign-in of an owner who is gone:
+					// the restore waits as long as a change does (E-526).
+					if rs.Status.PrepareFrom == nil {
+						rs.Status.PrepareFrom = ptr(metav1.NewTime(r.now()))
+						return wait, r.Status().Update(ctx, &rs)
+					}
+					limit := fluxGrace + healthDeadline(&app, app.Generation)
+					after := r.now().Sub(rs.Status.PrepareFrom.Time)
+					if after < limit {
+						return wait, nil
+					}
+					why, raw := "the operator did not take the app back", ""
+					if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); app.Status.PausedBy == "" && c != nil && c.Status == metav1.ConditionFalse {
+						why, raw = plainCause(c.Message)
+					}
+					f := cell.TimedOut("The restore of "+cmp.Or(app.Spec.Title, app.Name), after,
+						"the platform could not prepare the app for its spec ("+why+"), so it was not started",
+						"Its data is back from "+rs.Status.Resolved.Backup+"; the app starts once the platform can prepare it",
+						"Fix the cause on the app's page, or ask an agent")
+					f.Raw = raw
 					rs.Status.Blocked = true
-					return fail("Flux could not deploy the app's spec (" + msg + "); the app was not started")
+					return fail(f.String())
 				}
 				if err := r.start(ctx, &rs, ns); err != nil {
 					return ctrl.Result{}, err

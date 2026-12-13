@@ -3418,6 +3418,10 @@ func (in *RestoreStatus) DeepCopyInto(out *RestoreStatus) {
 		in, out := &in.AppStartedAt, &out.AppStartedAt
 		*out = (*in).DeepCopy()
 	}
+	if in.PrepareFrom != nil {
+		in, out := &in.PrepareFrom, &out.PrepareFrom
+		*out = (*in).DeepCopy()
+	}
 	if in.Hooks != nil {
 		in, out := &in.Hooks, &out.Hooks
 		*out = make([]HookResult, len(*in))

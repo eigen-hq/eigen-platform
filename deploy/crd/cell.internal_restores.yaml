@@ -427,6 +427,12 @@ spec:
                 - RolledBack
                 - Rejected
                 type: string
+              prepareFrom:
+                description: |-
+                  PrepareFrom is when the restore began to wait for the operator to
+                  prepare the app for its spec (step start); it waits a limited time.
+                format: date-time
+                type: string
               replicas:
                 additionalProperties:
                   format: int32

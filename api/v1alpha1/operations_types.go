@@ -222,6 +222,9 @@ type RestoreStatus struct {
 	// AppStartedAt is when the restore started the app again; its after
 	// hooks (E-402) wait for it from then.
 	AppStartedAt *metav1.Time `json:"appStartedAt,omitempty"`
+	// PrepareFrom is when the restore began to wait for the operator to
+	// prepare the app for its spec (step start); it waits a limited time.
+	PrepareFrom *metav1.Time `json:"prepareFrom,omitempty"`
 	// Hooks are how the app's after hooks went once it ran again.
 	Hooks []HookResult `json:"hooks,omitempty"`
 	// Lost and LostDatabase are what a restore for a machine declared gone

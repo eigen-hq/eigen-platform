@@ -70,6 +70,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - **Bring back** is missing: only admins see it, and only on a completed backup. Personal apps and copies keep no backups.
 - The restore failed at its first step: the backup is no longer in the target (pruned, lost, or the target was moved). The app is untouched. Pick another backup.
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
+- The data is back, but the app did not start: the cell could not prepare the app for its settings within 15 minutes (or the app's own health window plus 10 minutes) and says why, such as a sign-in it could not set up. Fix that cause; the app starts by itself once the cell can prepare it.
 - The app stays stopped after a failed restore: putting the safety backup back failed too, and nothing tries a third time. Read both causes under Changes. An admin can delete the two failed restores the message names and bring back another backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
 - The new cell lists no backups of the lost cell: the folder in the target is another one, or no app of the lost cell is missing here. An app whose backups are locked with another backup key says so in **Every backup, by app**: install the cell again with the lost cell's backup key.
