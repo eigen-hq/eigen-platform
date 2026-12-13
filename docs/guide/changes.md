@@ -45,7 +45,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - The tabs of the **Change log** filter it: **All**, **By people**, **By agents**, **Not applied**. Press a bar of the chart for one day. Open a change for **Where it stands**; **How the agent got there** opens its task.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
 - Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy under Backups, Mailboxes.
-- When an agent proposes a revised change after your reply, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
+- When an agent proposes another change for the same app in a later turn of its task, after your reply or after the news of a change, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
 
 ## If it does not work
 
@@ -70,6 +70,6 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - Checks: up to eight per install, update or restart, each for 1 minute to 7 days, starting two minutes after the app is healthy. States: Passed, Failed, Inconclusive (never counts as passed), Watching, Checking. A check that fails within 15 minutes rolls an update back, fails an install (the app stays for a diagnosis) or fails a restart and opens a diagnosis task; later it only opens a diagnosis task. While a change is in its checking window, no other change of the same app starts.
 - Overview lists the newest five changes that wait.
 - The log's chart covers 30 days. **Export** downloads the shown rows as CSV.
-- An undo works only while the app is as that update or restore left it. Agents and scripts call `undoChange`; an agent proposes the undo of a restore as `restoreApp` with the backup the restore took first, and you approve it.
+- An undo works only while the app is as that update or restore left it. A restore's undo works as long as the cell keeps the backup the restore took first, as long as any backup (Guide: How backups keep your data safe). Scripts with an admin's account call `undoChange`. An agent never undoes on its own: it proposes the undo of a restore as `restoreApp` with that backup, and you approve it.
 - A setting's proposal can be approved only once the agent has answered or asked ("Decide once the agent has answered"). **Reject** tells the agent, which hears your reason when you reply.
 - A change's impact compares 1 hour, 1 day and 1 week before it started and after it ended, with the other actions in those windows.

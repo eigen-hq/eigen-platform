@@ -210,9 +210,10 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 
 // setAsideRevised rejects, by policy:revised, the changes of cr's app that
 // cr's task proposed before its current run began at run and that still
-// wait for a person (E-527): the agent proposes cr after a person's reply
-// to them, so cr is their revision. Changes of the same run are the options
-// of one answer and stay (E-247).
+// wait for a person (E-527): a later run starts on a person's reply or a
+// change's news, and what the agent proposes then for the app is its
+// current proposal. Changes of the same run are the options of one answer
+// and stay (E-247).
 func (s *Server) setAsideRevised(ctx context.Context, cr *cellv1.ChangeRequest, run time.Time) error {
 	var list cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &list); err != nil {

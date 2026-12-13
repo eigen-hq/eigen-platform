@@ -146,7 +146,7 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		switch {
 		case cr.Spec.Approval.By == cellv1.PolicyRevised:
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was replaced",
-				Detail:   "The agent revised it after your reply: " + cr.Spec.Approval.Reason + ".",
+				Detail:   "The agent proposed another change for the app in a later turn of its task: " + cr.Spec.Approval.Reason + ".",
 				Next:     []Step{{Text: "Decide on the revised change instead."}},
 				Evidence: "/v0/changes/" + cr.Name}
 		case cr.Spec.Approval.Decision != "":
@@ -241,6 +241,11 @@ func (s *Server) editing(ctx context.Context, name string, patch json.RawMessage
 		return nil, nil
 	}
 	switch {
+	case cr.Spec.Action == "install":
+		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "An install cannot be edited",
+			Detail:   fmt.Sprintf("The install of %s brings a whole manifest, which an edit would no longer match.", cr.Spec.App),
+			Next:     []Step{{Text: "Approve it as it is and change the app afterwards, or decline it and say what you want instead.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Action != "update" || cr.Spec.Patch == nil:
 		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change has no settings to edit",
 			Detail:   fmt.Sprintf("A %s of %s changes no version or setting.", cr.Spec.Action, cr.Spec.App),
@@ -533,7 +538,7 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 	}
 	for _, later := range all.Items {
 		// A restart or a cut off network changes neither spec nor data.
-		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || !later.Status.StartedAt.After(cr.Status.FinishedAt.Time) ||
+		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || later.Status.StartedAt.Before(cr.Status.FinishedAt) ||
 			slices.Contains([]string{"restart", "isolate", "reconnect"}, later.Spec.Action) {
 			continue
 		}
