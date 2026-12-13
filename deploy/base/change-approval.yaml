@@ -4,7 +4,8 @@
 #
 # Three policies decide by rule at creation (E-190, E-192, E-205):
 # policy:personal, a person's own change to their personal app, recorded by
-# the API (their call) or the operator (the deploy they started);
+# the API (their call) or the operator (the deploy they started), never a
+# direct access to its data, which an admin approves (E-536);
 # policy:expiry, the operator removing a personal app nobody used for 14
 # days; policy:autonomy, an agent's update, restart or install from the
 # catalog the operator can undo, the copy it tries a change on, made and
@@ -41,7 +42,7 @@ spec:
       expression: >-
         has(object.spec.approval.decision) && object.spec.approval.decision == 'Approved' &&
         object.spec.approval.required && has(object.spec.approval.by) &&
-        ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator) && object.spec.action != 'reconnect') ||
+        ((object.spec.approval.by == 'policy:personal' && (variables.api || variables.operator) && !(object.spec.action in ['reconnect', 'direct'])) ||
          (object.spec.approval.by == 'policy:malware' && variables.operator && object.spec.requester.kind == 'Operator' &&
           (object.spec.action == 'isolate' || object.spec.action == 'reconnect' && !has(object.spec.accepts))) ||
          (object.spec.approval.by == 'policy:sensor' && variables.operator && object.spec.requester.kind == 'Operator' &&
