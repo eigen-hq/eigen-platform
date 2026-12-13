@@ -1379,7 +1379,8 @@ type RouteLimit struct {
 // raised.
 func (l RouteLimit) Tighter(m RouteLimit) bool {
 	tighter := func(a, b int32) bool { return a != 0 && (b == 0 || a <= b) || a == 0 && b == 0 }
-	body := l.MaxBody != nil && (m.MaxBody == nil || l.MaxBody.Cmp(*m.MaxBody) <= 0) || l.MaxBody == nil && m.MaxBody == nil
+	// A size of 0 or less is no limit at the ingress, so never tighter.
+	body := l.MaxBody != nil && l.MaxBody.Sign() > 0 && (m.MaxBody == nil || l.MaxBody.Cmp(*m.MaxBody) <= 0) || l.MaxBody == nil && m.MaxBody == nil
 	return tighter(l.PerMinute, m.PerMinute) && tighter(l.PerDay, m.PerDay) && body
 }
 
