@@ -18,14 +18,17 @@
   type Mine = components["schemas"]["MyAssistant"];
   let mine = $state<Mine | null>(null);
   let note = $state("");
+  // A failed read shows until the next read works; a note of an action stays.
+  let loadNote = $state("");
   let busy = $state("");
   const fail = (what: string, e: unknown) => (note = `${what} did not work: ${e instanceof Error ? e.message : String(e)}. Try again.`);
 
   async function load() {
     try {
       mine = must(await api.GET("/v0/me/assistant"));
+      loadNote = "";
     } catch (e) {
-      fail("Reading your assistant", e);
+      loadNote = `Reading your assistant did not work: ${e instanceof Error ? e.message : String(e)}. Try again.`;
     }
   }
 
@@ -262,6 +265,7 @@
     {/if}
   {/if}
   {#if note}<p class="note" role="status">{note}</p>{/if}
+  {#if loadNote}<p class="note" role="status">{loadNote}</p>{/if}
 </section>
 
 <style>
