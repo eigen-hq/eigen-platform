@@ -911,7 +911,8 @@ paths:
       x-agent: true
       description: |
         Reads the help of the app's CLI in its container (E-531): the
-        platform runs the words with --help added and answers with what it
+        platform runs the program with --help right after it, then the
+        subcommands (occ --help group:adduser), and answers with what it
         printed (output). It applies itself, so it runs only the app's own
         program directly, such as ["/var/www/html/occ", "group:adduser"]:
         no shell, wrapper or interpreter, and no path after the program.

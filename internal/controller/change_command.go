@@ -44,8 +44,8 @@ type runnable struct {
 
 // runnableOf makes the change's command runnable: one by name from the
 // app's manifest as it is now (an effect it marks otherwise does not run),
-// one found out as given, a help with --help added. A user runs it through
-// runuser.
+// one found out as given, a help with --help right after the program. A
+// user runs it through runuser.
 func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 	var x runnable
 	switch {
@@ -63,7 +63,9 @@ func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 		}
 		return runnable{argv, c.ContainerName(), c.Timeout()}, ""
 	case len(cc.Help) > 0:
-		x = runnable{append(slices.Clone(cc.Help), "--help"), cmp.Or(cc.Container, "app"), helpTimeout}
+		// Right after the program, so its parser reads it before any
+		// subcommand or argument, also one that stops at the first word.
+		x = runnable{append([]string{cc.Help[0], "--help"}, cc.Help[1:]...), cmp.Or(cc.Container, "app"), helpTimeout}
 	case len(cc.Argv) > 0:
 		x = runnable{slices.Clone(cc.Argv), cmp.Or(cc.Container, "app"), argvTimeout}
 	default:
