@@ -108,3 +108,18 @@ func TestDataCopyStays(t *testing.T) {
 }
 
 func ptrTo[T any](v T) *T { return &v }
+
+// An app without TURN must not keep turn among its optional needs: the
+// CRD refuses an optional need the app does not declare.
+func TestTurnLeavesOptional(t *testing.T) {
+	n := Needs{Turn: true, Mail: true, Optional: []string{"mail", "turn"}}
+	n.Own()
+	if !slices.Equal(n.Optional, []string{"mail"}) {
+		t.Errorf("own app keeps optional %v", n.Optional)
+	}
+	spec := AppSpec{Needs: Needs{Turn: true, Optional: []string{"turn"}}}
+	(&DeploySetup{Turn: &SetupBlock{}}).Apply(&spec)
+	if len(spec.Needs.Optional) != 0 {
+		t.Errorf("setup without TURN keeps optional %v", spec.Needs.Optional)
+	}
+}
