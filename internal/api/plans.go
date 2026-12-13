@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -31,6 +32,10 @@ type planStep struct {
 	Person  *planPerson  `json:"person,omitempty"`
 	Access  *planAccess  `json:"access,omitempty"`
 	Command *planCommand `json:"command,omitempty"`
+	// Tool and Call act inside an app as the person who approves the plan
+	// (E-535): one of its MCP tools, or one call of its own API.
+	Tool *planTool `json:"tool,omitempty"`
+	Call *planCall `json:"call,omitempty"`
 	// Says is the step in the platform's words, for the person who decides.
 	Says string `json:"says,omitempty"`
 }
@@ -62,6 +67,17 @@ type planAccess struct {
 type planCommand struct {
 	App string `json:"app"`
 	commandRequest
+}
+
+type planTool struct {
+	App       string                     `json:"app"`
+	Tool      string                     `json:"tool"`
+	Arguments map[string]json.RawMessage `json:"arguments,omitempty"`
+}
+
+type planCall struct {
+	App string `json:"app"`
+	apiCall
 }
 
 // Outcomes of a step.
@@ -169,13 +185,13 @@ func stepError(i int, err error) error {
 func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups []keycloak.Group, users []keycloak.User,
 	knownGroup, knownUser func(string) bool) (string, error) {
 	kinds := 0
-	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil} {
+	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil} {
 		if set {
 			kinds++
 		}
 	}
 	if kinds != 1 {
-		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access or command")
+		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool or call")
 	}
 	group := func(name string) error {
 		switch {
@@ -265,6 +281,36 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		}
 		a.Groups = want
 		return accessSays(a, app.Spec.Access.Groups), nil
+	case st.Tool != nil:
+		t := st.Tool
+		app, err := s.planApp(ctx, c, t.App)
+		if err != nil {
+			return "", err
+		}
+		if !toolName.MatchString(t.Tool) {
+			return "", errorf(http.StatusBadRequest, "tool %q: the tool's name, as listAppTools gives it", t.Tool)
+		}
+		args, err := json.Marshal(t.Arguments)
+		if err != nil {
+			return "", err
+		}
+		if len(args) > 8<<10 {
+			return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
+		}
+		says := fmt.Sprintf("In %s, use the tool %s", appTitle(app), t.Tool)
+		if len(t.Arguments) > 0 {
+			says += " with " + string(args)
+		}
+		return says, nil
+	case st.Call != nil:
+		app, err := s.planApp(ctx, c, st.Call.App)
+		if err != nil {
+			return "", err
+		}
+		if err := st.Call.check(); err != nil {
+			return "", err
+		}
+		return st.Call.says(app), nil
 	}
 	cmd := st.Command
 	app, err := s.planApp(ctx, c, cmd.App)
@@ -482,7 +528,62 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		r.Outcome, r.Change = stepStarted, ch.Name
 		return s.approveAs(ctx, c, ch.Name)
 	}
+	if st.Tool != nil || st.Call != nil {
+		return s.runAppStep(ctx, c, st, r)
+	}
 	return s.runCommandStep(ctx, c, st, r)
+}
+
+// toolName is the name of an app's MCP tool.
+var toolName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
+
+// runAppStep acts inside an app as the person who runs the plan (E-535),
+// with their own sign-in or key: what the app lets them do, it does.
+func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *stepResult) error {
+	p := whom{ID: c.ID, Username: c.Username, Token: c.Token}
+	if st.Tool != nil {
+		app, err := s.app(ctx, st.Tool.App)
+		if err != nil {
+			return err
+		}
+		args := st.Tool.Arguments
+		if args == nil {
+			args = map[string]json.RawMessage{}
+		}
+		res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": st.Tool.Tool, "arguments": args})
+		if err != nil {
+			return err
+		}
+		var out struct {
+			IsError bool `json:"isError"`
+		}
+		if json.Unmarshal(res, &out) == nil && out.IsError {
+			return errorf(http.StatusBadGateway, "%s's tool %s failed: %s", appTitle(app), st.Tool.Tool, excerpt(res, 500))
+		}
+		r.Output = excerpt(res, 2000)
+		return nil
+	}
+	app, err := s.app(ctx, st.Call.App)
+	if err != nil {
+		return err
+	}
+	ans, err := s.callApp(ctx, app, p, st.Call.apiCall)
+	if err != nil {
+		return err
+	}
+	if ans.Status >= 400 {
+		return errorf(http.StatusBadGateway, "%s answered %d: %s", appTitle(app), ans.Status, excerpt(ans.Body, 500))
+	}
+	r.Output = fmt.Sprintf("%d %s", ans.Status, excerpt(ans.Body, 2000))
+	return nil
+}
+
+// excerpt is at most n bytes of an app's answer, for a person or a model.
+func excerpt(b []byte, n int) string {
+	if len(b) <= n {
+		return string(b)
+	}
+	return strings.ToValidUTF8(string(b[:n]), "") + " ..."
 }
 
 func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *stepResult) error {

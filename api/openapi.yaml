@@ -3245,7 +3245,11 @@ paths:
         order as that admin and stop at the first that fails: the steps
         before it stay done, the rest do not run, and you hear how each
         went. A step never touches the platform's roles (groups cell-*),
-        sets no password and removes no person or group.
+        sets no password and removes no person or group. Work inside an app
+        that changes or deletes is a step too (E-535): one of its MCP tools
+        (tool) or one call of its own API (call), which run as the person
+        who approves the plan, with their sign-in or their key for the app,
+        and whose output you get to write the receipt.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Plan"}}}
@@ -5012,10 +5016,12 @@ paths:
       x-agent: true
       description: >-
         Calls one tool of the app's MCP endpoint for the person the task is for: the
-        app sees that person and applies their rights in it (E-143). An agent calls
-        only a tool the app marks readOnlyHint or destructiveHint false; one that
-        may destroy data a person calls. Each call is a step of the task and an
-        action record.
+        app sees that person and applies their rights in it (E-143), an app with its
+        own sign-in through their key or a token of theirs meant for it (E-535). An
+        agent calls only a tool the app marks readOnlyHint or destructiveHint false;
+        one that may change or destroy data it proposes as a step of a plan
+        (runPlan, step tool), which runs once a person approves it. Each call is a
+        step of the task and an action record.
       requestBody:
         content:
           application/json:
@@ -5035,6 +5041,168 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/api:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+    get:
+      operationId: findAppApi
+      x-agent: true
+      x-assistant: true
+      description: >-
+        Searches the API description (OpenAPI or Swagger) the app serves for the
+        operations a job needs, and answers the few that match: method, full path,
+        summary, parameters and the fields of the body (E-535). Without find it
+        answers how many operations there are and their tags, to search by. Without
+        doc it tries the usual places (/openapi.json, /swagger.json,
+        /swagger.v1.json, /api/v1/docs.json and more) and names the one it found:
+        note it for the app. An app without a description answers 404
+        no-api-description; its docs then name the calls. Open to everyone who may
+        open the app.
+      parameters:
+        - {name: find, in: query, description: "Words of the job, such as close issue or create task.", schema: {type: string, maxLength: 200}}
+        - {name: doc, in: query, description: "The app's own path of its description, such as /swagger.v1.json.", schema: {type: string, maxLength: 300}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The operations that match.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doc: {type: string}
+                  title: {type: string}
+                  operations: {type: integer}
+                  tags: {type: array, items: {type: object, properties: {tag: {type: string}, count: {type: integer}}}}
+                  found:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        method: {type: string}
+                        path: {type: string}
+                        summary: {type: string}
+                        params: {type: array, items: {type: object, properties: {name: {type: string}, in: {type: string}, type: {type: string}, required: {type: boolean}}}}
+                        body: {type: object, additionalProperties: {type: string}, description: "Field to type; * marks a required one."}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: callAppApi
+      x-agent: true
+      x-assistant: true
+      description: >-
+        Calls the app's own API inside the cell as the person the call is for, with
+        their rights there (E-535): the caller, or the person an agent's task works
+        for. The platform signs in for them: the cell's sign-in for an app behind it,
+        their own key for the app if they gave one (setMyAppKey), else a token of
+        theirs from the identity meant for that app alone; no credential is ever in
+        the call or the answer. An agent calls only GET and HEAD, which read; any
+        other call it proposes as a step of a plan (runPlan, step call), which runs
+        once a person approves it. An app that takes none of the person's sign-ins
+        answers 502 app-refused-sign-in, a missing one 409 no-sign-in, each with what
+        to do. The answer is the app's own: status, content type and body (cut at
+        32 KiB).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method, path]
+              properties:
+                method: {type: string, enum: [GET, HEAD, POST, PUT, PATCH, DELETE]}
+                path: {type: string, maxLength: 2048, description: "The app's own path with its query, as findAppApi or its docs give it."}
+                headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers its API asks for, such as OCS-APIRequest: true; never a sign-in."}
+                body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The app's answer; a status of 400 or more is the app's own refusal.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: integer}
+                  contentType: {type: string}
+                  body: {description: "JSON as the app answered it, other text as a string."}
+                  cut: {type: boolean}
+                  as: {type: string, description: "As whom and how the app saw the call."}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/me/app-keys:
+    get:
+      operationId: listMyAppKeys
+      x-assistant: true
+      description: >-
+        The apps the caller gave the platform a key of their own for (E-535), without
+        the keys: agents and their assistant work there as them with it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The apps with a key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: "#/components/schemas/AppKey"}}
+        "401": {$ref: "#/components/responses/Error"}
+  /v0/me/app-keys/{name}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+    put:
+      operationId: setMyAppKey
+      x-agent: true
+      description: >-
+        Gives the platform the caller's own key for an app with its own sign-in that
+        does not take the cell's sign-in as theirs (E-535): an API token, access
+        token or app password they made in the app's own settings. Agents working
+        for them and their assistant then call the app as them with it; it goes to
+        the app only, never to a model, and no answer shows it. The scheme is how
+        the app's docs say it takes it: Bearer (most), token, Token, or Basic with
+        login:password. Not open to assistants or apps: a key never passes through
+        a model. An agent calls it without the key: its call becomes the task's
+        proposal, and the person types the key into the approval, which keeps it as
+        theirs (E-202). A new key replaces the one before.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                key: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, x-credential: true, description: "Stays in the cell; no answer holds it, and an agent neither sends nor reads it."}
+                scheme: {type: string, enum: [Bearer, token, Token, Basic], default: Bearer}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The key is kept., content: {application/json: {schema: {$ref: "#/components/schemas/AppKey"}}}}
+        "202": {description: "An agent's proposal, kept for the person to approve with the key in its task.", content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeMyAppKey
+      x-assistant: true
+      description: Takes the caller's key for the app away; agents then work there with their sign-in alone (E-535).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: The key is gone.}
+        "401": {$ref: "#/components/responses/Error"}
   /v0/me/own-apps:
     get:
       operationId: getMyOwnApps
@@ -7707,7 +7875,7 @@ components:
     PlanStep:
       type: object
       additionalProperties: false
-      description: "Exactly one of group, members, person, access or command: what should be true after it."
+      description: "Exactly one of group, members, person, access, command, tool or call: what should be true after it, or, for tool and call, what to do inside an app as the approver."
       properties:
         why: {type: string, maxLength: 300, description: "Why this step, in a sentence."}
         group:
@@ -7757,7 +7925,35 @@ components:
             container: {type: string}
             user: {type: string}
             effect: {type: string, enum: [read, add, change, delete]}
+        tool:
+          type: object
+          additionalProperties: false
+          required: [app, tool]
+          description: "One of the app's MCP tools (listAppTools), called as the person who approves the plan: for a tool callAppTool refuses because it may change or destroy data."
+          properties:
+            app: {type: string}
+            tool: {type: string, pattern: "^[A-Za-z0-9_.-]{1,128}$"}
+            arguments: {type: object, additionalProperties: true, description: "The tool's arguments, as its input schema asks."}
+        call:
+          type: object
+          additionalProperties: false
+          required: [app, method, path]
+          description: "One call of the app's own API (findAppApi), as the person who approves the plan: for a call that is no GET or HEAD."
+          properties:
+            app: {type: string}
+            method: {type: string, enum: [GET, HEAD, POST, PUT, PATCH, DELETE]}
+            path: {type: string, maxLength: 2048, description: "The app's own path with its query, such as /api/v1/repos/acme/site/issues/7."}
+            headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
+            body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
+    AppKey:
+      type: object
+      additionalProperties: false
+      properties:
+        app: {type: string}
+        title: {type: string}
+        scheme: {type: string}
+        at: {type: string, format: date-time}
     PlanResult:
       type: object
       additionalProperties: false
@@ -9502,7 +9698,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}

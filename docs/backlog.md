@@ -44,10 +44,10 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | deliberately not now (2026-12-13) | First setup |
-| Data access per app, the rest: an agent working for someone acts inside an app with that person's rights. Apps behind the cell's sign-in that take its username header do so today (E-143); apps with their own sign-in refuse agents, as agents hold no token of the person (E-445), so there an agent reaches nothing. Also open: the used app's own API besides its tools, and work an app does for another while nobody is signed in. Built: one app uses another app's tools as the person signed in, for the groups an admin names, enforced by the MCP gateway and shown on the slip, the app's page and In and out (E-529) | open | |
+| An app works in another app while nobody is signed in (a nightly sync, an import): no person to act as and no token to exchange, so it needs a grant of its own beside E-529's per-person one (E-535 left it open) | deliberately not now (2026-12-13) | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | deliberately not now (2026-12-13) | |
 | The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | deliberately not now (2026-12-13) | |
-| Technical actions in an app by an agent, the rest of E-531: an app's MCP tools that change or delete, and its own API (OpenAPI) called as the person with its own login, as plan steps a person approves (needs E-529's grant check before the call). Runs: plans, commands found out from docs and CLI help, the help read, commands like an approved one applying themselves by an admin's rule; plans that only narrow keep waiting (E-531 says why) | open | |
+| Learned trust for in-app calls: an admin's yes on an agent's call of an app's own API or a changing MCP tool also lets calls like it apply themselves, as E-531's rules do for commands (today each waits for its person, E-535) | open | |
 | Agents reach a MariaDB or MySQL database directly, as the last resort (E-536 built it for files and PostgreSQL): read and write SQL in the app's own database as its own user, through the TLS set-up of the dump jobs; the wiki on the test cell (BookStack) needs it | open | |
 
 ### The new console
@@ -131,7 +131,6 @@ How people work with agents is in `agents.md`, the design in `architecture.md` (
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Tool gateway for all apps: the console lists an app's tools (the API has them, `listAppTools`), and apps without an MCP endpoint of their own get tools from their OpenAPI description, an MCP container only for an app without one (E-52); apps with an MCP endpoint run (E-36, E-143, E-445) | API running for apps with an MCP endpoint | |
 | Evals with real models: scenarios with a score per model and prompt; when reopened, fixed broken-app scenarios scored per model. Learned from: HolmesGPT | deliberately not now (E-89) | |
 | Ops writes down what it learned in an app as a note of that app, also when it was asked about the whole cell: after eight command tasks in Nextcloud it wrote none (live test 2026-12-13), and `createNote` refuses an app note from a task about the cell (`internal/api/notes.go`) | open | |
 

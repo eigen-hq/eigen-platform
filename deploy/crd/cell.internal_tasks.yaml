@@ -496,6 +496,7 @@ spec:
                     - createDeploy
                     - grantSupport
                     - runPlan
+                    - setMyAppKey
                     type: string
                   outcome:
                     description: |-
