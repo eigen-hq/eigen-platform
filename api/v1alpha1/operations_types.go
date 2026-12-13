@@ -289,10 +289,13 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.replace) == has(oldSelf.replace) && (!has(self.replace) || self.replace == oldSelf.replace)",message="replace is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.backup) == has(oldSelf.backup) && (!has(self.backup) || self.backup == oldSelf.backup)",message="backup is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.deleteData) && self.deleteData) == (has(oldSelf.deleteData) && oldSelf.deleteData)",message="deleteData is immutable"
-// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect', 'command'] || has(self.patch)",message="install and update need a patch"
+// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect', 'command', 'direct'] || has(self.patch)",message="install and update need a patch"
+// +kubebuilder:validation:XValidation:rule="(self.action == 'direct') == has(self.direct)",message="a direct access names what it reaches, and only a direct access does"
+// +kubebuilder:validation:XValidation:rule="has(self.direct) == has(oldSelf.direct) && (!has(self.direct) || self.direct == oldSelf.direct)",message="direct is immutable"
+// +kubebuilder:validation:XValidation:rule="self.action != 'direct' || has(self.reason) && size(self.reason) > 0",message="a direct access says why the app's own ways cannot do it"
 // +kubebuilder:validation:XValidation:rule="(self.action == 'command') == has(self.command)",message="a command change names the command, and only a command change does"
 // +kubebuilder:validation:XValidation:rule="has(self.command) == has(oldSelf.command) && (!has(self.command) || self.command == oldSelf.command)",message="command is immutable"
-// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command']) || !has(self.patch)",message="restart, isolate, reconnect and command take no patch"
+// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command', 'direct']) || !has(self.patch)",message="restart, isolate, reconnect, command and direct take no patch"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.backup)",message="backup is only for action restore"
 // +kubebuilder:validation:XValidation:rule="has(self.at) == has(oldSelf.at) && (!has(self.at) || self.at == oldSelf.at)",message="at is immutable"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.at)",message="at is only for action restore"
@@ -311,8 +314,10 @@ type ChangeRequestSpec struct {
 	// app; restore brings back the data of Backup; restart rolls out new
 	// pods of the app's workloads, spec and data unchanged; isolate cuts the
 	// app off from the network and then takes a backup, and reconnect puts it
-	// back (E-463); command runs one of the app's admin commands (E-531).
-	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect;command
+	// back (E-463); command runs one of the app's admin commands (E-531);
+	// direct reaches the app's files or database past the app, the last
+	// resort in an emergency (E-536).
+	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect;command;direct
 	// +kubebuilder:default=update
 	Action string `json:"action,omitempty"`
 	// Backup to restore (action restore), by name: approvers see what comes
@@ -328,8 +333,11 @@ type ChangeRequestSpec struct {
 	// Command (action command) is one of the app's admin commands with its
 	// arguments (E-531). The operator reads the command from the app's
 	// manifest as it is when the change runs.
-	Command   *ChangeCommand `json:"command,omitempty"`
-	Requester Requester      `json:"requester"`
+	Command *ChangeCommand `json:"command,omitempty"`
+	// Direct (action direct) reaches the app's files or database past the
+	// app (E-536).
+	Direct    *ChangeDirect `json:"direct,omitempty"`
+	Requester Requester     `json:"requester"`
 	// Task an agent proposed the change in (its steps lead up to it).
 	Task   string `json:"task,omitempty"`
 	Reason string `json:"reason,omitempty"`
@@ -493,6 +501,78 @@ func (c *ChangeCommand) Says() string {
 	return ArgvText(c.Argv)
 }
 
+// What a direct access does (E-536).
+const (
+	DirectList  = "list"
+	DirectRead  = "read"
+	DirectEdit  = "edit"
+	DirectQuery = "query"
+	DirectSQL   = "sql"
+)
+
+// ChangeDirect is direct access to an app's files or database, past the
+// app's own API, CLI and tools (E-536): the last resort when those cannot
+// do it, as when the app does not start. An admin approves each one.
+// +kubebuilder:validation:XValidation:rule="(self.kind in ['list', 'read', 'edit']) == has(self.path)",message="list, read and edit name a path, query and sql none"
+// +kubebuilder:validation:XValidation:rule="(self.kind == 'edit') == has(self.edits)",message="edit names its edits, and only edit does"
+// +kubebuilder:validation:XValidation:rule="(self.kind in ['query', 'sql']) == has(self.sql)",message="query and sql name their SQL, and only they do"
+type ChangeDirect struct {
+	// Kind: list a folder, read a file or edit one on a volume of the app;
+	// query (one statement that only reads) or sql (may write) in the
+	// app's own PostgreSQL database.
+	// +kubebuilder:validation:Enum=list;read;edit;query;sql
+	Kind string `json:"kind"`
+	// Path of the folder or file as the app's containers see it, on one of
+	// its volumes.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Path string `json:"path,omitempty"`
+	// Edits replace text in the file, in order: each old text occurs
+	// exactly once in the file as it is when the change runs.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=10
+	// +optional
+	Edits []FileEdit `json:"edits,omitempty"`
+	// SQL runs in the app's own database as the app's own role.
+	// +kubebuilder:validation:MaxLength=20000
+	// +optional
+	SQL string `json:"sql,omitempty"`
+}
+
+// FileEdit replaces Old with New in a file.
+type FileEdit struct {
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=8000
+	Old string `json:"old"`
+	// +kubebuilder:validation:MaxLength=8000
+	New string `json:"new"`
+}
+
+// Reads tells a direct access that changes nothing: the platform makes
+// sure of it (a read-only volume, a read-only transaction).
+func (d *ChangeDirect) Reads() bool {
+	return d != nil && (d.Kind == DirectList || d.Kind == DirectRead || d.Kind == DirectQuery)
+}
+
+// Says is the direct access as a person reads it.
+func (d *ChangeDirect) Says() string {
+	switch d.Kind {
+	case DirectList:
+		return "list the folder " + d.Path
+	case DirectRead:
+		return "read the file " + d.Path
+	case DirectEdit:
+		n := "1 edit"
+		if len(d.Edits) != 1 {
+			n = strconv.Itoa(len(d.Edits)) + " edits"
+		}
+		return "edit the file " + d.Path + " (" + n + ")"
+	case DirectQuery:
+		return "read the database: " + d.SQL
+	}
+	return "change the database: " + d.SQL
+}
+
 // FollowTask is status.followedBy of a change its task hears the news of
 // (E-109).
 const FollowTask = "Task"
@@ -590,8 +670,11 @@ func (s ChangeRequestSpec) BuildOnly(app *App) string {
 // (E-419). An app cut off from the network for a malicious package comes
 // back only by an admin (E-463). A spec it cannot read is for an admin.
 func (s ChangeRequestSpec) ForAdmin(app *App) string {
-	if s.Action == "reconnect" {
+	switch s.Action {
+	case "reconnect":
 		return "it puts an app with a malicious package back on the network"
+	case "direct":
+		return "it reaches the app's data past the app's own sign-in and rights"
 	}
 	var cur AppSpec
 	if app != nil {
@@ -1263,8 +1346,8 @@ type ChangeRequestStatus struct {
 	// AppUID binds the change to the app it started on.
 	AppUID string `json:"appUID,omitempty"`
 	// Output is what an admin command printed, output and errors, at most
-	// 8 KiB (E-531).
-	// +kubebuilder:validation:MaxLength=9000
+	// 8 KiB (E-531), or what a direct access read, at most 32 KiB (E-536).
+	// +kubebuilder:validation:MaxLength=33000
 	Output string `json:"output,omitempty"`
 	// RolledOutAt is, for a restart, when every workload ran its new pods.
 	RolledOutAt *metav1.Time `json:"rolledOutAt,omitempty"`
@@ -1357,4 +1440,30 @@ func reachOnly(patch *apiextensionsv1.JSON) (string, bool) {
 		return "", false
 	}
 	return p.Access.Reach, true
+}
+
+// VolumeAt is the volume of the app that holds path p, as its containers
+// see it, and p inside that volume ("" for its root): by the longest mount
+// that holds it (E-536). A chart's volumes are its own; none is found.
+func (s *AppSpec) VolumeAt(p string) (volume, rel string, ok bool) {
+	best := -1
+	try := func(mount, vol string) {
+		mount = strings.TrimSuffix(mount, "/")
+		if (p == mount || strings.HasPrefix(p, mount+"/")) && len(mount) > best {
+			best, volume, rel, ok = len(mount), vol, strings.TrimPrefix(strings.TrimPrefix(p, mount), "/"), true
+		}
+	}
+	for _, v := range s.Needs.Volumes {
+		if v.MountPath != "" {
+			try(v.MountPath, v.Name)
+		}
+	}
+	if s.Source.Image != nil {
+		for _, c := range s.Source.Image.Containers {
+			for _, m := range c.Mounts {
+				try(m.Path, m.Volume)
+			}
+		}
+	}
+	return volume, rel, ok
 }

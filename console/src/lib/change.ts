@@ -52,6 +52,9 @@ export function headline(c: Change, title: string): string {
       if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
       return `Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}`;
     }
+    case "direct":
+      // The app's data past the app, the last resort (E-536).
+      return `Reach ${title}'s data directly: ${c.direct?.kind ?? "access"} ${c.direct?.path ?? c.direct?.sql ?? ""}`.trim();
     case "update": {
       // A version comes with the digest it was fixed to and the machines
       // its image runs on (E-417).
@@ -89,6 +92,7 @@ export function steps(c: Change): string[] {
     // A help, or a command an admin's rule says reads or adds, makes no
     // backup (E-531).
     command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
+    direct: ["list", "read", "query"].includes(c.direct?.kind ?? "") ? ["Read", "Done"] : ["Backup", "Write", "Health check", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -229,6 +233,9 @@ export const safety = (c: Change): string =>
         : c.command?.effect === "read"
           ? "It only reads"
           : "It only adds; nothing else changes",
+    direct: ["list", "read", "query"].includes(c.direct?.kind ?? "")
+      ? "It only reads: the volume is mounted read-only, a query runs read-only"
+      : "Backup first; the backup comes back by itself if the app is not healthy after it",
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 

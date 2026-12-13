@@ -39,6 +39,9 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if v.Command != nil {
 		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}
+	if v.Direct != nil {
+		v.Direct = &cellv1.ChangeDirect{Kind: v.Direct.Kind}
+	}
 	// A check's message names pods and containers; viewers see the verdict.
 	for i := range v.Checks {
 		v.Checks[i].Message = ""
@@ -79,19 +82,22 @@ type changeView struct {
 	// opens of these (approveChange's trust, E-531).
 	RuleOffer *ruleOffer `json:"ruleOffer,omitempty"`
 	// Command and Output are a command's (E-531).
-	Command    *cellv1.ChangeCommand `json:"command,omitempty"`
-	Output     string                `json:"output,omitempty"`
-	DeleteData bool                  `json:"deleteData,omitempty"`
-	Approval   approvalView          `json:"approval"`
-	Phase      string                `json:"phase"`
-	Message    string                `json:"message,omitempty"`
-	CreatedAt  time.Time             `json:"createdAt"`
-	StartedAt  *time.Time            `json:"startedAt"`
-	FinishedAt *time.Time            `json:"finishedAt"`
-	Backup     string                `json:"backup,omitempty"`
-	Restore    string                `json:"restore,omitempty"`
-	Task       string                `json:"task,omitempty"`
-	MayDecide  bool                  `json:"mayDecide"`
+	Command *cellv1.ChangeCommand `json:"command,omitempty"`
+	// Direct is a direct access to the app's files or database (E-536);
+	// Output holds what it read.
+	Direct     *cellv1.ChangeDirect `json:"direct,omitempty"`
+	Output     string               `json:"output,omitempty"`
+	DeleteData bool                 `json:"deleteData,omitempty"`
+	Approval   approvalView         `json:"approval"`
+	Phase      string               `json:"phase"`
+	Message    string               `json:"message,omitempty"`
+	CreatedAt  time.Time            `json:"createdAt"`
+	StartedAt  *time.Time           `json:"startedAt"`
+	FinishedAt *time.Time           `json:"finishedAt"`
+	Backup     string               `json:"backup,omitempty"`
+	Restore    string               `json:"restore,omitempty"`
+	Task       string               `json:"task,omitempty"`
+	MayDecide  bool                 `json:"mayDecide"`
 	// Revision is the app as it is now, for one who may decide: their
 	// approval names it (E-247).
 	Revision string `json:"revision,omitempty"`
@@ -226,7 +232,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
-		Command: cr.Spec.Command, Output: cr.Status.Output,
+		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Output: cr.Status.Output,
 	}
 	for i, c := range cr.Spec.Checks {
 		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
