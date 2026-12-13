@@ -240,22 +240,8 @@ func (s *Server) editing(ctx context.Context, name string, patch json.RawMessage
 	if cr.Spec.Approval.Decision != "" || cr.Status.Phase.Ended() {
 		return nil, nil
 	}
-	switch {
-	case cr.Spec.Action == "install":
-		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "An install cannot be edited",
-			Detail:   fmt.Sprintf("The install of %s brings a whole manifest, which an edit would no longer match.", cr.Spec.App),
-			Next:     []Step{{Text: "Approve it as it is and change the app afterwards, or decline it and say what you want instead.", Operation: "rejectChange"}},
-			Evidence: "/v0/changes/" + cr.Name}
-	case cr.Spec.Action != "update" || cr.Spec.Patch == nil:
-		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change has no settings to edit",
-			Detail:   fmt.Sprintf("A %s of %s changes no version or setting.", cr.Spec.Action, cr.Spec.App),
-			Next:     []Step{{Text: "Approve it as it is, or decline it and say what you want instead.", Operation: "rejectChange"}},
-			Evidence: "/v0/changes/" + cr.Name}
-	case cr.Spec.Replace != nil || cr.Spec.Manifest != nil:
-		return nil, &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change cannot be edited",
-			Detail:   fmt.Sprintf("It puts a whole manifest of %s in place, from a deploy or an undo, which an edit would no longer match.", cr.Spec.App),
-			Next:     []Step{{Text: "Decline it and run the deploy again with the setting you want.", Operation: "rejectChange"}},
-			Evidence: "/v0/changes/" + cr.Name}
+	if err := notEditable(cr); err != nil {
+		return nil, err
 	}
 	app, err := s.app(ctx, cr.Spec.App)
 	if err != nil {
@@ -270,6 +256,30 @@ func (s *Server) editing(ctx context.Context, name string, patch json.RawMessage
 		return nil, err
 	}
 	return &changeEdit{patch: req.Patch, reason: req.Reason, app: app}, nil
+}
+
+// notEditable says why cr's patch cannot be edited before the yes, nil
+// when it can (E-527): only an update's own patch is, not a whole manifest
+// (a deploy's build, an undo). getChange's editable says the same.
+func notEditable(cr *cellv1.ChangeRequest) *Error {
+	switch {
+	case cr.Spec.Action == "install":
+		return &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "An install cannot be edited",
+			Detail:   fmt.Sprintf("The install of %s brings a whole manifest, which an edit would no longer match.", cr.Spec.App),
+			Next:     []Step{{Text: "Approve it as it is and change the app afterwards, or decline it and say what you want instead.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	case cr.Spec.Action != "update" || cr.Spec.Patch == nil:
+		return &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change has no settings to edit",
+			Detail:   fmt.Sprintf("A %s of %s changes no version or setting.", cr.Spec.Action, cr.Spec.App),
+			Next:     []Step{{Text: "Approve it as it is, or decline it and say what you want instead.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	case cr.Spec.Replace != nil || cr.Spec.Manifest != nil || cr.Labels[cellv1.LabelDeploy] != "":
+		return &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change cannot be edited",
+			Detail:   fmt.Sprintf("It puts a whole manifest of %s in place, from a deploy or an undo, which an edit would no longer match.", cr.Spec.App),
+			Next:     []Step{{Text: "Decline it and run the deploy again with the setting you want.", Operation: "rejectChange"}},
+			Evidence: "/v0/changes/" + cr.Name}
+	}
+	return nil
 }
 
 // apply puts the edit in cr: the patch, its risk, what it adds to the

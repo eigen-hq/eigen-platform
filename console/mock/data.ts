@@ -461,6 +461,7 @@ export function cell(now: number, domain: string): Cell {
       checkedFrom: null,
       rollback: action === "update" ? { kind: "restore", loses: ["database", "volume:data"] } : { kind: "none" },
       platformApi: [],
+      editable: phase === "WaitingForApproval" && action === "update" && !more.replace && !!more.patch,
       ...more,
     };
   };

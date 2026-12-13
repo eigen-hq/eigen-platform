@@ -57,7 +57,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - "undo the later changes first, newest first": the app changed after that update. Undo the later ones first. The same holds for a restore: another update or restore of the app after it is undone first.
 - "The backup from before restore ... is gone": the backup a restore took first is no longer kept, so the state before cannot come back. Bring back another backup (Guide: Restore data from a backup).
 - "Only an admin decides on this change as you edited it": as a manager, your edit opens the app to more people, a port, the platform or people's mail. Approve it as proposed, or ask an admin.
-- "This change cannot be edited": a restart, restore or removal has no settings, and a deploy's update or an undo writes a whole manifest. Decline it and say what you want instead.
+- **Edit the change** is missing: only an update's own change can be edited. A restart, restore, removal or install has no settings to edit, and a deploy's update or an undo writes a whole manifest. Decline it and say what you want instead.
 - An update that changed nothing shows its checks as "Did not run".
 
 ## Details

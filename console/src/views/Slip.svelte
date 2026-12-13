@@ -40,7 +40,8 @@
   // (E-527); null keeps the proposed one. Its image is fixed again, so the
   // proposal's digests stay out.
   let edit = $state<string | null>(null);
-  const patchable = $derived(c.mayDecide && c.action === "update" && !c.replace && !!c.patch);
+  // The API says where an edit can go through (E-527).
+  const patchable = $derived(c.mayDecide && !!c.editable);
   const edited = $derived.by(() => {
     if (edit === null) return undefined;
     try {

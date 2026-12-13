@@ -24,6 +24,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	v.MayDecide = mine && cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == ""
 	if v.MayDecide {
 		v.Revision = revisionOf(app)
+		v.Editable = notEditable(cr) == nil
 	}
 	// A rejection's reason is a person's words to the task (E-178): admins
 	// read it here, a model (an agent, a person's assistant) hears it only
@@ -81,6 +82,9 @@ type changeView struct {
 	// Revision is the app as it is now, for one who may decide: their
 	// approval names it (E-247).
 	Revision string `json:"revision,omitempty"`
+	// Editable tells one who may decide that their approval may carry an
+	// edited patch (E-527).
+	Editable bool `json:"editable"`
 	// Checks are the change's checks with their results (E-108).
 	Checks      []checkView `json:"checks"`
 	CheckedFrom *time.Time  `json:"checkedFrom"`
