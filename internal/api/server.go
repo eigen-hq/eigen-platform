@@ -130,6 +130,7 @@ type Identity interface {
 	CreateUser(ctx context.Context, u keycloak.User, password string) (keycloak.User, error)
 	RemoveUser(ctx context.Context, username string) error
 	UpdateUser(ctx context.Context, username string, name, email *string) (keycloak.User, error)
+	GiveAddresses(ctx context.Context, domain string, taken []string) error
 	CheckPerson(ctx context.Context, username string) error
 	LockUser(ctx context.Context, username string) (keycloak.User, error)
 	RemoveLater(ctx context.Context, username string, at time.Time, dropMailbox bool) (keycloak.User, error)

@@ -40,7 +40,10 @@ var ErrNotPerson = errors.New("only people's accounts, not service accounts")
 var ErrPerson = errors.New("a person signs in with their own password and second factor, not with an app password")
 
 type User struct {
-	Username, Name, Email string
+	// Email is the address the person was given in People, "" for none;
+	// the platform mails only to it. Address is the one apps see: Email,
+	// else the person's address on the cell (E-540).
+	Username, Name, Email, Address string
 	// UID is the account's fixed id, the sub of its tokens; a later
 	// account of the same username gets another.
 	UID    string
@@ -71,6 +74,19 @@ type User struct {
 // machineAttr marks a machine account; a person has none.
 const machineAttr = "cell-machine"
 
+// addressAttr marks an address the platform gave a person who has none
+// (E-540): apps see it, the platform mails nobody at it.
+const addressAttr = "cell-address"
+
+// entered is the address the person was given, "" when the platform gave
+// the one they have.
+func (u kuser) entered() string {
+	if len(u.Attributes[addressAttr]) > 0 {
+		return ""
+	}
+	return u.Email
+}
+
 // firstAttr marks the cell's first person for the invite's text (E-474).
 const firstAttr = "cell-first"
 
@@ -95,7 +111,7 @@ func (u kuser) machine() bool {
 }
 
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
-	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.Email, UID: u.ID,
+	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.entered(), Address: u.Email, UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
 		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support()}
 }
@@ -400,7 +416,8 @@ func cleanName(name string) (string, error) {
 }
 
 // UpdateUser changes a person's name or mail address; a nil field stays.
-// An empty address takes it away, so invites hand a password over instead.
+// An empty address takes it away, so invites hand a password over instead,
+// and GiveAddresses gives them their address on the cell.
 func (c *Client) UpdateUser(ctx context.Context, username string, name, email *string) (User, error) {
 	u, err := c.person(ctx, username)
 	if err != nil {
@@ -418,6 +435,9 @@ func (c *Client) UpdateUser(ctx context.Context, username string, name, email *s
 		}
 		if email != nil {
 			rep["email"] = strings.TrimSpace(*email)
+			if attrs, ok := rep["attributes"].(map[string]any); ok {
+				delete(attrs, addressAttr)
+			}
 		}
 	}); err != nil {
 		return User{}, err
@@ -491,6 +511,41 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 		}
 	}
 	return c.one(ctx, id)
+}
+
+// GiveAddresses gives every person without an address their address on
+// the cell, <username>@domain, and moves such an address when the mail
+// domain changes (E-540): apps know people by their address. Machine and
+// support accounts get none; an address the person was given stays, and
+// one in taken (an app's sender, whose login reads its mail) is not given.
+func (c *Client) GiveAddresses(ctx context.Context, domain string, taken []string) error {
+	all, err := c.users(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, u := range all {
+		want := u.Username + "@" + domain
+		if u.machine() || len(u.Attributes[supportAttr]) > 0 || u.entered() != "" || strings.EqualFold(u.Email, want) {
+			continue
+		}
+		if slices.ContainsFunc(taken, func(a string) bool { return strings.EqualFold(a, want) }) {
+			errs = append(errs, fmt.Errorf("%s is an app's sender: give %s an address in People", want, u.Username))
+			continue
+		}
+		if err := c.update(ctx, u.ID, func(rep map[string]any) {
+			rep["email"] = want
+			attrs, _ := rep["attributes"].(map[string]any)
+			if attrs == nil {
+				attrs = map[string]any{}
+			}
+			attrs[addressAttr] = []string{"true"}
+			rep["attributes"] = attrs
+		}); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", want, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // RemoveUser deletes a person or a script's machine account, and with the
