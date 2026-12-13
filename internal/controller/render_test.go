@@ -772,7 +772,7 @@ func TestCopyResources(t *testing.T) {
 			t.Errorf("the pod of job %s carries %s, so the app's Service sends visitors to it: %v", j.Name, cellv1.LabelApp, j.Spec.Template.Labels)
 		}
 	}
-	if plugins := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: "s", BackupID: "b"}, "", "u").Object["spec"].(map[string]any)["plugins"]; plugins != nil {
+	if plugins := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: "s", BackupID: "b"}, "", "u", nil).Object["spec"].(map[string]any)["plugins"]; plugins != nil {
 		t.Errorf("a copy's database archives: %v", plugins)
 	}
 	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})

@@ -237,7 +237,7 @@ func TestArchiveStores(t *testing.T) {
 	if sn != "crypt-20261126t030000" || archiverPlugin(sn)["parameters"].(map[string]any)["barmanObjectName"] != cryptStore {
 		t.Errorf("new archive %s: %v", sn, archiverPlugin(sn))
 	}
-	u := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: sn, BackupID: "b"}, newServerName(time.Now()), "uid")
+	u := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: sn, BackupID: "b"}, newServerName(time.Now()), "uid", nil)
 	ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "externalClusters")
 	if got, _, _ := unstructured.NestedString(ext[0].(map[string]any), "plugin", "parameters", "barmanObjectName"); got != cryptStore {
 		t.Errorf("restore reads %s, want %s", got, cryptStore)

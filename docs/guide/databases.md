@@ -1,6 +1,6 @@
 ---
 title: "Reach an app's database from outside"
-summary: "Give a reporting tool, a laptop or another server a login of its own to an app's database, and run one database that several apps share."
+summary: "See how big each database is and how fast it grows, give a reporting tool, a laptop or another server a login of its own to an app's database, and run one database that several apps share."
 area: Apps
 order: 12
 icon: database
@@ -8,6 +8,12 @@ page: /organization
 ---
 
 A reporting tool such as Metabase, Power BI or Excel, a database program on a laptop, or another server of your company may need to read an app's data. Give each one a login of its own. The cell runs the database (PostgreSQL, MariaDB or MySQL) and keeps it closed until an admin opens it for a client.
+
+## See how big each database is
+
+Ask Ops in the ask box, for example "which database grows fastest?". It reads every app's database with its engine, its size now and how much it grew in the last 30 days, from the cell's own measurements, and answers with those numbers.
+
+Note: the cell reads a PostgreSQL database's size once an hour; growth shows once two days hold a reading. MariaDB and MySQL show their room but no size yet. Agents and scripts use `listDatabases`.
 
 ## Give a client a login
 

@@ -770,6 +770,45 @@ func TestRestoreChange(t *testing.T) {
 	phase(t, "vault", cellv1.PhaseReady)
 }
 
+// A restore to a minute (E-534) brings back the database alone: no
+// volume job, the database recovered from the named base backup up to the
+// minute.
+func TestRestoreChangeToMinute(t *testing.T) {
+	ctx := context.Background()
+	app := readyDataApp(t, "tick")
+	defer removeApp(t, app)
+	keep := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "tick-keep"}, Spec: cellv1.BackupSpec{App: "tick", Reason: "manual"}}
+	if err := k8s.Create(ctx, keep); err != nil {
+		t.Fatal(err)
+	}
+	completeBackup(t, "app-tick", "tick-keep", "keep-t", "snap-keep-t")
+	at := metav1.NewTime(time.Date(2026, 12, 13, 14, 4, 0, 0, time.UTC))
+	approvedChange(t, "restore-tick", cellv1.ChangeRequestSpec{App: "tick", Action: "restore", Backup: "tick-keep", At: &at})
+	completeBackup(t, "app-tick", "restore-tick-pre", "pre-t", "snap-pre-t")
+	lookedUp(t, "app-tick", "restore-tick-restore")
+	db := recoveredBy(t, "tick", "restore-tick-restore")
+	target, _, _ := unstructured.NestedMap(db.Object, "spec", "bootstrap", "recovery", "recoveryTarget")
+	if target["backupID"] != "keep-t" || target["targetTime"] != "2026-12-13T14:04:00Z" || target["targetImmediate"] != nil {
+		t.Errorf("recovery target %v", target)
+	}
+	var job batchv1.Job
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-tick", Name: jobName("restore", "restore-tick-restore")}, &job); !apierrors.IsNotFound(err) {
+		t.Errorf("the volumes were restored too: %v", err)
+	}
+	setReady(t, db)
+	eventually(t, func() error {
+		if n := replicasOf(t, "app-tick", "tick"); n != 1 {
+			return fmt.Errorf("app not started again (%d replicas)", n)
+		}
+		return nil
+	})
+	kubelet(t, "app-tick", "tick")
+	done := changePhase(t, "restore-tick", cellv1.RunSucceeded)
+	if !strings.Contains(done.Status.Message, "the database as of 2026-12-13 14:04 UTC restored") {
+		t.Errorf("change log %q", done.Status.Message)
+	}
+}
+
 // startRestoreChange restores backup name-keep of a new data app by a
 // change and runs it up to the volume restore job.
 func startRestoreChange(t *testing.T, name string) *cellv1.App {

@@ -56,6 +56,16 @@ spec:
                 x-kubernetes-validations:
                 - message: app is immutable
                   rule: self == oldSelf
+              at:
+                description: |-
+                  At brings back only the app's PostgreSQL database, as it was at this
+                  moment, from Backup's base backup and the WAL archive after it
+                  (E-534). The volumes, bucket and keys stay as they are.
+                format: date-time
+                type: string
+                x-kubernetes-validations:
+                - message: at is immutable
+                  rule: self == oldSelf
               backup:
                 default: latest
                 description: Backup name, or "latest" for the newest backup of the

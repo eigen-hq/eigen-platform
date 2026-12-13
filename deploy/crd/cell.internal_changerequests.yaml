@@ -139,6 +139,13 @@ spec:
                       type: string
                     type: array
                 type: object
+              at:
+                description: |-
+                  At (action restore) brings back only the app's PostgreSQL database,
+                  as it was at this moment: Backup is then the base backup it starts
+                  from, replayed from the WAL archive up to At (E-534).
+                format: date-time
+                type: string
               backup:
                 description: |-
                   Backup to restore (action restore), by name: approvers see what comes
@@ -371,6 +378,11 @@ spec:
                 || !has(self.patch)'
             - message: backup is only for action restore
               rule: self.action == 'restore' || !has(self.backup)
+            - message: at is immutable
+              rule: has(self.at) == has(oldSelf.at) && (!has(self.at) || self.at ==
+                oldSelf.at)
+            - message: at is only for action restore
+              rule: self.action == 'restore' || !has(self.at)
             - message: restore needs the name of a backup
               rule: self.action != 'restore' || (has(self.backup) && size(self.backup)
                 > 0 && self.backup != 'latest')

@@ -352,6 +352,15 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if database && (resolved.Database == nil || resolved.Database.BackupID == "") {
 			return fail("backup " + resolved.Backup + " has no database backup")
 		}
+		if rs.Spec.At != nil {
+			// To a moment (E-534): the database alone, from the base backup
+			// and the WAL after it. Volumes, bucket and keys stay as they are.
+			if !database {
+				return fail("app " + app.Name + " has no PostgreSQL database to bring back to a moment")
+			}
+			rs.Status.Resolved = &cellv1.ResolvedBackup{Backup: resolved.Backup, Database: resolved.Database, ClaimsRecorded: true}
+			return next(stepCheck, "finding the base backup in its archive")
+		}
 		if engine := app.Spec.Needs.Database; app.MySQL() && (!move || lostMySQL(&rs, &app)) && resolved.Dump != engine.Engine {
 			return fail("backup " + resolved.Backup + " has no dump of a " + engine.Engine + " database")
 		}
@@ -621,6 +630,9 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// with the configuration being rolled back on the restored data.
 		// An app being removed is not started again; it keeps the data.
 		rs.Status.Message = "restored from " + rs.Status.Resolved.Backup
+		if at := rs.Spec.At; at != nil {
+			rs.Status.Message = "database brought back to " + at.UTC().Format(cell.Stamp) + " from base backup " + rs.Status.Resolved.Backup
+		}
 		if rs.Spec.Export != "" {
 			rs.Status.Message = "brought back from export " + rs.Spec.Export
 			if err := client.IgnoreNotFound(r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret}})); err != nil {
@@ -1138,7 +1150,7 @@ func (r *RestoreReconciler) recoverDatabase(ctx context.Context, rs *cellv1.Rest
 	if app.Backed() {
 		archive = newServerName(r.now())
 	}
-	if err := r.Create(ctx, recoveryDatabase(app, *rs.Status.Resolved.Database, archive, string(rs.UID))); err != nil && !apierrors.IsAlreadyExists(err) {
+	if err := r.Create(ctx, recoveryDatabase(app, *rs.Status.Resolved.Database, archive, string(rs.UID), rs.Spec.At)); err != nil && !apierrors.IsAlreadyExists(err) {
 		return false, "", err
 	}
 	return false, "recovering the database", nil

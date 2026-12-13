@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -623,12 +624,7 @@ func caBundle(app *cellv1.App, cellCA, systemCAs []byte) *corev1.ConfigMap {
 // dbName names the app's database and its owner. A copy keeps its
 // original's (E-318): its database is the original's, recovered.
 // An own app's copy of company data keeps its source's (E-493).
-func dbName(app *cellv1.App) string {
-	if d := app.Spec.Needs.Database; d != nil && d.CopyOf != nil {
-		return strings.ReplaceAll(d.CopyOf.App, "-", "_")
-	}
-	return strings.ReplaceAll(app.BackupApp(), "-", "_")
-}
+func dbName(app *cellv1.App) string { return app.DatabaseName() }
 
 // database is the app's single-instance CloudNativePG cluster as created.
 // The owner role is managed, so its password always follows the
@@ -698,15 +694,20 @@ func ownerRole(app *cellv1.App) map[string]any {
 }
 
 // recoveryDatabase is the cluster recovered to the end of a base backup,
-// archiving into a new WAL archive.
-func recoveryDatabase(app *cellv1.App, from cellv1.DatabaseBackup, archive, restoreUID string) *unstructured.Unstructured {
+// or with at to that moment from the WAL after it (E-534), archiving into
+// a new WAL archive.
+func recoveryDatabase(app *cellv1.App, from cellv1.DatabaseBackup, archive, restoreUID string, at *metav1.Time) *unstructured.Unstructured {
 	u := database(app, archive)
 	u.SetAnnotations(map[string]string{restoreAnnotation: restoreUID})
 	spec := u.Object["spec"].(map[string]any)
+	target := map[string]any{"backupID": from.BackupID, "targetImmediate": true}
+	if at != nil {
+		target = map[string]any{"backupID": from.BackupID, "targetTime": at.UTC().Format(time.RFC3339)}
+	}
 	spec["bootstrap"] = map[string]any{"recovery": map[string]any{
 		"source": "origin", "database": dbName(app), "owner": dbName(app),
 		"secret":         map[string]any{"name": dbCredentials},
-		"recoveryTarget": map[string]any{"backupID": from.BackupID, "targetImmediate": true},
+		"recoveryTarget": target,
 	}}
 	spec["externalClusters"] = []any{map[string]any{
 		"name": "origin",
