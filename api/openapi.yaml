@@ -2193,6 +2193,9 @@ paths:
       operationId: getModels
       x-agent: true
       description: The model provider the cell's agents use through the model gateway. Never the key.
+      parameters:
+        - {name: task, in: query, description: The task the model call is for; a running task must still be for its person (E-280)., schema: {type: string, maxLength: 253}}
+        - {name: long, in: query, description: Any value asks for the cell's model for long contexts when it has one (E-280)., schema: {type: string}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
