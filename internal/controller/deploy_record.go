@@ -165,8 +165,8 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 			for _, w := range d.Status.Asks {
 				texts = append(texts, w.Text)
 			}
-			r.to(d, cellv1.DeployWaitingForYou, "App "+st.Name+" wants to reach "+andList(texts)+".")
-			d.Status.Question = "It wants to reach " + andList(texts) + ". Allow it?"
+			r.to(d, cellv1.DeployWaitingForYou, "App "+st.Name+" wants to reach "+cell.AndList(texts)+".")
+			d.Status.Question = "It wants to reach " + cell.AndList(texts) + ". Allow it?"
 			return ctrl.Result{}, nil
 		}
 	}
@@ -219,7 +219,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by the packer", d.Name, rev)
 	}
 	if len(left) > 0 {
-		cr.Spec.Reason += ". As an app of one person it goes without " + andList(left)
+		cr.Spec.Reason += ". As an app of one person it goes without " + cell.AndList(left)
 	}
 	// A change recorded before the deploy's status write failed stands: it
 	// may have created the app already, so it comes before the app.

@@ -148,7 +148,7 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 	if v.Spare != nil {
 		add.Memory = max(add.Memory, v.Spare.Short)
 		v.Reasons = append(v.Reasons, fmt.Sprintf("If %s failed, %s would not fit on the other machines: %s of memory short.",
-			v.Spare.Machine, andList(v.Spare.Apps), sizeOf(float64(v.Spare.Short))))
+			v.Spare.Machine, cell.AndList(v.Spare.Apps), sizeOf(float64(v.Spare.Short))))
 	}
 	v.Enough = add == Addition{}
 	if v.Enough {
@@ -180,14 +180,6 @@ func memoryNeed(r ResourceRoom) string {
 
 func cpuNeed(r ResourceRoom) string {
 	return fmt.Sprintf("Processor: the cell needs %.1f cores at its peak, %d%% of %.0f.", r.Need(), pct(r.Need(), r.Size), r.Size)
-}
-
-// andList joins names as people do: "a, b and c".
-func andList(names []string) string {
-	if len(names) < 2 {
-		return strings.Join(names, "")
-	}
-	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 // upGiB rounds bytes up to whole GiB; nothing below zero.

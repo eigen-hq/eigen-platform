@@ -79,11 +79,3 @@ func (r *AppReconciler) ownAppWhy(ctx context.Context, app *cellv1.App) (string,
 	}
 	return "", nil
 }
-
-// andList is "a, b and c".
-func andList(s []string) string {
-	if len(s) < 2 {
-		return strings.Join(s, "")
-	}
-	return strings.Join(s[:len(s)-1], ", ") + " and " + s[len(s)-1]
-}
