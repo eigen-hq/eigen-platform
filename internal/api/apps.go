@@ -116,7 +116,7 @@ type appCredential struct {
 }
 
 type commandRuleView struct {
-	// Like is the command as it reads: fixed words, then <value>s.
+	// Like is the command as it reads, <any> for each open word.
 	Like   string `json:"like"`
 	User   string `json:"user,omitempty"`
 	Effect string `json:"effect"`

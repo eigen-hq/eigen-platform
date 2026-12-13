@@ -233,7 +233,7 @@ export function cell(now: number, domain: string): Cell {
     // other names live, waiting for DNS, failing to get a certificate.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       firstSignIn: { way: "password", pending: false },
-      commandRules: [{ like: "/var/www/html/occ group:list <value>", user: "www-data", effect: "read" }],
+      commandRules: [{ like: "/var/www/html/occ group:list --output=json", user: "www-data", effect: "read" }, { like: "/var/www/html/occ group:adduser editors <any>", user: "www-data", effect: "change" }],
       url: "https://files.example.com",
       downloads: nextcloudApps,
       spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
@@ -546,8 +546,8 @@ export function cell(now: number, domain: string): Cell {
       reason: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
       risk: "high",
       approval: { required: true, at: null },
-      command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change", fixed: 2 },
-      like: "/var/www/html/occ group:adduser <value> <value>",
+      command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
+      ruleOffer: { openable: [1, 2, 3] },
     }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },

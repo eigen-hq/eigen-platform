@@ -165,7 +165,6 @@ func TestAppCommands(t *testing.T) {
 		"inline code":      {"argv": []string{"php", "-r", "echo 1;"}, "effect": "read"},
 		"no effect":        {"argv": []string{"/var/www/html/occ", "user:list"}},
 		"a hidden turn":    {"argv": []string{"/var/www/html/occ", "group:add", "x\u202egnp.exe"}, "effect": "add"},
-		"a value option":   {"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "--force"}, "effect": "change", "fixed": 2},
 		"too long to read": {"argv": []string{"/var/www/html/occ", strings.Repeat("x", 990), strings.Repeat("y", 990), strings.Repeat("z", 990)}, "effect": "read"},
 	} {
 		if code, body := run("commands", body); code != 400 {
@@ -186,21 +185,24 @@ func TestAppCommands(t *testing.T) {
 	if _, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:add", "Sales Team"}, "user": "www-data", "effect": "add"}); field(body, "reason") != "In notes, run `/var/www/html/occ group:add \"Sales Team\"` as www-data (the agent expects it to add)" {
 		t.Errorf("an argument with a space: %v", body)
 	}
-	add := map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, "user": "www-data", "effect": "read", "fixed": 2}
+	add := map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, "user": "www-data", "effect": "read"}
 	code, body := run("commands", add)
-	if code != 202 || field(body, "approval", "decision") != nil || field(body, "risk") != "high" || field(body, "like") != "/var/www/html/occ group:adduser <value> <value>" ||
+	if code != 202 || field(body, "approval", "decision") != nil || field(body, "risk") != "high" || fmt.Sprint(field(body, "ruleOffer", "openable")) != "[1 2 3]" ||
 		field(body, "reason") != "In notes, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to read)" {
 		t.Fatalf("a command found out waits, whatever the agent expects: %d %v", code, body)
 	}
 	name := fmt.Sprint(field(body, "name"))
-	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "agent", map[string]any{"trust": true}); code < 400 {
+	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "agent", map[string]any{"trust": map[string]any{}}); code < 400 {
 		t.Errorf("an agent let its own commands run by themselves: %d %v", code, body)
 	}
 	var seen cellv1.App
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &seen); err != nil {
 		t.Fatal(err)
 	}
-	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"trust": true, "revision": revisionOf(&seen)}); code != 200 || field(body, "approval", "decision") != "Approved" {
+	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"trust": map[string]any{"open": []int{0}}, "revision": revisionOf(&seen)}); code != 400 || field(body, "code") != "no-rule" {
+		t.Errorf("the program opened: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"trust": map[string]any{"open": []int{3}}, "revision": revisionOf(&seen)}); code != 200 || field(body, "approval", "decision") != "Approved" {
 		t.Fatalf("approve with the rule: %d %v", code, body)
 	}
 	var l cellv1.ChangeRequestList
@@ -208,7 +210,7 @@ func TestAppCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := slices.IndexFunc(l.Items, func(cr cellv1.ChangeRequest) bool { return cr.Spec.Action == "update" })
-	if i < 0 || l.Items[i].Spec.Approval.Decision != "Approved" || !strings.Contains(string(l.Items[i].Spec.Patch.Raw), `"prefix":["/var/www/html/occ","group:adduser"],"values":2`) {
+	if i < 0 || l.Items[i].Spec.Approval.Decision != "Approved" || !strings.Contains(string(l.Items[i].Spec.Patch.Raw), `"argv":["/var/www/html/occ","group:adduser","editors","anna"],"open":[3]`) {
 		t.Fatalf("the rule, as a change the admin approved: %+v", l.Items)
 	}
 	// The operator puts the rule in; here the test does.
@@ -216,12 +218,16 @@ func TestAppCommands(t *testing.T) {
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &app); err != nil {
 		t.Fatal(err)
 	}
-	app.Spec.CommandRules = []cellv1.CommandRule{{Prefix: []string{"/var/www/html/occ", "group:adduser"}, Values: 2, User: "www-data", Effect: cellv1.EffectRead}}
+	app.Spec.CommandRules = []cellv1.CommandRule{{Argv: []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, Open: []int32{3}, User: "www-data", Effect: cellv1.EffectRead}}
 	if err := h.kube.Update(ctx, &app); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "anna", "ben"}, "user": "www-data", "effect": "read"}); code != 202 || field(body, "approval", "decision") != nil {
 		t.Errorf("a value more is not like it: %d %v", code, body)
+	}
+	// The group stayed pinned: a steered agent cannot widen rights by it.
+	if code, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "admin", "anna"}, "user": "www-data", "effect": "read"}); code != 202 || field(body, "approval", "decision") != nil {
+		t.Errorf("a pinned word changed is not like it: %d %v", code, body)
 	}
 	// The operator runs what applies itself: here the fake ends it.
 	defer func(w time.Duration) { commandWait = w }(commandWait)
@@ -244,7 +250,7 @@ func TestAppCommands(t *testing.T) {
 		}()
 	}
 	ends(func(c *cellv1.ChangeCommand) bool { return c != nil && c.Trusted }, "")
-	code, body = run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "user": "www-data", "effect": "change"})
+	code, body = run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "ben"}, "user": "www-data", "effect": "change"})
 	if code != 200 || field(body, "approval", "by") != cellv1.PolicyAutonomy || field(body, "command", "trusted") != true || field(body, "command", "effect") != "read" || field(body, "risk") != "low" {
 		t.Errorf("one like it runs by itself, as the admin said: %d %v", code, body)
 	}
@@ -261,7 +267,7 @@ func TestAppCommands(t *testing.T) {
 // A command in a plan runs as a change its task follows to its end, also
 // one an admin's rule would let run by itself (E-109).
 func TestPlanCommandFollowed(t *testing.T) {
-	app := &cellv1.App{Spec: cellv1.AppSpec{CommandRules: []cellv1.CommandRule{{Prefix: []string{"/var/www/html/occ", "group:add"}, Values: 1, Effect: cellv1.EffectAdd}}}}
+	app := &cellv1.App{Spec: cellv1.AppSpec{CommandRules: []cellv1.CommandRule{{Argv: []string{"/var/www/html/occ", "group:add", "finance"}, Effect: cellv1.EffectAdd}}}}
 	cc, err := planCommandOf(app, commandRequest{Argv: []string{"/var/www/html/occ", "group:add", "finance"}, Effect: cellv1.EffectAdd})
 	if err != nil || cc.Trusted || cc.Quiet() {
 		t.Fatalf("plan command: %+v %v", cc, err)

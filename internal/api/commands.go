@@ -33,8 +33,6 @@ type commandRequest struct {
 	Container string   `json:"container,omitempty"`
 	User      string   `json:"user,omitempty"`
 	Effect    string   `json:"effect"`
-	// Fixed is how many leading words are the command itself (E-531).
-	Fixed int32 `json:"fixed,omitempty"`
 }
 
 var (
@@ -139,12 +137,9 @@ func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, erro
 	if err := checkPlace(req.Container, req.User); err != nil {
 		return nil, err
 	}
-	if req.Fixed < 0 || int(req.Fixed) > len(req.Argv) || req.Fixed > 0 && !cellv1.PlainValues(req.Argv[req.Fixed:]) {
-		return nil, errorf(http.StatusBadRequest, "fixed: how many leading words of argv are the command itself; the words after them must be plain values (no option, no path)")
-	}
-	cc := &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect, Fixed: req.Fixed}
+	cc := &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect}
 	if r, ok := app.Spec.CommandRule(cc); ok {
-		cc.Trusted, cc.Effect, cc.Fixed = true, r.Effect, 0
+		cc.Trusted, cc.Effect = true, r.Effect
 	}
 	return cc, nil
 }

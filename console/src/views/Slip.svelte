@@ -4,7 +4,7 @@
   // decides is the API's to say (mayDecide): anyone else sees the plan alone.
   import Failure from "../lib/ui/Failure.svelte";
   import { api, must } from "../lib/api/client";
-  import { backupOf, checkLine, grants, groupsOf, headline, onFail, pinOf, rollbackLine, safety, shortDigest, steps, triedLine, type Change } from "../lib/change";
+  import { argvText, backupOf, checkLine, grants, groupsOf, headline, onFail, pinOf, rollbackLine, safety, shortDigest, steps, triedLine, type Change } from "../lib/change";
   import { itemPath } from "../lib/route";
   import { ago } from "../lib/time";
   import type { components } from "../lib/api/schema";
@@ -27,9 +27,23 @@
   }: { change: Change; title: string; admin: boolean; app?: { name: string; spec?: unknown }; ondecided: () => void } = $props();
   let busy = $state(false);
   let declining = $state(false);
-  // An admin's yes may let commands like this one run by themselves in the
-  // app from now on (E-531).
+  // An admin's yes may let this command run by itself in the app from now
+  // on (E-531): every word stays as it is unless the admin opens it.
   let trust = $state(false);
+  let open = $state<number[]>([]);
+  const argv = $derived(c.command?.argv ?? []);
+  const openable = $derived(c.ruleOffer?.openable ?? []);
+  const toggle = (i: number) => (open = open.includes(i) ? open.filter((j) => j !== i) : [...open, i]);
+  const list = (ws: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(ws);
+  // The rule in words, before the yes.
+  const ruleSays = $derived(
+    (open.length
+      ? `Runs by itself with any value in place of ${list(open.toSorted((a, b) => a - b).map((i) => argv[i] ?? ""))}; every other word stays exactly as it is.`
+      : "Only exactly this command runs by itself again. Press a word to let it differ.") +
+      (c.command?.effect === "read" || c.command?.effect === "add"
+        ? ` You agree it only ${c.command.effect}s: it runs at once, without a backup.`
+        : ` Each run backs ${title} up first and is undone when ${title} is not healthy after it.`),
+  );
   let plan = $state(false);
   let failed = $state<unknown>("");
   // Why the person declines, if they say: the agent hears it (E-178).
@@ -68,7 +82,7 @@
       const why = reason.trim();
       must(
         await (verb === "approve"
-          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}), ...(edited ? { patch: edited } : {}), ...(trust ? { trust: true } : {}) } })
+          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}), ...(edited ? { patch: edited } : {}), ...(trust ? { trust: { open } } : {}) } })
           : api.POST("/v0/changes/{name}/reject", why ? { ...path, body: { reason: why } } : path)),
       );
       ondecided();
@@ -121,8 +135,22 @@
     {/if}
     <Button kind="plain" aria-expanded={plan} onclick={() => (plan = !plan)}>{plan ? "Hide the plan" : "See the plan"}</Button>
   </div>
-  {#if c.mayDecide && admin && c.like && !declining}
-    <label class="trust"><input type="checkbox" bind:checked={trust} disabled={busy} /> <span>From now on, let commands like <code>{c.like}</code> run in {title} without asking. {c.command?.effect === "read" || c.command?.effect === "add" ? `You agree they only ${c.command.effect}: they run at once, without a backup.` : `Each backs ${title} up first and is undone when ${title} is not healthy after it.`}</span></label>
+  {#if c.mayDecide && admin && c.ruleOffer && !declining}
+    <div class="trust">
+      <label><input type="checkbox" bind:checked={trust} disabled={busy} /> <span>From now on, let this command run in {title} without asking</span></label>
+      {#if trust}
+        <div class="words" role="group" aria-label="Words that may differ">
+          {#each argv as w, i (i)}
+            {#if openable.includes(i)}
+              <button type="button" class="word" class:open={open.includes(i)} aria-pressed={open.includes(i)} aria-label={open.includes(i) ? `any value in place of ${w}` : `${w}, stays`} disabled={busy} onclick={() => toggle(i)}>{open.includes(i) ? "any" : w}</button>
+            {:else}
+              <code>{argvText([w])}</code>
+            {/if}
+          {/each}
+        </div>
+        <p class="said" aria-live="polite">{ruleSays}</p>
+      {/if}
+    </div>
   {/if}
   {#if c.mayDecide && declining}
     <label class="field reason">Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
@@ -254,14 +282,46 @@
   }
   .trust {
     grid-column: 2 / -1;
+    display: grid;
+    gap: 8px;
+    color: var(--color-muted);
+  }
+  .trust label {
     display: flex;
     gap: 8px;
     align-items: baseline;
-    color: var(--color-muted);
   }
-  .trust code {
+  .words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .words code {
     color: var(--color-text);
     overflow-wrap: anywhere;
+  }
+  .word {
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-chip-line);
+    border-radius: var(--radius-control);
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .word:hover {
+    background: var(--color-hover);
+  }
+  .word.open {
+    color: var(--color-warn-text);
+    background: var(--color-warn-bg);
+    border: 1px dashed var(--color-warn-edge);
+  }
+  .said {
+    margin: 0;
   }
   .act {
     display: flex;

@@ -373,8 +373,7 @@ type ChangeRequestSpec struct {
 // (E-531): one an agent found out from the app's docs and help (argv), or
 // the help of the app's CLI (help).
 // +kubebuilder:validation:XValidation:rule="has(self.argv) != has(self.help)",message="a command is exactly one of argv or help"
-// +kubebuilder:validation:XValidation:rule="!has(self.help) || self.effect == 'read' && !has(self.fixed) && !has(self.trusted)",message="reading help only reads"
-// +kubebuilder:validation:XValidation:rule="!has(self.fixed) || has(self.argv) && self.fixed <= size(self.argv)",message="fixed counts words of argv"
+// +kubebuilder:validation:XValidation:rule="!has(self.help) || self.effect == 'read' && !has(self.trusted)",message="reading help only reads"
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="command is immutable"
 type ChangeCommand struct {
 	// Argv is a command found out, run as given: no shell.
@@ -400,12 +399,6 @@ type ChangeCommand struct {
 	// +kubebuilder:validation:MaxLength=32
 	// +optional
 	User string `json:"user,omitempty"`
-	// Fixed is how many leading words of argv are the command itself, the
-	// rest values: an admin who approves it may let commands like it, with
-	// other values, run by themselves (a CommandRule).
-	// +kubebuilder:validation:Minimum=1
-	// +optional
-	Fixed int32 `json:"fixed,omitempty"`
 	// Trusted says that a rule of the app lets it run by itself; Effect is
 	// then the rule's. The operator checks the rule again before it runs.
 	// +optional
@@ -434,14 +427,34 @@ func (c *ChangeCommand) Reads() bool {
 	return c != nil && (len(c.Help) > 0 || c.Trusted && c.Effect == EffectRead)
 }
 
-// Rule is the rule an admin's yes on the command makes, if it offers one:
-// its fixed words, at least the program and one more, then as many plain
-// values.
-func (c *ChangeCommand) Rule() (CommandRule, bool) {
-	if c == nil || c.Trusted || c.Fixed < 2 || int(c.Fixed) > len(c.Argv) || !PlainValues(c.Argv[c.Fixed:]) {
+// Openable are the words of a command found out an admin's yes may open
+// in a rule: every word but the program that is a plain value. nil when it
+// offers no rule (help, or one a rule covers already).
+func (c *ChangeCommand) Openable() []int32 {
+	if c == nil || c.Trusted || len(c.Argv) == 0 {
+		return nil
+	}
+	open := []int32{}
+	for i, w := range c.Argv[1:] {
+		if plainValue.MatchString(w) {
+			open = append(open, int32(i+1))
+		}
+	}
+	return open
+}
+
+// Rule is the rule an admin's yes on the command makes with the words they
+// opened: every other word stays as approved (E-531).
+func (c *ChangeCommand) Rule(open []int32) (CommandRule, bool) {
+	can := c.Openable()
+	if can == nil || slices.ContainsFunc(open, func(i int32) bool { return !slices.Contains(can, i) }) {
 		return CommandRule{}, false
 	}
-	return CommandRule{Prefix: slices.Clone(c.Argv[:c.Fixed]), Values: int32(len(c.Argv)) - c.Fixed, Container: c.Container, User: c.User, Effect: c.Effect}, true
+	open = slices.Compact(slices.Sorted(slices.Values(open)))
+	if len(open) == 0 {
+		open = nil
+	}
+	return CommandRule{Argv: slices.Clone(c.Argv), Open: open, Container: c.Container, User: c.User, Effect: c.Effect}, true
 }
 
 // plainArg is an argument a person reads as it is, without quotes.

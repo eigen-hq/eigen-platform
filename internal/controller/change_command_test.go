@@ -24,7 +24,7 @@ import (
 // operator lost is never repeated.
 func TestCommand(t *testing.T) {
 	ctx := context.Background()
-	rule := cellv1.CommandRule{Prefix: []string{"/var/www/html/occ", "group:list"}, User: "www-data", Effect: cellv1.EffectRead}
+	rule := cellv1.CommandRule{Argv: []string{"/var/www/html/occ", "group:list"}, User: "www-data", Effect: cellv1.EffectRead}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", Generation: 4}, Spec: cellv1.AppSpec{CommandRules: []cellv1.CommandRule{rule}}}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-0", Namespace: "app-notes"},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}}

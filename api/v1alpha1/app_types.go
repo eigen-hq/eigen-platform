@@ -442,19 +442,23 @@ const (
 )
 
 // CommandRule lets commands like one an admin approved run by themselves
-// in the app (E-531): the same program and fixed words, then as many plain
-// values, in the same container as the same user. Effect is what the admin
-// approved it as: one that reads or adds makes no backup.
+// in the app (E-531): word for word the command the admin approved, but
+// for the words the admin opened, in the same container as the same user.
+// Effect is what the admin approved it as: one that reads or adds makes no
+// backup.
 type CommandRule struct {
-	// Prefix is the program and the words every such command starts with.
+	// Argv is the command the admin approved.
 	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:MaxItems=32
 	// +kubebuilder:validation:items:MaxLength=1000
-	Prefix []string `json:"prefix"`
-	// Values is how many plain values follow.
-	// +kubebuilder:validation:Minimum=0
-	// +kubebuilder:validation:Maximum=24
-	Values int32 `json:"values,omitempty"`
+	Argv []string `json:"argv"`
+	// Open are the positions in argv, from 1 (never the program), that may
+	// take any plain value; every other word stays as approved.
+	// +kubebuilder:validation:MaxItems=31
+	// +kubebuilder:validation:items:Minimum=1
+	// +kubebuilder:validation:items:Maximum=31
+	// +optional
+	Open []int32 `json:"open,omitempty"`
 	// +kubebuilder:validation:MaxLength=63
 	Container string `json:"container,omitempty"`
 	// +kubebuilder:validation:MaxLength=32
@@ -463,26 +467,35 @@ type CommandRule struct {
 	Effect string `json:"effect"`
 }
 
-// plainValue is a value a rule's command may take: no option, no path.
+// plainValue is a value an open word of a rule may take: no option, no
+// path.
 var plainValue = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._@:+=,-]{0,199}$`)
 
-// PlainValues tells whether every one of vs is a plain value.
-func PlainValues(vs []string) bool {
-	return !slices.ContainsFunc(vs, func(v string) bool { return !plainValue.MatchString(v) })
-}
-
 // Matches tells whether argv run in container as user is a command like
-// the rule's.
+// the rule's: each word as approved, an open one any plain value.
 func (r CommandRule) Matches(argv []string, container, user string) bool {
-	n := len(r.Prefix)
-	return len(argv) == n+int(r.Values) && slices.Equal(argv[:n], r.Prefix) && PlainValues(argv[n:]) &&
-		cmp.Or(container, "app") == cmp.Or(r.Container, "app") && user == r.User
+	if len(argv) != len(r.Argv) || cmp.Or(container, "app") != cmp.Or(r.Container, "app") || user != r.User {
+		return false
+	}
+	for i, w := range argv {
+		if slices.Contains(r.Open, int32(i)) && !plainValue.MatchString(w) || !slices.Contains(r.Open, int32(i)) && w != r.Argv[i] {
+			return false
+		}
+	}
+	return true
 }
 
-// Like is the rule as a person reads it: the fixed words, then <value> for
-// each value.
+// Like is the rule as a person reads it: the approved command with <any>
+// for each open word.
 func (r CommandRule) Like() string {
-	return ArgvText(r.Prefix) + strings.Repeat(" <value>", int(r.Values))
+	words := make([]string, len(r.Argv))
+	for i, w := range r.Argv {
+		words[i] = ArgvText([]string{w})
+		if slices.Contains(r.Open, int32(i)) {
+			words[i] = "<any>"
+		}
+	}
+	return strings.Join(words, " ")
 }
 
 // CommandRule is the app's rule a command found out runs by, if any.

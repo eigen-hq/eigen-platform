@@ -206,17 +206,19 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 		Checks *[]cellv1.Check `json:"checks"`
 		// Patch, when sent, replaces an update's patch (E-527).
 		Patch json.RawMessage `json:"patch"`
-		// Trust lets commands like this one run by themselves in the app
-		// from now on (E-531).
-		Trust bool `json:"trust"`
+		// Trust lets this command run by itself in the app from now on,
+		// with any plain value in the words it opens (E-531).
+		Trust *struct {
+			Open []int32 `json:"open"`
+		} `json:"trust"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
 	var rule *cellv1.CommandRule
-	if req.Trust {
+	if req.Trust != nil {
 		var err error
-		if rule, err = s.trusting(r.Context(), c, r.PathValue("name")); err != nil {
+		if rule, err = s.trusting(r.Context(), c, r.PathValue("name"), req.Trust.Open); err != nil {
 			return err
 		}
 	}
@@ -244,10 +246,10 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 }
 
 // trusting is the rule an admin's yes on a command found out makes (E-531):
-// commands like it, with other values, run by themselves in the app from
-// then on. Only an admin gives it, in their own name, on a command that
-// offers one.
-func (s *Server) trusting(ctx context.Context, c *Caller, name string) (*cellv1.CommandRule, error) {
+// the command, with any plain value in the words the admin opened and the
+// rest as approved, runs by itself in the app from then on. Only an admin
+// gives it, in their own name, on a command that offers one.
+func (s *Server) trusting(ctx context.Context, c *Caller, name string, open []int32) (*cellv1.CommandRule, error) {
 	if c.Role != RoleAdmin || c.Via != "" {
 		return nil, errorf(http.StatusForbidden, "only an admin lets commands run by themselves in an app, and only themself")
 	}
@@ -255,11 +257,11 @@ func (s *Server) trusting(ctx context.Context, c *Caller, name string) (*cellv1.
 	if err != nil {
 		return nil, err
 	}
-	rule, ok := cr.Spec.Command.Rule()
+	rule, ok := cr.Spec.Command.Rule(open)
 	if cr.Spec.Action != "command" || !ok {
-		return nil, &Error{Status: http.StatusBadRequest, Code: "no-rule", Msg: "This change offers no rule",
-			Detail:   "Only a command an agent found out, with its fixed words and plain values marked, can let commands like it run by themselves.",
-			Next:     []Step{{Text: "Approve it without the rule."}},
+		return nil, &Error{Status: http.StatusBadRequest, Code: "no-rule", Msg: "This change offers no such rule",
+			Detail:   fmt.Sprintf("Only a command an agent found out can run by itself again, and only words it lists in ruleOffer.openable (%v) may take other values.", cr.Spec.Command.Openable()),
+			Next:     []Step{{Text: "Open only words of ruleOffer.openable, or approve it without the rule."}},
 			Evidence: "/v0/changes/" + name}
 	}
 	return &rule, nil

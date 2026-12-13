@@ -616,10 +616,19 @@ spec:
                 items:
                   description: |-
                     CommandRule lets commands like one an admin approved run by themselves
-                    in the app (E-531): the same program and fixed words, then as many plain
-                    values, in the same container as the same user. Effect is what the admin
-                    approved it as: one that reads or adds makes no backup.
+                    in the app (E-531): word for word the command the admin approved, but
+                    for the words the admin opened, in the same container as the same user.
+                    Effect is what the admin approved it as: one that reads or adds makes no
+                    backup.
                   properties:
+                    argv:
+                      description: Argv is the command the admin approved.
+                      items:
+                        maxLength: 1000
+                        type: string
+                      maxItems: 32
+                      minItems: 1
+                      type: array
                     container:
                       maxLength: 63
                       type: string
@@ -630,27 +639,23 @@ spec:
                       - change
                       - delete
                       type: string
-                    prefix:
-                      description: Prefix is the program and the words every such
-                        command starts with.
+                    open:
+                      description: |-
+                        Open are the positions in argv, from 1 (never the program), that may
+                        take any plain value; every other word stays as approved.
                       items:
-                        maxLength: 1000
-                        type: string
-                      maxItems: 8
-                      minItems: 1
+                        format: int32
+                        maximum: 31
+                        minimum: 1
+                        type: integer
+                      maxItems: 31
                       type: array
                     user:
                       maxLength: 32
                       type: string
-                    values:
-                      description: Values is how many plain values follow.
-                      format: int32
-                      maximum: 24
-                      minimum: 0
-                      type: integer
                   required:
+                  - argv
                   - effect
-                  - prefix
                   type: object
                 maxItems: 32
                 type: array

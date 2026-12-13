@@ -237,14 +237,6 @@ spec:
                     - change
                     - delete
                     type: string
-                  fixed:
-                    description: |-
-                      Fixed is how many leading words of argv are the command itself, the
-                      rest values: an admin who approves it may let commands like it, with
-                      other values, run by themselves (a CommandRule).
-                    format: int32
-                    minimum: 1
-                    type: integer
                   help:
                     description: |-
                       Help are the words of the app's CLI and its subcommands whose help is
@@ -274,10 +266,7 @@ spec:
                 - message: a command is exactly one of argv or help
                   rule: has(self.argv) != has(self.help)
                 - message: reading help only reads
-                  rule: '!has(self.help) || self.effect == ''read'' && !has(self.fixed)
-                    && !has(self.trusted)'
-                - message: fixed counts words of argv
-                  rule: '!has(self.fixed) || has(self.argv) && self.fixed <= size(self.argv)'
+                  rule: '!has(self.help) || self.effect == ''read'' && !has(self.trusted)'
                 - message: command is immutable
                   rule: self == oldSelf
               deleteData:
