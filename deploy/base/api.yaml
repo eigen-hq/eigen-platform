@@ -515,6 +515,24 @@ rules:
     resources: [secrets]
     resourceNames: [cell-mail-revoke]
     verbs: [get, update]
+  # The company's DNS zones the cell updates with their keys, and the
+  # records it set there (E-538).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-dns-zones]
+    verbs: [get, update]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-dns-records]
+    verbs: [get, update]
+---
+# The records the cell set at the company's DNS and the operator's last
+# look at them (E-538). Ships without data; the API and the operator write it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-dns-records
+  namespace: cell-system
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

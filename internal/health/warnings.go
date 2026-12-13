@@ -537,6 +537,14 @@ func checkMail(ctx context.Context, rd client.Reader) []Result {
 		out = append(out, warn("dns/"+rec.Type+"/"+rec.Name, fmt.Sprintf("DNS no longer answers with the %s record %s, which it did before: %s Set it again: %s",
 			rec.Type, rec.Name, mailcheck.Why(rec, r.Domain), rec.Value)))
 	}
+	if r.Ports != nil {
+		for _, p := range r.Ports.Ports {
+			if p.Bad() {
+				out = append(out, warn(fmt.Sprint("port/", p.Port), fmt.Sprintf("%s So %s cannot reach the cell. %s (Checked from outside at %s.)",
+					p.Says, p.For, p.Next, r.Ports.Checked.UTC().Format(cell.Stamp))))
+			}
+		}
+	}
 	if r.Policy.State == mailcheck.Elsewhere && r.Receives {
 		out = append(out, warn("mta-sts", fmt.Sprintf("the MTA-STS policy of %s names %s, not this server, while MX sends mail here: senders that follow it refuse mail to %s. Change its mx lines or remove the policy.",
 			r.Domain, strings.Join(r.Policy.MX, ", "), r.Domain)))

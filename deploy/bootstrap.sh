@@ -53,6 +53,10 @@
 #   CELL_NAMES_BLOCKED in that cell: the labels (acme-x1y2z3, separated by
 #                      spaces) it takes away from their cells for good
 #                      (E-453); kept until set anew, empty for none
+#   CELL_NAMES_PORT_CONTROL in that cell: host:port of a server known to
+#                      take port 25 (any mail server's MX), which proves the
+#                      checker of cells' ports gets out on 25 itself (E-538);
+#                      without it a port 25 that does not answer is unknown
 #   CELL_LLM_API_KEY   the customer's Anthropic key for the model gateway
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
@@ -168,6 +172,11 @@ data:
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
   address6: "${address:+$CELL_INGRESS_IP6}"
   appsDomain: "${CELL_APPS_DOMAIN:-}"
+  # The naming service, which also checks the cell's ports from outside,
+  # and the public resolvers that say whether a device's name is public
+  # (E-538).
+  namesUrl: "${CELL_NAMES_URL:-}"
+  publicResolvers: "${CELL_DNS01_RESOLVERS:-1.1.1.1:53,9.9.9.9:53}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the
@@ -410,6 +419,10 @@ for s in copy rtest; do
       }
     }"
 done
+# The hosts the cell serves answer with the ingress, every other name of
+# the domain as public DNS says (E-538): the operator writes them into key
+# served.hosts, which CoreDNS reads every 5 seconds and this file leaves to it.
+served_hosts=served.hosts
 dns=$(kubectl apply -f - <<EOF
 apiVersion: v1
 kind: ConfigMap
@@ -460,16 +473,12 @@ data:
       }
     }
     $CELL_DOMAIN:53 {
-      view addresses {
-        expr type() in ['A', 'AAAA'] && name() != 'mail.$CELL_DOMAIN.' && name() != '$CELL_DOMAIN.' && name() != 'www.$CELL_DOMAIN.'
+      errors
+      hosts /etc/coredns/custom/$served_hosts {
+        ttl 30
+        no_reverse
+        fallthrough
       }
-      errors
-      rewrite name regex ^(.+\.)?$domain_re\.?$ traefik.kube-system.svc.cluster.local answer auto
-      kubernetes cluster.local
-      cache 30
-    }
-    $CELL_DOMAIN:53 {
-      errors
       forward . /etc/resolv.conf
       cache 30
     }$ptr$copies
@@ -494,6 +503,12 @@ data:
     }
 EOF
 )
+# A new cell's platform hosts until the operator writes the list.
+if [ -z "$(kubectl -n kube-system get configmap coredns-custom -o jsonpath='{.data.served\.hosts}')" ]; then
+  ingress=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterIP}')
+  seed=$(for h in auth console api mcp mesh models turn names; do printf '%s %s.%s\\n' "$ingress" "$h" "$CELL_DOMAIN"; done)
+  kubectl -n kube-system patch configmap coredns-custom --type merge -p "{\"data\":{\"$served_hosts\":\"$seed\"}}" >/dev/null
+fi
 # People's own apps that reach nothing outside ask here (E-491): no name
 # from outside the cell, so a question for one carries nothing out. The
 # cell's identity, mail server and MCP gateway answer at their own names,
@@ -656,6 +671,7 @@ if [ -n "$names_zone" ]; then
   names_secret=$(secret_value cell-system names NAMES_SECRET)
   [ -n "$names_secret" ] || names_secret=$(rand)$(rand)
   names_blocked=${CELL_NAMES_BLOCKED-$(secret_value cell-system names NAMES_BLOCKED)}
+  names_control=${CELL_NAMES_PORT_CONTROL-$(secret_value cell-system names NAMES_PORT_CONTROL)}
   # ns1 on this machine; ns2 on the first other machine whose own address
   # is public, so the zone stays reachable while one machine is down.
   ns1_ip=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} ns1_ip6=${CELL_INGRESS_IP6#none}
@@ -687,7 +703,7 @@ if [ -n "$names_zone" ]; then
   names_dns() { render names-dns.yaml | kubectl apply --server-side --force-conflicts -f - >/dev/null; }
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
     NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" NAMES_COPIES="$names_copies" \
-    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" | kubectl apply -f -)
+    NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" NAMES_PORT_CONTROL="$names_control" | kubectl apply -f -)
   export CELL_NAMES_ZONE=$names_zone CELL_NAMES_NS_IP=$ns1_ip
   # The secondary first: the primary notifies it once its Service exists.
   if [ -n "$ns2_node" ]; then

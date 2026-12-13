@@ -67,6 +67,23 @@ func TestOfficeNames(t *testing.T) {
 	if code, body := reach("nas.office.lan"); code != 202 {
 		t.Errorf("the NAS by its name: %d %s", code, body)
 	}
+	// A name public DNS leads to the device too is its zone owner's to
+	// point elsewhere (E-538); one public DNS cannot be asked about waits.
+	h.server.Public = func(_ context.Context, name string) ([]netip.Addr, error) {
+		if name == "nas.office.lan" {
+			return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
+		}
+		return nil, errors.New("i/o timeout")
+	}
+	h.server.Lookup = func(context.Context, string, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
+	}
+	if code, body := reach("nas.office.lan"); code != 400 || !strings.Contains(body, "public name") || !strings.Contains(body, "outbound-public-name") {
+		t.Errorf("a public name: %d %s", code, body)
+	}
+	if code, body := reach("printer.office.lan"); code != 502 || !strings.Contains(body, "outbound-name-unchecked") {
+		t.Errorf("public DNS out of reach: %d %s", code, body)
+	}
 }
 
 // A cell that runs IPv6 takes a device's IPv6 address and looks names up

@@ -22,6 +22,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
@@ -218,6 +219,13 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 			"Its watchdog rebooted it within the last hour or 3 times today, so it does not reboot it now. Look at the machine, or reboot it yourself.\n\n",
 			machine, cfg.Domain, at, problem)
 	case "address":
+		// A zone the cell may update gets the new address from the cell itself (E-538).
+		if zones, err := dnszone.LoadZones(ctx, h.Reader); err == nil && dnszone.Holds(zones, "*."+cfg.Domain) != "" {
+			subject = fmt.Sprintf("The cell has a new address (%s)", cfg.Domain)
+			body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself and sets its DNS records in %s within 10 minutes; "+
+				"if it cannot, you get a warning. Ask your internet or server provider for a fixed address, so it stays.\n\n", cfg.Domain, at, dnszone.Holds(zones, "*."+cfg.Domain))
+			break
+		}
 		subject = fmt.Sprintf("The cell has a new address: change its DNS records (%s)", cfg.Domain)
 		body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself, but its DNS records are yours to set: "+
 			"until they name the new address, people may not reach the cell. At the DNS provider of the domain, set\n\n*.%s A %s\n", cfg.Domain, at, cfg.Domain, ip4)

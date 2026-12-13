@@ -57,7 +57,7 @@ if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
   if [ -e "$CELL_SETTINGS_FILE" ] || [ "$action" = Installing ]; then settings_file "$CELL_SETTINGS_FILE"; else CELL_SETTINGS_FILE=""; fi
 fi
 settings_ok
-saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP)
+saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL)
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
 ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$action" "$ui_off" "$ui_dim" "$version" "$ui_off"
@@ -87,6 +87,8 @@ fi
   refuse "no domain: run in a terminal to be asked, or set CELL_DOMAIN=<domain>"
 [ -z "$CELL_DOMAIN" ] || [[ $CELL_DOMAIN =~ $domain_re ]] || refuse "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
 [ -z "${CELL_ACME_EMAIL:-}" ] || email_ok "$CELL_ACME_EMAIL" || refuse "CELL_ACME_EMAIL=$CELL_ACME_EMAIL is not a mail address"
+# Also on a domain of its own: the naming service checks the cell's ports from outside (E-538).
+[ -z "${CELL_NAMES_URL:-}" ] || web_address_ok "$CELL_NAMES_URL" || refuse "CELL_NAMES_URL is the https address of the naming service"
 if [ -z "$CELL_DOMAIN" ] && [ ! -f /etc/cell/names.env ]; then
   [ -n "${CELL_NAMES_URL:-}" ] && [ -n "${CELL_NAMES_KEY:-}" ] || refuse "CELL_NAME needs CELL_NAMES_URL (the naming service) and CELL_NAMES_KEY (a registration key)"
   web_address_ok "$CELL_NAMES_URL" || refuse "CELL_NAMES_URL is the https address of the naming service"

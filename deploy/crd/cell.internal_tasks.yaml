@@ -488,6 +488,8 @@ spec:
                     - setBackupTarget
                     - setMail
                     - setMailDomain
+                    - setDNSZone
+                    - setDNSRecords
                     - setModels
                     - setCellModel
                     - callMCPTool

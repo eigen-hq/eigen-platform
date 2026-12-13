@@ -55,15 +55,15 @@ func TestOperations(t *testing.T) {
 			t.Errorf("appLogs offers agents to follow a log: %s", params)
 		}
 		// A credential is a person's to enter (E-202).
-		for _, c := range []string{"secretKey", "password", "privateKey", "apiKey"} {
+		for _, c := range []string{"secretKey", "password", "privateKey", "apiKey", "secret"} {
 			if strings.Contains(string(params), `"`+c+`"`) {
 				t.Errorf("%s offers agents the credential %s: %s", op.Name, c, params)
 			}
 		}
 	}
-	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "editAppFile", "getAccess", "getAdaptation", "getAgentTask", "getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getQuarantine", "getRemoteTask", "getSignIns", "getWiring", "grantSupport", "hosting", "installApp", "keepBackup", "listAllBackups",
+	want := []string{"appEvents", "appLogs", "appUsage", "askAgent", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkTodo", "copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createTodo", "deleteNote", "editAppFile", "getAccess", "getAdaptation", "getAgentTask", "getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getMail", "getMailDomain", "getMalware", "getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getQuarantine", "getRemoteTask", "getSignIns", "getWiring", "grantSupport", "hosting", "installApp", "keepBackup", "listAllBackups",
 		"listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listCatalog", "listCellModels", "listChanges", "listDatabases", "listDeployFiles", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMyApps", "listNodes", "listPods", "listRemoteAgents", "listTodos", "listUsers", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "replaceDeployPackages", "requestRight", "restartApp",
-		"restoreApp", "restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "setReach", "sortAlert", "trends", "updateApp", "updateNote", "webSearch"}
+		"restoreApp", "restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords", "setDNSZone", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "setReach", "sortAlert", "trends", "updateApp", "updateNote", "webSearch"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %q, want %q", names, want)
 	}

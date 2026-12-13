@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -328,8 +329,31 @@ func (s *Server) officeFree(ctx context.Context, was, spec *cellv1.AppSpec) erro
 		if why := o.Checked(addrs, cellNet); why != "" {
 			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
 		}
+		at, cancel = context.WithTimeout(ctx, 5*time.Second)
+		public, err := s.publicLookup(at, o.Address)
+		cancel()
+		if err != nil {
+			return &Error{Status: http.StatusBadGateway, Code: "outbound-name-unchecked", Msg: "The cell could not ask public DNS whether " + o.Address + " is a public name",
+				Detail: "A device's name is followed only when the office's own DNS answers it, not public DNS: whoever runs a public name could point it at another device in your office.",
+				Next:   []Step{{Text: "Try again in a minute."}, {Text: "Or give the device's address, and reserve that address for it in your router."}}, Raw: err.Error()}
+		}
+		if why := o.PublicName(addrs, public); why != "" {
+			return &Error{Status: http.StatusBadRequest, Code: "outbound-public-name", Msg: "needs.outbound: " + why}
+		}
 	}
 	return nil
+}
+
+// publicLookup looks name up in public DNS (E-538).
+func (s *Server) publicLookup(ctx context.Context, name string) ([]netip.Addr, error) {
+	if s.Public != nil {
+		return s.Public(ctx, name)
+	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	return cfg.PublicAddrs(ctx, name)
 }
 
 // domainsFree checks with domainFree the domain and aliases of spec that

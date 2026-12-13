@@ -55,33 +55,64 @@ func (r Record) Key() string { return r.Type + " " + r.Name }
 // name as A or AAAA and PTR back, matching its greeting) and MX, which
 // brings mail for the domain to it (E-120).
 func Records(ctx context.Context, dns Resolver, s Server) []Record {
-	txt := func(name, value string, ok func(string) bool) Record {
-		vals, err := dns.LookupTXT(ctx, name)
-		return record("TXT", name, value, slices.ContainsFunc(vals, ok), err)
+	w := Wanted(s)
+	txt := func(r Record, ok func(string) bool) Record {
+		vals, err := dns.LookupTXT(ctx, r.Name)
+		return record(r.Type, r.Name, r.Value, slices.ContainsFunc(vals, ok), err)
 	}
-	spf, a := "v=spf1 ip4:"+s.Address+" -all", "A"
-	if strings.Contains(s.Address, ":") {
-		spf, a = "v=spf1 ip6:"+s.Address+" -all", "AAAA"
-	}
-	key := "v=DKIM1; k=rsa; p=" + s.DKIM
 	names, ptrErr := dns.LookupAddr(ctx, s.Address)
 	addrs, hostErr := dns.LookupHost(ctx, s.Host)
 	mxs, mxErr := dns.LookupMX(ctx, s.Domain)
 	return []Record{
-		txt(s.Domain, spf, func(v string) bool {
-			return strings.HasPrefix(v, "v=spf1 ") && slices.Contains(strings.Fields(v), strings.Fields(spf)[1])
-		}),
-		txt(s.Selector+"._domainkey."+s.Domain, key, func(v string) bool {
-			return strings.Contains(strings.ReplaceAll(v, " ", ""), "p="+s.DKIM)
-		}),
-		txt("_dmarc."+s.Domain, "v=DMARC1; p=quarantine", func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") }),
-		record(a, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
+		txt(w[0], func(v string) bool { return SPFNames(v, s.Address) }),
+		txt(w[1], func(v string) bool { return strings.Contains(strings.ReplaceAll(v, " ", ""), "p="+s.DKIM) }),
+		txt(w[2], func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") }),
+		record(w[3].Type, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
 			p, err := netip.ParseAddr(v)
 			return err == nil && p.String() == netip.MustParseAddr(s.Address).String()
 		}), hostErr),
 		record("PTR", s.Address, s.Host, slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(strings.TrimSuffix(n, "."), s.Host) }), ptrErr),
-		record("MX", s.Domain, "10 "+s.Host, slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) }), mxErr),
+		record("MX", s.Domain, w[5].Value, slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) }), mxErr),
 	}
+}
+
+// Wanted are the records Records looks up, with the values to set, in its
+// order: SPF, DKIM, DMARC, the server's A or AAAA, PTR and MX.
+func Wanted(s Server) []Record {
+	a := "A"
+	if strings.Contains(s.Address, ":") {
+		a = "AAAA"
+	}
+	return []Record{
+		{Type: "TXT", Name: s.Domain, Value: "v=spf1 " + spfMech(s.Address) + " -all"},
+		{Type: "TXT", Name: s.Selector + "._domainkey." + s.Domain, Value: "v=DKIM1; k=rsa; p=" + s.DKIM},
+		{Type: "TXT", Name: "_dmarc." + s.Domain, Value: "v=DMARC1; p=quarantine"},
+		{Type: a, Name: s.Host, Value: s.Address},
+		{Type: "PTR", Name: s.Address, Value: s.Host},
+		{Type: "MX", Name: s.Domain, Value: "10 " + s.Host},
+	}
+}
+
+// spfMech is the SPF mechanism that names addr.
+func spfMech(addr string) string {
+	if strings.Contains(addr, ":") {
+		return "ip6:" + addr
+	}
+	return "ip4:" + addr
+}
+
+// SPFNames tells whether v is an SPF record that names addr.
+func SPFNames(v, addr string) bool {
+	return strings.HasPrefix(v, "v=spf1 ") && slices.Contains(strings.Fields(v), spfMech(addr))
+}
+
+// SPFWith is the SPF record v with addr added before its other mechanisms,
+// so every sender it allowed stays allowed.
+func SPFWith(v, addr string) string {
+	if SPFNames(v, addr) {
+		return v
+	}
+	return "v=spf1 " + spfMech(addr) + strings.TrimPrefix(v, "v=spf1")
 }
 
 // record is a Record whose lookup ended in err: a failure other than "no
@@ -286,6 +317,10 @@ type Report struct {
 	// Certificate is when the certificate mail apps see ends; zero
 	// before cert-manager issued it.
 	Certificate time.Time `json:"certificate,omitzero"`
+	// Ports is the check from outside (E-538); nil on a cell without a
+	// checker, PortsError why the check failed.
+	Ports      *Ports `json:"ports,omitempty"`
+	PortsError string `json:"portsError,omitempty"`
 }
 
 // ReportConfigMap in the system namespace holds the last Report under key

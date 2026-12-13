@@ -19,7 +19,7 @@ Before you start: you need an admin role. Choose one way to send:
 1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers until you ask.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Organization, `https://console.{{domain}}/organization`, and find **System mail**. It lists each DNS record your domain needs, with its exact value.
-4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it.
+4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
 5. Press **Use the cell's own server**. The cell checks that it reaches the mail servers of your people's addresses.
 
 Result: **System mail** says the cell sends its own mail, from `cell@{{domain}}`. Sentences below it show whether receivers trust its mail and whether mail to the domain comes to the cell.
@@ -43,6 +43,7 @@ Tip: ask the agents "why does our mail land in spam?" They read the records and 
 
 - Invites and warnings land in spam, are refused, or stop arriving: a DKIM, SPF or DMARC record is not set or was removed, the PTR does not name `mail.{{domain}}`, the address is on a blocklist, or the other server's password changed. Read the sentences under **System mail**.
 - "port 25 is not reachable from the cell": the hosting provider blocks outgoing mail. Ask them to open port 25, or use another mail server.
+- Mail from outside does not arrive, or mail apps outside the office cannot connect: ask Ops "why does our mail not arrive?". It checks from outside the cell which ports reach it and says for each port what blocks it: a firewall on the way ("port 25 is blocked before your cell: open it on your firewall or router, or ask your hosting provider"), a router that does not forward the port to the cell's machine, or the mail server itself. The daily check does the same and warns you.
 - "a person needs a real mail address outside the cell's domain": give one person such an address first (Guide: Add a person).
 - **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.
 - The server's address is on a blocklist: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it. The line links its lookup page.
@@ -62,4 +63,5 @@ The records **System mail** lists, each tagged **Set**, **Missing**, or **Not ch
 - The port 25 check needs a person with an address outside the cell's domain, at a domain that takes mail. It sends no mail. With your own mail domain the sender is `cell@` that domain.
 - Another server: port 587 with STARTTLS (the default) or 465 with TLS from the start; a server without TLS is refused. An empty password on a change keeps the old one if server and login stay the same.
 - The daily check, also within the hour after a new mail domain or address, looks at Spamhaus ZEN and SpamCop for the server's address, Spamhaus DBL for the domain, records that stopped answering, the MTA-STS policy (none is fine) and the certificate (the cell renews it; a warning means it did not). A blocklist that did not answer is never shown as clear: look the address up there yourself.
+- The check from outside needs the naming service (setting CELL_NAMES_URL): it connects back to the cell's own address on 25, 465 and 993, and on 80 and 443, the way any mail server or person on the internet does, and reads the mail server's greeting. Nothing answering means a firewall on the way; an address that refuses means nothing takes the port there. Agents check now with `checkOutsidePorts`.
 - Agents read all this with `getMail` and propose settings with `setMail`. You approve them and type the password yourself: agents never see one.
