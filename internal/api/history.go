@@ -24,6 +24,10 @@ import (
 // included.
 const historyDays = 30
 
+// minUsualDay is the fewest tokens a usual day needs to compare with: a
+// chat call or two, below which any day looks like a jump.
+const minUsualDay = 1000
+
 // days are the midnights from start, a midnight in its location, to before
 // end.
 func days(start, end time.Time) []time.Time {
@@ -141,7 +145,8 @@ type accountTokens struct {
 	// UsualDay is the tokens of the 7 days before the last 24 hours,
 	// divided by 7.
 	UsualDay int64 `json:"usualDay"`
-	// Growth is Last24h over UsualDay; missing without a usual day.
+	// Growth is Last24h over UsualDay; missing when the usual day is
+	// under minUsualDay.
 	Growth *float64 `json:"growth,omitempty"`
 }
 
@@ -155,10 +160,15 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 	ctx := r.Context()
 	ds := utcDays(s.now())
 	v := modelsTokens{Since: ds[0], Accounts: []accountTokens{}}
-	// An agent working on one app reads that app's tokens.
+	// An agent working on one app reads that app's tokens; a person's own
+	// app counts on its owner's account (E-492).
 	only := ""
 	if t := taskOf(ctx).App; c.Role == RoleAgent && t != "" {
-		only = cell.AppAccountPrefix + t
+		own, err := s.ownModelApps(ctx)
+		if err != nil {
+			return err
+		}
+		only = cmp.Or(own[t], cell.AppAccountPrefix+t)
 	}
 	if s.Usage == nil {
 		writeJSON(w, http.StatusOK, v)
@@ -199,13 +209,14 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 		a.Last24h = recent[acc]
 		usual := float64(week[acc]-recent[acc]) / 7
 		a.UsualDay = int64(math.Round(usual))
-		if usual > 0 {
+		if usual >= minUsualDay {
 			g := math.Round(float64(a.Last24h)/usual*10) / 10
 			a.Growth = &g
 		}
 		v.Accounts = append(v.Accounts, *a)
 	}
-	// What grew most first, then those without a usual day.
+	// What grew most first, then those without a usual day by their last
+	// 24 hours, a new app's included.
 	slices.SortFunc(v.Accounts, func(a, b accountTokens) int {
 		switch {
 		case a.Growth != nil && b.Growth != nil && *a.Growth != *b.Growth:
@@ -216,7 +227,7 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 			}
 			return -1
 		}
-		return strings.Compare(a.Account, b.Account)
+		return cmp.Or(cmp.Compare(b.Last24h, a.Last24h), strings.Compare(a.Account, b.Account))
 	})
 	writeJSON(w, http.StatusOK, v)
 	return nil

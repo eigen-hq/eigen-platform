@@ -248,12 +248,12 @@ type SignIn struct {
 	Failed bool
 }
 
-// SignIns are the people's sign-ins to the clients and their failed
-// tries since since, as far as the realm keeps its events
-// (eventsExpiration, 120 days). Asked per client: the agents' own
-// sign-ins, a password grant through the API's client for each token,
-// fill the log and are never read; one under an agent's name elsewhere is
-// left out too.
+// SignIns are the people's sign-ins to the clients and the failed tries
+// since since, as far as the realm keeps its events (eventsExpiration, 120
+// days). Asked per client: the agents' own sign-ins, a password grant
+// through the API's client for each token, fill the log and are never
+// read; a sign-in under an agent's name elsewhere is left out too. A
+// failed try counts whatever name was typed: anyone can type an agent's.
 //
 // ponytail: stops at 100 000 events per client; page by day if a client
 // ever comes near.
@@ -275,10 +275,11 @@ func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time)
 				return nil, err
 			}
 			for _, e := range part {
-				if strings.HasPrefix(e.Details.Username, cell.AgentPrefix) || hiddenUser(e.Details.Username) {
+				failed := e.Type == "LOGIN_ERROR"
+				if !failed && (strings.HasPrefix(e.Details.Username, cell.AgentPrefix) || hiddenUser(e.Details.Username)) {
 					continue
 				}
-				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: client, UserID: e.UserID, Failed: e.Type == "LOGIN_ERROR"})
+				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: client, UserID: e.UserID, Failed: failed})
 			}
 			if len(part) < 1000 {
 				break

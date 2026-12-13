@@ -10,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -108,8 +109,11 @@ func TestModelsTokens(t *testing.T) {
 	ctx := context.Background()
 	now := h.server.now()
 	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
-		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 600, Output: 100, At: now.Add(-3 * 24 * time.Hour)},
-		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 200, Output: 100, At: now.Add(-time.Hour)},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 6000, Output: 1000, At: now.Add(-3 * 24 * time.Hour)},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 2000, Output: 1000, At: now.Add(-time.Hour)},
+		// Too little a usual day to compare with.
+		{Account: cell.ClientPrefix + "laptop", Model: "m1", Input: 7, At: now.Add(-2 * 24 * time.Hour)},
+		{Account: cell.ClientPrefix + "laptop", Model: "m1", Input: 500, At: now.Add(-time.Hour)},
 		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 10, At: now.Add(-20 * 24 * time.Hour)},
 		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 99, At: now.Add(-40 * 24 * time.Hour)},
 	}); err != nil {
@@ -129,18 +133,21 @@ func TestModelsTokens(t *testing.T) {
 	for _, a := range v.Accounts {
 		names = append(names, a.Account)
 	}
-	if !v.Since.Equal(time.Date(2026, 10, 21, 0, 0, 0, 0, time.UTC)) || !slices.Equal(names, []string{"app-shop", "app-notes", "cell-agent-ops"}) {
+	if !v.Since.Equal(time.Date(2026, 10, 21, 0, 0, 0, 0, time.UTC)) || !slices.Equal(names, []string{"app-shop", "client-laptop", "cell-agent-ops", "app-notes"}) {
 		t.Fatalf("tokens: %v %v", v.Since, names)
 	}
 	shop := v.Accounts[0]
-	if len(shop.Days) != 30 || shop.Days[29].Tokens != 300 || shop.Days[26].Tokens != 700 || shop.Last24h != 300 || shop.UsualDay != 100 || shop.Growth == nil || *shop.Growth != 3 {
+	if len(shop.Days) != 30 || shop.Days[29].Tokens != 3000 || shop.Days[26].Tokens != 7000 || shop.Last24h != 3000 || shop.UsualDay != 1000 || shop.Growth == nil || *shop.Growth != 3 {
 		t.Errorf("shop: %+v", shop)
 	}
-	if notes := v.Accounts[1]; notes.Days[9].Tokens != 10 || notes.Growth != nil || notes.Last24h != 0 {
-		t.Errorf("notes: %+v", notes)
+	if laptop := v.Accounts[1]; laptop.Last24h != 500 || laptop.UsualDay != 1 || laptop.Growth != nil {
+		t.Errorf("laptop: %+v", laptop)
 	}
 	if ops := v.Accounts[2]; ops.Last24h != 50 || ops.Growth != nil {
 		t.Errorf("ops: %+v", ops)
+	}
+	if notes := v.Accounts[3]; notes.Days[9].Tokens != 10 || notes.Growth != nil || notes.Last24h != 0 {
+		t.Errorf("notes: %+v", notes)
 	}
 
 	// The harness's agent works on a task about notes.
@@ -148,6 +155,22 @@ func TestModelsTokens(t *testing.T) {
 	decode(t, body, &v)
 	if len(v.Accounts) != 1 || v.Accounts[0].Account != "app-notes" {
 		t.Errorf("an agent on notes reads %+v", v.Accounts)
+	}
+}
+
+// An agent in a viewer's task reads none of them (E-234).
+func TestHistoryForAViewersTask(t *testing.T) {
+	viewers := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "viewer-ask", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	h := newHarness(t, viewers)
+	h.server.Identity.(*fakeIdentity).users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
+	h.server.Usage = &store.Memory{}
+	h.agentTask = "viewer-ask"
+	for _, path := range []string{"/v0/models/spend", "/v0/models/tokens", "/v0/sign-ins"} {
+		if code, body := h.do("GET", path, "agent", nil); code != 403 {
+			t.Errorf("%s in a viewer's task: %d %v", path, code, body)
+		}
 	}
 }
 

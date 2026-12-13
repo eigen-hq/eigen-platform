@@ -1472,7 +1472,9 @@ paths:
         People's sign-ins to the cell and its apps per UTC day over the last
         30 days, today under way (E-533), from the identity's own record:
         the sign-ins, how many different people signed in, and the tries
-        that failed (a wrong password or second factor, a locked account).
+        that failed for any reason (a wrong password or second factor, an
+        unknown or locked account, a person the app does not let in, a
+        sign-in page left open too long).
         `today` is how many different people signed in to each app today.
         A person who stays signed in makes no new sign-in, so this counts
         sign-ins, not use. The agents' own sign-ins are left out. For
@@ -2745,13 +2747,13 @@ paths:
         The tokens each account used of the models per UTC day over the
         last 30 days, today under way (E-533), and its last 24 hours
         against its usual day, the 7 days before divided by 7: `growth` is
-        how many times its usual day it used, missing when it used nothing
-        in those 7 days. Accounts: cell-agent-<name> for each agent,
+        how many times its usual day it used, missing when the usual day is
+        under 1000 tokens, too little to compare with. Accounts: cell-agent-<name> for each agent,
         app-<name> for an app, client-<name> for a key from outside,
         own-<person>/<app> for a person's own app, assistant-<person> for a
         person's assistant in the cell, cell-api for the knowledge search.
-        What grew most comes first: for "what grew?" and "which app
-        suddenly uses more AI?". Every number is the platform's own record;
+        What grew most comes first, then the others by their last 24 hours:
+        for "what grew?" and "which app suddenly uses more AI?". Every number is the platform's own record;
         say it as it comes and never make one up. An agent whose task is
         about one app reads only that app's tokens.
       responses:
@@ -9966,7 +9968,7 @@ components:
         since: {type: string, format: date-time, description: The start of the first day.}
         accounts:
           type: array
-          description: "Each account that used a model in the 30 days, the most grown first."
+          description: "Each account that used a model in the 30 days: the most grown first, then by last24h."
           items:
             type: object
             additionalProperties: false
@@ -9985,7 +9987,7 @@ components:
                     tokens: {type: integer, format: int64, description: Input and output tokens.}
               last24h: {type: integer, format: int64, description: Tokens of the last 24 hours.}
               usualDay: {type: integer, format: int64, description: "Tokens of the 7 days before the last 24 hours, divided by 7."}
-              growth: {type: number, description: "last24h over usualDay, to one decimal; 3 is three times the usual day. Missing without a usual day."}
+              growth: {type: number, description: "last24h over usualDay, to one decimal; 3 is three times the usual day. Missing when usualDay is under 1000."}
     SignIns:
       type: object
       additionalProperties: false
@@ -10003,7 +10005,7 @@ components:
               day: {type: string, format: date-time}
               signIns: {type: integer, description: Sign-ins to the console and the apps.}
               people: {type: integer, description: Different people who signed in.}
-              failed: {type: integer, description: Tries that failed.}
+              failed: {type: integer, description: "Tries that failed, for any reason and under any name."}
         today:
           type: array
           description: "Per app, how many different people signed in to it today, most first; an app nobody signed in to today is left out."
