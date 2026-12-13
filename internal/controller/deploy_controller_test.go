@@ -178,12 +178,14 @@ func TestOwnAppForeignImage(t *testing.T) {
 		Input: cellv1.DeployInput{Kind: "manifest", Text: strings.Replace(templated, "name: peek", "name: peek2", 1)}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"peek", "peek2"} {
-		stage(t, "dep-"+name, cellv1.DeployUnderstood)
-		startDeploy(t, "dep-"+name, cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: name, Mode: "personal", Owner: "ada", Port: 8080})
-		if d := stage(t, "dep-"+name, cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "another app's") {
-			t.Errorf("%s: summary %q", name, d.Status.Summary)
-		}
+	stage(t, "dep-peek", cellv1.DeployUnderstood)
+	startDeploy(t, "dep-peek", cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: "peek", Mode: "personal", Owner: "ada", Port: 8080})
+	if d := stage(t, "dep-peek", cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "another app's") {
+		t.Errorf("peek: summary %q", d.Status.Summary)
+	}
+	// A template can only read fields, so it cannot write the name at all.
+	if d := stage(t, "dep-peek2", cellv1.DeployFailed); !strings.Contains(d.Status.Summary, "only placeholders such as") {
+		t.Errorf("peek2: summary %q", d.Status.Summary)
 	}
 }
 
