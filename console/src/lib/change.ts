@@ -58,6 +58,7 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && keys[0] === "access" && typeof reach === "string" && Object.keys(obj(p.access)).every((k) => k === "reach" || k === "groups"))
         return reach === "anyone" ? `Open ${title} to anyone who reaches the cell` : reach === "network" ? `Open ${title} only from the company's network` : `Open ${title} only to people signed in to the cell`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
+      if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "appTools")) return `Change which apps ${title} uses for people`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
@@ -302,7 +303,7 @@ export const withChange = (changes: Change[], c: Change): Change[] => [c, ...cha
  * An install says it all; an update only what it touches. warn marks what
  * reaches past the cell's sign-in.
  */
-export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mic" | "mail"; text: string; warn?: boolean; detail?: [string, string][] }[] {
+export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" | "key" | "spark" | "cpu" | "building" | "mic" | "mail" | "apps"; text: string; warn?: boolean; detail?: [string, string][] }[] {
   const m = obj(c.replace ?? c.patch);
   const install = c.action === "install";
   if (!install && c.action !== "update") return [];
@@ -356,6 +357,19 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (access.platformEvents) out.push({ icon: "building", text: "Hears when something its people asked the platform for changes: only that it changed and whose it is" });
   // It reads and sends mail as each person who signs in (E-446).
   if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
+  // It reads and writes in other apps as the person signed in to it, for
+  // the groups named (E-529).
+  if (Array.isArray(access.appTools)) {
+    const uses = access.appTools.map(obj);
+    if (uses.length)
+      out.push({
+        icon: "apps",
+        text: `Uses ${uses.map((u) => u.app).join(", ")} as the person signed in to it, with that person's rights there`,
+        warn: true,
+        detail: uses.map((u) => [String(u.app), Array.isArray(u.groups) && u.groups.length ? `For ${u.groups.join(", ")} and their teams` : "For everyone who may open both apps"] as [string, string]),
+      });
+    else if (!whole) out.push({ icon: "apps", text: "Stops using other apps for people" });
+  }
   // Where its images run, read at the registry (E-360, E-417).
   const archs = Array.isArray(m.architectures) ? m.architectures : [];
   if (archs.length === 1) out.push({ icon: "cpu", text: `Runs on ${archs[0]} machines only` });
