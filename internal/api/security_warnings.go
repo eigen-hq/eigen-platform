@@ -82,8 +82,9 @@ func securityEvent(a store.Action) string {
 		return fmt.Sprintf("Outgoing mail of %s held by %s: %s", strings.TrimPrefix(strings.Join(a.Targets, ", "), "sender/"), cmp.Or(guardWho(a), who), a.Detail)
 	case a.Action == "setUnderAttack" && strings.HasPrefix(a.Detail, "visitor check on"):
 		return fmt.Sprintf("%s checks its visitors, switched on by %s (%s)", strings.TrimPrefix(strings.Join(a.Targets, ", "), "app/"), cmp.Or(guardWho(a), who), a.Detail)
-	case a.Action == "setProtection" && strings.Contains(a.Detail, " off"):
-		return fmt.Sprintf("A protection of the cell switched off by %s (%s)", who, a.Detail)
+	case a.Action == "setProtection" && strings.Contains(a.Detail, "now open: "):
+		_, open, _ := strings.Cut(a.Detail, "now open: ")
+		return fmt.Sprintf("A protection of the cell loosened by %s: %s", who, open)
 	case a.Action == "auditOn":
 		return "Recording of changes in the identity was found off and turned on again"
 	}

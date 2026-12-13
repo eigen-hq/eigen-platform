@@ -17,6 +17,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -391,7 +392,12 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 		}
 	}
 	slices.Sort(changed)
-	actionDetail(ctx, strings.Join(append(changed, q.Reason), "; "))
+	detail := strings.Join(append(changed, q.Reason), "; ")
+	// What is newly left open goes to the admins (security mail).
+	if opened := slices.DeleteFunc(exposed(p), func(e string) bool { return slices.Contains(exposed(was), e) }); len(opened) > 0 {
+		detail += "; now open: " + strings.Join(opened, " ")
+	}
+	actionDetail(ctx, detail)
 	v, err := s.protectionView(ctx)
 	if err != nil {
 		return err
@@ -420,9 +426,9 @@ func (s *Server) restartDetection(ctx context.Context) error {
 	return client.IgnoreNotFound(s.Kube.Patch(ctx, d, client.RawPatch(types.MergePatchType, []byte(patch))))
 }
 
-// setUnderAttack switches an app's visitor check on or off: every browser
-// solves a small sum once, invisibly, before it reaches the app; programs
-// and scripts that do not are kept out (E-541). Agents switch it
+// setUnderAttack switches an app's visitor check on or off: every browser,
+// and every crawler that poses as one, solves a small sum once, invisibly,
+// before it reaches the app (E-541). Agents switch it
 // themselves in a flood and off when it ends; it ends by itself.
 func (s *Server) setUnderAttack(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
@@ -482,7 +488,7 @@ func (s *Server) setUnderAttack(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	actionDetail(ctx, fmt.Sprintf("visitor check on %s until %s: %s", where, u.Until.Format(cell.Stamp), q.Reason))
 	writeJSON(w, http.StatusOK, map[string]any{"app": app.Name, "on": true, "paths": q.Paths, "until": u.Until,
-		"says": fmt.Sprintf("%s checks its visitors on %s until %s: a browser solves a small sum once, invisibly, before it gets in; programs and scripts that do not are kept out. It takes about half a minute to start.", title, where, u.Until.Format(cell.Stamp))})
+		"says": fmt.Sprintf("%s checks its visitors on %s until %s: every browser, and every crawler that poses as one, solves a small sum once, invisibly, before it gets in; most crawler storms stop there, and programs that do not pose as a browser pass as before. It takes about half a minute to start.", title, where, u.Until.Format(cell.Stamp))})
 	return nil
 }
 
@@ -664,7 +670,7 @@ func (s *Server) keepProtection(ctx context.Context, g *guard, slow bool) error 
 		return err
 	}
 	var errs []error
-	if slow || g.trusted == nil {
+	if slow {
 		if err := s.keepEdge(ctx, p, g); err != nil {
 			errs = append(errs, fmt.Errorf("the ingress's trusted addresses: %w", err))
 		}
@@ -752,7 +758,9 @@ func (s *Server) keepEdge(ctx context.Context, p cell.Protection, g *guard) erro
 	m.SetKind("Middleware")
 	m.SetNamespace("kube-system")
 	m.SetName("cell-crowdsec")
-	if err := client.IgnoreNotFound(s.Kube.Patch(ctx, m, client.RawPatch(types.MergePatchType, patch))); err != nil {
+	if err := s.Kube.Patch(ctx, m, client.RawPatch(types.MergePatchType, patch)); apierrors.IsNotFound(err) {
+		return nil // a cell without the bouncer; one made later is set at the next pass
+	} else if err != nil {
 		return err
 	}
 	g.on, g.appSec, g.trusted = p.Bans, p.AppSec, trusted

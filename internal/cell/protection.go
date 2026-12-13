@@ -24,9 +24,9 @@ const (
 	DefaultBandwidth = 50
 	DefaultFanOut    = 1000
 	// DefaultAIDay is the tokens an app's own key spends on models a day:
-	// a speech or chat feature of a website serves its visitors well below
-	// it, a scripted abuse of it stops there.
-	DefaultAIDay = 2_000_000
+	// an AI feature 40 people use all day stays below it, a scripted abuse
+	// of it stops there.
+	DefaultAIDay = 10_000_000
 )
 
 // Protection is what the cell's admins set. A number 0 switches that
@@ -72,8 +72,10 @@ type SenderLimit struct {
 // as one cell that floods or spams harms the addresses every cell of its
 // host shares. A cell without a host has none.
 type Ceilings struct {
-	MailHour, MailDay, FanOut int
-	Bandwidth                 int32
+	MailHour  int   `json:"mailHour,omitempty"`
+	MailDay   int   `json:"mailDay,omitempty"`
+	FanOut    int   `json:"fanOut,omitempty"`
+	Bandwidth int32 `json:"bandwidth,omitempty"`
 }
 
 // Any says whether some ceiling is set.

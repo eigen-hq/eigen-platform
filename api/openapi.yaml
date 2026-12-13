@@ -800,8 +800,10 @@ paths:
         app's limits now are `access.limits` of GET /v0/apps/{name}. It is a
         change like PATCH /v0/apps/{name}: an agent's change that only
         tightens applies itself and the admins are told, a looser one waits
-        for an admin (E-95). 409 limits-no-web for an app without a web
-        address.
+        for an admin (E-95). The ingress forgets a visitor who paused longer
+        than the gap between two allowed requests, who then starts afresh; a
+        caller that keeps calling stays held. 409 limits-no-web for an app
+        without a web address.
       requestBody:
         required: true
         content:
@@ -9859,7 +9861,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert]}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack]}
         title: {type: string, description: "What it is about, in plain words."}
         why: {type: string, description: "Why it was asked, when that is known."}
         app: {type: string, description: "The app it is about; none for the cell."}

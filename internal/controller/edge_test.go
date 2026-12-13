@@ -56,8 +56,8 @@ func TestEdge(t *testing.T) {
 			t.Errorf("route takes %q, want %s", mws, want)
 		}
 	}
-	if !strings.HasSuffix(mws, refusedPage) {
-		t.Errorf("the refused page is not last: %q", mws)
+	if strings.Index(mws, refusedPage) > strings.Index(mws, "limit-"+key+"-minute") {
+		t.Errorf("the refused page does not wrap the limits: %q", mws)
 	}
 	minute, _ := find(objs, "Middleware", "limit-"+key+"-minute").(*unstructured.Unstructured)
 	if minute == nil {

@@ -111,13 +111,13 @@ func edge(app *cellv1.App, ing *networkingv1.Ingress, svc string, chain []string
 	slices.Sort(keys)
 	for _, path := range keys {
 		key := edgeKey(path)
-		mws := slices.Clone(chain)
+		var limits []string
 		if l := paths[path]; l != nil {
-			limits := limitMiddlewares(app, key, *l)
-			for _, m := range limits {
-				mws = append(mws, m.GetName())
+			mws := limitMiddlewares(app, key, *l)
+			for _, m := range mws {
+				limits = append(limits, m.GetName())
 			}
-			objs = append(objs, limits...)
+			objs = append(objs, mws...)
 		}
 		route := &networkingv1.Ingress{
 			ObjectMeta: edgeMeta(app, "edge-"+key),
@@ -129,12 +129,17 @@ func edge(app *cellv1.App, ing *networkingv1.Ingress, svc string, chain []string
 			}}})
 		}
 		route.Annotations = map[string]string{}
-		if len(mws) > 0 {
-			route.Annotations[routerMiddlewares] = middlewares(app, mws...)
+		var mws string
+		if len(chain) > 0 {
+			mws = middlewares(app, chain...)
 		}
-		if paths[path] != nil {
-			// After the app's own middlewares, so a refused page is ours.
-			route.Annotations[routerMiddlewares] = joinMiddlewares(route.Annotations[routerMiddlewares], refusedPage)
+		if len(limits) > 0 {
+			// The refused page wraps the limits, so it turns their 429 and
+			// 413 into a page; the app's own middlewares come first.
+			mws = joinMiddlewares(joinMiddlewares(mws, refusedPage), middlewares(app, limits...))
+		}
+		if mws != "" {
+			route.Annotations[routerMiddlewares] = mws
 		}
 		objs = append(objs, route)
 	}

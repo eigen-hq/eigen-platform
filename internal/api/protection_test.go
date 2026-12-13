@@ -10,6 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -165,13 +166,21 @@ func TestProtectionAPI(t *testing.T) {
 	if code != 202 || field(body, "risk") != "low" {
 		t.Errorf("a first limit: %d %v", code, body)
 	}
+	// An agent's tighter limit applies itself (E-95).
+	tight := installed("notes", "none")
+	tight.Spec.Access.Limits = []cellv1.RouteLimit{{Path: "/api/transcribe", PerMinute: 20}}
+	ha := newHarness(t, tight)
+	code, body = ha.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "perDay": 100}}})
+	if code != 202 || field(body, "risk") != "low" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Errorf("an agent tightens a limit: %d %v", code, body)
+	}
 	code, body = h.do("PUT", "/v0/apps/site/limits", "admin", map[string]any{"limits": []map[string]any{{"path": "no-slash", "perMinute": 1}}})
 	if code != 400 || field(body, "code") != "limits-path" {
 		t.Errorf("a path without a slash: %d %v", code, body)
 	}
 
 	code, body = h.do("GET", "/v0/protection", "agent", nil)
-	if code != 200 || field(body, "settings", "bans") != false || field(body, "ceilings", "MailHour") == nil {
+	if code != 200 || field(body, "settings", "bans") != false || field(body, "ceilings", "mailHour") == nil {
 		t.Errorf("overview: %d %v", code, body)
 	}
 }

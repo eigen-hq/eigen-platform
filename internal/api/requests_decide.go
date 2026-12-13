@@ -99,6 +99,9 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 			wide(fmt.Sprintf("out/%s/%d", proto, o.Port), "Reaches port %d on the internet%s", o.Port, purpose(o.Purpose))
 		}
 	}
+	if n.Bandwidth > cell.DefaultBandwidth {
+		wide(fmt.Sprintf("bandwidth/%d", n.Bandwidth), "Sends out up to %d Mbit/s, more than the cell lets an app (%d)", n.Bandwidth, cell.DefaultBandwidth)
+	}
 	if n.Mailboxes {
 		wide("mailboxes", "Reads and sends mail in people's mailboxes when they use it")
 	}
