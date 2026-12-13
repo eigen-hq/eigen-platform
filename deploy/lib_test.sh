@@ -168,6 +168,9 @@ printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$t
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "an email on a rerun turns self-signed into acme" acme "$(CELL_ACME_EMAIL=a@b.example; unset CELL_TLS; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
 check "an email with CELL_TLS keeps the given one" selfsigned "$(CELL_ACME_EMAIL=a@b.example CELL_TLS=selfsigned; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
+printf 'CELL_PUBLIC_IP=203.0.113.9\nCELL_APPS_DOMAIN=example-apps.com\n' >"$tmp/public.env"
+check "none clears a saved router address and second domain" "[][]" "$(CELL_PUBLIC_IP=none CELL_APPS_DOMAIN=none; load_settings "$tmp/public.env"; echo "[$CELL_PUBLIC_IP][$CELL_APPS_DOMAIN]")"
+check "without a setting the saved router address stays" "203.0.113.9" "$(unset CELL_PUBLIC_IP; load_settings "$tmp/public.env"; echo "$CELL_PUBLIC_IP")"
 check "no IPv6 setting takes the address found" "2001:db8::5" "$(unset CELL_INGRESS_IP6; ingress_ip6 2001:db8::5; echo "$CELL_INGRESS_IP6")"
 check "IPv6 none stays none over an update" "[]" "$(CELL_INGRESS_IP6=none; ingress_ip6 2001:db8::5; save_settings "$tmp/ip6.env" CELL_DOMAIN
   unset CELL_INGRESS_IP6; load_settings "$tmp/ip6.env"; ingress_ip6 2001:db8::5; echo "[$CELL_INGRESS_IP6]")"
