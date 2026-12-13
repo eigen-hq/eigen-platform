@@ -30,7 +30,8 @@ data:
   traefik.yaml: |
     filenames: [/var/log/containers/traefik-*_kube-system_traefik-*.log]
     force_inotify: true
-    poll_without_inotify: false
+    # The kubelet rotates the log behind this symlink; inotify misses that.
+    poll_without_inotify: true
     labels: {type: containerd, program: traefik}
   appsec.yaml: |
     source: appsec
