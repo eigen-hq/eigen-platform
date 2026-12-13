@@ -515,3 +515,17 @@ func TestEmptyBody(t *testing.T) {
 		t.Errorf("unknown field: %d %v", code, body)
 	}
 }
+
+// A support account's reads are recorded through statusWriter; its live
+// events must still stream instead of failing with "streaming not supported".
+func TestRecordedCallsCanStream(t *testing.T) {
+	rec := httptest.NewRecorder()
+	f, ok := any(&statusWriter{ResponseWriter: rec}).(http.Flusher)
+	if !ok {
+		t.Fatal("statusWriter hides the Flusher")
+	}
+	f.Flush()
+	if !rec.Flushed {
+		t.Fatal("the flush did not reach the connection")
+	}
+}

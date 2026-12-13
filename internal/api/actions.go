@@ -171,6 +171,14 @@ func (w *statusWriter) Write(b []byte) (int, error) {
 
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
+// Flush passes on, so a stream a recorded call answers (events, a task's
+// stream for a support account) still streams.
+func (w *statusWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
 // act runs a changing call between the start and the end of its action
 // record. A call whose record cannot start does not run: nothing changes
 // in the cell without a record.
