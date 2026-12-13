@@ -234,7 +234,11 @@ func TestModelFailover(t *testing.T) {
 	}
 	call := func(say string) (int, string) { return ask(cell.ModelAlias, say) }
 	// The gateway takes the new settings and its first provider answers.
+	// A call while the operator still rolls the gateway out may hang.
 	waitFor(t, 3*time.Minute, func() error {
+		if err := check(field(admin.do(t, http.MethodGet, "/v0/models", nil, http.StatusOK), "pending") != true, "the gateway still rolls out"); err != nil {
+			return err
+		}
 		code, model := call("Answer with ok.")
 		return check(code == http.StatusOK && model == "fake-1", "the fake provider does not answer yet: %d %.200s", code, model)
 	})

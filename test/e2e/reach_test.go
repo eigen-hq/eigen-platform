@@ -269,6 +269,12 @@ func TestOutboundPorts(t *testing.T) {
 		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
 	})
 	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
+	// The deploy asks its owner first what the app may reach (E-491).
+	waitFor(t, 5*time.Minute, func() error {
+		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
+		return check(field(dv, "stage") == "WaitingForYou", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
+	})
+	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/allow", map[string]any{"allow": []string{"outbound:993/TCP"}}, http.StatusOK)
 	// The owner decides the ports of their own app (E-384). The deploy
 	// names its own install: an earlier test's install of the same app
 	// is still in the change log.
