@@ -215,7 +215,14 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
 	}
+	// postmaster@, abuse@ and the like reach the admins, not the person;
+	// admin@ is the start admin's own (E-274).
 	var senders []string
+	for _, r := range stalwart.Reserved {
+		if r != "admin" {
+			senders = append(senders, r+"@"+d)
+		}
+	}
 	for _, a := range apps.Items {
 		if m := a.Status.Mail; m != nil && m.Address != "" {
 			senders = append(senders, m.Address)
