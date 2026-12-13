@@ -54,3 +54,27 @@ func TestOnlyFetchReachesSSH(t *testing.T) {
 		}
 	}
 }
+
+// TestIdentityDatabaseReachedByKeycloakOnly pins least privilege for the
+// identity database: Keycloak is its one client, beside the database's own
+// instances and its operator, as for the platform's database.
+func TestIdentityDatabaseReachedByKeycloakOnly(t *testing.T) {
+	for _, doc := range docs(t, "identity.yaml", "NetworkPolicy") {
+		var p networkingv1.NetworkPolicy
+		if err := yaml.UnmarshalStrict([]byte(doc), &p); err != nil {
+			t.Fatal(err)
+		}
+		if p.Name != "identity-db" {
+			continue
+		}
+		for _, in := range p.Spec.Ingress {
+			for _, from := range in.From {
+				if ns := from.NamespaceSelector; ns != nil && ns.MatchLabels["kubernetes.io/metadata.name"] != "cnpg-system" {
+					t.Errorf("identity-db admits the namespace %v", ns.MatchLabels)
+				}
+			}
+		}
+		return
+	}
+	t.Fatal("no identity-db policy")
+}
