@@ -77,6 +77,24 @@ func (a *apiClient) account(t *testing.T, username, password string, groups ...s
 	}
 	person := map[string]any{"username": username, "name": "E2E " + username, "email": username + "@example.org", "password": password}
 	code, body := a.call(t, http.MethodPost, "/v0/users", person)
+	// An own app or deploy of an earlier run holds the name; it goes, or
+	// its removal under way ends, then the name is free.
+	for i := 0; code == http.StatusConflict && field(body, "code") == "name-held" && i < 3; i++ {
+		switch ev, _ := field(body, "evidence").(string); {
+		case strings.HasPrefix(ev, "/v0/changes/"):
+			waitFor(t, 20*time.Minute, func() error {
+				cr := a.do(t, http.MethodGet, ev, nil, http.StatusOK)
+				return check(slices.Contains([]any{"Succeeded", "Failed", "RolledBack", "Rejected"}, field(cr, "phase")), "%s is %v: %v", ev, field(cr, "phase"), field(cr, "message"))
+			})
+		case strings.HasPrefix(ev, "/v0/apps/"):
+			a.removed(t, strings.TrimPrefix(ev, "/v0/apps/"))
+		case strings.HasPrefix(ev, "/v0/deploys/"):
+			a.do(t, http.MethodPost, ev+"/cancel", nil, http.StatusAccepted)
+		default:
+			t.Fatalf("create user %s: %v", username, body)
+		}
+		code, body = a.call(t, http.MethodPost, "/v0/users", person)
+	}
 	if code == http.StatusConflict {
 		if code, body := remove(); code >= 300 {
 			t.Fatalf("remove the user %s of an earlier run: %d %v", username, code, body)

@@ -288,6 +288,16 @@ func TestCreateUserOwnerName(t *testing.T) {
 			t.Errorf("username %q: %d %v, want %d", name, code, body, want)
 		}
 	}
+	// A removal under way says when the name is free.
+	if err := h.kube.Create(context.Background(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "memo-remove-x"},
+		Spec: cellv1.ChangeRequestSpec{App: "memo", Action: "remove", Reason: "r", Risk: "high"}}); err != nil {
+		t.Fatal(err)
+	}
+	code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": "ada", "name": "A"})
+	if m, _ := body.(map[string]any); code != 409 || m["code"] != "name-held" || m["evidence"] != "/v0/changes/memo-remove-x" ||
+		m["detail"] != "A new person of the name would own it and its data. Its removal, change memo-remove-x, is under way." {
+		t.Errorf("held while its removal runs: %d %v", code, body)
+	}
 }
 
 // A person's assistant calls only what the contract opens to assistants,

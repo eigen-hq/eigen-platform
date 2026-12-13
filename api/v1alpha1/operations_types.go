@@ -517,7 +517,8 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 		if d.CopyOf == nil {
 			d.CopyOf = c.CopyOf
 		}
-		if bigger, now := c.Room(), d.Room(); bigger.Cmp(now) > 0 {
+		// The field grows only, also from no size to the 1Gi it had.
+		if bigger, now := c.Room(), d.Room(); bigger.Cmp(now) > 0 || c.Size.Cmp(d.Size) > 0 {
 			d.Size = bigger
 		}
 	}
