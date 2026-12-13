@@ -3323,6 +3323,58 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/inbox:
+    get:
+      operationId: listInbox
+      x-agent: true
+      x-assistant: true
+      description: |
+        Everything that waits for you to decide or do in the cell, in one
+        list and one count (E-532): changes to approve, what staff asked for,
+        an agent's question, proposal, request for a right or to-do, and an
+        alert of the sensor to judge. Each item says what it is about, who
+        asked and when, the call that opens it and the calls that answer it,
+        with their body as far as the platform knows it and the fields you
+        still give (input). count is the items that wait now; later holds
+        those you put off (snoozeInbox) until their time. Admins see all;
+        a manager the changes of their departments' apps; anyone else
+        nothing. An agent gets the list of the person its task works for,
+        in a task about one app only that app's, never what staff wrote,
+        and only the calls it may make.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What waits., content: {application/json: {schema: {$ref: "#/components/schemas/Inbox"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/inbox/snooze:
+    post:
+      operationId: snoozeInbox
+      description: |
+        Puts an item of your inbox off until a time, at most 30 days ahead
+        (E-532): it leaves the count and waits in later until then. Without
+        until it comes back now. Only for you, in person: an assistant or an
+        agent never puts off what waits for a person. 404 when nothing waits
+        for you as item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [item]
+              properties:
+                item: {type: string, maxLength: 200, description: "The item's id from listInbox."}
+                until: {type: string, format: date-time, description: "Until when; left out, the item comes back now."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Your inbox now., content: {application/json: {schema: {$ref: "#/components/schemas/Inbox"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/todos:
     get:
       operationId: listTodos
@@ -8744,6 +8796,56 @@ components:
         message: {type: string}
         count: {type: integer}
         last: {type: string, format: date-time}
+    Inbox:
+      type: object
+      additionalProperties: false
+      required: [count, items, later]
+      properties:
+        count: {type: integer, description: "How many items wait now: the length of items."}
+        items: {type: array, description: "What waits now, newest first.", items: {$ref: "#/components/schemas/InboxItem"}}
+        later: {type: array, description: "What you put off, until its time.", items: {$ref: "#/components/schemas/InboxItem"}}
+    InboxItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, by, at, open, actions]
+      properties:
+        id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert]}
+        title: {type: string, description: "What it is about, in plain words."}
+        why: {type: string, description: "Why it was asked, when that is known."}
+        app: {type: string, description: "The app it is about; none for the cell."}
+        by:
+          type: object
+          additionalProperties: false
+          required: [kind, name]
+          description: "Who asked."
+          properties:
+            kind: {type: string, enum: [person, agent, operator]}
+            name: {type: string}
+        at: {type: string, format: date-time, description: "When it was asked."}
+        open: {$ref: "#/components/schemas/InboxCall"}
+        actions: {type: array, description: "The answers you may give, each one call.", items: {$ref: "#/components/schemas/InboxAction"}}
+        later: {type: string, format: date-time, description: "Until when you put it off; only in later."}
+    InboxCall:
+      type: object
+      additionalProperties: false
+      required: [operation]
+      description: "An operation of this API and its path parameters."
+      properties:
+        operation: {type: string}
+        params: {type: object, additionalProperties: {type: string}}
+    InboxAction:
+      type: object
+      additionalProperties: false
+      required: [answer, label, operation]
+      description: "An answer to an item: one call of this API."
+      properties:
+        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious], description: "What the answer says."}
+        label: {type: string, description: "The answer in a word or two, for a button."}
+        operation: {type: string}
+        params: {type: object, additionalProperties: {type: string}}
+        body: {type: object, additionalProperties: true, description: "The call's body as far as the platform knows it."}
+        input: {type: array, items: {type: string}, description: "The body's fields you still give: text, credentials, or the revision getRequest answers with what a yes does."}
     Todo:
       type: object
       additionalProperties: false

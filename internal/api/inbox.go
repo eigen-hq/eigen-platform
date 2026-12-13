@@ -1,0 +1,503 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// inboxLater is the ConfigMap in cell-system that keeps, per person and
+// item, until when they put it off (E-532): key <account id>.<item id with
+// _ for :>, value an RFC 3339 time. It ships without data.
+const inboxLater = "cell-inbox-later"
+
+// maxLater is how far ahead a person puts an item off: the key then goes by
+// itself at their next one.
+const maxLater = 30 * 24 * time.Hour
+
+// inboxRef names an operation and its path parameters.
+type inboxRef struct {
+	Operation string            `json:"operation"`
+	Params    map[string]string `json:"params,omitempty"`
+}
+
+// inboxAction is one answer to an item: the call, its body as far as the
+// platform knows it, and the fields the person still gives.
+type inboxAction struct {
+	Answer string `json:"answer"`
+	Label  string `json:"label"`
+	inboxRef
+	Body  map[string]any `json:"body,omitempty"`
+	Input []string       `json:"input,omitempty"`
+}
+
+type inboxBy struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+}
+
+// inboxItem is one thing that waits for a person (E-532).
+type inboxItem struct {
+	ID      string        `json:"id"`
+	Kind    string        `json:"kind"`
+	Title   string        `json:"title"`
+	Why     string        `json:"why,omitempty"`
+	App     string        `json:"app,omitempty"`
+	By      inboxBy       `json:"by"`
+	At      time.Time     `json:"at"`
+	Open    inboxRef      `json:"open"`
+	Actions []inboxAction `json:"actions"`
+	Later   *time.Time    `json:"later,omitempty"`
+}
+
+type inboxView struct {
+	Count int         `json:"count"`
+	Items []inboxItem `json:"items"`
+	Later []inboxItem `json:"later"`
+}
+
+func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	v, err := s.inbox(r.Context(), c)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// inbox is what waits for c: a person's own, an agent's that of the person
+// its task works for, with their snoozes. An operator's task works for
+// nobody, so nothing waits for its agent.
+func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
+	out := inboxView{Items: []inboxItem{}, Later: []inboxItem{}}
+	who := c
+	if c.Role == RoleAgent {
+		u, err := s.requesterOf(ctx, taskOf(ctx).Requester)
+		if err != nil || u == nil {
+			return out, err
+		}
+		who = &Caller{ID: u.UID, Username: u.Username, Groups: u.Groups, Role: RoleOf(u.Groups)}
+	}
+	items, err := s.waiting(ctx, c, who)
+	if err != nil {
+		return out, err
+	}
+	later, err := s.systemConfig(ctx, inboxLater)
+	if err != nil {
+		return out, err
+	}
+	now := s.now()
+	for _, it := range items {
+		if until, err := time.Parse(time.RFC3339, laterOf(later, who.ID, it.ID)); err == nil && until.After(now) {
+			it.Later = &until
+			out.Later = append(out.Later, it)
+			continue
+		}
+		out.Items = append(out.Items, it)
+	}
+	out.Count = len(out.Items)
+	return out, nil
+}
+
+func laterKey(person, item string) string {
+	return person + "." + strings.ReplaceAll(item, ":", "_")
+}
+
+func laterOf(cm *corev1.ConfigMap, person, item string) string {
+	if person == "" || cm == nil {
+		return ""
+	}
+	return cm.Data[laterKey(person, item)]
+}
+
+// waiting are the items who must decide or do, as c may read them: a model
+// (an agent, an assistant, an app) never reads what staff wrote, nor
+// another task's private conversation, and an agent in a task about one app
+// only that app's.
+func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, error) {
+	model := c.Role == RoleAgent || c.Via != ""
+	var out []inboxItem
+	add := func(it inboxItem) {
+		if app := taskOf(ctx).App; c.Role == RoleAgent && app != "" && it.App != app {
+			return
+		}
+		it.Actions = slices.DeleteFunc(it.Actions, func(a inboxAction) bool { return !offered(c, a.Operation) })
+		out = append(out, it)
+	}
+	if err := s.waitingChanges(ctx, who, add); err != nil {
+		return nil, err
+	}
+	if who.Role == RoleAdmin {
+		if err := s.waitingRequests(ctx, model, add); err != nil {
+			return nil, err
+		}
+		if err := s.waitingInTasks(ctx, c, who, add); err != nil {
+			return nil, err
+		}
+		if err := s.waitingAlerts(ctx, add); err != nil {
+			return nil, err
+		}
+	}
+	slices.SortFunc(out, func(a, b inboxItem) int { return cmp.Or(b.At.Compare(a.At), strings.Compare(a.ID, b.ID)) })
+	return out, nil
+}
+
+// offered tells whether c may make the call: a model only the operations
+// the contract opens to it.
+func offered(c *Caller, id string) bool {
+	if c.Role != RoleAgent && c.Via == "" {
+		return true
+	}
+	ops, err := operations()
+	if err != nil {
+		return false
+	}
+	for _, o := range ops {
+		if o.ID == id {
+			return c.Role == RoleAgent && o.Agent || c.Via == ViaAssistant && o.Assistant
+		}
+	}
+	return false
+}
+
+func byOf(r cellv1.Requester) inboxBy {
+	switch r.Kind {
+	case "Human":
+		return inboxBy{Kind: "person", Name: r.Name}
+	case "Agent":
+		return inboxBy{Kind: "agent", Name: r.Name}
+	}
+	return inboxBy{Kind: "operator", Name: "Operator"}
+}
+
+func ref(op string, kv ...string) inboxRef {
+	r := inboxRef{Operation: op, Params: map[string]string{}}
+	for i := 0; i+1 < len(kv); i += 2 {
+		r.Params[kv[i]] = kv[i+1]
+	}
+	return r
+}
+
+func act(answer, label string, r inboxRef, body map[string]any, input ...string) inboxAction {
+	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input}
+}
+
+// waitingChanges are the changes who decides that wait for a decision.
+func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inboxItem)) error {
+	var list cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	byName := map[string]*cellv1.App{}
+	for i := range apps.Items {
+		byName[apps.Items[i].Name] = &apps.Items[i]
+	}
+	mine, _, err := s.decider(ctx, who)
+	if err != nil {
+		return err
+	}
+	for i := range list.Items {
+		cr := &list.Items[i]
+		a := byName[cr.Spec.App]
+		if cr.Status.Phase != cellv1.RunWaitingForApproval || cr.Spec.Approval.Decision != "" || !mine(cr, a) {
+			continue
+		}
+		name := ref("", "name", cr.Name)
+		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Title: changeTitle(cr, a), Why: cr.Spec.Reason, App: cr.Spec.App,
+			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: ref("getChange", "name", cr.Name),
+			Actions: []inboxAction{
+				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
+				act("no", "Decline", with(name, "rejectChange"), nil),
+			}})
+	}
+	return nil
+}
+
+func with(r inboxRef, op string) inboxRef {
+	r.Operation = op
+	return r
+}
+
+// changeTitle is a change in plain words, as the console says it.
+func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
+	title := cr.Spec.App
+	if a != nil {
+		title = titleOf(a)
+	}
+	switch cr.Spec.Action {
+	case "install":
+		return "Install " + title
+	case "remove":
+		if cr.Spec.DeleteData {
+			return "Remove " + title + " and delete its data"
+		}
+		return "Remove " + title + ", keep its data"
+	case "restore":
+		return "Bring back " + title + " from a backup"
+	case "restart":
+		return "Restart " + title
+	case "isolate":
+		return "Cut " + title + " off from the network"
+	case "reconnect":
+		return "Put " + title + " back on the network"
+	case "command":
+		return "Run a command in " + title
+	}
+	var patch map[string]any
+	if cr.Spec.Patch != nil && json.Unmarshal(cr.Spec.Patch.Raw, &patch) == nil {
+		delete(patch, "digests")
+		delete(patch, "architectures")
+		if v, ok := patch["version"].(string); ok && len(patch) == 1 {
+			return "Update " + title + " to " + v
+		}
+	}
+	return "Change the settings of " + title
+}
+
+// waitingRequests are what staff asked for that waits for an admin (E-496).
+func (s *Server) waitingRequests(ctx context.Context, model bool, add func(inboxItem)) error {
+	n, err := s.requestsNow(ctx)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for i := range n.reqs {
+		q := &n.reqs[i]
+		if seen[q.Name] {
+			continue
+		}
+		g := n.group(q)
+		for _, o := range g {
+			seen[o.Name] = true
+		}
+		first := g[0]
+		if !first.Open() || stateOf(g) == cellv1.RequestQuestion {
+			continue
+		}
+		busy := false
+		for _, o := range g {
+			if o.Open() && o.Status.Task != "" && o.Status.Found == nil && !busy {
+				if busy, err = s.prepares(ctx, o.Status.Task); err != nil {
+					return err
+				}
+			}
+		}
+		if busy {
+			continue
+		}
+		title := n.title(first)
+		if model {
+			title = n.titled(first, "An app")
+		}
+		why := ""
+		if len(g) > 1 {
+			why = strconv.Itoa(len(g)) + " people ask for it"
+		}
+		id := ref("", "id", first.Name)
+		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Why: why, App: first.Status.App,
+			By: inboxBy{Kind: "person", Name: first.Spec.Person.Name}, At: first.CreationTimestamp.UTC(), Open: ref("getRequest", "id", first.Name),
+			Actions: []inboxAction{
+				act("yes", "Yes", with(id, "decideRequest"), map[string]any{"outcome": "yes"}, "revision"),
+				act("no", "No", with(id, "decideRequest"), map[string]any{"outcome": "no"}),
+			}})
+	}
+	return nil
+}
+
+// proposalTitles say what an agent's proposal (E-202) would set.
+var proposalTitles = map[string]string{
+	"setBackupTarget": "Set the backup target", "setMail": "Set the mail server", "setMailDomain": "Move the mail domain",
+	"setModels": "Set the model provider", "setCellModel": "Run a model in the cell", "callMCPTool": "Call a tool outside the cell",
+	"createDeploy": "Prepare an app to install", "grantSupport": "Let support in for a while", "runPlan": "Carry out a plan",
+}
+
+// waitingInTasks are what agents' tasks wait for: a question, a proposal,
+// a right, a to-do. A child task's question is its parent agent's to
+// answer, and a private task's are its requester's alone (E-236).
+func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(inboxItem)) error {
+	var list cellv1.TaskList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	for i := range list.Items {
+		t := &list.Items[i]
+		if t.IsPrivate() && (c.Role == RoleAgent || onlyRequester(ctx, who, t) != nil) {
+			continue
+		}
+		agent, _, _ := cell.AgentOf(t.Status.Assignee)
+		by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
+		task := ref("", "name", t.Name)
+		open := ref("getTask", "name", t.Name)
+		if p := t.Status.Proposal; p != nil && p.Sent == nil {
+			step := int(p.Step)
+			var input []string
+			if len(p.Credentials) > 0 {
+				input = []string{"credentials"}
+			}
+			add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Title: cmp.Or(proposalTitles[p.Operation], p.Operation),
+				Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
+				Actions: []inboxAction{
+					act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
+					act("no", "Decline", with(task, "replyTask"), map[string]any{"text": "Rejected.", "proposal": step}),
+				}})
+		} else if t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" && t.Status.FinishedAt != nil {
+			at := t.Status.FinishedAt.UTC()
+			add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Title: cmp.Or(summaryOf(t), "The agent asks you something"),
+				App: t.Spec.App, By: by, At: at, Open: open,
+				Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
+		}
+		for _, r := range t.Status.Rights {
+			if r.State != cellv1.RightOpen {
+				continue
+			}
+			id := strconv.Itoa(int(r.ID))
+			right := ref("answerRight", "name", t.Name, "id", id)
+			add(inboxItem{ID: "right:" + t.Name + ":" + id, Kind: "right", Title: r.What, Why: r.Why, App: cmp.Or(r.App, t.Spec.App), By: by,
+				At: r.AskedAt.UTC(), Open: open,
+				Actions: []inboxAction{
+					act("task", "Yes, for this task", right, map[string]any{"answer": "task"}),
+					act("always", "Yes, always", right, map[string]any{"answer": "always"}),
+					act("no", "No", right, map[string]any{"answer": "no"}),
+				}})
+		}
+		for _, d := range t.Status.Todos {
+			if !d.Waits() {
+				continue
+			}
+			id := strconv.Itoa(int(d.ID))
+			todo := ref("answerTodo", "name", t.Name, "id", id)
+			add(inboxItem{ID: "todo:" + t.Name + ":" + id, Kind: "todo", Title: d.Title, Why: d.Why, App: t.Spec.App, By: by,
+				At: d.CreatedAt.UTC(), Open: open,
+				Actions: []inboxAction{
+					act("done", "Done", todo, map[string]any{"outcome": "done"}),
+					act("declined", "Will not do it", todo, map[string]any{"outcome": "declined"}),
+				}})
+		}
+	}
+	return nil
+}
+
+// summaryOf is the first line of the agent's answer or question.
+func summaryOf(t *cellv1.Task) string {
+	s := t.Status.Result
+	if a := t.Status.Answer; a != nil && a.Summary != "" {
+		s = a.Summary
+	}
+	return cut(firstLine(s), 200)
+}
+
+// waitingAlerts are the sensor's alerts an admin has to judge (E-517): the
+// agent was unsure, or the sensor cut the app off, and nobody decided yet.
+func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
+	var alerts cellv1.AlertList
+	if err := s.Kube.List(ctx, &alerts); err != nil {
+		return err
+	}
+	if len(alerts.Items) == 0 {
+		return nil
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	byName := map[string]*cellv1.App{}
+	for i := range apps.Items {
+		byName[apps.Items[i].Name] = &apps.Items[i]
+	}
+	allowed, err := cell.ReadAllowed(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	applied, err := s.appliedCuts(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range alerts.Items {
+		a := &alerts.Items[i]
+		v := viewAlert(a, byName[a.Spec.App], allowed, applied)
+		if a.Status.Decided != nil || v.State != "unsure" && v.State != "cut" {
+			continue
+		}
+		name := ref("decideAlert", "name", a.Name)
+		at := a.CreationTimestamp.UTC()
+		if v.LastAt != nil {
+			at = *v.LastAt
+		}
+		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: v.Text.Why, App: a.Spec.App,
+			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: ref("getAlert", "name", a.Name),
+			Actions: []inboxAction{
+				act("harmless", "Harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
+				act("malicious", "Malicious", name, map[string]any{"verdict": cellv1.VerdictMalicious}),
+			}})
+	}
+	return nil
+}
+
+type snoozeBody struct {
+	Item  string     `json:"item"`
+	Until *time.Time `json:"until"`
+}
+
+// snoozeInbox puts an item of the caller's inbox off until a time, or
+// brings it back without one (E-532). Each person's own: an agent never
+// hides a person's decisions.
+func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	if c.Role == RoleAgent || c.Via != "" || c.ID == "" {
+		return errorf(http.StatusForbidden, "a person puts off what waits for them, in the console")
+	}
+	var req snoozeBody
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	now := s.now()
+	if req.Until != nil && (!req.Until.After(now) || req.Until.After(now.Add(maxLater))) {
+		return errorf(http.StatusBadRequest, "until is a time in the next 30 days; leave it out to bring the item back now")
+	}
+	v, err := s.inbox(ctx, c)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(append(v.Items, v.Later...), func(it inboxItem) bool { return it.ID == req.Item }) {
+		return errorf(http.StatusNotFound, "nothing waits for you as %q: listInbox names what does", req.Item)
+	}
+	cm, err := s.systemConfig(ctx, inboxLater)
+	if err != nil {
+		return err
+	}
+	data := map[string]any{}
+	// The person's own that ended go with this write.
+	if cm != nil {
+		for k, at := range cm.Data {
+			if t, err := time.Parse(time.RFC3339, at); strings.HasPrefix(k, c.ID+".") && (err != nil || !t.After(now)) {
+				data[k] = nil
+			}
+		}
+	}
+	data[laterKey(c.ID, req.Item)] = nil
+	if req.Until != nil {
+		data[laterKey(c.ID, req.Item)] = req.Until.UTC().Format(time.RFC3339)
+	}
+	if err := s.patchConfig(ctx, inboxLater, data); err != nil {
+		return err
+	}
+	if v, err = s.inbox(ctx, c); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
