@@ -79,8 +79,8 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if c.ID == "" && c.Role != RoleAgent {
 		return errorf(http.StatusForbidden, "%s has no account id: only a person gives a key", c.Username)
 	}
-	if app.Spec.Access.Auth.Mode != "oidc" {
-		return errorf(http.StatusBadRequest, "%s knows you through the cell's sign-in and needs no key of yours", appTitle(app))
+	if !signedIn(app) {
+		return errorf(http.StatusBadRequest, "%s has no sign-in and needs no key of yours", appTitle(app))
 	}
 	if c.Role != RoleAgent {
 		ok, err := s.mayUse(ctx, c.Username, app)

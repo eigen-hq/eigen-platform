@@ -171,7 +171,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
-	if res.StatusCode == http.StatusUnauthorized && app.Spec.Access.Auth.Mode == "oidc" {
+	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
 		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
 	if res.StatusCode/100 != 2 {

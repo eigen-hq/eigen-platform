@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -20,7 +19,6 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // An app's own HTTP API, called as the person (E-535): the way in for an
@@ -43,7 +41,11 @@ var apiMethods = []string{http.MethodGet, http.MethodHead, http.MethodPost, http
 // reads tells a method that changes nothing (RFC 9110, safe methods).
 func reads(method string) bool { return method == http.MethodGet || method == http.MethodHead }
 
-var headerName = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+// callHeaders are the headers a caller may set on an app's call; the rest
+// (the sign-in, the login proxy's, forwarding and method overrides) are
+// the platform's or nobody's.
+var callHeaders = []string{"Accept", "Accept-Language", "Content-Type", "If-Match", "If-None-Match", "If-Modified-Since",
+	"Depth", "Ocs-Apirequest", "X-Requested-With"}
 
 // apiCall is one call of an app's API.
 type apiCall struct {
@@ -72,15 +74,18 @@ func (a *apiCall) check() error {
 		return errorf(http.StatusBadRequest, "at most 8 headers")
 	}
 	for k, v := range a.Headers {
-		l := strings.ToLower(k)
-		if !headerName.MatchString(k) || len(v) > 512 || strings.ContainsFunc(v, func(r rune) bool { return !unicode.IsPrint(r) }) {
-			return errorf(http.StatusBadRequest, "header %q: a name of letters, digits and dashes, a value of at most 512 printable characters", k)
+		// Only headers that shape a call: who it is for, its method and
+		// where it came from are the platform's to say.
+		if !slices.Contains(callHeaders, http.CanonicalHeaderKey(k)) {
+			return errorf(http.StatusBadRequest, "header %s: one of %s; the platform signs in as the person itself", k, strings.Join(callHeaders, ", "))
 		}
-		// Who the call is for is the platform's to say, never the caller's.
-		if slices.Contains([]string{"authorization", "proxy-authorization", "cookie", "host", "content-length", "transfer-encoding", "connection"}, l) ||
-			strings.HasPrefix(l, "x-authentik-") || strings.HasPrefix(l, "x-forwarded-") || l == strings.ToLower(cell.UserHeader) {
-			return errorf(http.StatusBadRequest, "header %s is the platform's to set: it signs in as the person itself", k)
+		if len(v) > 512 || strings.ContainsFunc(v, func(r rune) bool { return !unicode.IsPrint(r) }) {
+			return errorf(http.StatusBadRequest, "header %s: at most 512 printable characters", k)
 		}
+	}
+	// Some frameworks take another method from the call (method spoofing).
+	if strings.Contains(strings.ToLower(a.Path), "_method=") {
+		return errorf(http.StatusBadRequest, "path: no _method; say the method itself")
 	}
 	if len(a.Body) > 8<<10 {
 		return errorf(http.StatusBadRequest, "the body has %d bytes, at most 8192", len(a.Body))
@@ -124,6 +129,17 @@ func (s *Server) appBase(app *cellv1.App) (string, error) {
 	return fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", svc, app.Name, app.Spec.Access.Port), nil
 }
 
+// publicHost names the app's public address on a call inside the cell, as
+// its ingress would: apps that check the host they serve (trusted domains,
+// allowed hosts) take it.
+func publicHost(req *http.Request, app *cellv1.App) {
+	if u, err := url.Parse(app.Status.URL); err == nil && u.Host != "" {
+		req.Host = u.Host
+		req.Header.Set("X-Forwarded-Host", u.Host)
+		req.Header.Set("X-Forwarded-Proto", u.Scheme)
+	}
+}
+
 // callApp sends a call to app as p and reads its answer. An app that
 // refuses the person's sign-in fails the call with what to do instead.
 func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall) (*apiAnswer, error) {
@@ -162,6 +178,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	for k, v := range a.Headers {
 		req.Header.Set(k, v)
 	}
+	publicHost(req, app)
 	how, err := s.asPerson(ctx, req, app, p)
 	if err != nil {
 		return nil, err
@@ -175,7 +192,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", appTitle(app))
 	}
-	if res.StatusCode == http.StatusUnauthorized && app.Spec.Access.Auth.Mode == "oidc" {
+	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
 		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
 	ans := &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
@@ -366,9 +383,14 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 // apiDoc reads the API description app serves at doc, or at the first of
 // the common places that has one.
 func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string) (cachedDoc, error) {
-	key := app.Name + " " + doc
+	// One the app serves to anyone is kept for everyone; one it served to
+	// the person alone, for them.
+	key, own := app.Name+" "+doc, app.Name+" "+doc+" "+p.ID
 	s.apiDocs.mu.Lock()
 	d, ok := s.apiDocs.m[key]
+	if !ok {
+		d, ok = s.apiDocs.m[own]
+	}
 	s.apiDocs.mu.Unlock()
 	if ok && s.now().Sub(d.at) < 10*time.Minute {
 		return d, nil
@@ -392,7 +414,11 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 		if s.apiDocs.m == nil || len(s.apiDocs.m) > 100 {
 			s.apiDocs.m = map[string]cachedDoc{}
 		}
-		s.apiDocs.m[key] = d
+		if ans.signed {
+			s.apiDocs.m[own] = d
+		} else {
+			s.apiDocs.m[key] = d
+		}
 		s.apiDocs.mu.Unlock()
 		return d, nil
 	}
@@ -411,6 +437,8 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 type parsedDoc struct {
 	title string
 	ops   []apiOp
+	// signed: read with the person's sign-in, so kept for them alone.
+	signed bool
 }
 
 // readDoc fetches and reads one description; nil when the app has none
@@ -427,6 +455,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/json, application/yaml;q=0.9, */*;q=0.5")
+		publicHost(req, app)
 		if signed {
 			if _, err := s.asPerson(ctx, req, app, p); err != nil {
 				return nil, err
@@ -435,8 +464,10 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 		return appAPIClient.Do(req)
 	}
 	res, err := get(false)
+	signed := false
 	if err == nil && (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden) {
 		_ = res.Body.Close()
+		signed = true
 		res, err = get(true)
 	}
 	if err != nil {
@@ -454,7 +485,11 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "%s's API description broke off", appTitle(app))
 	}
-	return parseAPIDoc(data), nil
+	d := parseAPIDoc(data)
+	if d != nil {
+		d.signed = signed
+	}
+	return d, nil
 }
 
 // parseAPIDoc reads an OpenAPI 3 or Swagger 2 description, in JSON or

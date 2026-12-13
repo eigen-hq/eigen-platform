@@ -44,7 +44,9 @@ func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, er
 // what reached it.
 func appHarness(t *testing.T, answer func(w http.ResponseWriter, r *http.Request)) (*harness, *[]*http.Request, *[]string) {
 	t.Helper()
-	h := newHarness(t, installed("tasks", "oidc"), installed("wiki", "proxy"))
+	tasks, wiki := installed("tasks", "oidc"), installed("wiki", "proxy")
+	tasks.Status.URL, wiki.Status.URL = "https://tasks.example.test", "https://wiki.example.test"
+	h := newHarness(t, tasks, wiki)
 	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"admin-user", "tasks"}: true, {"admin-user", "wiki"}: true}
 	h.server.Exchange = fakeExchange{}
 	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
@@ -107,13 +109,26 @@ func TestCallAppAPIAsThePerson(t *testing.T) {
 	if code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": "/api/pages"}); code != 200 || field(body, "as") != "admin-user, with the cell's sign-in" {
 		t.Fatalf("proxy app: %d %v", code, body)
 	}
-	if r := (*reqs)[2]; r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "" {
-		t.Errorf("proxy app got user %q auth %q", r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"))
+	if r := (*reqs)[2]; r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "" || r.Host != "wiki.example.test" {
+		t.Errorf("proxy app got user %q auth %q host %q", r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"), r.Host)
+	}
+	// One behind it that checks its own tokens (Memos) gets the key too.
+	if code, body := h.do("PUT", "/v0/me/app-keys/wiki", "admin", map[string]any{"key": "memos_pat", "scheme": "Bearer"}); code != 200 {
+		t.Fatalf("set proxy key: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": "/api/pages"}); code != 200 || field(body, "as") != "admin-user, with admin-user's own key" {
+		t.Fatalf("proxy app with key: %d %v", code, body)
+	}
+	if r := (*reqs)[3]; r.Header.Get("Authorization") != "Bearer memos_pat" || r.Header.Get(cell.UserHeader) != "admin-user" {
+		t.Errorf("proxy app with key got auth %q user %q", r.Header.Get("Authorization"), r.Header.Get(cell.UserHeader))
 	}
 	// Who the call is for is the platform's to say; nothing leaves the app.
 	for _, bad := range []map[string]any{
 		{"method": "GET", "path": "/x", "headers": map[string]string{"Authorization": "Bearer stolen"}},
 		{"method": "GET", "path": "/x", "headers": map[string]string{cell.UserHeader: "boss"}},
+		{"method": "GET", "path": "/x", "headers": map[string]string{"X-Auth-Request-User": "boss"}},
+		{"method": "GET", "path": "/x", "headers": map[string]string{"X-HTTP-Method-Override": "DELETE"}},
+		{"method": "GET", "path": "/x?_method=DELETE"},
 		{"method": "GET", "path": "//evil.example/x"},
 		{"method": "TRACE", "path": "/x"},
 		{"method": "GET", "path": "/x", "body": map[string]any{"a": 1}},
@@ -122,8 +137,8 @@ func TestCallAppAPIAsThePerson(t *testing.T) {
 			t.Errorf("%v: %d %v", bad, code, body)
 		}
 	}
-	if len(*reqs) != 3 {
-		t.Errorf("%d calls reached the app, want 3", len(*reqs))
+	if len(*reqs) != 4 {
+		t.Errorf("%d calls reached the app, want 4", len(*reqs))
 	}
 	// Someone who may not open the app works in it for nobody.
 	if code, _ := h.do("POST", "/v0/apps/tasks/api", "viewer", map[string]any{"method": "GET", "path": "/x"}); code != 403 {

@@ -151,8 +151,9 @@ func TestGatewayConfig(t *testing.T) {
 			r.Backends[0].MCP.StatefulMode != "stateless" || r.Backends[0].MCP.PrefixMode != "conditional" {
 			t.Errorf("route for %s: %+v", app, r)
 		}
-		// The API's listener holds no token to exchange: the app gets none.
-		if pol := r.Backends[0].MCP.Targets[0].Pol; pol.BackendAuth.OAuthTokenExchange != nil || !slices.Equal(pol.RequestHeaderModifier.Remove, []string{"authorization"}) {
+		// The API sends the person's token or key for the app; the gateway
+		// passes it on untouched and exchanges nothing (E-535).
+		if pol := r.Backends[0].MCP.Targets[0].Pol; pol.BackendAuth.OAuthTokenExchange != nil || len(pol.RequestHeaderModifier.Remove) != 0 {
 			t.Errorf("agents' target %s: %+v", app, pol)
 		}
 	}

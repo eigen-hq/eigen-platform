@@ -33,7 +33,7 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 
 ## If it does not work
 
-- "No sign-in of ... to act with": the cell keeps your sign-in for the agents from your last message in the task, as long as you stay signed in. Reply to the task, and Ops goes on.
+- "No sign-in of ... to act with": the cell keeps your sign-in for the agents from your last message in the task, as long as you stay signed in. Reply to the task, and Ops goes on. A task you opened through your own assistant needs one reply in the console first.
 - "... does not take the cell's sign-in": the app wants a key of yours (above).
 - "... refused ...'s key": the key was deleted in the app or lacks a right. Make a new one.
 - The app refuses a step: you have no right for it in that app. Ask the app's owner, or an admin of the app.
@@ -42,6 +42,6 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 ## Details
 
 - Ops finds an operation in the description the app serves of its API (`findAppApi`) or in its docs, and calls it (`callAppApi`). Only GET and HEAD read; any other call, and an app tool that may destroy, is a step of a plan (`runPlan`, step `call` or `tool`) that runs as the person who approves it.
-- An app behind the cell's sign-in knows you by it. Nextcloud takes the cell's sign-in as yours. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
+- An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
 - Your own assistant calls the same operations through the cell's MCP address, and its calls run at once: it is yours. It cannot give a key; `listMyAppKeys` lists the apps you gave one for and `removeMyAppKey` drops one.
 - Work an app does for another app while nobody is signed in is not covered: there is nobody to act as.

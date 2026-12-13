@@ -183,12 +183,12 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	}
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)
-	if app.Spec.Access.Auth.Mode != "oidc" {
-		if proxied := app.Spec.Access.Auth.Mode == "proxy"; proxied {
-			return "the cell's sign-in", nil
-		}
+	mode := app.Spec.Access.Auth.Mode
+	if mode == "none" || mode == "" {
 		return "no sign-in (the app has none)", nil
 	}
+	// Their own key wins: an app behind the proxy may ignore its header
+	// and take only its own keys, as Memos does.
 	key, err := s.appKey(ctx, app.Name, p.ID)
 	if err != nil {
 		return "", err
@@ -197,12 +197,20 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		req.Header.Set("Authorization", key.header())
 		return p.Username + "'s own key", nil
 	}
+	if mode != "oidc" {
+		return "the cell's sign-in", nil
+	}
 	token, err := s.personToken(ctx, app, p)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	return p.Username + "'s sign-in", nil
+}
+
+// signedIn tells an app that checks who calls: one with a login.
+func signedIn(app *cellv1.App) bool {
+	return app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy"
 }
 
 // personToken is a token of p meant for app alone: from their own token,
