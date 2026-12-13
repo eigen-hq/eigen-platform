@@ -657,6 +657,8 @@ func TestHelmApp(t *testing.T) {
 	}
 	if prs, _, _ := unstructured.NestedSlice(hr.Object, "spec", "postRenderers"); len(prs) != 1 {
 		t.Error("no post-renderer keeping volumes")
+	} else if !strings.Contains(fmt.Sprint(prs), `"kubernetes.io/egress-bandwidth":"50M"`) {
+		t.Errorf("chart pods without the cell's bandwidth cap: %v", prs)
 	}
 	// Flux deploys the chart as the namespace's admin, not as itself.
 	if sa, _, _ := unstructured.NestedString(hr.Object, "spec", "serviceAccountName"); sa != helmDeployer {
