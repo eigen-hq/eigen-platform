@@ -180,10 +180,15 @@ func (s *Server) assistantOf(ctx context.Context, username string) (*cellv1.App,
 // recorded and not done yet: until the operator made it, it starts.
 func (s *Server) installing(ctx context.Context, username string) (string, error) {
 	cr, err := s.lastInstall(ctx, username)
-	if err != nil || cr == nil || slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase) {
-		return "", err
+	return installingApp(cr), err
+}
+
+// installingApp is the app cr installs while it is not done yet, or "".
+func installingApp(cr *cellv1.ChangeRequest) string {
+	if cr == nil || cr.Status.Phase.Ended() {
+		return ""
 	}
-	return cr.Spec.App, nil
+	return cr.Spec.App
 }
 
 // lastInstall is the newest recorded install of the caller's assistant.
@@ -243,14 +248,16 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		return out, err
 	}
 	if a == nil {
-		if out.App, err = s.installing(ctx, username); err != nil || out.App != "" {
-			out.State, out.Why, out.Changing = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", true
+		cr, err := s.lastInstall(ctx, username)
+		if err != nil {
 			return out, err
 		}
+		if out.App = installingApp(cr); out.App != "" {
+			out.State, out.Why, out.Changing = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", true
+			return out, nil
+		}
 		// Its install failed before there was an app: say why.
-		if cr, err := s.lastInstall(ctx, username); err != nil {
-			return out, err
-		} else if cr != nil && (cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack) {
+		if cr != nil && (cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack) {
 			out.State, out.App = "failed", cr.Spec.App
 			out.Why = "It could not be installed: " + strings.TrimSuffix(cmp.Or(cr.Status.Message, "the change failed"), ".") + ". Try again, or ask an agent."
 			return out, nil
@@ -317,7 +324,7 @@ func (s *Server) assistantChanging(ctx context.Context, app string) (bool, error
 		return false, err
 	}
 	return slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
-		return cr.Spec.App == app && !slices.Contains([]cellv1.RunPhase{cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}, cr.Status.Phase)
+		return cr.Spec.App == app && !cr.Status.Phase.Ended()
 	}), nil
 }
 

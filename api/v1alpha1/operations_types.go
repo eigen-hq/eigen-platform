@@ -34,6 +34,16 @@ const (
 	RunRejected           RunPhase = "Rejected"
 )
 
+// Ended tells whether a ChangeRequest in phase p is over: it applied,
+// failed, rolled back or was rejected.
+func (p RunPhase) Ended() bool {
+	switch p {
+	case RunSucceeded, RunFailed, RunRolledBack, RunRejected:
+		return true
+	}
+	return false
+}
+
 // Backup is one backup of an app outside the cell: its database (base
 // backup in the object store, WAL archived continuously) and its volumes
 // (restic snapshot tagged with the backup name and database backup).
