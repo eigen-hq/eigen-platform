@@ -35,7 +35,7 @@ func cellConfigWith(apps string) *corev1.ConfigMap {
 func TestMembersDeploy(t *testing.T) {
 	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
 	h := newHarness(t, cellConfigWith("example-apps.com"), everyone,
-		ownDeploy("theirs", "viewer-user", "personal"), ownDeploy("company", "none-user", "company"), ownDeploy("mine", "none-user", ""),
+		ownDeploy("theirs", "viewer-user", "personal"), ownDeploy("company", "none-user", "company"), ownDeploy("mine", "none-user", ""), ownDeploy("admins", "admin-user", ""),
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-notes"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
 	// Sharing an app reads its whole manifest: its owner's act alone.
 	if code, body := h.do("POST", "/v0/deploys", "none", map[string]any{"kind": "app", "app": "their-notes"}); code != http.StatusForbidden {
@@ -55,6 +55,10 @@ func TestMembersDeploy(t *testing.T) {
 				t.Errorf("a member %s %s of %s: %d %v", method, path, name, code, body)
 			}
 		}
+	}
+	// New files for another's upload take its place as its follow-up.
+	if code, body := h.do("POST", "/v0/deploys/upload?again=admins", "none", nil); code != http.StatusForbidden {
+		t.Errorf("a member uploads again for an admin's deploy: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/deploys/mine", "none", nil); code != 200 {
 		t.Errorf("their own deploy: %d %v", code, body)

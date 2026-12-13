@@ -274,6 +274,9 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 		return false
 	}
 	name := r.PathValue("name")
+	if rt.path == "/v0/deploys/upload" {
+		name = r.URL.Query().Get("again") // its files follow up that deploy
+	}
 	if name == "" {
 		return true
 	}
