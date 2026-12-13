@@ -1026,9 +1026,11 @@ func GrantsAppTools(before, after Access) string {
 func AddsSFU(before, after *AppSpec) bool { return before.Needs.SFU == nil && after.Needs.SFU != nil }
 
 // WidensReach tells whether after opens the app to anyone before kept out
-// (E-528): beyond a manager's departments, so an admin decides.
+// (E-528): beyond a manager's departments, so an admin decides. Read on
+// after as a whole, its login with it: the company network's limit or the
+// cell login goes.
 func WidensReach(before, after *AppSpec) bool {
-	return before.Reach() != after.Reach() && !before.Narrows(after.Reach())
+	return before.Reach() == AppReachNetwork && after.Reach() != AppReachNetwork || before.CellLogin() && !after.CellLogin()
 }
 
 // AddsMailboxes tells whether after lets the app read and send people's

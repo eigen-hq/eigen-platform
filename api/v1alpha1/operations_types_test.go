@@ -207,3 +207,27 @@ func TestReachNarrows(t *testing.T) {
 		t.Error("open: a proxy app is open only without the cell login")
 	}
 }
+
+// A manager's yes may narrow, never widen, read on the whole spec after
+// the change (E-528).
+func TestWidensReach(t *testing.T) {
+	spec := func(mode, reach string) *AppSpec {
+		return &AppSpec{Access: Access{Reach: reach, Auth: Auth{Mode: mode}}}
+	}
+	for _, c := range []struct {
+		before, after *AppSpec
+		widens        bool
+	}{
+		{spec("proxy", ""), spec("proxy", "network"), false},
+		{spec("proxy", "network"), spec("proxy", ""), true},
+		{spec("proxy", ""), spec("proxy", "anyone"), true},
+		{spec("oidc", "network"), spec("oidc", "anyone"), true},
+		{spec("oidc", "signedIn"), spec("oidc", "network"), true},
+		{spec("proxy", "network"), spec("oidc", "network"), true},
+		{spec("oidc", ""), spec("oidc", "signedIn"), false},
+	} {
+		if got := WidensReach(c.before, c.after); got != c.widens {
+			t.Errorf("%+v to %+v: %v", c.before.Access, c.after.Access, got)
+		}
+	}
+}
