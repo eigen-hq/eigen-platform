@@ -600,7 +600,12 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		switch rs.Status.Phase {
 		case cellv1.RunCompleted:
 		case cellv1.RunFailed:
-			return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "Putting the data from before back failed too: "+rs.Status.Message+".", 1))
+			// A restore that failed at its start has put the data back.
+			msg := "Putting the data from before back failed too: " + rs.Status.Message + "."
+			if rs.Status.Step == stepStart {
+				msg = "The data from before is back, but the app was not started again. " + rs.Status.Message
+			}
+			return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, msg, 1))
 		default:
 			return ctrl.Result{RequeueAfter: wait}, nil
 		}

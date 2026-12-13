@@ -243,3 +243,51 @@ func TestExportStopsAtTimeLimit(t *testing.T) {
 		t.Errorf("the app stays held: %q %v", a.Annotations[lockKey], err)
 	}
 }
+
+// A restore that put the data back waits for the operator to prepare the
+// app for its spec only as long as a change does: an owner who is gone
+// fails the app's sign-in each time, and the restore once waited a day for
+// it (E-526).
+func TestRestoreStartGivesUp(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren", UID: "wren-uid", Generation: 3},
+		Spec: cellv1.AppSpec{Title: "Wren"},
+		Status: cellv1.AppStatus{Conditions: []metav1.Condition{
+			{Type: condWorkload, Status: metav1.ConditionTrue, Reason: "Ready"},
+			{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", ObservedGeneration: 3,
+				Message: `access groups: user "pat": not found`}}}}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-rollback", Finalizers: []string{restoreFinalizer}},
+		Spec: cellv1.RestoreSpec{App: "wren"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart, AppUID: "wren-uid",
+			Resolved: &cellv1.ResolvedBackup{Backup: "wren-pre", ClaimsRecorded: true}}}
+	c := fakeClient(k8s.Scheme(), app, rs, longhornCell())
+	withTarget(t, c, app)
+	now := time.Now().Truncate(time.Second)
+	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
+	step := func() *cellv1.Restore {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
+			t.Fatal(err)
+		}
+		var got cellv1.Restore
+		if err := c.Get(ctx, client.ObjectKeyFromObject(rs), &got); err != nil {
+			t.Fatal(err)
+		}
+		return &got
+	}
+	if got := step(); got.Status.Phase != cellv1.RunRunning || got.Status.PrepareFrom == nil {
+		t.Fatalf("first wait: %s %v", got.Status.Phase, got.Status.PrepareFrom)
+	}
+	now = now.Add(14 * time.Minute)
+	if got := step(); got.Status.Phase != cellv1.RunRunning {
+		t.Fatalf("within the limit: %s %q", got.Status.Phase, got.Status.Message)
+	}
+	now = now.Add(2 * time.Minute)
+	got := step()
+	want := "The restore of Wren stopped after 16 minutes: the platform could not prepare the app for its spec (its sign-in could not be set up), so it was not started. " +
+		"Its data is back from wren-pre; the app starts once the platform can prepare it. Fix the cause on the app's page, or ask an agent. " +
+		`Details: user "pat": not found.`
+	if got.Status.Phase != cellv1.RunFailed || !got.Status.Blocked || got.Status.Message != want {
+		t.Errorf("past the limit: %s blocked=%v\n%q\nwant\n%q", got.Status.Phase, got.Status.Blocked, got.Status.Message, want)
+	}
+}
