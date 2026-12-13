@@ -7,6 +7,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -136,7 +137,8 @@ func TestPlatformDBRestore(t *testing.T) {
 
 // An existing database is moved to what the cell needs: archiving once a
 // target is set, the standby once a second machine joined, no pin to the
-// server; a ready one gets its daily base backup, with one at once.
+// server, a fast shutdown; once its WAL reaches the target it gets its
+// daily base backup, with one at once.
 func TestPlatformDBKeep(t *testing.T) {
 	ctx := context.Background()
 	old := &unstructured.Unstructured{Object: map[string]any{
@@ -171,8 +173,25 @@ func TestPlatformDBKeep(t *testing.T) {
 	if src, _, _ := unstructured.NestedString(u.Object, "spec", "bootstrap", "initdb", "database"); src != "cell" {
 		t.Error("the bootstrap changed")
 	}
+	if n, ok, _ := unstructured.NestedInt64(u.Object, "spec", "smartShutdownTimeout"); !ok || n != 0 {
+		t.Errorf("smart shutdown %d %v", n, ok)
+	}
+	// Ready, but the primary does not run the plugin yet: no backup, it
+	// would fail at once.
 	sb := &unstructured.Unstructured{}
 	sb.SetGroupVersionKind(gvkScheduledBackup)
+	if err := c.Get(ctx, system(platformDBDaily), sb); !apierrors.IsNotFound(err) {
+		t.Fatalf("a base backup before archiving works: %v", err)
+	}
+	if err := unstructured.SetNestedSlice(u.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Update(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.step(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if err := c.Get(ctx, system(platformDBDaily), sb); err != nil {
 		t.Fatalf("daily base backup: %v", err)
 	}
