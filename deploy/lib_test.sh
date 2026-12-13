@@ -168,6 +168,11 @@ printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$t
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "an email on a rerun turns self-signed into acme" acme "$(CELL_ACME_EMAIL=a@b.example; unset CELL_TLS; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
 check "an email with CELL_TLS keeps the given one" selfsigned "$(CELL_ACME_EMAIL=a@b.example CELL_TLS=selfsigned; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
+check "no IPv6 setting takes the address found" "2001:db8::5" "$(unset CELL_INGRESS_IP6; ingress_ip6 2001:db8::5; echo "$CELL_INGRESS_IP6")"
+check "IPv6 none stays none over an update" "[]" "$(CELL_INGRESS_IP6=none; ingress_ip6 2001:db8::5; save_settings "$tmp/ip6.env" CELL_DOMAIN
+  unset CELL_INGRESS_IP6; load_settings "$tmp/ip6.env"; ingress_ip6 2001:db8::5; echo "[$CELL_INGRESS_IP6]")"
+check "a chosen IPv6 address is not kept: the next run finds it anew" "2001:db8::5" "$(CELL_INGRESS_IP6=2001:db8::9; ingress_ip6 2001:db8::5; save_settings "$tmp/ip6.env" CELL_DOMAIN
+  unset CELL_INGRESS_IP6; load_settings "$tmp/ip6.env"; ingress_ip6 2001:db8::5; echo "$CELL_INGRESS_IP6")"
 ui_shown() { true; } # a terminal
 check "a password is shown once with its note" $'  Login       secret-pw\n              note\n|' "$(FAKE=value show_once "$tmp/shown" Login ns s k note; echo "|"; FAKE=value show_once "$tmp/shown" Login ns s k note)"
 ui_shown() { false; } # cloud-init's log

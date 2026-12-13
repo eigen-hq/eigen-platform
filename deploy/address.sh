@@ -56,7 +56,7 @@ if [ ! -f /etc/cell/names.env ] && [ "$(cat /var/lib/cell/address-told 2>/dev/nu
 fi
 touch "$state.tried"
 mapfile -t settings <<<"$moved"
-# The installer does not save this one: a choice, "none" too, stays.
+# The installer saves this one only as none: a choice of an address stays.
 [[ $moved == *CELL_INGRESS_IP6=* ]] || settings+=("CELL_INGRESS_IP6=$(old ip6 | grep . || echo none)")
 env -u CELL_STEP_DIR -u CELL_STEP_FILE "${settings[@]}" "$here/install.sh" </dev/null
 rm -f "$state.tried" "$state.seen" /var/lib/cell/address-told
