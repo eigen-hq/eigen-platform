@@ -56,8 +56,10 @@ func (s *Server) takeSensorHits(w http.ResponseWriter, r *http.Request, _ *Calle
 	// The sensor sends the whole batch again after an error, counting the
 	// others twice: worth it only for a rule that cuts the app off.
 	var lost error
+	// Once for the batch: the API reads past any cache.
+	allowed, allowedErr := cell.ReadAllowed(ctx, s.Kube)
 	for _, h := range hits {
-		if err := s.recordHit(ctx, h); err != nil {
+		if err := s.recordHit(ctx, h, allowed, allowedErr); err != nil {
 			s.log().Error("sensor: a hit was not recorded", "rule", h.Rule, "pod", h.Pod, "error", err)
 			if cellv1.Acts(h.Rule) {
 				lost = err
@@ -71,8 +73,9 @@ func (s *Server) takeSensorHits(w http.ResponseWriter, r *http.Request, _ *Calle
 	return nil
 }
 
-// recordHit counts h on its app's alert, or makes a new one.
-func (s *Server) recordHit(ctx context.Context, h sensor.Hit) error {
+// recordHit counts h on its app's alert, or makes a new one, unless
+// allowed allows it (read with allowedErr).
+func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allowed, allowedErr error) error {
 	if !slices.Contains(sensor.Rules, h.Rule) {
 		return nil
 	}
@@ -88,9 +91,8 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit) error {
 	if err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	allowed, err := cell.ReadAllowed(ctx, s.Kube)
-	if err != nil || allowed.Allows(app, h.Rule) {
-		return err
+	if allowedErr != nil || allowed.Allows(app, h.Rule) {
+		return allowedErr
 	}
 	// One alert per program and file; for a rule that cuts the app off,
 	// one per app: a reverse shell shows as a dup by one program and the
