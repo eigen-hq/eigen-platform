@@ -26,7 +26,7 @@ const commandOutput = 8 << 10
 // the platform knows (E-531): it makes no backup and has nothing to roll
 // back.
 func quietCommand(cr *cellv1.ChangeRequest) bool {
-	return cr.Spec.Action == actionCommand && cr.Spec.Command.Harmless()
+	return cr.Spec.Action == actionCommand && cr.Spec.Command.Quiet()
 }
 
 // Limits of a command an agent found out and of reading a CLI's help.
@@ -42,31 +42,21 @@ type runnable struct {
 	timeout   time.Duration
 }
 
-// runnableOf makes the change's command runnable: one by name from the
-// app's manifest as it is now (an effect it marks otherwise does not run),
-// one found out as given, a help with --help right after the program. A
-// user runs it through runuser.
+// runnableOf makes the change's command runnable: one found out as given,
+// a help with --help right after the program. One that runs by an app's
+// rule runs only while the app still has the rule, as approved. A user
+// runs it through runuser.
 func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 	var x runnable
 	switch {
-	case cc.Name != "":
-		c, ok := app.Spec.AdminCommand(cc.Name)
-		switch {
-		case !ok:
-			return x, "the app's manifest no longer keeps it"
-		case c.Effect != cc.Effect:
-			return x, fmt.Sprintf("the app's manifest now marks it %s, not %s: propose it again", c.Effect, cc.Effect)
-		}
-		argv, err := c.Resolve(cc.Args)
-		if err != nil {
-			return x, err.Error()
-		}
-		return runnable{argv, c.ContainerName(), c.Timeout()}, ""
 	case len(cc.Help) > 0:
 		// Right after the program, so its parser reads it before any
 		// subcommand or argument, also one that stops at the first word.
 		x = runnable{append([]string{cc.Help[0], "--help"}, cc.Help[1:]...), cmp.Or(cc.Container, "app"), helpTimeout}
 	case len(cc.Argv) > 0:
+		if r, ok := app.Spec.CommandRule(cc); cc.Trusted && (!ok || r.Effect != cc.Effect) {
+			return x, "the app no longer lets commands like it run by themselves: propose it again"
+		}
 		x = runnable{slices.Clone(cc.Argv), cmp.Or(cc.Container, "app"), argvTimeout}
 	default:
 		return x, "the change names no command"

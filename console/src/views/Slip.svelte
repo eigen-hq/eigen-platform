@@ -27,6 +27,9 @@
   }: { change: Change; title: string; admin: boolean; app?: { name: string; spec?: unknown }; ondecided: () => void } = $props();
   let busy = $state(false);
   let declining = $state(false);
+  // An admin's yes may let commands like this one run by themselves in the
+  // app from now on (E-531).
+  let trust = $state(false);
   let plan = $state(false);
   let failed = $state<unknown>("");
   // Why the person declines, if they say: the agent hears it (E-178).
@@ -65,7 +68,7 @@
       const why = reason.trim();
       must(
         await (verb === "approve"
-          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}), ...(edited ? { patch: edited } : {}) } })
+          ? api.POST("/v0/changes/{name}/approve", { ...path, body: { revision: c.revision ?? "", ...(draft ? { checks: draft } : {}), ...(edited ? { patch: edited } : {}), ...(trust ? { trust: true } : {}) } })
           : api.POST("/v0/changes/{name}/reject", why ? { ...path, body: { reason: why } } : path)),
       );
       ondecided();
@@ -103,6 +106,9 @@
     <span class="txt">
       <span class="head">{headline(c, title).replace(/ to \S+$/, version ? "" : "$&")}{#if version}<span class="mono ver">to {version}</span>{/if}{#if pin}<span class="pin" title={pin}><Icon name="lock" size={11} stroke={2.2} /><span>image <span class="mono">{shortDigest(pin)}</span> fixed now</span></span>{/if}</span>
       <span class="why">{c.reason || `${agent ? "Proposed" : "Asked for"} ${ago(c.createdAt)}.`}</span>
+      {#if c.command?.argv?.length && !c.command.trusted}
+        <span class="expect">{agent ? who : "Whoever asked"} expects it {({ read: "only to read", add: "only to add something new", change: "to change something", delete: "to delete something" })[c.command.effect]}. The platform cannot check that, so it backs the app up first.</span>
+      {/if}
     </span>
   </div>
   <div class="act">
@@ -115,6 +121,9 @@
     {/if}
     <Button kind="plain" aria-expanded={plan} onclick={() => (plan = !plan)}>{plan ? "Hide the plan" : "See the plan"}</Button>
   </div>
+  {#if c.mayDecide && admin && c.like && !declining}
+    <label class="trust"><input type="checkbox" bind:checked={trust} disabled={busy} /> <span>From now on, let commands like <code>{c.like}</code> run in {title} without asking. {c.command?.effect === "read" || c.command?.effect === "add" ? `You agree they only ${c.command.effect}: they run at once, without a backup.` : `Each backs ${title} up first and is undone when ${title} is not healthy after it.`}</span></label>
+  {/if}
   {#if c.mayDecide && declining}
     <label class="field reason">Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
       <textarea bind:value={reason} maxlength={1000} rows="2" disabled={busy} placeholder="e.g. Not during office hours; try after 18:00."></textarea>
@@ -237,6 +246,22 @@
     display: block;
     margin-top: 2px;
     color: var(--color-text);
+  }
+  .expect {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-muted);
+  }
+  .trust {
+    grid-column: 2 / -1;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    color: var(--color-muted);
+  }
+  .trust code {
+    color: var(--color-text);
+    overflow-wrap: anywhere;
   }
   .act {
     display: flex;
@@ -361,6 +386,7 @@
     }
     .failbox,
     .reason,
+    .trust,
     .plan {
       grid-column: 1;
     }

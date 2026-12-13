@@ -215,11 +215,6 @@ spec:
                   arguments (E-531). The operator reads the command from the app's
                   manifest as it is when the change runs.
                 properties:
-                  args:
-                    additionalProperties:
-                      type: string
-                    maxProperties: 8
-                    type: object
                   argv:
                     description: 'Argv is a command found out, run as given: no shell.'
                     items:
@@ -228,40 +223,47 @@ spec:
                     maxItems: 32
                     type: array
                   container:
-                    description: Container runs argv or help; default app.
+                    description: Container runs it; default app.
                     maxLength: 63
                     pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                     type: string
                   effect:
                     description: |-
-                      Effect is a named command's as the manifest recorded it, which the
-                      operator checks again; for argv the agent's word, which decides
-                      nothing; read for help.
+                      Effect is what the agent expects for argv, which decides nothing, or
+                      the rule's for a trusted one; read for help.
                     enum:
                     - read
                     - add
                     - change
                     - delete
                     type: string
+                  fixed:
+                    description: |-
+                      Fixed is how many leading words of argv are the command itself, the
+                      rest values: an admin who approves it may let commands like it, with
+                      other values, run by themselves (a CommandRule).
+                    format: int32
+                    minimum: 1
+                    type: integer
                   help:
                     description: |-
                       Help are the words of the app's CLI and its subcommands whose help is
-                      read: the operator runs them with --help added.
+                      read: the operator runs the program with --help right after it.
                     items:
                       maxLength: 200
                       pattern: ^[A-Za-z0-9/][A-Za-z0-9/:._@=+-]*$
                       type: string
                     maxItems: 6
                     type: array
-                  name:
-                    description: Name is a command of the app's admin.commands.
-                    maxLength: 40
-                    pattern: ^[a-z]([a-z0-9-]*[a-z0-9])?$
-                    type: string
+                  trusted:
+                    description: |-
+                      Trusted says that a rule of the app lets it run by itself; Effect is
+                      then the rule's. The operator checks the rule again before it runs.
+                    type: boolean
                   user:
                     description: |-
-                      User runs argv or help as this user of the container, through
-                      runuser; default the container's own.
+                      User runs it as this user of the container, through runuser; default
+                      the container's own.
                     maxLength: 32
                     pattern: ^[a-z_][a-z0-9_-]*$
                     type: string
@@ -269,15 +271,15 @@ spec:
                 - effect
                 type: object
                 x-kubernetes-validations:
-                - message: a command is exactly one of name, argv or help
-                  rule: '(has(self.name) ? 1 : 0) + (has(self.argv) ? 1 : 0) + (has(self.help)
-                    ? 1 : 0) == 1'
-                - message: args are only for a command by name
-                  rule: has(self.name) || !has(self.args)
-                - message: a command by name brings its own container and user
-                  rule: '!has(self.name) || !has(self.container) && !has(self.user)'
+                - message: a command is exactly one of argv or help
+                  rule: has(self.argv) != has(self.help)
                 - message: reading help only reads
-                  rule: '!has(self.help) || self.effect == ''read'''
+                  rule: '!has(self.help) || self.effect == ''read'' && !has(self.fixed)
+                    && !has(self.trusted)'
+                - message: fixed counts words of argv
+                  rule: '!has(self.fixed) || has(self.argv) && self.fixed <= size(self.argv)'
+                - message: command is immutable
+                  rule: self == oldSelf
               deleteData:
                 description: |-
                   DeleteData (action remove) also deletes the data the app leaves in

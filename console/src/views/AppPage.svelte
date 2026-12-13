@@ -283,6 +283,11 @@
       return outcome(c);
     });
 
+  // Commands that run by themselves, as admins let them (E-531): taking one
+  // back is a change like any other.
+  const takeBack = (n: number) =>
+    act(async () => outcome(must(await api.DELETE("/v0/apps/{name}/command-rules/{n}", { params: { path: { name: app.name, n } } }))));
+
   // From where it opens (E-528): one of three, proposed as one change. A
   // refusal stays in the drawer with its reason and next steps.
   let reachPick = $state<Reach | null>(null);
@@ -1320,6 +1325,25 @@
         {/if}
       </div>
     </section>
+
+    {#if app.commandRules.length}
+      <section class="sec" aria-labelledby="h-rules">
+        <div class="sec-head">
+          <h2 id="h-rules">Commands that run without asking</h2>
+          <span>{plural(app.commandRules.length, "rule")}</span>
+        </div>
+        <ul class="rules">
+          {#each app.commandRules as r, i (i)}
+            <li>
+              <code>{r.like}</code>
+              <span class="hint">{r.user ? `as ${r.user}, ` : ""}{({ read: "only reads", add: "only adds", change: "changes, backed up first", delete: "deletes, backed up first" })[r.effect]}</span>
+              {#if admin}<button class="go" onclick={() => takeBack(i + 1)}>Take back<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+            </li>
+          {/each}
+        </ul>
+        <p class="hint">An admin let these run when approving one like it. Anything else Ops runs in {title} waits for you.</p>
+      </section>
+    {/if}
   </div>
 </div>
 
@@ -1417,6 +1441,22 @@
 {/if}
 
 <style>
+  .rules {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rules li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: baseline;
+  }
+  .rules code {
+    overflow-wrap: anywhere;
+  }
   .crumb {
     display: flex;
     gap: 8px;

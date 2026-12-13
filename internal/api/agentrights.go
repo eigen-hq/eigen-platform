@@ -61,10 +61,10 @@ func (t taskRef) aboutApp(name string) string {
 
 // pathApp tells whether an operation, METHOD /path, is about the app its
 // path names.
-// Who may open an app and which commands it declares are no content of
-// it: a task about the cell reads them to plan a job (E-531).
+// Who may open an app is no content of it: a task about the cell reads it
+// to plan a job (E-531).
 func pathApp(call string) bool {
-	return strings.Contains(call, " /v0/apps/{name}") && call != "GET /v0/apps/{name}/access" && call != "GET /v0/apps/{name}/commands"
+	return strings.Contains(call, " /v0/apps/{name}") && call != "GET /v0/apps/{name}/access"
 }
 
 // cellWide tells whether a task about the whole cell makes call, which is

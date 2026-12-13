@@ -35,9 +35,9 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Proposed, v.Message, v.Output = json.RawMessage("null"), nil, nil, "", ""
+	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.Like = json.RawMessage("null"), nil, nil, "", "", ""
 	if v.Command != nil {
-		v.Command = &cellv1.ChangeCommand{Name: v.Command.Name, Help: v.Command.Help, Effect: v.Command.Effect}
+		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}
 	// A check's message names pods and containers; viewers see the verdict.
 	for i := range v.Checks {
@@ -71,7 +71,10 @@ type changeView struct {
 	// it (approval.by) (E-527).
 	Proposed json.RawMessage `json:"proposed,omitempty"`
 	Restores string          `json:"restores,omitempty"`
-	// Command and Output are an admin command's (E-531).
+	// Like is the rule an admin's yes on a command found out may make: run
+	// commands like it by themselves (approveChange's trust, E-531).
+	Like string `json:"like,omitempty"`
+	// Command and Output are a command's (E-531).
 	Command    *cellv1.ChangeCommand `json:"command,omitempty"`
 	Output     string                `json:"output,omitempty"`
 	DeleteData bool                  `json:"deleteData,omitempty"`
@@ -240,6 +243,9 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	}
 	if cr.Spec.Proposed != nil {
 		v.Proposed = cr.Spec.Proposed.Raw
+	}
+	if r, ok := cr.Spec.Command.Rule(); ok && cr.Spec.Approval.Decision == "" {
+		v.Like = r.Like()
 	}
 	m := v.Patch
 	if v.Replace != nil {

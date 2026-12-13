@@ -65,11 +65,14 @@ type appView struct {
 	Without []cellv1.Without `json:"without"`
 	// Credentials are the keys it reads, each with whether it is set;
 	// never a value.
-	Credentials []appCredential         `json:"credentials"`
-	OfficeNames []cellv1.OfficeName     `json:"officeNames,omitempty"`
-	Spec        json.RawMessage         `json:"spec"`
-	Mailboxes   *cellv1.MailboxesStatus `json:"mailboxes,omitempty"`
-	SFU         *cellv1.SFUStatus       `json:"sfu,omitempty"`
+	Credentials []appCredential     `json:"credentials"`
+	OfficeNames []cellv1.OfficeName `json:"officeNames,omitempty"`
+	Spec        json.RawMessage     `json:"spec"`
+	// CommandRules are the commands that run by themselves in the app, as
+	// admins let them (E-531), in the order takeBackCommandRule numbers them.
+	CommandRules []commandRuleView       `json:"commandRules"`
+	Mailboxes    *cellv1.MailboxesStatus `json:"mailboxes,omitempty"`
+	SFU          *cellv1.SFUStatus       `json:"sfu,omitempty"`
 	// Setup is the manifest in the words of a deploy's start (E-255), where
 	// the app's page changes it (E-361); nil for viewers.
 	Setup *cellv1.DeploySetup `json:"setup,omitempty"`
@@ -112,6 +115,13 @@ type appCredential struct {
 	Set         bool   `json:"set"`
 }
 
+type commandRuleView struct {
+	// Like is the command as it reads: fixed words, then <value>s.
+	Like   string `json:"like"`
+	User   string `json:"user,omitempty"`
+	Effect string `json:"effect"`
+}
+
 type lastBackup struct {
 	Name string    `json:"name"`
 	At   time.Time `json:"at"`
@@ -121,7 +131,10 @@ func viewApp(a *cellv1.App) (appView, error) {
 	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
 		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{}, PlatformAPI: platformOps(a.Spec.Access.PlatformAPI),
 		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, Aliases: []cellv1.DomainStatus{},
-		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...)}
+		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), CommandRules: []commandRuleView{}}
+	for _, r := range a.Spec.CommandRules {
+		v.CommandRules = append(v.CommandRules, commandRuleView{Like: r.Like(), User: r.User, Effect: r.Effect})
+	}
 	// Port and host states follow names: until the operator has seen this
 	// spec, a changed one would show the old one's state.
 	if a.Status.ObservedGeneration == a.Generation {
@@ -230,6 +243,7 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 		v.Without[i].Name, v.Without[i].Message = "", ""
 	}
 	v.Credentials = []appCredential{}
+	v.CommandRules = []commandRuleView{}
 	for i := range v.Ports {
 		v.Ports[i].Message = ""
 	}

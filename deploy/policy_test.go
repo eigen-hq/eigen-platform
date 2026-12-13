@@ -382,12 +382,9 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"autonomy removes", api, auto("remove", nil), true},
 		{"autonomy removes a copy", api, auto("remove", func(s *cellv1.ChangeRequestSpec) { s.App = "notes-copy" }), false},
 		{"autonomy installs", api, auto("install", nil), false},
-		{"autonomy reads in an app", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
-			s.Command = &cellv1.ChangeCommand{Name: "list", Effect: cellv1.EffectRead}
+		{"autonomy runs by an admin's rule", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
+			s.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "group:adduser", "x", "y"}, Trusted: true, Effect: cellv1.EffectChange}
 		}), false},
-		{"autonomy changes in an app", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
-			s.Command = &cellv1.ChangeCommand{Name: "lock", Effect: cellv1.EffectChange}
-		}), true},
 		{"autonomy reads a help", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
 			s.Command = &cellv1.ChangeCommand{Help: []string{"/var/www/html/occ"}, Effect: cellv1.EffectRead}
 		}), false},
