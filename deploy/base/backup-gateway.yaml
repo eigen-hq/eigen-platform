@@ -115,9 +115,15 @@ spec:
       # On the first machine with the platform (E-240).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: rclone
           image: rclone/rclone:${RCLONE_VERSION}
+          # Root only to own its 0400 secret files; no rights beyond that.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           # Each access key id has its own view of the target, and an
           # export's parts are written with other keys than the API's that
           # reads them back: a view lists a folder at most a second old
