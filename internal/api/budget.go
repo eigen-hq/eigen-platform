@@ -42,6 +42,7 @@ type Usage interface {
 	Spent(ctx context.Context, since time.Time) ([]store.Spend, error)
 	RecordGatewayUsage(ctx context.Context, us []store.GatewayUsage) error
 	GatewaySpent(ctx context.Context, since time.Time) ([]store.GatewayUsage, error)
+	UsageByDay(ctx context.Context, since time.Time, loc *time.Location) ([]store.DayUsage, error)
 }
 
 // Budget is what the cell's agents may spend on models per month.

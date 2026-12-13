@@ -37,6 +37,12 @@ An app installed with the cell's sign-in opens for the people its groups allow (
 
 Services outside the cell, such as a CRM or a chat, can use the same account (Guide: Let people sign in to outside services). A person who is locked or removed in the cell loses access there too.
 
+## How many sign in
+
+The console does not draw it yet. For assistants, scripts and the agents, `getSignIns` gives for each day of the last 30 the sign-ins to the console and the apps, how many different people signed in, and how many tries failed for any reason (a wrong password or second factor, an unknown or locked account, a person the app does not let in, a sign-in page left open too long). It also says, per app, how many different people signed in to it today. Admins and auditors read it.
+
+It counts sign-ins, not use: a person who stays signed in, or an app that keeps its own session, makes no new sign-in. The agents' own sign-ins are left out. Days are UTC days.
+
 ## Details
 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.

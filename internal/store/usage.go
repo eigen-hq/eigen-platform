@@ -24,7 +24,8 @@ type Usage struct {
 	// Requester is the person the task works for, "" for the platform's
 	// (E-284).
 	Requester string
-	// At is when it was recorded; the store sets it.
+	// At is when it was recorded; the store sets it, Memory only when it
+	// is zero.
 	At time.Time
 }
 
@@ -62,7 +63,9 @@ func (m *Memory) RecordUsage(_ context.Context, u Usage) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if !slices.ContainsFunc(m.usage, func(x Usage) bool { return x.Task == u.Task && x.Seq == u.Seq && x.Call == u.Call }) {
-		u.At = time.Now()
+		if u.At.IsZero() {
+			u.At = time.Now()
+		}
 		m.usage = append(m.usage, u)
 	}
 	return nil
@@ -94,7 +97,8 @@ func (m *Memory) Spent(_ context.Context, since time.Time) ([]Spend, error) {
 type GatewayUsage struct {
 	Account, Model string
 	Input, Output  int64
-	// At is when it was recorded; the store sets it.
+	// At is when it was recorded; the store sets it, Memory only when it
+	// is zero.
 	At time.Time
 }
 
@@ -131,7 +135,9 @@ func (m *Memory) RecordGatewayUsage(_ context.Context, us []GatewayUsage) error 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, u := range us {
-		u.At = time.Now()
+		if u.At.IsZero() {
+			u.At = time.Now()
+		}
 		m.gateway = append(m.gateway, u)
 	}
 	return nil
@@ -154,6 +160,63 @@ func (m *Memory) GatewaySpent(_ context.Context, since time.Time) ([]GatewayUsag
 	}
 	slices.SortFunc(out, func(a, b GatewayUsage) int {
 		return cmp.Or(cmp.Compare(a.Account, b.Account), cmp.Compare(a.Model, b.Model))
+	})
+	return out, nil
+}
+
+// DayUsage is the tokens an agent's calls (Agent) or a gateway account
+// (Account) used of a model on the day that starts at Day (E-533).
+type DayUsage struct {
+	Day                   time.Time
+	Agent, Account, Model string
+	Input, Output         int64
+}
+
+// UsageByDay is what the agents and the gateway's accounts used of each
+// model per day since a time, the days starting at midnight in loc.
+func (d *DB) UsageByDay(ctx context.Context, since time.Time, loc *time.Location) ([]DayUsage, error) {
+	if err := d.migrate(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := d.pool.Query(ctx, `select date_trunc('day', at, $2), agent, '', model, sum(input_tokens)::bigint, sum(output_tokens)::bigint
+		from model_usage where at >= $1 group by 1, 2, 4
+		union all
+		select date_trunc('day', at, $2), '', account, model, sum(input_tokens)::bigint, sum(output_tokens)::bigint
+		from gateway_usage where at >= $1 group by 1, 3, 4
+		order by 1, 2, 3, 4`, since, loc.String())
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[DayUsage])
+}
+
+func (m *Memory) UsageByDay(_ context.Context, since time.Time, loc *time.Location) ([]DayUsage, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []DayUsage{}
+	add := func(at time.Time, agent, account, model string, in, o int64) {
+		if at.Before(since) {
+			return
+		}
+		y, mo, d := at.In(loc).Date()
+		day := time.Date(y, mo, d, 0, 0, 0, 0, loc)
+		i := slices.IndexFunc(out, func(x DayUsage) bool {
+			return x.Day.Equal(day) && x.Agent == agent && x.Account == account && x.Model == model
+		})
+		if i < 0 {
+			out, i = append(out, DayUsage{Day: day, Agent: agent, Account: account, Model: model}), len(out)
+		}
+		out[i].Input += in
+		out[i].Output += o
+	}
+	for _, u := range m.usage {
+		add(u.At, u.Agent, "", u.Model, u.Input, u.Output)
+	}
+	for _, u := range m.gateway {
+		add(u.At, "", u.Account, u.Model, u.Input, u.Output)
+	}
+	slices.SortFunc(out, func(a, b DayUsage) int {
+		return cmp.Or(a.Day.Compare(b.Day), cmp.Compare(a.Agent, b.Agent), cmp.Compare(a.Account, b.Account), cmp.Compare(a.Model, b.Model))
 	})
 	return out, nil
 }

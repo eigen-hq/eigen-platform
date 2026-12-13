@@ -19,6 +19,8 @@ Before you start: you need an admin role to switch a model. Everyone who may ope
 
 Result: you see at a glance what the app costs in AI and where its requests go.
 
+For the app's tokens per day over the last 30 days, and whether it suddenly uses more than usual, assistants and agents read `getModelsTokens` (Guide: Set budgets for AI).
+
 ## Switch a model
 
 1. On the app's page, under **AI**, press **Change model** beside the name.

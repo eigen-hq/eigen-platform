@@ -1464,6 +1464,29 @@ paths:
         "200": {description: Who gets in and what leaves., content: {application/json: {schema: {$ref: "#/components/schemas/Boundary"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/sign-ins:
+    get:
+      operationId: getSignIns
+      x-agent: true
+      description: |
+        People's sign-ins to the cell and its apps per UTC day over the last
+        30 days, today under way (E-533), from the identity's own record:
+        the sign-ins, how many different people signed in, and the tries
+        that failed for any reason (a wrong password or second factor, an
+        unknown or locked account, a person the app does not let in, a
+        sign-in page left open too long).
+        `today` is how many different people signed in to each app today.
+        A person who stays signed in makes no new sign-in, so this counts
+        sign-ins, not use. The agents' own sign-ins are left out. For
+        admins and auditors; an agent whose task is about one app reads
+        only that app's sign-ins.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Sign-ins per day., content: {application/json: {schema: {$ref: "#/components/schemas/SignIns"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/wiring:
     get:
       operationId: getWiring
@@ -2750,6 +2773,52 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/models/spend:
+    get:
+      operationId: getModelsSpend
+      x-agent: true
+      description: |
+        What the cell spent on models per day (E-533), this month so far and
+        all of last month, at the prices set now: `all` is every priced call
+        of agents, apps, keys from outside, people's own apps and
+        assistants and the knowledge search; `agents` is the part the
+        budget of all agents (`monthly`) bounds. Days are the cell's days
+        in its time zone, as the budget month is (E-426), each named by the
+        moment it starts in UTC; today is under way. For "how does this
+        month compare with the last?" and "what did AI cost on Tuesday?".
+        Tokens of a model without a price are not in; it is named in
+        `unpriced`. What each agent and app spent this month is in
+        getModelsBudget. Every number is the platform's own; say it as it
+        comes and never project one.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Spend per day., content: {application/json: {schema: {$ref: "#/components/schemas/ModelsSpend"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/models/tokens:
+    get:
+      operationId: getModelsTokens
+      x-agent: true
+      description: |
+        The tokens each account used of the models per UTC day over the
+        last 30 days, today under way (E-533), and its last 24 hours
+        against its usual day, the 7 days before divided by 7: `growth` is
+        how many times its usual day it used, missing when the usual day is
+        under 1000 tokens, too little to compare with. Accounts: cell-agent-<name> for each agent,
+        app-<name> for an app, client-<name> for a key from outside,
+        own-<person>/<app> for a person's own app, assistant-<person> for a
+        person's assistant in the cell, cell-api for the knowledge search.
+        What grew most comes first, then the others by their last 24 hours:
+        for "what grew?" and "which app suddenly uses more AI?". Every number is the platform's own record;
+        say it as it comes and never make one up. An agent whose task is
+        about one app reads only that app's tokens.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Tokens per account and day., content: {application/json: {schema: {$ref: "#/components/schemas/ModelsTokens"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/models/prices:
     get:
       operationId: getModelPrices
@@ -10057,6 +10126,81 @@ components:
             knowledge: {type: number, description: "What the search of the knowledge spent at a provider, as the gateway counted it (E-483)."}
             knowledgeReached: {type: boolean, description: "The search is at its budget, or has one and uses a model without a price: it finds words alone."}
             knowledgeNearly: {type: boolean, description: The search spent 80 percent or more of its budget.}
+    ModelsSpend:
+      type: object
+      additionalProperties: false
+      required: [currency, timeZone, monthly, thisMonth, lastMonth, unpriced]
+      properties:
+        currency: {type: string}
+        timeZone: {type: string, description: "The cell's time zone, whose days and months these are (E-426)."}
+        monthly: {type: number, description: "The budget of all agents per month, 0 without one; it bounds `agents`, not `all`."}
+        thisMonth: {type: array, description: "Each day of this month up to today.", items: {$ref: "#/components/schemas/SpendDay"}}
+        lastMonth: {type: array, description: Each day of last month., items: {$ref: "#/components/schemas/SpendDay"}}
+        unpriced: {type: array, items: {type: string}, description: "Models used in the two months without a price: their tokens are not in."}
+    SpendDay:
+      type: object
+      additionalProperties: false
+      required: [day, agents, all]
+      properties:
+        day: {type: string, format: date-time, description: "When the day starts, in UTC."}
+        agents: {type: number, description: What the agents spent.}
+        all: {type: number, description: "What everything spent, the agents included."}
+    ModelsTokens:
+      type: object
+      additionalProperties: false
+      required: [since, accounts]
+      properties:
+        since: {type: string, format: date-time, description: The start of the first day.}
+        accounts:
+          type: array
+          description: "Each account that used a model in the 30 days: the most grown first, then by last24h."
+          items:
+            type: object
+            additionalProperties: false
+            required: [account, days, last24h, usualDay]
+            properties:
+              account: {type: string}
+              days:
+                type: array
+                description: Each of the 30 UTC days, today last.
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [day, tokens]
+                  properties:
+                    day: {type: string, format: date-time}
+                    tokens: {type: integer, format: int64, description: Input and output tokens.}
+              last24h: {type: integer, format: int64, description: Tokens of the last 24 hours.}
+              usualDay: {type: integer, format: int64, description: "Tokens of the 7 days before the last 24 hours, divided by 7."}
+              growth: {type: number, description: "last24h over usualDay, to one decimal; 3 is three times the usual day. Missing when usualDay is under 1000."}
+    SignIns:
+      type: object
+      additionalProperties: false
+      required: [since, days, today]
+      properties:
+        since: {type: string, format: date-time, description: The start of the first day.}
+        days:
+          type: array
+          description: Each of the 30 UTC days, today last.
+          items:
+            type: object
+            additionalProperties: false
+            required: [day, signIns, people, failed]
+            properties:
+              day: {type: string, format: date-time}
+              signIns: {type: integer, description: Sign-ins to the console and the apps.}
+              people: {type: integer, description: Different people who signed in.}
+              failed: {type: integer, description: "Tries that failed, for any reason and under any name."}
+        today:
+          type: array
+          description: "Per app, how many different people signed in to it today, most first; an app nobody signed in to today is left out."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, people]
+            properties:
+              app: {type: string}
+              people: {type: integer}
     ModelsUsage:
       type: object
       additionalProperties: false

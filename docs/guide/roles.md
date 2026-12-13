@@ -22,7 +22,7 @@ Sees the cell like a viewer and, in Changes, approves or rejects updates, restar
 
 ## Auditor
 
-Reads the cell and the record, and changes nothing: what a viewer sees, plus, under Organization, people, groups, the Security list, the sign-in rules, outside services and support accounts, the Audit log with its export, and In and out: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
+Reads the cell and the record, and changes nothing: what a viewer sees, plus, under Organization, people, groups, the Security list, the sign-in rules, outside services and support accounts, the Audit log with its export, and In and out: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Through the API they also read the sign-ins per day (`getSignIns`). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
 
 ## Viewer
 

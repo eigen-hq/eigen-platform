@@ -9,7 +9,7 @@ page: /organization
 
 Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. Without one, agents spend without a bound.
 
-Before you start: you need an admin role. Agents can neither read nor set budgets.
+Before you start: you need an admin role. Agents cannot set budgets; they read what was spent per day and the amount for all agents, not the other amounts.
 
 ## Set a budget
 
@@ -32,6 +32,15 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 - The knowledge search at its budget: it asks the provider for nothing more and finds entries by their words until next month or a higher budget.
 - At 80 percent of a budget, the admins get one mail, "A model budget is nearly used", and its line shows "Nearly used".
 - Models the cell runs itself cost nothing and pass even at the budget.
+
+## See spend per day
+
+The console does not draw it yet. For assistants and scripts, and for the agents:
+
+- `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Budget** shows the agents spent.
+- `getModelsTokens` gives the tokens of each agent, app and key per day over the last 30 days, and its last 24 hours against its usual day: `growth` 3 means three times as much as usual. A usual day under 1000 tokens is too little to compare with and has no `growth`. What grew most comes first, so "which app suddenly uses more AI?" is the first line. Ask Ops "what grew?" and it answers from these numbers.
+
+The spend is what the tokens cost at the prices set now, like the budget. Nothing is projected: only what was used.
 
 ## Good to know
 

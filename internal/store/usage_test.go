@@ -13,6 +13,7 @@ type usage interface {
 	Spent(ctx context.Context, since time.Time) ([]Spend, error)
 	RecordGatewayUsage(ctx context.Context, us []GatewayUsage) error
 	GatewaySpent(ctx context.Context, since time.Time) ([]GatewayUsage, error)
+	UsageByDay(ctx context.Context, since time.Time, loc *time.Location) ([]DayUsage, error)
 }
 
 func TestMemoryUsage(t *testing.T) { testUsage(t, &Memory{}) }
@@ -83,5 +84,20 @@ func testUsage(t *testing.T, s usage) {
 	}
 	if got, err := s.GatewaySpent(ctx, time.Now().Add(time.Minute)); err != nil || len(got) != 0 {
 		t.Errorf("gateway spent since later: %v %v", got, err)
+	}
+
+	// Per day, the day starting at midnight in the zone asked for (E-533).
+	loc, _ := time.LoadLocation("Asia/Karachi") // the cell names its zone so, never by offset
+	y, mo, d := time.Now().In(loc).Date()
+	day := time.Date(y, mo, d, 0, 0, 0, 0, loc)
+	days, err := s.UsageByDay(ctx, start, loc)
+	for i := range days {
+		if days[i].Day.Equal(day) {
+			days[i].Day = time.Time{}
+		}
+	}
+	if want := []DayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Output: 3},
+		{Agent: "aide", Model: "m", Input: 7, Output: 2}, {Agent: "ops", Model: "m", Input: 304, Output: 32}, {Agent: "ops", Model: "n", Input: 5, Output: 1}}; err != nil || !slices.Equal(days, want) {
+		t.Errorf("by day: %v %v, want %v", days, err, want)
 	}
 }

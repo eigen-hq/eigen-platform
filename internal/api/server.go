@@ -56,7 +56,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
@@ -145,6 +145,9 @@ type Identity interface {
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
 	// SignedIn are the ids of who signed in to an app since then (E-464).
 	SignedIn(ctx context.Context, app string, since time.Time) ([]string, error)
+	// SignIns are the sign-ins to the clients and failed tries since then
+	// (E-533).
+	SignIns(ctx context.Context, clients []string, since time.Time) ([]keycloak.SignIn, error)
 	// SetMailboxes gives the mailbox role to exactly the accounts of these
 	// ids (E-446).
 	SetMailboxes(ctx context.Context, ids []string) error
@@ -469,6 +472,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
 		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
 		{"GET", "/v0/wiring", RoleAgent, s.getWiring},
+		{"GET", "/v0/sign-ins", RoleAgent, s.getSignIns},
 		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
@@ -499,6 +503,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/models/offered", RoleAdmin, s.getOffered},
 		{"POST", "/v0/models/offered", RoleAdmin, s.askOffered},
 		{"GET", "/v0/models/budget", RoleAdmin, s.getBudget},
+		{"GET", "/v0/models/spend", RoleAgent, s.getModelsSpend},
+		{"GET", "/v0/models/tokens", RoleAgent, s.getModelsTokens},
 		{"PUT", "/v0/models/budget", RoleAdmin, s.setBudget},
 		{"GET", "/v0/models/cell", RoleAgent, s.listLocalModels},
 		{"GET", "/v0/models/room", RoleAgent, s.getModelRoom},
