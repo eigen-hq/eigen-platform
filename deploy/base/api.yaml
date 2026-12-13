@@ -309,6 +309,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # Until when each person put off what waits for them (E-532).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-inbox-later]
+    verbs: [get, patch]
   # People's assistants (E-506): on or off, their limit and quiet hours.
   - apiGroups: [""]
     resources: [configmaps]
@@ -456,6 +461,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-capabilities
+  namespace: cell-system
+---
+# Until when each person put off what waits for them (E-532); ships without
+# data, so an update keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-inbox-later
   namespace: cell-system
 ---
 # The model provider (E-80): the API reads what the operator tells about it

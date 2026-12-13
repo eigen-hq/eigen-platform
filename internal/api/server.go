@@ -533,6 +533,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/changes/{name}/reject", RoleAdmin, s.rejectChange},
 		{"POST", "/v0/changes/{name}/undo", RoleAdmin, s.undoChange},
 		{"GET", "/v0/events", RoleViewer, s.events},
+		{"GET", "/v0/inbox", RoleViewer, s.listInbox},
+		{"POST", "/v0/inbox/snooze", RoleViewer, s.snoozeInbox},
 		{"GET", "/v0/apps/{name}/pods", RoleAgent, s.listPods},
 		{"GET", "/v0/apps/{name}/logs", RoleAgent, s.appLogs},
 		{"GET", "/v0/apps/{name}/first-sign-in", RoleNone, s.firstSignIn},

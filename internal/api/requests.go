@@ -852,6 +852,12 @@ func (n *requestsNow) group(q *cellv1.Request) []*cellv1.Request {
 // title names a request in a few words: the app, the product, or the start
 // of what the person wrote.
 func (n *requestsNow) title(q *cellv1.Request) string {
+	return n.titled(q, cmp.Or(q.Spec.Product, cut(firstLine(q.Spec.What), 60), q.Spec.App, "An app"))
+}
+
+// titled is title with other where the platform knows no app for the
+// request: a model reads "An app" there, never the person's words (E-496).
+func (n *requestsNow) titled(q *cellv1.Request, other string) string {
 	what := func() string {
 		if a := n.apps[q.Status.App]; a != nil {
 			return titleOf(a)
@@ -862,7 +868,7 @@ func (n *requestsNow) title(q *cellv1.Request) string {
 		case t.Entry != nil && (q.Spec.Catalog != "" || q.Spec.Product != "" || foundCatalog(q) != ""):
 			return titleOf(t.Entry)
 		}
-		return cmp.Or(q.Spec.Product, cut(firstLine(q.Spec.What), 60), q.Spec.App, "An app")
+		return other
 	}()
 	switch q.Spec.Kind {
 	case cellv1.RequestAccess:
