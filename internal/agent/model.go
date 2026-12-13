@@ -305,7 +305,7 @@ func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delt
 	}
 	cut := func(err error) error {
 		if errors.Is(context.Cause(ctx), errIdle) {
-			return fmt.Errorf("%w (%s)", errIdle, idle)
+			return fmt.Errorf("%w (%s)", errIdle, platform.Took(idle))
 		}
 		return err
 	}

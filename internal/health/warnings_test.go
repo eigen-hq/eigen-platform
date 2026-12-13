@@ -238,7 +238,7 @@ func TestDiskWarning(t *testing.T) {
 	// A disk that reaches Longhorn's line within two days at its rate
 	// warns now; a slow one only says when (E-266).
 	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2})
-	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 40 hours") {
+	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 1 day 16 hours") {
 		t.Errorf("m3 fills soon: %+v", m3)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MiB a day, past 75% in about 26 days") {
