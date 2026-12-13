@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 	"os"
 	"path"
 	"strconv"
@@ -25,8 +26,9 @@ import (
 
 // Message types of gVisor's points.proto.
 const (
-	msgExec = 3 // sentry/execve: ExecveInfo
-	msgOpen = 7 // syscall/openat: Open
+	msgExec    = 3  // sentry/execve: ExecveInfo
+	msgOpen    = 7  // syscall/openat: Open
+	msgConnect = 10 // syscall/connect: Connect
 )
 
 // PodInitConfig is runsc's --pod-init-config: what every sandbox reports,
@@ -36,7 +38,8 @@ func PodInitConfig(socket string) string {
 	return fmt.Sprintf(`{"trace_session":{"name":"Default","ignore_missing":true,"points":[`+
 		`{"name":"sentry/execve","optional_fields":["fd_info","binary_info"],"context_fields":["container_id","process_name","is_exec_session"]},`+
 		`{"name":"syscall/openat/enter","optional_fields":["fd_path"],"context_fields":["container_id","group_id","process_name","cwd"]},`+
-		`{"name":"syscall/open/enter","context_fields":["container_id","group_id","process_name","cwd"]}],`+
+		`{"name":"syscall/open/enter","context_fields":["container_id","group_id","process_name","cwd"]},`+
+		`{"name":"syscall/connect/enter","context_fields":["container_id","process_name"]}],`+
 		`"sinks":[{"name":"remote","ignore_setup_error":true,"config":{"endpoint":%q}}]}}`, socket)
 }
 
@@ -145,8 +148,33 @@ func report(typ uint16, m []byte) (Hit, bool) {
 		}
 		h.Rule, h.File = RuleSecrets, file
 		return h, true
+	case msgConnect:
+		// Counted towards fan-out; the address is the program's sockaddr.
+		h.Program, h.Connection = field(ctx, 9).s(), sockaddr(field(m, 6).b)
+		h.Rule = RuleFanOut
+		return h, h.Connection != ""
 	}
 	return h, false
+}
+
+// sockaddr is an internet socket address as Linux writes it (family in
+// the machine's order, port and address in the network's), "" for any
+// other.
+func sockaddr(b []byte) string {
+	if len(b) < 2 {
+		return ""
+	}
+	switch binary.LittleEndian.Uint16(b) {
+	case 2: // AF_INET
+		if len(b) >= 8 {
+			return netip.AddrFrom4([4]byte(b[4:8])).String()
+		}
+	case 10: // AF_INET6
+		if len(b) >= 24 {
+			return netip.AddrFrom16([16]byte(b[8:24])).Unmap().String()
+		}
+	}
+	return ""
 }
 
 // socket is where a FdInfo's internet socket goes, "" for anything else.

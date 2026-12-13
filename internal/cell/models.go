@@ -181,6 +181,9 @@ type Models struct {
 	Providers     []ModelProvider
 	TokensPerHour int64
 	LongContext   LongContext
+	// AppTokensPerDay bounds each app's own key a day (E-541); it comes
+	// from ProtectionConfig, not from these settings.
+	AppTokensPerDay int64
 }
 
 const (

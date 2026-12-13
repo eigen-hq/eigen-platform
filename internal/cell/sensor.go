@@ -93,6 +93,11 @@ var sensorRules = map[string]SensorRule{
 		Did:   "Its own program started a command line (a shell).",
 		Why:   "Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too, to run commands of their own.",
 	},
+	"fan-out": {
+		Short: "reached very many servers on the internet",
+		Did:   "In one minute it opened connections to more servers on the internet than the cell allows an app.",
+		Why:   "An app talks to a few known services. Reaching thousands of addresses is what a taken-over app does when it scans the internet or joins a flood against someone else.",
+	},
 	"new-program": {
 		Short: "ran a program it did not bring",
 		Did:   "It ran a program that was not part of the app when it was installed.",

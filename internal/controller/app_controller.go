@@ -175,6 +175,15 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Assistants
 		}))).
+		// An app comes under attack or the attack ends (E-541): the apps
+		// named before and after.
+		Watches(&corev1.ConfigMap{}, underAttackApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.UnderAttackConfig
+		}))).
+		// The cell's bandwidth for apps, or the host's ceiling, changed (E-541).
+		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.ProtectionConfig || o.GetName() == cell.HostingProfile)
+		}))).
 		// A new mail domain moves the apps' mail logins (E-340, E-341).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail

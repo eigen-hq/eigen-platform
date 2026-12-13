@@ -79,6 +79,18 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 	if !slices.Contains(sensor.Rules, h.Rule) {
 		return nil
 	}
+	// The sensor reports from FanOutReport servers a minute; the cell's
+	// own rule says from how many an app is cut off (E-541).
+	if h.Rule == sensor.RuleFanOut {
+		p, _, err := s.protection(ctx)
+		if err != nil {
+			return err
+		}
+		if p.FanOut == 0 || h.Count < p.FanOut {
+			return nil
+		}
+		h.Count = 1
+	}
 	pod, err := s.hitPod(ctx, h)
 	if err != nil || pod == nil {
 		return err

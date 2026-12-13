@@ -59,6 +59,13 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		restart[cellv1.AnnotationNeeds] = "has:" + strings.Join(has, ",")
 	}
 	if src.Image != nil {
+		// What it sends out at most (E-541): the CNI's bandwidth plugin
+		// shapes the pod's traffic.
+		if mbit, err := r.bandwidth(ctx, app); err != nil {
+			return false, "", err
+		} else if mbit > 0 {
+			restart[egressBandwidth] = fmt.Sprintf("%dM", mbit)
+		}
 		img, err := cell.Render(*src.Image, data)
 		if err != nil {
 			return false, err.Error(), nil

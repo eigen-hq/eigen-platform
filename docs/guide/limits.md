@@ -20,9 +20,14 @@ What counts, and how often it may happen:
 - Voice input and read-aloud: 600 an hour per account.
 - Calls to services outside the cell (their MCP tools, remote agents): 1200 an hour per account.
 - Registrations of assistants: 30 an hour per internet address, 10 at once.
+- Mail each sender sends out: 100 an hour and 500 a day. Past that the rest waits in the queue and goes later; nothing is lost.
+- Model tokens each app spends a day with its own key: 2,000,000. Past that the app's AI features answer that the limit is reached until the next day.
+- What each app sends out: 50 Mbit/s.
 
 Past a limit, the cell refuses the request and says which limit it met and when to try again, for example "Too many builds. The cell takes at most 60 an hour. Try again in 2 min." The console shows that sentence where the action failed; nothing is lost, so try again after the wait. The cell's agents wait by themselves when the wait is short. An assistant shows the same sentence and can try again.
 
 If you meet a limit in normal work, tell the people who run your cell: the limit is too tight and should change, not your work.
 
 Sign-in has its own protection: after several wrong passwords for an account, the sign-in for that account pauses for a while.
+
+Apart from these limits, the cell bans addresses that attack it and can limit what one visitor does on a page of an app: Guide: How the cell protects itself.

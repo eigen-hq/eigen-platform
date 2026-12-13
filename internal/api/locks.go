@@ -34,6 +34,8 @@ const (
 	lockRequests = "requests"
 	// lockDeciding: one admin's decision on requests at a time.
 	lockDeciding = "deciding"
+	// lockMailGuard: the held mail senders and their counts (E-541).
+	lockMailGuard = "mail-guard"
 )
 
 // localLocks stand in without the database: tests run one process.

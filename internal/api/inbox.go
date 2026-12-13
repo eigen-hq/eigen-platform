@@ -155,6 +155,12 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		if err := s.waitingAlerts(ctx, add); err != nil {
 			return nil, err
 		}
+		if err := s.waitingHolds(ctx, add); err != nil {
+			return nil, err
+		}
+		if err := s.waitingAttacks(ctx, add); err != nil {
+			return nil, err
+		}
 	}
 	slices.SortFunc(out, func(a, b inboxItem) int { return cmp.Or(b.At.Compare(a.At), strings.Compare(a.ID, b.ID)) })
 	return out, nil
@@ -328,6 +334,10 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Give " + title + " more room"
 	case only(needs, "outbound"):
 		return "Change what " + title + " reaches outside the cell"
+	case only(access, "limits"):
+		return "Change what one visitor may do on " + title
+	case only(needs, "bandwidth"):
+		return "Change what " + title + " sends out at most"
 	case isSecond && len(p) == 1 && second:
 		return "Keep a second copy of the data of " + title
 	case isSecond && len(p) == 1:
@@ -406,6 +416,7 @@ var proposalTitles = map[string]string{
 	"setDNSZone": "Let the cell set its DNS records", "setDNSRecords": "Change DNS records",
 	"setModels": "Set the model provider", "setCellModel": "Run a model in the cell", "callMCPTool": "Call a tool outside the cell",
 	"createDeploy": "Prepare an app to install", "grantSupport": "Let support in for a while", "runPlan": "Carry out a plan",
+	"setProtection": "Change how the cell protects itself", "setSenderLimit": "Give a mail sender a limit of its own",
 }
 
 // waitingInTasks are what agents' tasks wait for: a question, a proposal,

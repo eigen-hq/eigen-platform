@@ -175,6 +175,33 @@ subjects:
     name: cell-api
     namespace: cell-system
 ---
+# The ingress's bouncer (E-541): the API switches it and sets whom it never
+# refuses; it reads and writes nothing else in kube-system.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-edge
+  namespace: kube-system
+rules:
+  - apiGroups: [traefik.io]
+    resources: [middlewares]
+    resourceNames: [cell-crowdsec]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-edge
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-edge
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
+---
 # Join keys for new machines: bootstrap tokens in kube-system. The API only
 # creates them, and only as join keys (policy cell-api-join-keys below).
 apiVersion: rbac.authorization.k8s.io/v1
@@ -352,6 +379,17 @@ rules:
     resources: [daemonsets]
     resourceNames: [cell-sensor]
     verbs: [get]
+  # How the cell protects itself, the apps that check their visitors now,
+  # and the mail guard's held senders and counts (E-541).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-protection, cell-under-attack, cell-mail-guard]
+    verbs: [get, patch]
+  # The detection starts again to take the community's list on or off.
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [cell-crowdsec]
+    verbs: [patch]
   # The hosting profile (E-473) and the first person (E-474), from the
   # installer: the API writes how far it is with them.
   - apiGroups: [""]
@@ -476,6 +514,44 @@ kind: ConfigMap
 metadata:
   name: cell-capabilities
   namespace: cell-system
+---
+# How the cell protects itself (E-541): a key left out is its default, so
+# a new cell is protected; the apps that check their visitors now; the mail
+# guard's held senders and counts. They ship without data, so an update
+# keeps them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-protection
+  namespace: cell-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-under-attack
+  namespace: cell-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-mail-guard
+  namespace: cell-system
+---
+# The page a visitor reads whom an app's route limit turned away (E-541):
+# the operator puts it on the limited routes only, never on the entry
+# point, so an app's own error pages stay its own.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: cell-refused
+  namespace: cell-system
+spec:
+  errors:
+    status: ["413", "429"]
+    query: /v0/refused/{status}
+    service:
+      name: cell-api
+      port: 80
 ---
 # Until when each person put off what waits for them (E-532); ships without
 # data, so an update keeps it.
@@ -661,6 +737,14 @@ spec:
                 secretKeyRef:
                   name: registry-builder
                   key: password
+            # The detection at the edge (E-541) registers the API as a machine
+            # with this token; a cell without it (a local one) has none.
+            - name: CROWDSEC_REGISTRATION
+              valueFrom:
+                secretKeyRef:
+                  name: cell-crowdsec
+                  key: registration
+                  optional: true
             # The own mail server's admin (E-120); without it, no mailboxes.
             - name: MAIL_ADMIN_PASSWORD
               valueFrom:

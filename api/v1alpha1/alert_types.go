@@ -33,7 +33,7 @@ type AlertSpec struct {
 	// is another.
 	// +kubebuilder:validation:MaxLength=64
 	AppUID string `json:"appUID"`
-	// +kubebuilder:validation:Enum=miner;reverse-shell;secrets;shell;new-program
+	// +kubebuilder:validation:Enum=miner;reverse-shell;secrets;shell;new-program;fan-out
 	Rule string `json:"rule"`
 	// What the sensor saw first. Program, Command and the rest come from the
 	// app: whatever it chose to call them.
@@ -46,7 +46,8 @@ type AlertSpec struct {
 	// File it read, for secrets.
 	// +kubebuilder:validation:MaxLength=1024
 	File string `json:"file,omitempty"`
-	// Connection its input or output went to, for a reverse shell.
+	// Connection its input or output went to, for a reverse shell; for
+	// fan-out how many addresses it reached in a minute, and some of them.
 	// +kubebuilder:validation:MaxLength=256
 	Connection string `json:"connection,omitempty"`
 	// +kubebuilder:validation:MaxLength=253
@@ -103,7 +104,7 @@ type AlertDecision struct {
 // Acts says whether the platform cuts an app off at once on rule, before
 // anyone looks: what no app does for a good reason (E-516).
 func Acts(rule string) bool {
-	return rule == "miner" || rule == "reverse-shell" || rule == "secrets"
+	return rule == "miner" || rule == "reverse-shell" || rule == "secrets" || rule == "fan-out"
 }
 
 // TaskAlert is the kind of a task that sorts an alert of the sensor, and

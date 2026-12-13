@@ -1,0 +1,189 @@
+package api
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// The mail guard counts recipients and bounces per sender from the mail
+// server's lines, and holds a sender far above its usual day, one whose
+// mail bounces a lot, or one sending more while the cell is listed; a
+// person at their normal day is left alone (E-541).
+func TestMailGuard(t *testing.T) {
+	today := time.Date(2026, 12, 13, 15, 0, 0, 0, time.UTC)
+	line := func(msg string) cell.LogLine { return cell.LogLine{Time: today, Msg: msg} }
+	queued := func(from string, to ...string) cell.LogLine {
+		return line(`2026-12-13T15:00:00Z INFO Authenticated message queued (queue.authenticated-message-queued) from = "` + from + `", to = ["` + strings.Join(to, `", "`) + `"], size = 1200`)
+	}
+	st := mailGuardState{Counts: map[string]*senderCount{}}
+	var lines []cell.LogLine
+	for range 30 {
+		lines = append(lines, queued("ana@example.com", "x@other.org", "y@other.org", "z@other.org", "w@other.org", "v@other.org"))
+	}
+	lines = append(lines, queued("ben@example.com", "a@other.org"),
+		line(`2026-12-13T15:00:01Z INFO Message queued for delivery (queue.message-queued) from = "", to = ["ben@example.com"], size = 900`))
+	countLines(&st, lines)
+	if got := st.Counts["ana@example.com"].Sent["2026-12-13"]; got != 150 {
+		t.Fatalf("ana sent %d", got)
+	}
+	if got := st.Counts["ben@example.com"].Bounced["2026-12-13"]; got != 1 {
+		t.Errorf("ben's bounces %d", got)
+	}
+	// ana usually sends 30 a day; 150 is more than four times that.
+	for i := 1; i <= guardDays; i++ {
+		st.Counts["ana@example.com"].Sent[today.AddDate(0, 0, -i).Format(time.DateOnly)] = 30
+	}
+	if why, _ := suspicious(st.Counts["ana@example.com"], today, 100, ""); !strings.Contains(why, "150 recipients") {
+		t.Errorf("ana: %q", why)
+	}
+	// A newsletter with its own day of 3,000 is not past its floor.
+	if why, _ := suspicious(st.Counts["ana@example.com"], today, 3000, ""); why != "" {
+		t.Errorf("ana with a limit of her own: %q", why)
+	}
+	// carl writes 25 a day, 5 of today's bounced: one in five.
+	carl := &senderCount{Sent: map[string]int{"2026-12-13": 25}, Bounced: map[string]int{"2026-12-13": 5}}
+	for i := 1; i <= guardDays; i++ {
+		carl.Sent[today.AddDate(0, 0, -i).Format(time.DateOnly)] = 25
+	}
+	if why, _ := suspicious(carl, today, 100, ""); !strings.Contains(why, "bounced") {
+		t.Errorf("carl: %q", why)
+	}
+	carl.Bounced["2026-12-13"] = 1
+	if why, _ := suspicious(carl, today, 100, ""); why != "" {
+		t.Errorf("carl at his normal day: %q", why)
+	}
+	carl.Sent["2026-12-13"] = 60
+	if why, _ := suspicious(carl, today, 100, "Spamhaus ZEN"); !strings.Contains(why, "Spamhaus ZEN") {
+		t.Errorf("carl while the cell is listed: %q", why)
+	}
+	pruneCounts(&st, today.AddDate(0, 0, guardDays+1))
+	if _, ok := st.Counts["ben@example.com"]; ok {
+		t.Error("ben's old counts stay")
+	}
+}
+
+// A ban reads in plain words with what the address asked for, once per
+// address, the newest first.
+func TestBans(t *testing.T) {
+	var alerts []csAlert
+	if err := json.Unmarshal([]byte(`[
+	 {"id": 1, "scenario": "crowdsecurity/http-sensitive-files", "events_count": 7, "created_at": "2026-12-13T10:00:00Z",
+	  "source": {"ip": "198.51.100.9", "cn": "NL", "as_name": "Example Hosting"},
+	  "events": [{"meta": [{"key": "target_fqdn", "value": "wiki.example.com"}, {"key": "http_path", "value": "/.env"}, {"key": "http_status", "value": "404"}]},
+	             {"meta": [{"key": "target_fqdn", "value": "wiki.example.com"}, {"key": "http_path", "value": "/.env"}, {"key": "http_status", "value": "404"}]}],
+	  "decisions": [{"id": 3, "type": "ban", "value": "198.51.100.9", "duration": "3h12m", "origin": "crowdsec"}]},
+	 {"id": 2, "scenario": "crowdsecurity/http-probing", "created_at": "2026-12-13T09:00:00Z",
+	  "decisions": [{"id": 2, "type": "ban", "value": "198.51.100.9", "duration": "2h", "origin": "crowdsec"}]},
+	 {"id": 4, "scenario": "crowdsecurity/http-crawl-non_statics", "created_at": "2026-12-13T08:00:00Z",
+	  "decisions": [{"id": 4, "type": "ban", "value": "203.0.113.4", "duration": "-5m", "origin": "crowdsec"}]}
+	]`), &alerts); err != nil {
+		t.Fatal(err)
+	}
+	got := bans(alerts)
+	if len(got) != 1 || got[0].Address != "198.51.100.9" || got[0].Reason != "asked for secret files such as .env or backups" ||
+		len(got[0].Evidence) != 1 || got[0].Evidence[0] != "wiki.example.com/.env (404)" || got[0].Country != "NL" {
+		t.Errorf("bans %+v", got)
+	}
+	if r := banReason("crowdsecurity/CVE-2024-1234"); !strings.Contains(r, "known weakness") {
+		t.Errorf("a CVE: %q", r)
+	}
+	if r := banReason("someone/new-thing"); !strings.Contains(r, "someone/new-thing") {
+		t.Errorf("an unknown scenario: %q", r)
+	}
+}
+
+// The addresses people signed in from: the latest first, IPv6 by its /64,
+// no failed tries and no private ones.
+func TestSignedInRanges(t *testing.T) {
+	now := time.Now()
+	got := signedInRanges([]keycloak.SignIn{
+		{At: now.Add(-time.Hour), Address: "203.0.113.7"},
+		{At: now, Address: "2a01:4f8:1:2:aaaa::1"},
+		{At: now, Address: "2a01:4f8:1:2:bbbb::1"},
+		{At: now, Address: "198.51.100.1", Failed: true},
+		{At: now, Address: "10.42.0.5"},
+		{At: now, Address: ""},
+	})
+	if strings.Join(got, " ") != "2a01:4f8:1:2::/64 203.0.113.7/32" {
+		t.Errorf("trusted %v", got)
+	}
+}
+
+// The settings through the API: loosening within the host's ceilings, a
+// ceiling that keeps a protection on, the visitor check and a tighter
+// route limit, which applies itself for an agent (E-541).
+func TestProtectionAPI(t *testing.T) {
+	system := func(name string, data map[string]string) *corev1.ConfigMap {
+		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
+	}
+	site := installed("site", "none")
+	h := newHarness(t, site, system(cell.ProtectionConfig, nil), system(cell.UnderAttackConfig, nil), system(mailGuardConfig, nil),
+		system(cell.HostingProfile, map[string]string{"mailHourMax": "200", "mailDayMax": "1000"}))
+	h.server.Metrics = "http://127.0.0.1:1"
+
+	code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"bans": false})
+	if code != 200 || !strings.Contains(strings.Join(anyStrings(field(body, "off")), " "), "Bans are off") {
+		t.Fatalf("bans off: %d %v", code, body)
+	}
+	code, body = h.do("PUT", "/v0/protection", "admin", map[string]any{"mailHour": 0})
+	if code != 409 || field(body, "code") != "protection-ceiling" {
+		t.Errorf("mail limit off on a hosted cell: %d %v", code, body)
+	}
+	code, body = h.do("PUT", "/v0/protection", "admin", map[string]any{"office": []string{"10.0.0.0/8"}})
+	if code != 400 || field(body, "code") != "protection-office" {
+		t.Errorf("a private office: %d %v", code, body)
+	}
+	if code, body = h.do("PUT", "/v0/protection", "viewer", map[string]any{"bans": true}); code != 403 {
+		t.Errorf("a viewer sets the protection: %d %v", code, body)
+	}
+
+	code, body = h.do("PUT", "/v0/apps/site/under-attack", "admin", map[string]any{"on": true, "minutes": 30, "reason": "crawler storm"})
+	if code != 200 || field(body, "on") != true {
+		t.Fatalf("check on: %d %v", code, body)
+	}
+	var cm corev1.ConfigMap
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.UnderAttackConfig}, &cm); err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := cell.UnderAttackOf(cm.Data, "site", h.server.now()); !ok || u.Why != "crawler storm" || u.By != "admin-user" {
+		t.Errorf("check %+v %v", u, ok)
+	}
+	if code, body = h.do("PUT", "/v0/apps/site/under-attack", "admin", map[string]any{"on": false}); code != 200 {
+		t.Errorf("check off: %d %v", code, body)
+	}
+
+	code, body = h.do("PUT", "/v0/apps/site/limits", "admin", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "perDay": 100, "maxBody": "1Mi"}}})
+	if code != 202 || field(body, "risk") != "low" {
+		t.Errorf("a first limit: %d %v", code, body)
+	}
+	code, body = h.do("PUT", "/v0/apps/site/limits", "admin", map[string]any{"limits": []map[string]any{{"path": "no-slash", "perMinute": 1}}})
+	if code != 400 || field(body, "code") != "limits-path" {
+		t.Errorf("a path without a slash: %d %v", code, body)
+	}
+
+	code, body = h.do("GET", "/v0/protection", "agent", nil)
+	if code != 200 || field(body, "settings", "bans") != false || field(body, "ceilings", "MailHour") == nil {
+		t.Errorf("overview: %d %v", code, body)
+	}
+}
+
+func anyStrings(v any) []string {
+	var out []string
+	if l, ok := v.([]any); ok {
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
+}

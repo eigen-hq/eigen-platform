@@ -1394,7 +1394,8 @@ func extraHosts(app *cellv1.App, cfg cell.Config) (hosts []extraHost, wait strin
 // the ranges of inside (Network.Inside, E-528). A live own domain (E-330) leads to the app
 // as its subdomain does, with its own certificate; the subdomain stays the
 // first rule.
-func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string, inside []string) []client.Object {
+// Limited and checked paths get routes of their own (edge, E-541).
+func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string, inside []string, attack cell.UnderAttack, attacked bool) []client.Object {
 	prefix := networkingv1.PathTypePrefix
 	rule := func(host, path, service string, port int32) networkingv1.IngressRule {
 		return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
@@ -1499,9 +1500,9 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 		objs = append(objs, middleware(app, stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}))
 	}
 	if len(chain) > 0 {
-		ing.Annotations[routerMiddlewares] = middlewares(app, chain...)
+		ing.Annotations[routerMiddlewares] = middlewares(app, slices.Clone(chain)...)
 	}
-	return objs
+	return append(objs, edge(app, ing, svc, chain, attack, attacked)...)
 }
 
 const routerMiddlewares = "traefik.ingress.kubernetes.io/router.middlewares"

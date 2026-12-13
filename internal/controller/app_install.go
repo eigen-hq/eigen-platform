@@ -452,7 +452,20 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Spec.Guarded() {
 		open = nil
 	}
-	objs := ingress(app, host, svc, open, live, inside)
+	// Under attack, the check stands in front (E-541); its key is made once
+	// and goes with it.
+	var attacks corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.UnderAttackConfig), &attacks); client.IgnoreNotFound(err) != nil {
+		return false, "", err
+	}
+	attack, attacked := cell.UnderAttackOf(attacks.Data, app.Name, r.now())
+	attacked = attacked && !app.Hidden()
+	if attacked {
+		if _, err := r.ensureSecret(ctx, ns, anubis, corev1.SecretTypeOpaque, map[string]string{"key": randomHex(32)}); err != nil {
+			return false, "", err
+		}
+	}
+	objs := ingress(app, host, svc, open, live, inside, attack, attacked)
 	if len(aliases) > 0 {
 		objs = append(objs, aliasRoute(app, svc, aliases, addr)...)
 	} else {
@@ -496,6 +509,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 				return false, "", err
 			}
 		}
+	}
+	if err := r.dropEdge(ctx, app, published, attacked); err != nil {
+		return false, "", err
 	}
 	// A tcp host, or a host's own name, that went: its route goes.
 	for _, rt := range ownTCP.Items {

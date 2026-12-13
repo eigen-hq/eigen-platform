@@ -10,6 +10,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Each reach puts its middlewares on the app's route (E-528): the company
@@ -30,7 +31,7 @@ func TestIngressReach(t *testing.T) {
 	} {
 		app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "crm", Port: 80, Reach: c.reach, Auth: cellv1.Auth{Mode: c.mode}}}}
 		app.Name = "crm"
-		objs := ingress(app, "crm.cell.example", "crm", nil, "", cellNet.Inside(true))
+		objs := ingress(app, "crm.cell.example", "crm", nil, "", cellNet.Inside(true), cell.UnderAttack{}, false)
 		if proxied(app) {
 			objs = append(objs, loginProxyObjects(app, "crm.cell.example", "", "auth.cell.example")...)
 		}

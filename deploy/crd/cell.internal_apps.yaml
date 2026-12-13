@@ -289,6 +289,66 @@ spec:
                     x-kubernetes-list-map-keys:
                     - name
                     x-kubernetes-list-type: map
+                  limits:
+                    description: |-
+                      Limits hold for visitors of a path of the app's address and
+                      everything below it (E-541), so its code stays simple: "transcription:
+                      at most 10 a minute and 100 a day per visitor, recordings up to 60 s"
+                      is /api/transcribe with perMinute 10, perDay 100 and maxBody 2Mi. A
+                      visitor is an address, an IPv6 address by its /64. The ingress refuses
+                      what goes past with 429 or 413 and a page that says why.
+                    items:
+                      description: |-
+                        RouteLimit is what one visitor may ask of a path (E-541). A field left
+                        out holds nothing.
+                      properties:
+                        maxBody:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          description: |-
+                            MaxBody is the largest request a visitor sends, such as 2Mi. A length
+                            of speech becomes a size: a minute is about 0.5 MiB compressed (Opus,
+                            WebM) and 2 MiB as 16 kHz WAV.
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        path:
+                          description: 'Path starts at /: the limit holds for it and
+                            every path below.'
+                          maxLength: 200
+                          pattern: ^/[A-Za-z0-9._~%/-]*$
+                          type: string
+                        perDay:
+                          description: |-
+                            PerDay is the most requests a visitor makes in a day: used up, one
+                            comes back every 1/perDay of a day.
+                          format: int32
+                          maximum: 10000000
+                          minimum: 1
+                          type: integer
+                        perMinute:
+                          description: PerMinute is the most requests a visitor makes
+                            in a minute.
+                          format: int32
+                          maximum: 100000
+                          minimum: 1
+                          type: integer
+                        why:
+                          description: Why is what the limit is for, in the words
+                            of whoever set it.
+                          maxLength: 200
+                          type: string
+                      required:
+                      - path
+                      type: object
+                      x-kubernetes-validations:
+                      - message: a limit names perMinute, perDay or maxBody
+                        rule: has(self.perMinute) || has(self.perDay) || has(self.maxBody)
+                    maxItems: 16
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - path
+                    x-kubernetes-list-type: map
                   platformApi:
                     description: |-
                       PlatformAPI are the platform API's operations (their operationId,
@@ -894,6 +954,15 @@ spec:
               needs:
                 description: Needs are shared services the platform provides.
                 properties:
+                  bandwidth:
+                    description: |-
+                      Bandwidth is what the app sends out at most, in Mbit/s (E-541);
+                      unset: the cell's default, 50. A compromised app that floods others
+                      stays a small one.
+                    format: int32
+                    maximum: 10000
+                    minimum: 1
+                    type: integer
                   bucket:
                     description: |-
                       Bucket gives the app an S3 bucket of its own in the cell's object

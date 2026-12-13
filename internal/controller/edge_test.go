@@ -1,0 +1,108 @@
+package controller
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	appsv1 "k8s.io/api/apps/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// A limited path gets its own route with the app's names, its limits and
+// the refused page; under attack the app's routes lead to the check
+// (E-541).
+func TestEdge(t *testing.T) {
+	body := resource.MustParse("1Mi")
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "site", Port: 80, Auth: cellv1.Auth{Mode: "none"},
+		Limits: []cellv1.RouteLimit{{Path: "/api/transcribe", PerMinute: 10, PerDay: 100, MaxBody: &body}}}}}
+	app.Name = "site"
+	find := func(objs []client.Object, kind, name string) client.Object {
+		for _, o := range objs {
+			if o.GetName() != name {
+				continue
+			}
+			if kind == "Ingress" && isIngress(o) {
+				return o
+			}
+			if u, ok := o.(*unstructured.Unstructured); ok && u.GetKind() == kind {
+				return o
+			}
+			if _, ok := o.(*appsv1.Deployment); ok && kind == "Deployment" {
+				return o
+			}
+		}
+		return nil
+	}
+	key := edgeKey("/api/transcribe")
+
+	objs := ingress(app, "site.cell.example", "site", nil, "", nil, cell.UnderAttack{}, false)
+	route, _ := find(objs, "Ingress", "edge-"+key).(*networkingv1.Ingress)
+	if route == nil {
+		t.Fatalf("no route for the limited path: %v", objs)
+	}
+	if p := route.Spec.Rules[0].HTTP.Paths[0]; p.Path != "/api/transcribe" || route.Spec.Rules[0].Host != "site.cell.example" || p.Backend.Service.Name != "site" {
+		t.Errorf("route %+v", route.Spec.Rules)
+	}
+	mws := route.Annotations[routerMiddlewares]
+	for _, want := range []string{"limit-" + key + "-minute", "limit-" + key + "-day", "limit-" + key + "-body", refusedPage} {
+		if !strings.Contains(mws, want) {
+			t.Errorf("route takes %q, want %s", mws, want)
+		}
+	}
+	if !strings.HasSuffix(mws, refusedPage) {
+		t.Errorf("the refused page is not last: %q", mws)
+	}
+	minute, _ := find(objs, "Middleware", "limit-"+key+"-minute").(*unstructured.Unstructured)
+	if minute == nil {
+		t.Fatal("no limit a minute")
+	}
+	if avg, _, _ := unstructured.NestedInt64(minute.Object, "spec", "rateLimit", "average"); avg != 10 {
+		t.Errorf("a minute: %v", minute.Object["spec"])
+	}
+	if find(objs, "Deployment", anubis) != nil {
+		t.Error("the check runs without an attack")
+	}
+
+	// Under attack, the whole app: its own route goes to the check.
+	attack := cell.UnderAttack{Until: time.Now().Add(time.Hour)}
+	objs = ingress(app, "site.cell.example", "site", nil, "", nil, attack, true)
+	own, _ := find(objs, "Ingress", "site").(*networkingv1.Ingress)
+	if own == nil || own.Spec.Rules[0].HTTP.Paths[0].Backend.Service.Name != anubis {
+		t.Errorf("the app's route does not lead to the check: %+v", own)
+	}
+	if find(objs, "Deployment", anubis) == nil {
+		t.Error("no check under attack")
+	}
+
+	// Under attack on one path: only that path's route goes to the check.
+	attack.Paths = []string{"/login"}
+	objs = ingress(app, "site.cell.example", "site", nil, "", nil, attack, true)
+	own, _ = find(objs, "Ingress", "site").(*networkingv1.Ingress)
+	login, _ := find(objs, "Ingress", "edge-"+edgeKey("/login")).(*networkingv1.Ingress)
+	if own.Spec.Rules[0].HTTP.Paths[0].Backend.Service.Name != "site" || login == nil || login.Spec.Rules[0].HTTP.Paths[0].Backend.Service.Name != anubis {
+		t.Errorf("one path: app %+v, /login %+v", own.Spec.Rules, login)
+	}
+	if strings.Contains(login.Annotations[routerMiddlewares], refusedPage) {
+		t.Errorf("a checked path without a limit takes the refused page: %q", login.Annotations[routerMiddlewares])
+	}
+}
+
+// What an app sends out: the cell's own, the app's, never past the host's
+// ceiling, and 0 when the protection is off.
+func TestBandwidthOf(t *testing.T) {
+	for _, c := range []struct{ app, cell, ceiling, want int32 }{
+		{0, 50, 0, 50}, {200, 50, 0, 200}, {200, 50, 100, 100}, {0, 0, 0, 0}, {0, 0, 100, 100}, {20, 50, 100, 20},
+	} {
+		s := cellv1.AppSpec{Needs: cellv1.Needs{Bandwidth: c.app}}
+		if got := s.BandwidthOf(c.cell, c.ceiling); got != c.want {
+			t.Errorf("app %d, cell %d, ceiling %d: %d, want %d", c.app, c.cell, c.ceiling, got, c.want)
+		}
+	}
+}

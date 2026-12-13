@@ -73,6 +73,10 @@ var proposable = map[string]settingProposal{
 	"POST /v0/plans": {op: "runPlan", done: planDone},
 	// A person's own key for an app, which they enter as they approve (E-535).
 	"PUT /v0/me/app-keys/{name}": {op: "setMyAppKey", credentials: []string{"key"}, request: appKeyApproval, done: appKeyDone},
+	// How the cell protects itself and a sender's own mail limit (E-541):
+	// loosening is a person's to decide.
+	"PUT /v0/protection":         {op: "setProtection", check: proposeProtection, done: protectionDone},
+	"PUT /v0/mail/sender-limits": {op: "setSenderLimit", check: proposeSenderLimit, done: protectionDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }

@@ -21,27 +21,64 @@ spec:
         externalTrafficPolicy: Local
         externalIPs: [${CELL_INGRESS_IPS}]
     nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
-    # Every request to the cell over HTTPS passes the flood guard below.
+    # Every request to the cell over HTTPS passes the flood guard below,
+    # then the bouncer, which refuses addresses on the cell's ban list and,
+    # with AppSec, requests that carry a known attack (E-541).
     ports:
       websecure:
         http:
-          middlewares: [kube-system-cell-flood-guard@kubernetescrd]
+          middlewares: [kube-system-cell-flood-guard@kubernetescrd, kube-system-cell-crowdsec@kubernetescrd]
+    # The bouncer's code comes as an image volume, pinned like any image:
+    # Traefik downloads nothing at start, so a plugin site that is down
+    # never takes the cell's routes with it.
+    experimental:
+      localPlugins:
+        bouncer:
+          moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+          mountPath: /plugins-local/src/github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+          type: localPath
+          volumeName: crowdsec-bouncer-plugin
+    deployment:
+      additionalVolumes:
+        - name: crowdsec-bouncer-plugin
+          image:
+            reference: ghcr.io/maxlerebourg/crowdsec-bouncer-traefik-plugin:${BOUNCER_PLUGIN_VERSION}
+            pullPolicy: IfNotPresent
+        - name: crowdsec-key
+          secret: {secretName: cell-crowdsec}
+        - name: refused-pages
+          configMap: {name: cell-refused-pages}
+    additionalVolumeMounts:
+      - {name: crowdsec-key, mountPath: /etc/traefik/crowdsec, readOnly: true}
+      - {name: refused-pages, mountPath: /etc/traefik/refused, readOnly: true}
     # Figures per route (E-310), as in ingress-metrics.yaml.
     metrics:
       prometheus:
         addRoutersLabels: true
     # Who calls which app through the ingress (E-530): one JSON line per
-    # request with the client's address and the route, nothing else (no
-    # path, query, header or user). The log store keeps it 7 days; the API
-    # counts the lines of the cell's own pods.
+    # request with the client's address and the route. The log store keeps
+    # those two for 7 days; the API counts the lines of the cell's own pods.
+    # CrowdSec reads the line from the machine with what it needs to tell
+    # a scan or a guessed password (E-541): method, path, status, size,
+    # host and browser. The log store drops those again (logs.yaml).
     accessLog:
       enabled: true
       format: json
       fields:
         defaultMode: drop
-        names: {ClientHost: keep, RouterName: keep}
+        names:
+          ClientHost: keep
+          RouterName: keep
+          RequestHost: keep
+          RequestMethod: keep
+          RequestPath: keep
+          RequestProtocol: keep
+          DownstreamStatus: keep
+          DownstreamContentSize: keep
+          Duration: keep
         headers:
           defaultMode: drop
+          names: {User-Agent: keep}
 ---
 # The flood guard (E-437): requests per visitor address, an IPv6 address by
 # its /64. A whole office shares one address, and a busy person makes about
@@ -60,3 +97,64 @@ spec:
     sourceCriterion:
       ipStrategy:
         ipv6Subnet: 64
+---
+# The bouncer (E-541): it asks the cell's CrowdSec for its ban list every 15
+# seconds and hands each request to AppSec. When CrowdSec does not answer,
+# everyone passes: a broken guard must not close the cell. The client's
+# address is the connection's own (E-436), never a header a visitor sends.
+# The API sets enabled, crowdsecAppsecEnabled and clientTrustedIps from the
+# cell's settings: the cell's machines, the office and every address a
+# person signed in from in the last day are never refused.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: cell-crowdsec
+  namespace: kube-system
+spec:
+  plugin:
+    bouncer:
+      logLevel: WARN
+      crowdsecMode: stream
+      crowdsecLapiScheme: http
+      crowdsecLapiHost: cell-crowdsec.cell-system.svc.cluster.local:8080
+      crowdsecLapiKeyFile: /etc/traefik/crowdsec/key
+      updateIntervalSeconds: 15
+      updateMaxFailure: -1
+      streamStartupBlock: false
+      crowdsecAppsecHost: cell-crowdsec.cell-system.svc.cluster.local:7422
+      crowdsecAppsecKeyFile: /etc/traefik/crowdsec/key
+      crowdsecAppsecFailureBlock: false
+      crowdsecAppsecUnreachableBlock: false
+      crowdsecAppsecUnreadableBodyBlock: false
+      crowdsecAppsecBodyLimit: 1048576
+      crowdsecAppsecTimeoutMilliseconds: 500
+      forwardedHeadersTrustedIps: [127.0.0.1/32]
+      remediationStatusCode: 403
+      banFilePath: /etc/traefik/refused/ban.html
+---
+# What a refused visitor sees (E-541): why, for how long, and whom to ask.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-refused-pages
+  namespace: kube-system
+data:
+  ban.html: |
+    <!doctype html>
+    <html lang="en">
+    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blocked for a while</title>
+    <style>
+      body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#f6f5f2;color:#1d1c1a}
+      main{max-width:34rem;padding:2rem}
+      h1{font-size:1.6rem;margin:0 0 .5rem}
+      p{margin:.5rem 0}
+      .code{color:#6b675f;font-size:.9rem}
+      @media (prefers-color-scheme:dark){body{background:#151514;color:#ecebe7}.code{color:#a19d94}}
+    </style></head>
+    <body><main>
+    <h1>This address is blocked for a while</h1>
+    <p>Requests from your internet address looked like an attack on this site, such as a search for known weak spots or many guessed passwords, so the site refuses them for up to 4 hours.</p>
+    <p>If you work here, tell whoever runs your company's IT: they lift the block in one step, and it never comes back for an address someone signs in from.</p>
+    <p class="code">403 Forbidden</p>
+    </main></body></html>

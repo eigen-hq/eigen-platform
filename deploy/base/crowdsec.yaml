@@ -1,0 +1,175 @@
+# The cell's detection at its edge (E-541): CrowdSec reads the ingress's
+# access log, catches scans, exploit paths, guessed passwords and crawler
+# storms, and keeps the list of addresses it bans for 4 hours; its AppSec
+# component checks each request the ingress hands it against known attacks
+# on web apps. The ingress's bouncer (ingress-address.yaml) asks it. One
+# pod beside the ingress, whose log it reads from the machine; local only:
+# nothing leaves the cell unless an admin takes the community blocklist
+# (key communityBlocklist of ConfigMap cell-protection).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-crowdsec
+  namespace: cell-system
+data:
+  # Our acquisition only, not the image's default (which reads the
+  # machine's syslog). The API logs in as a machine of its own to list
+  # bans and lift them (auto-registration from the cell's pods).
+  config.yaml.local: |
+    crowdsec_service:
+      acquisition_path: /etc/cell-crowdsec/traefik.yaml
+      acquisition_dir: /etc/cell-crowdsec/appsec
+    api:
+      server:
+        auto_registration:
+          enabled: true
+          token: $REGISTRATION_TOKEN
+          allowed_ranges: [10.42.0.0/16, fd42::/56]
+    db_config:
+      use_wal: true
+  traefik.yaml: |
+    filenames: [/var/log/containers/traefik-*_kube-system_traefik-*.log]
+    force_inotify: true
+    poll_without_inotify: false
+    labels: {type: containerd, program: traefik}
+  appsec.yaml: |
+    source: appsec
+    listen_addr: 0.0.0.0:7422
+    path: /
+    appsec_configs: [crowdsecurity/appsec-default]
+    labels: {type: appsec}
+  # A ban lasts 4 hours and applies itself (E-95): an admin lifts it in
+  # one step.
+  profiles.yaml: |
+    name: default_ip_remediation
+    filters:
+      - Alert.Remediation == true && Alert.GetScope() == "Ip"
+    decisions:
+      - type: ban
+        duration: 4h
+    on_success: break
+    ---
+    name: default_range_remediation
+    filters:
+      - Alert.Remediation == true && Alert.GetScope() == "Range"
+    decisions:
+      - type: ban
+        duration: 4h
+    on_success: break
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-crowdsec
+  namespace: cell-system
+spec:
+  selector: {app.kubernetes.io/name: cell-crowdsec}
+  ports:
+    - {name: lapi, port: 8080}
+    - {name: appsec, port: 7422}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cell-crowdsec
+  namespace: cell-system
+  labels: {app.kubernetes.io/name: cell-crowdsec}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: cell-crowdsec}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: cell-crowdsec}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # On the ingress's machine, the first (E-240): it reads the ingress's
+      # log from there.
+      nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app.kubernetes.io/name: traefik}
+              namespaces: [kube-system]
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: crowdsec
+          image: crowdsecurity/crowdsec:${CROWDSEC_VERSION}
+          # Local only unless an admin takes the community blocklist; the
+          # API restarts it when that changes.
+          command:
+            - /bin/sh
+            - -c
+            - |
+              if [ "$COMMUNITY" = on ]; then export DISABLE_ONLINE_API=false; else export DISABLE_ONLINE_API=true; fi
+              exec /bin/sh /docker_start.sh
+          env:
+            - name: COLLECTIONS
+              value: crowdsecurity/traefik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+            - name: PARSERS
+              value: crowdsecurity/cri-logs
+            - name: COMMUNITY
+              valueFrom: {configMapKeyRef: {name: cell-protection, key: communityBlocklist, optional: true}}
+            - name: BOUNCER_KEY_traefik
+              valueFrom: {secretKeyRef: {name: cell-crowdsec, key: bouncer}}
+            - name: REGISTRATION_TOKEN
+              valueFrom: {secretKeyRef: {name: cell-crowdsec, key: registration}}
+          ports:
+            - {name: lapi, containerPort: 8080}
+            - {name: appsec, containerPort: 7422}
+          readinessProbe:
+            tcpSocket: {port: lapi}
+            periodSeconds: 10
+          # Measured on the test cell (2026-12-13): 63 MiB idle, 68 MiB with
+          # AppSec's 226 rules, 76 MiB after 600 checks, 103 MiB at start
+          # while it loads its rules.
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 320Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [NET_RAW]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/crowdsec}
+            - {name: data, mountPath: /var/lib/crowdsec/data}
+            - {name: cell, mountPath: /etc/crowdsec/config.yaml.local, subPath: config.yaml.local}
+            - {name: cell, mountPath: /etc/crowdsec/profiles.yaml, subPath: profiles.yaml}
+            - {name: cell, mountPath: /etc/cell-crowdsec}
+            - {name: containers, mountPath: /var/log/containers, readOnly: true}
+            - {name: pods, mountPath: /var/log/pods, readOnly: true}
+      volumes:
+        # The ban list lives as long as the pod: a ban lasts 4 hours anyway.
+        - {name: config, emptyDir: {}}
+        - {name: data, emptyDir: {}}
+        - name: cell
+          configMap:
+            name: cell-crowdsec
+            items:
+              - {key: config.yaml.local, path: config.yaml.local}
+              - {key: profiles.yaml, path: profiles.yaml}
+              - {key: traefik.yaml, path: traefik.yaml}
+              - {key: appsec.yaml, path: appsec/appsec.yaml}
+        - {name: containers, hostPath: {path: /var/log/containers}}
+        - {name: pods, hostPath: {path: /var/log/pods}}
+---
+# Only the ingress asks it (bans, AppSec), and the API reads and lifts bans.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-crowdsec
+  namespace: cell-system
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: cell-crowdsec}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{port: 8080}, {port: 7422}]
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: cell-api}}
+      ports: [{port: 8080}]
