@@ -728,14 +728,19 @@ func (s *Server) warnLater(ctx context.Context) {
 // is kept in the budget's ConfigMap; without a mail server or an admin with
 // an address nothing is kept, and the next call tries again.
 //
-// One call at a time (one API replica), so no mark is lost to another, and
-// at most one waits: it reads the spend of every post that came before it.
+// One call at a time in every API process (lockBudget), so no mark is lost
+// to another, and at most one waits in each: it reads the spend of every
+// post that came before it.
 func (s *Server) warnBudget(ctx context.Context) error {
 	if s.warnWaits.Swap(true) {
 		return nil
 	}
-	s.warnMu.Lock()
-	defer s.warnMu.Unlock()
+	unlock, err := s.lock(ctx, lockBudget)
+	if err != nil {
+		s.warnWaits.Store(false)
+		return err
+	}
+	defer unlock()
 	s.warnWaits.Store(false)
 	b, err := s.budget(ctx)
 	if err != nil || b.Monthly == 0 && len(b.Agents) == 0 && len(b.Keys) == 0 && len(b.Apps) == 0 && b.OwnApps == 0 && len(b.Departments) == 0 && b.Knowledge == 0 {

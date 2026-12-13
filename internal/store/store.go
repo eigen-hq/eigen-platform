@@ -41,7 +41,14 @@ type DB struct {
 // Open connects lazily: the API starts while the database is still coming
 // up, and a call that needs it fails until it is there.
 func Open(ctx context.Context, uri string) (*DB, error) {
-	pool, err := pgxpool.New(ctx, uri)
+	cfg, err := pgxpool.ParseConfig(uri)
+	if err != nil {
+		return nil, err
+	}
+	// Room for the locks held (Lock) beside the queries.
+	cfg.MaxConns = 20
+	cfg.ConnConfig.DialFunc = dialer.DialContext
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -255,6 +262,17 @@ var migrations = []string{
 		bytes bigint not null check (bytes >= 0),
 		at timestamptz not null,
 		primary key (day, app))`,
+	// The tasks as the API last saw them, by the cell they ran in, and the
+	// cell the database belongs to (E-537): a restore into a new cell
+	// brings conversations whose Task is gone.
+	`create table task_headers (
+		uid text primary key,
+		name text not null,
+		cell text not null,
+		task jsonb not null,
+		at timestamptz not null default now());
+	create index task_headers_cell on task_headers (cell);
+	create table cell_identity (id text not null)`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -741,7 +759,10 @@ type Memory struct {
 	expected map[string][]string
 	files    []memFile
 	finds    []memFind
-	ids      int64
+	headers  []memHeader
+	// cell is the cell the database belongs to (AdoptCell).
+	cell string
+	ids  int64
 	// Console is as DB's.
 	Console string
 }

@@ -127,6 +127,14 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [list]
+  # One API pod runs the passes over the cell (E-537): it holds this Lease.
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [create]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    resourceNames: [cell-api]
+    verbs: [get, update]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -571,10 +579,13 @@ metadata:
   name: cell-api
   namespace: cell-system
 spec:
+  # One pod, and a second during an update, which rolls pod by pod (E-537):
+  # changes hold their locks in the platform database, and one pod, the
+  # holder of Lease cell-api, runs the passes over the cell.
   replicas: 1
-  # One API process at a time, also during an update: it guards changes to
-  # the departments and teams with a lock of its own.
-  strategy: {type: Recreate}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
   selector:
     matchLabels:
       app.kubernetes.io/name: cell-api

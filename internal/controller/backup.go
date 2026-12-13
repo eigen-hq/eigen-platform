@@ -208,24 +208,30 @@ func backupResources(app *cellv1.App, t *backupTarget) []client.Object {
 	if !app.Postgres() {
 		return objs
 	}
-	return append(objs, &unstructured.Unstructured{Object: map[string]any{
+	return append(objs, objectStore(cryptStore, Namespace(app.Name), backupSecret, t.KeepDays, labels(app)))
+}
+
+// objectStore is a barman object store at the gateway, keyed by the crypt
+// keys of Secret secret, that keeps base backups for keepDays.
+func objectStore(name, ns, secret string, keepDays int, l map[string]string) *unstructured.Unstructured {
+	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "barmancloud.cnpg.io/v1", "kind": "ObjectStore",
-		"metadata": map[string]any{"name": cryptStore, "namespace": Namespace(app.Name), "labels": toAny(labels(app))},
+		"metadata": map[string]any{"name": name, "namespace": ns, "labels": toAny(l)},
 		"spec": map[string]any{
-			"retentionPolicy": fmt.Sprintf("%dd", t.KeepDays),
+			"retentionPolicy": fmt.Sprintf("%dd", keepDays),
 			"configuration": map[string]any{
 				"destinationPath": "s3://postgres",
 				"endpointURL":     gatewayURL,
 				"s3Credentials": map[string]any{
-					"accessKeyId":     map[string]any{"name": backupSecret, "key": "CRYPT_ACCESS_KEY_ID"},
-					"secretAccessKey": map[string]any{"name": backupSecret, "key": "CRYPT_ACCESS_SECRET_KEY"},
-					"region":          map[string]any{"name": backupSecret, "key": "REGION"},
+					"accessKeyId":     map[string]any{"name": secret, "key": "CRYPT_ACCESS_KEY_ID"},
+					"secretAccessKey": map[string]any{"name": secret, "key": "CRYPT_ACCESS_SECRET_KEY"},
+					"region":          map[string]any{"name": secret, "key": "REGION"},
 				},
 				"wal":  map[string]any{"compression": "gzip"},
 				"data": map[string]any{"compression": "gzip"},
 			},
 		},
-	}})
+	}}
 }
 
 // newServerName names a fresh WAL archive, always an encrypted one. Every
@@ -235,10 +241,13 @@ func newServerName(now time.Time) string {
 	return cryptArchive + now.UTC().Format("20060102t150405")
 }
 
-func archiverPlugin(serverName string) map[string]any {
+func archiverPlugin(serverName string) map[string]any { return storePlugin(cryptStore, serverName) }
+
+// storePlugin archives a database's WAL to serverName in object store store.
+func storePlugin(store, serverName string) map[string]any {
 	return map[string]any{
 		"name": barmanPlugin, "isWALArchiver": true,
-		"parameters": map[string]any{"barmanObjectName": cryptStore, "serverName": serverName},
+		"parameters": map[string]any{"barmanObjectName": store, "serverName": serverName},
 	}
 }
 

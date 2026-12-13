@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -27,12 +26,11 @@ type Transcripts interface {
 	StepCounts(ctx context.Context, tasks []string) (map[string]store.StepCount, error)
 }
 
-// appending orders a transcript post after or before a claim that takes
-// its task up again (E-184): a post of the run's older process either lands
-// before the claim answers or reads the new attempt and is refused.
-// ponytail: one lock for all tasks and one API replica (like asking); a
-// Postgres advisory lock per task when the API runs more than one.
-var appending sync.Mutex
+// lockAppending orders a transcript post after or before a claim that
+// takes its task up again (E-184): a post of the run's older process either
+// lands before the claim answers or reads the new attempt and is refused.
+// ponytail: one lock for all tasks (like lockAsking); one per task if posts
+// ever queue.
 
 // The bounds of a run of a task (E-245): at most 200 steps, 2000 items and
 // 40 model turns, and a tool result reaches the model with at most 30000
@@ -177,8 +175,11 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusBadRequest, "item %d has %d bytes, at most %d", i, len(raw[i]), maxItemSize)
 		}
 	}
-	appending.Lock()
-	defer appending.Unlock()
+	unlock, err := s.lock(r.Context(), lockAppending)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	t, err := s.task(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
@@ -321,7 +322,7 @@ func (s *Server) listItems(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	t, err := s.task(r.Context(), r.PathValue("name"))
+	t, _, err := s.taskToRead(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
 	}

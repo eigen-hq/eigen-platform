@@ -28,13 +28,11 @@ import (
 
 // requestWork is the requests' share of the Server.
 type requestWork struct {
-	mu   sync.Mutex // one change at a time, in the order of their stamps
-	last time.Time  // the newest stamp
-	// deciding lets one admin decide at a time.
-	deciding sync.Mutex
-	kick     chan struct{}
-	once     sync.Once
-	// retry is, by listener (an app, or mail), when to try it again.
+	kick chan struct{}
+	once sync.Once
+	// retry is, by listener (an app, or mail), when to try it again; only
+	// the leader's loop (KeepRequests) keeps it.
+	mu    sync.Mutex
 	retry map[string]tries
 }
 

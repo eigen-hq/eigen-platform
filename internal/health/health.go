@@ -160,7 +160,6 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out,
 		checkReady(ctx, rd, "tls-issuer", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "ClusterIssuer"}, "", cell.Issuer),
 		checkReady(ctx, rd, "identity-db", schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}, cell.SystemNamespace, "identity-db"),
-		checkReady(ctx, rd, "platform-db", schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}, cell.SystemNamespace, "cell-db"),
 		checkReady(ctx, rd, "login-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, "auth-tls"),
 		CheckStorage(ctx, rd, cfg),
 	)
@@ -173,6 +172,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if cfg.TLS == "names" {
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}
+	out = append(out, checkPlatformDB(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkBackups(ctx, rd, now)...)
 	out = checkMalware(ctx, rd, now, out)
@@ -478,6 +478,50 @@ func checkReady(ctx context.Context, rd client.Reader, id string, gvk schema.Gro
 	}
 	r.Severity, r.Detail = Fail, gvk.Kind+" "+name+": no Ready condition yet"
 	return r
+}
+
+// checkPlatformDB checks the platform database (E-537): down when no
+// instance serves, worth knowing when its standby is missing or its backup
+// fails.
+func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
+	r := Result{ID: "platform-db", Layer: Platform, Component: "cell-db", Grace: 10 * time.Minute}
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"})
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "cell-db"}, u); err != nil {
+		r.Severity, r.Detail = Fail, "the platform database is not there: "+err.Error()
+		return []Result{r}
+	}
+	cond := func(t string) (string, string) {
+		conds, _, _ := unstructured.NestedSlice(u.Object, "status", "conditions")
+		for _, raw := range conds {
+			if c, _ := raw.(map[string]any); c["type"] == t {
+				return fmt.Sprint(c["status"]), fmt.Sprint(c["message"])
+			}
+		}
+		return "", ""
+	}
+	want, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances")
+	ready, _, _ := unstructured.NestedInt64(u.Object, "status", "readyInstances")
+	_, why := cond("Ready")
+	switch {
+	case ready < 1:
+		r.Severity, r.Detail = Fail, "no instance of the platform database serves: "+why
+	case ready < want:
+		r.Severity, r.Detail = Warn, fmt.Sprintf("%d of %d instances of the platform database run: without its standby, a lost primary stops changes until it is back (%s)", ready, want, why)
+	default:
+		r.Severity, r.Detail = OK, fmt.Sprintf("platform database, %d instances", ready)
+	}
+	out := []Result{r}
+	if plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins"); len(plugins) == 0 {
+		return out // no backup target yet: CheckBackupTarget says so
+	}
+	b := Result{ID: "platform-db-backup", Layer: Platform, Component: "cell-db", Severity: OK, Detail: "the platform's data is archived", Grace: time.Hour}
+	if st, msg := cond("ContinuousArchiving"); st == "False" {
+		b.Severity, b.Detail = Warn, "the platform's data does not reach the backup target: "+msg
+	} else if st, msg := cond("LastBackupSucceeded"); st == "False" {
+		b.Severity, b.Detail = Warn, "the last base backup of the platform's data failed: "+msg
+	}
+	return append(out, b)
 }
 
 func CheckStorage(ctx context.Context, rd client.Reader, cfg cell.Config) Result {

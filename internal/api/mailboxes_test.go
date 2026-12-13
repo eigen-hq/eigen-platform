@@ -474,13 +474,13 @@ func TestMailWaitEnded(t *testing.T) {
 		rctx, cancel := context.WithCancel(ctx)
 		r := httptest.NewRequestWithContext(rctx, http.MethodPost, "/", nil)
 		r.SetPathValue("name", "dave")
-		h.server.mailMu.Lock()
+		unlock, _ := h.server.lock(ctx, lockMail)
 		done := make(chan error)
 		go func() { done <- handle(httptest.NewRecorder(), r, &Caller{Username: "admin-user"}) }()
 		// The request ends while the mail lock is taken, so the handler gets
 		// the lock only after it ended.
 		cancel()
-		h.server.mailMu.Unlock()
+		unlock()
 		if err := <-done; err == nil {
 			t.Errorf("%s: a request that ended while it waited succeeds", what)
 		}

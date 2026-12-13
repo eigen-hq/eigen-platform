@@ -133,6 +133,7 @@ func TestRestoreIntoFreshCell(t *testing.T) {
 	m := marker{t: t, app: "forgejo"}
 	m.write("survives-the-cell")
 	backup := admin.backup(t, "forgejo")
+	platform := tc.writePlatformData(t, admin)
 
 	t.Log("destroying the cell")
 	run(t, "make", "cell-down")
@@ -140,10 +141,12 @@ func TestRestoreIntoFreshCell(t *testing.T) {
 
 	tc = newTestCell(t) // new cell: new CA, new identity, new credentials
 	admin = tc.adminAPI(t)
+	platform.expect(t, admin)
 	install(admin)
 	if fresh, _, _, _ := tc.sealed(t, "t-sealed"); fresh == note {
 		t.Fatal("fresh cell already has the note")
 	}
+	platform.ranOnce(t, admin)
 	admin.restore(t, "t-sealed", sealedBackup)
 	same := func(app string) {
 		t.Helper()
@@ -206,5 +209,107 @@ func TestRestoreIntoFreshCell(t *testing.T) {
 				t.Fatalf("after restore: logged in as %q", got)
 			}
 		}
+	}
+}
+
+// platformData is what the platform database held when the cell was lost
+// (E-537): a conversation with a change its agent made, a note, an entry
+// of the knowledge and the audit log up to then.
+type platformData struct {
+	task, change string
+	lost         time.Time
+}
+
+const platformMark = "survives-the-cell"
+
+// platformSQL runs query in the platform database's primary.
+func platformSQL(t *testing.T, query string) string {
+	t.Helper()
+	primary := kubectl(t, "-n", "cell-system", "get", "cluster", "cell-db", "-o", "jsonpath={.status.currentPrimary}")
+	return kubectl(t, "-n", "cell-system", "exec", primary, "-c", "postgres", "--", "psql", "-d", "cell", "-tAc", query)
+}
+
+// writePlatformData writes it once the platform database has a base
+// backup, and waits until its WAL reached the backup target: the rows of
+// the segment in use when a machine dies are lost with it.
+func (tc *testCell) writePlatformData(t *testing.T, admin *apiClient) platformData {
+	t.Helper()
+	waitFor(t, 15*time.Minute, func() error {
+		out := kubectl(t, "-n", "cell-system", "get", "backups.postgresql.cnpg.io", "-o", "jsonpath={range .items[*]}{.spec.cluster.name}={.status.phase} {end}")
+		return check(strings.Contains(out, "cell-db=completed"), "no base backup of the platform database yet: %s", out)
+	})
+	// An agent works in a task: it says something, changes the app and ends.
+	tc.pauseAgent(t, "ops")
+	agent := tc.agentAccount(t, "e2e-dr", cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"t-sealed"}, Tools: []string{"updateApp", "getChange"}, Paused: true})
+	agent = agent.working(t, admin, "t-sealed")
+	agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/items", map[string]any{"from": 0, "items": []any{
+		map[string]any{"type": "message", "role": "assistant", "parts": []any{map[string]any{"mediaType": "text/plain", "text": platformMark}}},
+	}}, http.StatusNoContent)
+	change := field(agent.do(t, http.MethodPatch, "/v0/apps/t-sealed", map[string]any{"patch": map[string]any{"title": "Sealed note, renamed"}, "reason": "e2e"}, http.StatusAccepted), "name").(string)
+	admin.waitChange(t, change, 10*time.Minute, "Succeeded")
+	agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/finish", map[string]any{"result": platformMark}, http.StatusOK)
+	admin.do(t, http.MethodPost, "/v0/notes", map[string]any{"text": "note: " + platformMark}, http.StatusCreated)
+	admin.do(t, http.MethodPost, "/v0/context", map[string]any{"title": "Knowledge that " + platformMark, "body": platformMark, "readers": []string{"*"}}, http.StatusCreated)
+	// The API keeps the task's header within half a minute.
+	waitFor(t, 2*time.Minute, func() error {
+		n := platformSQL(t, "select count(*) from task_headers where name = '"+agent.task+"' and task->'status'->>'finishedAt' is not null")
+		return check(n == "1", "the finished task is not in the platform database yet: %s", n)
+	})
+	seg := platformSQL(t, "select pg_walfile_name(pg_current_wal_lsn())")
+	platformSQL(t, "select pg_switch_wal()")
+	waitFor(t, 5*time.Minute, func() error {
+		got := platformSQL(t, "select coalesce(last_archived_wal, '') from pg_stat_archiver")
+		return check(got >= seg, "WAL %s not archived yet (last %s)", seg, got)
+	})
+	return platformData{task: agent.task, change: change, lost: time.Now()}
+}
+
+// expect finds it all in the new cell: the conversation read-only, the
+// note, the knowledge and the audit log, with nothing left running.
+func (p platformData) expect(t *testing.T, admin *apiClient) {
+	t.Helper()
+	if from := kubectl(t, "-n", "cell-system", "get", "cluster", "cell-db", "-o", `jsonpath={.metadata.annotations.cell\.internal/restored-from}`); from == "" {
+		t.Fatal("the platform database did not start from the lost cell's archive")
+	}
+	notes := fmt.Sprint(admin.do(t, http.MethodGet, "/v0/notes", nil, http.StatusOK))
+	if !strings.Contains(notes, "note: "+platformMark) {
+		t.Errorf("the note is gone: %s", notes)
+	}
+	if found := fmt.Sprint(admin.do(t, http.MethodGet, "/v0/context?q="+platformMark, nil, http.StatusOK)); !strings.Contains(found, "Knowledge that "+platformMark) {
+		t.Errorf("the knowledge is gone: %s", found)
+	}
+	page := admin.do(t, http.MethodGet, "/v0/actions?until="+p.lost.UTC().Format(time.RFC3339), nil, http.StatusOK)
+	actions, _ := field(page, "actions").([]any)
+	if len(actions) == 0 {
+		t.Error("the audit log of the lost cell is gone")
+	}
+	for _, a := range actions {
+		if field(a, "outcome") == nil {
+			t.Errorf("an action of the lost cell still runs: %v", a)
+		}
+	}
+	waitFor(t, 2*time.Minute, func() error {
+		task := admin.do(t, http.MethodGet, "/v0/tasks/"+p.task, nil, http.StatusOK)
+		return check(field(task, "readOnly") == true && field(task, "result") == platformMark, "the conversation: %v", task)
+	})
+	if items := fmt.Sprint(admin.do(t, http.MethodGet, "/v0/tasks/"+p.task+"/items", nil, http.StatusOK)); !strings.Contains(items, platformMark) {
+		t.Errorf("the conversation's transcript is gone: %s", items)
+	}
+	if code, body := admin.call(t, http.MethodPost, "/v0/tasks/"+p.task+"/reply", map[string]any{"text": "go on"}); code != http.StatusConflict {
+		t.Errorf("a reply to the restored conversation: %d %v", code, body)
+	}
+	t.Log("the platform's data came back with the platform database")
+}
+
+// ranOnce: the change the lost cell finished does not run again in the new
+// one, also once the API's passes went round.
+func (p platformData) ranOnce(t *testing.T, admin *apiClient) {
+	t.Helper()
+	time.Sleep(time.Minute)
+	if code, _ := admin.call(t, http.MethodGet, "/v0/changes/"+p.change, nil); code != http.StatusNotFound {
+		t.Errorf("change %s of the lost cell is here: %d", p.change, code)
+	}
+	if title := field(admin.do(t, http.MethodGet, "/v0/apps/t-sealed", nil, http.StatusOK), "title"); title != "Sealed note" {
+		t.Errorf("the app's title is %v: the lost cell's change ran again", title)
 	}
 }

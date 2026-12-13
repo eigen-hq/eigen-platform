@@ -857,8 +857,11 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	ctx, id := r.Context(), r.PathValue("id")
 	// One decision at a time: two admins at once would install twice.
-	s.requests.deciding.Lock()
-	defer s.requests.deciding.Unlock()
+	unlock, err := s.lock(ctx, lockDeciding)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	d, err := s.desk(ctx)
 	if err != nil {
 		return err

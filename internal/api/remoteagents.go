@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -38,11 +37,6 @@ const remoteAgentsSecret = "cell-remote-agents"
 // remoteWait is how long sendRemoteMessage waits for the remote run to
 // answer: below the minute an agent waits for the API.
 var remoteWait = 45 * time.Second
-
-// remoteMu keeps changes to remote agents and their tokens in order.
-// ponytail: one lock in the process, enough for the single API replica;
-// a lease if the API ever runs more.
-var remoteMu sync.Mutex
 
 // remoteClient calls only the URL an admin registered: it follows no
 // redirect.
@@ -149,10 +143,13 @@ func (s *Server) setRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Calle
 		return err
 	}
 	ctx := r.Context()
-	remoteMu.Lock()
-	defer remoteMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockRemote)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	var ra cellv1.RemoteAgent
-	err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &ra)
+	err = s.Kube.Get(ctx, client.ObjectKey{Name: name}, &ra)
 	exists := err == nil
 	if err != nil && !apierrors.IsNotFound(err) {
 		return err
@@ -249,12 +246,15 @@ func (s *Server) saveCred(ctx context.Context, secretName, name string, q outsid
 // again with the name starts without it.
 func (s *Server) removeRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
-	remoteMu.Lock()
-	defer remoteMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockRemote)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.setCred(r.Context(), remoteAgentsSecret, name, nil); err != nil {
 		return err
 	}
-	err := s.Kube.Delete(r.Context(), &cellv1.RemoteAgent{ObjectMeta: metav1.ObjectMeta{Name: name}})
+	err = s.Kube.Delete(r.Context(), &cellv1.RemoteAgent{ObjectMeta: metav1.ObjectMeta{Name: name}})
 	if apierrors.IsNotFound(err) {
 		return errorf(http.StatusNotFound, "no remote agent %q", name)
 	}

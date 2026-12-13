@@ -136,8 +136,12 @@ func (n *NamesBackup) serverStarted(ctx context.Context) (time.Time, error) {
 // ensureBackupSecret writes what an upload of the cell's own data needs: the
 // target's restic password and the key at the gateway for that data.
 func ensureBackupSecret(ctx context.Context, c client.Client, name, key string, t *backupTarget) error {
-	want := map[string][]byte{"RESTIC_PASSWORD": []byte(t.Password), "AWS_ACCESS_KEY_ID": []byte(key),
-		"AWS_SECRET_ACCESS_KEY": []byte(t.appSecret(key)), "AWS_DEFAULT_REGION": []byte(gatewayRegion)}
+	return ensureSystemSecret(ctx, c, name, map[string][]byte{"RESTIC_PASSWORD": []byte(t.Password), "AWS_ACCESS_KEY_ID": []byte(key),
+		"AWS_SECRET_ACCESS_KEY": []byte(t.appSecret(key)), "AWS_DEFAULT_REGION": []byte(gatewayRegion)})
+}
+
+// ensureSystemSecret keeps Secret name in the platform's namespace at want.
+func ensureSystemSecret(ctx context.Context, c client.Client, name string, want map[string][]byte) error {
 	var s corev1.Secret
 	err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &s)
 	if apierrors.IsNotFound(err) {

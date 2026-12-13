@@ -31,9 +31,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | First setup of a new cell | open | |
-| Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | |
-| Platform database backed up and restored, so a lost first machine costs no agent conversation, note, audit entry or knowledge: `cell-db` (E-98; notes E-105, the action record E-118, the knowledge E-147, model usage E-169) backed up like an app's database and restored by `make dr-test`; after a restore, conversations whose header is gone come back read-only and no run resumes, and the test proves that no finished change runs again; the tasks themselves (today resources) move in once | open | |
-| Platform database survives an outage: on a cell with two or more machines, `cell-db` runs a standby on another machine with automatic failover, so a lost Postgres pod or machine does not stop changes through the API (each change writes its audit row first); one machine keeps one instance; the API reconnects without a restart; a test kills the primary and a change succeeds afterwards; later, only if outages show up: audit rows held in Kubernetes while the database is down | open | |
 
 ### Approvals
 

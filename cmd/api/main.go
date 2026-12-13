@@ -18,11 +18,14 @@ import (
 	"syscall"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
 	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/leaderelection"
+	"k8s.io/client-go/tools/leaderelection/resourcelock"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -152,13 +155,17 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		return fmt.Errorf("platform database: %w", err)
 	}
 	defer db.Close()
+	// Changes hold their locks in the database, in every API pod, and it
+	// keeps the tasks' headers, so a restore brings conversations back
+	// (E-537).
+	platform.Locks, platform.Headers = db, db
 	cellCfg := cell.Config{Domain: domain}
 	db.Console = "https://" + cellCfg.Host("console")
 	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
 	authOrigin := "https://" + cellCfg.Host("auth")
 	consoleURL := "https://" + cellCfg.Host("console") + "/"
 	authURL := env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
-	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL}
+	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL, Lock: db.Lock}
 
 	// The own mail server (E-120): the API sets it up and keeps it so; its
 	// certificate comes later and renews in place.
@@ -279,41 +286,6 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
 	}
-	go platform.RecordRuns(ctx, 30*time.Second)
-	go platform.WarnSecurity(ctx, 30*time.Second)
-	go platform.MeterKeys(ctx, time.Minute)
-	go platform.MeterLookups(ctx, time.Minute)
-	go platform.MeterTraffic(ctx, time.Minute)
-	go platform.WatchCommits(ctx, 5*time.Minute)
-	go platform.WatchPush(ctx)
-	// What staff asked for moves on and is told of (E-494 to E-496).
-	go platform.KeepRequests(ctx, 5*time.Second)
-	go platform.KeepExports(ctx, 15*time.Second)
-	go platform.SweepAppEntries(ctx, time.Minute)
-	go platform.KeepMeaning(ctx)
-	// What belongs together goes by the rules of this release (E-466).
-	go func() {
-		_ = retry(ctx, log, "the links in the context index", func() error {
-			err := db.RelinkContext(ctx)
-			if err != nil {
-				log.Error("the links in the context index are not made anew", "error", err)
-			}
-			return err
-		})
-	}()
-	// The guide of this release with this cell's addresses (E-406); the
-	// domain changes only with a new install, which starts the API again.
-	go func() {
-		_ = retry(ctx, log, "the guide in the context index", func() error {
-			err := platform.WriteGuide(ctx, domain)
-			if err != nil {
-				log.Error("the guide is not in the context index", "error", err)
-			}
-			return err
-		})
-	}()
-	// Removed people go 20 days after their removal (E-271).
-	go platform.DeleteRemoved(ctx, time.Hour)
 	// Support from outside signs in only to the console and the API
 	// (E-392). Apart from the rest: until the gate stands, no one from
 	// support is let in, and everything else runs.
@@ -324,28 +296,68 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			platform.SupportGate.Store(true)
 		}
 	}()
-	go platform.ExpireSupport(ctx, 30*time.Second)
-	// The hosting profile's support account (E-473) and the first person's
-	// invite (E-474); without either it has nothing to do.
-	go platform.KeepHosting(ctx, 15*time.Second)
-	// postmaster@ and abuse@ reach the admins (E-273).
-	go platform.KeepAdminMail(ctx, time.Minute)
-	// Files whose time is over go within the hour, sent or read or not (E-209).
-	go func() {
-		for tick := time.NewTicker(time.Hour); ; {
-			if err := db.PruneAttachments(ctx); err != nil && ctx.Err() == nil {
-				log.Error("pruning files", "error", err)
+	// The passes over the cell run in one API pod, the one that holds the
+	// Lease (E-537): two would record, mail and meter everything twice.
+	lead(ctx, log, cfg, func(ctx context.Context) {
+		go platform.RecordRuns(ctx, 30*time.Second)
+		go platform.KeepTaskHeaders(ctx, 30*time.Second)
+		go platform.WarnSecurity(ctx, 30*time.Second)
+		go platform.MeterKeys(ctx, time.Minute)
+		go platform.MeterLookups(ctx, time.Minute)
+		go platform.MeterTraffic(ctx, time.Minute)
+		go platform.WatchCommits(ctx, 5*time.Minute)
+		go platform.WatchPush(ctx)
+		// What staff asked for moves on and is told of (E-494 to E-496).
+		go platform.KeepRequests(ctx, 5*time.Second)
+		go platform.KeepExports(ctx, 15*time.Second)
+		go platform.SweepAppEntries(ctx, time.Minute)
+		go platform.KeepMeaning(ctx)
+		// What belongs together goes by the rules of this release (E-466).
+		go func() {
+			_ = retry(ctx, log, "the links in the context index", func() error {
+				err := db.RelinkContext(ctx)
+				if err != nil {
+					log.Error("the links in the context index are not made anew", "error", err)
+				}
+				return err
+			})
+		}()
+		// The guide of this release with this cell's addresses (E-406); the
+		// domain changes only with a new install, which starts the API again.
+		go func() {
+			_ = retry(ctx, log, "the guide in the context index", func() error {
+				err := platform.WriteGuide(ctx, domain)
+				if err != nil {
+					log.Error("the guide is not in the context index", "error", err)
+				}
+				return err
+			})
+		}()
+		// Removed people go 20 days after their removal (E-271).
+		go platform.DeleteRemoved(ctx, time.Hour)
+		go platform.ExpireSupport(ctx, 30*time.Second)
+		// The hosting profile's support account (E-473) and the first person's
+		// invite (E-474); without either it has nothing to do.
+		go platform.KeepHosting(ctx, 15*time.Second)
+		// postmaster@ and abuse@ reach the admins (E-273).
+		go platform.KeepAdminMail(ctx, time.Minute)
+		// Files whose time is over go within the hour, sent or read or not (E-209).
+		go func() {
+			for tick := time.NewTicker(time.Hour); ; {
+				if err := db.PruneAttachments(ctx); err != nil && ctx.Err() == nil {
+					log.Error("pruning files", "error", err)
+				}
+				if err := db.PruneQuarantine(ctx); err != nil && ctx.Err() == nil {
+					log.Error("pruning the quarantine", "error", err)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+				}
 			}
-			if err := db.PruneQuarantine(ctx); err != nil && ctx.Err() == nil {
-				log.Error("pruning the quarantine", "error", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-tick.C:
-			}
-		}
-	}()
+		}()
+	})
 	handler := platform.Handler()
 	ready.Store(&handler)
 	log.Info("api ready")
@@ -355,6 +367,43 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	// Running requests get the shutdown's 10 seconds before the API ends.
 	<-stopped
 	return nil
+}
+
+// lead runs passes, with a context that ends with its lead, while this
+// process holds Lease cell-api in the platform's namespace; it takes the
+// lead again when it lost it. An update's new pod takes over within
+// seconds of the old one's end, which gives the Lease up.
+func lead(ctx context.Context, log *slog.Logger, cfg *rest.Config, passes func(context.Context)) {
+	clients, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		log.Error("no lead: the passes over the cell do not run", "error", err)
+		return
+	}
+	id, err := os.Hostname()
+	if err != nil {
+		log.Error("no lead: the passes over the cell do not run", "error", err)
+		return
+	}
+	lock := &resourcelock.LeaseLock{
+		LeaseMeta:  metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-api"},
+		Client:     clients.CoordinationV1(),
+		LockConfig: resourcelock.ResourceLockConfig{Identity: id},
+	}
+	go func() {
+		for ctx.Err() == nil {
+			leaderelection.RunOrDie(ctx, leaderelection.LeaderElectionConfig{
+				Lock: lock, Name: "cell-api", ReleaseOnCancel: true,
+				LeaseDuration: 15 * time.Second, RenewDeadline: 10 * time.Second, RetryPeriod: 2 * time.Second,
+				Callbacks: leaderelection.LeaderCallbacks{
+					OnStartedLeading: func(ctx context.Context) {
+						log.Info("leading the passes over the cell")
+						passes(ctx)
+					},
+					OnStoppedLeading: func() { log.Info("no longer leading the passes over the cell") },
+				},
+			})
+		}
+	}()
 }
 
 // retry runs f until it succeeds or the context ends (the identity may

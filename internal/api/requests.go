@@ -403,8 +403,11 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusBadRequest, "kind: app (something new), access (an app that runs but is closed to you) or share (your own app, for the company)")
 	}
 	q := &cellv1.Request{ObjectMeta: metav1.ObjectMeta{GenerateName: "request-"}, Spec: spec}
-	s.requests.mu.Lock()
-	defer s.requests.mu.Unlock()
+	unlock, err := s.lock(r.Context(), lockRequests)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	// Read again under the lock: a call made in parallel may have added one.
 	if now, err = s.requestsNow(ctx); err != nil {
 		return err
@@ -614,8 +617,11 @@ func say(q *cellv1.Request, m cellv1.RequestMessage) error {
 // changeRequest changes the status of request id, again on a conflict, and
 // gives the change its place in the order people follow.
 func (s *Server) changeRequest(ctx context.Context, id string, change func(*cellv1.Request) error) (*cellv1.Request, error) {
-	s.requests.mu.Lock()
-	defer s.requests.mu.Unlock()
+	unlock, err := s.lock(ctx, lockRequests)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	q, err := s.onRequest(ctx, id, func(q *cellv1.Request) error {
 		if err := change(q); err != nil {
 			return err
@@ -657,26 +663,25 @@ func (s *Server) putRequest(ctx context.Context, q *cellv1.Request) error {
 }
 
 // stamp gives q a time of change later than that of every request, so a
-// cursor never passes one by. The caller holds the lock, and the API runs
-// once (strategy Recreate).
+// cursor never passes one by. The caller holds lockRequests, in every API
+// process.
 func (s *Server) stamp(ctx context.Context, q *cellv1.Request) error {
-	if s.requests.last.IsZero() {
-		var list cellv1.RequestList
-		if err := s.Kube.List(ctx, &list); err != nil {
-			return err
-		}
-		s.requests.last = time.UnixMicro(1)
-		for _, o := range list.Items {
-			if o.Status.ChangedAt.After(s.requests.last) {
-				s.requests.last = o.Status.ChangedAt.Time
-			}
+	// Read every time: another API process may have stamped one since.
+	var list cellv1.RequestList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	last := time.UnixMicro(1)
+	for _, o := range list.Items {
+		if o.Status.ChangedAt.After(last) {
+			last = o.Status.ChangedAt.Time
 		}
 	}
 	t := s.now().Truncate(time.Microsecond)
-	if !t.After(s.requests.last) {
-		t = s.requests.last.Add(time.Microsecond)
+	if !t.After(last) {
+		t = last.Add(time.Microsecond)
 	}
-	s.requests.last, q.Status.ChangedAt = t, metav1.NewMicroTime(t)
+	q.Status.ChangedAt = metav1.NewMicroTime(t)
 	return nil
 }
 

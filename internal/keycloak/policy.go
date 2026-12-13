@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 )
 
 // The login policy lives in the realm: its password policy (length(N)) and
@@ -99,14 +98,14 @@ func (c *Client) LoginPolicy(ctx context.Context) (LoginPolicy, error) {
 	return LoginPolicy{SecondFactorRequired: es[0]["requirement"] == "DISABLED", PasswordMinLength: n}, nil
 }
 
-// policyMu keeps two changes of the policy from mixing their writes.
-// ponytail: one lock per process, enough for the one API pod.
-var policyMu sync.Mutex
-
 // SetLoginPolicy changes both.
 func (c *Client) SetLoginPolicy(ctx context.Context, p LoginPolicy) (LoginPolicy, error) {
-	policyMu.Lock()
-	defer policyMu.Unlock()
+	// LockPolicy keeps two changes of the policy from mixing their writes.
+	unlock, err := c.lock(ctx, LockPolicy)
+	if err != nil {
+		return LoginPolicy{}, err
+	}
+	defer unlock()
 	req := "REQUIRED"
 	if p.SecondFactorRequired {
 		req = "DISABLED"

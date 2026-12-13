@@ -378,7 +378,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	release, err := claim(r.PathValue("name"))
+	release, err := s.claim(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
 	}
@@ -609,8 +609,11 @@ func (s *Server) callResult(ctx context.Context, t *cellv1.Task, id string, p *c
 			return err
 		}
 	}
-	appending.Lock()
-	defer appending.Unlock()
+	unlock, err := s.lock(ctx, lockAppending)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	items, err := ts.Items(ctx, key)
 	if err != nil {
 		return err

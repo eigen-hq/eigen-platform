@@ -31,7 +31,7 @@ func TestDBUsage(t *testing.T) {
 	t.Cleanup(db.Close)
 	// From scratch: another test leaves the schema at a version from the
 	// future.
-	if _, err := db.pool.Exec(ctx, "drop table if exists database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, schema_version"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version"); err != nil {
 		t.Fatal(err)
 	}
 	testUsage(t, db)

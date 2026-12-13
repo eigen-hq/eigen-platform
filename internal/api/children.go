@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -21,10 +20,6 @@ const maxDepth = 3
 // maxChildren is how many child tasks one task asks for, so an agent in a
 // loop does not fan out (E-165).
 var maxChildren = 10
-
-// asking serializes counting a task's children and creating one: an agent's
-// parallel tool calls must not both count below the cap.
-var asking sync.Mutex
 
 // askAgent hands part of the caller's task to another of the cell's agents
 // as a child task (E-165): an ask about the same app, for the same person,
@@ -109,11 +104,15 @@ func (s *Server) askAgent(w http.ResponseWriter, r *http.Request, c *Caller) err
 }
 
 // newChild makes a child task unless the parent has maxChildren already.
-// ponytail: one API replica and a list of every task; a lease and a field
-// index if either grows.
+// lockAsking serializes counting and creating, in every API process: an
+// agent's parallel tool calls must not both count below the cap.
+// ponytail: a list of every task; a field index if it grows.
 func (s *Server) newChild(ctx context.Context, c *Caller, parent taskRef, agent, text string) (*cellv1.Task, error) {
-	asking.Lock()
-	defer asking.Unlock()
+	unlock, err := s.lock(ctx, lockAsking)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	var all cellv1.TaskList
 	if err := s.Kube.List(ctx, &all); err != nil {
 		return nil, err

@@ -1,0 +1,72 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"sync"
+)
+
+// Locks hold a name across every API process (E-537), so the API runs as
+// several pods and updates pod by pod: the platform database's.
+type Locks interface {
+	Lock(ctx context.Context, name string) (func(), error)
+	TryLock(ctx context.Context, name string) (func(), bool, error)
+}
+
+// The names locked. Each keeps one kind of change in one order.
+const (
+	// lockAsking: counting a task's children and making one (E-165).
+	lockAsking = "asking"
+	// lockProposing: an agent's proposal and the checks of its task's
+	// changes as one step.
+	lockProposing = "proposing"
+	// lockAppending: a transcript post and a claim that takes its task up
+	// again (E-184).
+	lockAppending = "appending"
+	// lockRemote: changes to remote agents and MCP servers and their tokens.
+	lockRemote = "remote"
+	// lockMail: a new mail password and a person's lock, removal or reset
+	// (E-215), an invite and a change of its address.
+	lockMail = "mail"
+	// lockBudget: one budget warning at a time checks, sends and marks.
+	lockBudget = "budget"
+	// lockRequests: a request's change and its stamp (E-494).
+	lockRequests = "requests"
+	// lockDeciding: one admin's decision on requests at a time.
+	lockDeciding = "deciding"
+)
+
+// localLocks stand in without the database: tests run one process.
+var localLocks sync.Map
+
+// lock holds name until the returned func.
+func (s *Server) lock(ctx context.Context, name string) (func(), error) {
+	if s.Locks != nil {
+		unlock, err := s.Locks.Lock(ctx, name)
+		if err != nil {
+			return nil, errorf(http.StatusServiceUnavailable, "the platform database does not answer, so nothing changes now: try again in a minute (%v)", err)
+		}
+		return unlock, nil
+	}
+	m, _ := localLocks.LoadOrStore(name, &sync.Mutex{})
+	mu := m.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock, nil
+}
+
+// tryLock holds name if no one does; false while another holds it.
+func (s *Server) tryLock(ctx context.Context, name string) (func(), bool, error) {
+	if s.Locks != nil {
+		unlock, ok, err := s.Locks.TryLock(ctx, name)
+		if err != nil {
+			return nil, false, errorf(http.StatusServiceUnavailable, "the platform database does not answer, so nothing changes now: try again in a minute (%v)", err)
+		}
+		return unlock, ok, nil
+	}
+	m, _ := localLocks.LoadOrStore(name, &sync.Mutex{})
+	mu := m.(*sync.Mutex)
+	if !mu.TryLock() {
+		return nil, false, nil
+	}
+	return mu.Unlock, true, nil
+}
