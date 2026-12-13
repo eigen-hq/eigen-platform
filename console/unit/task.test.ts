@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Change } from "../src/lib/change.ts";
-import { agentFor, agentName, asksAgent, depthFor, depthOf, findingsTitle, looseChanges, optionKey, reaches, stages, task, taskState, transcriptHolds, withTranscript, type Task } from "../src/lib/task.ts";
+import { agentFor, agentName, asksAgent, failureAsk, MAX_ASK, depthFor, depthOf, findingsTitle, looseChanges, optionKey, reaches, stages, task, taskState, transcriptHolds, withTranscript, type Task } from "../src/lib/task.ts";
 
 test("the transcript is read only after the task", async () => {
   const order: string[] = [];
@@ -214,4 +214,19 @@ test("a diagnose task without an app is about the cell", () => {
   const t = { kind: "diagnose", app: "", input: "" } as Task;
   assert.equal(task(t, ""), "Find out what is wrong with the cell");
   assert.equal(task({ ...t, app: "wiki" }, "Wiki"), "Find out what is wrong with Wiki");
+});
+
+test("a failure's technical text stays inside its fence", () => {
+  const count = (s: string, d: string) => s.split(d).length - 1;
+  for (const raw of [">><<<>x", "<<<<<<<y", "a>>>b<<<c", ">>\n>>>"]) {
+    const ask = failureAsk(["It failed."], raw, "Fix it.");
+    assert.equal(count(ask, "<<<"), 1, raw);
+    assert.equal(count(ask, ">>>"), 1, raw);
+    assert.ok(ask.endsWith("\n>>>\n\nFix it."), raw);
+  }
+  const long = failureAsk(["It failed."], "a".repeat(10000), "Fix it.");
+  assert.ok(long.length <= MAX_ASK);
+  assert.ok(long.startsWith("It failed."));
+  assert.ok(long.endsWith("\n>>>\n\nFix it."));
+  assert.equal(failureAsk(["It failed.", undefined, false], undefined, "Fix it."), "It failed.\n\nFix it.");
 });
