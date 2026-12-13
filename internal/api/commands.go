@@ -103,6 +103,9 @@ func checkArgv(argv []string) error {
 			return errorf(http.StatusBadRequest, "an argument is at most 1000 characters")
 		}
 	}
+	if n := len([]rune(cellv1.ArgvText(argv))); n > 2000 {
+		return errorf(http.StatusBadRequest, "the command is %d characters: an admin reads it whole before it runs, so at most 2000", n)
+	}
 	p := program(argv[0])
 	if slices.Contains(wrappers, p) {
 		return &Error{Status: http.StatusBadRequest, Code: "no-shell", Msg: fmt.Sprintf("%s runs other commands", p),
@@ -119,9 +122,10 @@ func checkArgv(argv []string) error {
 }
 
 // checkHelp checks the words of a help read, which runs with no person:
-// the app's own program, called directly, and its subcommands. It may not
-// run code it is given: no shell, wrapper or interpreter, and no path after
-// the program. A program that ignores --help is the one case left (E-531).
+// the app's own program, called directly, and its subcommands, with --help
+// right after the program. It may not run code it is given: no shell,
+// wrapper or interpreter, and no path after the program. A program that
+// reads no options at all is the one case left (E-531).
 func checkHelp(words []string) error {
 	if len(words) == 0 || len(words) > 6 {
 		return errorf(http.StatusBadRequest, "words are the app's program and up to 5 subcommands, such as [\"/var/www/html/occ\", \"group:adduser\"]")
@@ -182,7 +186,7 @@ func commandSays(app string, c *cellv1.ChangeCommand) string {
 		return "In " + app + ", read " + c.Says()
 	}
 	if len(c.Argv) > 0 {
-		s := "In " + app + ", run \"" + c.Says() + "\""
+		s := "In " + app + ", run `" + c.Says() + "`"
 		if c.User != "" {
 			s += " as " + c.User
 		}

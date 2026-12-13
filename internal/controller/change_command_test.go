@@ -87,15 +87,15 @@ func TestCommand(t *testing.T) {
 	if phase, msg := run(stale); phase != cellv1.RunFailed || !strings.Contains(msg, "now marks it change") || len(ran) != 3 {
 		t.Errorf("stale effect: %s %q", phase, msg)
 	}
-	// The help of a CLI runs with --help added, as the user it names, and
-	// ends with what it printed.
+	// The help of a CLI runs with --help right after the program, as the
+	// user it names, and ends with what it printed.
 	out = "Usage: group:adduser\n"
 	help := change("help", cellv1.ChangeCommand{Help: []string{"/var/www/html/occ", "group:adduser"}, User: "www-data", Effect: cellv1.EffectRead})
 	if err := c.Create(ctx, help); err != nil {
 		t.Fatal(err)
 	}
 	if phase, _ := run(help); phase != cellv1.RunSucceeded || help.Status.Output != out ||
-		!slices.Equal(ran[3], []string{"runuser", "-u", "www-data", "--", "/var/www/html/occ", "group:adduser", "--help"}) {
+		!slices.Equal(ran[3], []string{"runuser", "-u", "www-data", "--", "/var/www/html/occ", "--help", "group:adduser"}) {
 		t.Errorf("help: %s, ran %v", phase, ran[len(ran)-1])
 	}
 	// A command found out runs as given and goes on to the health check,

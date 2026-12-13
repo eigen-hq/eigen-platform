@@ -855,7 +855,7 @@ export function cell(now: number, domain: string): Cell {
             { access: { app: "crm", groups: ["Sales"] }, says: "Open crm to Sales (now: everyone)" },
             {
               command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
-              says: 'In nextcloud, run "/var/www/html/occ group:adduser editors anna" as www-data (the agent expects it to change)',
+              says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
               why: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
             },
           ],

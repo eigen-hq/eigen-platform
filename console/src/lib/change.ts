@@ -50,7 +50,7 @@ export function headline(c: Change, title: string): string {
       // or one the app keeps, with its arguments.
       const cmd = c.command;
       if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
-      if (cmd?.argv?.length) return `Run ${cmd.argv.join(" ")} in ${title}${cmd.user ? ` as ${cmd.user}` : ""}`;
+      if (cmd?.argv?.length) return `Run ${argvText(cmd.argv)} in ${title}${cmd.user ? ` as ${cmd.user}` : ""}`;
       const args = Object.entries(cmd?.args ?? {}).map(([k, v]) => `${k} ${v}`);
       return `Run ${cmd?.name ?? "a command"} in ${title}${args.length ? ` (${args.join(", ")})` : ""}`;
     }
@@ -232,6 +232,11 @@ export const safety = (c: Change): string =>
           : "It only adds; nothing else changes",
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
+
+/** A command found out, whole and quoted where an argument holds a space or
+ * a quote: a person reads exactly what runs (E-531). */
+const quoted = /[\s"'`\\]/;
+const argvText = (argv: string[]) => argv.map((a) => (a === "" || quoted.test(a) ? JSON.stringify(a) : a)).join(" ");
 
 /** A command the platform knows only reads or adds: its CLI's help, or one
  * the app keeps marked so. An agent's word on one it found out counts for

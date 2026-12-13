@@ -70,7 +70,7 @@ func TestPlan(t *testing.T) {
 	}
 	// A command found out from the app's docs is a step too, read as it runs.
 	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"command": map[string]any{"app": "crm", "argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change"}}}}); code != 202 ||
-		field(nth(field(body, "values", "steps"), 0), "says") != `In crm, run "/opt/crm/bin/crm lock anna" (the agent expects it to change)` {
+		field(nth(field(body, "values", "steps"), 0), "says") != "In crm, run `/opt/crm/bin/crm lock anna` (the agent expects it to change)" {
 		t.Errorf("a found-out command in a plan: %d %v", code, body)
 	}
 	plan := map[string]any{"summary": "Anna moves to Finance", "steps": []any{
@@ -175,6 +175,7 @@ func TestAppCommands(t *testing.T) {
 		"a wrapper":         {"argv": []string{"env", "A=1", "occ"}, "effect": "read"},
 		"inline code":       {"argv": []string{"php", "-r", "echo 1;"}, "effect": "read"},
 		"no effect":         {"argv": []string{"/var/www/html/occ", "user:list"}},
+		"too long to read":  {"argv": []string{"/var/www/html/occ", strings.Repeat("x", 990), strings.Repeat("y", 990), strings.Repeat("z", 990)}, "effect": "read"},
 	} {
 		if code, body := run("commands", body); code != 400 {
 			t.Errorf("%s: %d %v", name, code, body)
@@ -196,8 +197,12 @@ func TestAppCommands(t *testing.T) {
 	}
 	code, body = run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "user:list"}, "user": "www-data", "effect": "read"})
 	if code != 202 || field(body, "approval", "decision") != nil || field(body, "risk") != "high" ||
-		field(body, "reason") != `In notes, run "/var/www/html/occ user:list" as www-data (the agent expects it to read)` {
+		field(body, "reason") != "In notes, run `/var/www/html/occ user:list` as www-data (the agent expects it to read)" {
 		t.Errorf("a command found out waits, whatever the agent expects: %d %v", code, body)
+	}
+	// Shown whole, where each argument ends: nothing a person approves is cut.
+	if _, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:add", "Sales Team"}, "user": "www-data", "effect": "add"}); field(body, "reason") != "In notes, run `/var/www/html/occ group:add \"Sales Team\"` as www-data (the agent expects it to add)" {
+		t.Errorf("an argument with a space: %v", body)
 	}
 	// The operator runs the reads: here the fake ends them with output.
 	defer func(w time.Duration) { commandWait = w }(commandWait)

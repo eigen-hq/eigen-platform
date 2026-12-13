@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	jsonpatch "github.com/evanphx/json-patch/v5"
@@ -427,17 +428,26 @@ func (c *ChangeCommand) Reads() bool {
 	return c != nil && (len(c.Help) > 0 || c.Name != "" && c.Effect == EffectRead)
 }
 
+// ArgvText is argv as a person reads it before it runs, whole: an argument
+// with a space, a quote or nothing in it is quoted, so where one ends shows.
+func ArgvText(argv []string) string {
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		out[i] = a
+		if a == "" || strings.ContainsAny(a, " \t\n\"'`\\") {
+			out[i] = strconv.Quote(a)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
 // Says is the command as a person reads it.
 func (c *ChangeCommand) Says() string {
 	switch {
 	case len(c.Help) > 0:
 		return "the help of " + strings.Join(c.Help, " ")
 	case len(c.Argv) > 0:
-		s := strings.Join(c.Argv, " ")
-		if r := []rune(s); len(r) > 200 {
-			s = string(r[:200]) + "..."
-		}
-		return s
+		return ArgvText(c.Argv)
 	}
 	return c.Name
 }
