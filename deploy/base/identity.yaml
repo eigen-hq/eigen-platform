@@ -22,8 +22,8 @@ spec:
       secret:
         name: identity-db-credentials
 ---
-# Only the cell's own services and the database operator reach the identity
-# database; apps run in the same pod network.
+# Only Keycloak, the database's own instances and the database operator
+# reach the identity database; apps run in the same pod network.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -36,9 +36,12 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - namespaceSelector:
+        - podSelector:
             matchLabels:
-              kubernetes.io/metadata.name: cell-system
+              app.kubernetes.io/name: keycloak
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: identity-db
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: cnpg-system
