@@ -16,7 +16,7 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 1. Open Organization, `https://console.{{domain}}/organization`. It is in the account menu, under your initials at the top right.
 2. Under **People**, press **Add a person**.
 3. Fill in **Username** and **Name**. The username cannot change later.
-4. Fill in **Email**, so the invite reaches them by mail.
+4. Fill in **Email**, so the invite reaches them by mail. Without one, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one), shown on their row with "in apps". Change it any time by entering an email.
 5. Leave **First password** empty. The cell then sends an invite.
 6. Under **Groups**, tick the groups of their team or department. They get the apps open to those groups (Guide: Sort people into groups).
 7. Press **Add**.

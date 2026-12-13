@@ -9545,7 +9545,8 @@ components:
       properties:
         username: {type: string}
         name: {type: string}
-        email: {type: string}
+        email: {type: string, description: "The address the person was given; the platform mails only to it."}
+        address: {type: string, description: "The address apps know the person by: email, else one the cell gives them, firstname.lastname@<mail domain>, numbered when taken, or their mailbox's address (E-540). Left out for machine accounts and until the platform gave it, within a minute."}
         groups: {type: array, items: {type: string}}
         active: {type: boolean, description: False while the account is locked.}
         lastLogin: {type: string, format: date-time, description: Left out if the person never signed in.}

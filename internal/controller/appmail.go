@@ -182,7 +182,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 				return nil, "", err
 			}
 			for _, u := range users {
-				if strings.EqualFold(u.Email, addr) {
+				if strings.EqualFold(u.Address, addr) {
 					return without(fmt.Sprintf("%s is %s's address: the app needs another name to send mail", addr, u.Username))
 				}
 			}

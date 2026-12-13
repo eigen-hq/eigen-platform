@@ -248,7 +248,7 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 	if err != nil {
 		return Invite{}, err
 	}
-	if mail && m != nil && u.Email != "" {
+	if mail && m != nil && u.entered() != "" {
 		// Someone who was in already gets a new password, not a new cell.
 		if len(u.Attributes[firstAttr]) > 0 {
 			in, err := c.lastLogin(ctx, u.ID, "")

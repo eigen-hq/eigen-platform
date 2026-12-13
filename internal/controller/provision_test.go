@@ -70,9 +70,10 @@ func TestProvisionApp(t *testing.T) {
 	p := &Provisioner{Client: k8s, Reader: k8s, HTTP: &http.Client{Transport: toServer{u}}}
 
 	users := []keycloak.User{
-		{Username: "ann", UID: "u-ann", Email: "ann@example.com", Name: "Ann", Active: true},
-		{Username: "bot", UID: "u-bot", Email: "bot@example.com", Active: true, Machine: true},
-		{Username: "lee", UID: "u-lee", Email: "lee@example.com", Active: false},
+		// Ann was given no address: apps get hers on the cell (E-540).
+		{Username: "ann", UID: "u-ann", Address: "ann@cell.test", Name: "Ann", Active: true},
+		{Username: "bot", UID: "u-bot", Email: "bot@example.com", Address: "bot@example.com", Active: true, Machine: true},
+		{Username: "lee", UID: "u-lee", Email: "lee@example.com", Address: "lee@example.com", Active: false},
 	}
 	n, err := p.provisionApp(ctx, app, users)
 	if err != nil || n != 1 {

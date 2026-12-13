@@ -45,6 +45,7 @@ type userView struct {
 	Username  string     `json:"username"`
 	Name      string     `json:"name"`
 	Email     string     `json:"email,omitempty"`
+	Address   string     `json:"address,omitempty"`
 	Groups    []string   `json:"groups"`
 	Active    bool       `json:"active"`
 	LastLogin *time.Time `json:"lastLogin,omitempty"`
@@ -95,7 +96,7 @@ func viewUser(u keycloak.User) userView {
 		groups = []string{}
 	}
 	sort.Strings(groups)
-	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine}
+	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine}
 	if u.Removed != nil {
 		at := u.Removed.Add(removeAfter)
 		v.DeleteAt, v.MailboxGoes = &at, u.DropMailbox
@@ -179,6 +180,66 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	writeJSON(w, http.StatusCreated, viewUser(u))
 	return nil
+}
+
+// KeepAddresses gives everyone without an address one on the cell every
+// interval (E-540), firstname.lastname@<mail domain>: the address apps know
+// them by. The mail domain is the own mail server's, else the
+// cell's.
+func (s *Server) KeepAddresses(ctx context.Context, every time.Duration) {
+	for {
+		if err := s.giveAddresses(ctx); err != nil && ctx.Err() == nil {
+			s.log().Info("people without an address got none", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+func (s *Server) giveAddresses(ctx context.Context) error {
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return err
+	}
+	d := s.Domain
+	if o != nil {
+		d = o.domain
+	}
+	if d == "" {
+		return errors.New("the cell's domain is not known")
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	// postmaster@, abuse@ and the like reach the admins, not the person;
+	// admin@ is the start admin's own (E-274).
+	var senders []string
+	for _, r := range stalwart.Reserved {
+		if r != "admin" {
+			senders = append(senders, r+"@"+d)
+		}
+	}
+	for _, a := range apps.Items {
+		if m := a.Status.Mail; m != nil && m.Address != "" {
+			senders = append(senders, m.Address)
+		}
+	}
+	// A person with a mailbox here is reached at it.
+	var boxes []string
+	if o != nil && s.Mailboxes != nil {
+		list, err := s.Mailboxes.List(ctx)
+		if err != nil {
+			return mailboxError(err)
+		}
+		for _, m := range list {
+			boxes = append(boxes, m.Name)
+		}
+	}
+	return s.Identity.GiveAddresses(ctx, d, senders, boxes)
 }
 
 // nameFree checks that no app holds the username or the address of a new
@@ -530,7 +591,8 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 }
 
 // updateUser changes a person's name or mail address; a field left out
-// stays, an empty address takes it away.
+// stays, an empty address takes it away (KeepAddresses gives them their
+// address on the cell).
 func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Name  *string `json:"name"`

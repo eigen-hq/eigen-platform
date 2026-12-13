@@ -351,6 +351,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.KeepHosting(ctx, 15*time.Second)
 		// postmaster@ and abuse@ reach the admins (E-273).
 		go platform.KeepAdminMail(ctx, time.Minute)
+		// Everyone who may open an app has an address there (E-540).
+		go platform.KeepAddresses(ctx, time.Minute)
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		go func() {
 			for tick := time.NewTicker(time.Hour); ; {

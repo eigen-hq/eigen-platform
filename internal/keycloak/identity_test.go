@@ -2,10 +2,12 @@ package keycloak
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,5 +88,77 @@ func TestSignIns(t *testing.T) {
 		{At: time.UnixMilli(5000).UTC(), Client: "notes", Failed: true}}
 	if len(asked) != 2 || asked[0] != ConsoleClient+" LOGIN,LOGIN_ERROR" || !slices.Equal(got, want) {
 		t.Errorf("asked %q, got %+v", asked, got)
+	}
+}
+
+// A person without an address gets firstname.lastname@ the mail domain,
+// numbered when taken, their mailbox's address when they have one, and a
+// given one follows the mail domain; an address they entered, machine and
+// support accounts stay as they are. The marked one is the apps', never
+// the platform's (E-540).
+func TestGiveAddresses(t *testing.T) {
+	users := map[string]map[string]any{
+		"1": {"id": "1", "username": "admin", "firstName": "Admin"},
+		"2": {"id": "2", "username": "anna", "firstName": "Anna Schmidt", "email": "anna@example.com"},
+		"3": {"id": "3", "username": "bob", "firstName": "Bob", "email": "bob.lee@old.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
+		"4": {"id": "4", "username": "script", "attributes": map[string]any{machineAttr: []string{"true"}}},
+		"5": {"id": "5", "username": "help", "attributes": map[string]any{supportAttr: []string{"{}"}}},
+		"6": {"id": "6", "username": "jw", "firstName": "Jürgen Weiß"},
+		"7": {"id": "7", "username": "jw2", "firstName": "Jürgen Weiß"},
+		"8": {"id": "8", "username": "root", "firstName": "Root"},
+		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali"},
+	}
+	var put []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		switch {
+		case r.Method == http.MethodGet && id == "users":
+			all := []map[string]any{}
+			for _, k := range slices.Sorted(maps.Keys(users)) {
+				all = append(all, users[k])
+			}
+			_ = json.NewEncoder(w).Encode(all)
+		case r.Method == http.MethodGet:
+			_ = json.NewEncoder(w).Encode(users[id])
+		case r.Method == http.MethodPut:
+			var rep map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&rep)
+			users[id] = rep
+			put = append(put, id)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"1": "admin@cell.test", "2": "anna@example.com", "3": "bob.lee@cell.test", "4": "", "5": "",
+		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test"}
+	for id, w := range want {
+		if got, _ := users[id]["email"].(string); got != w {
+			t.Errorf("%s: %q, want %q", users[id]["username"], got, w)
+		}
+	}
+	n := len(put)
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil || len(put) != n {
+		t.Fatalf("a second pass changed %v: %v", put[n:], err)
+	}
+	raw, _ := json.Marshal(users["6"])
+	var jw kuser
+	_ = json.Unmarshal(raw, &jw)
+	if v := jw.view(nil, false, nil); v.Email != "" || v.Address != "juergen.weiss@cell.test" {
+		t.Errorf("jw: email %q, address %q", v.Email, v.Address)
+	}
+}
+
+func TestLocalPart(t *testing.T) {
+	for name, want := range map[string]string{
+		"Peter Otto": "peter.otto", "  Anna-Lena  Müller ": "anna.lena.mueller", "José García": "jose.garcia",
+		"Søren Ødegård": "soeren.oedegaard", "O'Brien": "o.brien", "李雷": "ll", "": "ll",
+	} {
+		if got := LocalPart(name, "ll"); got != want {
+			t.Errorf("%q: %q, want %q", name, got, want)
+		}
 	}
 }

@@ -139,15 +139,16 @@ func (p *Provisioner) provisionApp(ctx context.Context, app *cellv1.App, users [
 
 // syncPeople makes the app's users what the identity says (scim.Sync), and
 // returns how many may use the app. Machine and support accounts sign in to
-// no app, and the app finds people by their address; a locked person, or
-// one outside the app's groups, is inactive.
+// no app, and the app finds people by their address, the one on the cell
+// when they were given none (E-540); a locked person, or one outside the
+// app's groups, is inactive.
 func syncPeople(ctx context.Context, c *scim.Client, users []keycloak.User, may func(username string) (bool, error)) (int, error) {
 	known := map[string]bool{}
 	var want []scim.User
 	active := 0
 	for _, u := range users {
 		known[u.UID] = true
-		if u.Machine || u.Support != nil || u.Email == "" || u.UID == "" {
+		if u.Machine || u.Support != nil || u.Address == "" || u.UID == "" {
 			continue
 		}
 		ok := u.Active
@@ -160,7 +161,7 @@ func syncPeople(ctx context.Context, c *scim.Client, users []keycloak.User, may 
 		if ok {
 			active++
 		}
-		want = append(want, scim.Person(u.UID, u.Email, u.Name, ok))
+		want = append(want, scim.Person(u.UID, u.Address, u.Name, ok))
 	}
 	return active, c.Sync(ctx, func(id string) bool { return known[id] }, want)
 }
