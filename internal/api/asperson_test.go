@@ -171,6 +171,10 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	if code != 200 || (*reqs)[0].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:r1" {
 		t.Fatalf("read: %d %v", code, body)
 	}
+	// What it read is the person's: the task becomes theirs alone (E-236).
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &task); err != nil || !task.Status.Private {
+		t.Errorf("the task stays open to others after reading as the person: %v", err)
+	}
 	code, body = h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "DELETE", "path": "/api/v1/tasks/7"})
 	if code != 403 || field(body, "code") != "propose-step" || field(nth(field(body, "next"), 0), "operation") != "runPlan" {
 		t.Fatalf("delete: %d %v", code, body)

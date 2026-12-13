@@ -161,6 +161,11 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	if err != nil {
 		return nil, err
 	}
+	if method == "tools/call" {
+		if err := s.readsAs(ctx, app); err != nil {
+			return nil, err
+		}
+	}
 	actionDetail(ctx, "for "+p.Username+", with "+how)
 	res, err := appToolsClient.Do(req)
 	if err != nil {

@@ -191,6 +191,9 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	if err != nil {
 		return nil, err
 	}
+	if err := s.readsAs(ctx, app); err != nil {
+		return nil, err
+	}
 	res, err := appAPIClient.Do(req)
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", appTitle(app))

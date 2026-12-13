@@ -208,6 +208,21 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	return p.Username + "'s sign-in", nil
 }
 
+// readsAs marks private the task an agent works in, or whose plan a person
+// approves, before an app answers it as the person (E-236): what comes back
+// is theirs to see, and from then on only they reply to it. An app without
+// a sign-in answers everyone the same.
+func (s *Server) readsAs(ctx context.Context, app *cellv1.App) error {
+	name := taskOf(ctx).Name
+	if name == "" {
+		name, _ = ctx.Value(proposalTaskKey{}).(string)
+	}
+	if name == "" || !signedIn(app) {
+		return nil
+	}
+	return s.taint(ctx, name)
+}
+
 // signedIn tells an app that checks who calls: one with a login.
 func signedIn(app *cellv1.App) bool {
 	return app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy"
