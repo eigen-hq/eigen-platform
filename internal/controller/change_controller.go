@@ -347,6 +347,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if b := cellv1.GrantsAppTools(now.Spec.Access, spec.Access); ok && b != "" {
 					return end(cellv1.RunFailed, "the change lets app "+app.Name+" use the tools of "+b+" for more people, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}
+				if ok && cellv1.WidensReach(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "the change opens app "+app.Name+" to people it kept out, past the departments of "+cr.Spec.Approval.By+", who approved: propose the change again for an admin")
+				}
 				if ok && cellv1.AddsMailboxes(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "the change lets app "+app.Name+" read and send people's mail, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}

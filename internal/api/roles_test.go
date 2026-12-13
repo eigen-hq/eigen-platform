@@ -100,7 +100,13 @@ func TestManagerDecides(t *testing.T) {
 	// whole (E-391).
 	done := waiting("crm-done", "crm", "update", `{"version":"1"}`)
 	done.Status.Phase = cellv1.RunSucceeded
-	h := newHarness(t, app("crm", "sales"), app("board", "sales-east"), app("wiki"), app("ledger", "sales", "finance"),
+	// From where an app opens (E-528): narrowing is the department's,
+	// opening it to people it kept out an admin's.
+	payroll := app("payroll", "sales")
+	payroll.Spec.Access.Reach = "network"
+	h := newHarness(t, app("crm", "sales"), app("board", "sales-east"), app("wiki"), app("ledger", "sales", "finance"), payroll,
+		waiting("crm-network", "crm", "update", `{"access":{"reach":"network"}}`),
+		waiting("payroll-open", "payroll", "update", `{"access":{"reach":"anyone"}}`),
 		waiting("crm-update", "crm", "update", `{"version":"2"}`),
 		waiting("board-restart", "board", "restart", ""),
 		waiting("crm-restore", "crm", "restore", ""),
@@ -149,7 +155,7 @@ func TestManagerDecides(t *testing.T) {
 			t.Errorf("manager sees %s: %v", name, c)
 		}
 	}
-	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-no-platform": true, "crm-platform": false, "crm-mail": false, "crm-open-port": false, "crm-case": false,
+	for name, want := range map[string]bool{"crm-update": true, "board-restart": true, "crm-restore": true, "crm-team": true, "crm-port": true, "crm-close-ports": true, "crm-no-platform": true, "crm-platform": false, "crm-mail": false, "crm-open-port": false, "crm-case": false, "crm-network": true, "payroll-open": false,
 		"wiki-update": false, "ledger-update": false, "crm-open": false, "crm-unset": false, "crm-widen": false, "crm-remove": false, "shop-install": false, "crm-done": false, "crm-deploy": false} {
 		if may[name] != want {
 			t.Errorf("manager may decide %s: %v, want %v", name, may[name], want)
@@ -166,7 +172,7 @@ func TestManagerDecides(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/changes/crm-update/approve", "manager:sales-east", nil); code != 403 {
 		t.Errorf("team manager approves: %d", code)
 	}
-	for _, name := range []string{"wiki-update", "ledger-update", "crm-open-port", "crm-platform", "crm-case", "crm-open", "crm-unset", "crm-widen", "crm-remove", "shop-install"} {
+	for _, name := range []string{"payroll-open", "wiki-update", "ledger-update", "crm-open-port", "crm-platform", "crm-case", "crm-open", "crm-unset", "crm-widen", "crm-remove", "shop-install"} {
 		if code, _ := h.do("POST", "/v0/changes/"+name+"/approve", "manager:sales", nil); code != 403 {
 			t.Errorf("manager approves %s: %d", name, code)
 		}
