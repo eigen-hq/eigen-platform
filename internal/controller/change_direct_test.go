@@ -33,6 +33,10 @@ func TestDirect(t *testing.T) {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionDirect, Reason: "it does not start", Direct: &d},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: "notes-pre", StartedAt: &metav1.Time{Time: time.Now()}}}
 	}
+	// The app's own pod holds the volume on its machine.
+	holder := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-1", Namespace: "app-notes", Labels: map[string]string{cellv1.LabelApp: "notes"}},
+		Spec:   corev1.PodSpec{NodeName: "m2", Volumes: []corev1.Volume{{Name: "d", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "data"}}}}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	running := func(cr *cellv1.ChangeRequest) *corev1.Pod {
 		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: cr.Name + "-pod", Namespace: "app-notes", Labels: map[string]string{"batch.kubernetes.io/job-name": jobName("direct", cr.Name)}},
 			Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "direct", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}}
@@ -45,7 +49,7 @@ func TestDirect(t *testing.T) {
 	waits := change("waits", cellv1.ChangeDirect{Kind: cellv1.DirectList, Path: "/var/www/html"})
 	crashing := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-0", Namespace: "app-notes", Labels: map[string]string{cellv1.LabelApp: "notes"}},
 		Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}}}}}
-	c := fakeClient(k8s.Scheme(), read, edit, twice, query, waits, running(read), running(edit), running(twice), running(query), crashing)
+	c := fakeClient(k8s.Scheme(), read, edit, twice, query, waits, running(read), running(edit), running(twice), running(query), crashing, holder)
 	var ran [][]string
 	content := "<?php\n$CONFIG = array (\n  'dbpassword' => 'hunter2hunter2',\n  'debug' => true;\n);\n"
 	r := &ChangeReconciler{Client: c, Command: func(_ context.Context, ns, pod, container string, argv []string, _ int64) ([]byte, error) {
@@ -54,7 +58,7 @@ func TestDirect(t *testing.T) {
 		}
 		ran = append(ran, argv)
 		switch argv[0] {
-		case "cat":
+		case "head":
 			return []byte(content), nil
 		case "psql":
 			return []byte(" count \n-------\n     0\n"), nil
@@ -78,7 +82,7 @@ func TestDirect(t *testing.T) {
 	}
 
 	if phase, msg := run(read); phase != cellv1.RunSucceeded || !strings.Contains(read.Status.Output, "<withheld>") || strings.Contains(read.Status.Output, "hunter2") ||
-		!slices.Equal(ran[0], []string{"cat", "/v/config/config.php"}) {
+		!slices.Equal(ran[0], []string{"head", "-c", "32769", "/v/config/config.php"}) {
 		t.Errorf("a read: %s %q, output %q, ran %v", phase, msg, read.Status.Output, ran)
 	}
 	var job batchv1.Job
@@ -119,5 +123,8 @@ func TestDirect(t *testing.T) {
 	n = len(ran)
 	if phase, msg := run(waits); phase != "" || msg != "starting the direct access" || len(ran) != n || waits.Status.AppliedAt != nil {
 		t.Errorf("before its pod runs: %s %q", phase, msg)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-notes", Name: jobName("direct", "waits")}, &job); err != nil || pinnedNode(&job.Spec.Template.Spec) != "m2" {
+		t.Errorf("the access pod is not kept where the volume is: %v %q", err, pinnedNode(&job.Spec.Template.Spec))
 	}
 }

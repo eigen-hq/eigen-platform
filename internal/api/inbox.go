@@ -280,7 +280,11 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Run " + argvText(cmd.Argv) + " in " + title
 	case "direct":
 		if d := cr.Spec.Direct; d != nil {
-			return "Reach " + title + "'s data directly: " + d.Says()
+			s := d.Says()
+			if r := []rune(s); len(r) > 120 {
+				s = string(r[:120]) + "..."
+			}
+			return "Reach " + title + "'s data directly: " + s
 		}
 		return "Reach " + title + "'s data directly"
 	}

@@ -133,7 +133,16 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 		return notRun(why)
 	}
 	if err := r.Get(ctx, client.ObjectKeyFromObject(job), job); apierrors.IsNotFound(err) {
-		if err := r.Create(ctx, job); err != nil {
+		// On the machine that holds the volume (RWO), where the app's own
+		// pod runs.
+		if len(job.Spec.Template.Spec.Volumes) > 0 {
+			node, err := claimNode(ctx, r, job.Namespace, []string{job.Spec.Template.Spec.Volumes[0].PersistentVolumeClaim.ClaimName})
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			onNode(&job.Spec.Template.Spec, node)
+		}
+		if err := r.Create(ctx, job); err != nil && !apierrors.IsAlreadyExists(err) {
 			return ctrl.Result{}, err
 		}
 	} else if err != nil {
@@ -167,8 +176,9 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 		ctrl.LoggerFrom(ctx).Error(derr, "deleting the direct access pod", "job", job.Name)
 	}
 	// What it read reaches agents and their model provider (E-103):
-	// secrets stay back, as in logs.
-	cr.Status.Output = cell.WithholdText(strings.ToValidUTF8(out, "?"))
+	// secrets stay back, as in logs, line by line: a JSON file keeps its
+	// form, so an edit can quote it.
+	cr.Status.Output, _ = cell.WithholdSecrets(strings.ToValidUTF8(out, "?"))
 	if n := len(cr.Status.Output); n > directOutput {
 		cr.Status.Output = strings.ToValidUTF8(cr.Status.Output[:directOutput], "") + "\n[cut at 32 KiB]"
 	}
@@ -235,15 +245,17 @@ func (r *ChangeReconciler) directRun(ctx context.Context, ns, pod, file string, 
 	case cellv1.DirectList:
 		return exec([]string{"ls", "-lan", file}, directOutput+1)
 	case cellv1.DirectRead:
-		return exec([]string{"cat", file}, directOutput+1)
+		// A log of gigabytes reads only what is kept.
+		return exec([]string{"head", "-c", fmt.Sprint(directOutput + 1), file}, directOutput+1)
 	case cellv1.DirectQuery, cellv1.DirectSQL:
 		return exec([]string{"psql", "-X", "-v", "ON_ERROR_STOP=1", "-1", "-c", d.SQL}, directOutput+1)
 	}
 	// An edit: read, replace in order, write back in place (owner and mode
 	// stay).
-	text, err := exec([]string{"cat", file}, directFile+1)
+	text, err := exec([]string{"head", "-c", fmt.Sprint(directFile + 1), file}, directFile+1)
 	if err != nil {
-		return text, &directStop{"it could not be read: " + lastLine(cell.WithholdText(text))}
+		text, _ = cell.WithholdSecrets(text)
+		return text, &directStop{"it could not be read: " + lastLine(text)}
 	}
 	if len(text) > directFile {
 		return "", &directStop{fmt.Sprintf("the file is larger than %d KiB, more than an edit rewrites", directFile>>10)}

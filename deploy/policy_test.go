@@ -353,6 +353,13 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		cr.Spec.Approval.By, cr.Spec.Requester.Name = cellv1.PolicySensor, "sensor"
 		return cr
 	}
+	// A direct access to the app's files (E-536).
+	direct := func(by string) *cellv1.ChangeRequest {
+		cr := change("direct", by)
+		cr.Spec.Reason = "The app does not start: config.php is broken."
+		cr.Spec.Direct = &cellv1.ChangeDirect{Kind: cellv1.DirectRead, Path: "/var/www/html/config/config.php"}
+		return cr
+	}
 	create := func(k client.Client, o client.Object) error { return k.Create(ctx, o, client.DryRunAll) }
 	// The policy takes a moment to apply.
 	deadline := time.Now().Add(30 * time.Second)
@@ -373,6 +380,10 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"personal by the API", api, change("restart", cellv1.PolicyPersonal), false},
 		{"personal by the operator", operator, change("remove", cellv1.PolicyPersonal), false},
 		{"personal by a person", person, change("remove", cellv1.PolicyPersonal), true},
+		// Direct access to an app's data is an admin's to approve (E-536).
+		{"direct access undecided", person, direct(""), false},
+		{"direct access as personal", api, direct(cellv1.PolicyPersonal), true},
+		{"direct access by autonomy", api, direct(cellv1.PolicyAutonomy), true},
 		{"another decider by the operator", operator, change("remove", "bob"), true},
 		{"expiry removes", operator, change("remove", cellv1.PolicyExpiry), false},
 		{"expiry restarts", operator, change("restart", cellv1.PolicyExpiry), true},
@@ -415,6 +426,20 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		err := create(c.k, c.cr)
 		if c.deny != (err != nil) || err != nil && !strings.Contains(err.Error(), "cell-change-approval") {
 			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+
+	// The change's own rules: a direct access says why and what it reaches.
+	for name, edit := range map[string]func(*cellv1.ChangeRequestSpec){
+		"without a reason":          func(s *cellv1.ChangeRequestSpec) { s.Reason = "" },
+		"without what it reaches":   func(s *cellv1.ChangeRequestSpec) { s.Direct = nil },
+		"a read of a file with SQL": func(s *cellv1.ChangeRequestSpec) { s.Direct.SQL = "select 1" },
+		"an edit without its edits": func(s *cellv1.ChangeRequestSpec) { s.Direct.Kind = cellv1.DirectEdit },
+	} {
+		cr := direct("")
+		edit(&cr.Spec)
+		if err := create(person, cr); err == nil {
+			t.Errorf("a direct access %s is accepted", name)
 		}
 	}
 
