@@ -86,7 +86,7 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		// decides.
 		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
-			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) &&
+			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) && cellv1.GrantsAppTools(a.Spec.Access, spec.Access) == "" &&
 			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec)
 	}, scope, nil
 }
@@ -134,7 +134,7 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if !ok {
 			if edited && cr.Spec.Proposed != nil {
 				return &Error{Status: http.StatusForbidden, Code: "decision-not-yours", Msg: "Only an admin decides on this change as you edited it",
-					Detail:   fmt.Sprintf("Your edit makes this update of %s reach further than you decide on: more people, a port, the platform or people's mail.", cr.Spec.App),
+					Detail:   fmt.Sprintf("Your edit makes this update of %s reach further than you decide on: more people, a port, the platform, other apps or people's mail.", cr.Spec.App),
 					Next:     []Step{{Text: "Approve it as proposed, or edit less."}, {Text: "Ask an admin to decide."}},
 					Evidence: "/v0/changes/" + cr.Name}
 			}

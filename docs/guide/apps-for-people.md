@@ -14,6 +14,8 @@ An app can act as the person who uses it, with that person's rights and no more.
 
 An app where staff ask for software also hears when a request of theirs changes: only that it changed and whose it is. It reads the rest as that person.
 
+An app may also use another app's tools for the person signed in to it, for the groups an admin chose. The same section shows that path, and on the other app, who uses it (Guide: Let one app use another app's data).
+
 Before you start: you need an admin role to change the list.
 
 ## Before an install

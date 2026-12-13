@@ -155,6 +155,19 @@
     {#if people.length > shown.length}<button class="more" type="button" onclick={() => (allPeople = true)}>Show all {people.length}</button>{/if}
     <p class="key"><span class="dot full" aria-hidden="true"></span>signed in within 30 days <span class="dot" aria-hidden="true"></span>not</p>
   {/if}
+  <!-- Other apps that read and write in it as the person (E-529). -->
+  {#each a.usedBy as u (u.app)}
+    <p class="line warn">
+      <Icon name="apps" size={16} /><span
+        >Also reached through <a href={itemPath("/apps", u.app)}>{u.title}</a>, for {u.groups.length ? u.groups.join(", ") : "everyone who may open both"}: it reads and writes in {a.title} as the person signed in to it, with that person's rights here.</span
+      >
+    </p>
+  {/each}
+  {#each a.appTools as u (u.app)}
+    <p class="line">
+      <Icon name="apps" size={16} /><span>Uses <a href={itemPath("/apps", u.app)}>{u.title}</a> as the person signed in, for {u.groups.length ? u.groups.join(", ") : "everyone who may open both"}{u.tools ? "" : ` (${u.title} offers no tools now)`}.</span>
+    </p>
+  {/each}
   {#if narrowable}
     {#if picked && groups}
       <fieldset class="pick">

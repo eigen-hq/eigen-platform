@@ -51,6 +51,12 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			// and where it calls the platform with it (E-445).
 			auth["platformApi"] = map[string]any{"url": "https://" + cfg.Host("api"), "audience": keycloak.PlatformClient, "scope": keycloak.PlatformScope}
 		}
+		if len(app.Spec.Access.AppTools) > 0 {
+			// What the app's client exchanges a person's token for (no
+			// audience: it would drop the person's app roles the gateway
+			// checks), and where it then calls the other apps' tools (E-529).
+			auth["appTools"] = map[string]any{"url": "https://" + cfg.Host("mcp") + "/mcp", "scope": keycloak.AppToolsScope}
+		}
 		if app.Spec.Access.PlatformEvents != nil {
 			// The API reads the key from here at each event (E-495).
 			if _, err := r.ensureSecret(ctx, ns, cell.AppEventsSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppEventsKey: eventsKey()}); err != nil {
@@ -89,6 +95,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			ClientSecret: clientSecret, RedirectURIs: redirects,
 			BackchannelLogoutURL: backchannel, BackchannelSessionRequired: sessionRequired,
 			PlatformAPI: len(app.Spec.Access.PlatformAPI) > 0,
+			AppTools:    appTools(app),
 			Mailboxes:   app.Spec.Needs.Mailboxes,
 		}); err != nil {
 			return err
@@ -226,4 +233,13 @@ func (r *AppReconciler) loginCurrent(app *cellv1.App, launch string) bool {
 	}
 	s := v.(loginSync)
 	return s.generation == app.Generation && s.launch == launch && r.now().Sub(s.at) < loginResync
+}
+
+// appTools is the gateway's client when the app uses other apps' tools
+// for people (E-529), else "".
+func appTools(app *cellv1.App) string {
+	if len(app.Spec.Access.AppTools) == 0 {
+		return ""
+	}
+	return GatewayClient
 }

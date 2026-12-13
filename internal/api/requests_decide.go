@@ -108,6 +108,15 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if a.PlatformEvents != nil {
 		wide("events", "Hears when a request of someone who may open it changes")
 	}
+	// The groups are part of the id: wider ones are another yes (E-529).
+	for _, t := range a.AppTools {
+		groups := slices.Sorted(slices.Values(t.Groups))
+		whom := "everyone who may open both"
+		if len(groups) > 0 {
+			whom = strings.Join(groups, ", ")
+		}
+		wide("apptools/"+t.App+"/"+strings.Join(groups, ","), "Reads and writes in %s as the person who uses it, for %s", t.App, whom)
+	}
 	if n.SharedDatabase != "" {
 		wide("shareddb/"+n.SharedDatabase, "Shares the database %s with other apps", n.SharedDatabase)
 	}
