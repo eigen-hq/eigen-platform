@@ -331,8 +331,11 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		}
 	}
 	// Invites check addresses against the mail domain under this lock.
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if d != o.domain {
 		taken, _, err := s.strayMail(ctx, d)
 		if err != nil {
@@ -720,8 +723,11 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 	if err != nil {
 		return keycloak.Invite{}, err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(ctx, lockMail)
+	if err != nil {
+		return keycloak.Invite{}, err
+	}
+	defer unlock()
 	mail := true
 	if o != nil {
 		users, err := s.Identity.ListUsers(ctx)

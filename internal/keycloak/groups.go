@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"unicode"
 )
 
@@ -35,12 +34,6 @@ const (
 // ErrStructure is returned for a department or team that breaks the two
 // levels.
 var ErrStructure = errors.New("a team belongs to one department, a department to none, and a department with teams stays one")
-
-// structureMu keeps two changes from building three levels, a cycle or two
-// groups of one name. ponytail: one lock per process, enough for the one
-// API pod, which an update replaces without overlap (strategy Recreate);
-// more pods need a lock in the platform DB (pg_advisory_lock).
-var structureMu sync.Mutex
 
 // kgroup is a group as the admin API returns it.
 type kgroup struct {
@@ -180,7 +173,7 @@ func (c *Client) group(ctx context.Context, name string) (Group, error) {
 
 // structure checks a group's new kind and parent and returns the parent
 // (zero for none) and the attributes to write. g is nil for a new group.
-// The caller holds structureMu.
+// The caller holds LockStructure.
 func (c *Client) structure(ctx context.Context, all []kgroup, name string, g *kgroup, kind, parent string) (kgroup, map[string][]string, error) {
 	if kind != "" && kind != KindDepartment && kind != KindTeam || (kind == KindTeam) != (parent != "") || parent == name {
 		return kgroup{}, nil, fmt.Errorf("group %q: %w", name, ErrStructure)
@@ -224,8 +217,13 @@ func (c *Client) CreateGroup(ctx context.Context, g Group) (Group, error) {
 		return Group{}, fmt.Errorf("group %q: %w", g.Name, ErrInvalidName)
 	}
 	name := strings.TrimSpace(g.Name)
-	structureMu.Lock()
-	defer structureMu.Unlock()
+	// LockStructure keeps two changes from building three levels, a cycle
+	// or two groups of one name.
+	unlock, err := c.lock(ctx, LockStructure)
+	if err != nil {
+		return Group{}, err
+	}
+	defer unlock()
 	all, err := c.groups(ctx)
 	if err != nil {
 		return Group{}, err
@@ -254,8 +252,11 @@ func (c *Client) CreateGroup(ctx context.Context, g Group) (Group, error) {
 // SetGroupStructure makes a group a department, a team of a department, or
 // a plain group again.
 func (c *Client) SetGroupStructure(ctx context.Context, name, kind, parent string) (Group, error) {
-	structureMu.Lock()
-	defer structureMu.Unlock()
+	unlock, err := c.lock(ctx, LockStructure)
+	if err != nil {
+		return Group{}, err
+	}
+	defer unlock()
 	g, err := c.memberGroup(ctx, name)
 	if err != nil {
 		return Group{}, err

@@ -585,8 +585,11 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	u, err := s.person(r.Context(), name)
 	if err != nil {
 		return err
@@ -788,8 +791,22 @@ func (s *Server) writeHeld(ctx context.Context, sec *corev1.Secret, names []stri
 // most twice drainFor: one for reading and revoking, one for writing; what
 // it could not confirm in time stays held.
 func (s *Server) DrainMail(ctx context.Context) error {
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	// Nothing held needs no lock, so the pass runs before the platform
+	// database answers (E-537).
+	pctx, cancel := context.WithTimeout(ctx, drainFor)
+	sec, _, err := s.heldMail(pctx)
+	cancel()
+	if err != nil {
+		return err
+	}
+	if _, ok := sec.Data[cell.MailRevokeNames]; !ok {
+		return nil
+	}
+	unlock, err := s.lock(ctx, lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	rctx, cancel := context.WithTimeout(ctx, drainFor)
 	defer cancel()
 	sec, names, err := s.heldMail(rctx)

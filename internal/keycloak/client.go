@@ -37,6 +37,10 @@ type Client struct {
 	HTTP         *http.Client
 	// ConsoleURL is the console's address; invites send people there.
 	ConsoleURL string
+	// Lock holds a name across every API process (E-537), around changes
+	// that read before they write: the structure of departments and teams
+	// and the login policy. nil holds it in this process.
+	Lock func(ctx context.Context, name string) (func(), error)
 
 	mu      sync.Mutex
 	token   string
@@ -45,6 +49,25 @@ type Client struct {
 	// the platform's own account (events.go).
 	eventsOn bool
 	selfID   string
+}
+
+// LockStructure and LockPolicy are the names Lock holds.
+const (
+	LockStructure = "structure"
+	LockPolicy    = "policy"
+)
+
+// localLocks stand in for Lock in one process.
+var localLocks sync.Map
+
+func (c *Client) lock(ctx context.Context, name string) (func(), error) {
+	if c.Lock != nil {
+		return c.Lock(ctx, name)
+	}
+	m, _ := localLocks.LoadOrStore(name, &sync.Mutex{})
+	mu := m.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock, nil
 }
 
 // Error is a non-2xx answer of the API.

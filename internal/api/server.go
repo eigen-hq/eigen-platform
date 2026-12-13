@@ -198,6 +198,14 @@ type Server struct {
 	SupportGate atomic.Bool
 	// Authenticate turns a bearer token into a caller.
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
+	// Locks hold a change's lock across every API process (E-537); nil
+	// holds it in this one (tests).
+	Locks Locks
+	// Headers keeps the tasks' headers, so a restore brings conversations
+	// back read-only (E-537); nil keeps none.
+	Headers Headers
+	// cellIDs holds this cell's id once read (cellID).
+	cellIDs atomic.Value
 	// Exchange trades a person's token at the identity, so the platform
 	// acts in an app as them (E-535); nil: it cannot.
 	Exchange Exchanger
@@ -334,17 +342,10 @@ type Server struct {
 	signIns  signIns
 	apiDocs  apiDocs
 	requests requestWork
-	// mailMu keeps a new mail password and a person's lock, removal or
-	// second-factor reset apart, so none is made after its revocation, and
-	// an invite and a change of the address it goes to.
-	// ponytail: one lock for all people in the one API replica; per person
-	// or in the store if either grows.
-	mailMu sync.Mutex
-	// warning holds the budget warnings under way; warnMu lets one at a time
-	// check, send and mark.
+	// warning holds the budget warnings under way; lockBudget lets one at
+	// a time check, send and mark.
 	warning sync.WaitGroup
-	warnMu  sync.Mutex
-	// warnWaits is set while one warning waits for warnMu.
+	// warnWaits is set while one warning waits for lockBudget.
 	warnWaits atomic.Bool
 	// assistantsPruned is when registration last pruned unused
 	// assistants' clients, in Unix seconds.

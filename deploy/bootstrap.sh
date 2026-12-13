@@ -631,7 +631,14 @@ kubectl -n cell-system rollout status ds/cell-logs-collector --timeout=5m >/dev/
 
 step "Platform database"
 retry apply cell-db.yaml
-retry kubectl -n cell-system wait cluster/cell-db --for=condition=Ready --timeout=10s >/dev/null
+# The operator makes it (E-537), from a lost cell's archive when the backup
+# target holds one, which takes a few minutes. A standby on another machine
+# may still be on its way: one instance serving is enough.
+platform_db_serves() { [ "$(kubectl -n cell-system get cluster cell-db -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
+if ! RETRY_ATTEMPTS=180 retry platform_db_serves; then
+  why=$(kubectl -n cell-system logs deploy/cell-operator --tail=500 2>/dev/null | grep "platform database" | tail -n 1)
+  die "the platform database did not start: ${why:-see kubectl -n cell-system get cluster cell-db}"
+fi
 
 step "Platform API"
 apply change-approval.yaml

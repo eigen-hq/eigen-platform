@@ -42,6 +42,7 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 
 - A join key is secret and works for one machine, for one hour. To add several machines, add them one after another, each with a new key.
 - Agents tell you which machine to add, but adding one stays with you, because it costs money and widens the cell.
+- With a second machine the cell keeps a standby of its own records on it. If the server's database stops, or the machine it runs on, the standby takes over within a minute and changes go on; nobody restarts anything.
 
 ## If it does not work
 
@@ -60,4 +61,5 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 - **Room** asks for a machine when apps need more than 80 percent of the cell's memory or processor at their peak (what the apps reserve, or the most the machines used at once over the last 7 days), when a disk is more than 65 percent full or will reach 75 percent within 30 days (at 75 percent the storage stops placing data there), or when a machine's apps would not fit on the others if it failed. A dashed line on a bar marks the limit.
 - A card also shows the machine's site, trust and processor type, and its address and system; **Details** shows its Kubernetes version. **Span** switches its charts between hour, day and week; a mark on a chart is a change (an update, a restart, a restore). Other tags: **leaving** while it is removed, **gone** once declared gone. **planned work**, **updating** and **restarting** mean planned work on it (Guide: Plan work on a machine).
 - **Site** takes up to 63 characters; empty means no site, and sites used before are offered as you type. A machine cannot claim a site or trust for itself. Everyone who can read the cell sees Machines; adding, describing and removing are for admins.
+- The standby of the platform database takes about 150 MB of memory on the machine it runs on, at most 512 MB for the database itself, and its own copy of the records. A commit waits for it while it runs, so a takeover loses no change; while it is down, the server goes on alone and the cell's health says so.
 - Scripts and agents use `createJoin`, `listNodes`, `nodeUsage` (a machine's use over an hour, day or week), `capacity` and `describeMachine`.

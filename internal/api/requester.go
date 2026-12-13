@@ -186,10 +186,16 @@ func (s *Server) taint(ctx context.Context, name string) error {
 	// Not between a transcript post's read of the task and its write: what
 	// the mark drops does not go in after it; nor between the list and the
 	// create of a child it asks for, which takes the mark (newChild).
-	asking.Lock()
-	defer asking.Unlock()
-	appending.Lock()
-	defer appending.Unlock()
+	unlockAsking, err := s.lock(ctx, lockAsking)
+	if err != nil {
+		return err
+	}
+	defer unlockAsking()
+	unlockAppending, err := s.lock(ctx, lockAppending)
+	if err != nil {
+		return err
+	}
+	defer unlockAppending()
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
 			return err

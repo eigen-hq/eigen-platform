@@ -158,10 +158,13 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return errorf(http.StatusBadRequest, "readOnly: at most 500 names of the server's tools")
 	}
 	ctx := r.Context()
-	remoteMu.Lock()
-	defer remoteMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockRemote)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	var m cellv1.MCPServer
-	err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &m)
+	err = s.Kube.Get(ctx, client.ObjectKey{Name: name}, &m)
 	exists := err == nil
 	if err != nil && !apierrors.IsNotFound(err) {
 		return err
@@ -209,12 +212,15 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 // removeMCPServer removes an outside MCP server, its credential first.
 func (s *Server) removeMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
-	remoteMu.Lock()
-	defer remoteMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockRemote)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.setCred(r.Context(), mcpServersSecret, name, nil); err != nil {
 		return err
 	}
-	err := s.Kube.Delete(r.Context(), &cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: name}})
+	err = s.Kube.Delete(r.Context(), &cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: name}})
 	if apierrors.IsNotFound(err) {
 		return errorf(http.StatusNotFound, "no MCP server %q", name)
 	}

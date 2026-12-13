@@ -218,7 +218,7 @@ func (s *Server) answerTodo(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return errorf(http.StatusBadRequest, "reason has at most 400 characters")
 	}
 	name := r.PathValue("name")
-	release, err := claim(name)
+	release, err := s.claim(r.Context(), name)
 	if err != nil {
 		return err
 	}

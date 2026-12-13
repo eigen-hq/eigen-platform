@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -172,8 +171,11 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	// A claim that takes the run up again holds the same lock: a call of
 	// the run's older process is recorded before that claim or refused
 	// after it (E-184).
-	appending.Lock()
-	defer appending.Unlock()
+	unlock, err := s.lock(r.Context(), lockAppending)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	t, err := s.task(r.Context(), name)
 	if err != nil {
 		return nil, err
@@ -284,11 +286,27 @@ func (s *Server) task(ctx context.Context, name string) (*cellv1.Task, error) {
 	var t cellv1.Task
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
 		if apierrors.IsNotFound(err) {
+			if old, err := s.restoredTask(ctx, name); err != nil {
+				return nil, err
+			} else if old != nil {
+				return nil, errReadOnly(name)
+			}
 			return nil, errorf(http.StatusNotFound, "no task %q", name)
 		}
 		return nil, err
 	}
 	return &t, nil
+}
+
+// taskToRead is task name, or one a restore brought (readOnly).
+func (s *Server) taskToRead(ctx context.Context, name string) (t *cellv1.Task, readOnly bool, err error) {
+	t, err = s.task(ctx, name)
+	var e *Error
+	if errors.As(err, &e) && e.Code == "task-read-only" {
+		t, err = s.restoredTask(ctx, name)
+		return t, true, err
+	}
+	return t, false, err
 }
 
 type stepView struct {
@@ -349,6 +367,9 @@ type taskView struct {
 	Changes []string `json:"changes,omitempty"`
 	// Attachments are the files the person sent with the task (E-209).
 	Attachments []cellv1.TaskAttachment `json:"attachments,omitempty"`
+	// ReadOnly: the task came back from a lost cell's backup and no longer
+	// runs (E-537).
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 type stopView struct {
@@ -430,14 +451,30 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			out = append(out, v)
 		}
 	}
+	uids := map[string]string{}
+	for _, t := range list.Items {
+		uids[t.Name] = string(t.UID)
+	}
+	// What a restore brought, unless a task of the cell took its name.
+	old, err := s.restoredTasks(r.Context())
+	if err != nil {
+		return err
+	}
+	for i := range old {
+		t := &old[i]
+		if _, taken := uids[t.Name]; taken {
+			continue
+		}
+		v := readOnlyView(r.Context(), c, t)
+		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, t) {
+			out = append(out, v)
+			uids[t.Name] = string(t.UID)
+		}
+	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	ts, err := s.transcripts()
 	if err != nil {
 		return err
-	}
-	uids := map[string]string{}
-	for _, t := range list.Items {
-		uids[t.Name] = string(t.UID)
 	}
 	keys := make([]string, len(out))
 	for i, v := range out {
@@ -457,7 +494,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 }
 
 func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	t, err := s.task(r.Context(), r.PathValue("name"))
+	t, readOnly, err := s.taskToRead(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
 	}
@@ -465,6 +502,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return mayTakeTask(agentOf(r.Context()), t)
 	}
 	v := taskFor(r.Context(), c, t)
+	if readOnly {
+		v = readOnlyView(r.Context(), c, t)
+	}
 	steps, err := s.steps(r.Context(), t, false)
 	if err != nil {
 		return err
@@ -726,8 +766,11 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 	}
 	if resume {
-		appending.Lock()
-		defer appending.Unlock()
+		unlock, err := s.lock(r.Context(), lockAppending)
+		if err != nil {
+			return err
+		}
+		defer unlock()
 	}
 	// The resource version makes two agents claiming at once safe: one wins.
 	if err := s.Kube.Status().Update(r.Context(), t); err != nil {
@@ -1237,25 +1280,25 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return nil
 }
 
-// deciding holds the tasks a person answers right now, so an approval of
-// a proposal and a reply never both go through (E-202).
-// ponytail: claims of this API process, which runs one replica
-// (deploy/base/api.yaml); a claim in the task's status if it runs more.
-var deciding sync.Map
-
-// claim holds task name until release, or refuses while another holds it.
-func claim(name string) (release func(), err error) {
-	if _, busy := deciding.LoadOrStore(name, true); busy {
+// claim holds task name until release, or refuses while another holds it,
+// in any API process: an approval of a proposal and a reply never both go
+// through (E-202).
+func (s *Server) claim(ctx context.Context, name string) (release func(), err error) {
+	release, ok, err := s.tryLock(ctx, "task/"+name)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
 		return nil, errorf(http.StatusConflict, "task %s is being answered right now: look at it again", name)
 	}
-	return func() { deciding.Delete(name) }, nil
+	return release, nil
 }
 
 // reply hands c's reply, with the files of ids, to task name; check, if
 // set, may refuse the task first. A reply to an answered task ends its run
 // (E-145).
 func (s *Server) reply(ctx context.Context, c *Caller, name, text string, ids []string, check func(*cellv1.Task) error) (*cellv1.Task, error) {
-	release, err := claim(name)
+	release, err := s.claim(ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -1413,8 +1456,11 @@ func (s *Server) stop(ctx context.Context, c *Caller, name string, check func(*c
 	}
 	// Under asking, so a child an agent asks for now is made before the
 	// list or refused after it: its parent no longer runs.
-	asking.Lock()
-	defer asking.Unlock()
+	unlock, err := s.lock(ctx, lockAsking)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	var all cellv1.TaskList
 	if err := s.Kube.List(ctx, &all); err != nil {
 		return nil, fmt.Errorf("task %s stopped, the tasks it asked for not: %w", name, err)

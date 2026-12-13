@@ -1,25 +1,10 @@
 # The platform database (E-98): what the platform keeps that is not desired
-# state, today the transcripts of tasks. The database operator creates its
-# credentials in Secret cell-db-app; they never leave the cell.
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: cell-db
-  namespace: cell-system
-spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
-  instances: 1
-  storage:
-    size: 2Gi
-  # On the first machine with its data (E-233).
-  affinity:
-    nodeSelector:
-      node-role.kubernetes.io/control-plane: "true"
-  bootstrap:
-    initdb:
-      database: cell
-      owner: cell
----
+# state. The operator makes the Cluster cell-db (E-537): empty, or from the
+# newest archive a lost cell left in the backup target; it archives it there,
+# and on two or more machines runs a standby on another one. The database
+# operator creates its credentials in Secret cell-db-app; they never leave
+# the cell.
+
 # The vectors of the knowledge (E-482): pgvector, which the image carries.
 # Only a superuser adds it, so the database operator does.
 apiVersion: postgresql.cnpg.io/v1

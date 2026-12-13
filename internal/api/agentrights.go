@@ -336,7 +336,7 @@ func (s *Server) answerRight(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusBadRequest, "answer is task, always or no")
 	}
 	name := r.PathValue("name")
-	release, err := claim(name)
+	release, err := s.claim(r.Context(), name)
 	if err != nil {
 		return err
 	}

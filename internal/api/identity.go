@@ -258,8 +258,11 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := notYourself(name, c, "remove"); err != nil {
 		return err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.mayChange(r, name); err != nil {
 		return err
 	}
@@ -479,8 +482,11 @@ func (s *Server) due(u keycloak.User) bool {
 }
 
 func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(ctx, lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	// Read again under the lock, which an unlock takes too: a person
 	// restored meanwhile stays.
 	users, err := s.Identity.ListUsers(ctx)
@@ -547,8 +553,11 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 			}
 		}
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	u, err := s.Identity.UpdateUser(r.Context(), r.PathValue("name"), req.Name, req.Email)
 	if err != nil {
 		return identityError(err)
@@ -594,8 +603,11 @@ func (s *Server) lockUser(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err := notYourself(name, c, "lock"); err != nil {
 		return err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.mayChange(r, name); err != nil {
 		return err
 	}
@@ -634,8 +646,11 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	} else if apiErr := (*Error)(nil); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
 		return err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	u, err := s.Identity.UnlockUser(r.Context(), name)
 	if err != nil {
 		return identityError(err)
@@ -662,8 +677,11 @@ func (s *Server) resetSecondFactor(w http.ResponseWriter, r *http.Request, c *Ca
 	if err := notYourself(name, c, "reset the second factor of"); err != nil {
 		return err
 	}
-	s.mailMu.Lock()
-	defer s.mailMu.Unlock()
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.mayChange(r, name); err != nil {
 		return err
 	}

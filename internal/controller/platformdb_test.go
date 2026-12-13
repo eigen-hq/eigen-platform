@@ -1,0 +1,212 @@
+package controller
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+func platformDBFixture(t *testing.T, nodes []string, gone []string, target bool, objs ...client.Object) client.Client {
+	t.Helper()
+	PostgresImage = "registry.example/pg:18@sha256:abc"
+	t.Cleanup(func() { PostgresImage = "" })
+	for _, n := range nodes {
+		objs = append(objs, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: n}})
+	}
+	g := map[string]string{}
+	for _, n := range gone {
+		g[n] = "1765500000 admin"
+	}
+	objs = append(objs, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesGone}, Data: g})
+	if target {
+		objs = append(objs, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
+			Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3\n"), "password": []byte("pw"), "gatewayKey": []byte("gk")}})
+	}
+	return fake.NewClientBuilder().WithObjects(objs...).Build()
+}
+
+func platformCell(t *testing.T, c client.Client) *unstructured.Unstructured {
+	t.Helper()
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(gvkCluster)
+	if err := c.Get(context.Background(), system(platformDB), u); err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+// A cell without a target starts its platform database empty, one
+// instance on one machine (E-537).
+func TestPlatformDBEmpty(t *testing.T) {
+	c := platformDBFixture(t, []string{"server"}, nil, false)
+	p := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget) ([]string, error) {
+		t.Fatal("no target: nothing to look up")
+		return nil, nil
+	}}
+	if err := p.step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	u := platformCell(t, c)
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 1 {
+		t.Errorf("instances %d", n)
+	}
+	if _, ok, _ := unstructured.NestedMap(u.Object, "spec", "bootstrap", "initdb"); !ok {
+		t.Errorf("bootstrap %v", u.Object["spec"].(map[string]any)["bootstrap"])
+	}
+	if p, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins"); len(p) != 0 {
+		t.Errorf("archives without a target: %v", p)
+	}
+	if s, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "postgresql", "synchronous"); s != nil {
+		t.Errorf("synchronous with one instance: %v", s)
+	}
+}
+
+// A new cell where a lost cell's archive lies starts from the newest, and
+// archives to a new one; two machines give it a synchronous standby on the
+// other (E-537). A target that cannot be read makes nothing.
+func TestPlatformDBRestore(t *testing.T) {
+	ctx := context.Background()
+	c := platformDBFixture(t, []string{"server", "second", "dead"}, []string{"dead"}, true)
+	broken := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget) ([]string, error) {
+		return nil, errors.New("403 Forbidden")
+	}}
+	if err := broken.step(ctx); err == nil {
+		t.Fatal("an unreadable target let the database start")
+	}
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(gvkCluster)
+	if err := c.Get(ctx, system(platformDB), u); err == nil {
+		t.Fatal("an unreadable target made an empty database")
+	}
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(_ context.Context, tg *backupTarget) ([]string, error) {
+		if tg.GatewayKey != "gk" {
+			t.Errorf("target %+v", tg)
+		}
+		return []string{"crypt-20261212t080000", "crypt-20261101t000000"}, nil
+	}}
+	if err := p.step(ctx); err != nil {
+		t.Fatal(err)
+	}
+	u = platformCell(t, c)
+	if from := u.GetAnnotations()[platformDBRestored]; from != "crypt-20261212t080000" {
+		t.Errorf("restored from %q", from)
+	}
+	ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "externalClusters")
+	if len(ext) != 1 {
+		t.Fatalf("external clusters %v", ext)
+	}
+	if sn, _, _ := unstructured.NestedString(ext[0].(map[string]any), "plugin", "parameters", "serverName"); sn != "crypt-20261212t080000" {
+		t.Errorf("reads %s", sn)
+	}
+	if src, _, _ := unstructured.NestedString(u.Object, "spec", "bootstrap", "recovery", "source"); src != "origin" {
+		t.Errorf("recovery %v", u.Object["spec"].(map[string]any)["bootstrap"])
+	}
+	if sn := serverName(u); sn != "crypt-20261213t100000" {
+		t.Errorf("archives to %s, want a new archive", sn)
+	}
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 2 {
+		t.Errorf("instances %d on two machines", n)
+	}
+	if typ, _, _ := unstructured.NestedString(u.Object, "spec", "affinity", "podAntiAffinityType"); typ != "required" {
+		t.Errorf("anti-affinity %q", typ)
+	}
+	if d, _, _ := unstructured.NestedString(u.Object, "spec", "postgresql", "synchronous", "dataDurability"); d != "preferred" {
+		t.Errorf("synchronous %v", d)
+	}
+	var store unstructured.Unstructured
+	store.SetGroupVersionKind(gvkObjectStore)
+	if err := c.Get(ctx, system(platformDBStore), &store); err != nil {
+		t.Fatalf("object store: %v", err)
+	}
+	var keys corev1.Secret
+	if err := c.Get(ctx, system(platformDBStore), &keys); err != nil || string(keys.Data["CRYPT_ACCESS_KEY_ID"]) != "cell-db.db" {
+		t.Errorf("keys %v %v", keys.Data, err)
+	}
+}
+
+// An existing database is moved to what the cell needs: archiving once a
+// target is set, the standby once a second machine joined, no pin to the
+// server; a ready one gets its daily base backup, with one at once.
+func TestPlatformDBKeep(t *testing.T) {
+	ctx := context.Background()
+	old := &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster",
+		"metadata": map[string]any{"name": platformDB, "namespace": cell.SystemNamespace},
+		"spec": map[string]any{
+			"instances": int64(1), "imageName": "registry.example/pg:18@sha256:abc", "storage": map[string]any{"size": "2Gi"},
+			"affinity":  map[string]any{"nodeSelector": map[string]any{"node-role.kubernetes.io/control-plane": "true"}},
+			"bootstrap": map[string]any{"initdb": map[string]any{"database": "cell", "owner": "cell"}},
+		},
+		"status": map[string]any{"readyInstances": int64(1)},
+	}}
+	c := platformDBFixture(t, []string{"server", "second"}, nil, true, old)
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }}
+	for range 2 {
+		if err := p.step(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	u := platformCell(t, c)
+	if sel, ok, _ := unstructured.NestedMap(u.Object, "spec", "affinity", "nodeSelector"); ok && len(sel) > 0 {
+		t.Errorf("still pinned: %v", sel)
+	}
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 2 {
+		t.Errorf("instances %d", n)
+	}
+	sn := serverName(u)
+	if sn != "crypt-20261213t100000" {
+		t.Errorf("archive %q", sn)
+	}
+	if src, _, _ := unstructured.NestedString(u.Object, "spec", "bootstrap", "initdb", "database"); src != "cell" {
+		t.Error("the bootstrap changed")
+	}
+	sb := &unstructured.Unstructured{}
+	sb.SetGroupVersionKind(gvkScheduledBackup)
+	if err := c.Get(ctx, system(platformDBDaily), sb); err != nil {
+		t.Fatalf("daily base backup: %v", err)
+	}
+	if imm, _, _ := unstructured.NestedBool(sb.Object, "spec", "immediate"); !imm || sb.GetAnnotations()[annotationServer] != sn {
+		t.Errorf("schedule %v", sb.Object)
+	}
+	// One machine again: the standby goes, and with it synchronous commits.
+	if err := c.Delete(ctx, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "second"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.step(ctx); err != nil {
+		t.Fatal(err)
+	}
+	u = platformCell(t, c)
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 1 {
+		t.Errorf("instances %d on one machine", n)
+	}
+	if s, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "postgresql", "synchronous"); s != nil {
+		t.Errorf("synchronous without a standby: %v", s)
+	}
+}
+
+func TestBaseBackupInfo(t *testing.T) {
+	for key, want := range map[string]string{
+		"crypt-20261212t080000/base/20261212T080102/backup.info":                  "crypt-20261212t080000",
+		"crypt-20261212t080000/wals/0000000100000000/000000010000000000000001.gz": "",
+		"crypt-x/base/1/backup.info":                                              "",
+	} {
+		got := ""
+		if m := baseBackupInfo.FindStringSubmatch(key); m != nil {
+			got = m[1]
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", key, got, want)
+		}
+	}
+}

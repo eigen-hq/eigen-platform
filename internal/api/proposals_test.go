@@ -184,7 +184,7 @@ func TestProposals(t *testing.T) {
 	}
 	phase(cellv1.RunWaitingForInput)
 	// A person who answers it right now holds it.
-	release, err := claim("work")
+	release, err := h.server.claim(context.Background(), "work")
 	if err != nil {
 		t.Fatal(err)
 	}

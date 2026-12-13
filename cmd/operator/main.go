@@ -177,6 +177,10 @@ func run() error {
 	if err := (&controller.ExportReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), RcloneImage: rclone, Exec: exec, Tail: tail}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	// The platform database, its backups and its standby (E-537).
+	if err := mgr.Add(&controller.PlatformDB{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
+		return err
+	}
 	// A lost cell's backups (E-522).
 	if err := mgr.Add(&controller.BackupFinder{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Logs: r.Logs}); err != nil {
 		return err

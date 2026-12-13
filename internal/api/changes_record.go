@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -32,10 +31,6 @@ import (
 // maxFailedChanges is how many changes of one task may fail or roll back
 // before the agent proposes no more in it.
 const maxFailedChanges = 3
-
-// proposing serializes an agent's proposals: the checks of its task's
-// changes and the new change happen as one step.
-var proposing sync.Mutex
 
 // record writes a ChangeRequest for the caller. A person decides it in a
 // call of its own, unless a policy decides it here: a person's own change
@@ -93,9 +88,11 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		// The news of each change wakes the task again (E-109): a cap keeps
 		// changes that do not work from going round without end. The lock
 		// holds until the change exists, so parallel calls see each other.
-		// ponytail: one lock for one API replica; a lease if it ever scales.
-		proposing.Lock()
-		defer proposing.Unlock()
+		unlock, err := s.lock(ctx, lockProposing)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 		var changes cellv1.ChangeRequestList
 		if err := s.Kube.List(ctx, &changes); err != nil {
 			return nil, err
