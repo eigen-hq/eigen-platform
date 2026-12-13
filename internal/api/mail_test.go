@@ -383,3 +383,71 @@ func TestAppMailView(t *testing.T) {
 		t.Fatalf("mail: %v", body)
 	}
 }
+
+// A removal takes the person's own apps along, their assistant too, each
+// as a remove change the removal decided, and cancels their own deploys
+// under way (E-524). Delete now after it records nothing twice, and
+// nobody else's app goes.
+func TestRemoveUserTakesOwnApps(t *testing.T) {
+	ctx := context.Background()
+	notes := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes-alice"}, Spec: cellv1.AppSpec{Owner: "alice", Title: "Notes",
+		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "docker.io/neosmemo/memos"}}}}
+	assistant := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-alice"}, Spec: cellv1.AppSpec{Owner: "alice", Assistant: &cellv1.AssistantSettings{}}}
+	theirs := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes-bob"}, Spec: cellv1.AppSpec{Owner: "bob"}}
+	building := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-alice"},
+		Spec:   cellv1.DeploySpec{Start: &cellv1.DeployStart{By: "alice", Name: "wiki-alice", Mode: "personal", Owner: "alice"}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild}}
+	h := newHarness(t, theirs)
+	// Made after the person: an app or deploy of the name holds it.
+	if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"}); code != 201 {
+		t.Fatalf("alice: %d %v", code, body)
+	}
+	for _, o := range []client.Object{notes, assistant, building} {
+		if err := h.kube.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	asSlice := func(v any) []any { l, _ := v.([]any); return l }
+	names := func(body any, key string) []string {
+		var out []string
+		for _, a := range asSlice(field(body, key)) {
+			out = append(out, fmt.Sprint(field(a, "name"), " ", field(a, "change")))
+		}
+		return out
+	}
+	_, list := h.do("GET", "/v0/users", "admin", nil)
+	for _, u := range asSlice(list) {
+		if field(u, "username") == "alice" {
+			if got := names(u, "ownApps"); len(got) != 2 || field(asSlice(field(u, "ownApps"))[1], "image") != "docker.io/neosmemo/memos" {
+				t.Errorf("alice's own apps before: %v", field(u, "ownApps"))
+			}
+		}
+	}
+	code, body := h.do("DELETE", "/v0/users/alice", "admin", nil)
+	if code != 200 || len(names(body, "ownApps")) != 2 || fmt.Sprint(field(body, "cancelledDeploys")) != "[dep-alice]" {
+		t.Fatalf("removal: %d %v", code, body)
+	}
+	var crs cellv1.ChangeRequestList
+	if err := h.kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	for _, cr := range crs.Items {
+		if cr.Spec.Action != "remove" || !cr.Spec.DeleteData || cr.Spec.Approval.Decision != "Approved" || cr.Spec.Approval.By != "admin-user" || cr.Annotations[cellv1.AnnotationAppUID] == "" {
+			t.Errorf("change %s: %+v %v", cr.Name, cr.Spec, cr.Annotations)
+		}
+	}
+	if len(crs.Items) != 2 || slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool { return cr.Spec.App == "notes-bob" }) {
+		t.Errorf("changes: %d", len(crs.Items))
+	}
+	var d cellv1.Deploy
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "dep-alice"}, &d); err != nil || !d.Spec.Cancelled || d.Spec.CancelledBy != "admin-user" {
+		t.Errorf("their deploy: %v %+v", err, d.Spec)
+	}
+	code, again := h.do("DELETE", "/v0/users/alice?now=true", "admin", nil)
+	if code != 200 || fmt.Sprint(names(again, "ownApps")) != fmt.Sprint(names(body, "ownApps")) || field(again, "cancelledDeploys") != nil {
+		t.Errorf("delete now after: %d %v, before %v", code, again, body)
+	}
+	if err := h.kube.List(ctx, &crs); err != nil || len(crs.Items) != 2 {
+		t.Errorf("recorded again: %d %v", len(crs.Items), err)
+	}
+}

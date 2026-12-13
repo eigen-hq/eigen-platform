@@ -21,6 +21,8 @@
   import Icon from "../lib/ui/Icon.svelte";
   import { agentIcon } from "../lib/ui/icons";
   import Logo from "../lib/ui/Logo.svelte";
+  import { imageKey } from "../lib/logos";
+  import { made } from "../lib/deploy";
   import MailRecords from "../lib/ui/MailRecords.svelte";
   import MailStates from "../lib/ui/MailStates.svelte";
   import Tag from "../lib/ui/Tag.svelte";
@@ -370,6 +372,19 @@
   // person of the name starts with an empty one.
   let withBox = $state(true);
   const day = (at: string) => new Date(at).toLocaleDateString("en", { month: "long", day: "numeric" });
+  // Their own apps go with them, their assistant too (E-524): the removal
+  // step lists them, and one to keep becomes a company app first (E-193).
+  const titles = (apps: { title: string }[]) => apps.map((a) => a.title).join(", ").replace(/, ([^,]*)$/, " and $1");
+  const goes = (apps?: { title: string }[]) =>
+    apps?.length ? ` ${apps.length === 1 ? "Their own app" : "Their own apps"}, ${titles(apps)}, ${apps.length === 1 ? "goes" : "go"} with them, with ${apps.length === 1 ? "its" : "their"} data; Changes shows ${apps.length === 1 ? "its removal" : "the removals"}.` : "";
+  async function share(app: string) {
+    tokenError = "";
+    try {
+      onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name));
+    } catch (err) {
+      tokenError = `${app}: ${msg(err)}`;
+    }
+  }
   async function remove(u: User, now = false) {
     if (minting) return;
     minting = true;
@@ -386,10 +401,10 @@
       const box = !hasBox(u.username) ? "" : mailbox ? (now ? " Their mailbox and its mail are gone too." : " Their mailbox and its mail go with them.") : " Their mailbox and its mail stay under Mailboxes until you remove them.";
       if (now) {
         about = null;
-        personNote = { text: `${who} is deleted: their account, sessions and app passwords are gone.${box}${mailLater(gone?.mailRevoking)}` };
+        personNote = { text: `${who} is deleted: their account, sessions and app passwords are gone.${goes(gone?.ownApps)}${box}${mailLater(gone?.mailRevoking)}` };
       } else {
         const at = gone && "deleteAt" in gone ? gone.deleteAt : undefined;
-        personNote = { text: `${who} is removed: locked at once, and deleted on ${at ? day(at) : "the 20th day"}. Until then Restore brings them back, in their groups.${box}${mailLater(gone?.mailRevoking)}` };
+        personNote = { text: `${who} is removed: locked at once, and deleted on ${at ? day(at) : "the 20th day"}. Until then Restore brings them back, in their groups.${goes(gone?.ownApps)}${box}${mailLater(gone?.mailRevoking)}` };
       }
       if (admin) loadWaiting();
       await load();
@@ -801,6 +816,22 @@
               {/if}
             </span>
           </div>
+          {#if admin && u.ownApps?.length && !u.deleteAt && (removing === u.username || deletingNow === u.username)}
+            {@const n = u.ownApps.length}
+            <div class="goes" role="group" aria-label="What goes with {u.name || u.username}">
+              <p><strong>{n === 1 ? "Their own app goes" : `Their ${n} own apps go`} with them, with {n === 1 ? "its" : "their"} data.</strong> Nobody could open {n === 1 ? "it" : "them"} any more, and Restore does not bring {n === 1 ? "it" : "them"} back.</p>
+              <ul>
+                {#each u.ownApps as a (a.name)}
+                  <li>
+                    <Logo keys={[a.image ? imageKey(a.image) : "", a.name].filter((k) => k)} title={a.title} size={28} />
+                    <span class="who"><strong>{a.title}</strong><small>{a.assistant ? "Their assistant, which works with their rights" : a.title === a.name ? "Their own app" : a.name}</small></span>
+                    {#if !a.assistant}<Button kind="outline" size="sm" disabled={minting} onclick={() => share(a.name)}>Make it a company app</Button>{/if}
+                  </li>
+                {/each}
+              </ul>
+              {#if u.ownApps.some((a) => !a.assistant)}<small>To keep one, make it a company app first: the cell installs it anew for the company, without its data, once you approve it. Then come back and remove {u.name || u.username}.</small>{/if}
+            </div>
+          {/if}
           {#if row === u.username}<div class="result">{@render results()}</div>{/if}
         </li>
       {:else}
@@ -1292,6 +1323,46 @@
   }
   .result {
     padding: 0 20px 14px 64px;
+  }
+  .goes {
+    margin: 0 20px 14px 64px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-line);
+    border-left: 3px solid var(--color-warn-text);
+    border-radius: var(--radius-box);
+    background: var(--color-surface);
+  }
+  .goes p {
+    margin: 0 0 10px;
+    color: var(--color-text);
+  }
+  .goes p strong {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .goes ul {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+  .goes li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .goes > small {
+    font-size: 12.5px;
+    color: var(--color-text);
+  }
+  @media (max-width: 640px) {
+    .goes {
+      margin-left: 20px;
+    }
+    .goes li {
+      flex-wrap: wrap;
+    }
   }
   .token {
     margin: 0 0 12px;

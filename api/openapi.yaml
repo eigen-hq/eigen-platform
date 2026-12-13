@@ -1637,6 +1637,12 @@ paths:
         identity itself) or an agent's account (it goes with its agent).
         With no mail server running, the mail passwords end only once one
         answers; the answer then carries `mailRevoking`.
+        Their own apps go with them at once, their assistant too, with
+        their data (E-524): a restore does not bring them back. Each is a
+        remove change this removal decides, listed in `ownApps` with its
+        change; their own deploys under way are cancelled
+        (`cancelledDeploys`). To keep an app, share it with the company
+        first (`createDeploy` with kind `app`).
       parameters:
         - {name: now, in: query, description: "Delete the account at once instead of after 20 days.", schema: {type: boolean, default: false}}
         - {name: mailbox, in: query, description: "Remove their mailbox and its mail with the account, so a later person of the name starts with an empty one: at once with now, else when the account is deleted (a restore keeps it). Needs the cell's own mail server (409 without).", schema: {type: boolean, default: false}}
@@ -1644,9 +1650,9 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: "Removed: the person as they wait for deletion; or, with now=true, deleted but the mail passwords not revoked yet."
-          content: {application/json: {schema: {oneOf: [{$ref: "#/components/schemas/User"}, {$ref: "#/components/schemas/MailLater"}]}}}
-        "204": {description: Deleted at once (now=true).}
+          description: "Removed: the person as they wait for deletion; or, with now=true, deleted, with what went along or the mail passwords not revoked yet."
+          content: {application/json: {schema: {oneOf: [{$ref: "#/components/schemas/User"}, {$ref: "#/components/schemas/Deleted"}]}}}
+        "204": {description: "Deleted at once (now=true), with no own app, deploy or mail password left to say."}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -7994,6 +8000,25 @@ components:
         machine: {type: boolean, description: "Only true: an account of a script or an agent, signing in with an app password and no second factor."}
         deleteAt: {type: string, format: date-time, description: "A removed person: locked, and deleted at this time unless an unlock restores them first."}
         mailboxGoes: {type: boolean, description: "Only true, for a removed person: their mailbox and its mail go with the account."}
+        ownApps: {type: array, items: {$ref: "#/components/schemas/OwnedApp"}, description: "The person's own apps, their assistant among them, which a removal takes along (E-524). Left out without any."}
+        cancelledDeploys: {type: array, items: {type: string}, description: "Only in a removal's answer: their own deploys under way, cancelled."}
+    OwnedApp:
+      type: object
+      additionalProperties: false
+      required: [name, title]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        image: {type: string, description: "The repository of its image, for its logo."}
+        assistant: {type: boolean, description: "Only true: the person's assistant (E-503)."}
+        change: {type: string, description: "Only in a removal's answer: the remove change that takes it away."}
+    Deleted:
+      type: object
+      additionalProperties: false
+      properties:
+        mailRevoking: {type: boolean, description: "Only true: see MailLater."}
+        ownApps: {type: array, items: {$ref: "#/components/schemas/OwnedApp"}, description: "Their own apps, each with the change that removes it."}
+        cancelledDeploys: {type: array, items: {type: string}, description: "Their own deploys under way, cancelled."}
     Ended:
       type: object
       additionalProperties: false
