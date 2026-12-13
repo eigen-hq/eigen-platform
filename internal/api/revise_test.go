@@ -31,8 +31,10 @@ func TestApproveWithAnEdit(t *testing.T) {
 	crm.UID, crm.Spec.Access.Groups = "crm-uid", []string{"sales"}
 	restart := waiting("notes-restart", "notes", "")
 	restart.Spec.Action, restart.Spec.Patch = "restart", nil
+	built := waiting("notes-build", "notes", `{"version":"2.5"}`)
+	built.Labels = map[string]string{cellv1.LabelDeploy: "notes-deploy"}
 	h := newHarness(t, installed("notes", "oidc"), crm, pendingTask("notes-diagnose-1"),
-		waiting("notes-update", "notes", `{"version":"2.4"}`), waiting("crm-update", "crm", `{"version":"2.4"}`), restart)
+		waiting("notes-update", "notes", `{"version":"2.4"}`), waiting("crm-update", "crm", `{"version":"2.4"}`), restart, built)
 	h.server.Resolve = func(_ context.Context, ref string) (*oci.Image, error) {
 		return &oci.Image{Digest: pinDigest, Platforms: []string{"linux/amd64", "linux/arm64"}}, nil
 	}
@@ -51,7 +53,19 @@ func TestApproveWithAnEdit(t *testing.T) {
 		return rev
 	}
 
+	// The API says where an edit can go through, by the rule that refuses it.
+	for name, want := range map[string]bool{"notes-update": true, "notes-restart": false, "notes-build": false} {
+		if _, body := h.do("GET", "/v0/changes/"+name, "admin", nil); field(body, "editable") != want {
+			t.Errorf("%s editable: %v, want %v", name, field(body, "editable"), want)
+		}
+	}
+	if _, body := h.do("GET", "/v0/changes/notes-update", "viewer", nil); field(body, "editable") != false {
+		t.Errorf("editable for a viewer: %v", body)
+	}
 	rev := revision("notes-update", "admin")
+	if code, body := h.do("POST", "/v0/changes/notes-build/approve", "admin", map[string]any{"revision": rev, "patch": map[string]any{"version": "2.3"}}); code != 409 || field(body, "code") != "not-editable" {
+		t.Errorf("edit of a deploy's update: %d %v", code, body)
+	}
 	if code, body := h.do("POST", "/v0/changes/notes-update/approve", "admin", map[string]any{"revision": rev + "0", "patch": map[string]any{"version": "2.3"}}); code != 409 || field(body, "code") != "app-changed" {
 		t.Errorf("edit of another revision: %d %v", code, body)
 	}

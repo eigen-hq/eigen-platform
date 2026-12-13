@@ -7651,6 +7651,7 @@ components:
         patch: {type: object, nullable: true, additionalProperties: true, description: "update: JSON merge patch; install: the manifest."}
         replace: {type: object, additionalProperties: true, description: "update: the whole manifest the change writes in place of patch, when it sets a null, which a merge patch would remove; a null in it stays a null (E-195)."}
         proposed: {type: object, additionalProperties: true, description: "update: the patch as proposed, when the person who approved it (approval.by) edited it before their yes (E-527); patch is what runs."}
+        editable: {type: boolean, description: "For one who may decide: the approval may carry an edited patch (E-527). False for anything but an update's own patch: a restart, restore, removal or install, and an update that writes a whole manifest (a deploy's, an undo's), which approveChange refuses with 409 not-editable."}
         restores: {type: string, description: "restore: the backup that comes back."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
         approval:

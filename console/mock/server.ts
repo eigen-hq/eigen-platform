@@ -1880,7 +1880,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       }
       // Approved with another version or setting (E-527).
       if (approved && body.patch && typeof body.patch === "object") {
-        if (change.action !== "update" || change.replace) throw new Refused(409, "This change cannot be edited", { code: "not-editable", detail: "Only an update's own patch is edited.", next: [], evidence: `/v0/changes/${change.name}` });
+        if (!change.editable) throw new Refused(409, "This change cannot be edited", { code: "not-editable", detail: "Only an update's own patch is edited.", next: [], evidence: `/v0/changes/${change.name}` });
         const v = (body.patch as { version?: string }).version;
         change.proposed = change.patch as typeof change.proposed;
         change.patch = { ...body.patch, ...(v ? { digests: { [v]: `sha256:${"7e".repeat(32)}` } } : {}) };
