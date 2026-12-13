@@ -176,6 +176,28 @@ load_settings() {
   if [ -n "$email" ] && [ -z "$tls" ]; then export CELL_TLS=acme; fi
 }
 
+# ingress_ip6 settles the cell's IPv6 address (E-435) from the run's or the
+# saved CELL_INGRESS_IP6 and the address this run found ($1): unset takes the
+# found one, none takes none. An address is found anew on every run, so the
+# settings keep only a chosen none (ip6_kept, for save_settings; E-525).
+ingress_ip6() {
+  ip6_kept=
+  [ -n "${CELL_INGRESS_IP6:-}" ] || CELL_INGRESS_IP6=$1
+  if [ "$CELL_INGRESS_IP6" = none ]; then CELL_INGRESS_IP6="" ip6_kept=none; fi
+  export CELL_INGRESS_IP6
+}
+
+# save_settings writes the settings named after file $1 into it, and a
+# chosen none for the IPv6 address (ingress_ip6).
+save_settings() {
+  local file=$1 key
+  shift
+  {
+    for key in "$@"; do printf '%s=%s\n' "$key" "${!key:-}"; done
+    [ -z "${ip6_kept:-}" ] || printf 'CELL_INGRESS_IP6=%s\n' "$ip6_kept"
+  } >"$file"
+}
+
 # The settings an installation without questions may name (E-474), each
 # documented in docs/installation.md.
 known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAMES_KEY CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER

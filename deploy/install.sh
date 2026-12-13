@@ -14,7 +14,8 @@
 # E-57). CELL_PUBLIC_IP (bootstrap.sh): a router's address that forwards
 # the apps' ports here; a name from the naming service points to it. CELL_INGRESS_IP6 is the cell's IPv6 address (default:
 # the machine's stable one from the internet's space, found anew on every
-# run, so an update takes a new one; "none" for none, E-435). All other
+# run, so an update takes a new one; "none" for none, which is kept, E-435,
+# E-525). All other
 # settings as in bootstrap.sh and node.sh. An address this script found
 # itself follows when it changes later (address.sh, E-453).
 #
@@ -107,9 +108,7 @@ fi
 export CELL_NODE_IP=${CELL_NODE_IP:-$CELL_INGRESS_IP}
 # The cell's IPv6 address (E-435).
 found6=$(own_ip6)
-[ -n "${CELL_INGRESS_IP6:-}" ] || CELL_INGRESS_IP6=$found6
-[ "${CELL_INGRESS_IP6:-}" != none ] || CELL_INGRESS_IP6=""
-export CELL_INGRESS_IP6=${CELL_INGRESS_IP6:-}
+ingress_ip6 "$found6"
 
 row() { ui '  %s%-13s%s %s\n' "$ui_dim" "$1" "$ui_off" "$2"; }
 [ -z "$CELL_DOMAIN" ] || row Domain "$CELL_DOMAIN"
@@ -245,7 +244,7 @@ if [ -f "$names" ]; then
 fi
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 GVISOR_VERSION=$GVISOR_VERSION GVISOR_SHA256_AMD64=$GVISOR_SHA256_AMD64 GVISOR_SHA256_ARM64=$GVISOR_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
-for key in "${saved[@]}"; do printf '%s=%s\n' "$key" "${!key:-}"; done >"$settings"
+save_settings "$settings" "${saved[@]}"
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 progress "waiting for the machine"
 retry kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null
