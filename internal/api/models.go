@@ -262,7 +262,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	if err := b.checkFor(agents.Items, next.View()); err != nil {
-		return errorf(http.StatusBadRequest, "budget: %v; set its price under Budget first", err)
+		return refused(err)
 	}
 	// An agent's own model is one of its provider's (E-201): another
 	// provider, or another server behind the same API, may not know it.
@@ -321,20 +321,30 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 // cost counts from the first call and nobody types what is known (E-485);
 // priced says whether one is new.
 func (s *Server) pricedFor(ctx context.Context, p cell.ModelProvider) (b Budget, priced bool, err error) {
-	if b, err = s.budget(ctx); err != nil || p.Provider == cell.ProviderCell {
+	if b, err = s.budget(ctx); err != nil {
 		return b, false, err
 	}
-	for _, m := range []string{p.Model, p.Fast} {
+	priced, err = s.listPrices(ctx, cell.ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL}, &b, p.Model, p.Fast)
+	return b, priced, err
+}
+
+// listPrices gives b the list's price of each of p's models it has none
+// for; the cell's own models cost nothing.
+func (s *Server) listPrices(ctx context.Context, p cell.ProviderView, b *Budget, models ...string) (took bool, err error) {
+	if p.Provider == cell.ProviderCell {
+		return false, nil
+	}
+	for _, m := range models {
 		if m == "" {
 			continue
 		}
-		took, err := s.takePrice(ctx, cell.ProviderView{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL}, m, &b)
+		t, err := s.takePrice(ctx, p, m, b)
 		if err != nil {
-			return b, false, err
+			return took, err
 		}
-		priced = priced || took
+		took = took || t
 	}
-	return b, priced, nil
+	return took, nil
 }
 
 // order is the providers' names in their order, as key ModelsOrder holds
@@ -502,7 +512,7 @@ func (s *Server) setModelRouting(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	if err := b.checkFor(agents.Items, next.View()); err != nil {
-		return errorf(http.StatusBadRequest, "budget: %v; set its price under Budget first", err)
+		return refused(err)
 	}
 	data := map[string]any{cell.ModelsTokensPerHour: nil, cell.ModelsLongContextModel: nil, cell.ModelsLongContextTokens: nil}
 	if len(next.Providers) > 0 {

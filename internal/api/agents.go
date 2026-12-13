@@ -283,7 +283,7 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		next := a.DeepCopy()
 		next.Spec.Model = *req.Model
 		if err := b.checkFor([]cellv1.Agent{*next}, v); err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return refused(err)
 		}
 	}
 	body := map[string]any{"spec": spec}

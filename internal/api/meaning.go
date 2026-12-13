@@ -758,7 +758,7 @@ func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
 	}
 	if b.Knowledge > 0 {
 		if err := b.check(model); err != nil {
-			return "", errorf(http.StatusBadRequest, "budget: %v; set its price under Organization, Budget first", err)
+			return "", refused(err)
 		}
 	}
 	if changed {

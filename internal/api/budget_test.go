@@ -184,7 +184,7 @@ func TestBudget(t *testing.T) {
 		t.Errorf("own unpriced tokens: %q", r)
 	}
 	// While a budget applies, the cell switches only to a model with a price.
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "m9", "apiKey": "k"}); code != 400 || !strings.Contains(field(body, "error").(string), "no price for model m9") {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "m9", "apiKey": "k"}); code != 400 || field(body, "error") != "Model m9 has no price" {
 		t.Errorf("switch to a model without a price: %d %v", code, body)
 	}
 

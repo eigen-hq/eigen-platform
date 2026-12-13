@@ -222,10 +222,31 @@ func (b Budget) check(models ...string) error {
 	}
 	for _, m := range models {
 		if _, ok := b.price(m); m != "" && !ok {
-			return fmt.Errorf("prices: no price for model %s, which a budget bounds", m)
+			return b.noPrice(m)
 		}
 	}
 	return nil
+}
+
+// noPrice refuses a budget over a model without a price: the cell could
+// not count what the model costs.
+func (b Budget) noPrice(model string) *Error {
+	why := "the release's price list does not know it"
+	if b.Currency != "USD" {
+		why = "the release's price list is in US dollars, so it fills in no price for a budget in " + b.Currency
+	}
+	return &Error{Status: http.StatusBadRequest, Code: "no-price", Msg: "Model " + model + " has no price",
+		Detail: "A budget bounds what it costs, and " + why + ". Without a price the cell cannot count its spend.",
+		Next:   []Step{{Text: "Enter its price per million tokens, as your provider's price page shows it, under Organization, Budget", Operation: "setModelsBudget"}}}
+}
+
+// refused answers a budget check's refusal: its own answer, else a 400.
+func refused(err error) error {
+	var e *Error
+	if errors.As(err, &e) {
+		return e
+	}
+	return errorf(http.StatusBadRequest, "%v", err)
 }
 
 // bounds says whether b bounds agent's spend: a shared bound counts every
@@ -595,6 +616,13 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return err
 	}
+	// Nobody types a price the release's list knows (E-485), also for a
+	// provider set before the cell had a budget.
+	for _, p := range v.Providers {
+		if _, err := s.listPrices(r.Context(), p, &b, p.Model, p.Fast); err != nil {
+			return err
+		}
+	}
 	var l cellv1.AgentList
 	if err := s.Kube.List(r.Context(), &l); err != nil {
 		return err
@@ -604,21 +632,21 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		names = append(names, l.Items[i].Name)
 	}
 	if err := b.checkFor(l.Items, v); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return refused(err)
 	}
 	// The search's budget needs the price of the model it uses.
 	if by, err := s.searchBy(r.Context()); err != nil {
 		return err
 	} else if b.Knowledge > 0 && strings.Contains(by, "/") {
 		if err := b.check(cell.ProviderModel(by)); err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return refused(err)
 		}
 	}
 	// Any model may answer people's own apps: one without a price would
 	// stop them all.
 	if b.OwnApps > 0 {
 		if err := b.check(append(v.Answering(cell.ModelAlias), v.Answering(cell.FastAlias)...)...); err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return refused(err)
 		}
 	}
 	// A cap needs an agent of the cell, else it bounds nobody; one kept as
