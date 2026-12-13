@@ -165,7 +165,9 @@ rand() { openssl rand -hex 24; }
 
 # load_settings exports the settings saved in file $1 that this run does not
 # set. An email given to this run without CELL_TLS asks for Let's Encrypt,
-# also over a saved self-signed choice from a first run without email.
+# also over a saved self-signed choice from a first run without email. An
+# empty setting counts as not set, so a saved router address or second
+# domain is cleared with none (E-525).
 load_settings() {
   local key value tls=${CELL_TLS:-} email=${CELL_ACME_EMAIL:-}
   if [ -f "$1" ]; then
@@ -174,6 +176,9 @@ load_settings() {
     done <"$1"
   fi
   if [ -n "$email" ] && [ -z "$tls" ]; then export CELL_TLS=acme; fi
+  for key in CELL_PUBLIC_IP CELL_APPS_DOMAIN; do
+    [ "${!key:-}" != none ] || export "$key="
+  done
 }
 
 # ingress_ip6 settles the cell's IPv6 address (E-435) from the run's or the
