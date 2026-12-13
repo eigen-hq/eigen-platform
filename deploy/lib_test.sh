@@ -240,6 +240,8 @@ printf '#!/bin/sh\nexit 1\n' >"$tmp/curl" && chmod +x "$tmp/curl"
 out=$(unset CELL_UI_LOG CELL_STEP_FILE CELL_STEP_DIR; CELL_DOMAIN=c.example.com OPERATOR_IMAGE=x CELL_BACKUP_S3_ENDPOINT=http://203.0.113.5 CELL_BACKUP_S3_PRIVATE_NETWORK=true "$here/bootstrap.sh" 2>&1) && rc=0 || rc=$?
 check "bootstrap stops on a public http target" "2 https" "$rc $(grep -o https <<<"$out" | head -1)"
 check "bootstrap stops before any kubectl call" "" "$(cat "$FAKE_LOG")"
+out=$(unset CELL_UI_LOG CELL_STEP_FILE CELL_STEP_DIR BRIDGE_IMAGE; CELL_DOMAIN=c.localhost OPERATOR_IMAGE=x "$here/bootstrap.sh" 2>&1) && rc=0 || rc=$?
+check "a local cell without the bridge is refused with its reason" "2 1" "$rc $(grep -c 'BRIDGE_IMAGE must be set' <<<"$out")"
 rm "$tmp/curl"
 
 BASE_DIR=$tmp CELL_IMAGES_LOCK=$here/images.lock
