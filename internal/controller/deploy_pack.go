@@ -209,6 +209,11 @@ func (r *DeployReconciler) packer(ctx context.Context, d *cellv1.Deploy, cr *cel
 			return r.recordFound(ctx, d)
 		}
 		if !news {
+			// The change's own failure says what went wrong; the packer's
+			// words only that it found no fix.
+			if cr != nil && (cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack) {
+				return r.fail(d, cr.Status.Message+" The packer found no manifest that fixes it: "+firstLine(t.Status.Result))
+			}
 			return r.fail(d, "The packer ended without a manifest that runs: "+firstLine(t.Status.Result))
 		}
 	}

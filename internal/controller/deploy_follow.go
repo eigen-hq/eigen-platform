@@ -143,6 +143,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
 			return r.fail(d, why+".")
 		}
+		if strings.Contains(cr.Status.Message, certNotYet) || strings.Contains(cr.Status.Message, certNotIssued) {
+			return r.fail(d, cr.Status.Message)
+		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
 			return r.fail(d, failure+" That was the last of five manifests.")
 		}

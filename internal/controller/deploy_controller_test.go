@@ -2077,3 +2077,39 @@ func TestDeployRepairKeepsSetupGuard(t *testing.T) {
 		t.Errorf("repair patch %s %s touches the setup guard", cr.Spec.Action, cr.Spec.Patch.Raw)
 	}
 }
+
+// An install that failed for a cause no manifest fixes, a certificate the
+// cell could not get yet, ends the deploy in the change's own words; one
+// the packer looked into and found nothing for leads with them too.
+func TestDeployEndsOnTheChangesCause(t *testing.T) {
+	ctx := context.Background()
+	const why = "The install of nginx stopped after 5 minutes: the app did not become healthy, because its certificate is not there yet: Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself on 2026-12-13 03:25 UTC."
+	run := func(msg string, task *cellv1.Task) *cellv1.Deploy {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n"}, Spec: cellv1.DeploySpec{
+			Input: cellv1.DeployInput{Kind: "image", URL: "nginx:1.29-alpine"},
+			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "nginx", Mode: "company"}},
+			Status: cellv1.DeployStatus{Change: "deploy-n-r0", Stage: cellv1.DeployCheck}}
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n-r0", Labels: map[string]string{cellv1.LabelDeploy: "deploy-n"}},
+			Spec:   cellv1.ChangeRequestSpec{App: "nginx", Action: actionInstall},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunFailed, AppliedAt: ptr(metav1.Now()), Message: msg}}
+		objs := []client.Object{cr}
+		if task != nil {
+			d.Status.Task = task.Name
+			objs = append(objs, task)
+		}
+		cl := fakeClient(k8s.Scheme(), objs...)
+		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
+		if _, err := r.follow(ctx, d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	if d := run(why, nil); d.Status.Stage != cellv1.DeployFailed || d.Status.Summary != why || d.Status.Task != "" {
+		t.Errorf("certificate: %s %q, task %q", d.Status.Stage, d.Status.Summary, d.Status.Task)
+	}
+	other := "The install of nginx stopped after 5 minutes: the app did not become healthy, because its program did not start."
+	done := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n-package"}, Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Result: "I know nothing to add."}}
+	if d := run(other, done); d.Status.Stage != cellv1.DeployFailed || d.Status.Summary != other+" The packer found no manifest that fixes it: I know nothing to add." {
+		t.Errorf("packer without a manifest: %s %q", d.Status.Stage, d.Status.Summary)
+	}
+}
