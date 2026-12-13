@@ -148,6 +148,9 @@ type Record struct {
 	// own: the name is the cell's (its wildcard, its DKIM selector), so the
 	// cell replaces what it holds by itself.
 	own bool
+	// app: an app's own domain. An agent's domain change may have applied
+	// itself (E-95), so a new name waits for a person.
+	app bool
 }
 
 // Needed are the records the cell needs, where it can say them: its
@@ -161,7 +164,7 @@ func Needed(ctx context.Context, rd client.Reader) ([]Record, error) {
 	var out []Record
 	add := func(r *cellv1.DNSRecord, name, what string, own bool) {
 		if r != nil && r.Value != "" {
-			out = append(out, Record{Type: r.Type, Name: name, Value: r.Value, For: what, own: own})
+			out = append(out, Record{Type: r.Type, Name: name, Value: r.Value, For: what, own: own, app: !own})
 		}
 	}
 	// A cell from the naming service gets its names there (E-55).
@@ -227,10 +230,15 @@ type Step struct {
 }
 
 // Auto tells whether the cell takes the step by itself (E-95): an addition
-// overwrites nothing, and a name the cell set or owns is the cell's.
+// overwrites nothing, and a name the cell set or owns is the cell's. A new
+// name for an app waits for a person: it reaches outside the cell, and the
+// app's domain may come from an agent's change that applied itself.
 func (s Step) Auto() bool {
-	return s.State == Add || s.State == Change && (s.Managed || s.own)
+	return s.State == Add && (!s.app || s.Managed) || s.State == Change && (s.Managed || s.own)
 }
+
+// Waits tells whether the step waits for a person (setDNSRecords).
+func (s Step) Waits() bool { return (s.State == Add || s.State == Change) && !s.Auto() }
 
 // Key names the record, whatever its value.
 func (r Record) Key() string { return r.Type + " " + r.Name }

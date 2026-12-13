@@ -2263,7 +2263,8 @@ paths:
         primary now: its wildcard on a domain of its own, every app's own
         domain and aliases, and what its own mail server needs. With each
         what the cell does about it: set (the zone holds it), add (nothing
-        stands in its way; the cell adds it by itself within 10 minutes),
+        stands in its way; the cell adds it by itself within 10 minutes,
+        except a new name for an app, which waits for setDNSRecords),
         change (the name holds other values: the cell replaces them by
         itself only where it set them before or the name is its own, else a
         person decides with setDNSRecords), hand (no connected zone holds

@@ -13,8 +13,8 @@ import (
 // DNSRecords keeps the cell's records at the company's connected DNS zones
 // in line (E-538): every 10 minutes it adds what is missing and corrects
 // what the cell set or owns, such as its wildcard after the address moved
-// (E-453) or a new app's own domain. A change of what someone else set
-// waits for a person (setDNSRecords). What came of it is in ConfigMap
+// (E-453). A change of what someone else set, and an app's new domain,
+// wait for a person (setDNSRecords). What came of it is in ConfigMap
 // dnszone.StatusConfigMap, which the health check reads.
 type DNSRecords struct {
 	Client client.Client
@@ -64,7 +64,7 @@ func (d *DNSRecords) Run(ctx context.Context) error {
 		switch {
 		case s.State == dnszone.Unknown:
 			run.Failed = append(run.Failed, s)
-		case s.State == dnszone.Change && !s.Auto():
+		case s.Waits():
 			run.Waiting++
 		}
 	}

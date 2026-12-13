@@ -120,8 +120,8 @@ func (s *Server) getDNS(w http.ResponseWriter, r *http.Request, _ *Caller) error
 }
 
 // setDNSZone lets the cell update a zone with a key, once a signed update
-// of a record of its own went through, and sets at once what applies by
-// itself: what is missing, and what the cell owns.
+// of a record of its own went through, and sets at once what a person's
+// connecting decides: every record missing, and what the cell owns.
 func (s *Server) setDNSZone(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	zone, err := zoneName(r.PathValue("zone"))
 	if err != nil {
@@ -172,7 +172,7 @@ func (s *Server) setDNSZone(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := dnszone.SaveZones(r.Context(), s.Kube, zones); err != nil {
 		return err
 	}
-	if _, err := s.applyDNSSteps(r.Context(), dnszone.Step.Auto); err != nil {
+	if _, err := s.applyDNSSteps(r.Context(), func(st dnszone.Step) bool { return st.Auto() || st.State == dnszone.Add }); err != nil {
 		return err
 	}
 	return s.getDNS(w, r, nil)
@@ -323,7 +323,7 @@ func dnsDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 	}
 	waiting := 0
 	for _, st := range v.Records {
-		if st.State == dnszone.Change && !st.Managed {
+		if (st.State == dnszone.Change || st.State == dnszone.Add) && !st.Managed {
 			waiting++
 		}
 	}

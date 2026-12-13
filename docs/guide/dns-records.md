@@ -17,7 +17,7 @@ Before you start: you need an admin role, and from your DNS the server that take
 2. Ops reads which records the cell needs and proposes to connect your zone. Approve it, and type the key's secret yourself: agents never see it.
 3. The cell adds a test record and removes it again. Only if both work does it keep the key.
 
-Result: the cell adds every record that is missing at once, and from then on keeps its records right, every 10 minutes: when the cell's address changes, or an app gets a domain of its own.
+Result: the cell adds every record that is missing at once, and from then on keeps its records right, every 10 minutes, also when the cell's address changes.
 
 ## What waits for you
 
@@ -25,7 +25,7 @@ The cell never overwrites what someone else set without you. When a name already
 
 - MX: mail for your domain still goes elsewhere, such as Google Workspace or Microsoft 365. Letting the cell set it moves the domain's mail to the cell.
 - SPF: your domain already names other senders. The cell adds its own address to the record and keeps the others.
-- An app's domain that still points somewhere else.
+- An app's domain that still points somewhere else, and an app's new domain: a new name in your DNS is yours to approve once.
 
 Ops proposes these as one change, a line per record with what it holds now and what replaces it. Approve it, or leave a record as it is.
 
@@ -41,7 +41,7 @@ Ops proposes these as one change, a line per record with what it holds now and w
 ## Details
 
 - The cell changes single records, never a whole set: other TXT records at a name, such as a site verification, stay. A DMARC record that exists counts as set, even a stricter one.
-- What the cell adds by itself: a record whose name holds nothing in its way, a record it set before, and names that are its own: its wildcard `*.{{domain}}` on a domain of its own, its DKIM key and its mail server's name.
+- What the cell adds by itself: a record whose name holds nothing in its way (except a new app domain), a record it set before, and names that are its own: its wildcard `*.{{domain}}` on a domain of its own, its DKIM key and its mail server's name.
 - The PTR record of the mail server is always set at your hosting provider (Guide: Set up the cell's mail).
 - The cell remembers what each name held before it first changed it, so the old values can be set back.
 - Forgetting the key leaves the records as they are.

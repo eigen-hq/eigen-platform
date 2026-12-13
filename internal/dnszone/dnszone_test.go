@@ -208,6 +208,10 @@ func TestRemember(t *testing.T) {
 	if !(Step{Record: mx.Record, State: Change, Managed: true}).Auto() || (Step{Record: mx.Record, State: Change}).Auto() {
 		t.Error("only a record the cell set changes by itself")
 	}
+	app := Record{Type: "A", Name: "wiki.example.org", app: true}
+	if (Step{Record: app, State: Add}).Auto() || !(Step{Record: app, State: Add}).Waits() || !(Step{Record: app, State: Add, Managed: true}).Auto() {
+		t.Error("an app's new domain waits for a person until the cell set it once")
+	}
 }
 
 // What the cell needs: its wildcard on a domain of its own, an app's own

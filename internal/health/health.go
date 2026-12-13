@@ -741,7 +741,7 @@ func checkDNSRecords(ctx context.Context, rd client.Reader) []Result {
 	}
 	if run.Waiting > 0 {
 		out = append(out, Result{ID: "dns-records/waiting", Layer: Platform, Component: "dns", Severity: Warn,
-			Detail: fmt.Sprintf("%d DNS records hold what someone else set and wait for an admin to let the cell replace it (getDNS, setDNSRecords)", run.Waiting)})
+			Detail: fmt.Sprintf("%d DNS records wait for an admin: they replace what someone else set, or add a new app's domain (getDNS, setDNSRecords)", run.Waiting)})
 	}
 	return out
 }
