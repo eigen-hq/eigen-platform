@@ -2638,6 +2638,63 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/databases:
+    get:
+      operationId: listDatabases
+      x-agent: true
+      description: >-
+        Every app's database (E-534): the app it belongs to, its engine, its
+        room, its size as the platform last read it (once an hour) and its
+        growth over the last 30 days, the one growing most first. size and
+        growth are null where the platform does not measure them: MariaDB
+        and MySQL, and growth until two days hold a sample. restore lists the
+        spans a PostgreSQL database goes back to with restoreDatabase. An
+        agent on a task about an app reads that app's.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The databases.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Database"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/database/restore:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: restoreDatabase
+      x-agent: true
+      description: >-
+        Proposes to bring the app's PostgreSQL database back to a minute
+        (E-534): the state when that minute began, from the newest base
+        backup before it, replayed from the WAL archive. Only the database
+        comes back; the app's files, bucket and keys stay as they are. It
+        runs as a restore change: the app is backed up first, stopped,
+        its database recovered and started, a failure rolls back to the
+        backup from before, and undoChange undoes it. A person approves it,
+        as every restore. The minute must lie in a span listDatabases names
+        (409 outside-window otherwise, with the spans). MariaDB and MySQL
+        come back only as a whole backup (409 no-point-in-time); an app on a
+        shared database names that database (409 shared-database).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [at]
+              properties:
+                at: {type: string, format: date-time, description: "The minute, RFC 3339; seconds are dropped."}
+                reason: {type: string, description: "Why, for the person who reviews the change: what went wrong and when."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/databases/clients:
     get:
       operationId: listDatabaseClients
@@ -7309,6 +7366,31 @@ components:
           maxItems: 8
           items: {$ref: "#/components/schemas/Check"}
           description: "What the app must show once it is healthy with the change. A check that fails within the first 15 minutes fails the change and rolls it back; a later one opens a diagnose task."
+    Database:
+      type: object
+      additionalProperties: false
+      required: [app, title, engine, room, size, sizeAt, growth, growthSince, restore]
+      properties:
+        app: {type: string}
+        title: {type: string}
+        engine: {type: string, enum: [postgres, mariadb, mysql]}
+        owner: {type: string, description: "The owner of a personal app."}
+        room: {type: string, description: "The disk room the database has, such as 10Gi."}
+        size: {type: integer, format: int64, nullable: true, description: "Bytes, when last read; null where not measured (MariaDB, MySQL)."}
+        sizeAt: {type: string, format: date-time, nullable: true}
+        growth: {type: integer, format: int64, nullable: true, description: "Bytes since growthSince, the oldest sample of the last 30 days; negative when it shrank; null until two days hold a sample."}
+        growthSince: {type: string, format: date-time, nullable: true}
+        restore:
+          type: array
+          description: "The spans restoreDatabase reaches, oldest first: per WAL archive, from its oldest base backup to its newest, or to now (now true) for the one the database writes to. Each restore starts a new archive, whose first base backup comes with the app's next backup. Empty for MariaDB, MySQL, personal apps, copies and a cell without backups."
+          items:
+            type: object
+            additionalProperties: false
+            required: [from, to, now]
+            properties:
+              from: {type: string, format: date-time}
+              to: {type: string, format: date-time}
+              now: {type: boolean}
     RestoreRequest:
       type: object
       additionalProperties: false
@@ -8208,7 +8290,8 @@ components:
         replace: {type: object, additionalProperties: true, description: "update: the whole manifest the change writes in place of patch, when it sets a null, which a merge patch would remove; a null in it stays a null (E-195)."}
         proposed: {type: object, additionalProperties: true, description: "update: the patch as proposed, when the person who approved it (approval.by) edited it before their yes (E-527); patch is what runs."}
         editable: {type: boolean, description: "For one who may decide: the approval may carry an edited patch (E-527). False for anything but an update's own patch: a restart, restore, removal or install, and an update that writes a whole manifest (a deploy's, an undo's), which approveChange refuses with 409 not-editable."}
-        restores: {type: string, description: "restore: the backup that comes back."}
+        restores: {type: string, description: "restore: the backup that comes back; with at, the base backup the database is replayed from."}
+        at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
         approval:
           type: object

@@ -78,6 +78,8 @@ func TestMeterTraffic(t *testing.T) {
 			`cnpg_cell_clients_connections{address="10.42.0.8"} 2`+"\n",
 			`cnpg_cell_clients_busy{address="10.42.0.8"} 0`+"\n",
 			`cnpg_cell_clients_connections{address="192.0.2.4"} 1`+"\n",
+			`cnpg_pg_database_size_bytes{datname="postgres"} 7.5e+06`+"\n",
+			`cnpg_pg_database_size_bytes{datname="data"} 1.2345e+07`+"\n",
 			"cnpg_backends_total 9\n")
 	}))
 	defer exporter.Close()
@@ -123,6 +125,13 @@ func TestMeterTraffic(t *testing.T) {
 	}
 	if c := got["connections cell app/data"]; c.Peak != 1 {
 		t.Errorf("an address of no pod: %+v", c)
+	}
+	// The size of the app's own database, once an hour (E-534).
+	if sizes, err := mem.DatabaseSizes(context.Background(), now.Add(-time.Hour)); err != nil || len(sizes) != 1 || sizes[0].App != "data" || sizes[0].Bytes != 12345000 {
+		t.Errorf("sizes: %v %+v", err, sizes)
+	}
+	if !since[sizesRead].Equal(now) {
+		t.Errorf("sizes read at %v", since[sizesRead])
 	}
 	if at := now.Add(-dnsLag); !since[store.TrafficCalls].Equal(at) || !since[store.TrafficTools].Equal(at) || len(asked) != 4 {
 		t.Errorf("the next reads start at %v, after %d reads", since, len(asked))
