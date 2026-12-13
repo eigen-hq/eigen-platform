@@ -1,0 +1,562 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// A plan is the operations work of one job, carried out as one (E-531):
+// departments, teams, people, who may open which app, and the apps' own
+// commands. Each step says what should be true, so a step already true
+// does nothing. An admin runs a plan at once; an agent's plan is its
+// task's proposal, which an admin approves once (E-202).
+type plan struct {
+	Summary string     `json:"summary,omitempty"`
+	Steps   []planStep `json:"steps"`
+}
+
+type planStep struct {
+	Why     string       `json:"why,omitempty"`
+	Group   *planGroup   `json:"group,omitempty"`
+	Members *planMembers `json:"members,omitempty"`
+	Person  *planPerson  `json:"person,omitempty"`
+	Access  *planAccess  `json:"access,omitempty"`
+	Command *planCommand `json:"command,omitempty"`
+	// Says is the step in the platform's words, for the person who decides.
+	Says string `json:"says,omitempty"`
+}
+
+type planGroup struct {
+	Name   string `json:"name"`
+	Kind   string `json:"kind,omitempty"`
+	Parent string `json:"parent,omitempty"`
+}
+
+type planMembers struct {
+	Group  string   `json:"group"`
+	Add    []string `json:"add,omitempty"`
+	Remove []string `json:"remove,omitempty"`
+}
+
+type planPerson struct {
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Email    string `json:"email,omitempty"`
+	Invite   bool   `json:"invite,omitempty"`
+}
+
+type planAccess struct {
+	App    string   `json:"app"`
+	Groups []string `json:"groups"`
+}
+
+type planCommand struct {
+	App     string            `json:"app"`
+	Command string            `json:"command"`
+	Args    map[string]string `json:"args,omitempty"`
+}
+
+// Outcomes of a step.
+const (
+	stepDone      = "done"
+	stepUnchanged = "unchanged"
+	stepStarted   = "started"
+	stepFailed    = "failed"
+	stepSkipped   = "skipped"
+)
+
+type stepResult struct {
+	Says    string `json:"says"`
+	Outcome string `json:"outcome"`
+	// Detail says why a step failed, or what it left to read.
+	Detail string `json:"detail,omitempty"`
+	// Change is the change a step started, which runs on after the plan.
+	Change string `json:"change,omitempty"`
+	// Output is what a command that ran at once printed.
+	Output string `json:"output,omitempty"`
+}
+
+type planResult struct {
+	Steps []stepResult `json:"steps"`
+}
+
+// maxPlanSteps bounds a plan: a job, not a migration.
+const maxPlanSteps = 50
+
+// runPlan checks a plan and carries it out as the admin, or keeps an
+// agent's plan as its task's proposal.
+func (s *Server) runPlan(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var p plan
+	if err := readJSON(r, &p); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	if err := s.checkPlan(ctx, c, &p); err != nil {
+		return err
+	}
+	if c.Role == RoleAgent {
+		raw, err := json.Marshal(p)
+		if err != nil {
+			return err
+		}
+		return s.keepProposal(w, r, "runPlan", raw, nil)
+	}
+	writeJSON(w, http.StatusOK, s.runSteps(ctx, c, p))
+	return nil
+}
+
+// roleGroup tells a group of the platform's own roles (cell-admins and the
+// rest): making someone an admin of the cell is an admin's own act.
+func roleGroup(name string) bool { return strings.HasPrefix(strings.ToLower(name), "cell-") }
+
+// checkPlan checks each step as far as it goes before the steps ahead of
+// it ran, and writes what it says. A step is checked again when it runs.
+func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
+	if n := len(p.Steps); n == 0 || n > maxPlanSteps {
+		return errorf(http.StatusBadRequest, "a plan has 1 to %d steps, this one %d", maxPlanSteps, n)
+	}
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	knownGroup := func(name string) bool {
+		return slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.Name == name })
+	}
+	knownUser := func(name string) bool {
+		return slices.ContainsFunc(users, func(u keycloak.User) bool { return u.Username == name && u.Removed == nil })
+	}
+	for i := range p.Steps {
+		st := &p.Steps[i]
+		says, err := s.checkStep(ctx, c, st, groups, users, knownGroup, knownUser)
+		if err != nil {
+			return stepError(i, err)
+		}
+		st.Says = says
+		// What this step makes, the steps after it may use.
+		if st.Group != nil && !knownGroup(st.Group.Name) {
+			groups = append(groups, keycloak.Group{Name: st.Group.Name, Kind: st.Group.Kind, Parent: st.Group.Parent})
+		}
+		if st.Person != nil && !knownUser(st.Person.Username) {
+			users = append(users, keycloak.User{Username: st.Person.Username, Name: st.Person.Name, Email: st.Person.Email})
+		}
+	}
+	return nil
+}
+
+// stepError names the step a failure is about.
+func stepError(i int, err error) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	out := *e
+	out.Msg = fmt.Sprintf("Step %d of the plan: %s", i+1, e.Msg)
+	return &out
+}
+
+func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups []keycloak.Group, users []keycloak.User,
+	knownGroup, knownUser func(string) bool) (string, error) {
+	kinds := 0
+	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil} {
+		if set {
+			kinds++
+		}
+	}
+	if kinds != 1 {
+		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access or command")
+	}
+	group := func(name string) error {
+		switch {
+		case strings.TrimSpace(name) == "":
+			return errorf(http.StatusBadRequest, "a group needs a name")
+		case roleGroup(name):
+			return &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
+				Detail: "Who is an admin, manager, auditor or viewer of the cell an admin sets in People, not a plan.",
+				Next:   []Step{{Text: "Leave this step out and tell the admin what to set in People."}}}
+		}
+		return nil
+	}
+	switch {
+	case st.Group != nil:
+		g := st.Group
+		if err := group(g.Name); err != nil {
+			return "", err
+		}
+		kind, err := groupKind(g.Kind, g.Parent)
+		if err != nil {
+			return "", err
+		}
+		g.Kind = kind
+		if g.Parent != "" && !knownGroup(g.Parent) {
+			return "", errorf(http.StatusBadRequest, "department %s does not exist, nor does a step before this one make it", g.Parent)
+		}
+		return groupSays(g, groups), nil
+	case st.Members != nil:
+		m := st.Members
+		if err := group(m.Group); err != nil {
+			return "", err
+		}
+		if !knownGroup(m.Group) {
+			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", m.Group)
+		}
+		if len(m.Add)+len(m.Remove) == 0 {
+			return "", errorf(http.StatusBadRequest, "members: add or remove someone")
+		}
+		for _, u := range m.Add {
+			if slices.Contains(m.Remove, u) {
+				return "", errorf(http.StatusBadRequest, "%s is both added and removed", u)
+			}
+			if !knownUser(u) {
+				return "", errorf(http.StatusBadRequest, "nobody is called %s, nor does a step before this one make them: a person step makes the account", u)
+			}
+		}
+		return membersSays(m), nil
+	case st.Person != nil:
+		p := st.Person
+		if !userName.MatchString(p.Username) {
+			return "", errorf(http.StatusBadRequest, "username %q: 2 to 63 lowercase letters, digits, dots, dashes and underscores, starting with a letter or digit", p.Username)
+		}
+		if strings.TrimSpace(p.Name) == "" {
+			return "", errorf(http.StatusBadRequest, "a person needs a name")
+		}
+		i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
+		if i >= 0 && users[i].Removed != nil {
+			return "", errorf(http.StatusConflict, "%s was removed; an admin restores them in People first", p.Username)
+		}
+		if i >= 0 && users[i].Machine {
+			return "", errorf(http.StatusForbidden, "%s is a machine account, which an admin manages", p.Username)
+		}
+		if p.Invite {
+			if err := s.mailsInvites(ctx, p.Username, p.Email); err != nil {
+				return "", err
+			}
+		}
+		if i >= 0 {
+			if err := accountDiffers(p, &users[i]); err != nil {
+				return "", err
+			}
+			p.Invite = false // only a new account is invited by a plan
+			return personSays(p, &users[i]), nil
+		}
+		return personSays(p, nil), nil
+	case st.Access != nil:
+		a := st.Access
+		app, err := s.planApp(ctx, c, a.App)
+		if err != nil {
+			return "", err
+		}
+		want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
+		for _, g := range want {
+			if !knownGroup(g) && !roleGroup(g) {
+				return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", g)
+			}
+		}
+		a.Groups = want
+		return accessSays(a, app.Spec.Access.Groups), nil
+	}
+	cmd := st.Command
+	app, err := s.planApp(ctx, c, cmd.App)
+	if err != nil {
+		return "", err
+	}
+	ac, err := appCommandOf(app, cmd.Command, cmd.Args)
+	if err != nil {
+		return "", err
+	}
+	if ac.cmd.Effect == cellv1.EffectRead {
+		return "", errorf(http.StatusBadRequest, "%s only reads: run it at once with runAppCommand, not in a plan", ac.cmd.Name)
+	}
+	return ac.says(), nil
+}
+
+// planApp is an app a step names. An agent in a task about one app plans
+// only for that app, its copy or one an admin gave it, as for a change; a
+// task about the whole cell reads no app's logs, so it plans for any.
+func (s *Server) planApp(ctx context.Context, c *Caller, name string) (*cellv1.App, error) {
+	app, err := s.app(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if c.Role == RoleAgent {
+		if task := taskOf(ctx); task.App != "" && name != task.App && name != copyName(task.App) && !task.reaches(name) {
+			return nil, errorf(http.StatusForbidden, "task %s is about %s, not %s: a plan for %s belongs into a task about the cell or about %s", task.Name, task.App, name, name, name)
+		}
+	}
+	return app, nil
+}
+
+// mailsInvites refuses an invite a plan cannot send: without mail an invite
+// is a one-time password, which must not pass through a task.
+func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
+	m, err := s.Identity.GetMail(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	if m != nil && email != "" {
+		return nil
+	}
+	why := "the cell sends no mail yet"
+	if m != nil {
+		why = username + " has no mail address in the plan"
+	}
+	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
+		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
+		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " from People, which shows the password once."}, {Text: "Or give " + username + " an address, once the cell sends mail."}}}
+}
+
+func groupSays(g *planGroup, groups []keycloak.Group) string {
+	what := "a plain group"
+	switch g.Kind {
+	case keycloak.KindDepartment:
+		what = "a department"
+	case keycloak.KindTeam:
+		what = "a team of " + g.Parent
+	}
+	i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == g.Name })
+	switch {
+	case i < 0:
+		return "Create " + g.Name + " as " + what
+	case groups[i].Kind == g.Kind && groups[i].Parent == g.Parent:
+		return g.Name + " stays " + what + " (it is so already)"
+	}
+	return "Make " + g.Name + " " + what
+}
+
+func membersSays(m *planMembers) string {
+	var parts []string
+	if len(m.Add) > 0 {
+		parts = append(parts, "add "+strings.Join(m.Add, ", ")+" to "+m.Group)
+	}
+	if len(m.Remove) > 0 {
+		parts = append(parts, "take "+strings.Join(m.Remove, ", ")+" out of "+m.Group)
+	}
+	s := strings.Join(parts, "; ")
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+func personSays(p *planPerson, now *keycloak.User) string {
+	if now == nil {
+		s := "Create an account for " + p.Name + " (" + p.Username
+		if p.Email != "" {
+			s += ", " + p.Email
+		}
+		s += ")"
+		if p.Invite {
+			s += " and mail an invite"
+		}
+		return s
+	}
+	return p.Username + " has an account as planned (nothing to change)"
+}
+
+// accountDiffers refuses a person step for an account that is already there
+// with another name or address: a plan only creates accounts, since the
+// address is where a reset password goes (E-531).
+func accountDiffers(p *planPerson, u *keycloak.User) error {
+	if u.Name == p.Name && (p.Email == "" || strings.EqualFold(u.Email, p.Email)) {
+		return nil
+	}
+	now := u.Name
+	if u.Email != "" {
+		now += ", " + u.Email
+	}
+	return &Error{Status: http.StatusConflict, Code: "account-exists", Msg: fmt.Sprintf("%s already has an account (%s)", u.Username, now),
+		Detail: "A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.",
+		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
+}
+
+func accessSays(a *planAccess, now []string) string {
+	was := "now: everyone"
+	if len(now) > 0 {
+		was = "now: " + strings.Join(now, ", ")
+	}
+	if len(a.Groups) == 0 {
+		return "Open " + a.App + " to everyone who signs in to the cell (" + was + ")"
+	}
+	return "Open " + a.App + " to " + strings.Join(a.Groups, ", ") + " (" + was + ")"
+}
+
+// runSteps runs the steps in order as the admin c and stops at the first
+// that fails: the steps before it stay done, the rest do not run.
+func (s *Server) runSteps(ctx context.Context, c *Caller, p plan) planResult {
+	res := planResult{Steps: make([]stepResult, len(p.Steps))}
+	failed := false
+	for i, st := range p.Steps {
+		r := &res.Steps[i]
+		r.Says = st.Says
+		if failed {
+			r.Outcome = stepSkipped
+			continue
+		}
+		if err := s.runStep(ctx, c, st, r); err != nil {
+			failed = true
+			r.Outcome, r.Detail = stepFailed, failureText(err)
+		}
+	}
+	return res
+}
+
+// failureText is an error as one line: its headline and its cause.
+func failureText(err error) string {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err.Error()
+	}
+	out := strings.TrimSuffix(e.Msg, ".")
+	if e.Detail != "" {
+		out += ": " + e.Detail
+	}
+	if len(e.Next) > 0 {
+		out += " Next: " + e.Next[0].Text
+	}
+	return out
+}
+
+func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepResult) error {
+	r.Outcome = stepDone
+	switch {
+	case st.Group != nil:
+		g := st.Group
+		groups, err := s.Identity.ListGroups(ctx)
+		if err != nil {
+			return identityError(err)
+		}
+		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == g.Name })
+		if i < 0 {
+			return s.as(ctx, c, s.createGroup, nil, map[string]string{"name": g.Name, "kind": g.Kind, "parent": g.Parent}, nil)
+		}
+		if groups[i].Kind == g.Kind && groups[i].Parent == g.Parent {
+			r.Outcome = stepUnchanged
+			return nil
+		}
+		kind := g.Kind
+		if kind == "" {
+			kind = "group"
+		}
+		return s.as(ctx, c, s.setGroupStructure, map[string]string{"name": g.Name}, map[string]string{"kind": kind, "parent": g.Parent}, nil)
+	case st.Members != nil:
+		m := st.Members
+		groups, err := s.Identity.ListGroups(ctx)
+		if err != nil {
+			return identityError(err)
+		}
+		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == m.Group })
+		if i < 0 {
+			return errorf(http.StatusNotFound, "group %s does not exist", m.Group)
+		}
+		has := groups[i].Members
+		add := slices.DeleteFunc(slices.Clone(m.Add), func(u string) bool { return slices.Contains(has, u) })
+		remove := slices.DeleteFunc(slices.Clone(m.Remove), func(u string) bool { return !slices.Contains(has, u) })
+		if len(add)+len(remove) == 0 {
+			r.Outcome = stepUnchanged
+			return nil
+		}
+		return s.as(ctx, c, s.changeGroupMembers, map[string]string{"name": m.Group}, map[string][]string{"add": add, "remove": remove}, nil)
+	case st.Person != nil:
+		return s.runPerson(ctx, c, st.Person, r)
+	case st.Access != nil:
+		a := st.Access
+		app, err := s.app(ctx, a.App)
+		if err != nil {
+			return err
+		}
+		want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
+		if slices.Equal(slices.Sorted(slices.Values(app.Spec.Access.Groups)), want) {
+			r.Outcome = stepUnchanged
+			return nil
+		}
+		why := cmp.Or(st.Why, st.Says)
+		var ch struct{ Name string }
+		if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, map[string]any{"groups": want, "reason": why}, &ch); err != nil {
+			return err
+		}
+		r.Outcome, r.Change = stepStarted, ch.Name
+		return s.approveAs(ctx, c, ch.Name)
+	}
+	return s.runCommandStep(ctx, c, st, r)
+}
+
+func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *stepResult) error {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) }); i >= 0 {
+		u := users[i]
+		if u.Removed != nil || u.Machine {
+			return errorf(http.StatusConflict, "%s was removed or is a machine account; an admin decides in People", u.Username)
+		}
+		if err := accountDiffers(p, &u); err != nil {
+			return err
+		}
+		r.Outcome = stepUnchanged
+		return nil
+	}
+	if p.Invite {
+		// Checked again: mail may have gone since the plan was proposed.
+		if err := s.mailsInvites(ctx, p.Username, p.Email); err != nil {
+			return err
+		}
+	}
+	if err := s.as(ctx, c, s.createUser, nil, map[string]string{"username": p.Username, "name": p.Name, "email": p.Email}, nil); err != nil {
+		return err
+	}
+	if !p.Invite {
+		return nil
+	}
+	// Only whether it went by mail is read: a one-time password stays in
+	// the answer, which goes nowhere.
+	var inv struct {
+		Mailed bool `json:"mailed"`
+	}
+	if err := s.as(ctx, c, s.inviteUser, map[string]string{"name": p.Username}, nil, &inv); err != nil {
+		return err
+	}
+	if !inv.Mailed {
+		return errorf(http.StatusConflict, "the account of %s is made, but the invite did not go by mail: an admin invites %s from People", p.Username, p.Username)
+	}
+	return nil
+}
+
+// planDone tells the agent how its approved plan went, step by step.
+func planDone(_ context.Context, _ *Server, answer []byte) (string, error) {
+	var res planResult
+	if err := json.Unmarshal(answer, &res); err != nil {
+		return "", fmt.Errorf("reading the plan's answer: %w", err)
+	}
+	return planText(res), nil
+}
+
+func planText(res planResult) string {
+	lines := []string{"the plan ran as follows:"}
+	for i, r := range res.Steps {
+		line := fmt.Sprintf("%d. %s: %s", i+1, r.Says, r.Outcome)
+		switch {
+		case r.Change != "":
+			line += " as change " + r.Change + ", which runs on: read it with getChange"
+		case r.Detail != "":
+			line += ": " + r.Detail
+		}
+		if r.Output != "" {
+			line += "\n   output: " + r.Output
+		}
+		lines = append(lines, line)
+	}
+	if slices.ContainsFunc(res.Steps, func(r stepResult) bool { return r.Outcome == stepFailed }) {
+		lines = append(lines, "The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed")
+	}
+	return strings.Join(lines, "\n")
+}

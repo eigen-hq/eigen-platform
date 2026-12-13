@@ -45,6 +45,11 @@ export function headline(c: Change, title: string): string {
       return `Cut ${title} off from the network`;
     case "reconnect":
       return `Put ${title} back on the network`;
+    case "command": {
+      // One of the app's own admin commands (E-531), with its arguments.
+      const args = Object.entries(c.command?.args ?? {}).map(([k, v]) => `${k} ${v}`);
+      return `Run ${c.command?.name ?? "a command"} in ${title}${args.length ? ` (${args.join(", ")})` : ""}`;
+    }
     case "update": {
       // A version comes with the digest it was fixed to and the machines
       // its image runs on (E-417).
@@ -79,6 +84,8 @@ export function steps(c: Change): string[] {
     // nothing leaves while the backup runs.
     isolate: ["Cut off", "Stop what it ran", "Backup", "Done"],
     reconnect: ["Put back", "Done"],
+    // A command that reads or adds makes no backup (E-531).
+    command: c.command?.effect === "read" || c.command?.effect === "add" ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -212,6 +219,12 @@ export const safety = (c: Change): string =>
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",
+    command:
+      c.command?.effect === "read"
+        ? "It only reads"
+        : c.command?.effect === "add"
+          ? "It only adds; nothing else changes"
+          : "Backup first; the backup comes back by itself if the app is not healthy after it",
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 

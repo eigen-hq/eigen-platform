@@ -188,7 +188,14 @@
     callMCPTool: "Call a tool outside the cell",
     createDeploy: "Prepare an app to install",
     grantSupport: "Let support in for a while",
+    runPlan: "Carry out a plan",
   };
+  // A plan's steps in the platform's words (E-531), each with what kind of
+  // step it is, so a whole job reads as one list.
+  type PlanStep = { says?: string; why?: string; group?: unknown; members?: unknown; person?: unknown; access?: unknown; command?: unknown };
+  const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
+  const stepKind = (st: PlanStep) =>
+    st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command ? "In the app" : "";
   const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key" };
   // A call's endpoint only pins the server's save for the API.
   const shownValue = (p: Proposal, k: string, v: unknown) =>
@@ -627,15 +634,32 @@
             {@const kept = call && t.private}
             <section class="proposal" aria-label={call ? "Proposed call" : "Proposed setting"}>
               <div class="pt">
-                <Icon name={call ? "external" : p.operation === "setCellModel" ? "spark" : "key"} size={16} />
+                <Icon name={call ? "external" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "users" : "key"} size={16} />
                 <strong>{proposalTitle[p.operation]}</strong>
                 <Tag tone="agent">Proposed in step {p.step}</Tag>
               </div>
-              <dl class="pv">
-                {#each Object.entries(p.values).filter(([k, v]) => shownValue(p, k, v)) as [k, v] (k)}
-                  <div><dt>{k}</dt><dd class="mono">{valueText(k, v)}</dd></div>
-                {/each}
-              </dl>
+              {#if p.operation === "runPlan"}
+                {#if typeof p.values.summary === "string" && p.values.summary}<p class="hint">{p.values.summary}</p>{/if}
+                <ol class="plan">
+                  {#each planSteps(p) as st, i (i)}
+                    <li>
+                      <span class="n">{i + 1}.</span>
+                      <div>
+                        <span>{st.says}</span>
+                        <Tag>{stepKind(st)}</Tag>
+                        {#if st.why}<span class="hint">{st.why}</span>{/if}
+                      </div>
+                    </li>
+                  {/each}
+                </ol>
+                <p class="hint">The steps run in this order as you, and stop at the first that fails. The agent hears how each went.</p>
+              {:else}
+                <dl class="pv">
+                  {#each Object.entries(p.values).filter(([k, v]) => shownValue(p, k, v)) as [k, v] (k)}
+                    <div><dt>{k}</dt><dd class="mono">{valueText(k, v)}</dd></div>
+                  {/each}
+                </dl>
+              {/if}
               {#if p.operation === "setCellModel" && proposedRoom?.key === proposalKey(t.name, p) && !p.sent}
                 <div class="pr">
                   <span class="hint">Where a copy fits now</span>
@@ -1054,6 +1078,30 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+  .plan {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+  .plan li {
+    display: grid;
+    grid-template-columns: 1.6em 1fr;
+    gap: 0 6px;
+  }
+  .plan li > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+  .plan .n {
+    font-variant-numeric: tabular-nums;
+  }
+  .plan .hint {
+    flex-basis: 100%;
   }
   .proposal .pr {
     display: grid;

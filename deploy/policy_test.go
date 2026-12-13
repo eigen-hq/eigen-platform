@@ -382,6 +382,12 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"autonomy removes", api, auto("remove", nil), true},
 		{"autonomy removes a copy", api, auto("remove", func(s *cellv1.ChangeRequestSpec) { s.App = "notes-copy" }), false},
 		{"autonomy installs", api, auto("install", nil), false},
+		{"autonomy reads in an app", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
+			s.Command = &cellv1.ChangeCommand{Name: "list", Effect: cellv1.EffectRead}
+		}), false},
+		{"autonomy changes in an app", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
+			s.Command = &cellv1.ChangeCommand{Name: "lock", Effect: cellv1.EffectChange}
+		}), true},
 		{"autonomy for a person", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Requester.Kind = "Human" }), true},
 		{"autonomy replaces", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Replace = s.Patch }), true},
 		{"autonomy by the operator", operator, auto("update", nil), true},

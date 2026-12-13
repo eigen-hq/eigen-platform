@@ -787,7 +787,8 @@ paths:
     get:
       operationId: getAccess
       x-assistant: true
-      description: "Who may use the app: the groups it is open to."
+      x-agent: true
+      description: "Who may use the app: the groups it is open to; empty means everyone who signs in to the cell."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -855,6 +856,52 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/commands:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listAppCommands
+      x-agent: true
+      description: |
+        The app's own admin commands its manifest declares (E-531), each
+        with what it does, its effect and its arguments: what the platform
+        can do inside the app, such as list its accounts or add someone to
+        one of its groups. Empty for an app that declares none.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The commands., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AppCommand"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/commands/{command}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: command, in: path, required: true, description: "The command's name, as listAppCommands gives it.", schema: {type: string}}
+    post:
+      operationId: runAppCommand
+      x-agent: true
+      description: |
+        Runs one of the app's own admin commands in its container, as a
+        change (E-531). A read runs at once and the answer holds what it
+        printed (output). An add that creates something new applies itself
+        in a task from an admin. A change or a delete waits for an admin,
+        backs the app up first and restores that backup when the app is not
+        healthy after it. Several commands, or commands with changes to
+        people and groups, go into one plan instead (runPlan). An answer
+        whose phase has not ended is still running: read it with getChange.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/AppCommandRun"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The command ran; output holds what it printed.", content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/expected-hosts:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -1726,6 +1773,8 @@ paths:
   /v0/users:
     get:
       operationId: listUsers
+      x-agent: true
+      description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. To change them, propose a plan (runPlan)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2684,7 +2733,8 @@ paths:
   /v0/groups:
     get:
       operationId: listGroups
-      description: The groups the cell grants access through. The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
+      x-agent: true
+      description: The groups the cell grants access through; to change them, propose a plan (runPlan). The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2742,6 +2792,34 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/plans:
+    post:
+      operationId: runPlan
+      x-agent: true
+      description: |
+        Carries out the operations work of one job as one plan (E-531):
+        departments, teams and groups, who is in them, people's accounts,
+        which groups may open which app, and the apps' own commands that
+        change or delete. Each step says what should be true; a step that
+        is true already changes nothing. An agent's plan waits for an admin,
+        who approves the whole plan at once in the task; propose the whole
+        job in one call, and call again to replace it. The steps run in
+        order as that admin and stop at the first that fails: the steps
+        before it stay done, the rest do not run, and you hear how each
+        went. A step never touches the platform's roles (groups cell-*),
+        sets no password and removes no person or group.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Plan"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How each step went., content: {application/json: {schema: {$ref: "#/components/schemas/PlanResult"}}}}
+        "202": {description: "An agent's plan, kept for an admin to approve in its task.", content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/support:
     get:
       operationId: listSupport
@@ -7077,6 +7155,106 @@ components:
           maxItems: 8
           items: {$ref: "#/components/schemas/Check"}
           description: "What the app must show once it is healthy with the change. A check that fails within the first 15 minutes fails the change; a later one opens a diagnose task."
+    AppCommand:
+      type: object
+      additionalProperties: false
+      required: [name, description, effect, params]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        effect: {type: string, enum: [read, add, change, delete], description: "read changes nothing and runs at once; add makes something new that opens nothing to more people and applies itself; change and delete wait for an admin."}
+        params:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, pattern]
+            properties:
+              name: {type: string}
+              description: {type: string}
+              pattern: {type: string, description: "What the whole value matches; it never starts with -."}
+    AppCommandRun:
+      type: object
+      additionalProperties: false
+      properties:
+        args: {type: object, additionalProperties: {type: string}, description: "A value for each of the command's params, by name."}
+        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the command does."}
+    Plan:
+      type: object
+      additionalProperties: false
+      required: [steps]
+      properties:
+        summary: {type: string, maxLength: 300, description: "What the plan sets up, in one sentence for the admin."}
+        steps: {type: array, minItems: 1, maxItems: 50, items: {$ref: "#/components/schemas/PlanStep"}}
+    PlanStep:
+      type: object
+      additionalProperties: false
+      description: "Exactly one of group, members, person, access or command: what should be true after it."
+      properties:
+        why: {type: string, maxLength: 300, description: "Why this step, in a sentence."}
+        group:
+          type: object
+          additionalProperties: false
+          required: [name]
+          description: "The group exists, as a department, a team of a department or a plain group."
+          properties:
+            name: {type: string}
+            kind: {$ref: "#/components/schemas/GroupKind"}
+            parent: {type: string, description: "A team's department; nothing else has one."}
+        members:
+          type: object
+          additionalProperties: false
+          required: [group]
+          description: "These people are in the group, those are not; everyone else stays as they are."
+          properties:
+            group: {type: string}
+            add: {type: array, items: {type: string}, description: Usernames.}
+            remove: {type: array, items: {type: string}, description: Usernames.}
+        person:
+          type: object
+          additionalProperties: false
+          required: [username, name]
+          description: "An account with this name and address exists: the step creates it, and an account that is there with another name or address fails it (409 account-exists), as a plan never changes one. A new one gets an invite by mail if invite is set and the cell sends mail."
+          properties:
+            username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{1,62}$"}
+            name: {type: string}
+            email: {type: string}
+            invite: {type: boolean}
+        access:
+          type: object
+          additionalProperties: false
+          required: [app, groups]
+          description: "The app is open to exactly these groups; empty means everyone who signs in to the cell. Read getAccess first and keep the groups that stay."
+          properties:
+            app: {type: string}
+            groups: {type: array, items: {type: string}}
+        command:
+          type: object
+          additionalProperties: false
+          required: [app, command]
+          description: "One of the app's admin commands that adds, changes or deletes (listAppCommands); a read runs at once with runAppCommand instead."
+          properties:
+            app: {type: string}
+            command: {type: string}
+            args: {type: object, additionalProperties: {type: string}}
+        says: {type: string, readOnly: true, description: "The step in the platform's words."}
+    PlanResult:
+      type: object
+      additionalProperties: false
+      required: [steps]
+      properties:
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [says, outcome]
+            properties:
+              says: {type: string}
+              outcome: {type: string, enum: [done, unchanged, started, failed, skipped], description: "started: a change that runs on after the plan (change names it)."}
+              detail: {type: string, description: "Why it failed."}
+              change: {type: string}
+              output: {type: string}
     Access:
       type: object
       additionalProperties: false
@@ -7831,7 +8009,17 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect]}
+        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command]}
+        command:
+          type: object
+          additionalProperties: false
+          required: [name, effect]
+          description: "command: the app's admin command it runs (E-531)."
+          properties:
+            name: {type: string}
+            args: {type: object, additionalProperties: {type: string}}
+            effect: {type: string, enum: [read, add, change, delete]}
+        output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; admins and agents only."}
         requester:
           type: object
           additionalProperties: false
@@ -8711,10 +8899,10 @@ components:
     TaskProposal:
       type: object
       additionalProperties: false
-      description: "A setting an agent proposed in its task instead of setting it (E-202), or a call of an outside tool (E-203); never a credential."
+      description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy, grantSupport]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}

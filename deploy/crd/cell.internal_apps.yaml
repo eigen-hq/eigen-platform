@@ -466,6 +466,91 @@ spec:
                     || h.domain != self.domain) && (!has(self.aliases) || !(h.domain
                     in self.aliases)) && self.hosts.exists_one(g, has(g.domain) &&
                     g.domain == h.domain)))'
+              admin:
+                description: |-
+                  Admin declares the app's own admin commands (E-531): what agents and
+                  admins may do inside the app, run in its container.
+                properties:
+                  commands:
+                    items:
+                      description: |-
+                        AdminCommand is one of the app's own admin commands, run in a running
+                        pod of the app without a shell unless the command starts one (E-531).
+                      properties:
+                        command:
+                          description: |-
+                            Command is the argv; an element {param} is replaced by that
+                            argument, as one argument.
+                          items:
+                            type: string
+                          maxItems: 32
+                          minItems: 1
+                          type: array
+                        container:
+                          description: Container is the app's container to run in.
+                          maxLength: 63
+                          type: string
+                        description:
+                          description: Description says what the command does, for
+                            agents and admins.
+                          maxLength: 300
+                          minLength: 1
+                          type: string
+                        effect:
+                          description: |-
+                            Effect: read changes nothing; add makes something new that opens
+                            nothing to more people and grants no rights; change and delete wait
+                            for a person.
+                          enum:
+                          - read
+                          - add
+                          - change
+                          - delete
+                          type: string
+                        name:
+                          maxLength: 40
+                          pattern: ^[a-z]([a-z0-9-]*[a-z0-9])?$
+                          type: string
+                        params:
+                          items:
+                            description: CommandParam is an argument of an admin command.
+                            properties:
+                              description:
+                                maxLength: 300
+                                type: string
+                              name:
+                                maxLength: 40
+                                pattern: ^[a-z][a-zA-Z0-9]*$
+                                type: string
+                              pattern:
+                                description: Pattern is what the whole value matches
+                                  (RE2).
+                                maxLength: 200
+                                minLength: 1
+                                type: string
+                            required:
+                            - name
+                            - pattern
+                            type: object
+                          maxItems: 8
+                          type: array
+                        timeoutSeconds:
+                          format: int32
+                          maximum: 300
+                          minimum: 1
+                          type: integer
+                      required:
+                      - command
+                      - description
+                      - effect
+                      - name
+                      type: object
+                    maxItems: 32
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                type: object
               architectures:
                 description: |-
                   Architectures are the CPU architectures the app's images run on; its

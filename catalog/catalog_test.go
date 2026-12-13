@@ -3,6 +3,7 @@ package catalog
 import (
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -33,6 +34,28 @@ func TestManifests(t *testing.T) {
 		}
 		if app.Annotations[cellv1.AnnotationDescription] == "" || app.Annotations[cellv1.AnnotationCategory] == "" {
 			t.Errorf("%s: the catalog shows a description and a category", f)
+		}
+		// Each admin command uses exactly its params, whose patterns compile
+		// (E-531).
+		if app.Spec.Admin != nil {
+			for _, c := range app.Spec.Admin.Commands {
+				var used []string
+				for _, e := range c.Command {
+					if name, ok := strings.CutPrefix(e, "{"); ok && strings.HasSuffix(name, "}") {
+						used = append(used, strings.TrimSuffix(name, "}"))
+					}
+				}
+				var params []string
+				for _, p := range c.Params {
+					params = append(params, p.Name)
+					if _, err := regexp.Compile(p.Pattern); err != nil {
+						t.Errorf("%s: command %s: pattern of %s: %v", f, c.Name, p.Name, err)
+					}
+				}
+				if !slices.Equal(slices.Sorted(slices.Values(slices.Compact(slices.Sorted(slices.Values(used))))), slices.Sorted(slices.Values(params))) {
+					t.Errorf("%s: command %s uses %v but has params %v", f, c.Name, used, params)
+				}
+			}
 		}
 		// What it is for, only by the fixed list (E-464).
 		jobs := strings.Split(app.Annotations[cellv1.AnnotationCapabilities], ", ")

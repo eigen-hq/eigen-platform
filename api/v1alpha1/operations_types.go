@@ -283,8 +283,10 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.replace) == has(oldSelf.replace) && (!has(self.replace) || self.replace == oldSelf.replace)",message="replace is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.backup) == has(oldSelf.backup) && (!has(self.backup) || self.backup == oldSelf.backup)",message="backup is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.deleteData) && self.deleteData) == (has(oldSelf.deleteData) && oldSelf.deleteData)",message="deleteData is immutable"
-// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect'] || has(self.patch)",message="install and update need a patch"
-// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect']) || !has(self.patch)",message="restart, isolate and reconnect take no patch"
+// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect', 'command'] || has(self.patch)",message="install and update need a patch"
+// +kubebuilder:validation:XValidation:rule="(self.action == 'command') == has(self.command)",message="a command change names the command, and only a command change does"
+// +kubebuilder:validation:XValidation:rule="has(self.command) == has(oldSelf.command) && (!has(self.command) || self.command == oldSelf.command)",message="command is immutable"
+// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command']) || !has(self.patch)",message="restart, isolate, reconnect and command take no patch"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.backup)",message="backup is only for action restore"
 // +kubebuilder:validation:XValidation:rule="self.action != 'restore' || (has(self.backup) && size(self.backup) > 0 && self.backup != 'latest')",message="restore needs the name of a backup"
 // +kubebuilder:validation:XValidation:rule="self.action == 'remove' || !has(self.deleteData) || !self.deleteData",message="deleteData is only for action remove"
@@ -301,8 +303,8 @@ type ChangeRequestSpec struct {
 	// app; restore brings back the data of Backup; restart rolls out new
 	// pods of the app's workloads, spec and data unchanged; isolate cuts the
 	// app off from the network and then takes a backup, and reconnect puts it
-	// back (E-463).
-	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect
+	// back (E-463); command runs one of the app's admin commands (E-531).
+	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect;command
 	// +kubebuilder:default=update
 	Action string `json:"action,omitempty"`
 	// Backup to restore (action restore), by name: approvers see what comes
@@ -310,8 +312,12 @@ type ChangeRequestSpec struct {
 	Backup string `json:"backup,omitempty"`
 	// DeleteData (action remove) also deletes the data the app leaves in
 	// the cell: volumes, database and secrets. Its backups stay.
-	DeleteData bool      `json:"deleteData,omitempty"`
-	Requester  Requester `json:"requester"`
+	DeleteData bool `json:"deleteData,omitempty"`
+	// Command (action command) is one of the app's admin commands with its
+	// arguments (E-531). The operator reads the command from the app's
+	// manifest as it is when the change runs.
+	Command   *ChangeCommand `json:"command,omitempty"`
+	Requester Requester      `json:"requester"`
 	// Task an agent proposed the change in (its steps lead up to it).
 	Task   string `json:"task,omitempty"`
 	Reason string `json:"reason,omitempty"`
@@ -362,6 +368,25 @@ type ChangeRequestSpec struct {
 	Accepts []string `json:"accepts,omitempty"`
 }
 
+// ChangeCommand is an admin command of the app a change runs (E-531).
+type ChangeCommand struct {
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
+	// +kubebuilder:validation:MaxLength=40
+	Name string `json:"name"`
+	// +kubebuilder:validation:MaxProperties=8
+	Args map[string]string `json:"args,omitempty"`
+	// Effect is the command's effect as recorded: the operator runs it
+	// only while the manifest still says so.
+	// +kubebuilder:validation:Enum=read;add;change;delete
+	Effect string `json:"effect"`
+}
+
+// Harmless tells a command that changes nothing or only adds (E-531): it
+// needs no backup, and an agent's applies itself.
+func (c *ChangeCommand) Harmless() bool {
+	return c != nil && (c.Effect == EffectRead || c.Effect == EffectAdd)
+}
+
 // FollowTask is status.followedBy of a change its task hears the news of
 // (E-109).
 const FollowTask = "Task"
@@ -380,6 +405,8 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	switch s.Action {
 	case "restart":
 		return s.Patch == nil
+	case "command":
+		return s.Patch == nil && s.Command.Harmless()
 	case "install":
 		// An app that reaches people's mailboxes (E-446) or other apps'
 		// tools in their names (E-529) waits for a person.
@@ -1115,6 +1142,10 @@ type ChangeRequestStatus struct {
 	AppliedGeneration int64 `json:"appliedGeneration,omitempty"`
 	// AppUID binds the change to the app it started on.
 	AppUID string `json:"appUID,omitempty"`
+	// Output is what an admin command printed, output and errors, at most
+	// 8 KiB (E-531).
+	// +kubebuilder:validation:MaxLength=9000
+	Output string `json:"output,omitempty"`
 	// RolledOutAt is, for a restart, when every workload ran its new pods.
 	RolledOutAt *metav1.Time `json:"rolledOutAt,omitempty"`
 	// CheckedFrom is when the checks started: the app was healthy with the

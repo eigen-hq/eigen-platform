@@ -54,6 +54,8 @@ type ChangeReconciler struct {
 	Buckets Buckets
 	// ResticImage fetches a copy of the mail server's store (E-276).
 	ResticImage string
+	// Command runs an app's admin command in its container (E-531).
+	Command Run
 	// passes holds each change's last pass over the store.
 	passes sync.Map
 }
@@ -188,7 +190,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		// The task that proposed the change hears how it went (E-109); a
 		// rejected one it hears once, with nothing to follow (E-178).
 		switch {
-		case cr.Spec.Task != "" && phase != cellv1.RunRejected:
+		// A command that only read or added the call waited for: its task
+		// read the outcome in its answer (E-531).
+		case cr.Spec.Task != "" && phase != cellv1.RunRejected && !quietCommand(&cr):
 			cr.Status.FollowedBy = followTask
 		case cr.Labels[cellv1.LabelDeploy] != "" && (phase == cellv1.RunFailed || phase == cellv1.RunRolledBack):
 			// A deploy's own change: its person hears it there (E-197).
@@ -300,8 +304,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			return r.reconnect(ctx, &cr, &app, set, end)
 		}
 		// A restart neither backs up nor restores: it needs no target; nor
-		// does a personal app, which has no backups (E-189).
-		if action != actionRestart && !app.Spec.OwnTrial() {
+		// does a personal app, which has no backups (E-189), nor a command
+		// that only reads or adds (E-531).
+		if action != actionRestart && !app.Spec.OwnTrial() && !quietCommand(&cr) {
 			if why, err := acquireGateway(ctx, r, apiReader(r.Reader, r), lockUser); err != nil || why != "" {
 				if err != nil {
 					return ctrl.Result{}, err
@@ -382,6 +387,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if action == actionRestart {
 			return set(cellv1.RunRunning, "restarting the app", time.Second)
 		}
+		if quietCommand(&cr) {
+			return set(cellv1.RunRunning, "running "+cr.Spec.Command.Name, time.Second)
+		}
 		return set(cellv1.RunRunning, "backing up", time.Second)
 	}
 	if action == actionInstall && cr.Status.AppliedAt == nil {
@@ -420,6 +428,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	if action == actionRestart {
 		return r.restart(ctx, &cr, &app, set, end)
+	}
+	if quietCommand(&cr) {
+		return r.command(ctx, &cr, &app, set, end)
 	}
 
 	// A change made for another state of the app ends before its backup,
@@ -474,6 +485,12 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return r.removeApp(ctx, &cr, &app, set, end)
 	case actionRestore:
 		return r.restore(ctx, &cr, &app, removing, set, end)
+	case actionCommand:
+		// Ran once, the health check and its rollback follow as for an
+		// update: the spec stays, a failure restores the backup.
+		if cr.Status.AppliedGeneration == 0 {
+			return r.command(ctx, &cr, &app, set, end)
+		}
 	}
 
 	// 2. The change itself. The original spec is recorded before the app
@@ -552,6 +569,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			}
 			cr.Status.Message = f.String()
 			return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
+		}
+		if cr.Spec.Action == actionCommand {
+			// The spec stays, so the app's Ready says how it was before the
+			// command until its next probe, every 30 s while healthy.
+			if left := commandSettle - r.now().Sub(cr.Status.AppliedAt.Time); left > 0 {
+				return set(cellv1.RunRunning, "waiting for the health check", left)
+			}
 		}
 		if cr.Status.CheckedFrom != nil || appReadyAt(&app, cr.Status.AppliedGeneration) {
 			return r.verify(ctx, &cr, &app, cr.Status.AppliedGeneration, "app healthy with the change", rollback, set, end)
@@ -728,6 +752,11 @@ const (
 	// back (E-463).
 	actionIsolate   = "isolate"
 	actionReconnect = "reconnect"
+	// actionCommand runs one of the app's admin commands (E-531).
+	actionCommand = "command"
+	// commandSettle is how long a command that changes or deletes waits
+	// before the health check: two of the app's probes.
+	commandSettle = time.Minute
 )
 
 type (
@@ -1148,7 +1177,7 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 		switch {
 		case cr.Spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "" || !cr.Spec.AppliesItselfOn(installed(app, gone)):
 			return "decided by " + by + ", but the change does not apply itself: a person decides"
-		case !gone && cr.Spec.Action != actionInstall && app.NeedsPerson(cr.Spec.Patch):
+		case !gone && cr.Spec.Action != actionInstall && !quietCommand(cr) && app.NeedsPerson(cr.Spec.Patch):
 			return "decided by " + by + ", but app " + cr.Spec.App + " may then be where no rollback brings it back (an unpinned latest tag, a chart, a templated repository, a new version on its data), its configuration reads the version or it changes a setting it does not name safe: a person decides"
 		}
 		return ""

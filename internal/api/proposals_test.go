@@ -208,6 +208,10 @@ func TestProposals(t *testing.T) {
 func TestProposable(t *testing.T) {
 	h := newHarness(t)
 	for op := range granted[RoleAgent] {
+		// Its reads of people and groups are no settings (E-531).
+		if strings.HasPrefix(op, "GET ") {
+			continue
+		}
 		if _, ok := proposable[op]; !ok {
 			t.Errorf("%s is granted to agents but not proposable", op)
 		}

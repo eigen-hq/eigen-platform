@@ -31,6 +31,24 @@ Tip: the three bars beside the box set how hard it works: **Quick**, **Balanced*
 
 When the agent needs a fact only you have, the task shows **Waiting for your reply** with its question, on Overview too. Answer in the reply box, or press one of its quick choices, such as the one marked **Recommended**.
 
+## Hand over a whole job
+
+Ops does the work of running the company's people and apps, not only answers about it. Ask on Overview for the whole job, for example:
+
+- "Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app."
+- "Anna moves from Sales to Finance."
+- "Make Anna a member of the editors group in Nextcloud."
+
+1. Ask, as above. Ops reads who is in which group, who may open which app, and what each app lets the platform do inside it.
+2. Ops answers with one card, **Carry out a plan**: every step in order, each in plain words, such as "Create Finance as a department" or "Open crm to Finance (now: Sales)".
+3. Read the steps. To go ahead, press **Approve and apply**. To change it, reply in your own words ("Finance should not get the CRM"), and Ops proposes a new plan. **Reject** drops it.
+
+Result: the steps run in order, as you. Groups and people change at once. Who may open an app, and a step inside an app, become changes on Changes that run a moment later, with a backup first where the app keeps data. The agent hears how each step went and answers with what is done.
+
+If a step fails, the plan stops there: the steps before it stay done, the rest did not run. The agent says which step failed and why, and proposes a plan for what is left.
+
+A plan never makes anyone an admin, manager, auditor or viewer of the cell, never sets a password, never changes the name or address of an account that is there and never removes a person or a group: you do that yourself (Guide: Add a person). An invite goes only by mail; without mail, invite the person yourself, which shows their one-time password once.
+
 ## Do what only you can do
 
 Some things no agent reaches: a record at your domain provider, a port on the office router, a key from another service. The agent leaves those as a to-do under **Waiting for you** on Overview and on its task, with why it matters and who can do it.
@@ -82,6 +100,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - **Depth** sets how much a task page shows: Summary, Reasoning (each cause Confirmed, Suspected or Ruled out), Evidence (every platform call, in order) and Raw (everything the model was given). Numbers such as a change's risk come from the platform, never from the model.
 - A message sent while the agent works waits in a queue, at most 8, and goes in before its next step. A task takes at most 200 steps in a run and 2000 items over all; then start a new task from its summary.
 - A to-do never asks for a password or a key and holds no link to another site. At most 3 wait in a task, and stopping the task closes them. Apps and assistants read them with `listTodos`.
+- A plan holds up to 50 steps. Each says what should be true, so a step that is true already changes nothing. Inside an app, Ops runs only the commands the app's manifest declares (`listAppCommands`): a command that only reads runs at once, one that only adds something new applies by itself, and one that changes or deletes waits for you, alone or in a plan. Nextcloud declares its groups and accounts; a person has a Nextcloud account once they signed in to it.
 - An agent asks only for a call the platform refused it, at most 2 requests at a time and 10 in a task, and not again after a no. The platform works out which right is missing; the agent writes only what it wants to do and why. A right about another app also lets it read that app. Only admins answer, in the console: no assistant and no app does. Nobody can give an agent more than the person who gave it the task may do. Who gave which right is in the audit log.
 - On a task shown as "Part of" another, the parent's agent answers its questions, and a question for you shows on the parent. Only the person a private task works for can reply to it.
 - After **Stop**, later calls of the agent are refused, a call already being served finishes, and the answer the model was writing still costs its tokens.

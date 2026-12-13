@@ -15,6 +15,7 @@ Each section says whether it **runs today** or is **planned**. Planned parts nam
 | Judge its proposal | One proposed change with its diff and risk | Options with risk, reversibility, effort and what "done" means |
 | Know the fix worked | Health check after the change; a failed update rolls back | Agreed checks right after the change and over the following week |
 | See what a change did | Change log | Before and after figures on every change, markers on every chart |
+| Hand over a whole job: departments, people, who opens which app, rights inside an app | One plan the admin approves once; an app's own admin commands its manifest declares (Nextcloud first) | A plan that only narrows applies itself; the apps' destructive tools and their own APIs as steps |
 | Use the cell from Claude or another assistant | Sign-in through the cell's login, platform reads, tasks and app tools at the MCP endpoint, the platform's guide in the context index ([guide](guide/assistant.md)) | A task it opens runs with the rights both the person and the agent have |
 
 ## The idea
@@ -191,9 +192,10 @@ Within what its `Agent` allows, an agent may:
 
 - read the cell's apps and machines with their usage over time, an app's pods, events, logs, backups and change log, and the catalog;
 - propose an update, a restart or an install, and, when you ask for it, removing an app or bringing back a backup, only for the app of their task. An ask about the whole cell may read the cell's state but not an app's logs, and may not propose changes;
+- do the operations work of a whole job (E-531): read the cell's people, groups and who may open each app, and propose one plan of steps (departments and teams, who is in them, new accounts, which groups open which app, an app's own commands) that an admin approves once; the steps run in order as that admin and stop at the first that fails. A plan never touches the platform's roles (`cell-*`), sets no password and removes no person or group. Inside an app the agent runs only the admin commands its manifest declares (`admin.commands`): a read runs at once, an add applies itself, a change or a delete waits for an admin; the operator runs each in the app's container as a change, backs up first before a change or delete and restores when the app is not healthy after it;
 - set up mail (E-343): read how the cell sends, the DNS records receivers check and the daily mail health, look up what a company's own mail domain needs, tell you which records to add at your DNS provider, and propose the switch once DNS proves the domain yours; give an app a mail login of its own (`needs.mail`) and check that it sends. The answer shows the server's states and records with the console's own component.
 
-Their tools are the operations of the platform API marked for agents (E-96). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents cannot see people and groups or tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
+Their tools are the operations of the platform API marked for agents (E-96). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents read the cell's people and groups (names, addresses, groups: these reach the model provider), but only in a task of an admin, and not tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
 
 Admins add, change and pause agents with `kubectl` until the console has a screen for it. An agent that only looks into one app:
 

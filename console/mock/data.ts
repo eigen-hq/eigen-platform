@@ -831,6 +831,35 @@ export function cell(now: number, domain: string): Cell {
         at: at(4 * MIN),
       },
     }),
+    // Ops proposes a whole job as one plan; an admin approves it once (E-531).
+    task("ask-departments-q4ms", "ask", "", "WaitingForInput", 2 * MIN, {
+      input: "Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app. Anna moves to Finance and edits in Nextcloud.",
+      result: "I propose one plan of 7 steps: the three departments, Anna into Finance and out of Sales, who opens the three apps, and Anna into Nextcloud's editors.",
+      steps: [
+        { at: at(2 * MIN), call: "GET /v0/groups" },
+        { at: at(2 * MIN), call: "GET /v0/users" },
+        { at: at(MIN + 40_000), call: "GET /v0/apps/nextcloud/commands" },
+        { at: at(MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          summary: "Sales, Support and Finance as departments with their apps; Anna moves to Finance.",
+          steps: [
+            { group: { name: "Sales", kind: "department" }, says: "Make Sales a department" },
+            { group: { name: "Support", kind: "department" }, says: "Create Support as a department" },
+            { group: { name: "Finance", kind: "department" }, says: "Create Finance as a department" },
+            { members: { group: "Finance", add: ["anna"] }, says: "Add anna to Finance", why: "Anna moves from Sales to Finance" },
+            { members: { group: "Sales", remove: ["anna"] }, says: "Take anna out of Sales" },
+            { access: { app: "crm", groups: ["Sales"] }, says: "Open crm to Sales (now: everyone)" },
+            { command: { app: "nextcloud", command: "add-to-group", args: { group: "editors", user: "anna" } }, says: "In nextcloud, run add-to-group with group editors, user anna", why: "Anna edits the shared documents" },
+          ],
+        },
+        credentials: [],
+        step: 4,
+        at: at(MIN),
+      },
+    }),
     // Ops proposes a model the cell runs for an app; an admin approves it (E-282).
     task("ask-wiki-model-m8qe", "ask", "wiki", "WaitingForInput", 3 * MIN, {
       input: "Wiki should summarize pages with a model of our own, not a provider's.",

@@ -789,7 +789,7 @@ func TestRequestDeploys(t *testing.T) {
 // here with why not: a new one fails until somebody decided.
 func TestGainsKnowEveryField(t *testing.T) {
 	reaches := []string{
-		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning",
+		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning", "AppSpec.Admin",
 		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents", "Access.Reach", "Access.AppTools",
 		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound", "Needs.Internet",
 		"Host.Subdomain", "Host.Kind", "Host.Domain",
@@ -809,8 +809,9 @@ func TestGainsKnowEveryField(t *testing.T) {
 		}
 	}
 	got := beyond("shop", &cellv1.AppSpec{CopyOf: &cellv1.CopyOf{}, Connector: &cellv1.Connector{}, Provisioning: &cellv1.Provisioning{}, Downloads: []cellv1.Download{{}}, SafeConfig: cellv1.SafeConfig{Env: []string{"A"}},
+		Admin:  &cellv1.AppAdmin{Commands: []cellv1.AdminCommand{{Name: "list", Effect: cellv1.EffectRead}}},
 		Access: cellv1.Access{Domain: "acme.com", Aliases: []string{"www.acme.com"}, Clients: []cellv1.Client{{Name: "phone"}}, Hosts: []cellv1.Host{{Name: "x", Subdomain: "pay", Domain: "pay.acme.com"}}}}, nil)
-	if len(got) != 10 {
+	if len(got) != 11 {
 		t.Errorf("gets %d: %v", len(got), got)
 	}
 }

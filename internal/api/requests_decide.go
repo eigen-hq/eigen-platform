@@ -80,6 +80,15 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if !reflect.DeepEqual(s.SafeConfig, cellv1.SafeConfig{}) {
 		wide("safeconfig", "Lets agents change some of its settings without asking")
 	}
+	if a := s.Admin; a != nil && len(a.Commands) > 0 {
+		quiet := 0
+		for _, c := range a.Commands {
+			if c.Effect == cellv1.EffectRead || c.Effect == cellv1.EffectAdd {
+				quiet++
+			}
+		}
+		wide("admin", "Lets agents run %d of its own admin commands in it, %d of them without asking (they only read or add)", len(a.Commands), quiet)
+	}
 	if n.SFU != nil {
 		wide("sfu", "Gets a call server, which opens ports for video and voice")
 	}
