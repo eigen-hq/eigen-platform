@@ -108,10 +108,15 @@ spec:
       # On the first machine with its data (E-233).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: certs
           image: tailscale/tailscale:${TAILSCALE_VERSION}
           command: [sh, /etc/headscale/bundle.sh]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: config, mountPath: /etc/headscale}
             - {name: cell-ca, mountPath: /cell-ca}
@@ -120,6 +125,10 @@ spec:
         - name: headscale
           image: headscale/headscale:${HEADSCALE_VERSION}
           args: [serve]
+          # Root only to own its data volume; it binds no low port.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           env:
             - name: SSL_CERT_FILE
               value: /certs/bundle.crt
@@ -262,10 +271,15 @@ spec:
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
       serviceAccountName: mesh-router
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: certs
           image: tailscale/tailscale:${TAILSCALE_VERSION}
           command: [sh, /etc/headscale/bundle.sh]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: config, mountPath: /etc/headscale}
             - {name: cell-ca, mountPath: /cell-ca}
@@ -273,6 +287,10 @@ spec:
       containers:
         - name: tailscale
           image: tailscale/tailscale:${TAILSCALE_VERSION}
+          # Userspace networking needs no tun device and no capability.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           env:
             - {name: TS_USERSPACE, value: "true"}
             - {name: TS_KUBE_SECRET, value: mesh-router-state}
