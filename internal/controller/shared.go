@@ -52,7 +52,7 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 		// database's backups.
 		_, msg, err = r.ensureMySQL(ctx, app)
 		ready = msg == ""
-	} else if _, err = r.apply(ctx, dbClients(app)); err == nil {
+	} else {
 		ready, msg, err = r.ensureDatabase(ctx, app, target)
 	}
 	if err != nil || !ready {
