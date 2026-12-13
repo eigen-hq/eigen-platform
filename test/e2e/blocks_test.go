@@ -297,12 +297,13 @@ func TestMySQLBlock(t *testing.T) {
 			app := "t-s2-" + engine
 			ns := "app-" + app
 			admin.testApp(t, app, memosOn(engine), 15*time.Minute)
-			// As the app's own user, over the server's TCP port.
+			// As the app's own user, on the server's socket: at 127.0.0.1
+			// only clients outside the cell log in (E-429).
 			sql := func(query string) string {
 				t.Helper()
 				return kubectl(t, "-n", ns, "exec", "deploy/cell-mysql", "-c", "database", "--", "sh", "-c",
 					`c=mariadb; command -v mariadb >/dev/null || c=mysql; `+
-						`$c -h127.0.0.1 -u"${MARIADB_USER:-$MYSQL_USER}" -p"${MARIADB_PASSWORD:-$MYSQL_PASSWORD}" -N -B "${MARIADB_DATABASE:-$MYSQL_DATABASE}" -e "$0"`, query)
+						`$c -u"${MARIADB_USER:-$MYSQL_USER}" -p"${MARIADB_PASSWORD:-$MYSQL_PASSWORD}" -N -B "${MARIADB_DATABASE:-$MYSQL_DATABASE}" -e "$0"`, query)
 			}
 			tables := sql("select count(*) from information_schema.tables where table_schema = database() and table_name = 'memo'")
 			if tables != "1" {
@@ -410,7 +411,7 @@ echo DONE`
 	}
 	t.Logf("logins: %v", got)
 	if got["BI-READ"] != "app" || !strings.Contains(got["BI-WRITE"], "permission denied") || got["ETL-WRITE"] != "INSERT 0 1" ||
-		!strings.Contains(got["BI-PLAIN"], "no encryption") || got["BI-TLS"] != "t" {
+		!strings.Contains(got["BI-PLAIN"], "SSL required") || got["BI-TLS"] != "t" {
 		t.Errorf("logins: %v", got)
 	}
 

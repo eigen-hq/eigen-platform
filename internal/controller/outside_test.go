@@ -125,7 +125,8 @@ func TestDatabaseOutside(t *testing.T) {
 			}
 			hba, _, _ := unstructured.NestedStringSlice(u.Object, "spec", "pgbouncer", "pg_hba")
 			cluster, _, _ := unstructured.NestedString(u.Object, "spec", "cluster", "name")
-			return holds(slices.Equal(hba, append(want, "host all all 0.0.0.0/0 reject", "host all all ::/0 reject")) && cluster == "db", "pooler %v", u.Object["spec"])
+			tls, _, _ := unstructured.NestedString(u.Object, "spec", "pgbouncer", "parameters", "client_tls_sslmode")
+			return holds(slices.Equal(hba, append(want, "host all all 0.0.0.0/0 reject", "host all all ::/0 reject")) && cluster == "db" && tls == "require", "pooler %v", u.Object["spec"])
 		})
 	}
 	pool("hostssl all outside_bi,outside_etl 0.0.0.0/0 scram-sha-256", "hostssl all outside_bi,outside_etl ::/0 scram-sha-256")
