@@ -208,7 +208,10 @@ func TestNightlyUpdate(t *testing.T) {
 		t.Fatal("the reference manifest of memos moved on from 26.11.1")
 	}
 	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "subdomain": app, "manifestYaml": manifest})
-	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
+	installed, err := time.Parse(time.RFC3339, field(admin.waitChange(t, install, 10*time.Minute, "Succeeded"), "createdAt").(string))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// The window opens now, for this test.
 	was := admin.do(t, http.MethodGet, "/v0/update-settings", nil, http.StatusOK)
@@ -218,7 +221,9 @@ func TestNightlyUpdate(t *testing.T) {
 	var update string
 	waitFor(t, 8*time.Minute, func() error {
 		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
-			if field(cr, "approval", "by") == cellv1.PolicyUpdates {
+			// An earlier run's update of the same app is still in the log.
+			at, err := time.Parse(time.RFC3339, field(cr, "createdAt").(string))
+			if err == nil && at.After(installed) && field(cr, "approval", "by") == cellv1.PolicyUpdates {
 				update = field(cr, "name").(string)
 				return nil
 			}
@@ -261,21 +266,18 @@ func TestOutboundPorts(t *testing.T) {
 		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
 	})
 	admin.do(t, http.MethodPost, "/v0/deploys/"+d+"/start", map[string]any{"name": app, "mode": "personal"}, http.StatusAccepted)
-	// The owner decides the ports of their own app (E-384).
-	var install any
+	// The owner decides the ports of their own app (E-384). The deploy
+	// names its own install: an earlier test's install of the same app
+	// is still in the change log.
+	var install string
 	waitFor(t, 5*time.Minute, func() error {
-		for _, cr := range admin.do(t, http.MethodGet, "/v0/changes?app="+app, nil, http.StatusOK).([]any) {
-			if field(cr, "action") == "install" {
-				install = cr
-				return nil
-			}
-		}
-		return fmt.Errorf("no install of %s yet", app)
+		install, _ = field(admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK), "change").(string)
+		return check(install != "", "deploy %s has no install of %s yet", d, app)
 	})
-	if field(install, "approval", "decision") != "Approved" {
-		t.Fatalf("the owner's install waits: %v", field(install, "approval"))
+	if cr := admin.do(t, http.MethodGet, "/v0/changes/"+install, nil, http.StatusOK); field(cr, "approval", "decision") != "Approved" {
+		t.Fatalf("the owner's install waits: %v", field(cr, "approval"))
 	}
-	admin.waitChange(t, field(install, "name").(string), 10*time.Minute, "Succeeded")
+	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
 
 	// A pod in the app's namespace stands in for the app: the policy holds
 	// for every pod there. It waits a few seconds first: kube-router puts a
