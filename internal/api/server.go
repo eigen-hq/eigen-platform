@@ -79,6 +79,9 @@ type Caller struct {
 	App string `json:"app,omitempty"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
+	// Token is the bearer token of the request, which the platform
+	// exchanges for one of an app when it acts there as the caller (E-535).
+	Token string `json:"-"`
 	// For is the role of the person an agent's task works for, when that
 	// person is no admin: the agent reads as they would (E-234).
 	For string `json:"-"`
@@ -195,6 +198,9 @@ type Server struct {
 	SupportGate atomic.Bool
 	// Authenticate turns a bearer token into a caller.
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
+	// Exchange trades a person's token at the identity, so the platform
+	// acts in an app as them (E-535); nil: it cannot.
+	Exchange Exchanger
 	// Transcripts keeps what agents and models said in tasks (E-98); nil
 	// answers 503.
 	Transcripts Transcripts
@@ -325,6 +331,8 @@ type Server struct {
 	grown    grown
 	turns    turns
 	rights   rights
+	signIns  signIns
+	apiDocs  apiDocs
 	requests requestWork
 	// mailMu keeps a new mail password and a person's lock, removal or
 	// second-factor reset apart, so none is made after its revocation, and
@@ -624,6 +632,11 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
+		{"GET", "/v0/apps/{name}/api", RoleNone, s.findAppAPI},
+		{"POST", "/v0/apps/{name}/api", RoleNone, s.callAppAPI},
+		{"GET", "/v0/me/app-keys", RoleNone, s.listMyAppKeys},
+		{"PUT", "/v0/me/app-keys/{name}", RoleNone, s.setMyAppKey},
+		{"DELETE", "/v0/me/app-keys/{name}", RoleNone, s.removeMyAppKey},
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
 		{"GET", "/v0/me/own-apps", RoleNone, s.getMyOwnApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
@@ -729,6 +742,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				writeError(w, errorf(http.StatusUnauthorized, "invalid token: %v", err))
 				return
 			}
+			c.Token = token
 			// A support account's role comes from its grant, call by call.
 			if c, err = s.asSupport(r.Context(), c); err != nil {
 				s.fail(w, r, err)

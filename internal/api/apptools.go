@@ -3,6 +3,7 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -45,7 +47,7 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 		body.Arguments = map[string]json.RawMessage{}
 	}
 	if c.Role == RoleAgent {
-		read, err := s.harmless(r, c, r.PathValue("tool"))
+		read, err := s.harmless(r, c, r.PathValue("tool"), body.Arguments)
 		if err != nil {
 			return err
 		}
@@ -75,7 +77,7 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 // Without the marks MCP counts a tool as destructive. The marks are the
 // app's own, the app that runs the tool anyway. read tells a tool that
 // only reads.
-func (s *Server) harmless(r *http.Request, c *Caller, tool string) (read bool, err error) {
+func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[string]json.RawMessage) (read bool, err error) {
 	params := map[string]any{}
 	for range 50 {
 		res, err := s.appTool(r, c, "tools/list", params)
@@ -102,7 +104,11 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string) (read bool, e
 			if a := t.Annotations; a.ReadOnly || a.Destructive != nil && !*a.Destructive {
 				return a.ReadOnly, nil
 			}
-			return false, errorf(http.StatusForbidden, "tool %s of app %s may destroy data, so a person calls it, not an agent", tool, r.PathValue("name"))
+			step, _ := json.Marshal(map[string]any{"tool": map[string]any{"app": r.PathValue("name"), "tool": tool, "arguments": args}})
+			return false, &Error{Status: http.StatusForbidden, Code: "propose-step",
+				Msg:    fmt.Sprintf("Tool %s of %s may change or destroy data, so a person approves it", tool, r.PathValue("name")),
+				Detail: "The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.",
+				Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
 		}
 		if page.NextCursor == "" {
 			break
@@ -113,43 +119,29 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string) (read bool, e
 }
 
 // appTool sends one MCP request to the app as the person the call is for:
-// an agent's requester, or the caller. The gateway's listener for the API
-// passes the username header to the app, so the app applies that person's
-// rights; the API first checks they may use the app at all (E-144).
+// an agent's requester, or the caller (E-143, E-535).
 func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) (json.RawMessage, error) {
 	ctx := r.Context()
 	app, err := s.app(ctx, r.PathValue("name"))
 	if err != nil {
 		return nil, err
 	}
-	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
-		return nil, errorf(http.StatusNotFound, "app %s has no MCP endpoint", app.Name)
-	}
-	person := c.Username
-	if c.Role == RoleAgent {
-		task := taskOf(ctx)
-		if task.Requester.Kind != "Human" {
-			return nil, errorf(http.StatusForbidden, "task %s was not opened by a person, so it gets no app tools", task.Name)
-		}
-		// The account's name now: a renamed person keeps their login, and a
-		// name given to someone else since is not theirs (E-234).
-		u, err := s.requesterOf(ctx, task.Requester)
-		if err != nil {
-			return nil, err
-		}
-		if u == nil {
-			return nil, errorf(http.StatusForbidden, "task %s works for %s, who has no active account", task.Name, task.Requester.Name)
-		}
-		person = u.Username
-	}
-	ok, err := s.mayUse(ctx, person, app)
+	p, err := s.personOf(ctx, c)
 	if err != nil {
 		return nil, err
 	}
-	if !ok {
-		return nil, errorf(http.StatusForbidden, "%s may not use app %s", person, app.Name)
+	return s.mcpCall(ctx, app, p, method, params)
+}
+
+// mcpCall sends one MCP request to app's endpoint as p, through the
+// gateway's listener for the API: the API sets who the person is (asPerson),
+// only the API reaches the listener, and the gateway speaks MCP to the app.
+func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params any) (json.RawMessage, error) {
+	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
+		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", appTitle(app)),
+			Next: []Step{{Text: "Use its own API: find the operation in the description it serves, then call it.", Operation: "findAppApi"},
+				{Text: "Or its CLI.", Operation: "readAppHelp"}}}
 	}
-	actionDetail(ctx, "for "+person)
 	base := s.AppTools
 	if base == "" {
 		base = fmt.Sprintf("http://cell-mcp.%s.svc.cluster.local:%d", cell.SystemNamespace, cell.AppToolsPort)
@@ -165,7 +157,11 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
-	req.Header.Set(cell.UserHeader, person)
+	how, err := s.asPerson(ctx, req, app, p)
+	if err != nil {
+		return nil, err
+	}
+	actionDetail(ctx, "for "+p.Username+", with "+how)
 	res, err := appToolsClient.Do(req)
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
@@ -175,11 +171,8 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
-	if (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden) && app.Spec.Access.Auth.Mode == "oidc" {
-		// An app with its own login checks a token of the person, which the
-		// gateway has only from their own assistant (E-445).
-		return nil, errorf(http.StatusBadGateway, "app %s refused the call (%d): it checks a token of the person, and an agent holds none of %s's. "+
-			"Tell %s to ask their own assistant (Claude, ChatGPT, ...) connected to the cell, or to do it in the app itself", app.Name, res.StatusCode, person, person)
+	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
+		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
 	if res.StatusCode/100 != 2 {
 		return nil, errorf(http.StatusBadGateway, "app %s answered %d: %.200s", app.Name, res.StatusCode, data)

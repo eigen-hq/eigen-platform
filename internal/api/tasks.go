@@ -536,6 +536,8 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	// Before the agent starts: it works in apps with this sign-in (E-535).
+	s.keepSignIn(r.Context(), c)
 	t, err := s.newTask(r.Context(), c, req, "")
 	if err != nil {
 		return err
@@ -1225,6 +1227,8 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			return nil
 		}
 	}
+	// A reply brings the person's sign-in back for the agent (E-535).
+	s.keepSignIn(r.Context(), c)
 	t, err := s.reply(r.Context(), c, r.PathValue("name"), req.Text, req.Attachments, check)
 	if err != nil {
 		return err

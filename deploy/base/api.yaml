@@ -274,6 +274,12 @@ rules:
     resources: [secrets]
     resourceNames: [cell-exports-key]
     verbs: [get]
+  # The keys people gave the platform for apps that take only their own
+  # (E-535): the API alone reads and writes them.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-app-keys]
+    verbs: [get, patch]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [backup-settings]
@@ -696,6 +702,16 @@ spec:
     - name: voice
       port: 8081
       targetPort: voice
+---
+# People's keys for apps that take only keys they make themselves (E-535),
+# one entry per app and account; the API fills it. No data here, so an
+# update keeps what it holds.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-app-keys
+  namespace: cell-system
+type: Opaque
 ---
 # Everyone reaches the API, which checks each caller. Its voice for apps
 # checks none: the model gateway in front of it checks the app's key and

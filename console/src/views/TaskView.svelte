@@ -191,6 +191,7 @@
     createDeploy: "Prepare an app to install",
     grantSupport: "Let support in for a while",
     runPlan: "Carry out a plan",
+    setMyAppKey: "Give your key for an app",
   };
   // A plan's steps in the platform's words (E-531), each with what kind of
   // step it is, so a whole job reads as one list.

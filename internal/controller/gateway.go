@@ -52,6 +52,9 @@ type GatewayReconciler struct {
 	// with their own login (E-445).
 	Identity interface {
 		GatewayAudiences(ctx context.Context, gateway string, apps []string) error
+		// PlatformApps lets the platform act in these apps as a person
+		// (E-535).
+		PlatformApps(ctx context.Context, apps []string) error
 	}
 	// SystemCAs are the public roots of the operator image. The gateway
 	// trusts them and the cell CA when it reads the identity's metadata
@@ -90,14 +93,23 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 	// After the configuration: the gateway's client may not be there yet
 	// while the identity starts, and the other tools need not wait for it.
-	var exchange []string
+	var exchange, own []string
 	for i := range apps.Items {
-		if exchanged(&apps.Items[i]) {
-			exchange = append(exchange, apps.Items[i].Name)
+		a := &apps.Items[i]
+		if exchanged(a) {
+			exchange = append(exchange, a.Name)
+		}
+		if a.Spec.Access.Auth.Mode == "oidc" && a.DeletionTimestamp.IsZero() {
+			own = append(own, a.Name)
 		}
 	}
 	if err := r.Identity.GatewayAudiences(ctx, GatewayClient, exchange); err != nil {
 		return ctrl.Result{}, fmt.Errorf("gateway audiences: %w", err)
+	}
+	// Agents and assistants work in every app with its own sign-in as the
+	// person they work for, MCP or not (E-535).
+	if err := r.Identity.PlatformApps(ctx, own); err != nil {
+		return ctrl.Result{}, fmt.Errorf("platform audiences: %w", err)
 	}
 	return ctrl.Result{}, nil
 }
@@ -146,13 +158,15 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			"mcp":      map[string]any{"host": app.Status.MCPEndpoint},
 			"policies": map[string]any{"requestHeaderModifier": map[string]any{"remove": []string{"authorization"}}},
 		}
-		// The API's listener names the person in the username header: it
-		// holds no token of theirs to exchange, so an app that checks a
-		// token refuses the agents (E-445).
+		// The API's listener: the API names the person in the username
+		// header and, for an app with its own sign-in, sends a token or key
+		// of theirs meant for that app alone (E-535). Only the API reaches
+		// it, so the header goes on to the app.
 		agents = append(agents, map[string]any{
 			"gateways": []string{"agents"},
 			"matches":  []any{map[string]any{"path": map[string]any{"exact": "/apps/" + app.Name + "/mcp"}}},
-			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional", "targets": []any{target}}}},
+			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional",
+				"targets": []any{map[string]any{"name": app.Name, "mcp": map[string]any{"host": app.Status.MCPEndpoint}}}}}},
 		})
 		if exchanged(&app) {
 			// An app with its own login is reachable past the cell's sign-in,
