@@ -233,43 +233,57 @@ func TestWidensReach(t *testing.T) {
 	}
 }
 
-// Commands like one an admin approved run by themselves (E-531): the same
-// fixed words, as many plain values, in the same container as the same
-// user. Only an admin gives such a rule: an install that brings one, or an
-// update that adds one, is an admin's.
+// Commands like one an admin approved run by themselves (E-531): word for
+// word, but for the words the admin opened, which take a plain value, in
+// the same container as the same user. Only an admin gives such a rule: an
+// install that brings one, or an update that adds one, is an admin's.
 func TestCommandRules(t *testing.T) {
-	r := CommandRule{Prefix: []string{"/var/www/html/occ", "group:adduser"}, Values: 2, User: "www-data", Effect: EffectChange}
+	r := CommandRule{Argv: []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, Open: []int32{3}, User: "www-data", Effect: EffectChange}
 	for name, c := range map[string]struct {
 		argv            []string
 		container, user string
 		want            bool
 	}{
-		"like it":           {[]string{"/var/www/html/occ", "group:adduser", "finance", "Ben Ode"}, "", "www-data", true},
-		"in its container":  {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "app", "www-data", true},
-		"a value more":      {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben", "x"}, "", "www-data", false},
-		"an option":         {[]string{"/var/www/html/occ", "group:adduser", "finance", "--force"}, "", "www-data", false},
-		"a path":            {[]string{"/var/www/html/occ", "group:adduser", "finance", "/etc/passwd"}, "", "www-data", false},
-		"another command":   {[]string{"/var/www/html/occ", "group:delete", "finance", "ben"}, "", "www-data", false},
-		"another user":      {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "", "root", false},
-		"another container": {[]string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, "cron", "www-data", false},
+		"itself":            {[]string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, "", "www-data", true},
+		"like it":           {[]string{"/var/www/html/occ", "group:adduser", "editors", "Ben Ode"}, "", "www-data", true},
+		"in its container":  {[]string{"/var/www/html/occ", "group:adduser", "editors", "ben"}, "app", "www-data", true},
+		"a pinned word":     {[]string{"/var/www/html/occ", "group:adduser", "admin", "ben"}, "", "www-data", false},
+		"a value more":      {[]string{"/var/www/html/occ", "group:adduser", "editors", "ben", "x"}, "", "www-data", false},
+		"an option":         {[]string{"/var/www/html/occ", "group:adduser", "editors", "--force"}, "", "www-data", false},
+		"a path":            {[]string{"/var/www/html/occ", "group:adduser", "editors", "/etc/passwd"}, "", "www-data", false},
+		"another command":   {[]string{"/var/www/html/occ", "group:delete", "editors", "ben"}, "", "www-data", false},
+		"another user":      {[]string{"/var/www/html/occ", "group:adduser", "editors", "ben"}, "", "root", false},
+		"another container": {[]string{"/var/www/html/occ", "group:adduser", "editors", "ben"}, "cron", "www-data", false},
 	} {
 		if got := r.Matches(c.argv, c.container, c.user); got != c.want {
 			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
 	}
-	if got := r.Like(); got != "/var/www/html/occ group:adduser <value> <value>" {
+	if got := r.Like(); got != "/var/www/html/occ group:adduser editors <any>" {
 		t.Errorf("like: %q", got)
 	}
-	// A rule names the program and one word at least: never every
-	// subcommand of it.
-	if _, ok := (&ChangeCommand{Argv: []string{"/var/www/html/occ", "user:delete", "admin"}, Fixed: 1, Effect: EffectDelete}).Rule(); ok {
-		t.Error("a rule of the program alone was offered")
+	// Every word stays as approved unless the admin opens it; the program
+	// never opens, nor a word that is no plain value.
+	found := &ChangeCommand{Argv: []string{"/var/www/html/occ", "group:adduser", "editors", "anna", "--force"}, User: "www-data", Effect: EffectChange}
+	if got := found.Openable(); !reflect.DeepEqual(got, []int32{1, 2, 3}) {
+		t.Errorf("openable: %v", got)
 	}
-	if rr, ok := (&ChangeCommand{Argv: []string{"/var/www/html/occ", "group:adduser", "finance", "ben"}, User: "www-data", Fixed: 2, Effect: EffectChange}).Rule(); !ok || !reflect.DeepEqual(rr, r) {
-		t.Errorf("rule offered: %+v %v", rr, ok)
+	if rr, ok := found.Rule(nil); !ok || rr.Open != nil || rr.Matches([]string{"/var/www/html/occ", "group:adduser", "editors", "ben", "--force"}, "", "www-data") {
+		t.Errorf("a rule with nothing open: %+v %v", rr, ok)
+	}
+	for _, open := range [][]int32{{0}, {4}, {5}} {
+		if _, ok := found.Rule(open); ok {
+			t.Errorf("opened %v", open)
+		}
+	}
+	if rr, ok := found.Rule([]int32{3, 3}); !ok || !reflect.DeepEqual(rr.Open, []int32{3}) || !rr.Matches([]string{"/var/www/html/occ", "group:adduser", "editors", "ben", "--force"}, "", "www-data") {
+		t.Errorf("a rule with the person open: %+v %v", rr, ok)
+	}
+	if (&ChangeCommand{Help: []string{"occ"}, Effect: EffectRead}).Openable() != nil || (&ChangeCommand{Argv: []string{"occ"}, Trusted: true, Effect: EffectRead}).Openable() != nil {
+		t.Error("help or a trusted command offers a rule")
 	}
 	app := &App{Spec: AppSpec{Title: "Notes"}}
-	with := `{"commandRules":[{"prefix":["occ"],"effect":"read"}]}`
+	with := `{"commandRules":[{"argv":["occ"],"effect":"read"}]}`
 	if (ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}}).AppliesItself() {
 		t.Error("an install with a rule applied itself")
 	}

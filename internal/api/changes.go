@@ -35,7 +35,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.Like = json.RawMessage("null"), nil, nil, "", "", ""
+	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.RuleOffer = json.RawMessage("null"), nil, nil, "", "", nil
 	if v.Command != nil {
 		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}
@@ -71,9 +71,10 @@ type changeView struct {
 	// it (approval.by) (E-527).
 	Proposed json.RawMessage `json:"proposed,omitempty"`
 	Restores string          `json:"restores,omitempty"`
-	// Like is the rule an admin's yes on a command found out may make: run
-	// commands like it by themselves (approveChange's trust, E-531).
-	Like string `json:"like,omitempty"`
+	// RuleOffer is the rule an admin's yes on a command found out may make:
+	// it runs by itself again, with any plain value in the words the admin
+	// opens of these (approveChange's trust, E-531).
+	RuleOffer *ruleOffer `json:"ruleOffer,omitempty"`
 	// Command and Output are a command's (E-531).
 	Command    *cellv1.ChangeCommand `json:"command,omitempty"`
 	Output     string                `json:"output,omitempty"`
@@ -244,8 +245,8 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	if cr.Spec.Proposed != nil {
 		v.Proposed = cr.Spec.Proposed.Raw
 	}
-	if r, ok := cr.Spec.Command.Rule(); ok && cr.Spec.Approval.Decision == "" {
-		v.Like = r.Like()
+	if open := cr.Spec.Command.Openable(); open != nil && cr.Spec.Approval.Decision == "" {
+		v.RuleOffer = &ruleOffer{Openable: open}
 	}
 	m := v.Patch
 	if v.Replace != nil {
@@ -350,4 +351,10 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	writeJSON(w, http.StatusOK, viewChangeFor(c, cr, a, mine(cr, a), all.Items))
 	return nil
+}
+
+// ruleOffer says which words of a command an admin may open in a rule:
+// positions in argv.
+type ruleOffer struct {
+	Openable []int32 `json:"openable"`
 }
