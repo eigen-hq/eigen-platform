@@ -647,7 +647,7 @@
                       <div>
                         <span>{st.says}</span>
                         <Tag>{stepKind(st)}</Tag>
-                        {#if st.why}<span class="hint">{st.why}</span>{/if}
+                        {#if st.why}<span class="hint">The agent: {st.why}</span>{/if}
                       </div>
                     </li>
                   {/each}

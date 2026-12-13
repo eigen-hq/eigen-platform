@@ -388,7 +388,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			return set(cellv1.RunRunning, "restarting the app", time.Second)
 		}
 		if quietCommand(&cr) {
-			return set(cellv1.RunRunning, "running "+cr.Spec.Command.Name, time.Second)
+			return set(cellv1.RunRunning, "running "+cr.Spec.Command.Says(), time.Second)
 		}
 		return set(cellv1.RunRunning, "backing up", time.Second)
 	}

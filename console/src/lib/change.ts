@@ -46,9 +46,13 @@ export function headline(c: Change, title: string): string {
     case "reconnect":
       return `Put ${title} back on the network`;
     case "command": {
-      // One of the app's own admin commands (E-531), with its arguments.
-      const args = Object.entries(c.command?.args ?? {}).map(([k, v]) => `${k} ${v}`);
-      return `Run ${c.command?.name ?? "a command"} in ${title}${args.length ? ` (${args.join(", ")})` : ""}`;
+      // A command in the app (E-531): its help, one found out as it runs,
+      // or one the app keeps, with its arguments.
+      const cmd = c.command;
+      if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
+      if (cmd?.argv?.length) return `Run ${cmd.argv.join(" ")} in ${title}${cmd.user ? ` as ${cmd.user}` : ""}`;
+      const args = Object.entries(cmd?.args ?? {}).map(([k, v]) => `${k} ${v}`);
+      return `Run ${cmd?.name ?? "a command"} in ${title}${args.length ? ` (${args.join(", ")})` : ""}`;
     }
     case "update": {
       // A version comes with the digest it was fixed to and the machines
@@ -84,8 +88,8 @@ export function steps(c: Change): string[] {
     // nothing leaves while the backup runs.
     isolate: ["Cut off", "Stop what it ran", "Backup", "Done"],
     reconnect: ["Put back", "Done"],
-    // A command that reads or adds makes no backup (E-531).
-    command: c.command?.effect === "read" || c.command?.effect === "add" ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
+    // A help, or a kept command that reads or adds, makes no backup (E-531).
+    command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -219,14 +223,21 @@ export const safety = (c: Change): string =>
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",
-    command:
-      c.command?.effect === "read"
-        ? "It only reads"
-        : c.command?.effect === "add"
-          ? "It only adds; nothing else changes"
-          : "Backup first; the backup comes back by itself if the app is not healthy after it",
+    command: c.command?.help?.length
+      ? "It only reads the help"
+      : !quiet(c)
+        ? "Backup first; the backup comes back by itself if the app is not healthy a minute after it"
+        : c.command?.effect === "read"
+          ? "It only reads"
+          : "It only adds; nothing else changes",
     remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
+
+/** A command the platform knows only reads or adds: its CLI's help, or one
+ * the app keeps marked so. An agent's word on one it found out counts for
+ * nothing (E-531). */
+const quiet = (c: Change) =>
+  !!c.command?.help?.length || (!!c.command?.name && (c.command.effect === "read" || c.command.effect === "add"));
 
 /** Whether a change still waits for someone's decision or is under way. */
 export const open = (c: Change) => c.phase === "WaitingForApproval" || c.phase === "Pending" || c.phase === "" || c.phase === "Running";

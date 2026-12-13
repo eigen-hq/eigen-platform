@@ -862,10 +862,11 @@ paths:
       operationId: listAppCommands
       x-agent: true
       description: |
-        The app's own admin commands its manifest declares (E-531), each
-        with what it does, its effect and its arguments: what the platform
-        can do inside the app, such as list its accounts or add someone to
-        one of its groups. Empty for an app that declares none.
+        Commands in the app found before and kept in its manifest, which a
+        person approved (E-531), each with what it does, its effect and its
+        arguments. Usually empty: apps need not declare anything. Find out
+        the rest from the app's docs and its CLI's help (readAppHelp), and
+        keep what you learned as a note of the app (createNote).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -873,22 +874,23 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
-  /v0/apps/{name}/commands/{command}:
-    parameters:
-      - {$ref: "#/components/parameters/name"}
-      - {name: command, in: path, required: true, description: "The command's name, as listAppCommands gives it.", schema: {type: string}}
     post:
       operationId: runAppCommand
       x-agent: true
       description: |
-        Runs one of the app's own admin commands in its container, as a
-        change (E-531). A read runs at once and the answer holds what it
-        printed (output). An add that creates something new applies itself
-        in a task from an admin. A change or a delete waits for an admin,
-        backs the app up first and restores that backup when the app is not
-        healthy after it. Several commands, or commands with changes to
-        people and groups, go into one plan instead (runPlan). An answer
-        whose phase has not ended is still running: read it with getChange.
+        Runs a command in the app's container, as a change (E-531): one the
+        app keeps (command, from listAppCommands) or one you found out from
+        its docs and help (argv: one program and its arguments, run as
+        given, no shell; an interpreter runs a script of the app, never
+        inline code; user runs it as that user of the container). A kept
+        read runs at once and the answer holds what it printed (output); a
+        kept add applies itself in a task from an admin. Everything else
+        waits for an admin, who reads exactly what runs and the effect you
+        expect, backs the app up first and restores that backup when the
+        app is not healthy a minute after it. Several commands, or commands
+        with changes to people and groups, go into one plan (runPlan). An
+        answer whose phase has not ended is still running: read it with
+        getChange.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/AppCommandRun"}}}
@@ -902,6 +904,40 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/help:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: readAppHelp
+      x-agent: true
+      description: |
+        Reads the help of the app's CLI in its container (E-531): the
+        platform runs the words with --help added and answers with what it
+        printed (output). It applies itself, so it runs only the app's own
+        program directly, such as ["/var/www/html/occ", "group:adduser"]:
+        no shell, wrapper or interpreter, and no path after the program.
+        Find the program in the app's docs or its image; user runs it as
+        that user of the container (occ as www-data).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [words]
+              properties:
+                words: {type: array, minItems: 1, maxItems: 6, items: {type: string, maxLength: 200}, description: "The program and up to 5 subcommands."}
+                container: {type: string, description: "The container of the app's pods; default app."}
+                user: {type: string, description: "A user of the container to run it as, such as www-data."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The help; output holds what it printed.", content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/expected-hosts:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -7176,8 +7212,14 @@ components:
     AppCommandRun:
       type: object
       additionalProperties: false
+      description: "Exactly one of command (with args) or argv (with container, user and effect)."
       properties:
-        args: {type: object, additionalProperties: {type: string}, description: "A value for each of the command's params, by name."}
+        command: {type: string, description: "A command the app keeps, from listAppCommands."}
+        args: {type: object, additionalProperties: {type: string}, description: "A value for each of the kept command's params, by name."}
+        argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}, description: "A command you found out: the program and its arguments, run as given."}
+        container: {type: string, description: "argv: the container of the app's pods; default app."}
+        user: {type: string, description: "argv: a user of the container to run it as, such as www-data."}
+        effect: {type: string, enum: [read, add, change, delete], description: "argv: what you expect it to do, for the admin who reads it; it decides nothing."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the command does."}
     Plan:
       type: object
@@ -7231,12 +7273,16 @@ components:
         command:
           type: object
           additionalProperties: false
-          required: [app, command]
-          description: "One of the app's admin commands that adds, changes or deletes (listAppCommands); a read runs at once with runAppCommand instead."
+          required: [app]
+          description: "A command in the app, as runAppCommand takes it: one it keeps (command, args) or one found out (argv, container, user, effect). A kept read runs at once with runAppCommand instead."
           properties:
             app: {type: string}
             command: {type: string}
             args: {type: object, additionalProperties: {type: string}}
+            argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}}
+            container: {type: string}
+            user: {type: string}
+            effect: {type: string, enum: [read, add, change, delete]}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
     PlanResult:
       type: object
@@ -8013,12 +8059,16 @@ components:
         command:
           type: object
           additionalProperties: false
-          required: [name, effect]
-          description: "command: the app's admin command it runs (E-531)."
+          required: [effect]
+          description: "command: what it runs in the app's container (E-531): a command the app keeps (name, args), one found out (argv), or the help of its CLI (help). Viewers see name, help and effect only."
           properties:
             name: {type: string}
             args: {type: object, additionalProperties: {type: string}}
-            effect: {type: string, enum: [read, add, change, delete]}
+            argv: {type: array, items: {type: string}}
+            help: {type: array, items: {type: string}}
+            container: {type: string}
+            user: {type: string}
+            effect: {type: string, enum: [read, add, change, delete], description: "A kept command's as its manifest marks it; argv's as the agent expects; read for help."}
         output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; admins and agents only."}
         requester:
           type: object

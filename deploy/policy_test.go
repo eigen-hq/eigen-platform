@@ -388,6 +388,17 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"autonomy changes in an app", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
 			s.Command = &cellv1.ChangeCommand{Name: "lock", Effect: cellv1.EffectChange}
 		}), true},
+		{"autonomy reads a help", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
+			s.Command = &cellv1.ChangeCommand{Help: []string{"/var/www/html/occ"}, Effect: cellv1.EffectRead}
+		}), false},
+		{"a command found out, undecided", person, func() *cellv1.ChangeRequest {
+			cr := change("command", "")
+			cr.Spec.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:disable", "anna"}, User: "www-data", Effect: cellv1.EffectChange}
+			return cr
+		}(), false},
+		{"autonomy runs what it found out", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
+			s.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:list"}, Effect: cellv1.EffectRead}
+		}), true},
 		{"autonomy for a person", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Requester.Kind = "Human" }), true},
 		{"autonomy replaces", api, auto("update", func(s *cellv1.ChangeRequestSpec) { s.Replace = s.Patch }), true},
 		{"autonomy by the operator", operator, auto("update", nil), true},

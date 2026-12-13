@@ -37,7 +37,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	}
 	v.Patch, v.Replace, v.Proposed, v.Message, v.Output = json.RawMessage("null"), nil, nil, "", ""
 	if v.Command != nil {
-		v.Command = &cellv1.ChangeCommand{Name: v.Command.Name, Effect: v.Command.Effect}
+		v.Command = &cellv1.ChangeCommand{Name: v.Command.Name, Help: v.Command.Help, Effect: v.Command.Effect}
 	}
 	// A check's message names pods and containers; viewers see the verdict.
 	for i := range v.Checks {

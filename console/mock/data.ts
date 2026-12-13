@@ -838,7 +838,8 @@ export function cell(now: number, domain: string): Cell {
       steps: [
         { at: at(2 * MIN), call: "GET /v0/groups" },
         { at: at(2 * MIN), call: "GET /v0/users" },
-        { at: at(MIN + 40_000), call: "GET /v0/apps/nextcloud/commands" },
+        { at: at(MIN + 50_000), call: "GET /v0/apps/nextcloud/commands" },
+        { at: at(MIN + 40_000), call: "POST /v0/apps/nextcloud/help" },
         { at: at(MIN), call: "POST /v0/plans" },
       ],
       proposal: {
@@ -852,7 +853,11 @@ export function cell(now: number, domain: string): Cell {
             { members: { group: "Finance", add: ["anna"] }, says: "Add anna to Finance", why: "Anna moves from Sales to Finance" },
             { members: { group: "Sales", remove: ["anna"] }, says: "Take anna out of Sales" },
             { access: { app: "crm", groups: ["Sales"] }, says: "Open crm to Sales (now: everyone)" },
-            { command: { app: "nextcloud", command: "add-to-group", args: { group: "editors", user: "anna" } }, says: "In nextcloud, run add-to-group with group editors, user anna", why: "Anna edits the shared documents" },
+            {
+              command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
+              says: 'In nextcloud, run "/var/www/html/occ group:adduser editors anna" as www-data (the agent expects it to change)',
+              why: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+            },
           ],
         },
         credentials: [],
