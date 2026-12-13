@@ -12,7 +12,7 @@
   import { appState, isDown, isUp, waitsForCert } from "../lib/home";
   import { follow } from "../lib/live";
   import { newest, STALE } from "../lib/newest";
-  import { audience, authMode, tagTone } from "../lib/phase";
+  import { audience, reachLabel, reachLine, reaches, tagTone, type Reach } from "../lib/phase";
   import { itemPath } from "../lib/route";
   import { cores, mb, type Container, type Pod } from "../lib/container";
   import { plural, quantity } from "../lib/text";
@@ -281,6 +281,23 @@
       editing = null;
       return outcome(c);
     });
+
+  // From where it opens (E-528): one of three, proposed as one change. A
+  // refusal stays in the drawer with its reason and next steps.
+  let reachPick = $state<Reach | null>(null);
+  let reachFailed = $state<unknown>(null);
+  async function saveReach() {
+    reachFailed = null;
+    try {
+      await actOrThrow(async () => {
+        const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: reachPick!, reason: `${title}: ${reachLabel(reachPick!).toLowerCase()}, from the console` } }));
+        reachPick = null;
+        return outcome(c);
+      });
+    } catch (e) {
+      reachFailed = e;
+    }
+  }
 
   // A new version: typed, or the one the catalog offers. It is a change
   // like any other: backup first, rolled back if the health check fails.
@@ -1282,7 +1299,7 @@
     <section class="sec" aria-labelledby="h-access">
       <div class="sec-head">
         <h2 id="h-access">Who can open it</h2>
-        <span>{app.owner ? "its owner only" : app.firstSignIn.pending ? "admins only, until its setup is done" : authMode(app) === "none" ? "no sign-in of the cell" : app.groups.length ? plural(new Set(app.groups).size, "group") : "everyone with an account"}</span>
+        <span>{app.owner ? "its owner only" : app.firstSignIn.pending ? "admins only, until its setup is done" : app.open ? "no sign-in of the cell" : app.groups.length ? plural(new Set(app.groups).size, "group") : "everyone with an account"}</span>
       </div>
       <div class="access">
         <p class="chips">
@@ -1293,8 +1310,12 @@
           {#if admin}<button class="go" onclick={() => toDeploy(async () => made(must(await api.POST("/v0/deploys", { body: { kind: "app", app: app.name } }))))}>Make it a company app<Icon name="right" size={13} stroke={2} /></button>{/if}
         {/if}
         {#if app.firstSignIn.pending}<p class="hint">Until you mark its setup done, only the cell's admins reach it; then the people above do.</p>{/if}
-        {#if authMode(app) === "none"}<p class="hint">This app has no sign-in of the cell, so it cannot be limited to groups.</p>{/if}
-        {#if admin && authMode(app) !== "none"}<button class="go" onclick={editAccess}>Change who can open it<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        {#if app.open}<p class="hint">This app has no sign-in of the cell, so it cannot be limited to groups.</p>{/if}
+        {#if admin && !app.open}<button class="go" onclick={editAccess}>Change who can open it<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        {#if app.reach && !app.owner}
+          <p class="hint">{reachLine(app.reach)}.</p>
+          {#if admin}<button class="go" onclick={() => ((reachFailed = null), (reachPick = app.reach as Reach))}>Change from where it opens<Icon name="arrow" size={13} stroke={2.2} /></button>{/if}
+        {/if}
       </div>
     </section>
   </div>
@@ -1352,6 +1373,27 @@
 
 
 
+
+{#if admin && reachPick}
+  <Drawer title="From where {title} opens" subtitle="The new reach is a change: it applies once someone approves it." onclose={() => (reachPick = null)}>
+    <div class="form">
+      <fieldset class="picks">
+        <legend class="vh">From where it opens</legend>
+        {#each reaches as r (r.reach)}
+          <label class="pick row" class:on={reachPick === r.reach}>
+            <input type="radio" name="reach" checked={reachPick === r.reach} onchange={() => (reachPick = r.reach)} />
+            <span>{r.label}<small>{r.hint}</small></span>
+          </label>
+        {/each}
+      </fieldset>
+      {#if reachFailed}<Failure error={reachFailed} doing="changing from where it opens" />{/if}
+      <div class="actions">
+        <Button onclick={saveReach} disabled={reachPick === app.reach}>Propose</Button>
+        <Button kind="plain" onclick={() => (reachPick = null)}>Cancel</Button>
+      </div>
+    </div>
+  </Drawer>
+{/if}
 
 {#if admin && room}
   <Drawer title="More room for {title}" subtitle={`A volume or the database only grows: no rollback makes it smaller again. ${mine ? "It is your app: the new sizes apply at once." : "The new sizes are a change: they apply once someone approves it."}`} onclose={() => (room = null)}>
@@ -2072,6 +2114,9 @@
   }
   .pick span {
     flex: 1;
+  }
+  .pick span small {
+    display: block;
   }
   .pick.on {
     background: var(--color-agent-wash);

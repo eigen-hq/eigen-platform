@@ -27,6 +27,7 @@ Without a choice, each item's line stops at the cell's edge: what crosses it. Pr
 2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A full dot is a person who signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand there in amber.
 4. To narrow it, press **Change who can open it**, tick the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
+5. To change from where it opens, press **Change from where it opens** under **How it is reached**: anyone, only people signed in to the cell, or only from your company's network (Guide: Choose who can open an app).
 
 Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 
@@ -68,4 +69,4 @@ Press an item on the right: **Backups** says where they go and that they are enc
 - A place a company app looks up on a port its fence holds closed shows as looked up: the cell does not yet record the connections the fence drops.
 - Who signed in: the sign-ins of the last 30 days that the cell's sign-in service keeps. An app open to anyone has none.
 - AI usage counts from the first of the month in the cell's time zone. A model without a price shows "no price".
-- For assistants and scripts: `getBoundary` reads the whole page; `setExpectedHosts` marks places expected; narrowing and moving models are `setAccess` and `updateApp`.
+- For assistants and scripts: `getBoundary` reads the whole page; `setExpectedHosts` marks places expected; narrowing, from where an app opens and moving models are `setAccess`, `setReach` and `updateApp`.

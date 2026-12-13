@@ -105,7 +105,8 @@ export function wayIn(a: BApp, reach: Boundary["reach"]): string {
       : a.wayIn === "oidc"
         ? "Its own sign-in, with cell accounts"
         : "Behind the cell's sign-in";
-  return `${how}, ${reachWords(reach)}`;
+  // An app open only in the company's network is so on any cell (E-528).
+  return `${how}, ${reachWords(a.reach === "network" && reach === "internet" ? "network" : reach)}`;
 }
 
 /** The mark of an app's way in. */

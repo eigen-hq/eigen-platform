@@ -54,6 +54,9 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.connector) || (has(self.needs) && has(self.needs.context) && self.needs.context && has(self.needs.secrets) && self.connector.secret in self.needs.secrets && self.access.auth.mode == 'oidc' && !has(self.contextCheck))",message="connector needs needs.context, its secret in needs.secrets and access.auth.mode oidc, and answers the context check itself"
 // +kubebuilder:validation:XValidation:rule="!has(self.firstSignIn) || !has(self.firstSignIn.secret) || (has(self.needs) && has(self.needs.secrets) && self.firstSignIn.secret in self.needs.secrets)",message="firstSignIn.secret names one of needs.secrets"
 // +kubebuilder:validation:XValidation:rule="!has(self.needs) || !has(self.needs.mailboxes) || !self.needs.mailboxes || (self.access.auth.mode == 'oidc' && !has(self.copyOf))",message="needs.mailboxes needs the app's own login with the cell's accounts (auth oidc), and a copy reaches no one's mailbox"
+// +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || !has(self.owner)",message="a personal app keeps the cell login: only its owner reaches it (no access.reach)"
+// +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'network' || ((!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || self.access.hosts.all(h, !has(h.kind) || h.kind == 'http')) && (!has(self.needs) || !has(self.needs.sfu)))",message="reach network closes the app to the internet: it has no ports, tcp hosts or call server, which answer the internet past the web"
+// +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'signedIn' || self.access.auth.mode == 'proxy' || ((!has(self.access.clients) || size(self.access.clients) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0))",message="reach signedIn puts the cell login in front of the app: its clients on devices and extra hosts could not pass it"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
@@ -800,6 +803,21 @@ func (n Network) Closed6() []string {
 	return slices.Compact(out)
 }
 
+// Inside is where an app open only in the company's network takes people
+// from (E-528): the private ranges, which hold the office's devices, the
+// cell's pods and the mesh's router, through which every device in the
+// mesh arrives, and the IPv6 network around each machine, where an
+// office's devices with IPv6 sit beside it.
+func (n Network) Inside() []string {
+	out := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
+	for _, m := range n.Machines {
+		if GlobalRange6.Contains(m) && !slices.ContainsFunc(tunnels6, func(t netip.Prefix) bool { return t.Contains(m) }) {
+			out = append(out, MachineNet(m).String())
+		}
+	}
+	return slices.Compact(out)
+}
+
 // Network is the cell's own: its machines' addresses, which no app reaches
 // (E-419), and whether it runs IPv6 (E-432, E-435). No resource holds it.
 // +kubebuilder:object:generate=false
@@ -1106,6 +1124,14 @@ type Access struct {
 	// Service to route to; default: the app name. May use placeholders.
 	Service string `json:"service,omitempty"`
 	Auth    Auth   `json:"auth"`
+	// Reach is from where people open the app (E-528): anyone (whoever
+	// reaches the cell's address, on a public cell the internet), signedIn
+	// (only people signed in to the cell: its login stands in front) or
+	// network (only devices in the company's network or the mesh, with the
+	// app's own way in). Empty: signedIn for auth proxy, anyone else.
+	// +kubebuilder:validation:Enum=anyone;signedIn;network
+	// +optional
+	Reach string `json:"reach,omitempty"`
 	// Groups of the identity whose members may use the app; empty means
 	// every user of the cell.
 	// +kubebuilder:validation:MaxItems=32

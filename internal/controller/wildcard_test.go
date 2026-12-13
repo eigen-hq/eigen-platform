@@ -17,7 +17,7 @@ import (
 func TestOnWildcard(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "git"}, Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 3000, Auth: cellv1.Auth{Mode: "proxy"}}}}
 	ssh := extraHost{Host: cellv1.Host{Name: "ssh", Subdomain: "ssh-git", Kind: "tcp", Port: 22}, FQDN: "ssh-git.cell.example", Service: "git", Own: "ssh.example.com"}
-	objs := append(ingress(app, "git.cell.example", "git", []extraHost{ssh}, "git.example.com"),
+	objs := append(ingress(app, "git.cell.example", "git", []extraHost{ssh}, "git.example.com", cellv1.Network{}),
 		loginProxyObjects(app, "git.cell.example", "git.example.com", "auth.cell.example")...)
 	objs = onWildcard(app, objs)
 	ingresses, tcp := 0, 0

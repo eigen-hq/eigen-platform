@@ -69,6 +69,7 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       owner,
       url: a.url,
       wayIn: web && !block ? mode : "none",
+      reach: web && !block ? (a.reach as S["BoundaryApp"]["reach"]) || undefined : undefined,
       kind: block ? "block" : web ? undefined : "noWeb",
       groups,
       mayOpen: owner ? [owner] : mode === "none" ? [] : mayOpen,

@@ -51,6 +51,9 @@ type boundaryApp struct {
 	// WayIn is its sign-in: proxy (the cell's, in front), oidc (its own,
 	// with cell accounts) or none (anyone with the link).
 	WayIn string `json:"wayIn"`
+	// Reach is from where people open it (E-528): anyone, signedIn or
+	// network; empty for one nobody opens in a browser.
+	Reach string `json:"reach,omitempty"`
 	// AdminsOnly: its setup is not done, so only admins reach it (E-420).
 	AdminsOnly bool     `json:"adminsOnly,omitempty"`
 	Groups     []string `json:"groups"`
@@ -191,6 +194,18 @@ type boundaryExit struct {
 	LastUsed  *time.Time `json:"lastUsed,omitempty"`
 }
 
+// wayIn is how an app signs people in as they meet it: the cell's login
+// in front where its reach puts it there (E-528).
+func wayIn(s *cellv1.AppSpec) string {
+	switch {
+	case s.CellLogin():
+		return "proxy"
+	case s.Open():
+		return "none"
+	}
+	return "oidc"
+}
+
 // lookupDays is how many days the page counts lookups for.
 const lookupDays = 7
 
@@ -278,7 +293,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	for i := range apps {
 		a := &apps[i]
 		v := boundaryApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, URL: a.Status.URL,
-			WayIn: cmp.Or(a.Spec.Access.Auth.Mode, "proxy"), AdminsOnly: a.Spec.Guarded(), Groups: orEmpty(a.Spec.Access.Groups),
+			WayIn: wayIn(&a.Spec), Reach: reachOf(a), AdminsOnly: a.Spec.Guarded(), Groups: orEmpty(a.Spec.Access.Groups),
 			MayOpen: []string{}, Ports: []boundaryPort{}, Names: []string{}, Domain: a.Spec.Access.Domain, Aliases: a.Spec.Access.Aliases,
 			Internet: a.Spec.Internet(), Outbound: []cellv1.Outbound{}, Hosts: orEmpty(hosts[sourceApp+a.Name]),
 			Models: orEmpty(a.Spec.Needs.Models), Jobs: []string{}, Expected: orEmpty(expected[a.Name]), Waiting: waiting[a.Name]}

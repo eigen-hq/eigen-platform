@@ -33,9 +33,9 @@ type rightsEntry struct {
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
 	// While it waits for its setup, its proxy's client says (E-420).
 	slug := app.Name
-	if app.Spec.Guarded() && app.Spec.Access.Auth.Mode == "none" {
+	if app.Spec.Access.Auth.Mode == "none" && (app.Spec.Guarded() || app.Spec.CellLogin()) {
 		slug = cell.SetupClient(app.Name)
-	} else if app.Spec.Access.Auth.Mode == "none" {
+	} else if app.Spec.Open() && !app.Spec.Guarded() {
 		if len(app.Spec.Access.Groups) > 0 {
 			return false, errorf(http.StatusForbidden, "app %s has no login, so its access groups cannot be checked", app.Name)
 		}

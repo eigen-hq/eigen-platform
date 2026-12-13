@@ -367,6 +367,18 @@ spec:
                     - message: each port is opened once per protocol
                       rule: self.all(p, self.exists_one(q, q.port == p.port && q.protocol
                         == p.protocol))
+                  reach:
+                    description: |-
+                      Reach is from where people open the app (E-528): anyone (whoever
+                      reaches the cell's address, on a public cell the internet), signedIn
+                      (only people signed in to the cell: its login stands in front) or
+                      network (only devices in the company's network or the mesh, with the
+                      app's own way in). Empty: signedIn for auth proxy, anyone else.
+                    enum:
+                    - anyone
+                    - signedIn
+                    - network
+                    type: string
                   service:
                     description: 'Service to route to; default: the app name. May
                       use placeholders.'
@@ -2305,6 +2317,21 @@ spec:
                 (auth oidc), and a copy reaches no one's mailbox
               rule: '!has(self.needs) || !has(self.needs.mailboxes) || !self.needs.mailboxes
                 || (self.access.auth.mode == ''oidc'' && !has(self.copyOf))'
+            - message: 'a personal app keeps the cell login: only its owner reaches
+                it (no access.reach)'
+              rule: '!has(self.access.reach) || !has(self.owner)'
+            - message: 'reach network closes the app to the internet: it has no ports,
+                tcp hosts or call server, which answer the internet past the web'
+              rule: '!has(self.access.reach) || self.access.reach != ''network'' ||
+                ((!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts)
+                || self.access.hosts.all(h, !has(h.kind) || h.kind == ''http'')) &&
+                (!has(self.needs) || !has(self.needs.sfu)))'
+            - message: 'reach signedIn puts the cell login in front of the app: its
+                clients on devices and extra hosts could not pass it'
+              rule: '!has(self.access.reach) || self.access.reach != ''signedIn''
+                || self.access.auth.mode == ''proxy'' || ((!has(self.access.clients)
+                || size(self.access.clients) == 0) && (!has(self.access.hosts) ||
+                size(self.access.hosts) == 0))'
             - message: provisioning needs the app's own login (auth oidc) and names
                 its token in one of needs.secrets
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''

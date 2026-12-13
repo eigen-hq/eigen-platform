@@ -346,7 +346,7 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App) ([]appUse, error) 
 			m := int64(b)
 			u.Memory = &m
 		}
-		if a.Spec.Access.Auth.Mode == "none" {
+		if a.Spec.Open() {
 			u.Open, u.Unknown = true, "it has no sign-in with the cell's accounts"
 			continue
 		}

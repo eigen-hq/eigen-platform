@@ -388,7 +388,10 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 		// Also with checks (E-460): one that fails puts the spec back and
 		// leaves the data, and NeedsPerson holds a change the data may not
 		// survive.
-		return s.Patch != nil && patchWithin(s.Patch.Raw, selfApplying)
+		// A new reach only: NeedsPerson lets it apply itself while it
+		// narrows (E-528).
+		_, reach := reachOnly(s.Patch)
+		return s.Patch != nil && (patchWithin(s.Patch.Raw, selfApplying) || reach)
 	}
 	return false
 }
@@ -642,6 +645,11 @@ func (a *App) BackupApp() string {
 // answer nobody uses that, and a restart runs (E-460). A copy holds no one's work
 // (E-319): of all this only a configuration that is not safe counts.
 func (a *App) NeedsPerson(patch *apiextensionsv1.JSON) bool {
+	// A new reach changes the app's routes, never its data or workloads:
+	// one that lets in nobody new applies itself (E-95, E-528).
+	if to, ok := reachOnly(patch); ok {
+		return !a.Spec.Narrows(to)
+	}
 	tries := a.Spec.CopyOf != nil
 	down := meta.IsStatusConditionFalse(a.Status.Conditions, "Ready")
 	if !tries && (a.Spec.Source.Helm != nil && (patch != nil || !down) || pullsLatest(a.Spec)) {
@@ -1111,4 +1119,64 @@ type ChangeRequestList struct {
 
 func init() {
 	register(&Backup{}, &BackupList{}, &Restore{}, &RestoreList{}, &ChangeRequest{}, &ChangeRequestList{})
+}
+
+// The reaches of an app (E-528).
+const (
+	AppReachAnyone   = "anyone"
+	AppReachSignedIn = "signedIn"
+	AppReachNetwork  = "network"
+)
+
+// Reach is from where people open the app: access.reach, else what its
+// way in gives: signedIn behind the cell login (auth proxy), anyone else.
+func (s *AppSpec) Reach() string {
+	switch {
+	case s.Access.Reach != "":
+		return s.Access.Reach
+	case s.Access.Auth.Mode == "proxy":
+		return AppReachSignedIn
+	}
+	return AppReachAnyone
+}
+
+// CellLogin tells whether the cell's login stands in front of the app by
+// its reach: signedIn, and network for an app with no login of its own
+// (auth proxy). The setup guard puts it there too (Guarded).
+func (s *AppSpec) CellLogin() bool {
+	r := s.Reach()
+	return r == AppReachSignedIn || r == AppReachNetwork && s.Access.Auth.Mode == "proxy"
+}
+
+// Open tells whether no login asks who opens the app, once any setup is
+// done: it has none of its own and the cell's is not in front (E-528), so
+// access groups cannot apply.
+func (s *AppSpec) Open() bool {
+	return (s.Access.Auth.Mode == "none" || s.Access.Auth.Mode == "proxy") && !s.CellLogin()
+}
+
+// Narrows tells whether reach to lets in nobody whom the app's reach
+// keeps out now: the company network's limit and the cell login each stay
+// or come. Not a total order: signedIn to network drops the cell login of an
+// app with a login of its own.
+func (s *AppSpec) Narrows(to string) bool {
+	next := *s
+	next.Access.Reach = to
+	return s.Reach() != to && (s.Reach() != AppReachNetwork || to == AppReachNetwork) && (!s.CellLogin() || next.CellLogin())
+}
+
+// reachOnly reads a patch that sets access.reach and nothing else.
+func reachOnly(patch *apiextensionsv1.JSON) (string, bool) {
+	if patch == nil || !patchWithin(patch.Raw, map[string]any{"access": map[string]any{"reach": true}}) {
+		return "", false
+	}
+	var p struct {
+		Access struct {
+			Reach string `json:"reach"`
+		} `json:"access"`
+	}
+	if json.Unmarshal(patch.Raw, &p) != nil || p.Access.Reach == "" {
+		return "", false
+	}
+	return p.Access.Reach, true
 }

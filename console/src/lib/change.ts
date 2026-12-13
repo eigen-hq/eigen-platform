@@ -53,6 +53,10 @@ export function headline(c: Change, title: string): string {
       const keys = Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
       if (keys.length === 1 && typeof p.version === "string") return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
+      // From where it opens (E-528); anyone may drop the groups with it.
+      const reach = obj(p.access).reach;
+      if (keys.length === 1 && keys[0] === "access" && typeof reach === "string" && Object.keys(obj(p.access)).every((k) => k === "reach" || k === "groups"))
+        return reach === "anyone" ? `Open ${title} to anyone who reaches the cell` : reach === "network" ? `Open ${title} only from the company's network` : `Open ${title} only to people signed in to the cell`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
