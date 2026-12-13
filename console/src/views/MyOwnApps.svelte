@@ -20,6 +20,10 @@
 
   let view = $state<View | null>(null);
   let failed = $state<unknown>(null);
+  // A failed action keeps its error past the next read, and "Try again"
+  // repeats that action, not the read.
+  let actFailed = $state<unknown>(null);
+  let retry = $state<(() => Promise<void>) | null>(null);
   let busy = $state(false);
   // The app whose removal waits for a second click, the ones going, and
   // the starts just answered.
@@ -49,12 +53,13 @@
 
   async function act(f: () => Promise<void>) {
     busy = true;
-    failed = null;
+    actFailed = null;
     try {
       await f();
       await load();
     } catch (e) {
-      failed = e;
+      actFailed = e;
+      retry = f;
     } finally {
       busy = false;
     }
@@ -107,6 +112,7 @@
 </header>
 
 {#if failed}<Failure error={failed} onretry={load} />{/if}
+{#if actFailed}<Failure error={actFailed} onretry={retry && !busy ? () => act(retry!) : undefined} />{/if}
 
 {#if view}
   {#if ask}
