@@ -635,3 +635,20 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 	}
 	return cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Backup: pre, Risk: "high"}, nil
 }
+
+// approveNew records c's approval of the change name, which the API made
+// without a decision, as admission asks of every person's decision. The
+// operator may write the change in between, so it reads it again.
+func (s *Server) approveNew(ctx context.Context, name string, c *Caller, reason string) (*cellv1.ChangeRequest, error) {
+	var cr *cellv1.ChangeRequest
+	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		var err error
+		if cr, err = s.change(ctx, name); err != nil {
+			return err
+		}
+		cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
+		cr.Spec.Approval.Reason = reason
+		return s.Kube.Update(ctx, cr)
+	})
+	return cr, err
+}

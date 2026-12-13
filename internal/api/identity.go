@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -374,11 +372,7 @@ func (s *Server) takeOwnApps(ctx context.Context, c *Caller, person string) ([]o
 		if err != nil {
 			return nil, nil, err
 		}
-		// Recorded without a decision, decided in a write of its own, as
-		// every change (deploy/base/change-approval.yaml).
-		cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
-		cr.Spec.Approval.Reason = "removed " + person
-		if err := s.Kube.Update(ctx, cr); err != nil {
+		if _, err := s.approveNew(ctx, cr.Name, c, "removed "+person); err != nil {
 			return nil, nil, err
 		}
 		o.Change = cr.Name

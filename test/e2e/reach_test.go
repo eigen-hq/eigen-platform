@@ -200,8 +200,9 @@ func TestTryOnCopy(t *testing.T) {
 func TestNightlyUpdate(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	app := testApp("nightly")
-	admin.removed(t, app)
+	// The operator tries one update per app and night: an app of its own
+	// for each run, or a second run the same night finds none.
+	app := testApp(fmt.Sprintf("nightly-%d", time.Now().Unix()%1e4))
 	t.Cleanup(func() { admin.removed(t, app) })
 	manifest := strings.Replace(string(refManifest(t, "memos")), "\n  version: \"26.11.1\"\n", "\n  version: \"26.11.1\"\n  autoUpdate: true\n", 1)
 	if !strings.Contains(manifest, "autoUpdate") {
@@ -261,6 +262,8 @@ func TestOutboundPorts(t *testing.T) {
 	t.Cleanup(gone)
 	manifest := strings.Replace(string(refManifest(t, "whoami")), "\n  access:\n", "\n  needs:\n    outbound:\n      - {port: 993, purpose: IMAP of the mail provider}\n  access:\n", 1)
 	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	// A deploy left waiting would hold the app's name for the next run.
+	t.Cleanup(func() { admin.call(t, http.MethodPost, "/v0/deploys/"+d+"/cancel", nil) })
 	waitFor(t, 5*time.Minute, func() error {
 		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
 		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))
@@ -351,6 +354,8 @@ spec:
     path: /
 `
 	d := field(admin.do(t, http.MethodPost, "/v0/deploys", map[string]any{"kind": "manifest", "text": manifest}, http.StatusCreated), "name").(string)
+	// A deploy left waiting would hold the app's name for the next run.
+	t.Cleanup(func() { admin.call(t, http.MethodPost, "/v0/deploys/"+d+"/cancel", nil) })
 	waitFor(t, 5*time.Minute, func() error {
 		dv := admin.do(t, http.MethodGet, "/v0/deploys/"+d, nil, http.StatusOK)
 		return check(field(dv, "stage") == "Understood", "deploy %s: %v %v", d, field(dv, "stage"), field(dv, "summary"))

@@ -846,9 +846,8 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		return err
 	}
-	cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
-	cr.Spec.Approval.Reason = "brought in with the move from " + cmp.Or(src.index.Cell, "a lost cell's backups")
-	return s.Kube.Update(ctx, cr)
+	_, err = s.approveNew(ctx, cr.Name, c, "brought in with the move from "+cmp.Or(src.index.Cell, "a lost cell's backups"))
+	return err
 }
 
 type moveInvite struct {
