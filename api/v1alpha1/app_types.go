@@ -1080,6 +1080,21 @@ func (o Outbound) NotFound() string {
 	return o.Address + " does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network"
 }
 
+// PublicName says why o's name is not followed although it resolves: public
+// DNS leads it to one of the office addresses too, so whoever runs its zone
+// decides where it points and could later point it at another device of the
+// office (E-538). "" when public DNS does not give those addresses: then
+// the office's own DNS answers the name, and the office decides.
+func (o Outbound) PublicName(addrs, public []netip.Addr) string {
+	for _, a := range addrs {
+		if slices.Contains(public, a) {
+			return o.Address + " is a public name: public DNS leads it to " + a.String() + " too, so whoever runs its DNS could later point it at another device in your office. " +
+				"Give the name your office's router or DNS server gives the device (such as nas.fritz.box or nas.lan), or its address, and reserve that address for it in the router"
+		}
+	}
+	return ""
+}
+
 // Checked says why the addresses o's name resolved to stay closed, "" when
 // each is one an address of its own may open (E-424): a name never reaches
 // more than its addresses would.

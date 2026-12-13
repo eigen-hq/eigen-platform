@@ -162,6 +162,44 @@ func (d *RFC2136) All(_ context.Context, typ string) (map[string][]string, error
 	return all, nil
 }
 
+// Records returns the records of type t at the absolute name fqdn as the
+// zone's primary holds them, and a CNAME there, which keeps every other
+// type off the name (RFC 1034 3.6.2). No recursion: the primary's own
+// answer, never a cache's.
+func (d *RFC2136) Records(ctx context.Context, fqdn string, t uint16) (rrs []dns.RR, cname dns.RR, err error) {
+	m := new(dns.Msg)
+	m.SetQuestion(dns.CanonicalName(fqdn), t)
+	m.RecursionDesired = false
+	r, err := d.exchange(ctx, m)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, rr := range r.Answer {
+		h := rr.Header()
+		if !strings.EqualFold(h.Name, dns.CanonicalName(fqdn)) {
+			continue
+		}
+		switch h.Rrtype {
+		case t:
+			rrs = append(rrs, rr)
+		case dns.TypeCNAME:
+			cname = rr
+		}
+	}
+	return rrs, cname, nil
+}
+
+// Change removes and adds single records in one signed update: whole
+// record sets stay untouched, so a company's other records at a name stay.
+func (d *RFC2136) Change(ctx context.Context, remove, add []dns.RR) error {
+	m := new(dns.Msg)
+	m.SetUpdate(dns.Fqdn(d.Zone))
+	m.Remove(remove)
+	m.Insert(add)
+	_, err := d.exchange(ctx, m)
+	return err
+}
+
 // exchange sends a signed message over TCP and fails on any answer but
 // success; a name that does not exist is an empty answer.
 func (d *RFC2136) exchange(ctx context.Context, m *dns.Msg) (*dns.Msg, error) {

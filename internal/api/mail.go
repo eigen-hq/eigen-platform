@@ -90,6 +90,9 @@ type mailHealthView struct {
 	Policy     mailcheck.Policy    `json:"policy"`
 	// Certificate is when the certificate mail apps see ends.
 	Certificate *time.Time `json:"certificate,omitempty"`
+	// Ports is the check of its ports from outside (E-538).
+	Ports      *mailcheck.Ports `json:"ports,omitempty"`
+	PortsError string           `json:"portsError,omitempty"`
 }
 
 // mailHealth is the operator's last daily check of o, nil before one.
@@ -109,7 +112,7 @@ func (s *Server) mailHealth(ctx context.Context, o *ownMail) (*mailHealthView, e
 	if r.Domain != o.domain || r.Address != o.address {
 		return nil, nil
 	}
-	v := &mailHealthView{Checked: r.Checked, Blocklists: r.Blocklists, Policy: r.Policy}
+	v := &mailHealthView{Checked: r.Checked, Blocklists: r.Blocklists, Policy: r.Policy, Ports: r.Ports, PortsError: r.PortsError}
 	if v.Blocklists == nil {
 		v.Blocklists = []mailcheck.Listing{}
 	}

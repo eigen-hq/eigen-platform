@@ -27,6 +27,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 )
 
 type Severity string
@@ -140,6 +141,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
+	out = append(out, checkDNSRecords(ctx, rd)...)
 	if cfg.Storage == "longhorn" {
 		// Longhorn's view of a disk replaces the kubelet's report of it.
 		var nodes corev1.NodeList
@@ -718,6 +720,30 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 		r.Detail += "; " + e
 	}
 	return []Result{r}
+}
+
+// checkDNSRecords warns when the cell could not read or set its records
+// at a connected zone in its last run (E-538), and tells of changes that
+// wait for a person.
+func checkDNSRecords(ctx context.Context, rd client.Reader) []Result {
+	_, run, err := dnszone.LoadStatus(ctx, rd)
+	if err != nil {
+		return []Result{{ID: "dns-records", Layer: Platform, Component: "dns", Severity: Warn, Detail: "reading the DNS records' status: " + err.Error()}}
+	}
+	if run == nil {
+		return nil
+	}
+	var out []Result
+	if n := len(run.Failed); n > 0 {
+		f := run.Failed[0]
+		out = append(out, Result{ID: "dns-records", Layer: Platform, Component: "dns", Severity: Warn, Notify: true,
+			Detail: fmt.Sprintf("the cell could not set %d of its records at its DNS, first %s %s in %s: %s", n, f.Type, f.Name, f.Zone, f.Error)})
+	}
+	if run.Waiting > 0 {
+		out = append(out, Result{ID: "dns-records/waiting", Layer: Platform, Component: "dns", Severity: Warn,
+			Detail: fmt.Sprintf("%d DNS records hold what someone else set and wait for an admin to let the cell replace it (getDNS, setDNSRecords)", run.Waiting)})
+	}
+	return out
 }
 
 // checkMailBackup warns when the mailboxes went into no backup for more
