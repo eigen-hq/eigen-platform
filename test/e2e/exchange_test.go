@@ -23,11 +23,12 @@ var exchangeApp string
 // An app with its own login acts for a person (E-445). Through their own
 // assistant its tools get a token of the person that is meant for the app
 // alone; with it, or with the person's sign-in to the app, the app calls
-// the platform for them, and only what its manifest names.
+// the platform for them, and only what its manifest names. It uses a
+// second app's tools for them, for the groups it was granted (E-527).
 func TestTokenExchange(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const app, person = "t-exchange", "t-exchange-person"
+	const app, person, other = "t-exchange", "t-exchange-person", "t-exchange-b"
 
 	// Their second factor is set up as they sign in (signIn): the cell's
 	// sign-in rules stay as they are.
@@ -42,27 +43,38 @@ func TestTokenExchange(t *testing.T) {
 	admin.do(t, http.MethodPatch, "/v0/groups/cell-viewers/members", map[string]any{"add": []string{person}}, http.StatusOK)
 
 	value := func(name, v string) map[string]any { return map[string]any{"name": name, "value": v} }
+	manifest := func(name string, access map[string]any, env ...any) map[string]any {
+		access["subdomain"], access["port"] = name, 8080
+		access["auth"] = map[string]any{"mode": "oidc", "redirectPaths": []string{"/callback"}}
+		return map[string]any{
+			"title": "Token exchange test", "version": "3-alpine",
+			"source": map[string]any{"image": map[string]any{
+				"repository": "python", "command": []string{"python", "/app/exchange.py"},
+				"files": []any{map[string]any{"path": "/app/exchange.py", "content": exchangeApp}},
+				"env": append([]any{
+					value("APP_URL", "{{ .access.url }}"), value("ISSUER", "{{ .auth.issuer }}"), value("AUTHORIZE_URL", "{{ .auth.authorizeUrl }}"),
+					value("TOKEN_URL", "{{ .auth.tokenUrl }}"), value("CLIENT_ID", "{{ .auth.clientId }}"), value("GATEWAY_CLIENT", "{{ .auth.gatewayClientId }}"),
+					map[string]any{"name": "CLIENT_SECRET", "valueFrom": map[string]any{"secretKeyRef": map[string]any{"name": "{{ .auth.secretName }}", "key": "clientSecret"}}},
+				}, env...),
+				"resources": map[string]any{"requests": map[string]any{"memory": "32Mi"}, "limits": map[string]any{"memory": "128Mi"}},
+			}},
+			"firstSignIn": map[string]any{"way": "cell"},
+			"access":      access,
+			"health":      map[string]any{"path": "/health"},
+			"mcp":         map[string]any{"path": "/mcp"},
+		}
+	}
+	// The second app first: the first uses its tools, for the viewers,
+	// whom the person joined above.
+	t.Cleanup(func() { admin.removed(t, other) })
+	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": other, "manifest": manifest(other, map[string]any{})})
+	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
 	t.Cleanup(func() { admin.removed(t, app) })
-	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "manifest": map[string]any{
-		"title": "Token exchange test", "version": "3-alpine",
-		"source": map[string]any{"image": map[string]any{
-			"repository": "python", "command": []string{"python", "/app/exchange.py"},
-			"files": []any{map[string]any{"path": "/app/exchange.py", "content": exchangeApp}},
-			"env": []any{
-				value("APP_URL", "{{ .access.url }}"), value("ISSUER", "{{ .auth.issuer }}"), value("AUTHORIZE_URL", "{{ .auth.authorizeUrl }}"),
-				value("TOKEN_URL", "{{ .auth.tokenUrl }}"), value("CLIENT_ID", "{{ .auth.clientId }}"), value("GATEWAY_CLIENT", "{{ .auth.gatewayClientId }}"),
-				value("PLATFORM_URL", "{{ .auth.platformApi.url }}"), value("PLATFORM_AUDIENCE", "{{ .auth.platformApi.audience }}"),
-				value("PLATFORM_SCOPE", "{{ .auth.platformApi.scope }}"),
-				map[string]any{"name": "CLIENT_SECRET", "valueFrom": map[string]any{"secretKeyRef": map[string]any{"name": "{{ .auth.secretName }}", "key": "clientSecret"}}},
-			},
-			"resources": map[string]any{"requests": map[string]any{"memory": "32Mi"}, "limits": map[string]any{"memory": "128Mi"}},
-		}},
-		"firstSignIn": map[string]any{"way": "cell"},
-		"access": map[string]any{"subdomain": app, "port": 8080, "platformApi": []string{"listMyApps"},
-			"auth": map[string]any{"mode": "oidc", "redirectPaths": []string{"/callback"}}},
-		"health": map[string]any{"path": "/health"},
-		"mcp":    map[string]any{"path": "/mcp"},
-	}})
+	install = admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "manifest": manifest(app,
+		map[string]any{"platformApi": []string{"listMyApps"}, "appTools": []any{map[string]any{"app": other, "groups": []string{"cell-viewers"}}}},
+		value("PLATFORM_URL", "{{ .auth.platformApi.url }}"), value("PLATFORM_AUDIENCE", "{{ .auth.platformApi.audience }}"),
+		value("PLATFORM_SCOPE", "{{ .auth.platformApi.scope }}"),
+		value("APP_TOOLS_URL", "{{ .auth.appTools.url }}"), value("APP_TOOLS_SCOPE", "{{ .auth.appTools.scope }}"))})
 	admin.waitChange(t, install, 10*time.Minute, "Succeeded")
 
 	users, err := tc.ident.ListUsers(context.Background())
@@ -142,6 +154,38 @@ func TestTokenExchange(t *testing.T) {
 		t.Errorf("the app's token lasts longer than five minutes: %v", field(out, "claims"))
 	}
 	acted("a tool call through the gateway", out)
+
+	// The app uses the second app's tools for the person, as the person:
+	// only with the scope, and only while the person is in the grant's
+	// groups (E-527). The second app checks that its token is the
+	// gateway's, for itself.
+	otherTool := other + "_act"
+	if code := field(out, "appTools", "without"); code != 400.0 {
+		t.Errorf("an exchange for the gateway without the scope: HTTP %v, want 400", code)
+	}
+	if tools, _ := field(out, "appTools", "tools").([]any); !slices.Contains(tools, any(otherTool)) || slices.Contains(tools, any(tool)) {
+		t.Errorf("the app's tools through the gateway: %v, want %s alone", field(out, "appTools"), otherTool)
+	}
+	// Narrowed to a group the person is not in, the gateway refuses it.
+	admin.waitChange(t, admin.propose(t, admin, http.MethodPut, "/v0/apps/"+app+"/app-tools",
+		map[string]any{"appTools": []any{map[string]any{"app": other, "groups": []string{"cell-admins"}}}}), 5*time.Minute, "Succeeded")
+	waitFor(t, 4*time.Minute, func() error {
+		token := who.gatewayTokenIn(t, b)
+		code, msg := tc.mcp(t, token, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}})
+		content, _ := field(msg, "result", "content").([]any)
+		if code != http.StatusOK || len(content) != 1 {
+			return fmt.Errorf("%s: HTTP %d %v", tool, code, msg)
+		}
+		var now any
+		text, _ := field(content[0], "text").(string)
+		if err := json.Unmarshal([]byte(text), &now); err != nil {
+			return err
+		}
+		if tools, _ := field(now, "appTools", "tools").([]any); len(tools) != 0 {
+			return fmt.Errorf("the app still reaches %v for someone outside the group", tools)
+		}
+		return nil
+	})
 
 	// The API calls tools for agents without a token of the person: the app
 	// refuses, and the answer says what the person can do instead.

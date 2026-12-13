@@ -60,6 +60,39 @@ def api(path, token):
     return {"status": status, "body": body}
 
 
+def exchange(token, **form):
+    return fetch(E["TOKEN_URL"], {
+        "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+        "subject_token": token,
+        "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
+        **form,
+    }, basic())
+
+
+def uses(token):
+    """The other apps' tools the person's token reaches through the gateway (E-527)."""
+    out = {"without": exchange(token, audience="cell-mcp")[0]}
+    status, answer = exchange(token, scope=E["APP_TOOLS_SCOPE"])
+    if status != 200:
+        out["exchange"] = {"status": status, "body": answer}
+        return out
+    out["exchange"] = {"status": status, "claims": shown(check(answer["access_token"]))}
+    req = urllib.request.Request(E["APP_TOOLS_URL"], json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode(), {
+        "Authorization": "Bearer " + answer["access_token"], "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            status, body = r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        status, body = e.code, e.read().decode()
+    data = next((line[5:] for line in body.split("\n") if line.startswith("data:")), body)
+    try:
+        out["tools"] = [t["name"] for t in json.loads(data)["result"]["tools"]]
+    except (ValueError, KeyError, TypeError):
+        out["tools"] = {"status": status, "body": body[:300]}
+    return out
+
+
 def acts_for(token):
     """Calls the platform for the person whose token it is."""
     out = {"claims": shown(check(token)), "unexchanged": api("/v0/me/apps", token)}
@@ -78,6 +111,8 @@ def acts_for(token):
     out["exchange"] = {"status": status, "claims": shown(check(mine))}
     out["declared"] = api("/v0/me/apps", mine)
     out["undeclared"] = api("/v0/apps", mine)
+    if E.get("APP_TOOLS_URL"):
+        out["appTools"] = uses(token)
     return out
 
 
