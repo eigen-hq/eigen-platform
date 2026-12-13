@@ -580,6 +580,11 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	} else if !sameJSON(cur, want) {
 		app.Spec = prev
 		if err := r.Update(ctx, &app); err != nil {
+			// Refused once, refused every time: end, so the app's next
+			// change, its removal too, does not wait behind this one.
+			if apierrors.IsInvalid(err) {
+				return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "The cell refused the previous version ("+err.Error()+"). Restore the backup from before the change, or ask an agent.", 1))
+			}
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, nil
