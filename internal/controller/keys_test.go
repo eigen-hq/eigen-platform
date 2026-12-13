@@ -55,16 +55,21 @@ func TestBackupTakesKeys(t *testing.T) {
 		appSecret(cell.AppCredentialsSecret, false, nil), appSecret(oidcSecret, false, nil), appSecret(bucketSecret, false, nil), appSecret("quill-chart", true, nil),
 		appSecret(backupSecret, false, nil), appSecret("cell-mysql-root", false, nil), appSecret("login-proxy", false, nil))
 	for _, tc := range []struct {
-		copy bool
-		want []string
+		copy, assistant bool
+		want            []string
 	}{
-		{false, []string{bucketSecret, cacheName, cell.AppCredentialsSecret, mysqlName, dbCredentials, oidcSecret, "quill-chart", "secret-key"}},
+		{false, false, []string{bucketSecret, cacheName, cell.AppCredentialsSecret, mysqlName, dbCredentials, oidcSecret, "quill-chart", "secret-key"}},
 		// A copy signs in and stores objects with its own.
-		{true, []string{cacheName, cell.AppCredentialsSecret, mysqlName, dbCredentials, "quill-chart", "secret-key"}},
+		{true, false, []string{cacheName, cell.AppCredentialsSecret, mysqlName, dbCredentials, "quill-chart", "secret-key"}},
+		// A person's assistant keeps their sign-in off every backup (E-504).
+		{false, true, []string{bucketSecret, cacheName, mysqlName, dbCredentials, oidcSecret, "quill-chart", "secret-key"}},
 	} {
-		app.Spec.CopyOf = nil
+		app.Spec.CopyOf, app.Spec.Owner, app.Spec.Assistant = nil, "", nil
 		if tc.copy {
 			app.Spec.CopyOf = &cellv1.CopyOf{App: "ink"}
+		}
+		if tc.assistant {
+			app.Spec.Owner, app.Spec.Assistant = "ada", &cellv1.AssistantSettings{}
 		}
 		job := resticJob(app, "restic:test", "backup-quill", backupScript, nil, false)
 		if err := withKeys(context.Background(), c, job, app, "restic"); err != nil {
@@ -80,7 +85,7 @@ func TestBackupTakesKeys(t *testing.T) {
 			}
 		}
 		if slices.Sort(got); !slices.Equal(got, slices.Sorted(slices.Values(tc.want))) {
-			t.Errorf("copy %v: mounts %v, want %v", tc.copy, got, tc.want)
+			t.Errorf("copy %v, assistant %v: mounts %v, want %v", tc.copy, tc.assistant, got, tc.want)
 		}
 		// Of the bucket only its name: a restore makes it a new key.
 		for _, v := range job.Spec.Template.Spec.Volumes {
