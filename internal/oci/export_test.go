@@ -69,3 +69,41 @@ func TestExport(t *testing.T) {
 		t.Errorf("a forged layer: %v", err)
 	}
 }
+
+// A pull token that runs out during a long export is taken anew: Docker
+// Hub's last 5 minutes, less than a large image takes on a slow line.
+func TestExportRenewsItsToken(t *testing.T) {
+	cfg, layer := []byte(`{"os":"linux"}`), []byte("layer")
+	image := fmt.Appendf(nil, `{"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{"digest":%q,"size":%d},"layers":[{"digest":%q,"size":%d}]}`,
+		digest(cfg), len(cfg), digest(layer), len(layer))
+	tokens := 0
+	var srv *httptest.Server
+	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			tokens++
+			_, _ = fmt.Fprintf(w, `{"token":"t%d"}`, tokens)
+			return
+		}
+		// The first token runs out after the manifest and the config.
+		want := "Bearer t1"
+		if strings.HasSuffix(r.URL.Path, digest(layer)) {
+			want = "Bearer t2"
+		}
+		if r.Header.Get("Authorization") != want {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="`+srv.URL+`/token",service="registry"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		answer := map[string][]byte{"manifests/1": image, "blobs/" + digest(cfg): cfg, "blobs/" + digest(layer): layer}[strings.TrimPrefix(r.URL.Path, "/v2/o/app/")]
+		if answer == nil {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(answer)
+	}))
+	defer srv.Close()
+	res := &Resolver{Client: srv.Client()}
+	if err := res.Export(context.Background(), strings.TrimPrefix(srv.URL, "https://")+"/o/app:1", "amd64", io.Discard, 1<<20); err != nil {
+		t.Fatal(err)
+	}
+}

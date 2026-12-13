@@ -116,21 +116,31 @@ func (r *Resolver) Export(ctx context.Context, s, arch string, w io.Writer, max 
 }
 
 // blob streams blob d into tw as file name and checks its digest. The
-// session has its pull token from the manifest already.
+// session has its pull token from the manifest already; a token that ran
+// out during a long export (Docker Hub's last 5 minutes) is taken anew.
 func (c *session) blob(ctx context.Context, tw *tar.Writer, d Descriptor, name string) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/v2/"+c.ref.repo+"/blobs/"+d.Digest, nil)
-	if err != nil {
-		return err
-	}
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
-	}
 	// A layer may take longer than an answer may: ctx bounds it.
 	long := *c.client
 	long.Timeout = 0
-	res, err := long.Do(req)
-	if err != nil {
-		return err
+	var res *http.Response
+	for try := 0; ; try++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/v2/"+c.ref.repo+"/blobs/"+d.Digest, nil)
+		if err != nil {
+			return err
+		}
+		if c.token != "" {
+			req.Header.Set("Authorization", "Bearer "+c.token)
+		}
+		if res, err = long.Do(req); err != nil {
+			return err
+		}
+		if res.StatusCode != http.StatusUnauthorized || try > 0 {
+			break
+		}
+		_ = res.Body.Close()
+		if err := c.login(ctx, res.Header.Get("WWW-Authenticate")); err != nil {
+			return err
+		}
 	}
 	defer func() { _ = res.Body.Close() }()
 	if err := status(res, http.StatusOK, "blob "+d.Digest); err != nil {
