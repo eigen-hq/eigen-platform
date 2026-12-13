@@ -232,7 +232,9 @@ func outsidePool(app *cellv1.App, users []string) *unstructured.Unstructured {
 	}
 	hba = append(hba, "host all all 0.0.0.0/0 reject", "host all all ::/0 reject")
 	// A session per client, as BI tools and psql hold prepared statements.
-	bouncer := map[string]any{"poolMode": "session", "pg_hba": hba}
+	// TLS from every client before its login, so a tool without it hears
+	// "SSL required", not only "login rejected".
+	bouncer := map[string]any{"poolMode": "session", "pg_hba": hba, "parameters": map[string]any{"client_tls_sslmode": "require"}}
 	if PoolerImage != "" {
 		bouncer["image"] = PoolerImage
 	}

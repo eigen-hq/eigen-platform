@@ -410,7 +410,7 @@ echo DONE`
 	}
 	t.Logf("logins: %v", got)
 	if got["BI-READ"] != "app" || !strings.Contains(got["BI-WRITE"], "permission denied") || got["ETL-WRITE"] != "INSERT 0 1" ||
-		!strings.Contains(got["BI-PLAIN"], "no encryption") || got["BI-TLS"] != "t" {
+		!strings.Contains(got["BI-PLAIN"], "SSL required") || got["BI-TLS"] != "t" {
 		t.Errorf("logins: %v", got)
 	}
 
