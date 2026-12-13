@@ -84,8 +84,16 @@ func (a *apiCall) check() error {
 		}
 	}
 	// Some frameworks take another method from the call (method spoofing).
-	if strings.Contains(strings.ToLower(a.Path), "_method=") {
-		return errorf(http.StatusBadRequest, "path: no _method; say the method itself")
+	if _, q, ok := strings.Cut(a.Path, "?"); ok {
+		vals, err := url.ParseQuery(q)
+		if err != nil {
+			return errorf(http.StatusBadRequest, "path: the query does not parse: %v", err)
+		}
+		for k := range vals {
+			if strings.HasPrefix(strings.ToLower(k), "_method") {
+				return errorf(http.StatusBadRequest, "path: no _method; say the method itself")
+			}
+		}
 	}
 	if len(a.Body) > 8<<10 {
 		return errorf(http.StatusBadRequest, "the body has %d bytes, at most 8192", len(a.Body))
@@ -258,9 +266,13 @@ func proposeCall(app *cellv1.App, a apiCall) *Error {
 // apiDocs keeps the API descriptions apps serve for a while, so a search
 // does not fetch a large one each time.
 // ponytail: in memory, ten minutes, all apps; per app and smaller if it grows.
+// docKey names a kept description: person is empty for one the app serves
+// to anyone.
+type docKey struct{ app, doc, person string }
+
 type apiDocs struct {
 	mu sync.Mutex
-	m  map[string]cachedDoc
+	m  map[docKey]cachedDoc
 }
 
 type cachedDoc struct {
@@ -385,7 +397,7 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string) (cachedDoc, error) {
 	// One the app serves to anyone is kept for everyone; one it served to
 	// the person alone, for them.
-	key, own := app.Name+" "+doc, app.Name+" "+doc+" "+p.ID
+	key, own := docKey{app.Name, doc, ""}, docKey{app.Name, doc, p.ID}
 	s.apiDocs.mu.Lock()
 	d, ok := s.apiDocs.m[key]
 	if !ok {
@@ -412,7 +424,7 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 		d = cachedDoc{doc: path, ops: ans.ops, title: ans.title, at: s.now()}
 		s.apiDocs.mu.Lock()
 		if s.apiDocs.m == nil || len(s.apiDocs.m) > 100 {
-			s.apiDocs.m = map[string]cachedDoc{}
+			s.apiDocs.m = map[docKey]cachedDoc{}
 		}
 		if ans.signed {
 			s.apiDocs.m[own] = d

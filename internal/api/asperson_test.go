@@ -129,6 +129,8 @@ func TestCallAppAPIAsThePerson(t *testing.T) {
 		{"method": "GET", "path": "/x", "headers": map[string]string{"X-Auth-Request-User": "boss"}},
 		{"method": "GET", "path": "/x", "headers": map[string]string{"X-HTTP-Method-Override": "DELETE"}},
 		{"method": "GET", "path": "/x?_method=DELETE"},
+		{"method": "GET", "path": "/x?%5Fmethod=DELETE"},
+		{"method": "GET", "path": "/x?_METHOD[a]=DELETE"},
 		{"method": "GET", "path": "//evil.example/x"},
 		{"method": "TRACE", "path": "/x"},
 		{"method": "GET", "path": "/x", "body": map[string]any{"a": 1}},
