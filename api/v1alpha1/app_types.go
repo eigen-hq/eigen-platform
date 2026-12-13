@@ -804,11 +804,21 @@ func (n Network) Closed6() []string {
 }
 
 // Inside is where an app open only in the company's network takes people
-// from (E-528): the private ranges, which hold the office's devices, the
-// cell's pods and the mesh's router, through which every device in the
-// mesh arrives, and the IPv6 network around each machine, where an
-// office's devices with IPv6 sit beside it.
-func (n Network) Inside() []string {
+// from (E-528): always the cell's own networks, where its pods and the
+// mesh's router are, through which every device in the mesh arrives. A
+// cell in the company's own network (lan: its address is private) adds
+// the private ranges, which hold the office's devices, and the IPv6
+// network around each machine, where an office's devices with IPv6 sit
+// beside it. A cell on a public address adds neither: a provider's private
+// network and a rented server's IPv6 network may hold others' machines.
+func (n Network) Inside(lan bool) []string {
+	if !lan {
+		var out []string
+		for _, p := range CellRanges {
+			out = append(out, p.String())
+		}
+		return out
+	}
 	out := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
 	for _, m := range n.Machines {
 		if GlobalRange6.Contains(m) && !slices.ContainsFunc(tunnels6, func(t netip.Prefix) bool { return t.Contains(m) }) {

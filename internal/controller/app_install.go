@@ -84,23 +84,20 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// machines (E-419).
 	// An app open only in the company's network takes people from beside
 	// the machines too (E-528).
-	var cellNet, reachNet cellv1.Network
+	var cellNet cellv1.Network
+	var inside []string
 	office := slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" })
 	if office || app.Spec.Reach() == cellv1.AppReachNetwork {
 		var nodes corev1.NodeList
 		if err := r.List(ctx, &nodes); err != nil {
 			return false, "", err
 		}
-		reachNet = cellv1.NetworkOf(nodes.Items)
+		n := cellv1.NetworkOf(nodes.Items)
 		if office {
-			cellNet = reachNet
+			cellNet = n
 		}
-		if a, err := netip.ParseAddr(cfg.Address); err != nil || oci.Public(a) {
-			// A rented server's IPv6 network may hold other customers'
-			// machines: only a cell in a private network takes people from
-			// its own (E-528).
-			reachNet.Machines = nil
-		}
+		a, err := netip.ParseAddr(cfg.Address)
+		inside = n.Inside(err == nil && !oci.Public(a))
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
 	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
@@ -455,7 +452,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if app.Spec.Guarded() {
 		open = nil
 	}
-	objs := ingress(app, host, svc, open, live, reachNet)
+	objs := ingress(app, host, svc, open, live, inside)
 	if len(aliases) > 0 {
 		objs = append(objs, aliasRoute(app, svc, aliases, addr)...)
 	} else {

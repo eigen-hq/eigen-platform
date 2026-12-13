@@ -30,7 +30,7 @@ func TestIngressReach(t *testing.T) {
 	} {
 		app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "crm", Port: 80, Reach: c.reach, Auth: cellv1.Auth{Mode: c.mode}}}}
 		app.Name = "crm"
-		objs := ingress(app, "crm.cell.example", "crm", nil, "", cellNet)
+		objs := ingress(app, "crm.cell.example", "crm", nil, "", cellNet.Inside(true))
 		if proxied(app) {
 			objs = append(objs, loginProxyObjects(app, "crm.cell.example", "", "auth.cell.example")...)
 		}
@@ -71,4 +71,16 @@ func TestIngressReach(t *testing.T) {
 func isIngress(o client.Object) bool {
 	_, ok := o.(*networkingv1.Ingress)
 	return ok
+}
+
+// A cell on a public address takes people only from its own networks,
+// where the mesh's router arrives from: a provider's private network and a
+// rented server's IPv6 network may hold others' machines (E-528).
+func TestInsidePublicCell(t *testing.T) {
+	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("2a01:4f8:1:2::5")}}
+	got := cellNet.Inside(false)
+	if !slices.Contains(got, "10.42.0.0/16") || !slices.Contains(got, "fd42::/56") ||
+		slices.Contains(got, "10.0.0.0/8") || slices.Contains(got, "192.168.0.0/16") || slices.Contains(got, "2a01:4f8:1:2::/64") {
+		t.Errorf("a public cell takes %v", got)
+	}
 }
