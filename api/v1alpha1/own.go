@@ -88,8 +88,14 @@ func (n *Needs) Own() (left []string) {
 	}
 	slices.Sort(left)
 	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache,
-		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: n.Optional, Outbound: n.Outbound, Internet: n.Internet}
+		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: withoutTurn(n.Optional), Outbound: n.Outbound, Internet: n.Internet}
 	return left
+}
+
+// withoutTurn is optional without turn, for an app that has no TURN: the
+// CRD refuses an optional need the app does not declare.
+func withoutTurn(optional []string) []string {
+	return slices.DeleteFunc(slices.Clone(optional), func(o string) bool { return o == "turn" })
 }
 
 // Wish is something outside its own walls a person's own app wants, which

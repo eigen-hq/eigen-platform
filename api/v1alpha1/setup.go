@@ -303,7 +303,12 @@ func (s *DeploySetup) Apply(spec *AppSpec) {
 			spec.Needs.Cache = &Cache{Memory: resource.MustParse("256Mi")}
 		}
 	})
-	wire("turn", s.Turn, func(on bool) { spec.Needs.Turn = on })
+	wire("turn", s.Turn, func(on bool) {
+		spec.Needs.Turn = on
+		if !on {
+			spec.Needs.Optional = withoutTurn(spec.Needs.Optional)
+		}
+	})
 	wire("certificate", s.Certificate, func(on bool) { spec.Needs.Certificate = on })
 	wire("malwareScan", s.MalwareScan, func(on bool) { spec.Needs.MalwareScan = on })
 	wire("internet", s.Internet, func(on bool) { spec.Needs.Internet = &on })
