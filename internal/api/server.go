@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/netip"
 	"reflect"
 	"slices"
 	"strconv"
@@ -60,7 +61,7 @@ var granted = map[string]map[string]bool{
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
-	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
+	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -186,6 +187,9 @@ type Server struct {
 	// Lookup looks up the device names apps reach (E-424); nil is the
 	// cell's DNS.
 	Lookup cellv1.Lookup
+	// Public looks a device's name up in public DNS (E-538); nil asks
+	// the cell's public resolvers.
+	Public func(ctx context.Context, name string) ([]netip.Addr, error)
 	// Pods reads container logs (the controller-runtime client cannot).
 	Pods     corev1client.PodsGetter
 	Identity Identity
@@ -417,6 +421,10 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/apps/{name}/restart", RoleAgent, s.restartApp},
 		{"POST", "/v0/apps/{name}/commands", RoleAgent, s.runAppCommand},
 		{"POST", "/v0/apps/{name}/help", RoleAgent, s.readAppHelp},
+		{"POST", "/v0/apps/{name}/files/list", RoleAgent, s.listAppFiles},
+		{"POST", "/v0/apps/{name}/files/read", RoleAgent, s.readAppFile},
+		{"POST", "/v0/apps/{name}/files/edit", RoleAgent, s.editAppFile},
+		{"POST", "/v0/apps/{name}/database/sql", RoleAgent, s.runAppSql},
 		{"GET", "/v0/apps/{name}/access", RoleViewer, s.getAccess},
 		{"GET", "/v0/own-apps", RoleAdmin, s.listOwnApps},
 		{"PUT", "/v0/own-apps/policy", RoleAdmin, s.setOwnPolicy},
@@ -486,6 +494,11 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
 		{"GET", "/v0/mail", RoleAgent, s.getMail},
+		{"GET", "/v0/dns", RoleAgent, s.getDNS},
+		{"GET", "/v0/ports/outside", RoleAgent, s.checkOutsidePorts},
+		{"PUT", "/v0/dns/zones/{zone}", RoleAdmin, s.setDNSZone},
+		{"DELETE", "/v0/dns/zones/{zone}", RoleAdmin, s.removeDNSZone},
+		{"POST", "/v0/dns/records", RoleAdmin, s.setDNSRecords},
 		{"GET", "/v0/mail/domain", RoleAgent, s.getMailDomain},
 		{"PUT", "/v0/mail/domain", RoleAdmin, s.setMailDomain},
 		{"GET", "/v0/channels", RoleAdmin, s.listChannels},

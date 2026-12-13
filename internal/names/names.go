@@ -54,6 +54,8 @@ type Server struct {
 	Rand    io.Reader
 	Now     func() time.Time
 	Log     *slog.Logger
+	// Ports checks a cell's ports from outside (E-538).
+	Ports *Ports
 
 	// ponytail: one lock for all cells (one replica, a few cells); per-cell
 	// locks if writes ever queue.
@@ -97,6 +99,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v0/cells/{label}", s.move)
 	mux.HandleFunc("POST /update", s.update)
 	mux.HandleFunc("GET /v0/address", seen)
+	if s.Ports != nil {
+		mux.Handle("GET /v0/ports", s.Ports)
+	}
 	return mux
 }
 

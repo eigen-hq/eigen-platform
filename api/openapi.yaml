@@ -941,6 +941,151 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/files/list:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: listAppFiles
+      x-agent: true
+      description: |
+        Lists a folder on the app's volumes, past the app (E-536): the last
+        resort, after the app's API, its command line (runAppCommand) and
+        its tools could not do it. It waits for an admin, reads included,
+        and the change log keeps it as direct access. It runs in a pod of
+        its own with the volume mounted read-only, so it works when the
+        app does not start. output holds the listing once it ran (getChange).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path, reason]
+              properties:
+                path: {type: string, maxLength: 1000, description: "The folder as the app's containers see it, on one of its volumes (needs.volumes), such as /var/www/html/config."}
+                reason: {type: string, minLength: 10, description: "Why the app's own ways cannot do it: what you tried, and why it does not work."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/files/read:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: readAppFile
+      x-agent: true
+      description: |
+        Reads a file on the app's volumes, past the app (E-536), as
+        listAppFiles: the last resort; an admin approves it. output holds
+        its first 32 KiB once it ran, with secrets withheld (<withheld>).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path, reason]
+              properties:
+                path: {type: string, maxLength: 1000, description: "The file as the app's containers see it, on one of its volumes."}
+                reason: {type: string, minLength: 10, description: "Why the app's own ways cannot do it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/files/edit:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: editAppFile
+      x-agent: true
+      description: |
+        Edits a file on the app's volumes, past the app (E-536): the last
+        resort, such as a broken config file that keeps the app from
+        starting. Each edit replaces an old text that occurs exactly once
+        in the file with a new one, in order; never the whole file, so the
+        secrets withheld from what you read stay as they are (an edit
+        holding <withheld> is refused). It waits for an admin, who reads
+        each old and new text; the platform backs the app up first, writes
+        the file in place (owner and mode stay), starts a crashed container
+        again, and restores the backup when the app is not healthy after
+        it. A file over 100 KiB is not edited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path, edits, reason]
+              properties:
+                path: {type: string, maxLength: 1000, description: "The file as the app's containers see it, on one of its volumes."}
+                edits:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [old, new]
+                    properties:
+                      old: {type: string, minLength: 1, maxLength: 8000, description: "Text that occurs exactly once in the file, as you read it."}
+                      new: {type: string, maxLength: 8000, description: "Its replacement; empty removes it."}
+                reason: {type: string, minLength: 10, description: "Why the app's own ways cannot do it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/database/sql:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: runAppSql
+      x-agent: true
+      description: |
+        Runs SQL in the app's own PostgreSQL database as the app's own
+        role, past the app (E-536): the last resort, such as a migration
+        that stopped halfway. It skips what the app does itself (its checks,
+        side effects and rights), so it waits for an admin, reads included.
+        A read (write false) is one statement in a read-only transaction
+        and runs without a backup; output holds the result (first 32 KiB,
+        secrets withheld). A write runs in one transaction: the platform
+        backs the app up first, starts a crashed container again, and
+        restores the backup when the app is not healthy after it. MariaDB,
+        MySQL and a database shared with other apps answer 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sql, reason]
+              properties:
+                sql: {type: string, maxLength: 20000, description: "SQL; a read is one statement."}
+                write: {type: boolean, description: "true when it may change data or the schema."}
+                reason: {type: string, minLength: 10, description: "Why the app's own ways cannot do it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/expected-hosts:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -2218,8 +2363,10 @@ paths:
         password. On a cell with a mail server of its own, also that server
         (ownServer): its mail domain and sender, the DNS records receivers
         need, each looked up now (set: DNS answers with it), and the daily
-        health check (E-342): blocklists, the domain's MTA-STS policy and the
-        certificate mail apps see. The MailServer block draws ownServer.
+        health check (E-342): blocklists, the domain's MTA-STS policy, the
+        certificate mail apps see, and which of its ports the internet
+        reaches, checked from outside (E-538; checkOutsidePorts checks now).
+        The MailServer block draws ownServer.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2252,6 +2399,132 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/dns:
+    get:
+      operationId: getDNS
+      x-agent: true
+      description: |
+        The DNS records the cell needs (E-538), each asked of its zone's
+        primary now: its wildcard on a domain of its own, every app's own
+        domain and aliases, and what its own mail server needs. With each
+        what the cell does about it: set (the zone holds it), add (nothing
+        stands in its way; the cell adds it by itself within 10 minutes,
+        except a new name for an app, which waits for setDNSRecords),
+        change (the name holds other values: the cell replaces them by
+        itself only where it set them before or the name is its own, else a
+        person decides with setDNSRecords), hand (no connected zone holds
+        the name, or a PTR at the hosting provider: someone sets it where
+        the domain's DNS is), unknown (the zone's server did not answer).
+        Also the zones the cell may update (never their keys), the records
+        it set with what they held before, and its last look.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The records., content: {application/json: {schema: {$ref: "#/components/schemas/DNS"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/dns/zones/{zone}:
+    parameters:
+      - {name: zone, in: path, required: true, schema: {type: string}, description: "The zone, such as example.com."}
+    put:
+      operationId: setDNSZone
+      x-agent: true
+      description: |
+        Lets the cell set its records in a zone of the company's DNS
+        (E-538), by signed dynamic updates (RFC 2136 with a TSIG key), the
+        standard any DNS server or provider that takes updates speaks. The
+        cell first adds a record of its own there and removes it again; only
+        if both go through does it keep the key. It then adds at once what
+        is missing and corrects what is its own; what replaces someone
+        else's records waits for setDNSRecords.
+        An agent's call proposes it in its task instead (E-202): a person
+        enters the secret as they approve.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/DNSZoneRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Connected; the records as getDNS answers., content: {application/json: {schema: {$ref: "#/components/schemas/DNS"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeDNSZone
+      description: Forgets the zone's key. The records the cell set there stay as they are.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Forgotten.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/dns/records:
+    post:
+      operationId: setDNSRecords
+      x-agent: true
+      description: |
+        Sets the records named (E-538), each one getDNS lists as add or
+        change in a zone the cell may update, also where it replaces what
+        someone else set: MX moves the domain's mail to the cell, an SPF
+        record gets the cell's address beside the senders it names. The
+        cell writes only records it needs, with its own values. An agent's
+        call proposes it in its task instead (E-202): name each record and
+        say in the proposal what it replaces.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [type, name]
+                    properties:
+                      type: {type: string}
+                      name: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Set; the records as getDNS answers., content: {application/json: {schema: {$ref: "#/components/schemas/DNS"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/ports/outside:
+    get:
+      operationId: checkOutsidePorts
+      x-agent: true
+      description: |
+        Checks now, from the naming service outside the cell, which of the
+        cell's public ports the internet reaches (E-538): 80 and 443, and
+        25, 465 and 993 on a cell with its own mail server. Each says in
+        words whether it is open, blocked before the cell (nothing answered:
+        a firewall on the way drops it), closed (the address refused it, as
+        a router without a forward does), or down (the mail server does not
+        run, checked inside the cell), and what to do. Ask it when mail does
+        not arrive or mail apps outside cannot connect. 409 on a cell that
+        names no naming service.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The ports., content: {application/json: {schema: {$ref: "#/components/schemas/OutsidePorts"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/channels:
     get:
       operationId: listChannels
@@ -8452,7 +8725,25 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command]}
+        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command, direct]}
+        direct:
+          type: object
+          additionalProperties: false
+          required: [kind]
+          description: "direct: what it reaches of the app's data past the app (E-536), the last resort in an emergency; an admin approves every one. Viewers see kind only."
+          properties:
+            kind: {type: string, enum: [list, read, edit, query, sql], description: "list a folder, read or edit a file on the app's volumes; query (one statement, read-only) or sql (may write) in its own PostgreSQL database."}
+            path: {type: string}
+            edits:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [old, new]
+                properties:
+                  old: {type: string}
+                  new: {type: string}
+            sql: {type: string}
         command:
           type: object
           additionalProperties: false
@@ -8472,7 +8763,7 @@ components:
           description: "command, undecided, admins and agents only: an admin's yes may let it run by itself again (approveChange's trust), with any plain value in the words they open of openable."
           properties:
             openable: {type: array, items: {type: integer}, description: "Positions in argv that are plain values, never the program."}
-        output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; admins and agents only."}
+        output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; direct: what it read, at most 32 KiB, or how an edit or SQL went. Secrets withheld; admins and agents only."}
         requester:
           type: object
           additionalProperties: false
@@ -9406,7 +9697,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}
@@ -10005,6 +10296,8 @@ components:
                 mx: {type: array, items: {type: string}}
                 detail: {type: string}
             certificate: {type: string, format: date-time, description: "When the certificate mail apps see ends; cert-manager renews it a third of its life before."}
+            ports: {$ref: "#/components/schemas/OutsidePorts"}
+            portsError: {type: string, description: "Why the check of its ports from outside failed."}
         taken:
           type: array
           items: {type: string}
@@ -10026,6 +10319,91 @@ components:
               value: {type: string}
               set: {type: boolean, description: "DNS answers with it now."}
               unknown: {type: boolean, description: "The lookup failed (a timeout, a failing resolver), so it is neither set nor known to be missing."}
+    DNS:
+      type: object
+      additionalProperties: false
+      required: [zones, records, setByCell]
+      properties:
+        zones:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [zone, server, keyName, algorithm, connected]
+            properties:
+              zone: {type: string}
+              server: {type: string, description: "The zone's primary, host:port."}
+              keyName: {type: string}
+              algorithm: {type: string}
+              connected: {type: string, format: date-time}
+        records:
+          type: array
+          items: {$ref: "#/components/schemas/DNSStep"}
+        setByCell:
+          type: array
+          description: The records the cell set, with what the name held before it first changed it (the way back).
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, name, at]
+            properties:
+              type: {type: string}
+              name: {type: string}
+              was: {type: array, items: {type: string}}
+              at: {type: string, format: date-time}
+        lastRun:
+          type: object
+          additionalProperties: false
+          required: [at, waiting]
+          description: The operator's last look, every 10 minutes while a zone is connected.
+          properties:
+            at: {type: string, format: date-time}
+            failed: {type: array, items: {$ref: "#/components/schemas/DNSStep"}}
+            waiting: {type: integer, description: "Changes that wait for a person (setDNSRecords)."}
+    DNSStep:
+      type: object
+      additionalProperties: false
+      required: [type, name, value, for, state]
+      properties:
+        type: {type: string, enum: [A, AAAA, TXT, MX, PTR]}
+        name: {type: string, description: "The full name; for PTR the address."}
+        value: {type: string, description: "What it should hold; for an SPF record to change, the record with the cell's address added."}
+        for: {type: string, description: "What it serves, in words."}
+        zone: {type: string, description: "The connected zone that holds the name; absent: none does."}
+        state: {type: string, enum: [set, add, change, hand, unknown]}
+        now: {type: array, items: {type: string}, description: "What the name holds that a change replaces."}
+        managed: {type: boolean, description: "The cell set it before, so it keeps it in line by itself."}
+        error: {type: string}
+    DNSZoneRequest:
+      type: object
+      additionalProperties: false
+      required: [server, keyName]
+      properties:
+        server: {type: string, description: "The DNS server that takes updates for the zone (its primary), host or host:port; port 53 by default."}
+        keyName: {type: string, description: "The TSIG key's name, as the DNS shows it."}
+        algorithm: {type: string, enum: [hmac-sha256, hmac-sha512, hmac-sha384, hmac-sha224, hmac-sha1], description: "Default hmac-sha256."}
+        secret: {type: string, x-credential: true, description: "The key's secret in base64. Stays in the cell; no answer holds it. Empty keeps the one set before for the same zone and key name."}
+    OutsidePorts:
+      type: object
+      additionalProperties: false
+      required: [checked, from, address, ports]
+      properties:
+        checked: {type: string, format: date-time}
+        from: {type: string, description: "The checker outside the cell."}
+        address: {type: string, description: "The address it reached: the one the cell's traffic leaves with."}
+        ports:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [port, for, state, says]
+            properties:
+              port: {type: integer}
+              for: {type: string}
+              state: {type: string, enum: [open, blocked, closed, down, unknown]}
+              says: {type: string, description: "How it stands, in words."}
+              next: {type: string, description: "What to do."}
+              greeting: {type: string, description: "The first line the mail server sent on port 25."}
     MailBackup:
       type: object
       additionalProperties: false

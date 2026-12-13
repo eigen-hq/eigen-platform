@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net"
+	"slices"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -81,7 +83,10 @@ func (m *MailHealth) Run(ctx context.Context) error {
 			prev = mailcheck.Report{}
 		}
 	}
-	if prev.Domain == srv.Domain && prev.Address == srv.Address && now.Sub(prev.Checked) < mailCheckEvery {
+	// A port that did not reach the cell is looked at again each hour, so
+	// its warning ends soon after someone opened it.
+	portBad := prev.Ports != nil && slices.ContainsFunc(prev.Ports.Ports, mailcheck.Port.Bad)
+	if prev.Domain == srv.Domain && prev.Address == srv.Address && now.Sub(prev.Checked) < mailCheckEvery && !portBad {
 		return nil
 	}
 	resolver := m.DNS
@@ -91,6 +96,14 @@ func (m *MailHealth) Run(ctx context.Context) error {
 	check, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	r := mailcheck.Check(check, resolver, m.Fetch, srv, prev, now)
+	// Which of its ports reach it from outside (E-538), where a checker is set.
+	if cfg, err := cell.LoadConfig(ctx, m.Client); err == nil && cfg.NamesURL != "" {
+		var server appsv1.Deployment
+		up := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, &server) == nil && server.Status.ReadyReplicas > 0
+		if r.Ports, err = mailcheck.OutsidePorts(check, m.Fetch, cfg.NamesURL, cfg.PublicAddress, srv.Address, cfg.Address, up, now); err != nil {
+			r.PortsError = err.Error()
+		}
+	}
 	// cert-manager renews it; the health check warns when it does not
 	// (E-260), here it is only shown.
 	crt := &unstructured.Unstructured{}

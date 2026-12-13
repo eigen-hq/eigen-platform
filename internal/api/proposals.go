@@ -54,6 +54,10 @@ var proposable = map[string]settingProposal{
 	// Every address moves, and mail to the old ones is no longer taken: a
 	// person decides (E-343).
 	"PUT /v0/mail/domain": {op: "setMailDomain", check: proposeMailDomain, done: mailDomainDone},
+	// Records at the company's DNS go out of the cell (E-538): a person
+	// enters the key, and decides what replaces someone else's records.
+	"PUT /v0/dns/zones/{zone}": {op: "setDNSZone", credentials: []string{"secret"}, request: dnsZoneApproval, done: dnsDone},
+	"POST /v0/dns/records":     {op: "setDNSRecords", check: proposeDNSRecords, done: dnsDone},
 	"PUT /v0/models": {op: "setModels", credentials: []string{"apiKey"}, check: proposeModels,
 		done: func(context.Context, *Server, []byte) (string, error) {
 			return "the model provider is saved; the model gateway takes it up shortly; a new one comes last in the order and serves only while the ones before fail, until an admin moves it", nil

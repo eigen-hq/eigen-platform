@@ -5,7 +5,8 @@
 // [algorithm:]name:secret), NAMES_NAMESERVERS (the zone's nameservers, E-443:
 // "ns1=IPv4[,IPv6] ns2=..."), NAMES_KEYS (registration keys, comma separated),
 // NAMES_SECRET (signs the cells' tokens), NAMES_BLOCKED (labels taken away
-// from their cells, E-453, separated by spaces).
+// from their cells, E-453, separated by spaces), NAMES_PORT_CONTROL (host:port
+// of a server known to take port 25, E-538).
 package main
 
 import (
@@ -44,6 +45,7 @@ func main() {
 		Secret:  []byte(need("NAMES_SECRET")),
 		Blocked: strings.Fields(os.Getenv("NAMES_BLOCKED")),
 		DNS:     &names.RFC2136{Server: need("NAMES_DNS_SERVER"), Zone: zone, Key: key},
+		Ports:   &names.Ports{Control: os.Getenv("NAMES_PORT_CONTROL")},
 		Log:     log,
 	}
 	srv := &http.Server{Addr: ":8080", Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}

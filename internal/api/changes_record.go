@@ -103,8 +103,8 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
-			if cr.Spec.Command.Reads() {
-				continue // it changed nothing (E-531)
+			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() {
+				continue // it changed nothing (E-531, E-536)
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
 				last = &changes.Items[i]
@@ -408,8 +408,9 @@ func changeForAgent(c *Caller, v changeView) changeView {
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
 	// A task about the cell runs the declared commands of the company's
-	// apps, not of a person's own (E-531).
-	cellWide := task.App == "" && spec.Action == "command" && !task.reaches(spec.App)
+	// apps, not of a person's own (E-531), and reaches their data directly
+	// (E-536).
+	cellWide := task.App == "" && (spec.Action == "command" || spec.Action == "direct") && !task.reaches(spec.App)
 	given := spec.App != task.App && (task.reaches(spec.App) || cellWide)
 	if spec.App != task.App && spec.App != copyName(task.App) && !given {
 		return nil, refuse

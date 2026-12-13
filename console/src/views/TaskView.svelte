@@ -183,6 +183,8 @@
     setBackupTarget: "Set the backup target",
     setMail: "Set the mail server",
     setMailDomain: "Move the mail domain",
+    setDNSZone: "Let the cell set its DNS records",
+    setDNSRecords: "Change DNS records",
     setModels: "Set the model provider",
     setCellModel: "Run a model in the cell",
     callMCPTool: "Call a tool outside the cell",
@@ -197,7 +199,7 @@
   const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
   const stepKind = (st: PlanStep) =>
     st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command ? "In the app" : "";
-  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key" };
+  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key", secret: "The key's secret" };
   // A call's endpoint only pins the server's save for the API.
   const shownValue = (p: Proposal, k: string, v: unknown) =>
     !(p.operation === "callMCPTool" && k === "endpoint") && (v !== "" || p.operation === "setMailDomain") && v !== null && v !== undefined;

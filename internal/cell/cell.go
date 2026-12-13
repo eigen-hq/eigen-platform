@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"net"
@@ -159,6 +160,13 @@ type Config struct {
 	// scripts never get or set the cell's cookies. Empty: they answer
 	// under Domain, which only admins' own apps may.
 	AppsDomain string
+	// NamesURL is the naming service (E-55), which also checks from
+	// outside which of the cell's ports the internet reaches (E-538);
+	// empty: none.
+	NamesURL string
+	// PublicResolvers are DNS resolvers on the internet, host:port, which
+	// say whether a device's name is public (E-538).
+	PublicResolvers []string
 }
 
 // WildcardCert is the Certificate, and its Secret, of the cell's wildcard
@@ -170,7 +178,8 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
-	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"]}
+	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"],
+		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' })}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}
@@ -264,6 +273,32 @@ func (c Config) Addresses() []string {
 		return []string{c.Address}
 	}
 	return []string{c.Address, c.Address6}
+}
+
+// PublicAddrs are the addresses public DNS gives name, asked of the
+// cell's public resolvers in turn (E-538); none when public DNS does not
+// know it. Only when none of them answers is it an error.
+func (c Config) PublicAddrs(ctx context.Context, name string) ([]netip.Addr, error) {
+	err := errors.New("the cell names no public DNS resolver (publicResolvers)")
+	for _, at := range c.PublicResolvers {
+		r := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, network, at)
+		}}
+		var addrs []netip.Addr
+		addrs, err = r.LookupNetIP(ctx, "ip", strings.TrimSuffix(name, ".")+".")
+		var dnsErr *net.DNSError
+		if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+			return nil, nil
+		}
+		if err == nil {
+			for i, a := range addrs {
+				addrs[i] = a.Unmap()
+			}
+			return addrs, nil
+		}
+	}
+	return nil, fmt.Errorf("asking public DNS for %s: %w", name, err)
 }
 
 // LoadCA returns the cell root CA (PEM) for self-signed cells, nil otherwise.
