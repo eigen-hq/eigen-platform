@@ -76,7 +76,9 @@ spec:
                   app; restore brings back the data of Backup; restart rolls out new
                   pods of the app's workloads, spec and data unchanged; isolate cuts the
                   app off from the network and then takes a backup, and reconnect puts it
-                  back (E-463); command runs one of the app's admin commands (E-531).
+                  back (E-463); command runs one of the app's admin commands (E-531);
+                  direct reaches the app's files or database past the app, the last
+                  resort in an emergency (E-536).
                 enum:
                 - update
                 - install
@@ -86,6 +88,7 @@ spec:
                 - isolate
                 - reconnect
                 - command
+                - direct
                 type: string
               app:
                 type: string
@@ -281,6 +284,65 @@ spec:
                   DeleteData (action remove) also deletes the data the app leaves in
                   the cell: volumes, database and secrets. Its backups stay.
                 type: boolean
+              direct:
+                description: |-
+                  Direct (action direct) reaches the app's files or database past the
+                  app (E-536).
+                properties:
+                  edits:
+                    description: |-
+                      Edits replace text in the file, in order: each old text occurs
+                      exactly once in the file as it is when the change runs.
+                    items:
+                      description: FileEdit replaces Old with New in a file.
+                      properties:
+                        new:
+                          maxLength: 8000
+                          type: string
+                        old:
+                          maxLength: 8000
+                          minLength: 1
+                          type: string
+                      required:
+                      - new
+                      - old
+                      type: object
+                    maxItems: 10
+                    minItems: 1
+                    type: array
+                  kind:
+                    description: |-
+                      Kind: list a folder, read a file or edit one on a volume of the app;
+                      query (one statement that only reads) or sql (may write) in the
+                      app's own PostgreSQL database.
+                    enum:
+                    - list
+                    - read
+                    - edit
+                    - query
+                    - sql
+                    type: string
+                  path:
+                    description: |-
+                      Path of the folder or file as the app's containers see it, on one of
+                      its volumes.
+                    maxLength: 1000
+                    type: string
+                  sql:
+                    description: SQL runs in the app's own database as the app's own
+                      role.
+                    maxLength: 20000
+                    type: string
+                required:
+                - kind
+                type: object
+                x-kubernetes-validations:
+                - message: list, read and edit name a path, query and sql none
+                  rule: (self.kind in ['list', 'read', 'edit']) == has(self.path)
+                - message: edit names its edits, and only edit does
+                  rule: (self.kind == 'edit') == has(self.edits)
+                - message: query and sql name their SQL, and only they do
+                  rule: (self.kind in ['query', 'sql']) == has(self.sql)
               manifest:
                 description: |-
                   Manifest is the whole app spec a deploy's update puts in place, which
@@ -366,16 +428,25 @@ spec:
                 && oldSelf.deleteData)
             - message: install and update need a patch
               rule: self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect',
-                'command'] || has(self.patch)
+                'command', 'direct'] || has(self.patch)
+            - message: a direct access names what it reaches, and only a direct access
+                does
+              rule: (self.action == 'direct') == has(self.direct)
+            - message: direct is immutable
+              rule: has(self.direct) == has(oldSelf.direct) && (!has(self.direct)
+                || self.direct == oldSelf.direct)
+            - message: a direct access says why the app's own ways cannot do it
+              rule: self.action != 'direct' || has(self.reason) && size(self.reason)
+                > 0
             - message: a command change names the command, and only a command change
                 does
               rule: (self.action == 'command') == has(self.command)
             - message: command is immutable
               rule: has(self.command) == has(oldSelf.command) && (!has(self.command)
                 || self.command == oldSelf.command)
-            - message: restart, isolate, reconnect and command take no patch
-              rule: '!(self.action in [''restart'', ''isolate'', ''reconnect'', ''command''])
-                || !has(self.patch)'
+            - message: restart, isolate, reconnect, command and direct take no patch
+              rule: '!(self.action in [''restart'', ''isolate'', ''reconnect'', ''command'',
+                ''direct'']) || !has(self.patch)'
             - message: backup is only for action restore
               rule: self.action == 'restore' || !has(self.backup)
             - message: at is immutable
@@ -496,8 +567,8 @@ spec:
               output:
                 description: |-
                   Output is what an admin command printed, output and errors, at most
-                  8 KiB (E-531).
-                maxLength: 9000
+                  8 KiB (E-531), or what a direct access read, at most 32 KiB (E-536).
+                maxLength: 33000
                 type: string
               phase:
                 description: Lifecycle of Backup, Restore, ChangeRequest and Task.

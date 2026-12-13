@@ -278,6 +278,11 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 			return "Run " + argvText(cmd.Argv) + " in " + title + " as " + cmd.User
 		}
 		return "Run " + argvText(cmd.Argv) + " in " + title
+	case "direct":
+		if d := cr.Spec.Direct; d != nil {
+			return "Reach " + title + "'s data directly: " + d.Says()
+		}
+		return "Reach " + title + "'s data directly"
 	}
 	var p map[string]any
 	if cr.Spec.Patch == nil || json.Unmarshal(cr.Spec.Patch.Raw, &p) != nil {
