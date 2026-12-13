@@ -16,13 +16,11 @@ spec:
     # request with the client's address and the route, nothing else (no
     # path, query, header or user). The log store keeps it 7 days; the API
     # counts the lines of the cell's own pods.
-    logs:
-      access:
-        enabled: true
-        format: json
-        fields:
-          general:
-            defaultmode: drop
-            names: {ClientHost: keep, RouterName: keep}
-          headers:
-            defaultmode: drop
+    accessLog:
+      enabled: true
+      format: json
+      fields:
+        defaultMode: drop
+        names: {ClientHost: keep, RouterName: keep}
+        headers:
+          defaultMode: drop
