@@ -41,21 +41,31 @@ var proposing sync.Mutex
 // undo (E-95, E-205). A change pinned to an app runs on that app as it was
 // read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	cr, err := s.newChange(ctx, c, spec, pin...)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, changeForAgent(c, viewChange(cr)))
+	return nil
+}
+
+// newChange is record without the answer.
+func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) (*cellv1.ChangeRequest, error) {
 	// A person's assistant changes only on Your assistant (E-503): its
 	// reach, settings and image are what the catalog reviewed. A restart
 	// is anyone's who may, a removal an admin's (a person who leaves).
 	var target cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
-		return err
+		return nil, err
 	} else if err == nil && target.Spec.IsAssistant() {
 		switch {
 		case spec.Action == "restart":
 		case spec.Action == "remove" && c.Role == RoleAdmin:
 			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
-				return identityError(err)
+				return nil, identityError(err)
 			}
 		default:
-			return errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+			return nil, errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
 		}
 	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
@@ -66,7 +76,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		task := taskOf(ctx)
 		target, err := s.changeTarget(ctx, spec, task)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		// Under its Agent's name; the task names the account.
 		spec.Requester = cellv1.Requester{Kind: "Agent", Name: agentOf(ctx).Name}
@@ -79,7 +89,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		defer proposing.Unlock()
 		var changes cellv1.ChangeRequestList
 		if err := s.Kube.List(ctx, &changes); err != nil {
-			return err
+			return nil, err
 		}
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
@@ -106,7 +116,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 			}
 		}
 		if n >= maxFailedChanges {
-			return errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", n, task.Name)
+			return nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", n, task.Name)
 		}
 		// After one failed or a person rejected one, or while one has not
 		// ended (it may yet fail), or one of the app that applied itself,
@@ -121,12 +131,12 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if (n == 0 && !open && !rejected && !relapse || tries) && spec.AppliesItselfOn(target) {
 			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			ok, app := false, &cellv1.App{}
 			if !ask {
 				if ok, err = s.appliesItself(ctx, spec, task, app); err != nil {
-					return err
+					return nil, err
 				}
 			}
 			if ok {
@@ -146,11 +156,11 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		var app cellv1.App
 		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
 		if err != nil && !apierrors.IsNotFound(err) {
-			return err
+			return nil, err
 		}
 		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
 			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
-				return err
+				return nil, err
 			}
 		}
 		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
@@ -162,7 +172,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		// in the task (E-236). Read last: a parallel call may have marked it.
 		task := taskOf(ctx)
 		if t, err := s.task(ctx, task.Name); err != nil {
-			return err
+			return nil, err
 		} else if t.IsPrivate() {
 			warn := ""
 			if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
@@ -181,13 +191,12 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	affects(ctx, "app/"+spec.App)
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return nil, errorf(http.StatusBadRequest, "%v", err)
 		}
-		return err
+		return nil, err
 	}
 	affects(ctx, "change/"+cr.Name)
-	writeJSON(w, http.StatusAccepted, changeForAgent(c, viewChange(cr)))
-	return nil
+	return cr, nil
 }
 
 // asksFirst tells whether the agent, or one above its task (E-165), has

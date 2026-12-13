@@ -158,6 +158,16 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
   }
   throw new Refused(404, `No route ${method} /v0/me/assistant/${d}.`);
 }
+// A person's own apps and their assistant, as the removal step lists them.
+function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
+  const apps: S["OwnedApp"][] = c.apps
+    .filter((a) => a.owner === person)
+    .map((a) => ({ name: a.name, title: a.title, image: (a.spec.source as { image?: { repository?: string } } | undefined)?.image?.repository }));
+  const helper = others.find((o) => o.person === person);
+  if (helper) apps.push({ name: helper.app, title: `${helper.name.split(" ")[0]}'s assistant`, image: "registry.cell-system/apps/hermes", assistant: true });
+  return apps;
+}
+
 function everyone(): S["AssistantsOverview"] {
   const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
   const people = [...mine, ...others].map((p) => {
@@ -1101,7 +1111,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET notes":
       return c.notes;
     case "GET users":
-      return c.users;
+      return c.users.map((u) => (ownedBy(c, u.username).length ? { ...u, ownApps: ownedBy(c, u.username) } : u));
     case "GET groups":
       return c.groups;
     case "GET mail":
@@ -1720,15 +1730,20 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (!u) throw new Refused(404, `no person "${b}"`);
       if (u.username === me.username) throw new Refused(400, "you cannot remove yourself; another admin can");
       const box = query.get("mailbox") === "true";
+      // Their own apps go with them, their assistant too (E-524).
+      const ownApps = ownedBy(c, b!).map((a) => ({ ...a, change: `${a.name}-remove-${Math.random().toString(36).slice(2, 7)}` }));
+      c.apps = c.apps.filter((a) => a.owner !== b);
+      const helper = others.findIndex((o) => o.person === b);
+      if (helper >= 0) others.splice(helper, 1);
       if (query.get("now") === "true") {
         c.users = c.users.filter((x) => x !== u);
         if (box || u.mailboxGoes) c.mailboxes.mailboxes = c.mailboxes.mailboxes.filter((m) => m.name !== b);
-        return undefined;
+        return ownApps.length ? { ownApps } : undefined;
       }
       u.active = false;
       u.deleteAt ??= new Date(Date.now() + 20 * 24 * 3600_000).toISOString();
       if (box) u.mailboxGoes = true;
-      return u;
+      return { ...u, ...(ownApps.length ? { ownApps } : {}) };
     }
     case "POST users/:name/lock":
     case "POST users/:name/unlock": {

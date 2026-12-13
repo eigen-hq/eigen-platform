@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -59,6 +61,31 @@ type userView struct {
 	DeleteAt *time.Time `json:"deleteAt,omitempty"`
 	// MailboxGoes: the mailbox goes with the removed person (E-272).
 	MailboxGoes bool `json:"mailboxGoes,omitempty"`
+	// OwnApps are the person's own apps, their assistant among them,
+	// which a removal takes along (E-524); in a removal's answer each
+	// names the change that removes it.
+	OwnApps []ownedApp `json:"ownApps,omitempty"`
+	// CancelledDeploys: their own deploys under way, which a removal
+	// cancels.
+	CancelledDeploys []string `json:"cancelledDeploys,omitempty"`
+}
+
+// ownedApp is one of a person's own apps.
+type ownedApp struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	// Image is the repository of its image, for its logo.
+	Image     string `json:"image,omitempty"`
+	Assistant bool   `json:"assistant,omitempty"`
+	Change    string `json:"change,omitempty"`
+}
+
+func owned(a *cellv1.App) ownedApp {
+	o := ownedApp{Name: a.Name, Title: titleOf(a), Assistant: a.Spec.IsAssistant()}
+	if img := a.Spec.Source.Image; img != nil {
+		o.Image = img.Repository
+	}
+	return o
 }
 
 // removeAfter is how long a removed person stays restorable (E-271).
@@ -83,9 +110,19 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return identityError(err)
 	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(r.Context(), &apps); err != nil {
+		return err
+	}
 	out := []userView{}
 	for _, u := range users {
-		out = append(out, viewUser(u))
+		v := viewUser(u)
+		for i := range apps.Items {
+			if a := &apps.Items[i]; a.Spec.Owner == u.Username {
+				v.OwnApps = append(v.OwnApps, owned(a))
+			}
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Username < out[j].Username })
 	writeJSON(w, http.StatusOK, out)
@@ -237,6 +274,12 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 	}
+	// Their own apps go first: one that cannot leaves the person as they
+	// are, and the removal can be tried again.
+	apps, deploys, err := s.takeOwnApps(r.Context(), c, name)
+	if err != nil {
+		return err
+	}
 	if r.URL.Query().Get("now") == "true" {
 		actionDetail(r.Context(), "deleted at once")
 		if !dropMailbox {
@@ -258,8 +301,8 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return err
 		}
-		if waits {
-			writeJSON(w, http.StatusOK, map[string]bool{"mailRevoking": true})
+		if waits || len(apps) > 0 || len(deploys) > 0 {
+			writeJSON(w, http.StatusOK, deletedView{MailRevoking: waits, OwnApps: apps, CancelledDeploys: deploys})
 			return nil
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -279,7 +322,7 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	v := viewUser(u)
-	v.MailRevoking = waits
+	v.MailRevoking, v.OwnApps, v.CancelledDeploys = waits, apps, deploys
 	if v.DeleteAt != nil {
 		with := ""
 		if u.DropMailbox {
@@ -289,6 +332,80 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil
+}
+
+// deletedView answers a deletion at once that has something to say.
+type deletedView struct {
+	MailRevoking     bool       `json:"mailRevoking,omitempty"`
+	OwnApps          []ownedApp `json:"ownApps,omitempty"`
+	CancelledDeploys []string   `json:"cancelledDeploys,omitempty"`
+}
+
+// takeOwnApps removes a person's own apps with them, their assistant too,
+// and cancels their own deploys under way (E-524): nobody could open them
+// any more, and an app nobody uses is one more thing reachable from
+// outside. The admin's removal of the person decides each removal; an app
+// whose removal already runs keeps that one.
+func (s *Server) takeOwnApps(ctx context.Context, c *Caller, person string) ([]ownedApp, []string, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, nil, err
+	}
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return nil, nil, err
+	}
+	var out []ownedApp
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		if a.Spec.Owner != person {
+			continue
+		}
+		o := owned(a)
+		if j := slices.IndexFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
+			return cr.Spec.App == a.Name && cr.Spec.Action == "remove" && !cr.Status.Phase.Ended()
+		}); j >= 0 {
+			o.Change = crs.Items[j].Name
+			out = append(out, o)
+			continue
+		}
+		cr, err := s.newChange(ctx, c, cellv1.ChangeRequestSpec{App: a.Name, Action: "remove", DeleteData: true, Risk: "high",
+			Reason: fmt.Sprintf("%s goes with %s, who was removed: an own app is its owner's alone", o.Title, person)}, a)
+		if err != nil {
+			return nil, nil, err
+		}
+		// Recorded without a decision, decided in a write of its own, as
+		// every change (deploy/base/change-approval.yaml).
+		cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
+		cr.Spec.Approval.Reason = "removed " + person
+		if err := s.Kube.Update(ctx, cr); err != nil {
+			return nil, nil, err
+		}
+		o.Change = cr.Name
+		out = append(out, o)
+	}
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return nil, nil, err
+	}
+	var cancelled []string
+	for i := range deploys.Items {
+		d := &deploys.Items[i]
+		switch d.Status.Stage {
+		case cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled:
+			continue
+		}
+		if d.Spec.Start == nil || d.Spec.Start.Owner != person || d.Spec.Cancelled {
+			continue
+		}
+		d.Spec.Cancelled, d.Spec.CancelledBy = true, c.Username
+		if err := s.Kube.Update(ctx, d); err != nil {
+			return nil, nil, err
+		}
+		affects(ctx, "deploy/"+d.Name)
+		cancelled = append(cancelled, d.Name)
+	}
+	return out, cancelled, nil
 }
 
 // dropMailbox removes a person's mailbox and its mail; one that is gone
