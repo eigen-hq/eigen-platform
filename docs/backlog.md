@@ -30,44 +30,30 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Console in the browser, login through the identity service | running | |
-| Overview: state of the cell, open approvals, latest events | running | |
-| Live events | running (overview) | |
-| Light and dark tone | running | |
 | First setup of a new cell | open | |
-| Platform database: one Postgres (`cell-db`) for records that are not desired state (task conversations, model usage, later memory and the context index); only the API reaches it (own apps write to the context index through it, E-239); backed up like an app's database, restored by `make dr-test`; after a restore, conversations whose header is gone come back read-only and no run resumes, and the test proves that no finished change runs again; today's tasks move in once | built: `cell-db` with the transcripts of tasks (E-98); backup, `make dr-test`, model usage and the move of today's tasks open | |
-| Platform database survives an outage: on a cell with two or more machines, `cell-db` runs a standby on another machine with automatic failover, so a lost Postgres pod or machine does not stop changes through the API (each change writes its audit row first); one machine keeps one instance; the API reconnects without a restart; a test kills the primary and a change succeeds afterwards; later, only if outages show up: audit rows held in Kubernetes while the database is down | open | Platform database |
-| Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | Platform database |
+| Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | |
+| Platform database backed up and restored, so a lost first machine costs no agent conversation, note, audit entry or knowledge: `cell-db` (E-98; notes E-105, the action record E-118, the knowledge E-147, model usage E-169) backed up like an app's database and restored by `make dr-test`; after a restore, conversations whose header is gone come back read-only and no run resumes, and the test proves that no finished change runs again; the tasks themselves (today resources) move in once | open | |
+| Platform database survives an outage: on a cell with two or more machines, `cell-db` runs a standby on another machine with automatic failover, so a lost Postgres pod or machine does not stop changes through the API (each change writes its audit row first); one machine keeps one instance; the API reconnects without a restart; a test kills the primary and a change succeeds afterwards; later, only if outages show up: audit rows held in Kubernetes while the database is down | open | |
+| Several API pods: the locks for departments, teams and the login policy move into the platform database; today each holds for one process, which is why the API updates with Recreate | open | |
 
 ### Approvals
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Approve and reject changes | running | |
-| See before approval which data and permissions an app gets | from the manifest built (E-222); open: data it reads from other apps | Data access per app |
-| Improve changes, preview, undo with one call | open | |
-| Four-eyes principle | open | O-12 |
-| Approval policy: what the platform can undo applies itself, a person decides the rest (E-95) | built (E-205, E-221, E-237) | |
-| Roles in the console: managers approve for their department, auditors read only | built | E-119 |
+| See before approval which data of other apps an app reads (what it gets from the cell and what it does in people's names are on the slip, E-222, E-445) | open | Data access per app |
+| Improve a change before the yes, and undo more than updates: an admin approves a proposed update with another version or setting instead of declining it and asking again, and undoes a restore with one call. Built: the checks of a change edited before the yes (E-313), the preview on a copy (E-319) and on the slip (E-222), what a rollback loses (E-314), undo of an update in one click (E-221) | open | |
+| Four-eyes principle | deliberately not now (E-49): an admin may approve their own change, the change log shows who approved | |
 
 ### Apps in operation
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Installed apps with state, version, address | running | |
-| Install by IT: catalog, own manifest | running | |
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
-| Model access for apps: an app declares it in the manifest and gets the cell's model gateway with its own key and budget, no provider key in the app | running (E-81, verified on the test cell 2026-11-27) | Model gateway |
-| Packaging of an open-source project by an agent (Compose) | running | Helm charts: O-15 |
-| Update and remove | running (by hand; from the catalog in the update window, E-380) | |
-| Enforce data access per app: which people, which data | open | |
-| Reachability per app (public, behind login, company network only) | open | O-05 |
+| Data access per app: which of an app's data a person, or an agent working for them, gets below the level of the whole app (rights stay at app level until this is built, E-144), and which of another app's data an app may read (the CRM's customer list for the invoice app); set by an admin, enforced by the platform, shown before approval. Who opens an app runs (groups and departments, `setAccess`, E-117, E-511), and so does who reads what in the knowledge (E-161, E-241, E-479) | open | |
+| Reachability per app: an admin chooses whether anyone on the internet opens an app, only people signed in to the cell, or only devices in the company network or the mesh (E-43), also for an app that already runs. Today how an app signs people in is fixed at its install, and whether apps answer on the internet or only in the company network follows from the cell's address, for all apps at once; In and out shows both (E-511) | open | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
-| Services of the cell (login, ingress, databases, storage, tool gateway, system mail) | open | |
-| Apps of several containers: the other services of a Compose file (worker, scheduler, web server in front) in the app's pod, packaged by the agent | built, unit-tested (E-112); waits for the daily run | |
-| A cache of the app's own (Valkey, memory only) | built, unit-tested (E-111); waits for the daily run | |
-| The packer reads Helm charts too, not only Compose files | open | O-15 |
-| Technical actions in an app by an agent (e.g. set up a mailbox in an app) | open | O-14, O-18 |
+| The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | open | |
+| Technical actions in an app by an agent (e.g. set up a mailbox in an app), also in apps that sign people in themselves (OIDC), and also steps that change or delete, which a person decides (E-95). Today agents call only an app's reading or adding tools, and only in apps behind the cell's login proxy (E-143, E-144) | open | |
 
 ### Building blocks (E-230)
 
@@ -75,8 +61,7 @@ Infrastructure the cell runs for apps, agents and outside clients, so nobody ope
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Outside clients for a block: another server, a laptop or a BI tool reaches a database or a queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves | models: built (E-231); PostgreSQL of an app or of the cell (E-370, E-372): on the test cell; MariaDB and MySQL (E-418): built, not yet on the test cell; open: a queue, once a queue block exists | |
-| An app's MariaDB or MySQL: a test on the cell of the move off a machine declared gone (E-301) | open | |
+| Outside clients for a queue: another server or a laptop reaches the cell's queue on a port of the cell's address (E-214) with credentials of its own, over TLS, in the mesh by default, public only when a person approves; models, PostgreSQL, MariaDB and MySQL have it (E-231, E-370, E-372, E-418) | open | Message queue for apps |
 | Message queue for apps (AMQP, or the protocol the first app that needs one speaks) | open | |
 | Event streaming for apps (the Kafka protocol) | open | |
 | Stores for data a plain relational database handles badly, chosen by the problem and not by the product: (1) records without a fixed form, different from entry to entry; (2) relations over many steps (who worked with whom, which part is in which product, what a failure affects); (3) search by meaning, for assistants and recommendations; (4) quick search over a lot of text, typos included; (5) measurements over time, many per second; (6) reports over millions of rows. Use cases: someone builds an app with an AI assistant, says what it should do and never picks a database, and the app gets a store that fits, with backup, restore and updates like every other; an admin installs a finished app that needs such a store and it just runs, instead of the packer turning it away. How: first what the cell's Postgres can do, by itself or with an extension, as that adds nothing to run; an engine of its own only where Postgres falls short at the sizes our customers reach, or where a finished app speaks only that engine's protocol. The packer reads from the source which of these problems an app has. Every new store follows the contract of the building blocks (E-230) and has a license that lets us run it for customers | open: which problem comes first follows from the first apps that have it | |
@@ -87,36 +72,27 @@ They are written outside, with the tools people like; the platform runs them (E-
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Own apps for everyone, in a sandbox (gate 2 of E-191). Use cases: someone in marketing has built a small tool with an AI assistant and says "put it on our cell"; minutes later it runs at an address only they can open, without an admin, and whatever is wrong with it harms nobody else; they share it with a colleague or propose it for the company, and an admin reads what it gets and says yes; the admin sees all own apps, whose they are, what they take, and ends one with a press. It is the personal app that exists (E-189, E-362), not a new kind of app; what is missing is the boundary: a sandbox runtime for the app and its build, a second domain so its scripts never meet the cell's cookies, quotas per app and person. The sandbox is gVisor, and an own app reaches nothing until its owner allows it (E-488). Built: the sandbox (E-490), nothing reached until the owner allows it (E-491), the cell's services and AI models within a limit per person (E-492); proposing one for the company is a staff request (E-494). A copy of company data (E-493); the second domain, limits per app and person, the admin's overview and the switch (E-500). A member removes their own app (E-500). No build reads another app's image from the cell's registry (E-500). A member starts one from the office or their assistant and decides on Your own apps, which also shows starts on their way (cancel, values only they know) and failed ones with Try again (E-500); the office's screens for it are the office's. Left before `everyone`: run `TestOwnAppAttack` on the test cell with a second domain set, and switch. Learned from: Sandstorm (each app reaches only what it was granted), and tools that put the review where an app is shared, not where it is built | open | A-23 |
+| Own apps for everyone, in a sandbox (gate 2 of E-191). Use case: someone in marketing has built a small tool with an AI assistant and says "put it on our cell"; minutes later it runs at an address only they can open, without an admin, and whatever is wrong with it harms nobody else. It is the personal app that exists (E-189, E-362) inside a boundary; built: E-488, E-490 to E-494, E-500. Left before an admin switches own apps to `everyone`: run `TestOwnAppAttack` on the test cell with a second domain set. Learned from: Sandstorm (each app reaches only what it was granted), and tools that put the review where an app is shared, not where it is built | open | |
 | User namespaces (`hostUsers: false`) for every app: root in a container is nobody on the machine. Works on our machines with volumes of one machine, fails on volumes several machines share (NFS cannot map ids, checked 2026-12-11), so a rule has to know which apps have one; no boundary for strangers' code, that is the sandbox (E-490) | open | NFS with idmapped mounts |
 
 ### Monitoring and observability
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Diagnosis of an app: pods, logs, events | running | |
-| Diagnosis by the ops agent | running | |
-| Metrics: CPU, RAM, disk per app and cell, history | CPU and memory per container and machine, now and over 1 h, 24 h or 7 d, running (E-87); disk history and growth per machine (E-266) | Metrics component |
-| Action record: every action in the cell (changes, restores, restarts, rollbacks, machines joining or leaving, cell settings), by people, agents or the operator, with actor, start and end, targets, what it affected, outcome and task; in the platform database | built (E-118): every changing API call, refusals of known callers, the operator's runs and machines joining or leaving; not yet verified on a cell | Platform database |
-| Map: wiring and traffic between apps and agents inside the cell (outbound connections are on In and out, E-511) | open | Metrics |
-| Findings with an agent action (e.g. unused apps): duplicate ones are on the map of what apps do, with the question to Ops (E-464) | open | Usage numbers |
-| Warnings and notifications to IT | built: a mail to the admins when an app needs attention (E-82), the default warnings (E-260), security warnings (E-261) and backup health (E-262), also to chat, push and incident services (E-267); other events open | System mail |
+| Disk per app: how much space each app's data takes, with a history like its CPU and memory (CPU and memory per app and machine, E-87, and disk per machine, E-266, run) | open | |
+| Map: wiring and traffic between apps and agents inside the cell, which app uses which (a shared database, models, tools, agents acting on it) and how much. Nothing joins these yet, and no traffic between apps is recorded; who gets in and what leaves the cell is on In and out (E-511, E-512) | open | |
+| Findings with an agent action beyond duplicate apps (those are on What they do, E-464): for example an app nobody signed in to for 30 days, with Ops proposing what to do about it | open | |
 
 ### Backups and data
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Backups per app, trigger a backup now | running | |
-| Restore over the current state | running | |
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
-| Set and change the backup target (console, API) | running | |
 
 ### Audit and security
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Change history with originator and result | running | |
-| Audit log with export | built (E-118): console audit log per period with CSV export; not yet verified on a cell | Action record |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |
@@ -128,61 +104,22 @@ They are written outside, with the tools people like; the platform runs them (E-
 | A domain for the addresses of the cells we host (`<company>.<domain>`), so the naming service can start (E-55, E-443). Use case: a company without a domain, or one that only wants to try us, has a working address with certificates minutes after ordering. Rules: "eigen" in the name, cheap, apart from the brand domains, at a registrar that takes own nameservers with glue records. Free on 2026-12-11: eigenhome.com, eigencell.net, eigenapps.net, eigencell.de. With it: the delegation, an outside provider that holds a copy of the zone as the fallback (E-452), the higher limit at Let's Encrypt for it (E-475, some weeks ahead), and a first cell that gets its address and certificate this way | open: the name and the purchase are a person's decision | |
 | One certificate for a cell with a name from the naming service (E-475). Use case: we take in twenty companies in a week, and none waits because the certificates for our domain ran out. Today such a cell asks for 8 or 9 at its installation, one for each of the platform's services and the wildcard for the apps (E-422), and all cells of the zone share 50 a week. The platform's services take the wildcard as well: their Ingresses, the copy Keycloak serves (E-318), the mail server and the calls' relay use the Secret `cell-wildcard`, the installation waits for that one, and the health checks (`login-cert`, the mail server's certificate) look at it. It also saves the time of eight DNS checks | open, before more than five hosted cells a week | |
 | Book more capacity in a hosted cell (E-450). Use case: the cell is getting full, the Machines page says so and by how much (E-357), and the admin presses *Book more capacity*. The button says that it leaves the console for our website; there they sign in if they are not, and book. The machine is then provided and joins by itself, the console shows it arriving and the Room bars drop; nobody of ours does a step. The ops agent gives the same link when it finds the cell too small. Plans and payment stay on the website; whether the console shows a price is open (O-93). In a cell without a profile the button stays *Add a machine* | open, the profile and the address of the website are there (E-473) | O-92, O-93 |
-| Pin third-party images by digest | running (`deploy/images.lock`, E-76) | |
-| Short-lived tokens for the tool gateway | running, not yet verified (E-74) | |
-| Do not count the wait for the login proxy against the deadline of the app | running, not yet verified (E-75) | |
-| Restart of an app as an API action | running | E-73 |
-| Console: hide actions for viewers | running | E-72 |
-| Encrypt database backups and their WAL in the cell before they leave it (today only volume backups are encrypted with the backup key) | running, not yet verified (E-67) | |
-| Backup targets over HTTPS only, plain HTTP only for a private network on purpose | running, not yet verified (E-68) | |
-| A target set again by the installer goes through the operator's checked switch under the gateway lock | running, not yet verified (E-69) | |
-| Join keys: the joining machine reads the key without the command line, the key expires on join, the policy bounds its lifetime | running, not yet verified on a real cell (E-64) | |
-| Namespaced permissions for operator and API instead of cluster-wide ones | running, not yet verified (E-70) | |
 | Backward compatible formats: the manifest, the API, settings and data formats carry a version; a new field has a default or a conversion, so apps and cells made by an earlier release keep working after an update and move themselves (the end of E-226). Required from a beta release or the first user on, whichever comes first; until then nothing is built for it | open | |
 
 ### Identity
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Accounts and groups, members, app password | running | |
-| Access per app through groups | running | |
-| Invite a person: a mail with a link, the person sets password and second factor; no credentials sent by hand | built; on the test cell the invite is mailed (e2e `TestPeople`, 2026-12-06); not yet: a person following the link | System mail |
 | Person changes with approval | open | |
 
 ### Agents
 
-How people work with agents is in `agents.md`, the design in `architecture.md` (Agent harness), the reasons in E-88 to E-90. The tables are in dependency order. Each feature counts as running only with its check: the scripted-model tests (a fake of the model API) for everything around the model, `make e2e` for the flow through the API, Playwright for the console.
-
-#### Harness and conversation
+How people work with agents is in `agents.md`, the design in `architecture.md` (Agent harness), the reasons in E-88 to E-90. Each feature counts as running only with its check: the scripted-model tests (a fake of the model API) for everything around the model, `make e2e` for the flow through the API, Playwright for the console.
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Agent tasks with all steps | running | |
-| Free-form tasks for the ops agent from the console (ask box on Home and per app, E-85), acting through the API, with approval | running (asks about the cell verified on the test cell); cell settings with credentials built (E-202), not yet on a cell | |
-| Neutral model API: the agent's own lean loop and a thin client for one open, stateless model API through the model gateway; no provider SDK in agent code (anthropic-sdk-go goes). Same behaviour as today: scenarios A and B and the agent tests pass against a scripted fake of the new API. Wire API Chat Completions (E-94). First check on the test cell: the gateway's Chat Completions route with tool calls and reasoning against an Anthropic and an OpenAI-compatible provider | built, fake-tested; check on the test cell open | Model gateway |
-| Task thread in the console: reply box, *Waiting for you* with the agent's question, stop | built: reply box on every task an agent finished, *Waiting for your reply* with the question on Home and in Agents, replies in the conversation (E-99); *Stop* on a task that runs or waits (E-101); the task page reads as a conversation, with the agent's work folded per turn and its questions answered with one click (E-217) | Conversations, live progress |
-| Memory across tasks: what agents learned per app and about the cell, shown to admins, who can correct or delete it | built: notes per app and for the cell in the platform database, read at the claim, kept, corrected and forgotten by agents through three tools, admins add, correct, forget, restore and delete them under Agents (E-105) | Conversations |
-
-#### Answers
-
-| Feature | Status | Depends on |
-|---|---|---|
-| Task page with stages (Understood, Causes, Options, Approval, Apply, Verify, Watch, Done) and depth (Summary, Reasoning, Evidence, Raw) | built (E-107): stages of an answered task from its answer and the change it recommends, depth Summary to Raw kept per browser; Verify and Watch from the checks of its change (E-108) | Structured answers |
-| The agent follows its change: a verify or watch result wakes the task; the agent writes the receipt or proposes the next step | built (E-109): the change's end, a failed or inconclusive check and the watch's end wake the task that proposed it, once each; its answer carries a receipt (worked, didNotWork, unclear) the API checks against the change; three failed changes end proposals in a task; IT warned per failure; a task that cannot take it hands on to diagnose tasks | Structured answers, checks on a change |
-
-#### Tools and agents
-
-| Feature | Status | Depends on |
-|---|---|---|
-| Tool gateway for all apps | API running | O-18, O-19, O-20 |
-| Tools from the API contract: every operation in `api/openapi.yaml` marked for agents is a tool with its description and schema; one catalog for the loop and for MCP; replaces the 12 hand-written tools | running for the loop (E-96); MCP with Interop | Neutral model API |
-| Agents as accounts with permissions per app: an `Agent` resource with its own account, instructions, tools, apps, model and budget; Ops and Packer become two of them; an agent can hand part of a task to another (a child task, with at most the rights and the remaining budget of its parent, nested to a fixed depth); every call in a task has only the rights that both the agent and the requester have | API running for accounts, kinds, apps, tools and instructions (E-97); console lists, pauses and edits them, a model of the cell's provider per agent (E-160, E-201); child tasks with the rights of every agent above, three deep (E-165); money budget per agent, a child's calls count against its own agent (E-169); a parent stops its children and answers one that asks back (E-170); admins take kinds and tools from any agent, also the built-in ones, and it outlasts each release (E-224); every call in a task has only the rights of both the agent and the requester (E-234) | Tools from the API contract |
+| Tool gateway for all apps: the console lists an app's tools (the API has them, `listAppTools`), and apps without an MCP endpoint of their own get tools from their OpenAPI description, an MCP container only for an app without one (E-52); apps with an MCP endpoint run (E-36, E-143, E-445) | API running for apps with an MCP endpoint | |
 | Evals with real models: scenarios with a score per model and prompt; when reopened, fixed broken-app scenarios scored per model. Learned from: HolmesGPT | deliberately not now (E-89) | |
-
-#### Other assistants and agents
-
-| Feature | Status | Depends on |
-|---|---|---|
 
 ### Models
 
@@ -190,11 +127,9 @@ A core part of the platform, not an add-on (E-78): agents and apps reach models 
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Model gateway: one open model API in the cell, any provider or own model behind it; no agent code bound to one provider's SDK | built (E-80); the agent speaks Chat Completions to it (E-94) | |
-| Providers and keys in the console and the API (the customer's own keys), not only at install (`CELL_LLM_API_KEY`) | built (E-80) | Model gateway |
-| Model per task: several providers in the gateway at once, which model an agent uses, fallback to another provider: an ordered list, a pause for a provider after repeated failures, another model when the context is too long. Learned from: LiteLLM (router) | built (E-201, E-280); open: failover inside one call for apps and keys from outside (they see the failing calls before the pause), weights between providers | Neutral model API, providers and keys |
-| Soft budget, the line in the task: a task says in its answer that its budget is nearly used (the mail to the admins is built, E-176). Learned from: LiteLLM | open | Usage and costs |
-| System 1 decision models: a small, fast model answers a typed question (pick 1 of K, yes or no, a score) with probabilities in one pass and hands over to the full agent below a calibrated threshold. Only where fuzzy input must become a typed answer; a decision a rule can make stays a rule (guardrail 1). First candidate: a gate before the operator's diagnose task (transient, known cause, or needs the full agent); then sorting asks to agent, kind and app; screening logs and manifests for prompt injection only as an extra layer. Why not now: no volume, so nothing to save, and measured savings are small (arXiv 2610.02267: a claimed 23.9 % saving was 4.3 % once the gate's own tokens counted, a strict threshold cost 4.7 % more); confidence needs calibration per decision from real runs (26 % of an open model's answers at 0.9 or more were wrong, a 5 % miss target became up to 17 % on new data, about 50 runs per workflow, arXiv 2611.23751); not a safety gate (the open model missed about half of the injections hidden in documents); the wire API is unknown, an endpoint of its own would be a second adapter (guardrail 9, E-88, E-94); the strongest model is hosted only, against own models and EU hosting (E-48); its confidence is never a platform number (`agents.md`) and never decides an irreversible step (E-95). Meanwhile Model per task gives a simple task a smaller chat model through the same API, and the transcripts (E-98) already keep the typed steps a calibration needs. Revisit when paying cells make model cost or latency measurable: an open model behind the gateway as one more provider, judged by its miss rate on held-out runs and its full cost | deliberately not now | Model per task, Evals with real models |
+| Model failover inside one call for apps and keys from outside, which today see the failing calls before a provider pauses; weights between providers. The ordered list, the pause and a model for long conversations run (E-201, E-280). Learned from: LiteLLM (router) | open | |
+| Soft budget, the line in the task: a task says in its answer that its budget is nearly used (the mail to the admins is built, E-176). Learned from: LiteLLM | open | |
+| System 1 decision models: a small, fast model answers a typed question (pick 1 of K, yes or no, a score) with probabilities in one pass and hands over to the full agent below a calibrated threshold. Only where fuzzy input must become a typed answer; a decision a rule can make stays a rule (guardrail 1). First candidate: a gate before the operator's diagnose task (transient, known cause, or needs the full agent); then sorting asks to agent, kind and app; screening logs and manifests for prompt injection only as an extra layer. Why not now: no volume, so nothing to save, and measured savings are small (arXiv 2610.02267: a claimed 23.9 % saving was 4.3 % once the gate's own tokens counted, a strict threshold cost 4.7 % more); confidence needs calibration per decision from real runs (26 % of an open model's answers at 0.9 or more were wrong, a 5 % miss target became up to 17 % on new data, about 50 runs per workflow, arXiv 2611.23751); not a safety gate (the open model missed about half of the injections hidden in documents); the wire API is unknown, an endpoint of its own would be a second adapter (guardrail 9, E-88, E-94); the strongest model is hosted only, against own models and EU hosting (E-48); its confidence is never a platform number (`agents.md`) and never decides an irreversible step (E-95). Meanwhile Model per task gives a simple task a smaller chat model through the same API, and the transcripts (E-98) already keep the typed steps a calibration needs. Revisit when paying cells make model cost or latency measurable: an open model behind the gateway as one more provider, judged by its miss rate on held-out runs and its full cost | deliberately not now | Evals with real models |
 | Live voice: speech to speech on its own realtime connection; the transcript lands in the task | open | |
 | The cell's own model as a Model: the provider `cell` (E-211) becomes a `Model` like any other, so its copies, memory and file follow the same contract and `cell-llm` goes | open: later, once a test machine has room for it | |
 | GPU machines: driver and container runtime set up by install and join, GPUs visible to the cluster, the operator places GPU apps and models on those machines, the console shows the GPUs per machine | open: no GPU to test on yet | |
@@ -203,41 +138,25 @@ A core part of the platform, not an add-on (E-78): agents and apps reach models 
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Cell and domain | open | |
-| DNS records written through the customer's DNS provider (an API token), so the cell sets its own records instead of showing them. Learned from: Cloudron | open | Cell and domain |
-| System mail of the cell (send only: invitations, password links, warnings) | built (invitations, warnings), through a mail server of the admin's or the cell's own (E-84) | |
-| Mailboxes for people on the cell domain: `<username>@<domain>` on the cell's own mail server, app passwords for mail clients, revoked when a person is locked or removed (E-120) | running (test cell, 2026-12-01: mail from outside, IMAP and SMTP over the internet) | System mail |
-| Check from outside whether 25, 465 and 993 reach the cell, so the console can say which port the customer's firewall still blocks | open | Mailboxes |
+| DNS records the cell sets itself at the company's DNS instead of showing them, through an open standard, never a DNS provider's own API token (E-434). Learned from: Cloudron | open | |
+| Check from outside whether 25, 465 and 993 reach the cell, so the console can say which port the customer's firewall still blocks | open | |
 | Close the risk of a device's name (E-424): whoever controls the name's zone can later point it at another office device on the approved port, a public name included. Tie the approval to the device, not to what the name says today, without losing the device whose address changes (a NAS after a power cut, laptops and phones on every network). A device's MAC address would be ideal, but the cell does not see it behind the office router; pinning the approved address breaks the use case. To weigh: only names from the office's own DNS server, an admin asked when a name moves outside the range it was approved in, the device's own key (TLS, SSH) as its identity where it has one, DHCP reservations in the guide | open | |
 | Inside the cell every name under the cell domain except the apex, `www` and `mail` resolves to the ingress (CoreDNS view, E-151), also names the cell does not serve, such as `get.` (GitHub Pages). Harmless today; limit the rewrite to the hosts the cell serves once a pod needs such a name | open | |
 
 ### Distributed cell
 
-One cluster across all machines, WireGuard in between (E-42); network for people through a mesh of its own (E-43); machines are added through the console (E-44). Running (`status.md`): machines with state, join command from the console, hardware load per machine with its apps, WireGuard between the machines. The rest is open.
+One cluster across all machines, WireGuard in between (E-42); network for people through a mesh of its own (E-43); machines are added through the console (E-44). Running (`status.md`): machines with state, join command from the console, hardware load per machine with its apps, WireGuard between the machines, the mesh for people (E-56), apps moved off a lost machine (E-229) and a second copy of an app's data in another site (E-244, E-350). The rest is open.
 
-- Add a machine: join command from the console (E-44)
 - Add a machine over SSH from the console, building on the join command
-- Hardware load per machine and app
-- Failure of a machine or site: what keeps running, what moves
 - Latency per site
-- Connection between the machines (WireGuard, E-42)
-- Access for people through the mesh (running, E-56); console shows how a device joins; apps reachable only in the mesh; connection to the company network
-
-### Seam to the office UI
-
-| Feature | Status | Depends on |
-|---|---|---|
-| Shared login (own client per UI) | open | E-52 |
-| Office UI as a catalog app of the cell, on its own domain; no special path in the platform (E-78) | open | shared login |
+- Access for people through the mesh: the console shows how a device joins; apps reachable only in the mesh (Reachability per app); the mesh joined to the company network (apps already reach office devices, E-419)
 
 ### Self-hosting
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | Add machine |
-| Update of the platform to a release tag | running (E-59) | |
-| Short install address `get.eigen-platform.com` | running (E-59) | |
-| Order a machine at the company's own provider from the console (Hetzner, IONOS, the large clouds), for a company that runs its own cell: the Machines page offers the size the cell needs (E-357), the company's own account at the provider pays, the machine joins by itself. No standard exists for ordering machines, so it is an adapter per provider (guardrail 9); to weigh: OpenTofu's providers or Kubernetes' Cluster API underneath. Not decided whether we want it: look again once our own hosting provides machines by itself | open: undecided | A hosted cell comes up without a person |
+| Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | |
+| Order a machine at the company's own provider from the console (Hetzner, IONOS, the large clouds), for a company that runs its own cell: the Machines page offers the size the cell needs (E-357), the company's own account at the provider pays, the machine joins by itself. No standard exists for ordering machines, so it is an adapter per provider (guardrail 9); to weigh: OpenTofu's providers or Kubernetes' Cluster API underneath. Not decided whether we want it: look again once our own hosting provides machines by itself | open: undecided | |
 
 ### The platform's own development on a cell
 
@@ -245,9 +164,9 @@ The platform's own development and releases run on a cell, as the first real use
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Docker-based CI jobs (`container:`, `services:`) and a sandbox for critical jobs, in the catalog's Forgejo (E-306) | open | Sandbox runtime (A-23) |
+| Docker-based CI jobs (`container:`, `services:`) and a sandbox for critical jobs, in the catalog's Forgejo (E-306) | open; the sandbox runtime runs (E-490) | |
 | Image registry in the cell (Forgejo's container registry; Zot or Harbor if it falls short) | open | |
-| Releases, install address and platform images served from the cell | open | Git hosting, image registry |
+| Releases, install address and platform images served from the cell | open | Image registry in the cell |
 | Test runs keep their caches bounded on the cell's disk: the end-to-end runs on the test cell leave npm, Playwright and Go build caches under `/root` (3.5 GB on 2026-11-29, 2 GB of it from recent runs) | open | |
 
 ### Native clients (E-172)
@@ -279,7 +198,7 @@ Only what the platform provides for it is listed here.
 | Guided flows: someone joins, someone leaves, a team needs a tool, create a team, give a department an app, something is broken, get something back | Requests (`docs/requests.md`) for an app or access to one; execution and approval in the platform |
 | Connect your own assistant | Tool gateway, tokens, your own assistant over MCP (E-140) |
 | Appearance per customer | - |
-| Mail, mailboxes, central launcher for all tools | - |
+| Mail, mailboxes, central launcher for all tools | Mailboxes on the cell's own mail server (E-120); apps open a person's mailbox with that person's token (E-446); list of apps per person |
 
 ## Deliberately out
 
