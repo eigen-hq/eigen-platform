@@ -106,6 +106,7 @@ spec:
 | `access.clients` | The app's own clients on people's devices (E-331), at most 4: `name` (lowercase letters and digits, at most 15) and `redirectUris`, where the client receives the sign-in: a path on the app's names (`/app/callback`, on its cell address and its own domain), a loopback address with any port (`http://127.0.0.1/callback`), or a scheme of the client's own (`com.example.office:/callback`); no other site, no wildcards. Each gets a public login client `<app>_<name>` (code with PKCE, no secret) whose tokens carry the app's client ID as audience; who may sign in follows `access.groups`. Only with `auth.mode: oidc`. `status.clients` lists each client ID and the issuer |
 | `access.platformApi` | Operations of the platform API (their `operationId`, such as `listMyApps`) the app calls for the person signed in to it, at most 32 (E-445). `auth.mode: oidc` only, and only operations open to a person's own assistant (`x-assistant` in `api/openapi.yaml`); an install naming any other is refused. The app's client exchanges the person's token for one of the platform (see Acting for a person); the API refuses it every operation not named here, and the person's rights still apply. An admin approves the list with the install, and the app's page shows it in plain words |
 | `access.platformEvents` | `path` of the app's service that hears, by POST, when something on the platform changed for a person who may open the app (E-495): CloudEvents 1.0 signed as Standard Webhooks 1.0, with a key of the app's own. One event today: a request for software changed (`internal.cell.request.changed`). Needs `access.platformApi`, as the event holds no content. See [Build on the platform's requests](requests.md). An admin decides it |
+| `access.appTools` | Other apps of the cell whose tools (MCP) the app uses for the person signed in to it (E-527), at most 16: each `app`, and `groups` whose members it does so for (a department's teams included; none: everyone who may open both apps). `auth.mode: oidc` only. The app's client exchanges the person's token for one of the MCP gateway (see Acting for a person); the gateway passes it on to those apps only, for people in the groups who may open them, and each app applies that person's own rights. An admin approves a new app or wider groups; `setAppTools` proposes the list |
 | `health` | `path` (default `/`) and `timeoutSeconds` (default 300), see Status. Also the deadline within which an update must become healthy. An app that passes its own check and waits only for the login proxy gets 10 minutes more (E-75) |
 | `mcp` | `path` of the MCP endpoint of the app (Streamable HTTP on `access.port`). Once the app has been healthy, the MCP gateway of the cell offers its tools, with the app name in front (`notes_memo_list_memos`), only to accounts that may use the app (`access.groups`). The status shows the internal address (`mcpEndpoint`). An app with `auth.mode: oidc` gets a token of the person as `Authorization: Bearer` on every call from a person's own assistant (see Acting for a person); an app behind the login proxy gets the person in `X-Auth-Request-Preferred-Username` |
 | `backup.schedule` | `none`, `hourly`, `daily` (default), `weekly`. Apps with a database or volumes are backed up, the first time right after installation. Retention is the cell's, 30 days at first (E-174) |
@@ -165,6 +166,23 @@ Authorization: Bearer <the exchanged access_token>
 
 The answer's token has `aud` `cell-platform` and `azp` the app's client. The API refuses (403, with the reason) every operation the manifest does not name, every token of an agent's account, and the token of an app without its own login. The person's rights apply on top: an operation for admins answers 403 to anyone else.
 
+**Other apps' tools (`access.appTools`).** The app's client exchanges the token of the person signed in to it for one of the MCP gateway, asking for the scope alone, with no `audience` (an audience drops the person's app roles, which the gateway checks), and speaks MCP to the gateway with it:
+
+```
+POST {{ .auth.tokenUrl }}
+Authorization: Basic <client ID:client secret of the app>
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+subject_token=<the person's access token>
+subject_token_type=urn:ietf:params:oauth:token-type:access_token
+scope=cell-app-tools
+
+POST {{ .auth.appTools.url }}
+Authorization: Bearer <the exchanged access_token>
+{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+```
+
+`tools/list` names only the tools of the apps the manifest grants, as `<app>_<tool>`, and only for a person in the grant's groups who may open that app; everyone else gets none. The other app gets the person as from an assistant (above), so its own rights decide what the call sees. The token lasts five minutes: exchange again for the next call. Nothing works while nobody is signed in: there is no person's token to exchange.
+
 ## Its content in Knowledge
 
 With `needs.context: true` an app's documents, tickets, people and companies are found in Knowledge, by people's assistants and in the office UI, each only by who may read it in the app (E-239, E-241). Three ways; all speak the two routes below:
@@ -222,6 +240,7 @@ Strings in `source`, `access.service`, `access.ports[].service` and `access.host
 | `.auth.issuer`, `.auth.discoveryUrl`, `.auth.clientId`, `.auth.secretName` | OIDC values; the secret has the keys from `secretKeys` |
 | `.auth.authorizeUrl`, `.auth.tokenUrl`, `.auth.userinfoUrl` | The identity's OAuth 2.0 endpoints, for apps that take them one by one instead of discovering them (Memos, HedgeDoc) |
 | `.auth.gatewayClientId` | The MCP gateway's client ID (`cell-mcp`), the `azp` of the tokens the gateway sends the app's tools; an app pins it (E-445) |
+| `.auth.appTools.url`, `.scope` | With `access.appTools`: the MCP gateway's address (`https://mcp.<cell domain>/mcp`) and the `scope` (`cell-app-tools`) the app's client asks for in its token exchange, without an audience (E-527) |
 | `.auth.platformApi.url`, `.audience`, `.scope` | With `access.platformApi`: the platform API's address (`https://api.<cell domain>`), and the `audience` (`cell-platform`) and `scope` (`cell-platform-api`) the app's client asks for in its token exchange (E-445) |
 | `.auth.platformEvents.secretName` | With `access.platformEvents`: the secret whose key `secret` signs the events (`whsec_...`, E-495) |
 | `.clients.<name>.clientId` | The client ID of one of the app's own clients (`access.clients`), for an app that tells its clients where to sign in |

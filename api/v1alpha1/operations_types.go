@@ -381,9 +381,10 @@ func (s ChangeRequestSpec) AppliesItself() bool {
 	case "restart":
 		return s.Patch == nil
 	case "install":
-		// An app that reaches people's mailboxes waits for a person (E-446).
+		// An app that reaches people's mailboxes (E-446) or other apps'
+		// tools in their names (E-527) waits for a person.
 		var spec AppSpec
-		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes
+		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes && len(spec.Access.AppTools) == 0
 	case "update":
 		// Also with checks (E-460): one that fails puts the spec back and
 		// leaves the data, and NeedsPerson holds a change the data may not
@@ -473,6 +474,9 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 	}
 	if d := next.Needs.Database; d != nil && d.CopyOf != nil && (cur.Needs.Database == nil || cur.Needs.Database.CopyOf == nil || *cur.Needs.Database.CopyOf != *d.CopyOf) {
 		return "it gets a copy of the data of " + d.CopyOf.App
+	}
+	if b := GrantsAppTools(cur.Access, next.Access); b != "" {
+		return "it uses the tools of " + b + " for people, in their names"
 	}
 	same := func(a, b Outbound) bool {
 		return a.Address == b.Address && a.Port == b.Port && cmp.Or(a.Protocol, corev1.ProtocolTCP) == cmp.Or(b.Protocol, corev1.ProtocolTCP)
@@ -595,14 +599,15 @@ func (a *App) Backed() bool {
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,
-// people's mailboxes (E-446), call server (E-448) and connector (E-479). An
-// app on a shared database has no copy (E-372).
+// people's mailboxes (E-446), call server (E-448), connector (E-479) and
+// other apps' tools (E-527: trying must not reach their real data). An app
+// on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
 	spec.CopyOf = &CopyOf{App: a.Name, Backup: backup}
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
-	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients = nil, nil, "", nil, nil
+	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
 	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Connector = nil, false, false, false, nil, nil
 	return *spec
 }
@@ -992,6 +997,20 @@ func (a Access) Subdomains() []string {
 // hearing of their requests (E-495).
 func GrantsPlatformAPI(before, after Access) bool {
 	return before.PlatformEvents == nil && after.PlatformEvents != nil || slices.ContainsFunc(after.PlatformAPI, func(op string) bool { return !slices.Contains(before.PlatformAPI, op) })
+}
+
+// GrantsAppTools names an app whose tools access after lets the app use
+// for more people than access before does (E-527): a new app, groups
+// added, or groups dropped so that it is for everyone. That reaches other
+// data in people's names, so an admin decides. "" when it grants nothing.
+func GrantsAppTools(before, after Access) string {
+	for _, t := range after.AppTools {
+		i := slices.IndexFunc(before.AppTools, func(b AppTools) bool { return b.App == t.App })
+		if i < 0 || len(before.AppTools[i].Groups) > 0 && (len(t.Groups) == 0 || !Within(before.AppTools[i].Groups, t.Groups)) {
+			return t.App
+		}
+	}
+	return ""
 }
 
 // AddsSFU tells whether after starts a call server before lacks: it opens

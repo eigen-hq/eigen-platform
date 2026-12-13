@@ -154,6 +154,8 @@ export function cell(now: number, domain: string): Cell {
     without: [],
     credentials: [],
     platformApi: [],
+    appTools: [],
+    usedBy: [],
     cutOff: false,
     ...more,
   });
@@ -274,12 +276,15 @@ export function cell(now: number, domain: string): Cell {
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
+      // Paperless reads notes as the person, for finance (E-527).
+      usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", pending: false },
-      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com" } },
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
+      appTools: [{ app: "memos", title: "Memos", groups: ["finance"], tools: true }],
       domain: {
         name: "docs.example.com",
         state: "Waiting",
@@ -298,7 +303,7 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "cell", pending: false },
       restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
       restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GiB of disk on one machine, and the most any has free for it is 9.2 GiB" },
-      spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }], context: true }, connector: { name: "bookstack", secret: "connector" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
+      spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }], context: true }, connector: { name: "bookstack", secret: "connector" }, mcp: { path: "/mcp" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
       knowledge: { connector: true, off: false, entries: 12, total: 12, since: at(40 * DAY), at: at(2 * MIN) },
     }),
     // Installed while Let's Encrypt's limit is used up (E-477).

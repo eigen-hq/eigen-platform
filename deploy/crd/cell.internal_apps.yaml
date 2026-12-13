@@ -66,6 +66,39 @@ spec:
                     maxItems: 100
                     type: array
                     x-kubernetes-list-type: set
+                  appTools:
+                    description: |-
+                      AppTools are the other apps of the cell whose tools the app uses for
+                      the person signed in to it (E-527): its own client exchanges the
+                      person's token for one of the MCP gateway, which passes it on to
+                      those apps only, for people in the groups named, with that person's
+                      rights in the app it calls.
+                    items:
+                      description: AppTools lets an app use another app's tools for
+                        people.
+                      properties:
+                        app:
+                          description: App whose tools it uses.
+                          maxLength: 63
+                          pattern: ^[a-z]([a-z0-9-]*[a-z0-9])?$
+                          type: string
+                        groups:
+                          description: |-
+                            Groups whose members it uses them for, the teams of a department
+                            included; empty: everyone who may open both apps.
+                          items:
+                            type: string
+                          maxItems: 32
+                          type: array
+                          x-kubernetes-list-type: set
+                      required:
+                      - app
+                      type: object
+                    maxItems: 16
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - app
+                    x-kubernetes-list-type: map
                   auth:
                     properties:
                       backchannelLogout:
@@ -412,6 +445,10 @@ spec:
                     app exchanges its person''s token for one of the platform'
                   rule: '!has(self.platformApi) || size(self.platformApi) == 0 ||
                     self.auth.mode == ''oidc'''
+                - message: 'appTools needs the app''s own login (auth oidc): the app
+                    exchanges its person''s token for one of the MCP gateway'
+                  rule: '!has(self.appTools) || size(self.appTools) == 0 || self.auth.mode
+                    == ''oidc'''
                 - message: a host's own name is none of the app's other own names
                   rule: '!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain)
                     || h.domain != self.domain) && (!has(self.aliases) || !(h.domain

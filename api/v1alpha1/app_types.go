@@ -1097,6 +1097,7 @@ type Volume struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.clients) || size(self.clients) == 0 || self.auth.mode == 'oidc'",message="own clients need the app's own login (auth oidc): the app checks their tokens, the cell login takes none"
 // +kubebuilder:validation:XValidation:rule="!has(self.domain) || !has(self.aliases) || !(self.domain in self.aliases)",message="the domain is the app's address, not one of its aliases"
 // +kubebuilder:validation:XValidation:rule="!has(self.platformApi) || size(self.platformApi) == 0 || self.auth.mode == 'oidc'",message="platformApi needs the app's own login (auth oidc): the app exchanges its person's token for one of the platform"
+// +kubebuilder:validation:XValidation:rule="!has(self.appTools) || size(self.appTools) == 0 || self.auth.mode == 'oidc'",message="appTools needs the app's own login (auth oidc): the app exchanges its person's token for one of the MCP gateway"
 // +kubebuilder:validation:XValidation:rule="!has(self.hosts) || self.hosts.all(h, !has(h.domain) || ((!has(self.domain) || h.domain != self.domain) && (!has(self.aliases) || !(h.domain in self.aliases)) && self.hosts.exists_one(g, has(g.domain) && g.domain == h.domain)))",message="a host's own name is none of the app's other own names"
 type Access struct {
 	// Subdomain of the cell domain the app is reachable at.
@@ -1172,6 +1173,28 @@ type Access struct {
 	// {{ .auth.platformEvents.secretName }}. What changed it reads with
 	// PlatformAPI, with that person's rights.
 	PlatformEvents *PlatformEvents `json:"platformEvents,omitempty"`
+	// AppTools are the other apps of the cell whose tools the app uses for
+	// the person signed in to it (E-527): its own client exchanges the
+	// person's token for one of the MCP gateway, which passes it on to
+	// those apps only, for people in the groups named, with that person's
+	// rights in the app it calls.
+	// +listType=map
+	// +listMapKey=app
+	// +kubebuilder:validation:MaxItems=16
+	AppTools []AppTools `json:"appTools,omitempty"`
+}
+
+// AppTools lets an app use another app's tools for people.
+type AppTools struct {
+	// App whose tools it uses.
+	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]*[a-z0-9])?$`
+	// +kubebuilder:validation:MaxLength=63
+	App string `json:"app"`
+	// Groups whose members it uses them for, the teams of a department
+	// included; empty: everyone who may open both apps.
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=32
+	Groups []string `json:"groups,omitempty"`
 }
 
 type PlatformEvents struct {

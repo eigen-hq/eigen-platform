@@ -40,7 +40,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 | Feature | Status | Depends on |
 |---|---|---|
-| See before approval which data of other apps an app reads (what it gets from the cell and what it does in people's names are on the slip, E-222, E-445) | open | Data access per app |
 | Four-eyes principle | deliberately not now (E-49): an admin may approve their own change, the change log shows who approved | |
 
 ### Apps in operation
@@ -48,7 +47,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | open | First setup |
-| Data access per app: which of an app's data a person, or an agent working for them, gets below the level of the whole app (rights stay at app level until this is built, E-144), and which of another app's data an app may read (the CRM's customer list for the invoice app); set by an admin, enforced by the platform, shown before approval. Who opens an app runs (groups and departments, `setAccess`, E-117, E-511), and so does who reads what in the knowledge (E-161, E-241, E-479) | open | |
+| Data access per app, the rest: which of an app's data a person, or an agent working for them, gets below the level of the whole app (an agent working for HR reads only HR's records inside an app; agents reach app tools through the API's listener without a token, so rights stay at app level for them, E-143, E-144); the used app's own API besides its tools, and work an app does for another while nobody is signed in. Built: one app uses another app's tools as the person signed in, for the groups an admin names, enforced by the MCP gateway and shown on the slip, the app's page and In and out (E-527) | open | |
 | Reachability per app: an admin chooses whether anyone on the internet opens an app, only people signed in to the cell, or only devices in the company network or the mesh (E-43), also for an app that already runs. Today how an app signs people in is fixed at its install, and whether apps answer on the internet or only in the company network follows from the cell's address, for all apps at once; In and out shows both (E-511) | open | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | open | |
 | The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | open | |

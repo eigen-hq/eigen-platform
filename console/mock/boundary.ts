@@ -86,6 +86,8 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       expected: expected[a.name] ?? [],
       waiting: c.changes.filter((x) => x.app === a.name && x.phase === "WaitingForApproval").length,
       copyOf: spec.copyOf?.app,
+      appTools: a.appTools,
+      usedBy: a.usedBy,
     };
   });
   const use = (kind: S["BoundaryUse"]["kind"], name: string, data: string, models: string[], input: number, output: number, cost?: number): S["BoundaryUse"] => ({ kind, name, data, models, input, output, cost });

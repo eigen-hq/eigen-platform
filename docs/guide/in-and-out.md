@@ -27,6 +27,7 @@ Without a choice, each item's line stops at the cell's edge: what crosses it. Pr
 2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A full dot is a person who signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand there in amber.
 4. To narrow it, press **Change who can open it**, tick the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
+5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
 
 Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 

@@ -134,6 +134,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	// names its group; the identity leaves the claim out for an account
 	// without groups.
 	notAgent := "!(has(jwt.groups) && " + strconv.Quote(cell.AgentGroup) + " in jwt.groups)"
+	notApp, grants := appGrants(apps)
 	for _, app := range apps {
 		if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" || !app.DeletionTimestamp.IsZero() {
 			continue
@@ -180,6 +181,11 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			q := strconv.Quote(app.Name)
 			rule += " && has(jwt.resource_access) && " + q + " in jwt.resource_access && \"access\" in jwt.resource_access[" + q + "].roles"
 		}
+		// An app's token reaches only the apps it was granted, for the
+		// people in the grant's groups (E-527).
+		if notApp != "" {
+			rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
+		}
 		rules = append(rules, rule)
 	}
 	// The platform API as tools for a person's own assistant (E-142): the
@@ -192,7 +198,13 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		"openapi":  map[string]any{"host": "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80", "schema": map[string]any{"file": "/config/" + apiContract}},
 		"policies": map[string]any{"backendAuth": map[string]any{"passthrough": map[string]any{}}},
 	})
-	rules = append(rules, "mcp.tool.target == "+strconv.Quote(apiTarget)+" && "+notAgent)
+	// An app calls the API directly, for the operations its manifest
+	// names (E-445), never through the gateway.
+	apiRule := "mcp.tool.target == " + strconv.Quote(apiTarget) + " && " + notAgent
+	if notApp != "" {
+		apiRule += " && " + notApp
+	}
+	rules = append(rules, apiRule)
 	// The gateway passes the client's headers on to the app. Apps behind
 	// the login proxy may trust its headers, so the gateway sets them from
 	// the token: the username, the rest removed. The token itself stays at
@@ -265,6 +277,40 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	}
 	out, err := yaml.Marshal(conf)
 	return string(out), err
+}
+
+// appGrants reads which apps use which other apps' tools for people
+// (E-527). notApp holds for a token that is no app's: an app's client is
+// known by the app's name, and only a client with the scope
+// keycloak.AppToolsScope gets one for the gateway. grants holds, per app
+// whose tools are used, a rule for each app that uses them: its client,
+// and the person in one of the grant's groups (by path, so a
+// department's teams count) unless it names none.
+func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
+	var names []string
+	grants = map[string][]string{}
+	for _, a := range apps {
+		if !a.DeletionTimestamp.IsZero() {
+			continue
+		}
+		names = append(names, strconv.Quote(a.Name))
+		for _, t := range a.Spec.Access.AppTools {
+			rule := "jwt.azp == " + strconv.Quote(a.Name)
+			if len(t.Groups) > 0 {
+				var in []string
+				for _, g := range t.Groups {
+					in = append(in, "g.endsWith("+strconv.Quote("/"+g)+") || g.contains("+strconv.Quote("/"+g+"/")+")")
+				}
+				claim := "jwt." + keycloak.GroupPathsClaim
+				rule += " && has(" + claim + ") && " + claim + ".exists(g, " + strings.Join(in, " || ") + ")"
+			}
+			grants[t.App] = append(grants[t.App], "("+rule+")")
+		}
+	}
+	if len(names) == 0 {
+		return "", grants
+	}
+	return "!(has(jwt.azp) && jwt.azp in [" + strings.Join(names, ", ") + "])", grants
 }
 
 // keycloakHost is the identity inside the cell. Its tokens name the public

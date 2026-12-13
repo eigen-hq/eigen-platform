@@ -170,6 +170,9 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if err := checkPlatformAPI(spec); err != nil {
 		return nil, err
 	}
+	if err := s.checkAppTools(ctx, app, spec); err != nil {
+		return nil, err
+	}
 	// The cluster checks the changed app first (its ports, ...), so a
 	// change it would refuse is refused before anyone approves it.
 	// The operator writes the app's status meanwhile: a conflict checks

@@ -765,6 +765,53 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/app-tools:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setAppTools
+      x-agent: true
+      description: |
+        Proposes which other apps' tools the app uses for the person signed
+        in to it, and for whom (E-527): the whole list, `[]` for none. The
+        app must have its own sign-in with cell accounts (auth oidc); it
+        then reads and writes in those apps as that person, with that
+        person's rights there, and only for people in the groups named
+        (a department's teams included; no groups: everyone who may open
+        both apps). Use case: "the invoice app may read the CRM's
+        customers, for Sales only" is `[{"app": "crm", "groups":
+        ["sales"]}]` on the invoice app. A new app or wider groups waits
+        for an admin; taking one away or narrowing it a manager of the
+        app's departments may approve too. 400 with what to do when the
+        app has no sign-in of its own, names itself, an app that is not
+        there or offers no tools (MCP), or a group the cell lacks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [appTools]
+              properties:
+                appTools:
+                  type: array
+                  maxItems: 16
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [app]
+                    properties:
+                      app: {type: string, description: "The app whose tools it uses."}
+                      groups: {type: array, maxItems: 32, items: {type: string}, description: "Groups whose members it uses them for; empty or missing: everyone who may open both apps."}
+                reason: {type: string, description: "Why, in a sentence, for the change log."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/expected-hosts:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -5813,6 +5860,16 @@ components:
         method: {type: string, description: Empty when the contract has no such operation.}
         path: {type: string}
         says: {type: string, description: "The first sentence of the operation's description."}
+    AppToolsUse:
+      type: object
+      description: "One app using another app's tools for people (E-527): the other app, and the groups it does so for."
+      additionalProperties: false
+      required: [app, title, groups, tools]
+      properties:
+        app: {type: string, description: The other app's name.}
+        title: {type: string}
+        groups: {type: array, items: {type: string}, description: "Empty: everyone who may open both apps."}
+        tools: {type: boolean, description: "The app whose tools are used offers them now; false while it is not there or has no MCP server."}
     MyAssistant:
       type: object
       description: A person's own assistant in the cell (E-502).
@@ -6106,7 +6163,7 @@ components:
     App:
       type: object
       additionalProperties: false
-      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, cutOff]
+      required: [name, uid, version, phase, groups, lastBackup, conditions, ports, hosts, clients, downloads, aliases, spec, firstSignIn, without, credentials, platformApi, appTools, usedBy, cutOff]
       properties:
         name: {type: string}
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
@@ -6316,6 +6373,14 @@ components:
           type: array
           items: {$ref: "#/components/schemas/PlatformOperation"}
           description: "The operations the app calls for the person signed in to it (E-445); the API refuses it every other."
+        appTools:
+          type: array
+          items: {$ref: "#/components/schemas/AppToolsUse"}
+          description: "The other apps whose tools it uses for the person signed in to it, and for whom (E-527); setAppTools changes them."
+        usedBy:
+          type: array
+          items: {$ref: "#/components/schemas/AppToolsUse"}
+          description: "The other apps that use its tools for the person signed in to them, and for whom (E-527)."
         cutOff: {type: boolean, description: "Cut off from the network: nobody reaches it and it sends nothing out, until an admin puts it back. For a package known as malicious (malware says which, E-463), for what the sensor saw it do (listAlerts, E-516), or by an admin's decision."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
@@ -6967,7 +7032,7 @@ components:
     BoundaryApp:
       type: object
       additionalProperties: false
-      required: [name, title, wayIn, groups, mayOpen, ports, names, internet, outbound, hosts, models, jobs, expected, waiting]
+      required: [name, title, wayIn, groups, mayOpen, ports, names, internet, outbound, hosts, models, jobs, expected, waiting, appTools, usedBy]
       properties:
         name: {type: string}
         title: {type: string}
@@ -6993,6 +7058,8 @@ components:
         expected: {type: array, items: {type: string}, description: "Outside names an admin marked expected."}
         waiting: {type: integer, description: "Changes of it that wait for a decision."}
         copyOf: {type: string}
+        appTools: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps whose tools it uses for the person signed in to it (E-527)."}
+        usedBy: {type: array, items: {$ref: "#/components/schemas/AppToolsUse"}, description: "Other apps that use its tools for the person signed in to them, and for whom (E-527): they read and write in it as that person."}
     BoundaryHost:
       type: object
       additionalProperties: false

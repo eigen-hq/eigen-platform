@@ -34,8 +34,16 @@ func TestGatewayConfig(t *testing.T) {
 	// An app with its own login gets a token of the person (E-445).
 	notes := mcpApp("notes", "http://notes.app-notes.svc.cluster.local:5230/mcp")
 	notes.Spec.Access.Auth.Mode = "oidc"
+	// Apps that use others' tools for people (E-527): invoice uses
+	// journal for team (a department), board uses notes for everyone.
+	invoice := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "invoice"}}
+	invoice.Spec.Access.Auth.Mode = "oidc"
+	invoice.Spec.Access.AppTools = []cellv1.AppTools{{App: "journal", Groups: []string{"team"}}}
+	board := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}}
+	board.Spec.Access.Auth.Mode = "oidc"
+	board.Spec.Access.AppTools = []cellv1.AppTools{{App: "notes"}}
 	apps := []cellv1.App{
-		notes,
+		notes, invoice, board,
 		mcpApp("journal", "http://journal.app-journal.svc.cluster.local:5230/mcp", "team", hostile),
 		mcpApp("pending", ""), // not up yet
 		leaving, plain,
@@ -242,6 +250,21 @@ func TestGatewayConfig(t *testing.T) {
 		{"cell-api", map[string]any{"groups": []any{}}, true},
 		{"cell-api", map[string]any{}, true},
 		{"cell-api", map[string]any{"groups": []any{cell.AgentGroup}}, false},
+		// An app's token: only the apps it was granted, for the grant's
+		// groups and their teams, and never the API's tools (E-527).
+		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, true},
+		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team/inside"}, "resource_access": access("journal")}, true},
+		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/steam", "/other/team-x"}, "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "invoice", "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}}, false},
+		{"notes", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}}, false},
+		{"notes", map[string]any{"azp": "board"}, true},
+		{"journal", map[string]any{"azp": "board", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "notes", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
+		{"cell-api", map[string]any{"azp": "invoice"}, false},
+		// An assistant, as before.
+		{"journal", map[string]any{"azp": "cell-assistant-x", "resource_access": access("journal")}, true},
+		{"cell-api", map[string]any{"azp": "cell-assistant-x"}, true},
 	} {
 		if got := allowed(c.target, c.claims); got != c.want {
 			t.Errorf("%s for %v: allowed %v, want %v", c.target, c.claims, got, c.want)

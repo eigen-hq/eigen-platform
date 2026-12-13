@@ -75,6 +75,10 @@ type boundaryApp struct {
 	Copy     string             `json:"copyOf,omitempty"`
 	Kind     string             `json:"kind,omitempty"`
 	Reaches  []boundaryDeviceTo `json:"devices,omitempty"`
+	// AppTools and UsedBy: the apps whose tools it uses for people, and
+	// those that use its tools so (E-527).
+	AppTools []appToolsUse `json:"appTools"`
+	UsedBy   []appToolsUse `json:"usedBy"`
 }
 
 type boundaryPort struct {
@@ -282,6 +286,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			MayOpen: []string{}, Ports: []boundaryPort{}, Names: []string{}, Domain: a.Spec.Access.Domain, Aliases: a.Spec.Access.Aliases,
 			Internet: a.Spec.Internet(), Outbound: []cellv1.Outbound{}, Hosts: orEmpty(hosts[sourceApp+a.Name]),
 			Models: orEmpty(a.Spec.Needs.Models), Jobs: []string{}, Expected: orEmpty(expected[a.Name]), Waiting: waiting[a.Name]}
+		v.AppTools, v.UsedBy = appToolsOf(a, apps)
 		if a.Spec.CopyOf != nil {
 			v.Copy = a.Spec.CopyOf.App
 		}

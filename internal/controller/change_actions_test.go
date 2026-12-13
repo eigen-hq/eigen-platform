@@ -1270,6 +1270,8 @@ func TestApprovalWithinScope(t *testing.T) {
 	refused(approved("scoped-port", "update", `{"access":{"ports":[{"name":"rtc","port":17882,"protocol":"UDP"}]}}`, app.UID, "sales"), "opens a port or a host of app scoped")
 	// What the app calls of the platform for people widens only by an admin (E-445).
 	refused(approved("scoped-platform", "update", `{"access":{"platformApi":["listMyApps"]}}`, app.UID, "sales"), "lets app scoped call more of the platform for people")
+	// So does which other apps' tools it uses for people (E-527).
+	refused(approved("scoped-tools", "update", `{"access":{"appTools":[{"app":"crm","groups":["sales"]}]}}`, app.UID, "sales"), "lets app scoped use the tools of crm for more people")
 	update(func(a *cellv1.App) { a.Spec.Version = "1.1" })
 	approved("scoped-in", "restart", "", app.UID, "sales", "sales-east")
 	eventually(t, func() error {

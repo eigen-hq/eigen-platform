@@ -73,6 +73,10 @@ type appView struct {
 	// PlatformAPI are the operations the app calls for the person signed
 	// in to it (E-445), in the contract's words.
 	PlatformAPI []platformOp `json:"platformApi"`
+	// AppTools are the other apps whose tools it uses for the person
+	// signed in to it, UsedBy the apps that use its tools so (E-527).
+	AppTools []appToolsUse `json:"appTools"`
+	UsedBy   []appToolsUse `json:"usedBy"`
 	// CutOff: the app is off the network for a malicious package (E-463).
 	CutOff bool `json:"cutOff"`
 	// Malware is the nightly check of its packages; nil before the first,
@@ -280,6 +284,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			continue
 		}
 		v.Adapted = s.adaptedSummary(a, deploys.Items)
+		v.AppTools, v.UsedBy = appToolsOf(a, list.Items)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -306,6 +311,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !forViewer(c) {
 		v.Knowledge = s.knowledgeOf(r.Context(), a)
 	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(r.Context(), &apps); err != nil {
+		return err
+	}
+	v.AppTools, v.UsedBy = appToolsOf(a, apps.Items)
 	var deploys cellv1.DeployList
 	if err := s.Kube.List(r.Context(), &deploys); err != nil {
 		return err

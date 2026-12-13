@@ -436,6 +436,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/alerts/{name}/sort", RoleAgent, s.sortAlert},
 		{"POST", "/v0/alerts/{name}/decide", RoleAdmin, s.decideAlert},
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
+		{"PUT", "/v0/apps/{name}/app-tools", RoleAgent, s.setAppTools},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
 		{"POST", "/v0/users", RoleAdmin, s.createUser},
