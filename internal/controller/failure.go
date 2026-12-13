@@ -26,7 +26,7 @@ func subject(cr *cellv1.ChangeRequest, app *cellv1.App) string {
 }
 
 // actionNouns are the actions whose name is no noun.
-var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "reconnect": "reconnection"}
+var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "reconnect": "reconnection", "direct": "direct access"}
 
 // The causes of an app whose certificate the cell could not get. No
 // manifest fixes them, so a deploy ends on them instead of asking the

@@ -393,6 +393,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if quietCommand(&cr) {
 			return set(cellv1.RunRunning, "running "+cr.Spec.Command.Says(), time.Second)
 		}
+		if quietDirect(&cr) {
+			return set(cellv1.RunRunning, "starting the direct access", time.Second)
+		}
 		return set(cellv1.RunRunning, "backing up", time.Second)
 	}
 	if action == actionInstall && cr.Status.AppliedAt == nil {
@@ -434,6 +437,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	if quietCommand(&cr) {
 		return r.command(ctx, &cr, &app, set, end)
+	}
+	if quietDirect(&cr) {
+		return r.direct(ctx, &cr, &app, set, end)
 	}
 
 	// A change made for another state of the app ends before its backup,
@@ -493,6 +499,10 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		// update: the spec stays, a failure restores the backup.
 		if cr.Status.AppliedGeneration == 0 {
 			return r.command(ctx, &cr, &app, set, end)
+		}
+	case actionDirect:
+		if cr.Status.AppliedGeneration == 0 {
+			return r.direct(ctx, &cr, &app, set, end)
 		}
 	}
 
@@ -573,7 +583,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			cr.Status.Message = f.String()
 			return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
 		}
-		if cr.Spec.Action == actionCommand {
+		if cr.Spec.Action == actionCommand || cr.Spec.Action == actionDirect {
 			// The spec stays, so the app's Ready says how it was before the
 			// command until its next probe, every 30 s while healthy.
 			if left := commandSettle - r.now().Sub(cr.Status.AppliedAt.Time); left > 0 {
@@ -757,6 +767,8 @@ const (
 	actionReconnect = "reconnect"
 	// actionCommand runs one of the app's admin commands (E-531).
 	actionCommand = "command"
+	// actionDirect reaches the app's files or database directly (E-536).
+	actionDirect = "direct"
 	// commandSettle is how long a command that changes or deletes waits
 	// before the health check: two of the app's probes.
 	commandSettle = time.Minute

@@ -50,7 +50,7 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | deliberately not now (2026-12-13) | |
 | The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | deliberately not now (2026-12-13) | |
 | Technical actions in an app by an agent, the rest of E-531: an app's MCP tools that change or delete, and its own API (OpenAPI) called as the person with its own login, as plan steps a person approves (needs E-529's grant check before the call). Runs: plans, commands found out from docs and CLI help, the help read, commands like an approved one applying themselves by an admin's rule; plans that only narrow keep waiting (E-531 says why) | open | |
-| Agents reach an app's files and database directly, as the last resort: for a recovery or an emergency, when the app's API, CLI or tools cannot do it (the app does not start, its data is broken). The agent says why the usual way does not work; an admin approves every such step; the platform backs up first and restores when the app ends unhealthy; the step is logged as direct access. Not for normal work: deleting a ticket in the database skips what the app's API does with it (side effects, its own checks, its sign-in) | open | |
+| Agents reach a MariaDB or MySQL database directly, as the last resort (E-536 built it for files and PostgreSQL): read and write SQL in the app's own database as its own user, through the TLS set-up of the dump jobs; the wiki on the test cell (BookStack) needs it | open | |
 
 ### The new console
 
