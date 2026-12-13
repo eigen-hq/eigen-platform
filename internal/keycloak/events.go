@@ -237,3 +237,53 @@ func (c *Client) self(ctx context.Context) (string, error) {
 	c.mu.Unlock()
 	return u.ID, nil
 }
+
+// SignIn is one sign-in of a person to a client, or a failed try (E-533).
+type SignIn struct {
+	At time.Time
+	// Client is the client's id: an app's name for an app.
+	Client string
+	// UserID is "" for a failed try with a name the realm does not know.
+	UserID string
+	Failed bool
+}
+
+// SignIns are the people's sign-ins to the clients and their failed
+// tries since since, as far as the realm keeps its events
+// (eventsExpiration, 120 days). Asked per client: the agents' own
+// sign-ins, a password grant through the API's client for each token,
+// fill the log and are never read; one under an agent's name elsewhere is
+// left out too.
+//
+// ponytail: stops at 100 000 events per client; page by day if a client
+// ever comes near.
+func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time) ([]SignIn, error) {
+	var out []SignIn
+	for _, client := range clients {
+		for page := 0; page < 100_000; page += 1000 {
+			q := url.Values{"type": {"LOGIN", "LOGIN_ERROR"}, "client": {client}, "dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)},
+				"first": {strconv.Itoa(page)}, "max": {"1000"}}
+			var part []struct {
+				Time    int64  `json:"time"`
+				Type    string `json:"type"`
+				UserID  string `json:"userId"`
+				Details struct {
+					Username string `json:"username"`
+				} `json:"details"`
+			}
+			if err := c.do(ctx, http.MethodGet, "events?"+q.Encode(), nil, &part); err != nil {
+				return nil, err
+			}
+			for _, e := range part {
+				if strings.HasPrefix(e.Details.Username, cell.AgentPrefix) || hiddenUser(e.Details.Username) {
+					continue
+				}
+				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: client, UserID: e.UserID, Failed: e.Type == "LOGIN_ERROR"})
+			}
+			if len(part) < 1000 {
+				break
+			}
+		}
+	}
+	return out, nil
+}

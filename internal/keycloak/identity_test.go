@@ -57,3 +57,31 @@ func TestLastLoginsBoundedByNeverSignedIn(t *testing.T) {
 		t.Errorf("never: %v", got["never"])
 	}
 }
+
+// Sign-ins are asked per client; failed tries count as such, and an
+// agent's sign-in is left out (E-533).
+func TestSignIns(t *testing.T) {
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		asked = append(asked, q.Get("client")+" "+q.Get("type")+","+q["type"][1])
+		events := []map[string]any{}
+		if q.Get("client") == "notes" {
+			events = append(events, map[string]any{"time": 2000, "type": "LOGIN", "userId": "ann", "details": map[string]string{"username": "ann"}},
+				map[string]any{"time": 3000, "type": "LOGIN_ERROR", "details": map[string]string{"username": "bob"}},
+				map[string]any{"time": 4000, "type": "LOGIN", "userId": "a1", "details": map[string]string{"username": "cell-agent-ops.ops-1"}})
+		}
+		_ = json.NewEncoder(w).Encode(events)
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+
+	got, err := c.SignIns(t.Context(), []string{ConsoleClient, "notes"}, time.UnixMilli(1000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []SignIn{{At: time.UnixMilli(2000).UTC(), Client: "notes", UserID: "ann"}, {At: time.UnixMilli(3000).UTC(), Client: "notes", Failed: true}}
+	if len(asked) != 2 || asked[0] != ConsoleClient+" LOGIN,LOGIN_ERROR" || len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("asked %q, got %+v", asked, got)
+	}
+}

@@ -1,0 +1,191 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+func (f *fakeIdentity) SignIns(_ context.Context, clients []string, since time.Time) ([]keycloak.SignIn, error) {
+	var out []keycloak.SignIn
+	for _, e := range f.signIns {
+		if !e.At.Before(since) && slices.Contains(clients, e.Client) {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+// decode reads a body the harness decoded into v.
+func decode(t *testing.T, body, v any) {
+	t.Helper()
+	raw, _ := json.Marshal(body)
+	if err := json.Unmarshal(raw, v); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Spend per day are the days of the budget month in the cell's zone, and
+// this month's add up to what the budget counts (E-533).
+func TestModelsSpend(t *testing.T) {
+	zone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}, Data: map[string]string{"timeZone": "Europe/Berlin"}}
+	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget},
+		Data: map[string]string{cell.BudgetKey: `{"currency":"EUR","monthly":50,"prices":{"m1":{"input":1,"output":10}}}`}}
+	h := newHarness(t, zone, budget)
+	mem := &store.Memory{}
+	h.server.Usage = mem
+	ctx := context.Background()
+	// The harness's now is 2026-11-19 12:00 UTC, 13:00 in Berlin.
+	at := func(s string) time.Time { t, _ := time.Parse(time.RFC3339, s); return t }
+	for i, u := range []store.Usage{
+		{Agent: "ops", Model: "m1", Input: 1_000_000, Output: 100_000, At: at("2026-11-19T10:00:00Z")},
+		{Agent: "ops", Model: "m1", Input: 1_000_000, At: at("2026-10-31T23:30:00Z")}, // November 1 in Berlin
+		{Agent: "ops", Model: "m1", Input: 2_000_000, At: at("2026-10-31T22:30:00Z")}, // still October 31
+	} {
+		u.Task, u.Seq = "t", i
+		if err := mem.RecordUsage(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Output: 100_000, At: at("2026-11-18T12:00:00Z")},
+		{Account: cell.ClientPrefix + "x", Model: "dear", Input: 5, At: at("2026-11-18T12:00:00Z")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if code, _ := h.do("GET", "/v0/models/spend", "viewer", nil); code != 403 {
+		t.Errorf("a viewer reads spend: %d", code)
+	}
+	code, body := h.do("GET", "/v0/models/spend", "agent", nil)
+	if code != 200 {
+		t.Fatalf("spend: %d %v", code, body)
+	}
+	var v modelsSpend
+	decode(t, body, &v)
+	if v.Currency != "EUR" || v.TimeZone != "Europe/Berlin" || v.Monthly != 50 || len(v.ThisMonth) != 19 || len(v.LastMonth) != 31 || !slices.Equal(v.Unpriced, []string{"dear"}) {
+		t.Fatalf("spend: %+v", v)
+	}
+	for _, tc := range []struct {
+		got         spendDay
+		day         string
+		agents, all float64
+	}{
+		{v.ThisMonth[0], "2026-10-31T23:00:00Z", 1, 1},
+		{v.ThisMonth[17], "2026-11-17T23:00:00Z", 0, 1},
+		{v.ThisMonth[18], "2026-11-18T23:00:00Z", 2, 2},
+		{v.LastMonth[0], "2026-09-30T22:00:00Z", 0, 0},
+		{v.LastMonth[30], "2026-10-30T23:00:00Z", 2, 2},
+	} {
+		if !tc.got.Day.Equal(at(tc.day)) || tc.got.Agents != tc.agents || tc.got.All != tc.all {
+			t.Errorf("%s: %+v, want agents %v, all %v", tc.day, tc.got, tc.agents, tc.all)
+		}
+	}
+	sum := 0.0
+	for _, d := range v.ThisMonth {
+		sum += d.Agents
+	}
+	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "all") != sum {
+		t.Errorf("the days add up to %v, the budget counts %v", sum, field(body, "spent", "all"))
+	}
+}
+
+// Tokens per account and day, and how the last 24 hours compare with the
+// usual day: the account that grew comes first (E-533).
+func TestModelsTokens(t *testing.T) {
+	h := newHarness(t)
+	mem := &store.Memory{}
+	h.server.Usage = mem
+	ctx := context.Background()
+	now := h.server.now()
+	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 600, Output: 100, At: now.Add(-3 * 24 * time.Hour)},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 200, Output: 100, At: now.Add(-time.Hour)},
+		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 10, At: now.Add(-20 * 24 * time.Hour)},
+		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 99, At: now.Add(-40 * 24 * time.Hour)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := mem.RecordUsage(ctx, store.Usage{Task: "t", Agent: "ops", Model: "m1", Input: 40, Output: 10, At: now.Add(-2 * time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+
+	code, body := h.do("GET", "/v0/models/tokens", "admin", nil)
+	if code != 200 {
+		t.Fatalf("tokens: %d %v", code, body)
+	}
+	var v modelsTokens
+	decode(t, body, &v)
+	var names []string
+	for _, a := range v.Accounts {
+		names = append(names, a.Account)
+	}
+	if !v.Since.Equal(time.Date(2026, 10, 21, 0, 0, 0, 0, time.UTC)) || !slices.Equal(names, []string{"app-shop", "app-notes", "cell-agent-ops"}) {
+		t.Fatalf("tokens: %v %v", v.Since, names)
+	}
+	shop := v.Accounts[0]
+	if len(shop.Days) != 30 || shop.Days[29].Tokens != 300 || shop.Days[26].Tokens != 700 || shop.Last24h != 300 || shop.UsualDay != 100 || shop.Growth == nil || *shop.Growth != 3 {
+		t.Errorf("shop: %+v", shop)
+	}
+	if notes := v.Accounts[1]; notes.Days[9].Tokens != 10 || notes.Growth != nil || notes.Last24h != 0 {
+		t.Errorf("notes: %+v", notes)
+	}
+	if ops := v.Accounts[2]; ops.Last24h != 50 || ops.Growth != nil {
+		t.Errorf("ops: %+v", ops)
+	}
+
+	// The harness's agent works on a task about notes.
+	_, body = h.do("GET", "/v0/models/tokens", "agent", nil)
+	decode(t, body, &v)
+	if len(v.Accounts) != 1 || v.Accounts[0].Account != "app-notes" {
+		t.Errorf("an agent on notes reads %+v", v.Accounts)
+	}
+}
+
+// Sign-ins per UTC day from the identity's events, and who signed in to
+// each app today (E-533).
+func TestSignIns(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"), installed("shop", "oidc"))
+	now := h.server.now()
+	h.server.Identity.(*fakeIdentity).signIns = []keycloak.SignIn{
+		{At: now.Add(-time.Hour), Client: "notes", UserID: "ann"},
+		{At: now.Add(-2 * time.Hour), Client: "notes", UserID: "ann"},
+		{At: now.Add(-3 * time.Hour), Client: "notes", UserID: "bob"},
+		{At: now.Add(-time.Hour), Client: "shop", UserID: "ann"},
+		{At: now.Add(-time.Hour), Client: keycloak.ConsoleClient, UserID: "cy"},
+		{At: now.Add(-time.Hour), Client: "cell-api", UserID: "agent"},
+		{At: now.Add(-time.Hour), Client: "shop", Failed: true},
+		{At: now.Add(-48 * time.Hour), Client: "shop", UserID: "bob"},
+	}
+	if code, _ := h.do("GET", "/v0/sign-ins", "viewer", nil); code != 403 {
+		t.Errorf("a viewer reads sign-ins: %d", code)
+	}
+	code, body := h.do("GET", "/v0/sign-ins", "auditor", nil)
+	if code != 200 {
+		t.Fatalf("sign-ins: %d %v", code, body)
+	}
+	var v signInsView
+	decode(t, body, &v)
+	today, before := v.Days[29], v.Days[27]
+	if len(v.Days) != 30 || today.SignIns != 5 || today.People != 3 || today.Failed != 1 || before.SignIns != 1 || before.People != 1 {
+		t.Errorf("days: today %+v, two days ago %+v", today, before)
+	}
+	if !slices.Equal(v.Today, []appSignIns{{"notes", 2}, {"shop", 1}}) {
+		t.Errorf("today: %+v", v.Today)
+	}
+
+	_, body = h.do("GET", "/v0/sign-ins", "agent", nil)
+	decode(t, body, &v)
+	if v.Days[29].SignIns != 3 || v.Days[29].Failed != 0 || !slices.Equal(v.Today, []appSignIns{{"notes", 2}}) {
+		t.Errorf("an agent on notes reads %+v %+v", v.Days[29], v.Today)
+	}
+}

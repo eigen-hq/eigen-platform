@@ -75,6 +75,8 @@ type fakeIdentity struct {
 	changes []keycloak.AdminChange
 	// signedIn are the accounts that signed in to each app (E-464).
 	signedIn map[string][]string
+	// signIns are the sign-in events (E-533).
+	signIns []keycloak.SignIn
 	// own are the clients of people's assistants in the cell and who
 	// agreed to each (E-504); a code redeems as the username it names.
 	own map[string]string
