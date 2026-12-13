@@ -623,7 +623,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// left: after Flux's grace and its window, as a change gets them
 	// (healthFrom), the change ends, so a person can restore.
 	if cr.Status.Restore == "none" && cr.Status.HealthFrom != nil && r.now().Sub(cr.Status.HealthFrom.Time) >= fluxGrace+healthDeadline(&app, app.Generation) {
-		return end(cellv1.RunFailed, strings.Replace(cr.Status.Message, rollingBack, "The previous version is back, but it is not healthy either. Restore the backup from before the change, or ask an agent.", 1))
+		return end(cellv1.RunFailed, notHealthyEither(cr.Status.Message))
 	}
 	return ctrl.Result{RequeueAfter: wait}, nil
 }

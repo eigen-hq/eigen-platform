@@ -36,6 +36,21 @@ const (
 	certNotIssued = "its certificate was not issued"
 )
 
+// notHealthyEither ends the message of a rollback whose previous version
+// does not come up either. A certificate holds up both versions alike, so
+// restoring a backup would only risk data: the app opens by itself once
+// its certificate is there.
+func notHealthyEither(msg string) string {
+	end := "The previous version is back, but it is not healthy either. Restore the backup from before the change, or ask an agent."
+	switch {
+	case strings.Contains(msg, certNotYet):
+		end = "The previous version is back and opens by itself once its certificate is there: nothing needs to be done."
+	case strings.Contains(msg, certNotIssued):
+		end = "The previous version is back and waits for its certificate too, so a restore would not help: the app's page says what holds the certificate up."
+	}
+	return strings.Replace(msg, rollingBack, end, 1)
+}
+
 // plainCause says the cause in an app's health message in plain words
 // (E-519): the part of the app that is not ready, and the part's own text
 // as raw where it is a tool's, not ours.
