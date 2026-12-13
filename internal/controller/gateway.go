@@ -183,9 +183,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		}
 		// An app's token reaches only the apps it was granted, for the
 		// people in the grant's groups (E-527).
-		if notApp != "" {
-			rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
-		}
+		rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
 		rules = append(rules, rule)
 	}
 	// The platform API as tools for a person's own assistant (E-142): the
@@ -200,11 +198,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	})
 	// An app calls the API directly, for the operations its manifest
 	// names (E-445), never through the gateway.
-	apiRule := "mcp.tool.target == " + strconv.Quote(apiTarget) + " && " + notAgent
-	if notApp != "" {
-		apiRule += " && " + notApp
-	}
-	rules = append(rules, apiRule)
+	rules = append(rules, "mcp.tool.target == "+strconv.Quote(apiTarget)+" && "+notAgent+" && "+notApp)
 	// The gateway passes the client's headers on to the app. Apps behind
 	// the login proxy may trust its headers, so the gateway sets them from
 	// the token: the username, the rest removed. The token itself stays at
@@ -280,20 +274,18 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 }
 
 // appGrants reads which apps use which other apps' tools for people
-// (E-527). notApp holds for a token that is no app's: an app's client is
-// known by the app's name, and only a client with the scope
-// keycloak.AppToolsScope gets one for the gateway. grants holds, per app
-// whose tools are used, a rule for each app that uses them: its client,
-// and the person in one of the grant's groups (by path, so a
-// department's teams count) unless it names none.
+// (E-527). notApp holds for a token that is no app's: an app gets one for
+// the gateway only through the scope keycloak.AppToolsScope, which the
+// token names, so the token tells, also of an app that is gone. grants
+// holds, per app whose tools are used, a rule for each app that uses
+// them: its client, and the person in one of the grant's groups (by path,
+// so a department's teams count) unless it names none.
 func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
-	var names []string
 	grants = map[string][]string{}
 	for _, a := range apps {
 		if !a.DeletionTimestamp.IsZero() {
 			continue
 		}
-		names = append(names, strconv.Quote(a.Name))
 		for _, t := range a.Spec.Access.AppTools {
 			rule := "jwt.azp == " + strconv.Quote(a.Name)
 			if len(t.Groups) > 0 {
@@ -307,10 +299,7 @@ func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
 			grants[t.App] = append(grants[t.App], "("+rule+")")
 		}
 	}
-	if len(names) == 0 {
-		return "", grants
-	}
-	return "!(has(jwt.azp) && jwt.azp in [" + strings.Join(names, ", ") + "])", grants
+	return "!(has(jwt.scope) && (\" \" + jwt.scope + \" \").contains(" + strconv.Quote(" "+keycloak.AppToolsScope+" ") + "))", grants
 }
 
 // keycloakHost is the identity inside the cell. Its tokens name the public

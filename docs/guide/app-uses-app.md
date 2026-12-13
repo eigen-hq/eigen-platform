@@ -20,7 +20,7 @@ Before you start: you need an admin role. The app that uses the other one needs 
 
 Result: once the change runs, the app reaches the other one for those people. The app's page shows the path from the person through the app to the other app. The other app's page lists who uses it.
 
-You can also ask Ops in your own words, for example "let the invoice app read the CRM's customers, for Sales only". Ops proposes the change with `setAppTools`, and you approve it.
+You can also ask Ops on the page of the app that should use the other one, in your own words, for example "let this app read the CRM's customers, for Sales only". Ops proposes the change with `setAppTools`, and you approve it.
 
 ## See who reaches an app's data
 

@@ -14,6 +14,7 @@ import (
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // The gateway offers an app's tools to the accounts that may use the
@@ -223,6 +224,7 @@ func TestGatewayConfig(t *testing.T) {
 		}
 		return false
 	}
+	app := keycloak.AppToolsScope + " profile email"
 	access := func(client string) map[string]any {
 		return map[string]any{client: map[string]any{"roles": []any{"access"}}}
 	}
@@ -252,19 +254,22 @@ func TestGatewayConfig(t *testing.T) {
 		{"cell-api", map[string]any{"groups": []any{cell.AgentGroup}}, false},
 		// An app's token: only the apps it was granted, for the grant's
 		// groups and their teams, and never the API's tools (E-527).
-		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, true},
-		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team/inside"}, "resource_access": access("journal")}, true},
-		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/steam", "/other/team-x"}, "resource_access": access("journal")}, false},
-		{"journal", map[string]any{"azp": "invoice", "resource_access": access("journal")}, false},
-		{"journal", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}}, false},
-		{"notes", map[string]any{"azp": "invoice", "cell_groups": []any{"/team"}}, false},
-		{"notes", map[string]any{"azp": "board"}, true},
-		{"journal", map[string]any{"azp": "board", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
-		{"journal", map[string]any{"azp": "notes", "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
-		{"cell-api", map[string]any{"azp": "invoice"}, false},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, true},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team/inside"}, "resource_access": access("journal")}, true},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/steam", "/other/team-x"}, "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}}, false},
+		{"notes", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}}, false},
+		{"notes", map[string]any{"azp": "board", "scope": app}, true},
+		{"journal", map[string]any{"azp": "board", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
+		{"journal", map[string]any{"azp": "notes", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
+		{"cell-api", map[string]any{"azp": "invoice", "scope": app}, false},
+		// An app that is leaving, or gone, is still an app.
+		{"notes", map[string]any{"azp": "leaving", "scope": app}, false},
+		{"notes", map[string]any{"azp": "gone", "scope": "profile " + keycloak.AppToolsScope}, false},
 		// An assistant, as before.
-		{"journal", map[string]any{"azp": "cell-assistant-x", "resource_access": access("journal")}, true},
-		{"cell-api", map[string]any{"azp": "cell-assistant-x"}, true},
+		{"journal", map[string]any{"azp": "cell-assistant-x", "scope": "openid profile", "resource_access": access("journal")}, true},
+		{"cell-api", map[string]any{"azp": "cell-assistant-x", "scope": "openid cell-app-toolsx"}, true},
 	} {
 		if got := allowed(c.target, c.claims); got != c.want {
 			t.Errorf("%s for %v: allowed %v, want %v", c.target, c.claims, got, c.want)
