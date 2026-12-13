@@ -1374,10 +1374,10 @@ func extraHosts(app *cellv1.App, cfg cell.Config) (hosts []extraHost, wait strin
 // ends at the ingress. An app with the cell login in front (never with
 // extra hosts) goes through the login proxy's middleware
 // (loginProxyObjects); one open only in the company's network first through
-// the ranges of inside (E-528). A live own domain (E-330) leads to the app
+// the ranges of inside (Network.Inside, E-528). A live own domain (E-330) leads to the app
 // as its subdomain does, with its own certificate; the subdomain stays the
 // first rule.
-func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string, inside cellv1.Network) []client.Object {
+func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string, inside []string) []client.Object {
 	prefix := networkingv1.PathTypePrefix
 	rule := func(host, path, service string, port int32) networkingv1.IngressRule {
 		return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
@@ -1465,7 +1465,7 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 		objs = append(objs, middleware(app, insideMiddle, map[string]any{"ipAllowList": map[string]any{
 			// No ipStrategy: the connection's own address, which no
 			// header can fake.
-			"sourceRange": toAnySlice(inside.Inside()),
+			"sourceRange": toAnySlice(inside),
 		}}))
 	}
 	switch {
