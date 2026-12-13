@@ -70,6 +70,7 @@ func TestAppSetup(t *testing.T) {
 		want  int
 	}{
 		{"nothing changes", map[string]any{"login": "oidc"}, 409},
+		{"a new login mode", map[string]any{"login": "proxy"}, 409},
 		{"a secret as a setting", map[string]any{"settings": []any{map[string]any{"name": "API_TOKEN", "value": "x"}}}, 400},
 		{"a new secret", map[string]any{"secrets": []any{map[string]any{"name": "API_TOKEN"}}}, 400},
 	} {

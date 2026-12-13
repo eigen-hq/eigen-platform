@@ -67,6 +67,13 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := secretSettings(req.Setup); err != nil {
 		return err
 	}
+	if l := req.Setup.Login; l != "" && l != app.Spec.Access.Auth.Mode && app.Spec.Owner == "" {
+		// The CRD refuses a new login mode: a running app keeps its sign-in.
+		return &Error{Status: http.StatusConflict, Code: "login-fixed",
+			Msg:    fmt.Sprintf("%s keeps how people sign in", app.Name),
+			Detail: "How people sign in is set when an app is installed and cannot change while it runs.",
+			Next:   []Step{{Text: "Leave sign-in as it is and change the rest."}, {Text: "To change it, remove the app and install it again with the new sign-in.", Operation: "removeApp"}}}
+	}
 	next := app.Spec.DeepCopy()
 	req.Setup.Apply(next)
 	if next.Owner != "" {

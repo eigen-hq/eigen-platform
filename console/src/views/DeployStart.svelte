@@ -186,8 +186,8 @@
         <p class="rh">How people get in</p>
         <div class="row-b static">
           <span class="glyph"><Icon name="lock" size={16} /></span>
-          <span class="what"><strong>Sign-in</strong><small>{personal ? "Only you, through the cell's login." : LOGINS.find(([k]) => k === draft.login)?.[1]}</small></span>
-          {#if !personal}<Segmented bind:value={draft.login} label="How people sign in" options={[["proxy", "Cell's login"], ["oidc", "Cell accounts"], ["none", "Open"]]} />{/if}
+          <span class="what"><strong>Sign-in</strong><small>{personal ? "Only you, through the cell's login." : LOGINS.find(([k]) => k === draft.login)?.[1]}{#if app && !personal} It stays as installed: to change it, remove the app and install it again.{/if}</small></span>
+          {#if !personal && !app}<Segmented bind:value={draft.login} label="How people sign in" options={[["proxy", "Cell's login"], ["oidc", "Cell accounts"], ["none", "Open"]]} />{/if}
         </div>
         <details class="row-d" open={false}>
           <summary><span class="glyph"><Icon name="globe" size={16} /></span><span class="what"><strong>Ways in</strong><small>{personal ? "A personal app opens no ports and no other names." : waysSummary}</small></span><span class="chev" aria-hidden="true"></span></summary>
