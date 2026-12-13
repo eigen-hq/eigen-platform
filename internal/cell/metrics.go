@@ -143,3 +143,30 @@ func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql stri
 	}
 	return out, nil
 }
+
+// The connections to a database apps share (E-528): CloudNativePG's
+// exporter, on port DBMetricsPort of each instance, runs DBClientsQuery
+// from ConfigMap DBClientsConfigMap (key DBClientsKey) and answers, per
+// client address, cnpg_cell_clients_connections (open) and
+// cnpg_cell_clients_busy (running a query now). Every app that shares the
+// database logs in as its owner (E-372), so the address is what tells them
+// apart.
+const (
+	DBClientsConfigMap = "cell-db-clients"
+	DBClientsKey       = "queries"
+	DBMetricsPort      = 9187
+	DBClientsQuery     = `cell_clients:
+  primary: true
+  query: "SELECT pg_catalog.host(client_addr) AS address, pg_catalog.count(*) AS connections, pg_catalog.count(*) FILTER (WHERE state = 'active') AS busy FROM pg_catalog.pg_stat_activity WHERE backend_type = 'client backend' AND client_addr IS NOT NULL GROUP BY 1"
+  metrics:
+    - address:
+        usage: LABEL
+        description: The client's address
+    - connections:
+        usage: GAUGE
+        description: Connections open from the address
+    - busy:
+        usage: GAUGE
+        description: Connections from the address running a query
+`
+)

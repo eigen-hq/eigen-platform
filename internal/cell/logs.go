@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -100,4 +101,55 @@ func DNSLines(ctx context.Context, base string, start, end time.Time) ([]LogLine
 		out = append(out, l)
 	}
 	return out, nil
+}
+
+// LogCount is how many lines held one combination of the values a count
+// was taken by.
+type LogCount struct {
+	By map[string]string
+	N  int64
+}
+
+// countLogsBy counts the lines query selects in [start, end) by the fields
+// named, from the log store at base (LogsURL if empty). The query and
+// fields are the platform's own, never words of a person or an app.
+func countLogsBy(ctx context.Context, base, query string, by []string, start, end time.Time) ([]LogCount, error) {
+	if base == "" {
+		base = LogsURL
+	}
+	res, err := queryStore(ctx, "log", base, "/select/logsql/stats_query", url.Values{
+		"query": {query + " | stats by (" + strings.Join(by, ", ") + ") count() lines"},
+		"start": {start.UTC().Format(time.RFC3339Nano)}, "end": {end.UTC().Format(time.RFC3339Nano)}, "time": {end.UTC().Format(time.RFC3339Nano)},
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LogCount, 0, len(res))
+	for _, r := range res {
+		_, v, ok := Sample(r.Value)
+		if !ok {
+			return nil, fmt.Errorf("the log store answered no count: %v", r.Value)
+		}
+		delete(r.Metric, "__name__")
+		out = append(out, LogCount{By: r.Metric, N: int64(v)})
+	}
+	return out, nil
+}
+
+// IngressCalls counts the ingress's (Traefik's) access log lines in
+// [start, end) by the client's address (ClientHost) and the route
+// (RouterName) (E-528). The ingress logs those two fields alone: no path,
+// query, header or user.
+func IngressCalls(ctx context.Context, base string, start, end time.Time) ([]LogCount, error) {
+	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="kube-system"} kubernetes.container_name:=traefik RouterName:*`,
+		[]string{"ClientHost", "RouterName"}, start, end)
+}
+
+// ToolCalls counts the MCP gateway's access log lines of tool calls in
+// [start, end) by the app (mcp.target) and the person whose token called
+// it (cell.user) (E-528). Calls through the API's listener carry no token,
+// so no person: agents' calls are the API's own record.
+func ToolCalls(ctx context.Context, base string, start, end time.Time) ([]LogCount, error) {
+	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=gateway mcp.method.name:="tools/call" cell.user:*`,
+		[]string{"mcp.target", "cell.user"}, start, end)
 }

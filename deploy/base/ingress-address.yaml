@@ -30,6 +30,20 @@ spec:
     metrics:
       prometheus:
         addRoutersLabels: true
+    # Who calls which app through the ingress (E-528): one JSON line per
+    # request with the client's address and the route, nothing else (no
+    # path, query, header or user). The log store keeps it 7 days; the API
+    # counts the lines of the cell's own pods.
+    logs:
+      access:
+        enabled: true
+        format: json
+        fields:
+          general:
+            defaultmode: drop
+            names: {ClientHost: keep, RouterName: keep}
+          headers:
+            defaultmode: drop
 ---
 # The flood guard (E-437): requests per visitor address, an IPv6 address by
 # its /64. A whole office shares one address, and a busy person makes about

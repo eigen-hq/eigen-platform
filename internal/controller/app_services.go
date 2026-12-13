@@ -63,6 +63,10 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
 		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
 	}
+	// CloudNativePG fills in the rest of monitoring: only the queries count.
+	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); app.Block() && !equality.Semantic.DeepEqual(q, dbClientsMonitoring()["customQueriesConfigMap"]) {
+		spec["monitoring"] = dbClientsMonitoring()
+	}
 	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
 		spec["imageName"] = PostgresImage
 	}

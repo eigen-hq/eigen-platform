@@ -77,7 +77,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Disk per app: how much space each app's data takes, with a history like its CPU and memory (CPU and memory per app and machine, E-87, and disk per machine, E-266, run) | open | |
-| Map: wiring and traffic between apps and agents inside the cell, which app uses which (a shared database, models, tools, agents acting on it) and how much. Nothing joins these yet, and no traffic between apps is recorded; who gets in and what leaves the cell is on In and out (E-511, E-512) | open | |
+| Map of the cell in the console: the picture of who uses which app, with the numbers of `getWiring` (E-528), drawn in the console's new design | open | |
 | Findings with an agent action beyond duplicate apps (those are on What they do, E-464): for example an app nobody signed in to for 30 days, with Ops proposing what to do about it | open | |
 
 ### Backups and data

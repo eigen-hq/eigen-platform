@@ -15,6 +15,7 @@ import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, typ
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { boundary } from "./boundary.ts";
+import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
@@ -1416,6 +1417,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);
+    // The wiring (E-528): admins, auditors and agents.
+    case "GET wiring":
+      if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
+      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `no app ${query.get("app")}`);
+      return wiring(c, Date.now(), query.get("app"), query.get("range") ?? "7d");
     case "PUT apps/:name/expected-hosts": {
       find(c.apps, b!, "app");
       const hosts = (body.hosts as string[] | undefined) ?? [];

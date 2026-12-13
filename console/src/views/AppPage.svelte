@@ -40,6 +40,7 @@
   import { roof, series, spanMs, type Span, type Usage } from "../lib/usage";
   import AppClients from "./AppClients.svelte";
   import AppActsFor from "./AppActsFor.svelte";
+  import AppWiring from "./AppWiring.svelte";
   import AppAdapted from "./AppAdapted.svelte";
   import AppChange from "./AppChange.svelte";
   import AppKnowledge from "./AppKnowledge.svelte";
@@ -889,6 +890,7 @@
 {/if}
 <AppClients {app} />
 <AppActsFor {app} {admin} {changes} ask={(patch, reason) => actOrThrow(async () => outcome(must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch, reason } }))))} />
+{#if admin}<AppWiring app={app.name} {title} />{/if}
 {#if admin && !app.cutOff}<AppKnowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} />{/if}
 
 {#if app.hosts.length}

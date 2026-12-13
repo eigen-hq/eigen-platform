@@ -54,6 +54,12 @@ func TestGatewayConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	var conf struct {
+		Config struct {
+			Logging struct{ Format string }
+		}
+		FrontendPolicies struct {
+			AccessLog struct{ Add map[string]string } `json:"accessLog"`
+		} `json:"frontendPolicies"`
 		Gateways map[string]struct{ Port int }
 		Routes   []struct {
 			Gateways []string
@@ -116,6 +122,11 @@ func TestGatewayConfig(t *testing.T) {
 	}
 	if err := yaml.UnmarshalStrict([]byte(out), &conf); err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+	// Each request a JSON line naming the person whose token called it
+	// (E-528).
+	if conf.Config.Logging.Format != "json" || conf.FrontendPolicies.AccessLog.Add["cell.user"] != "jwt.preferred_username" {
+		t.Errorf("access log: %s", out)
 	}
 	if len(conf.Routes) != 3 || len(conf.Routes[0].Backends) != 1 || conf.Gateways["default"].Port != 3000 ||
 		!slices.Equal(conf.Routes[0].Gateways, []string{"default"}) {
