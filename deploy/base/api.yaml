@@ -102,6 +102,10 @@ rules:
   - apiGroups: [""]
     resources: [pods, events]
     verbs: [list]
+  # The pod a sensor hit names (E-515).
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get]
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
