@@ -11,6 +11,8 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -126,9 +128,19 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 	case cellv1.RunRunning:
 		if cr.Status.AppliedAt == nil {
 			r.to(d, cellv1.DeployStartStage, "Change "+cr.Name+" "+does(cr)+" the app.")
+			break
+		}
+		why, err := r.certWait(ctx, cr)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if why != "" {
+			r.to(d, cellv1.DeployCheck, "The app runs; its address waits for its certificate: "+why+".")
 		} else {
 			r.to(d, cellv1.DeployCheck, "The app starts; the platform checks that it answers.")
 		}
+		// The app's state comes without an event of the change.
+		return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 	case cellv1.RunSucceeded:
 		return r.ready(ctx, d, cr)
 	case cellv1.RunRejected:
@@ -143,6 +155,23 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
 			return r.fail(d, why+".")
 		}
+		// An install that stays in place and waits for its certificate alone
+		// is no packer's: no manifest helps (E-477). It is done once the
+		// app is healthy, as the app is then (failedInstall).
+		if cr.Status.Phase == cellv1.RunFailed && cr.Spec.Action == actionInstall && d.Status.Task == "" {
+			app, err := r.changedApp(ctx, cr)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if app != nil && appReadyAt(app, app.Generation) {
+				return r.ready(ctx, d, cr)
+			}
+			if why := certWaitOf(app); why != "" {
+				r.to(d, cellv1.DeployCheck, "The app runs; its address waits for its certificate: "+why+". The deploy is done by itself once it is there.")
+				return ctrl.Result{RequeueAfter: time.Minute}, nil
+			}
+		}
+		// The app gone or no longer waiting: the change's own words end it.
 		if strings.Contains(cr.Status.Message, certNotYet) || strings.Contains(cr.Status.Message, certNotIssued) {
 			return r.fail(d, cr.Status.Message)
 		}
@@ -259,4 +288,36 @@ func answers(ctx context.Context, url, host string) error {
 		return nil
 	}
 	return fmt.Errorf("HTTP %d", resp.StatusCode)
+}
+
+// changedApp is the app cr put in place, nil when it is gone or another
+// took its name.
+func (r *DeployReconciler) changedApp(ctx context.Context, cr *cellv1.ChangeRequest) (*cellv1.App, error) {
+	var app cellv1.App
+	if err := r.Get(ctx, client.ObjectKey{Name: cr.Spec.App}, &app); err != nil {
+		return nil, client.IgnoreNotFound(err)
+	}
+	if cr.Status.AppUID != "" && string(app.UID) != cr.Status.AppUID {
+		return nil, nil
+	}
+	return &app, nil
+}
+
+// certWait is certWaitOf for the app cr put in place.
+func (r *DeployReconciler) certWait(ctx context.Context, cr *cellv1.ChangeRequest) (string, error) {
+	app, err := r.changedApp(ctx, cr)
+	return certWaitOf(app), err
+}
+
+// certWaitOf says in plain words why app runs without a
+// certificate for its address yet (E-477); "" when it waits for none.
+func certWaitOf(app *cellv1.App) string {
+	if app == nil {
+		return ""
+	}
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
+	if c == nil || c.Status != metav1.ConditionFalse || c.Reason != reasonCertLimit && c.Reason != reasonCertPending {
+		return ""
+	}
+	return strings.TrimPrefix(c.Message, certPrefix)
 }
