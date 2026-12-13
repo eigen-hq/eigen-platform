@@ -44,7 +44,7 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 ## If it does not work
 
 - **No price for** a model: its tokens are not counted. While something is bounded, agents with a budget wait and apps or keys with a budget stop until it has one. Type its name under **Another model** and press **Add a price**.
-- "no price for ... while a budget bounds the agents": while a budget bounds agents, every model that may answer them needs a price, so the save, a new provider or a task's model is refused. Fill in the prices the console asks for.
+- "Model ... has no price": while a budget bounds agents, every model that may answer them needs a price, so the save, a new provider or a task's model is refused. A budget in US dollars takes the price of each provider's models from the release's price list when you leave it empty; enter the prices the list does not know, and all of them in another currency.
 - **Reached: agent tasks wait until next month or a higher budget**: the budget of all agents is spent. Raise it, or wait for the next month.
 - No warning mail came: the cell has no mail server or the admin has no address (see Guide: Set up the cell's mail). The console is then the only sign.
 - The spend runs a little above the invoice: cache reads count at the full input price.
