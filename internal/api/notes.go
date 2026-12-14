@@ -126,7 +126,8 @@ func noteError(err error) error {
 func agentMay(task taskRef) func(store.Note) error {
 	_, write := noteScopes(task.App)
 	return func(n store.Note) error {
-		if n.Scope != write && (task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
+		// About the person only in a task about the cell, as createNote keeps it.
+		if n.Scope != write && (task.App != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
 			return errorf(http.StatusForbidden, "note %d is not about what task %s is about", n.ID, task.Name)
 		}
 		if n.WriterKind != store.ByAgent {
@@ -134,6 +135,31 @@ func agentMay(task taskRef) func(store.Note) error {
 		}
 		return nil
 	}
+}
+
+// notOthers keeps what is kept about a person to that person (E-557): the
+// note operations of an admin do not reach another person's notes.
+func notOthers(c *Caller) func(store.Note) error {
+	return func(n store.Note) error {
+		if n.Scope.Kind == store.ScopePerson && n.Scope.Name != c.ID {
+			return errorf(http.StatusNotFound, "there is no note %d", n.ID)
+		}
+		return nil
+	}
+}
+
+// mayTouch checks a note before an operation the store does not check.
+func mayTouch(ctx context.Context, ns Notes, id int64, may func(store.Note) error) error {
+	notes, err := ns.Notes(ctx, nil, true)
+	if err != nil {
+		return err
+	}
+	for _, n := range notes {
+		if n.ID == id {
+			return may(n)
+		}
+	}
+	return nil // the store answers for a note that is not there
 }
 
 func (s *Server) listNotes(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -233,7 +259,7 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	n := store.Note{Text: text, WriterKind: store.ByPerson, Writer: c.Username}
-	var may func(store.Note) error
+	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		task := taskOf(r.Context())
 		n.WriterKind, n.Task, may = store.ByAgent, task.Name, agentMay(task)
@@ -258,7 +284,7 @@ func (s *Server) deleteNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	var task string
-	var may func(store.Note) error
+	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		t := taskOf(r.Context())
 		task, may = t.Name, agentMay(t)
@@ -273,13 +299,16 @@ func (s *Server) deleteNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 // purgeNote deletes a retired note for good. It is an operation of its own,
 // so a forget sent twice never deletes; the store checks in the deletion
 // that the note is retired, so a restore in between keeps it (409).
-func (s *Server) purgeNote(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) purgeNote(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ns, err := s.notes()
 	if err != nil {
 		return err
 	}
 	id, err := noteID(r)
 	if err != nil {
+		return err
+	}
+	if err := mayTouch(r.Context(), ns, id, notOthers(c)); err != nil {
 		return err
 	}
 	if err := ns.DeleteNote(r.Context(), id); err != nil {
@@ -298,6 +327,9 @@ func (s *Server) restoreNote(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	id, err := noteID(r)
 	if err != nil {
+		return err
+	}
+	if err := mayTouch(r.Context(), ns, id, notOthers(c)); err != nil {
 		return err
 	}
 	out, err := ns.RestoreNote(r.Context(), id, c.Username)

@@ -229,7 +229,11 @@ func TestNotesAboutPeople(t *testing.T) {
 	cellAsk.Spec.Kind, cellAsk.Spec.App = "ask", ""
 	cellAsk.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
 	cellAsk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
-	h := newHarness(t, cellAsk)
+	appAsk := pendingTask("app-ask")
+	appAsk.Spec.Kind = "ask"
+	appAsk.Spec.Requester = cellAsk.Spec.Requester
+	appAsk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	h := newHarness(t, cellAsk, appAsk)
 	h.server.Notes = &store.Memory{}
 	// In a task about an app, what its logs say stays in its notes.
 	if code, body := h.do("POST", "/v0/notes", "agent", map[string]any{"text": "x", "person": true}); code != 403 {
@@ -242,6 +246,12 @@ func TestNotesAboutPeople(t *testing.T) {
 		t.Fatalf("agent's note about the person: %d %v", code, body)
 	}
 	id := field(body, "id").(string)
+	// A task about an app of the same person does not change it either.
+	h.agentTask = "app-ask"
+	if code, _ := h.do("PUT", "/v0/notes/"+id, "agent", map[string]any{"text": "y"}); code != 403 {
+		t.Errorf("the person's note from an app's task: %d", code)
+	}
+	h.agentTask = "cell-ask"
 	if code, body := h.do("POST", "/v0/notes", "admin", map[string]any{"text": "The cloud is Files.", "kind": "word"}); code != 201 || field(body, "kind") != "word" || field(body, "scope", "kind") != "cell" {
 		t.Errorf("a word: %d %v", code, body)
 	}
@@ -262,6 +272,15 @@ func TestNotesAboutPeople(t *testing.T) {
 	}
 	if code, body := h.do("GET", "/v0/notes", "admin", nil); code != 200 || len(body.([]any)) != 1 {
 		t.Errorf("another admin's list: %d %v", code, body)
+	}
+	// Nor does another admin change, forget, restore or purge them.
+	if code, _ := h.do("PUT", "/v0/notes/"+id, "admin", map[string]any{"text": "y"}); code != 404 {
+		t.Errorf("another admin corrects it: %d", code)
+	}
+	for _, op := range [][2]string{{"DELETE", ""}, {"POST", "/restore"}, {"POST", "/purge"}} {
+		if code, _ := h.do(op[0], "/v0/notes/"+id+op[1], "admin", nil); code != 404 {
+			t.Errorf("another admin %s %s: %d", op[0], op[1], code)
+		}
 	}
 	h.server.Authenticate = harnessAuth
 	if code, body := h.do("GET", "/v0/me/notes", "viewer", nil); code != 200 || len(body.([]any)) != 0 {
