@@ -141,9 +141,14 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 	}
 
+	// The company's name to show, "" while unset (#603).
+	company, err := cell.ReadCompany(ctx, r.Client)
+	if err != nil {
+		return false, "", err
+	}
 	data := map[string]any{
 		"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": ns},
-		"cell":   map[string]any{"domain": cfg.Domain, "caConfigMap": caConfigMap, "address": cfg.PublicAddress},
+		"cell":   map[string]any{"domain": cfg.Domain, "caConfigMap": caConfigMap, "address": cfg.PublicAddress, "company": company},
 		"access": map[string]any{"host": addr, "url": "https://" + addr, "cellHost": host, "hosts": hostNames(extra)},
 	}
 	secrets := map[string]any{}
@@ -444,9 +449,10 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		// Traefik prefers an HTTPS router of a name to a TCP route of it and
 		// picks among routes of a name by rule length, so a host has the
-		// app's one route on 443; certificate challenges stay on port 80.
+		// app's one route on 443; certificate challenges stay on port 80,
+		// and the routes of its limited paths take a longer rule (E-541).
 		for _, ing := range own.Items {
-			if ing.Name != app.Name && ing.Annotations["traefik.ingress.kubernetes.io/router.entrypoints"] != "web" && slices.ContainsFunc(ing.Spec.Rules, func(r networkingv1.IngressRule) bool { return r.Host == h.FQDN }) {
+			if ing.Name != app.Name && ing.Labels[edgeLabel] != "true" && ing.Annotations["traefik.ingress.kubernetes.io/router.entrypoints"] != "web" && slices.ContainsFunc(ing.Spec.Rules, func(r networkingv1.IngressRule) bool { return r.Host == h.FQDN }) {
 				return false, fmt.Sprintf("host %s: ingress %s of the app serves %s over HTTPS", h.Name, ing.Name, h.FQDN), nil
 			}
 		}

@@ -655,6 +655,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/move-in/backups", RoleAdmin, s.listFoundBackups},
 		{"POST", "/v0/move-in/backups", RoleAdmin, s.lookForBackups},
 		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
+		{"GET", "/v0/company", RoleViewer, s.getCompany},
+		{"PUT", "/v0/company", RoleAdmin, s.setCompany},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},

@@ -34,7 +34,7 @@ func TestCatalogRenders(t *testing.T) {
 		}
 		data := map[string]any{
 			"app":      map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": "sha256:x", "namespace": Namespace(app.Name)},
-			"cell":     map[string]any{"domain": "cell.test", "caConfigMap": caConfigMap, "address": "1.2.3.4"},
+			"cell":     map[string]any{"domain": "cell.test", "caConfigMap": caConfigMap, "address": "1.2.3.4", "company": ""},
 			"access":   map[string]any{"host": "x.cell.test", "url": "https://x.cell.test", "hosts": map[string]any{}},
 			"secrets":  secrets,
 			"database": map[string]any{"host": "db", "port": "5432", "name": "d", "user": "u", "secretName": "s", "scheme": "postgresql"},

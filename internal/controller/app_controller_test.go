@@ -429,6 +429,9 @@ func TestImageAppLifecycle(t *testing.T) {
 				Env: []corev1.EnvVar{
 					{Name: "DB_HOST", Value: "{{ .database.host }}"},
 					{Name: "ISSUER", Value: "{{ .auth.issuer }}"},
+					// Read on every cell, empty without a grant (#606).
+					{Name: "APP_TOOLS_URL", Value: "{{ .auth.appTools.url }}"},
+					{Name: "COMPANY", Value: "{{ .cell.company }}"},
 					{Name: "LLM_URL", Value: "{{ .models.openaiUrl }}"},
 					{Name: "LLM_MODEL", Value: "{{ .models.names.default }}"},
 					{Name: "INDEX_URL", Value: "{{ .context.url }}"},
@@ -478,7 +481,7 @@ func TestImageAppLifecycle(t *testing.T) {
 		env[e.Name] = e
 	}
 	if env["DB_HOST"].Value != "db-rw.app-notes.svc.cluster.local" ||
-		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" ||
+		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" ||
 		env["ADMIN_PASSWORD"].ValueFrom.SecretKeyRef.Name != "secret-admin" ||
 		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "notes/default" ||
 		env["LLM_KEY"].ValueFrom.SecretKeyRef.Name != "cell-models" ||
@@ -1155,4 +1158,20 @@ func TestHelmRepositoryChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	gone(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}})
+}
+
+// An app is never granted its own tools: it calls itself directly (#608).
+func TestAppToolsNotItself(t *testing.T) {
+	app := &cellv1.App{
+		ObjectMeta: metav1.ObjectMeta{Name: "selfish"},
+		Spec: cellv1.AppSpec{
+			Version: "1",
+			Source:  cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
+			Access: cellv1.Access{Subdomain: "selfish", Port: 80, Auth: cellv1.Auth{Mode: "oidc"},
+				AppTools: []cellv1.AppTools{{App: "selfish"}}},
+		},
+	}
+	if err := k8s.Create(context.Background(), app); err == nil || !strings.Contains(err.Error(), "calls its own tools directly") {
+		t.Errorf("API accepted a self-grant: %v", err)
+	}
 }

@@ -131,10 +131,10 @@ func (p *ProbeTargets) Sync(ctx context.Context) error {
 			continue
 		}
 		rule := ings.Items[at].Spec.Rules[0]
-		svc := rule.HTTP.Paths[0].Backend.Service
-		if svc == nil {
+		if rule.HTTP.Paths[0].Backend.Service == nil {
 			continue
 		}
+		svc, port := insideService(&ings.Items[at], &app)
 		path := app.Spec.Health.Path
 		if path == "" {
 			path = "/"
@@ -149,7 +149,7 @@ func (p *ProbeTargets) Sync(ctx context.Context) error {
 			targets = append(targets, fileTarget{Targets: []string{probers[kind] + "." + cell.SystemNamespace + ".svc.cluster.local:9115"}, Labels: l})
 		}
 		probe(cell.ProbePublic, app.Status.URL+"/", nil)
-		probe(cell.ProbeInside, fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc.Name, Namespace(app.Name), svc.Port.Number, path),
+		probe(cell.ProbeInside, fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", svc, Namespace(app.Name), port, path),
 			map[string]string{"__param_hostname": rule.Host})
 	}
 	ingress, err := p.running(ctx, "kube-system", "traefik")
@@ -216,4 +216,14 @@ func (p *ProbeTargets) running(ctx context.Context, ns, name string) ([]corev1.P
 	return slices.DeleteFunc(pods.Items, func(p corev1.Pod) bool {
 		return p.Status.Phase != corev1.PodRunning || p.Spec.NodeName == "" || p.Status.PodIP == "" || p.DeletionTimestamp != nil
 	}), nil
+}
+
+// insideService is the service and port the inside probe asks: the app's
+// own, also while its route leads to the visitor check (E-541).
+func insideService(ing *networkingv1.Ingress, app *cellv1.App) (string, int32) {
+	if own := ing.Annotations[edgeService]; own != "" {
+		return own, app.Spec.Access.Port
+	}
+	b := ing.Spec.Rules[0].HTTP.Paths[0].Backend.Service
+	return b.Name, b.Port.Number
 }
