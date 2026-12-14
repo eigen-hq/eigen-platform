@@ -39,6 +39,9 @@ const (
 	// edgeLabel marks an app's routes and middlewares for its paths, so
 	// those of a path it no longer has go.
 	edgeLabel = "cell.internal/edge"
+	// edgeService names the app's own service on its Ingress while its
+	// routes lead to the check.
+	edgeService = "cell.internal/service"
 	// refusedPage turns a refusal of a limit (413, 429) into a page that
 	// says why, or JSON for a script (deploy/base/api.yaml).
 	refusedPage = "cell-system-cell-refused@kubernetescrd"
@@ -92,6 +95,8 @@ func edge(app *cellv1.App, ing *networkingv1.Ingress, svc string, chain []string
 		for _, r := range own {
 			r.HTTP.Paths[0].Backend = backend("/")
 		}
+		// The inside probe asks the app itself, not the check.
+		ing.Annotations[edgeService] = svc
 	}
 	paths := map[string]*cellv1.RouteLimit{}
 	for i, l := range app.Spec.Access.Limits {
