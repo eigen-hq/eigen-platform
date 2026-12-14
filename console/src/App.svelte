@@ -36,11 +36,11 @@
   import MapPage from "./pages/start/Map.svelte";
   import Knowledge from "./pages/start/Knowledge.svelte";
   import Me from "./pages/me/Me.svelte";
-  import DeployPage from "./views/DeployPage.svelte";
+  import Deploy from "./pages/deploy/Deploy.svelte";
   import Assistant from "./pages/me/Assistant.svelte";
   import Guide from "./pages/guide/Guide.svelte";
-  import MyOwnApps from "./views/MyOwnApps.svelte";
-  import Malware from "./views/Malware.svelte";
+  import OwnApps from "./pages/own/OwnApps.svelte";
+  import Malware from "./pages/malware/Malware.svelte";
   import AppMap from "./views/AppMap.svelte";
   import { adoptZone } from "./lib/adoptzone";
 
@@ -212,6 +212,8 @@
     "/agents": { page: Agents, for: ["admin"] },
     "/changes": { page: Changes },
     "/map": { page: MapPage, for: ["admin"] },
+    "/deploys": { page: Deploy, for: ["admin"] },
+    "/malware": { page: Malware, for: ["admin"] },
   };
   const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
 </script>
@@ -244,6 +246,8 @@
       <Assistant {cell} {admin} />
     {:else if section === "/guide"}
       <Guide open={rest} {admin} onnavigate={navigate} />
+    {:else if section === "/own"}
+      <OwnApps {role} {admin} {cell} {me} onnavigate={navigate} />
     {:else if runs && page}
       {@const P = page}
       {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
@@ -251,14 +255,8 @@
       <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
       <div class="legacy">
-        {#if section === "/own"}
-          <MyOwnApps />
-        {:else if section === "/jobs" && admin}
+        {#if section === "/jobs" && admin}
           <AppMap onnavigate={navigate} />
-        {:else if section === "/malware" && admin}
-          <Malware open={rest} onnavigate={navigate} />
-        {:else if section === "/deploys" && admin && rest}
-          {#key rest}<DeployPage name={rest} me={me.username} onnavigate={navigate} />{/key}
         {:else}
           {@const theirs = PAGES[section]?.for}
           {#if theirs}
