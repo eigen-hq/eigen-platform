@@ -23,6 +23,7 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -2827,7 +2828,10 @@ export function mock(): Plugin {
           // An upload's body is an archive, not JSON: the mock drops it.
           const upload = path === "/v0/deploys/upload";
           if (upload) await new Promise((done) => req.on("end", done).resume());
-          const out = answer(state, method, path, url.searchParams, method === "GET" || upload ? {} : await json(req));
+          // The design's states (mock/state.ts) shape what is read.
+          const look = method === "GET" ? mockState(req.headers.cookie) : undefined;
+          const read = answer(look ? shaped(state, look) : state, method, path, url.searchParams, method === "GET" || upload ? {} : await json(req));
+          const out = look ? after(path, read) : read;
           if (out === undefined) {
             res.writeHead(204).end();
             return;
