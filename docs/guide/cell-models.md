@@ -38,7 +38,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 - A model marked **used by the knowledge search** is the small one that lets the search find by meaning. It answers no questions, and you change it in Knowledge (see Guide: Share knowledge with people and agents).
 - Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, always. No provider hears them.
 
-Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Approve and apply**.
+Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Yes, apply it**.
 
 ## If it does not work
 

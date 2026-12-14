@@ -1,0 +1,742 @@
+/* The conversation with the agent (E-561), from the design's thread: the
+   person's words on the right, the agent's as plain text, buttons right
+   under them, ideas, then the box. Theme tokens only. */
+.tk {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.tk-th {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.tk-q {
+  justify-self: end;
+  max-width: 85%;
+  background: var(--ink);
+  color: var(--bg-page);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg);
+  padding: 6px 12px;
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  animation: tkin 0.3s var(--ease) both;
+}
+.tk-q small {
+  display: block;
+  font-size: var(--t-micro);
+  opacity: 0.7;
+}
+.tk-q.next {
+  opacity: 0.7;
+}
+.tk-a {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+  font-size: var(--t-body);
+  line-height: var(--lh);
+  color: var(--ink);
+  animation: tkin 0.3s var(--ease) both;
+}
+.tk-a > * {
+  max-width: 100%;
+}
+.tk-a .tx {
+  display: block;
+  max-width: 64ch;
+  text-wrap: pretty;
+}
+.tk-a .tx :is(p, ul, ol) {
+  margin: 0 0 8px;
+}
+.tk-a .tx :is(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+.tk-a .mute,
+.tk .mute {
+  color: var(--mute);
+}
+.tk-a .streaming {
+  color: var(--t2);
+}
+.tk-n {
+  margin: 0;
+  font-size: var(--t-cap);
+  line-height: 1.4;
+  color: var(--mute);
+}
+.tk-dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 1.5em;
+}
+.tk-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mute);
+  animation: tkd 1s ease-in-out infinite;
+}
+.tk-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.tk-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes tkd {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@keyframes tkin {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.tk-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tk-live .doing {
+  font-size: var(--t-cap);
+  color: var(--mute);
+}
+/* Live agent work is the one thing that moves: the words in the gradient. */
+:root[data-lv] .tk-live .doing {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tk .btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tk-say {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: var(--t-cap);
+  color: var(--mute);
+  cursor: pointer;
+}
+.tk-say:hover {
+  color: var(--ink);
+}
+.tk-fail {
+  margin: 0;
+  font-size: var(--t-cap);
+  color: var(--bad);
+}
+
+/* Under the words: what it understood, how its change went, the options. */
+.tk-u,
+.tk-rc {
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--t2);
+}
+.tk-u > span:first-child {
+  color: var(--mute);
+}
+.tk-rc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.tk-rc.worked {
+  color: var(--ok-ink, var(--ink));
+}
+.tk-rc.didNotWork {
+  color: var(--bad);
+}
+.tk-rc .lk {
+  font-size: var(--t-cap);
+}
+.tk-blocks {
+  width: 100%;
+}
+.tk-opts {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.tk-o,
+.tk-card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+}
+.tk-o.rec {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.tk-o .ot,
+.tk-ch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tk-o .pick {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.tk-o .why,
+.tk-card .why {
+  margin: 0;
+  color: var(--t2);
+}
+.tk-o .cost,
+.tk-card .cap,
+.tk .cap {
+  margin: 0;
+  font-size: var(--t-cap);
+  color: var(--mute);
+}
+.tk-o .btns,
+.tk-card .btns {
+  margin-top: 4px;
+}
+.tk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--bg-page);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+.tk-row:hover {
+  box-shadow: inset 0 0 0 1px var(--hl);
+}
+.tk-row span {
+  flex: 1;
+  min-width: 0;
+}
+.tk-row small {
+  color: var(--mute);
+  font-size: var(--t-cap);
+}
+.tk-list {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.tk-plan {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.tk-plan li small {
+  margin-left: 6px;
+  color: var(--mute);
+  font-size: var(--t-cap);
+}
+.tk-plan li .pw {
+  display: block;
+  margin: 0;
+}
+.tk-dl {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+}
+.tk-dl div {
+  display: grid;
+  grid-template-columns: minmax(80px, 30%) minmax(0, 1fr);
+  gap: 8px;
+}
+.tk-dl dt {
+  color: var(--mute);
+  font-size: var(--t-cap);
+}
+.tk-dl dd {
+  margin: 0;
+  font-size: var(--t-cap);
+  overflow-wrap: anywhere;
+}
+.tk-creds {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.tk-creds label,
+.tk-why {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.tk-creds :is(input, textarea),
+.tk-why input {
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 8px 10px;
+  border-radius: var(--r-sm, 8px);
+  border: 1px solid var(--line);
+  background: var(--bg-page);
+  color: var(--ink);
+}
+.tk-ended {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: var(--t-cap);
+  color: var(--mute);
+}
+.tk-ended li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tk-more {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.tk-more button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--t-cap);
+}
+.tk-find {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+}
+.tk-find li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+}
+.tk-find .st {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--mute);
+  padding-top: 2px;
+}
+.tk-find .confirmed .st {
+  color: var(--ink);
+}
+.tk-find .affected .st {
+  color: var(--warn-ink, var(--warn));
+}
+.tk-find .cl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.tk-find q {
+  display: block;
+  width: 100%;
+  font-size: var(--t-cap);
+  color: var(--t2);
+}
+.tk .stp {
+  border: 0;
+  background: var(--bg-page);
+  border-radius: var(--r-xs);
+  padding: 0 6px;
+  font-size: var(--t-micro);
+  color: var(--t2);
+  cursor: pointer;
+}
+.tk-tech {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-size: var(--t-cap);
+}
+.tk-tech ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.tk-tech li {
+  display: grid;
+  grid-template-columns: 28px 132px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 4px;
+  border-radius: var(--r-xs);
+}
+.tk-tech li.hit {
+  background: var(--tint2);
+}
+.tk-tech .raw li {
+  grid-template-columns: 132px minmax(0, 1fr);
+}
+.tk-tech code,
+.tk-tech .args {
+  overflow-wrap: anywhere;
+}
+.tk-tech pre {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-sm, 8px);
+  background: var(--bg-page);
+}
+.tk-tech pre.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tk-tech summary {
+  cursor: pointer;
+}
+
+/* Handing over to a person: what goes along, then who. */
+.tk-hand q {
+  font-weight: 600;
+}
+.tk-hand ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--t-cap);
+  color: var(--mute);
+}
+.tk-hand .who {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--hl);
+}
+.tk-hand .nm {
+  font-weight: 600;
+  min-width: 0;
+}
+.tk-hand .nm small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--t-cap);
+  color: var(--mute);
+}
+.tk-hand .fa {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-page);
+  display: grid;
+  place-items: center;
+}
+
+/* Ideas what to ask: one click sends. */
+.tk-sug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tk-sug button {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--bg-page);
+  font: inherit;
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+}
+.tk-sug button:hover {
+  background: var(--ink);
+  color: var(--bg-page);
+}
+
+/* The box: face, words, voice, options, send. */
+.tk-box {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.tk-in {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid transparent;
+  background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--line), var(--line)) border-box;
+}
+.tk-in:focus-within,
+.tk-in.rec {
+  background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
+}
+:root[data-lv] .tk-in:focus-within,
+:root[data-lv] .tk-in.rec {
+  box-shadow: -10px 0 26px -14px color-mix(in oklch, var(--g1) var(--glw, 0%), transparent), 10px 0 26px -14px color-mix(in oklch, var(--g3) var(--glw, 0%), transparent),
+    0 8px 26px -14px color-mix(in oklch, var(--g2) var(--glw, 0%), transparent);
+}
+.tk-in input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--t-body);
+  color: var(--ink);
+  padding: 0 8px;
+  text-overflow: ellipsis;
+}
+.tk-in input:focus-visible {
+  outline: 0;
+}
+.tk-in input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+.tk-b {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  color: var(--t2);
+  cursor: pointer;
+  transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+}
+.tk-b:hover,
+.tk-b.on {
+  background: var(--tint2);
+  color: var(--ink);
+}
+.tk-b.send {
+  background: var(--ink);
+  color: var(--bg-page);
+  margin-left: 2px;
+}
+.tk-b.send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tk-b.mic.on {
+  background: var(--bad);
+  color: #fff;
+}
+.wavebar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 16px;
+}
+.wavebar i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: wv 0.9s ease-in-out infinite;
+}
+.wavebar i:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.wavebar i:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.wavebar i:nth-child(4) {
+  animation-delay: 0.3s;
+}
+@keyframes wv {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.tk-opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-cap);
+  color: var(--t2);
+}
+.tk-opt .seg2 {
+  font-size: var(--t-cap);
+  padding: 4px;
+  background: var(--bg-page);
+}
+.tk-opt .seg2 span {
+  padding: 4px 12px;
+}
+.tk-sel {
+  height: 30px;
+  border-radius: var(--r-pill);
+  border: 0;
+  background: var(--bg-page);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-cap);
+  padding: 0 12px;
+  max-width: 100%;
+}
+.tk-att {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--bg-page);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-cap);
+  cursor: pointer;
+}
+.tk-att:hover {
+  background: var(--tint2);
+}
+.tk-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tk-files .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--bg-page);
+  font-size: var(--t-cap);
+}
+.tk-files .chip.bad {
+  color: var(--bad);
+}
+.tk-files .chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* In the dock, the box stands out and the cards sit on the page color. */
+.tk-dock .tk-in {
+  height: 56px;
+  padding: 0 8px 0 16px;
+  box-shadow: var(--shadow-lg);
+}
+.tk-dock .tk-in input {
+  font-size: var(--t-lead);
+}
+.tk-dock .tk-b {
+  width: 36px;
+  height: 36px;
+}
+.tk-dock .tk-opt {
+  justify-content: flex-end;
+  background: var(--bg-page);
+  border-radius: var(--r-md);
+  padding: 8px;
+  box-shadow: var(--shadow-lg);
+}
+.tk-dock .tk-opt :is(.seg2, .tk-sel, .tk-att) {
+  background: var(--surface);
+}
+.tk-dock .tk-sug button {
+  background: var(--surface);
+}
+.tk-dock .tk-row {
+  background: var(--surface);
+}
+.tk-dock .tk-o,
+.tk-dock .tk-card {
+  background: var(--surface);
+}
+/* In an area page's band and in a sheet, the cards sit on the page color. */
+:is(.tk-band, .tk-page) :is(.tk-o, .tk-card) {
+  background: var(--bg-page);
+}
+/* A change inside an option is part of that option, not a card of its own. */
+.tk-o .tk-card {
+  background: none;
+  padding: 4px 0 0;
+}
+@media (max-width: 720px) {
+  .tk-tech li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .tk-tech li time {
+    display: none;
+  }
+  .tk-find li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+/* On an area page the ideas come before the box, as in the design. */
+.dask .tk-box {
+  order: 3;
+}

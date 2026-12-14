@@ -19,17 +19,17 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 4. Press **Hand off**. The box says "Ops is on it".
 5. Press **Follow Ops** to open the task.
 
-Result: the task page shows the agent's steps while it works, then its answer: a summary, **Understood as** (the task as the agent read it) and the **Options** it sees.
+Result: the conversation shows what the agent does while it works, then its answer in a few sentences, what it took the question as (**I took it as:**) and the ways it sees to go on. Your question stays on the right, its answer on the left, as in a chat.
 
-Tip: the three bars beside the box set how hard it works: **Quick**, **Balanced** or **Thorough** (the default). More effort takes longer and costs more (Guide: Set budgets for AI).
+Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the default) or **Thorough**. More effort takes longer and costs more (Guide: Set budgets for AI).
 
 ## Answer the agent
 
-1. If **Understood as** is wrong, press **Correct me** and say what you meant.
-2. To go ahead, press **Go with this** on an option. An option that changes something shows the approval slip (Guide: Decide what waits for you).
-3. To ask more, write in the reply box below the answer. The same agent goes on with everything it found.
+1. If **I took it as:** is wrong, press **Not quite?** and say what you meant.
+2. To go ahead, press **Go with this** on an option. An option that changes something asks right there: **Yes, do it** or **No**, and **Details** opens the change (Guide: Decide what waits for you).
+3. To ask more, write in the box below the answer. The same agent goes on with everything it found.
 
-When the agent needs a fact only you have, the task shows **Waiting for your reply** with its question, and as a card on Start too. Answer in the reply box, or press one of its quick choices, such as the one marked **Recommended**.
+When the agent needs a fact only you have, it asks in the conversation, and as a card on Start too. Answer in the box, or press one of its quick choices; the first is its guess. Where it weighs several options, it marks one **My pick**.
 
 ## Hand over a whole job
 
@@ -41,7 +41,7 @@ Ops does the work of running the company's people and apps, not only answers abo
 
 1. Ask, as above. Ops reads who is in which group, who may open which app, and what each app lets the platform do inside it.
 2. Ops answers with one card, **Carry out a plan**: every step in order, each in plain words, such as "Create Finance as a department" or "Open crm to Finance (now: Sales)".
-3. Read the steps. To go ahead, press **Approve and apply**. To change it, reply in your own words ("Finance should not get the CRM"), and Ops proposes a new plan. **Reject** drops it.
+3. Read the steps. To go ahead, press **Yes, apply it**. To change it, reply in your own words ("Finance should not get the CRM"), and Ops proposes a new plan. **No** drops it.
 
 Result: the steps run in order, as you. Groups and people change at once. Who may open an app, and a step inside an app, become changes on Changes that run a moment later, with a backup first where the app keeps data. The agent hears how each step went and answers with what is done.
 
@@ -53,7 +53,7 @@ A plan never makes anyone an admin, manager, auditor or viewer of the cell, neve
 
 Some things no agent reaches: a record at your domain provider, a port on the office router, a key from another service. The agent leaves those as a to-do as a card on Start and on its task, with why it matters and who can do it.
 
-1. Press **Show me how** and follow the steps. Each value has a copy button.
+1. Follow the steps on the card. Each value has a copy button.
 2. Press **I did this**.
 
 Result: the agent checks it, closes the to-do and goes on with the task. If something is still missing, the to-do stays and says what. If you do not press anything, the agent looks by itself after a day, then less and less often. To leave it out, press **We will not do this**: the agent goes on without it.
@@ -62,7 +62,7 @@ Result: the agent checks it, closes the to-do and goes on with the task. If some
 
 When an agent needs something it may not do, such as reading another app's logs, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
 
-1. Press **For this task** to allow it until the task ends, **Always** to allow it in every task, or **No**.
+1. Press **Yes, for this** to allow it until the task ends, **Always** to allow it in every task, or **No**.
 
 Result: the task goes on by itself after any answer. With the right, the agent does what it asked for; a change that needs your approval still waits for it. After a no, it goes on without and says what that means.
 
@@ -86,7 +86,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - **Waiting for an agent**: no model provider works (Guide: Choose the AI models), the agent is paused, its budget is reached, or every agent that takes this kind of task is full (**Tasks at once**). See Guide: Control what the agents may do.
 - **Could not finish**: the page says why, such as a failed model provider, an ended budget, no steps left, or a stop. Reply to go on, or ask again.
 - The reply box says the agent cannot go on: it is gone, paused or no longer takes this kind of task. Ask again in a new task.
-- An answer you do not believe: set **Depth** to Evidence and read every step it took.
+- An answer you do not believe: press **How I got there** for what it checked (each cause Confirmed, Suspected or Ruled out), or **Show for technicians** for every step it took.
 - Nothing happens after you approve: open the change on Changes for its steps and checks.
 - You hear nothing, or the microphone does not write: check that the browser may use the microphone or sound.
 
@@ -94,10 +94,10 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 - The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
 - Effort: **Quick** takes up to 15 steps and says what it left out, **Balanced** up to 25, **Thorough** up to 40, looking for a second piece of evidence for a cause and checking each change. A reply keeps the task's effort.
-- **Model for this task** shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.
+- **Model for this task**, in the options, shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.
 - Files: at most 4 per message, 5 MB each: PNG, JPEG, GIF, WebP, PDF, and UTF-8 text up to 32 KB. A task takes at most 20 files and 10 MB. A file no task names is dropped after a day, any file after 30 days; the cell's files hold 256 MB in all. The open model in the cell cannot read images or PDFs.
 - The microphone records up to five minutes; the recording stays in the cell and is not kept. **Read aloud** is for admins, up to 5000 characters.
-- **Depth** sets how much a task page shows: Summary, Reasoning (each cause Confirmed, Suspected or Ruled out), Evidence (every platform call, in order) and Raw (everything the model was given). Numbers such as a change's risk come from the platform, never from the model.
+- Under an answer, **How I got there** shows each cause Confirmed, Suspected or Ruled out with the line it rests on, what works and what it did not check; **Show for technicians** shows every platform call in order and everything the model was given. People who chose technical detail under Settings see both open. Numbers such as a change's risk come from the platform, never from the model.
 - A message sent while the agent works waits in a queue, at most 8, and goes in before its next step. A task takes at most 200 steps in a run and 2000 items over all; then start a new task from its summary.
 - A to-do never asks for a password or a key and holds no link to another site. At most 3 wait in a task, and stopping the task closes them. Apps and assistants read them with `listTodos`.
 - A plan holds up to 50 steps. Each says what should be true, so a step that is true already changes nothing. Inside an app, Ops finds out by itself how a job is done: from its notes of the app, the app's own tools, its docs and the help of its command line program, which it reads at once (`readAppHelp`). Apps need nothing written for the platform first. A command Ops found out waits for you, alone or in a plan: you see exactly what runs and what Ops expects it to do, and the platform backs the app up first and puts the backup back if the app is not healthy a minute after it. Ops keeps what it learned as a note of the app, which you can correct under the app's notes. When you approve such a command, you may tick **From now on, let this command run in** the app **without asking**. It then shows the command word by word: every word stays exactly as it is unless you press it, which lets that word differ next time (it reads **any**). For "add anna to editors" press anna, and Ops may add other people to editors by itself, never to another group. Below the words you read what you agree to before you approve: which words may differ, and that such commands only read or add and run without a backup, or that each run backs the app up first. The app's page lists these under **Commands that run by themselves**; **Take back** makes them wait for you again. Only an admin can give such a rule. A person has a Nextcloud account once they signed in to it.

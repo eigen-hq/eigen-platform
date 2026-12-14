@@ -43,7 +43,7 @@ When an agent's change did not work, it says so itself: the row starts with "My 
 The backup target, mail, models and calls of outside tools are proposals on the agent's task, not on Changes.
 
 1. On the task, check the values and fill in the fields only you can fill, such as a password or a key.
-2. Press **Approve and apply**, or **Reject**.
+2. Press **Yes, apply it**, or **No**.
 
 Result: the keys go straight to the setting's secret, never to the task or the agent.
 
@@ -87,5 +87,5 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - Everything that waits for you is also one list with one count, `listInbox`: changes to decide, what staff asked for, an agent's question, setting, right or to-do, and an alert of the malware sensor to judge. Each entry says what it is about, who asked and when, and the calls that answer it. An admin sees all of it, a manager the changes of their departments' apps. Your own assistant and the agents working for you read the same list (never staff's own words) and can tell you what waits, but you decide in the console. `snoozeInbox` puts one entry off for you alone, up to 30 days: it leaves the count and comes back by itself.
 - The picture covers the last seven days, counted as on Start. **Export as a record** downloads the shown rows as CSV.
 - An undo works only while the app is as that update or restore left it. A restore's undo works as long as the cell keeps the backup the restore took first, as long as any backup (Guide: How backups keep your data safe). Scripts with an admin's account call `undoChange`. An agent never undoes on its own: it proposes the undo of a restore as `restoreApp` with that backup, and you approve it.
-- A setting's proposal can be approved only once the agent has answered or asked ("Decide once the agent has answered"). **Reject** tells the agent, which hears your reason when you reply.
+- A setting's proposal can be approved only once the agent has answered or asked. **No** tells the agent, which hears your reason when you reply.
 - A change's impact compares 1 hour, 1 day and 1 week before it started and after it ended, with the other actions in those windows.

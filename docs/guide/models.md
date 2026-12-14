@@ -48,7 +48,7 @@ The cell adds nothing else. Passwords and keys never reach a provider: agents ca
 - Keys stay in the cell: the console never shows a key again, and agents never see one. Only admins see and change models.
 - To cap what AI costs, see Guide: Set budgets for AI.
 
-Tip: you can ask the agents, for example "use Anthropic for the agents". The agent proposes the change; you press **Approve and apply** and enter the key there yourself.
+Tip: you can ask the agents, for example "use Anthropic for the agents". The agent proposes the change; you enter the key there yourself and press **Yes, apply it**.
 
 ## If it does not work
 

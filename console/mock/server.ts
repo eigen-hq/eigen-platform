@@ -2400,6 +2400,25 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       };
       c.tasks.unshift(task);
       tell({ type: "ADDED", kind: "Task", name: task.name, phase: task.phase });
+      // A question gets an answer a few seconds later, so the conversation can be walked.
+      if (kind === "ask")
+        setTimeout(() => {
+          if (task.phase !== "Running") return;
+          task.phase = "Succeeded";
+          task.finishedAt = new Date().toISOString();
+          task.answer = {
+            summary: "Yes. All apps answer, nothing urgent waits on you, and last night's backup is complete.",
+            understood: "You want to know whether the cell and its apps work right now.",
+            findings: [
+              { claim: "Every app answers its health check.", status: "confirmed", steps: [1], quote: "17 running, 1 updating" },
+              { claim: "The two apps cut off from the network are cut off on purpose, until you decide.", status: "confirmed", steps: [1] },
+            ],
+            healthy: [{ what: "Last night's backup", steps: [1] }],
+            unchecked: ["The mail of the last hour"],
+          };
+          task.result = task.answer.summary;
+          tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+        }, 5000);
       return task;
     }
     case "PUT backup-target": {

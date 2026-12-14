@@ -8,7 +8,7 @@
   import type { IconName } from "./icons";
   import Mascot from "./Mascot.svelte";
 
-  let { title, icon, page, wide = false, onclose, children }: { title: string; icon: IconName; page?: string; wide?: boolean; onclose: () => void; children: Snippet } = $props();
+  let { title, icon, page, wide = false, asks = true, onclose, children }: { title: string; icon: IconName; page?: string; wide?: boolean; /** Its own ask box; a sheet that is a conversation has one already. */ asks?: boolean; onclose: () => void; children: Snippet } = $props();
   let q = $state("");
   let box = $state<HTMLElement>();
   $effect(() => box?.focus());
@@ -33,7 +33,7 @@
     </span>
   </header>
   <div class="body">{@render children()}</div>
-  {#if ask.can}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
+  {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about {title.toLowerCase()} …" aria-label="Ask the agent about {title}" />
     <button class="send" aria-label="Send" disabled={!q.trim()}><Icon name="up" /></button>
