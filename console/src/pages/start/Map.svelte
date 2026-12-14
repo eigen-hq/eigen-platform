@@ -12,10 +12,8 @@
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
-  import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
@@ -124,14 +122,14 @@
     const all = [...[...m.measured].map(([k, u]) => ({ text: `${title(k.split("|")[0]!)} to ${m.services.find((s) => s.key === k.split("|")[1])?.title ?? ""}`, u })), ...m.links.flatMap((l) => (l.used ? [{ text: `${title(l.from)} to ${title(l.to)}`, u: l.used }] : []))];
     return all.sort((a, b) => b.u.count - a.u.count).slice(0, 3);
   });
-  const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title]), ...m.world.map((w) => [w.key, w.title])] : []);
+  const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
     if (!m) return { title: "Drawing your cell …", sub: "", dot: "" as const };
-    const n = m.apps.length, web = m.gate.web, open = m.gate.open, talk = new Set(m.links.flatMap((l) => [l.from, l.to])).size;
+    const n = m.apps.length, open = m.gate.open;
     return {
-      title: n ? "How your apps fit together." : "No app runs yet.",
-      sub: n ? [`${plural(n, "app")}, ${open ? `${web - open} behind the cell's sign-in, ${open} open without it` : web === n ? "all behind the cell's sign-in" : `every one with a web page behind the cell's sign-in`}.`, talk && `${talk} of them use each other.`].filter(Boolean).join(" ") : "Once an app runs, the map shows what it uses and what it reaches.",
+      title: n ? "Map" : "No app runs yet.",
+      sub: n ? ["How your apps and the platform fit together.", open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "Once an app runs, the map shows what it uses and what it reaches.",
       dot: open ? ("warn" as const) : ("" as const),
     };
   });
@@ -142,13 +140,15 @@
 {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
 
 {#if m && m.apps.length}
-  <div class="dh">
-    <span class="ct"><Icon name="map" /><span>{mode === "flow" ? `Measured ${span}` : "What is wired to what"}</span></span>
-    <span class="dh-r"><a class="lk" href="/jobs">What your apps do ›</a><Seg bind:value={mode} options={[["wire", "Connections"], ["flow", "Data flow"]]} label="What the lines show" /></span>
-  </div>
-  <div class="dwrap">
-    <div class="fchips" role="group" aria-label="Light up">
-      {#each chips as [k, t] (k)}<button type="button" class:on={sel === k} aria-pressed={sel === k} onclick={() => (sel = k!)}>{t}</button>{/each}
+  <div class="dwrap dtop">
+    <div class="mbar">
+      <div class="fchips" role="group" aria-label="What the lines show">
+        {#each [["wire", "Connections"], ["flow", "Data flow"]] as [k, t] (k)}<button type="button" class:on={mode === k} aria-pressed={mode === k} onclick={() => (mode = k as "wire" | "flow")}>{t}</button>{/each}
+      </div>
+      <div class="fchips" role="group" aria-label="Light up">
+        {#each chips as [k, t] (k)}<button type="button" class:on={sel === k} aria-pressed={sel === k} onclick={() => (sel = k!)}>{t}</button>{/each}
+      </div>
+      <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
     <div class="mapwrap">
       <div class="scroll"><CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} /></div>
@@ -182,11 +182,22 @@
 {/if}
 
 <style>
+  .mbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+    align-items: center;
+    margin: 0 0 var(--s3);
+  }
   .fchips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 0 0 var(--s3);
+    margin: var(--s2) 0;
+  }
+  .jobs {
+    margin-left: auto;
+    font-size: var(--t-sm);
   }
   .fchips button {
     height: 28px;
@@ -196,8 +207,8 @@
     font: inherit;
     font-size: var(--t-sm);
     font-weight: 500;
-    color: var(--t2);
-    background: var(--surface);
+    color: var(--ink);
+    background: var(--raised);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -205,8 +216,8 @@
     color: var(--ink);
   }
   .fchips button.on {
-    background: var(--ink);
-    color: var(--bg-page);
+    background: var(--primary);
+    color: var(--on-primary);
   }
   .mapwrap {
     background: var(--surface);
