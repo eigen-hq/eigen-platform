@@ -1471,6 +1471,8 @@ export function cell(now: number, domain: string): Cell {
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
     { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR) },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
+    { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
+    { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,

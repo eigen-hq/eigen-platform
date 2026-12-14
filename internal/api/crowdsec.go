@@ -157,6 +157,25 @@ func (c *CrowdSec) alerts(ctx context.Context, active bool) ([]csAlert, error) {
 	return out, c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &out)
 }
 
+// caughtDays are the alerts of each of the last n UTC days, today last.
+// ponytail: one query up to 10000 alerts; page by day if a cell ever
+// comes near.
+func (c *CrowdSec) caughtDays(ctx context.Context, n int, now time.Time) ([]int, error) {
+	q := url.Values{"since": {fmt.Sprintf("%dh", n*24+24)}, "limit": {"10000"}}
+	var all []csAlert
+	if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &all); err != nil {
+		return nil, err
+	}
+	today := now.UTC().Truncate(24 * time.Hour)
+	out := make([]int, n)
+	for _, a := range all {
+		if i := n - 1 - int(today.Sub(a.CreatedAt.UTC().Truncate(24*time.Hour))/(24*time.Hour)); i >= 0 && i < n {
+			out[i]++
+		}
+	}
+	return out, nil
+}
+
 // lift ends every ban of address; it says how many there were.
 func (c *CrowdSec) lift(ctx context.Context, address string) (int, error) {
 	var out struct {

@@ -1327,7 +1327,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `no person "${b}"`);
       if (!u.active) throw new Refused(409, `${b} is locked: unlock them first`);
-      return u.email ? { mailed: true, expires: new Date(Date.now() + 7 * 864e5).toISOString() } : { mailed: false, link: `https://console.${c.mailboxes.domain}`, password: "mock-" + crypto.randomUUID().slice(0, 8) };
+      const sentAt = new Date().toISOString();
+      if (u.email) {
+        const expires = new Date(Date.now() + 7 * 864e5).toISOString();
+        u.invite = { state: "pending", sentAt, expires, by: me.username };
+        return { mailed: true, expires };
+      }
+      u.invite = { state: "pending", sentAt, by: me.username };
+      return { mailed: false, link: `https://console.${c.mailboxes.domain}`, password: "mock-" + crypto.randomUUID().slice(0, 8) };
     }
     case "POST users/:name/tokens":
       return { token: "mock-" + crypto.randomUUID().replaceAll("-", "") };
@@ -1726,7 +1733,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         says: `Every protection is on. In the last day the detection caught 14 addresses, mostly password guessing; ${edgeBans.length} are kept out now.`,
         settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
         off: [],
-        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312 },
+        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
         underAttack: [],
         held: [],
         apps: [],

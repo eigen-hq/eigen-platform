@@ -67,6 +67,36 @@ type userView struct {
 	// CancelledDeploys: their own deploys under way, which a removal
 	// cancels.
 	CancelledDeploys []string `json:"cancelledDeploys,omitempty"`
+	// Invite is the last invite: waiting, expired or taken up (E-563).
+	Invite *inviteState `json:"invite,omitempty"`
+}
+
+// inviteState is the last invite a person got. State is "pending" (not
+// used yet and still valid), "expired" (a mailed link that ran out unused)
+// or "accepted" (they signed in after it was sent).
+type inviteState struct {
+	State   string     `json:"state"`
+	SentAt  time.Time  `json:"sentAt"`
+	Expires *time.Time `json:"expires,omitempty"`
+	By      string     `json:"by,omitempty"`
+}
+
+func viewInvite(n *keycloak.InviteNote, last *time.Time, now time.Time) *inviteState {
+	if n == nil {
+		return nil
+	}
+	v := &inviteState{State: "pending", SentAt: n.At.UTC(), By: n.By}
+	if !n.Expires.IsZero() {
+		e := n.Expires.UTC()
+		v.Expires = &e
+	}
+	switch {
+	case last != nil && !last.Before(n.At):
+		v.State = "accepted"
+	case v.Expires != nil && !now.Before(*v.Expires):
+		v.State = "expired"
+	}
+	return v
 }
 
 // ownedApp is one of a person's own apps.
@@ -96,7 +126,7 @@ func viewUser(u keycloak.User) userView {
 		groups = []string{}
 	}
 	sort.Strings(groups)
-	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine}
+	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine, Invite: viewInvite(u.Invite, u.LastLogin, time.Now())}
 	if u.Removed != nil {
 		at := u.Removed.Add(removeAfter)
 		v.DeleteAt, v.MailboxGoes = &at, u.DropMailbox

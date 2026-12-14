@@ -8546,7 +8546,7 @@ components:
         settings: {type: object, additionalProperties: true}
         ceilings: {type: object, additionalProperties: true}
         "off": {type: array, items: {type: string}}
-        today: {type: object, additionalProperties: true}
+        today: {type: object, additionalProperties: true, description: "What the edge did in the last day: banned, caught, reasons, refused (route limits), unknown, and `days`: what the detection caught on each of the last 14 UTC days, today last (E-563). It keeps its alerts 30 days; left out when it does not answer."}
         underAttack: {type: array, items: {type: object, additionalProperties: true}}
         held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
         apps: {type: array, items: {type: object, additionalProperties: true}}
@@ -10173,6 +10173,16 @@ components:
         groups: {type: array, items: {type: string}}
         active: {type: boolean, description: False while the account is locked.}
         lastLogin: {type: string, format: date-time, description: Left out if the person never signed in.}
+        invite:
+          type: object
+          additionalProperties: false
+          required: [state, sentAt]
+          description: "The last invite (`POST /v0/users/{name}/invite`, E-563). Left out for a person never invited. Read as `lastLogin` is."
+          properties:
+            state: {type: string, enum: [pending, expired, accepted], description: "pending: not used yet and still valid; expired: a mailed link ran out unused (send it again); accepted: the person signed in after it was sent."}
+            sentAt: {type: string, format: date-time}
+            expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
+            by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
         mailRevoking: {type: boolean, description: "Only in the answer to a lock, and only true: see MailLater."}
         machine: {type: boolean, description: "Only true: an account of a script or an agent, signing in with an app password and no second factor."}
         deleteAt: {type: string, format: date-time, description: "A removed person: locked, and deleted at this time unless an unlock restores them first."}

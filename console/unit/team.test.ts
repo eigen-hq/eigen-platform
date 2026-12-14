@@ -19,6 +19,12 @@ test("what stands out: removed and locked alone, else never in, no second factor
   assert.deepEqual(marks(user("ci", [], { lastLogin: undefined, machine: true }), sec, now), []);
 });
 
+test("a person not in yet: the invitation says why", () => {
+  const inv = (state: string, more = {}) => ({ lastLogin: undefined, invite: { state, sentAt: "2026-12-10T09:00:00Z", ...more } });
+  assert.equal(marks(user("a", [], inv("pending", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.short, "invited");
+  assert.equal(marks(user("a", [], inv("expired", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.tone, "warn");
+});
+
 test("a team reaches its department's apps; an app without groups or a sign-in reaches everyone", () => {
   const sales = group("sales", "department"), north = group("north", "team", "sales");
   assert.equal(reach(app("crm", ["sales"]), north), "parent");

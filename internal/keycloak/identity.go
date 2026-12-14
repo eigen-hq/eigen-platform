@@ -77,6 +77,39 @@ type User struct {
 	// Preferences are how the person wants to be spoken to and when
 	// (E-554): their own, else cell.DefaultPreferences.
 	Preferences cell.Preferences
+	// Invite is the last invite the platform sent; nil for none (E-563).
+	Invite *InviteNote
+}
+
+// InviteNote is when the last invite went out, until when a mailed link
+// works (zero for a one-time password) and who sent it ("" if unknown).
+type InviteNote struct {
+	At, Expires time.Time
+	By          string
+}
+
+// Attributes that keep the last invite (E-563).
+const (
+	invitedAttr       = "cell-invited"
+	inviteExpiresAttr = "cell-invite-expires"
+	invitedByAttr     = "cell-invited-by"
+)
+
+func (u kuser) invite() *InviteNote {
+	at, err := time.Parse(time.RFC3339, first(u.Attributes[invitedAttr]))
+	if err != nil {
+		return nil
+	}
+	n := &InviteNote{At: at, By: first(u.Attributes[invitedByAttr])}
+	n.Expires, _ = time.Parse(time.RFC3339, first(u.Attributes[inviteExpiresAttr]))
+	return n
+}
+
+func first(v []string) string {
+	if len(v) == 0 {
+		return ""
+	}
+	return v[0]
 }
 
 // machineAttr marks a machine account; a person has none.
@@ -121,7 +154,7 @@ func (u kuser) machine() bool {
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.entered(), Address: u.Email, UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
-		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences()}
+		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite()}
 }
 
 // removedAttr marks a removed person with the time of the removal; an
