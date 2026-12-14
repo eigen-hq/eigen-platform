@@ -341,3 +341,22 @@ func TestAgentProposesAppKey(t *testing.T) {
 		t.Errorf("kept %+v %v", k, err)
 	}
 }
+
+// An app with no login that only the company network reaches is not
+// called through the API, which anyone signed in reaches from anywhere
+// (E-528).
+func TestCallAppAPINetworkOnlyWithoutLogin(t *testing.T) {
+	h, reqs, _ := appHarness(t, okJSON)
+	intra := installed("intra", "none")
+	intra.Spec.Access.Reach = cellv1.AppReachNetwork
+	if err := h.kube.Create(context.Background(), intra); err != nil {
+		t.Fatal(err)
+	}
+	code, body := h.do("POST", "/v0/apps/intra/api", "admin", map[string]any{"method": "GET", "path": "/x"})
+	if code != 403 || field(body, "code") != "reach-network-only" {
+		t.Errorf("network-only app without login: %d %v", code, body)
+	}
+	if len(*reqs) != 0 {
+		t.Errorf("%d calls reached the app, want none", len(*reqs))
+	}
+}

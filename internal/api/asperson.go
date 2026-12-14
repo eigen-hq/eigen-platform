@@ -181,6 +181,15 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	if !ok {
 		return "", errorf(http.StatusForbidden, "%s may not open app %s, so nobody works in it for them", p.Username, app.Name)
 	}
+	// An app with no login that only the company network reaches has
+	// nobody to check who calls it but that network; the API, which anyone
+	// signed in reaches from anywhere, must not stand in for it (E-528).
+	if app.Spec.Open() && app.Spec.Reach() == cellv1.AppReachNetwork {
+		return "", &Error{Status: http.StatusForbidden, Code: "reach-network-only",
+			Msg:    fmt.Sprintf("App %s opens only from the company network and has no sign-in, so nobody works in it through the platform", titleOf(app)),
+			Detail: "Without a sign-in the app cannot tell who calls it; the company network is its only gate, and a call through the platform would pass it from anywhere.",
+			Next:   []Step{{Text: "Open the app from a device in the company network."}, {Text: "Or let people reach it only when signed in to the cell, so its groups apply.", Operation: "setReach"}}}
+	}
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)
 	mode := app.Spec.Access.Auth.Mode
