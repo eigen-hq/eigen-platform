@@ -118,6 +118,12 @@ func fetchGeo(ctx context.Context, had string) (*maxminddb.Reader, string, error
 	if err != nil {
 		return nil, "", fmt.Errorf("%s: %w", geoURL, err)
 	}
+	// A layout the lookup does not read would make every visitor unknown,
+	// which passes every deny: refuse data that knows no well-known address.
+	var code string
+	if err := db.Lookup(netip.MustParseAddr("8.8.8.8")).DecodePath(&code, "country", "iso_code"); err != nil || code == "" {
+		return nil, "", fmt.Errorf("%s: no country for 8.8.8.8 (%v): not the layout the cell reads", geoURL, err)
+	}
 	return db, sum, nil
 }
 
