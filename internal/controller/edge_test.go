@@ -106,3 +106,35 @@ func TestBandwidthOf(t *testing.T) {
 		}
 	}
 }
+
+// Every limited path of an app with its own middlewares names them once:
+// a second path must not take names already rewritten for the first.
+func TestEdgeSecondPathKeepsChain(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "site", Port: 80, Auth: cellv1.Auth{Mode: "proxy"},
+		Limits: []cellv1.RouteLimit{{Path: "/a", PerMinute: 10}, {Path: "/b", PerMinute: 10}}}}}
+	app.Name = "site"
+	objs := ingress(app, "site.cell.example", "site", nil, "", nil, cell.UnderAttack{}, false)
+	var want string
+	for _, o := range objs {
+		if isIngress(o) && o.GetName() == "site" {
+			want = o.GetAnnotations()[routerMiddlewares]
+		}
+	}
+	if want == "" {
+		t.Fatalf("the app's own route takes no middlewares: %v", objs)
+	}
+	routes := 0
+	for _, o := range objs {
+		if !isIngress(o) || !strings.HasPrefix(o.GetName(), "edge-") {
+			continue
+		}
+		routes++
+		mws := o.GetAnnotations()[routerMiddlewares]
+		if !strings.HasPrefix(mws, want+",") {
+			t.Errorf("route %s takes %q, want it to start with %q", o.GetName(), mws, want)
+		}
+	}
+	if routes != 2 {
+		t.Fatalf("%d edge routes, want 2", routes)
+	}
+}
