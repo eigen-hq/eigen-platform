@@ -151,6 +151,70 @@ func TestBackupTarget(t *testing.T) {
 	}
 }
 
+// An admin adds a place for a copy of the backups as a request the
+// operator checks, and removes it the same way; viewers and agents read
+// the places without the key's ID or why a copy failed (E-565).
+func TestBackupPlaces(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	status, _ := json.Marshal(cell.BackupTarget{Configured: true, Kind: "s3", Where: "https://s3.test/b/cell", Prefix: "cell",
+		Places: []cell.BackupPlace{{Name: "office", Title: "Office NAS", Where: "http://10.0.0.5:9000/copies/cell", AccessKey: "PKID", Root: "copies/cell", Local: true,
+			Copy: &cell.PlaceCopy{State: cell.CopyFailed, Message: "AccessDenied at 10.0.0.5"}}}})
+	if err := h.kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetStatus},
+		Data: map[string]string{cell.BackupTargetStatusKey: string(status)}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/backup-target", "viewer", nil); field(nth(field(body, "places"), 0), "accessKey") != nil ||
+		field(nth(field(body, "places"), 0), "copy", "message") != nil || field(nth(field(body, "places"), 0), "title") != "Office NAS" {
+		t.Errorf("viewer: %v", body)
+	}
+	if _, body := h.do("GET", "/v0/backup-target", "agent", nil); field(nth(field(body, "places"), 0), "accessKey") != nil || field(nth(field(body, "places"), 0), "copy", "message") == nil {
+		t.Errorf("agent: %v", body)
+	}
+
+	good := map[string]any{"title": "Second provider", "endpoint": "https://hel1.your-objectstorage.com", "bucket": "copies", "accessKey": "PK", "secretKey": "ps3cr3t"}
+	for who, want := range map[string]int{"viewer": 403, "agent": 403} {
+		if code, _ := h.do("PUT", "/v0/backup-places/helsinki", who, good); code != want {
+			t.Errorf("%s adds a place: %d", who, code)
+		}
+	}
+	if code, _ := h.do("PUT", "/v0/backup-places/office", "admin", good); code != 409 {
+		t.Errorf("a name in use: %d", code)
+	}
+	if code, _ := h.do("PUT", "/v0/backup-places/Hel_1", "admin", good); code != 400 {
+		t.Errorf("bad name: %d", code)
+	}
+	if code, _ := h.do("PUT", "/v0/backup-places/helsinki", "admin", map[string]any{"type": "sftp", "host": "u1.example.com"}); code != 400 {
+		t.Errorf("not s3: %d", code)
+	}
+	code, body := h.do("PUT", "/v0/backup-places/helsinki", "admin", good)
+	if code != 202 || field(body, "check") != nil || field(body, "placeCheck", "place") != "helsinki" || field(body, "placeCheck", "target") != "https://hel1.your-objectstorage.com/copies/cell" || strings.Contains(jsonOf(body), "ps3cr3t") {
+		t.Fatalf("add: %d %v", code, body)
+	}
+	var req corev1.Secret
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.BackupTargetRequest}, &req); err != nil {
+		t.Fatal(err)
+	}
+	if d := req.StringData; d["type"] != "s3" || d["place"] != "helsinki" || d["title"] != "Second provider" || d["secretKey"] != "ps3cr3t" || d["remove"] != "" {
+		t.Errorf("request: %v", d)
+	}
+	if code, _ := h.do("DELETE", "/v0/backup-places/office", "admin", nil); code != 409 {
+		t.Errorf("removal while a check runs: %d", code)
+	}
+	if err := h.kube.Delete(ctx, &req); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := h.do("DELETE", "/v0/backup-places/nowhere", "admin", nil); code != 404 {
+		t.Errorf("unknown place: %d", code)
+	}
+	if code, body := h.do("DELETE", "/v0/backup-places/office", "admin", nil); code != 202 || field(body, "placeCheck") != nil {
+		t.Errorf("remove: %d %v", code, body)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.BackupTargetRequest}, &req); err != nil || req.StringData["place"] != "office" || req.StringData["remove"] != "true" {
+		t.Errorf("removal request: %v %v", err, req.StringData)
+	}
+}
+
 // An admin sets how long backups are kept, within bounds (E-174).
 func TestBackupRetention(t *testing.T) {
 	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupSettings}}

@@ -5573,6 +5573,50 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/backup-places/{name}:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}, description: "1 to 30 lowercase letters, digits and -, such as office-nas."}
+    put:
+      operationId: setBackupPlace
+      description: |
+        Adds a place that holds a copy of every backup (E-565; admins): an
+        S3 bucket, such as a second provider or an S3
+        server on a machine in the office. The cell first checks it as it
+        checks a target (it writes, reads, lists and deletes a small
+        object), then keeps it; the backup target stays as it is. After
+        the backups, while the target answers and no backup runs, the
+        cell copies the target's folder there as it is, still encrypted:
+        the same backups, not a second run. What a copy would delete or
+        overwrite at the place is moved aside into the folder's
+        ".removed/<day>" sibling there and purged after the cell's
+        retention. Follow the check at `GET /v0/backup-target`
+        (`placeCheck`), the copies in `places`. 409: a check is running,
+        or the name is taken (remove that place first).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/BackupPlaceRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The check runs., content: {application/json: {schema: {$ref: "#/components/schemas/BackupTarget"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeBackupPlace
+      description: |
+        Forgets a place (E-565; admins): no copy goes there any more, and a
+        copy that runs stops. What the place holds stays there: the cell
+        deletes nothing outside itself. 409: a check is running.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The place goes within seconds., content: {application/json: {schema: {$ref: "#/components/schemas/BackupTarget"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/backup-settings:
     get:
       operationId: getBackupSettings
@@ -12161,6 +12205,55 @@ components:
         recheck:
           allOf: [{$ref: "#/components/schemas/BackupCheck"}]
           description: "The last check of the target in use: the cell checks it every hour (after a failed check, within 10 minutes) and after a new target passed. By is \"the cell\" for its own checks. Its target may differ from where after a move: then it is the old one's. Absent before the first."
+        places: {type: array, items: {$ref: "#/components/schemas/BackupPlace"}, description: "The places that hold a copy of every backup (E-565), by name; absent without one."}
+        placeCheck:
+          allOf: [{$ref: "#/components/schemas/BackupCheck"}]
+          description: "The last check of a place an admin added (E-565), with place set; check stays the target's."
+    BackupPlace:
+      type: object
+      additionalProperties: false
+      required: [name, where, root, added]
+      description: A place that holds a copy of the target's backups (E-565).
+      properties:
+        name: {type: string}
+        title: {type: string, description: "What people call it, such as Office NAS."}
+        where: {type: string, description: The place in words.}
+        endpoint: {type: string}
+        region: {type: string}
+        bucket: {type: string}
+        accessKey: {type: string, description: "The access key id; not for viewers and agents. Its secret stays in the cell."}
+        root: {type: string, description: "The folder in the place the copy goes to: the bucket and the path."}
+        local: {type: boolean, description: "Its endpoint is an address of a private network, such as a machine in the office."}
+        added: {type: string, format: date-time}
+        by: {type: string}
+        copy: {$ref: "#/components/schemas/BackupPlaceCopy"}
+    BackupPlaceCopy:
+      type: object
+      additionalProperties: false
+      required: [state, started, current]
+      description: How the copies to a place went; absent before the first.
+      properties:
+        state: {type: string, enum: [copying, copied, failed], description: "Of the last run."}
+        started: {type: string, format: date-time}
+        ended: {type: string, format: date-time}
+        message: {type: string, description: "failed: why; not for viewers."}
+        copied: {type: string, format: date-time, description: "When the last run that worked ended."}
+        holds: {type: string, format: date-time, description: "When the last run that worked started: every backup that had ended by then is in the place."}
+        bytes: {type: integer, format: int64, description: "What the place held after the last run that worked."}
+        current: {type: boolean, description: "The place holds every backup the target holds: the last run that worked started after the newest backup ended."}
+    BackupPlaceRequest:
+      type: object
+      additionalProperties: false
+      required: [endpoint, bucket, accessKey, secretKey]
+      properties:
+        title: {type: string, maxLength: 60, description: "What people call it, such as Office NAS."}
+        endpoint: {type: string, description: "An https URL with a host only, such as https://hel1.your-objectstorage.com. Plain http only with privateNetwork and an address of a private network as the host, such as an S3 server in the office."}
+        region: {type: string, description: "Default: us-east-1."}
+        bucket: {type: string}
+        accessKey: {type: string, x-credential: true}
+        secretKey: {type: string, x-credential: true, description: "Stays in the cell, no answer holds it."}
+        prefix: {type: string, description: "Path in the bucket; default: the target's (the cell's domain)."}
+        privateNetwork: {type: boolean, description: "Allows a plain http endpoint, on purpose: its host must be an IP address of a private network."}
     BackupGap:
       type: object
       additionalProperties: false
@@ -12182,6 +12275,7 @@ components:
         state: {type: string, enum: [checking, passed, failed]}
         message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart)."}
         target: {type: string, description: The target that was checked.}
+        place: {type: string, description: "The name of the place the check is of (E-565); absent for the target."}
         at: {type: string, format: date-time, description: "When it was asked for while checking, when it ended afterwards."}
         by: {type: string}
     BackupTargetRequest:

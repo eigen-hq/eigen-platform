@@ -2490,6 +2490,34 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       }, 4000);
       return c.backupTarget;
     }
+    case "PUT backup-places/:name": {
+      // A place for a copy (E-565): checked for a few seconds, then copying; the mock checks nothing.
+      if (role !== "admin") throw new Refused(403, "only admins add a place for the backups");
+      if (c.backupTarget.check?.state === "checking" || c.backupTarget.placeCheck?.state === "checking") throw new Refused(409, "a backup target or place is being checked; wait for its result");
+      const q = body as S["BackupPlaceRequest"];
+      const root = `${q.bucket}/${q.prefix || c.backupTarget.prefix}`;
+      const where = `${q.endpoint.replace(/\/$/, "")}/${root}`;
+      if (c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(409, `the cell has a backup place named "${b}" already: remove it first, or pick another name`);
+      const check = { state: "checking" as const, target: where, place: b!, at: now, by: me.username };
+      c.backupTarget = { ...c.backupTarget, placeCheck: check };
+      setTimeout(() => {
+        const host = new URL(q.endpoint).hostname;
+        const place: S["BackupPlace"] = { name: b!, title: q.title, where, endpoint: q.endpoint, region: q.region ?? "us-east-1", bucket: q.bucket, accessKey: q.accessKey, root, local: /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host), added: now, by: me.username,
+          copy: { state: "copying", started: new Date().toISOString(), current: false } };
+        c.backupTarget = { ...c.backupTarget, places: [...(c.backupTarget.places ?? []), place], placeCheck: { ...check, state: "passed", at: new Date().toISOString() } };
+        setTimeout(() => {
+          const t = new Date().toISOString();
+          place.copy = { ...place.copy!, state: "copied", ended: t, copied: t, holds: place.copy!.started, bytes: 41.2 * 2 ** 30, current: true };
+        }, 8000);
+      }, 4000);
+      return c.backupTarget;
+    }
+    case "DELETE backup-places/:name": {
+      if (role !== "admin") throw new Refused(403, "only admins remove a place for the backups");
+      if (!c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(404, `the cell has no backup place "${b}"`);
+      c.backupTarget = { ...c.backupTarget, places: c.backupTarget.places.filter((p) => p.name !== b) };
+      return c.backupTarget;
+    }
     case "POST tasks/:name/proposal/approve":
     case "POST tasks/:name/reply": {
       // As the API: a reply, an approval's too, drops the proposal and sends the agent on.
