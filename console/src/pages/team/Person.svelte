@@ -37,7 +37,7 @@
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let said = $state("");
   let secret = $state<{ label: string; value: string; note: string } | null>(null);
-  let confirm = $state<"" | "factor" | "lock" | "remove" | "delete">("");
+  let confirm = $state<"" | "factor" | "lock" | "remove" | "delete" | "withdraw">("");
   let withBox = $state(true);
   let edit = $state<{ name: string; email: string } | null>(null);
 
@@ -100,6 +100,12 @@
       if (now) return `${nameOf(u)} is deleted, for good.${own}${box}${later(gone?.mailRevoking)}`;
       const at = gone && "deleteAt" in gone ? gone.deleteAt : undefined;
       return `${first} is removed: locked now, deleted on ${day(at) || "the 20th day"}. Until then Restore brings them back.${own}${box}${later(gone?.mailRevoking)}`;
+    });
+  // An invitation nobody took up goes with its account: nothing of theirs is there yet (E-563).
+  const withdraw = () =>
+    act("withdraw", async () => {
+      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: { now: true, ...(hasBox ? { mailbox: true } : {}) } } }));
+      return `The invitation is withdrawn. ${first}'s link no longer works, and the account is gone.`;
     });
   // Their own app stays the company's only once it is set up for the company (E-193).
   async function share(app: string) {
@@ -173,8 +179,14 @@
 <div class="blk two">
   {#if u.invite && u.invite.state !== "accepted" && !u.machine}
     <Row icon="mail" title={u.invite.state === "expired" ? "Invitation ran out" : "Invitation waits"} note="sent {day(u.invite.sentAt)}{u.invite.by ? ` by ${u.invite.by}` : ''}{u.invite.expires ? `, the link ${u.invite.state === 'expired' ? 'worked until' : 'works until'} ${day(u.invite.expires)}` : ', a one-time password, valid until it is used'}">
-      {#snippet trail()}{#if admin && u.active}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send again"}</button>{/if}{/snippet}
+      {#snippet trail()}{#if admin && u.active}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send again"}</button>{#if !u.lastLogin && u.username !== me && confirm !== "withdraw"}<button class="b sm q" disabled={!!busy} onclick={() => (confirm = "withdraw")}>Withdraw</button>{/if}{/if}{/snippet}
     </Row>
+    {#if confirm === "withdraw"}
+      <div class="ask">
+        <p>Withdraw the invitation? {first} never signed in, so the account goes with it and the link stops working. You can invite {first} again any time.</p>
+        <span><button class="b p sm" disabled={!!busy} onclick={withdraw}>{busy === "withdraw" ? "Withdrawing …" : "Withdraw"}</button><button class="b sm" onclick={() => (confirm = "")}>Keep</button></span>
+      </div>
+    {/if}
   {/if}
   <Row icon="login" title="Last signed in" note={u.lastLogin ? ago(u.lastLogin) : u.machine ? "a script signs in with its app password" : "never yet"} />
   {#if u.machine}
