@@ -237,7 +237,7 @@
     transform: none;
   }
   /* A sheet has its own way to ask: the face steps aside while one is open. */
-  :global(body:has(.sheet)) .dock:not(.open) {
+  :global(body:has([role="dialog"].sheet)) .dock:not(.open) {
     display: none;
   }
   @media (max-width: 720px) {
