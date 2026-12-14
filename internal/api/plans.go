@@ -297,7 +297,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		if len(args) > 8<<10 {
 			return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
 		}
-		says := fmt.Sprintf("In %s, use the tool %s", appTitle(app), t.Tool)
+		says := fmt.Sprintf("In %s, use the tool %s", titleOf(app), t.Tool)
 		if len(t.Arguments) > 0 {
 			says += " with " + string(args)
 		}
@@ -558,7 +558,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 			IsError bool `json:"isError"`
 		}
 		if json.Unmarshal(res, &out) == nil && out.IsError {
-			return errorf(http.StatusBadGateway, "%s's tool %s failed: %s", appTitle(app), st.Tool.Tool, excerpt(res, 500))
+			return errorf(http.StatusBadGateway, "%s's tool %s failed: %s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
 		}
 		r.Output = excerpt(res, 2000)
 		return nil
@@ -572,7 +572,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 		return err
 	}
 	if ans.Status >= 400 {
-		return errorf(http.StatusBadGateway, "%s answered %d: %s", appTitle(app), ans.Status, excerpt(ans.Body, 500))
+		return errorf(http.StatusBadGateway, "%s answered %d: %s", titleOf(app), ans.Status, excerpt(ans.Body, 500))
 	}
 	r.Output = fmt.Sprintf("%d %s", ans.Status, excerpt(ans.Body, 2000))
 	return nil

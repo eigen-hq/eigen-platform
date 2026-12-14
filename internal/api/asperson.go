@@ -269,10 +269,10 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 // noSignIn is the failure of an agent that holds no sign-in of the person.
 func noSignIn(app *cellv1.App, username, why string) *Error {
 	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
-		Msg:    fmt.Sprintf("No sign-in of %s to act with in %s", username, appTitle(app)),
-		Detail: fmt.Sprintf("%s has its own sign-in, so it sees a person only through a token or key of theirs, and %s.", appTitle(app), why),
+		Msg:    fmt.Sprintf("No sign-in of %s to act with in %s", username, titleOf(app)),
+		Detail: fmt.Sprintf("%s has its own sign-in, so it sees a person only through a token or key of theirs, and %s.", titleOf(app), why),
 		Next: []Step{{Text: "Ask " + username + " to reply to this task: their reply brings their sign-in back for the agents."},
-			{Text: username + " gives the platform a key of theirs for " + appTitle(app) + " once; agents then always work there as them.", Operation: "setMyAppKey"}}}
+			{Text: username + " gives the platform a key of theirs for " + titleOf(app) + " once; agents then always work there as them.", Operation: "setMyAppKey"}}}
 }
 
 // refusedSignIn is the failure of an app that refused the person's token
@@ -280,23 +280,16 @@ func noSignIn(app *cellv1.App, username, why string) *Error {
 func refusedSignIn(app *cellv1.App, username string, status int, how string) *Error {
 	if strings.HasSuffix(how, "own key") {
 		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
-			Msg:    fmt.Sprintf("%s refused %s's key (%d)", appTitle(app), username, status),
+			Msg:    fmt.Sprintf("%s refused %s's key (%d)", titleOf(app), username, status),
 			Detail: "The key " + username + " gave for it no longer works there, or lacks the right for this.",
-			Next:   []Step{{Text: username + " makes a new key in " + appTitle(app) + " with the rights the job needs and gives it again.", Operation: "setMyAppKey"}}}
+			Next:   []Step{{Text: username + " makes a new key in " + titleOf(app) + " with the rights the job needs and gives it again.", Operation: "setMyAppKey"}}}
 	}
 	return &Error{Status: http.StatusBadGateway, Code: "app-refused-sign-in",
-		Msg: fmt.Sprintf("%s does not take the cell's sign-in as %s (%d)", appTitle(app), username, status),
-		Detail: appTitle(app) + " checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: " +
+		Msg: fmt.Sprintf("%s does not take the cell's sign-in as %s (%d)", titleOf(app), username, status),
+		Detail: titleOf(app) + " checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: " +
 			"API tokens, access tokens or app passwords.",
-		Next: []Step{{Text: username + " makes a key in " + appTitle(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
+		Next: []Step{{Text: username + " makes a key in " + titleOf(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
 			{Text: "Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand)."}}}
-}
-
-func appTitle(app *cellv1.App) string {
-	if app.Spec.Title != "" {
-		return app.Spec.Title
-	}
-	return app.Name
 }
 
 // AppKeys is the Secret (in the system namespace) that holds the keys people
