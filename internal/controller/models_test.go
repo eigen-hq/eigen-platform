@@ -267,7 +267,9 @@ func TestModelsConfig(t *testing.T) {
 		t.Errorf("keys %+v", ks)
 	}
 	rl := full.LLM.Policies.LocalRateLimit
-	if len(rl) != 1 || rl[0]["key"] != tokenBucket || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" {
+	// The hour's bucket per account, and the day's for app keys (E-541).
+	if len(rl) != 2 || rl[0]["key"] != tokenBucket || rl[0]["maxTokens"] != float64(1000) || rl[0]["type"] != "tokens" ||
+		rl[1]["key"] != appDayBucket || rl[1]["fillInterval"] != "24h" {
 		t.Errorf("rate limit %+v", rl)
 	}
 	if full.Config == nil {

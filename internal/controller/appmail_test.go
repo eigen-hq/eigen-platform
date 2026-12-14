@@ -140,7 +140,7 @@ func TestAppMail(t *testing.T) {
 
 	// An address a person has in the identity waits for another name,
 	// also when that person's mailbox is named otherwise.
-	r.People = fakePeople{{Username: "anna.smith", Email: "Board@example.com"}}
+	r.People = fakePeople{{Username: "anna.smith", Email: "Board@example.com", Address: "Board@example.com"}}
 	board := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true}}}
 	calls := len(mail.have)
 	if _, wait, err := r.ensureMail(ctx, board); err != nil || !strings.Contains(wait, "anna.smith's address") || len(mail.have) != calls {
