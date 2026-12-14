@@ -38,14 +38,16 @@ const FX = 24, FW = 952, FY = 118, GY = 188, AY = 290, ROW = 104, PER = 12;
 
 const SVCS: [Svc, string, string][] = [
   ["db", "Databases", "one for each app"],
-  ["files", "Storage", "files the apps keep"],
-  ["mail", "Mail", "what apps send"],
-  ["ai", "AI", "through the model gateway"],
-  ["know", "Knowledge", "what apps share with it"],
-  ["tools", "Tools", "for agents and assistants"],
+  ["files", "Storage", "files and photos"],
+  ["mail", "Mail", "send and receive"],
+  ["ai", "AI", "through one gateway"],
+  ["know", "Knowledge", "for every app"],
+  ["tools", "Tools", "for agents"],
 ];
 
 const n = (v: number) => v.toLocaleString("en");
+/** A count short enough for a card: 26K, 1.2M. */
+const k = (v: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 /** A measured number in its own unit, never as bytes. */
 export function amount(u: Used): string {
   const words: Record<Used["unit"], [string, string]> = { calls: ["call", "calls"], toolCalls: ["tool call", "tool calls"], actions: ["action", "actions"], tokens: ["token", "tokens"], busyMinutes: ["busy minute", "busy minutes"] };
@@ -107,14 +109,14 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
   const tokens = [...measured].filter(([k, u]) => k.endsWith("|ai") && u.unit === "tokens").reduce((s, [, u]) => s + u.count, 0);
   const toolCalls = [...measured].filter(([k]) => k.endsWith("|tools")).reduce((s, [, u]) => s + u.count, 0);
   const entries = [...knows.values()].reduce((s, v) => s + v, 0);
-  const span = wiring ? { "1h": "in the last hour", "24h": "in 24 hours", "7d": "in 7 days", "30d": "in 30 days" }[wiring.range] : "";
+  const span = wiring ? { "1h": "last hour", "24h": "24 h", "7d": "7 days", "30d": "30 days" }[wiring.range] : "";
   const metric: Record<Svc, string> = {
     db: `${users("db").length} ${users("db").length === 1 ? "app" : "apps"}`,
-    files: `${users("files").length} ${users("files").length === 1 ? "app keeps" : "apps keep"} files`,
+    files: `${users("files").length} ${users("files").length === 1 ? "app" : "apps"}`,
     mail: `${users("mail").length} ${users("mail").length === 1 ? "app sends" : "apps send"}`,
-    ai: tokens ? `${n(tokens)} tokens ${span}` : `${users("ai").length} ${users("ai").length === 1 ? "app" : "apps"}`,
-    know: `${n(entries)} ${entries === 1 ? "entry" : "entries"}`,
-    tools: toolCalls ? `${n(toolCalls)} tool calls ${span}` : `${users("tools").length} ${users("tools").length === 1 ? "app offers" : "apps offer"} them`,
+    ai: tokens ? `${k(tokens)} tokens, ${span}` : `${users("ai").length} ${users("ai").length === 1 ? "app" : "apps"}`,
+    know: `${k(entries)} ${entries === 1 ? "entry" : "entries"}`,
+    tools: toolCalls ? `${k(toolCalls)} calls, ${span}` : `${users("tools").length} ${users("tools").length === 1 ? "app offers" : "apps offer"} them`,
   };
   const services: MSvc[] = SVCS.map(([key, title, sub], j) => {
     const x = FX + 20 + j * (SW + sg);
@@ -128,7 +130,7 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
   const reach = boundary?.reach;
   const net = placed.filter((a) => a.out.includes("net")).map((a) => a.name);
   if (reach === "internet" || net.length)
-    world.push({ key: "net", title: "Internet", sub: reach === "internet" ? "people come in from anywhere" : "apps reach websites", x: 330, y: 58, apps: net, to: "gate" });
+    world.push({ key: "net", title: "Internet", sub: reach === "internet" ? "people and visitors" : "apps reach websites", x: 330, y: 58, apps: net, to: "gate" });
   const lan = placed.filter((a) => a.out.includes("lan")).map((a) => a.name);
   if (reach === "network" || lan.length) {
     const what = (boundary?.apps ?? []).flatMap((x) => x.devices ?? []).map((d) => d.purpose)[0];

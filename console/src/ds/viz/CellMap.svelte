@@ -11,13 +11,29 @@
 
   let { m, sel = "", flow = false, markOf, stateOf, onpick }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void } = $props();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const lit = $derived(sel ? related(m, sel) : null);
+  // Under the pointer the map shows what a thing is wired to, as a tap does.
+  let hov = $state("");
+  const look = $derived(sel || hov);
+  const lit = $derived(look ? related(m, look) : null);
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
   const tint = (app: string) => {
     const k = markOf(app);
     return k && "hex" in k ? `color-mix(in oklch, #${k.hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)";
   };
+  // A line in the app's color; a black, white or grey brand draws in the ink so it still shows.
+  const line = (app: string) => {
+    const k = markOf(app);
+    if (!k || !("hex" in k)) return "";
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(k.hex.slice(i, i + 2), 16) / 255);
+    return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) < 0.15 ? "" : tint(app);
+  };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  // Under a tile, what the app is for, as people say it; its name where two share a word.
+  const label = $derived.by(() => {
+    const n = new Map<string, number>();
+    for (const a of m.apps) if (a.app.usedFor) n.set(a.app.usedFor, (n.get(a.app.usedFor) ?? 0) + 1);
+    return (a: (typeof m.apps)[number]) => (a.app.usedFor && n.get(a.app.usedFor) === 1 ? a.app.usedFor : a.title);
+  });
 
   // How thick a measured line is: against the biggest of its own unit.
   const top = $derived.by(() => {
@@ -27,7 +43,8 @@
   });
   const width = (u?: Used) => (flow && u ? 1 + 3.2 * Math.sqrt(u.count / (top.get(u.unit) || 1)) : 0);
 
-  type Line = { id: string; d: string; ends: string[]; stroke: string; w: number; ext?: boolean; used?: Used; cls?: string };
+  // idle: a line drawn only while one of its ends is looked at, so the map stays calm.
+  type Line = { id: string; d: string; ends: string[]; stroke: string; w: number; ext?: boolean; used?: Used; cls?: string; idle?: boolean };
   const lines = $derived.by((): Line[] => {
     const out: Line[] = [];
     // Apps to the services they use, each port spread along the card's top.
@@ -37,17 +54,17 @@
         const px = s.x + 16 + (SW - 32) * (us.length > 1 ? i / (us.length - 1) : 0.5);
         const y1 = a.y + 44, y2 = m.sy - 2;
         const used = m.measured.get(`${a.name}|${s.key}`);
-        out.push({ id: `${a.name}-${s.key}`, d: `M${a.x.toFixed(1)} ${y1} C${a.x.toFixed(1)} ${y1 + 70} ${px.toFixed(1)} ${y2 - 70} ${px.toFixed(1)} ${y2}`, ends: [a.name, s.key], stroke: tint(a.name), w: width(used), used });
+        out.push({ id: `${a.name}-${s.key}`, d: `M${a.x.toFixed(1)} ${y1} C${a.x.toFixed(1)} ${y1 + 70} ${px.toFixed(1)} ${y2 - 70} ${px.toFixed(1)} ${y2}`, ends: [a.name, s.key], stroke: line(a.name), w: width(used), used });
       });
     }
     // The sign-in: a short plug from each app behind it.
-    for (const a of m.apps) if (a.signIn) out.push({ id: `${a.name}-login`, d: `M${a.x.toFixed(1)} ${m.gate.y + 20} V${a.y - 30}`, ends: [a.name, "login"], stroke: tint(a.name), w: 0, cls: "stub" });
+    for (const a of m.apps) if (a.signIn) out.push({ id: `${a.name}-login`, d: `M${a.x.toFixed(1)} ${m.gate.y + 20} V${a.y - 30}`, ends: [a.name, "login"], stroke: line(a.name), w: 0, cls: "stub" });
     // Apps that use each other, as arcs over the row.
     for (const l of m.links) {
       const a = m.apps.find((x) => x.name === l.from), b = m.apps.find((x) => x.name === l.to);
       if (!a || !b) continue;
       const lift = Math.min(46, Math.abs(a.x - b.x) * 0.2 + 14);
-      out.push({ id: `${l.from}-${l.to}-${l.via}`, d: `M${a.x.toFixed(1)} ${a.y - 28} Q${((a.x + b.x) / 2).toFixed(1)} ${Math.min(a.y, b.y) - 28 - lift} ${b.x.toFixed(1)} ${b.y - 28}`, ends: [l.from, l.to], stroke: "var(--accent)", w: width(l.used), used: l.used, cls: "talk" });
+      out.push({ id: `${l.from}-${l.to}-${l.via}`, d: `M${a.x.toFixed(1)} ${a.y - 28} Q${((a.x + b.x) / 2).toFixed(1)} ${Math.min(a.y, b.y) - 28 - lift} ${b.x.toFixed(1)} ${b.y - 28}`, ends: [l.from, l.to], stroke: "var(--accent)", w: width(l.used), used: l.used, cls: "talk", idle: true });
     }
     // The world.
     for (const w of m.world) {
@@ -55,14 +72,19 @@
         out.push({ id: `${w.key}-gate`, d: `M${w.x} ${w.y + 26} V${m.gate.y - 22}`, ends: [w.key, "login"], stroke: "var(--wire2)", w: 0, ext: true });
         for (const name of w.apps) {
           const a = m.apps.find((x) => x.name === name)!;
-          out.push({ id: `${w.key}-${name}`, d: `M${w.x + 30} ${w.y + 26} C${w.x + 30} 130 ${a.x} 120 ${a.x} ${a.y - 30}`, ends: [w.key, name], stroke: "var(--wire2)", w: 0, ext: true });
+          out.push({ id: `${w.key}-${name}`, d: `M${w.x + 30} ${w.y + 26} C${w.x + 30} 130 ${a.x} 120 ${a.x} ${a.y - 30}`, ends: [w.key, name], stroke: "var(--wire2)", w: 0, ext: true, idle: true });
         }
       } else if (w.to === "frame") out.push({ id: `${w.key}-frame`, d: `M${w.x} ${m.frame.y + m.frame.h} V${w.y - 26}`, ends: [w.key], stroke: "var(--ok)", w: 0, ext: true, cls: "bkl" });
       else out.push({ id: `${w.key}-${w.to}`, d: `M${w.x} ${m.sy + SH + 2} V${w.y - 26}`, ends: [w.key, w.to], stroke: "var(--wire2)", w: 0, ext: true });
     }
     return out;
   });
-  const on = (l: Line) => !!sel && l.ends.includes(sel);
+  // Lines rest in the wire color; looked at or measured, an app's line takes its brand
+  // color, and a grey brand takes the ink when looked at and the darker wire in the flow.
+  const stroke = (l: Line) => (l.ext || l.cls === "talk" || (flow && l.used) || on(l) ? l.stroke || (on(l) ? "var(--ink)" : "var(--wire2)") : "var(--wire)");
+  const on = (l: Line) => !!look && l.ends.includes(look);
+  const shown = (l: Line) => !l.idle || (!!lit && l.ends.every((e) => lit!.has(e)));
+  const hover = (k: string) => ({ onpointerenter: (e: PointerEvent) => e.pointerType === "mouse" && (hov = k), onpointerleave: () => (hov = "") });
   const dim = (l: Line) => !!lit && !l.ends.every((e) => lit!.has(e));
   const key = (e: KeyboardEvent, k: string) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onpick(k === sel ? "" : k));
   const tap = (k: string) => onpick(k === sel ? "" : k);
@@ -72,23 +94,23 @@
   <svg class="icn" {x} {y} width={size} height={size} viewBox="0 0 256 256" aria-hidden="true"><path d={icons[name]} /></svg>
 {/snippet}
 
-<svg class="map" class:focus={!!sel} class:flow viewBox="0 0 1000 {m.height}" role="group" aria-label="Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share">
+<svg class="map" class:focus={!!look} class:dense={m.apps.length > 12} class:moving={flow} viewBox="0 0 1000 {m.height}" role="group" aria-label="Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share">
   <rect class="frm" x={m.frame.x} y={m.frame.y} width={m.frame.w} height={m.frame.h} rx="34" />
   <text class="lab" x={m.frame.x + 20} y={m.frame.y + 31}>Your cell</text>
   {#if m.world.some((w) => w.y < m.frame.y)}<text class="lane" x={m.frame.x + 4} y="22">Outside</text>{/if}
 
-  {#each lines as l (l.id)}
-    <path id="ln-{l.id}" class="ln {l.cls ?? ''}" class:ext={l.ext} class:hi={on(l)} class:dim={dim(l)} d={l.d} style:stroke={l.ext || l.cls === "talk" || flow || on(l) ? l.stroke : "var(--wire)"} style:stroke-width={l.w ? `${l.w.toFixed(1)}px` : undefined}>
+  {#each lines.filter(shown) as l (l.id)}
+    <path id="ln-{l.id}" class="ln {l.cls ?? ''}" class:ext={l.ext} class:hi={on(l)} class:dim={dim(l)} d={l.d} style:stroke={stroke(l)} style:stroke-width={l.w ? `${l.w.toFixed(1)}px` : undefined}>
       {#if l.used}<title>{l.used.count.toLocaleString("en")} {l.used.unit}</title>{/if}
     </path>
-    {#if flow && l.used && !reduce && (!sel || on(l))}
-      <circle class="dotf" r={(2.2 + (l.w - 1) * 0.6).toFixed(1)} style:fill={l.stroke}><animateMotion dur="{(6 / l.w).toFixed(1)}s" repeatCount="indefinite"><mpath href="#ln-{l.id}" /></animateMotion></circle>
+    {#if flow && l.used && !reduce && (!look || on(l))}
+      <circle class="dotf" r={(2.2 + (l.w - 1) * 0.6).toFixed(1)} style:fill={l.stroke || "var(--ink)"}><animateMotion dur="{(6 / l.w).toFixed(1)}s" repeatCount="indefinite"><mpath href="#ln-{l.id}" /></animateMotion></circle>
     {/if}
   {/each}
 
   {#each m.world as w (w.key)}
     {@const wide = w.y < m.frame.y ? 208 : 148}
-    <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
+    <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
       <rect x={-wide / 2} y="-26" width={wide} height="52" rx="26" />
       <g transform="translate({104 - wide / 2} 0)">
         <rect class="ib" x="-94" y="-17" width="34" height="34" rx="17" />
@@ -99,7 +121,7 @@
     </g>
   {/each}
 
-  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
+  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} {...hover("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
     <rect x={m.frame.x + 20} y={m.gate.y - 20} width={m.frame.w - 40} height="40" rx="20" />
     {@render icon("login", m.frame.x + 34, m.gate.y - 11, 22)}
     <text class="lab" x={m.frame.x + 66} y={m.gate.y + 5}>Sign-in</text>
@@ -110,18 +132,18 @@
   {#each m.apps as a (a.name)}
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
-    <g class="node app" class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={a.title} aria-pressed={sel === a.name} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
+    <g class="node app" class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={a.title} aria-pressed={sel === a.name} {...hover(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
       {:else}<text class="ini" text-anchor="middle" y="5">{a.title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
       {#if st}<circle class="st {st}" cx="20" cy="-20" r="6" />{/if}
-      <text class="sub" text-anchor="middle" y="44">{short(a.title, 14)}</text>
+      <text class="sub" text-anchor="middle" y="44">{short(label(a), 14)}</text>
     </g>
   {/each}
 
   {#each m.services as s (s.key)}
-    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
+    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />
       {@render icon(ICON[s.key]!, 21, 21)}
@@ -137,6 +159,11 @@
   .map {
     --wire: color-mix(in oklch, var(--ink) 18%, transparent);
     --wire2: color-mix(in oklch, var(--ink) 32%, transparent);
+  }
+  .map.dense {
+    --wire: color-mix(in oklch, var(--ink) 11%, transparent);
+  }
+  .map {
     display: block;
     width: 100%;
     height: auto;
@@ -183,7 +210,7 @@
   .ln.talk {
     opacity: 0.7;
   }
-  .flow .ln:not(.hi) {
+  .moving .ln:not(.hi) {
     opacity: 0.6;
   }
   .ln.hi {
