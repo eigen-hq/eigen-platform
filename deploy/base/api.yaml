@@ -335,6 +335,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-own-apps]
     verbs: [get, patch]
+  # The company's name (E-544); the install creates the ConfigMap.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-company]
+    verbs: [get, update]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]

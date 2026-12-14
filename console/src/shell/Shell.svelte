@@ -74,7 +74,7 @@
 
 <div class="shell" class:menu>
   <nav class="side" aria-label="Main">
-    <div class="glow" aria-hidden="true"><i style="--c:var(--g1);--x:-70%;--t:29s"></i><i style="--c:var(--g2);--x:10%;--t:37s;--o:.9"></i></div>
+    <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen<span class="sep">Console</span></a>
     {#each shown as p (typeof p === "string" ? p : p.href)}
       {#if typeof p === "string"}
@@ -229,6 +229,18 @@
   }
   :global(:root[data-lv]) .glow {
     display: block;
+  }
+  /* Classes, not style attributes: the CSP refuses static inline styles. */
+  .glow .g1 {
+    --c: var(--g1);
+    --x: -70%;
+    --t: 29s;
+  }
+  .glow .g2 {
+    --c: var(--g2);
+    --x: 10%;
+    --t: 37s;
+    --o: 0.9;
   }
   .glow i {
     position: absolute;

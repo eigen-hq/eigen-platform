@@ -48,7 +48,7 @@ test("the admin stops a task", async ({ page, baseURL }) => {
     .fill("Check the pods and the logs of every app in detail and tell me whether anything looks off.");
   await ask.getByRole("button", { name: "Send" }).click();
   await ask.getByRole("button", { name: "Stop", exact: true }).click();
-  await expect(ask.getByText(`Stopped by ${user}`, { exact: true }).first()).toBeVisible();
+  await expect(ask.getByText(`Stopped by ${user}.`, { exact: true }).first()).toBeVisible();
   await expect(ask.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

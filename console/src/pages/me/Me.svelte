@@ -124,7 +124,10 @@
       const out =
         n.scope.kind === "person"
           ? must(back ? await api.POST("/v0/me/notes/{id}/restore", path) : await api.DELETE("/v0/me/notes/{id}", path))
-          : must(back ? await api.POST("/v0/notes/{id}/restore", path) : await api.DELETE("/v0/notes/{id}", path));
+          : back
+            ? must(await api.POST("/v0/notes/{id}/restore", path))
+            : // Forgetting a note of the cell answers 204, without the note.
+              (must(await api.DELETE("/v0/notes/{id}", path)), { ...n, retiredAt: new Date().toISOString(), retiredBy: me.username });
       if (d) {
         const list = (n.scope.kind === "person" ? d.notes : d.cell) ?? [];
         const i = list.findIndex((x) => x.id === n.id);
