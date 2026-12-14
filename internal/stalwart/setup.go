@@ -70,26 +70,33 @@ var openLookups = []string{"stwt_disposable_domains"}
 // ensureOutside switches off what would reach services the cell may not use
 // (guardrail 12, E-549): the server's web UI, which nobody is served and
 // which it would fetch from GitHub with code under Stalwart's enterprise
-// license, every DNS blocklist, and every HTTP list but openLookups. A rules
-// update keeps an object's switch, but a list it adds arrives on, so every
-// pass checks them all.
+// license, every DNS blocklist but the reputation lists an admin switched
+// on (E-553), and every HTTP list but openLookups. A rules update keeps an
+// object's switch, but a list it adds arrives on, so every pass checks them
+// all.
 func (c *Client) ensureOutside(ctx context.Context) (bool, error) {
 	changed := false
 	for _, t := range []struct {
 		typ   string
 		props []string
-	}{{"Application", []string{"enable"}}, {"SpamDnsblServer", []string{"enable"}}, {"HttpLookup", []string{"enable", "namespace"}}} {
-		var objs []struct {
-			ID, Namespace string
-			Enable        bool
-		}
+	}{{"Application", []string{"enable"}}, {"SpamDnsblServer", []string{"enable", "name", "zone", "tag"}}, {"HttpLookup", []string{"enable", "namespace"}}} {
+		var objs []map[string]any
 		if err := c.list(ctx, t.typ, map[string]any{"properties": t.props}, &objs); err != nil {
 			return changed, err
 		}
+		if t.typ == "SpamDnsblServer" {
+			more, err := c.ensureReputation(ctx, objs)
+			changed = changed || more
+			if err != nil {
+				return changed, err
+			}
+		}
 		off := map[string]any{}
 		for _, o := range objs {
-			if o.Enable && !slices.Contains(openLookups, o.Namespace) {
-				off[o.ID] = map[string]any{"enable": false}
+			ns, _ := o["namespace"].(string)
+			name, _ := o["name"].(string)
+			if o["enable"] == true && !slices.Contains(openLookups, ns) && !strings.HasPrefix(name, repPrefix) {
+				off[o["id"].(string)] = map[string]any{"enable": false}
 			}
 		}
 		if len(off) == 0 {

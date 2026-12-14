@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The server's answers become the adapter's errors: a taken name, an
@@ -219,6 +221,29 @@ func TestSetupSwitchesOffOutsideLists(t *testing.T) {
 	}
 	if err := c.Setup(ctx); err != nil || reloads != 2 {
 		t.Errorf("unchanged: %v, %d reloads", err, reloads)
+	}
+	// The lists an admin switched on are the server's own, asked with the
+	// key, and go when switched off (E-553).
+	c.SetReputation([]cell.ReputationList{{Zone: "zen.spamhaus.org"}, {Zone: "dbl.dq.spamhaus.net", Domains: true, Keyed: true}}, "k3y")
+	if err := c.Setup(ctx); err != nil || reloads != 3 {
+		t.Fatalf("lists on: %v, %d reloads", err, reloads)
+	}
+	zones := map[string]string{}
+	for _, o := range objects["SpamDnsblServer"] {
+		if o["enable"] == true {
+			zones[o["name"].(string)] = fmt.Sprint(o["zone"])
+		}
+	}
+	if len(zones) != 2 || !strings.Contains(zones["CELL_REP_IP_ZEN_SPAMHAUS_ORG"], "ip_reverse + '.zen.spamhaus.org'") ||
+		!strings.Contains(zones["CELL_REP_DOMAIN_DBL_DQ_SPAMHAUS_NET"], "value + '.k3y.dbl.dq.spamhaus.net'") || len(objects["SpamTag"]) != 2 {
+		t.Errorf("lists on: %v, tags %v", zones, objects["SpamTag"])
+	}
+	if err := c.Setup(ctx); err != nil || reloads != 3 || !slices.Equal(on(), []string{"SpamDnsblServer3", "SpamDnsblServer4", "d"}) {
+		t.Errorf("kept on: %v, %d reloads, on %v", err, reloads, on())
+	}
+	c.SetReputation(nil, "")
+	if err := c.Setup(ctx); err != nil || reloads != 4 || !slices.Equal(on(), []string{"d"}) {
+		t.Errorf("lists off: %v, %d reloads, on %v", err, reloads, on())
 	}
 }
 

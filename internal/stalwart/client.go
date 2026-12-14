@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 var (
@@ -44,11 +46,15 @@ type Client struct {
 	Issuer, Audience string
 	HTTP             *http.Client
 
-	mu    sync.Mutex // guards Domain, relay, zone and scanner
+	mu    sync.Mutex // guards Domain, relay, zone, scanner and reputation
 	relay *Relay
 	zone  *time.Location
 	// scanner is the milter every mail goes through (SetScanner).
 	scanner string
+	// reputation are the lists the spam filter asks, repKey their key
+	// (SetReputation).
+	reputation []cell.ReputationList
+	repKey     string
 	// setup runs one Setup at a time and guards settled: the server
 	// reloaded its settings after this client's last change to them. Until
 	// then every Setup reloads, also after a reload that failed or a

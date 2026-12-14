@@ -70,6 +70,12 @@ func TestMailHealth(t *testing.T) {
 	if err := c.Create(ctx, own); err != nil {
 		t.Fatal(err)
 	}
+	// Only switched-on lists are asked (E-553).
+	prot := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig},
+		Data: cell.Protection{Reputation: []cell.ReputationList{{Zone: "zen.spamhaus.org"}}}.Data()}
+	if err := c.Create(ctx, prot); err != nil {
+		t.Fatal(err)
+	}
 	if err := m.Run(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -93,5 +99,16 @@ func TestMailHealth(t *testing.T) {
 	}
 	if r := report(); r.Domain != "example.com" || r.Blocklists[0].State != mailcheck.Clear {
 		t.Errorf("after the switch: %+v", r)
+	}
+	// Lists switched off are dropped at once: nothing is asked.
+	prot.Data = cell.Protection{}.Data()
+	if err := c.Update(ctx, prot); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r := report(); len(r.Lists) != 0 || len(r.Blocklists) != 0 {
+		t.Errorf("after switching the lists off: %+v", r)
 	}
 }

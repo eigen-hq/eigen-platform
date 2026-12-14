@@ -524,8 +524,12 @@ func checkMail(ctx context.Context, rd client.Reader) []Result {
 	for _, l := range r.Blocklists {
 		switch l.State {
 		case mailcheck.Listed:
-			out = append(out, warn("blocklist/"+l.Zone, fmt.Sprintf("%s lists %s (%s), so many receivers refuse or bin the cell's mail. Find what sent spam from it, then ask %s to remove it: %s",
-				l.List, l.Of, l.Code, l.List, mailcheck.Delist(l))))
+			ask := "ask " + l.List + " to remove it at its site."
+			if l.Lookup != "" {
+				ask = "ask " + l.List + " to remove it: " + l.Lookup
+			}
+			out = append(out, warn("blocklist/"+l.Zone, fmt.Sprintf("%s lists %s (%s), so many receivers refuse or bin the cell's mail. Find what sent spam from it, then %s",
+				l.List, l.Of, l.Code, ask)))
 		case mailcheck.Unknown:
 			unknown = append(unknown, "mail/blocklist/"+l.Zone)
 		}

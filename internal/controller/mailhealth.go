@@ -71,6 +71,21 @@ func (m *MailHealth) Run(ctx context.Context) error {
 	if srv.Domain == "" {
 		srv.Domain = d["domain"]
 	}
+	// Only the reputation lists an admin switched on are asked (E-553).
+	var prot corev1.ConfigMap
+	if err := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig}, &prot); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	p, err := cell.ReadProtection(prot.Data)
+	if err != nil {
+		return err
+	}
+	srv.Lists = p.Reputation
+	var key corev1.Secret
+	if err := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ReputationKey}, &key); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	srv.Key = string(key.Data["key"])
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap}}
 	err = m.Client.Get(ctx, client.ObjectKeyFromObject(cm), cm)
 	if client.IgnoreNotFound(err) != nil {
@@ -86,7 +101,9 @@ func (m *MailHealth) Run(ctx context.Context) error {
 	// A port that did not reach the cell is looked at again each hour, so
 	// its warning ends soon after someone opened it.
 	portBad := prev.Ports != nil && slices.ContainsFunc(prev.Ports.Ports, mailcheck.Port.Bad)
-	if prev.Domain == srv.Domain && prev.Address == srv.Address && now.Sub(prev.Checked) < mailCheckEvery && !portBad {
+	// Lists switched on or off are asked, or dropped, within the hour.
+	same := prev.Domain == srv.Domain && prev.Address == srv.Address && slices.Equal(prev.Lists, mailcheck.Zones(srv.Lists))
+	if same && now.Sub(prev.Checked) < mailCheckEvery && !portBad {
 		return nil
 	}
 	resolver := m.DNS

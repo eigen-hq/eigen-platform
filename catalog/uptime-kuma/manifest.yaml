@@ -43,6 +43,49 @@ spec:
             secretKeyRef:
               name: "{{ .database.secretName }}"
               key: password
+        # Loads the file below before the server: the version check off.
+        - name: NODE_OPTIONS
+          value: --require /cell/settings.js
+      # Its version check asks uptime.kuma.pet every 48 hours (guardrail 12):
+      # off at its first start through its own setting (E-553), which its
+      # About page can switch on again.
+      files:
+        - path: /cell/settings.js
+          content: |
+            // The cell switches Uptime Kuma's version check off at its first start
+            // (E-553), through Kuma's own setting, which its About page can switch on
+            // again: INSERT IGNORE keeps what is there. Only in the server process,
+            // and it never stops the server.
+            if ((process.argv[1] || "").endsWith("server/server.js")) {
+              const deadline = Date.now() + 10 * 60 * 1000;
+              const once = async () => {
+                let c;
+                try {
+                  const mysql = require("/app/node_modules/mysql2/promise");
+                  c = await mysql.createConnection({
+                    host: process.env.UPTIME_KUMA_DB_HOSTNAME,
+                    port: Number(process.env.UPTIME_KUMA_DB_PORT || 3306),
+                    user: process.env.UPTIME_KUMA_DB_USERNAME,
+                    password: process.env.UPTIME_KUMA_DB_PASSWORD,
+                    database: process.env.UPTIME_KUMA_DB_NAME,
+                  });
+                  await c.query("INSERT IGNORE INTO setting (`key`, `value`) VALUES ('checkUpdate', 'false')");
+                  return null;
+                } catch (e) {
+                  return e;
+                } finally {
+                  if (c) await c.end().catch(() => {});
+                }
+              };
+              // Its tables come with its first start: try until they are there.
+              const loop = async () => {
+                const err = await once();
+                if (!err) return console.log("cell: the version check is off unless switched on in About");
+                if (Date.now() > deadline) return console.error("cell: could not switch the version check off:", err.message);
+                setTimeout(loop, 250).unref();
+              };
+              loop();
+            }
       resources:
         requests: {memory: 128Mi}
         limits: {memory: 768Mi}
