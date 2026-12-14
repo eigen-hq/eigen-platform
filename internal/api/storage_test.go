@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,7 +39,12 @@ func TestStorage(t *testing.T) {
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "room", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	retained := map[string]string{cellv1.LabelRetained: "true"}
 	h := newHarness(t, installed("notes", "oidc"), db, backup, job,
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes", Labels: retained}},
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-wiki", Labels: retained}},
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-test-copy", Labels: map[string]string{cellv1.LabelRetained: "true", cellv1.LabelRestoreTest: "x"}}},
+		longhornVolume("pvc-e", "app-test-copy", "data", 1<<30, 1),
 		longhornVolume("pvc-a", "app-notes", "data", 3<<30, 2),
 		longhornVolume("pvc-b", "app-notes", "db-1", 1<<30, 1),
 		longhornVolume("pvc-c", "app-wiki", "data", 5<<30, 1),
@@ -47,7 +53,7 @@ func TestStorage(t *testing.T) {
 	code, body := h.do("GET", "/v0/storage", "viewer", nil)
 	app, left := nth(field(body, "apps"), 0), nth(field(body, "leftovers"), 0)
 	if code != 200 || field(body, "measured") != true || field(app, "app") != "notes" || field(app, "files") != float64(6<<30) || field(app, "database") != float64(1<<30) ||
-		field(left, "app") != "wiki" || field(left, "size") != float64(5<<30) || field(left, "backup") != "2026-12-01T03:00:00Z" || len(field(body, "apps").([]any)) != 1 {
+		field(left, "app") != "wiki" || field(left, "size") != float64(5<<30) || field(left, "backup") != "2026-12-01T03:00:00Z" || len(field(body, "apps").([]any)) != 1 || len(field(body, "leftovers").([]any)) != 1 {
 		t.Errorf("storage: %d %v", code, body)
 	}
 
@@ -65,8 +71,13 @@ func TestStorage(t *testing.T) {
 		t.Errorf("an admin deletes it: %d %v", code, body)
 	}
 	var cr cellv1.ChangeRequest
-	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || !cr.Spec.Approval.Required || cr.Spec.Action != "remove" || cr.Spec.Risk != "high" {
-		t.Errorf("the change: %+v %v", cr.Spec, err)
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || !cr.Spec.Approval.Required || cr.Spec.Action != "remove" || cr.Spec.Risk != "high" ||
+		cr.Labels[cellv1.LabelLeftover] != "true" || !strings.HasSuffix(cr.Spec.Reason, "its newest backup, of 2026-12-01 03:00 UTC, stays") {
+		t.Errorf("the change: %+v %v %v", cr.Spec, cr.Labels, err)
+	}
+	// The confirm on the page is the approval; a viewer decides nothing.
+	if code, body := h.do("POST", "/v0/changes/"+cr.Name+"/approve", "admin", map[string]any{"revision": ""}); code != 200 || field(body, "approval", "decision") != "Approved" {
+		t.Errorf("the admin approves it at once: %d %v", code, body)
 	}
 	// An agent on a task about the cell proposes it; one about an app does not.
 	h.agentTask = "room"
@@ -76,6 +87,10 @@ func TestStorage(t *testing.T) {
 	h.agentTask = agentWork
 	if code, _ := h.do("DELETE", "/v0/leftovers/wiki", "agent", nil); code != 403 {
 		t.Errorf("an app's agent: %d", code)
+	}
+	// An agent on a task about an app reads that app's room only.
+	if code, body := h.do("GET", "/v0/storage", "agent", nil); code != 200 || len(field(body, "apps").([]any)) != 1 || len(field(body, "leftovers").([]any)) != 0 {
+		t.Errorf("an app's agent reads: %d %v", code, body)
 	}
 
 	// Without Longhorn nothing is measured.

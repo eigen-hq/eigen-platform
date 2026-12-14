@@ -5318,7 +5318,7 @@ paths:
         and "what can we clean up": copies of apps opened from a backup go
         with `removeApp` and deleteData, a leftover with `removeLeftover`.
         Program images and finished jobs the machines clear by themselves.
-        Every role reads.
+        Every role reads; an agent on a task about an app reads that app's.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5334,8 +5334,10 @@ paths:
         Proposes deleting the data app `name` left in the cell when it was
         removed without it (E-564), as a change (a removal with its data):
         its volumes, its database and its bucket go for good. Its backups
-        stay, so it can come back from the newest (`getStorage` says when it
-        was done). Always waits for an admin's approval. 409 while an app of
+        stay, so it can come back from the newest; the change's reason says
+        when that was done, or that no backup holds it, since none is taken
+        first. Always waits for an admin's approval, and fails if an app of
+        the name is installed again before it runs. 409 while an app of
         that name is installed, 404 when no removed app of that name left
         data. An agent on a task about the cell may propose it.
       parameters:

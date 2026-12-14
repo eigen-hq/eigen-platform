@@ -11,7 +11,7 @@ test("the parts add up to what is used, the rest last", () => {
   const p = partsOf(use, fill);
   assert.deepEqual(p.map((x) => [x.key, x.bytes / GB]), [["files", 60], ["db", 10], ["left", 5], ["rest", 25]]);
   assert.equal(p.at(-1)!.rest, true);
-  assert.equal(goes(p), "60 % of what is used is the apps' files. The rest is the system and programs, databases and data removed apps left. Backups lie outside the cell.");
+  assert.equal(goes(p), "60 % of what is used is the apps' files. The rest is the system and programs, databases and data removed apps left.");
 });
 
 test("nothing measured, nothing to show", () => {

@@ -56,7 +56,10 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	// reach, settings and image are what the catalog reviewed. A restart
 	// is anyone's who may, a removal an admin's (a person who leaves).
 	var target cellv1.App
-	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target)
+	// A removal of an app that is gone removes the data it left (E-564).
+	leftover := spec.Action == "remove" && apierrors.IsNotFound(err)
+	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, err
 	} else if err == nil && target.Spec.IsAssistant() {
 		switch {
@@ -198,6 +201,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		spec.Risk = "medium"
 	}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-"}, Spec: spec}
+	if leftover {
+		cr.Labels = map[string]string{cellv1.LabelLeftover: "true"}
+	}
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
 	}

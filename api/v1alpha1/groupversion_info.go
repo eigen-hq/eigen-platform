@@ -43,6 +43,9 @@ var (
 	LabelRestoreTest = GroupVersion.Group + "/restore-test"
 	// LabelDeploy names the deploy a change or task belongs to (E-186).
 	LabelDeploy = GroupVersion.Group + "/deploy"
+	// LabelLeftover "true" marks a removal of the data a removed app left
+	// (E-564): it never touches an app installed since.
+	LabelLeftover = GroupVersion.Group + "/leftover"
 	// AnnotationDescription and AnnotationCategory on a catalog entry say in
 	// plain words what the app is for and where the catalog files it.
 	AnnotationDescription = GroupVersion.Group + "/description"

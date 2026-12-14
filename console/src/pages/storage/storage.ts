@@ -72,7 +72,7 @@ export function goes(parts: Part[]): string {
   const [first, ...others] = [...parts].sort((x, y) => y.bytes - x.bytes);
   const rest = others.map((p) => PHRASE[p.key]!);
   const tail = rest.length ? ` The rest is ${rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0]}.` : "";
-  return `${Math.round((100 * first!.bytes) / used)} % of what is used is ${PHRASE[first!.key]}.${tail} Backups lie outside the cell.`;
+  return `${Math.round((100 * first!.bytes) / used)} % of what is used is ${PHRASE[first!.key]}.${tail}`;
 }
 
 /** Days the room lasts with `more` bytes more free, at the pace measured; NaN without them. */

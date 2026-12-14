@@ -75,8 +75,12 @@
 
   const room = $derived(d ? rooms(d.apps) : []);
   const spare = $derived(d ? copies(d.apps) : []);
-  const spareRoom = $derived(rooms(spare).reduce((s, r) => s + r.room, 0));
-  // What fills the disks and what each app takes, where the cell measures it (E-564).
+  // What fills the disks and what each app takes, where the cell measures it (E-564); else the room it set aside.
+  const takes = (a: App) => {
+    const u = d?.use?.apps.find((x) => x.app === a.name);
+    return u ? u.files + u.database : (rooms([a])[0]?.room ?? 0);
+  };
+  const spareRoom = $derived(spare.reduce((s, a) => s + takes(a), 0));
   const fills = $derived(partsOf(d?.use, fill));
   const taking = $derived((d?.use?.apps ?? []).filter((u) => u.files + u.database > 0));
   const left = $derived(d?.use?.leftovers ?? []);
@@ -139,7 +143,7 @@
       {
         icon: "server",
         title: "Another machine",
-        cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "The cell knows no price; it costs what the server costs you",
+        cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "The cell knows no price for it",
         days: machineDays,
         longest,
         note: `${offer ? `Brings ${big(offer.disk)} of disk` : add ? `Needs at least ${big(add)} of disk` : "Its disk adds to the cell's"}; ${plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
@@ -257,7 +261,7 @@
         <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
         <div class="ds-b"><b>{big(canGo)} can go</b><span>What nobody uses any more. Program images and finished jobs the machines clear by themselves.</span></div>
         {#each spare as a (a.name)}
-          <Row title={a.title || a.name} note={`from ${a.copyOf!.backup}${a.data ? `, ${big(rooms([a])[0]?.room ?? 0)}` : ""}`}>
+          <Row title={a.title || a.name} note={`from ${a.copyOf!.backup}${takes(a) ? `, ${big(takes(a))}` : ""}`}>
             {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
             {#snippet trail()}{#if did[a.name]}<Ok text="asked for" />{:else if admin && asking !== a.name}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}{/snippet}
           </Row>

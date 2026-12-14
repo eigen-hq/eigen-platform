@@ -8,12 +8,14 @@ import (
 	"strings"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // What takes the disks' room per app, and what could go (E-564): Longhorn's
@@ -69,9 +71,14 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool) {
 	return out, true
 }
 
-// storage answers what each app takes and what could be cleaned up.
-func (s *Server) storage(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// storage answers what each app takes and what could be cleaned up; an
+// agent on a task about an app reads that app's.
+func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
+	only := ""
+	if err := agentApp(ctx, c, &only); err != nil {
+		return err
+	}
 	v := storageView{Apps: []diskUse{}, Leftovers: []leftover{}}
 	vols, ok := s.volumes(ctx)
 	if !ok {
@@ -102,7 +109,7 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 	use := map[string]*diskUse{}
 	for _, vol := range vols {
 		name, ok := strings.CutPrefix(vol.Namespace, "app-")
-		if !ok {
+		if !ok || only != "" && name != only {
 			continue
 		}
 		if use[name] == nil {
@@ -125,7 +132,11 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 	for name, u := range use {
 		switch a := installed[name]; {
 		case a == nil:
-			v.Leftovers = append(v.Leftovers, leftover{App: name, Size: u.Files + u.Database, Backup: newest[name]})
+			if left, err := s.leftBehind(ctx, name); err != nil {
+				return err
+			} else if left {
+				v.Leftovers = append(v.Leftovers, leftover{App: name, Size: u.Files + u.Database, Backup: newest[name]})
+			}
 		case !a.Spec.IsAssistant(): // a person's assistant is theirs (E-506)
 			v.Apps = append(v.Apps, *u)
 		}
@@ -152,6 +163,18 @@ func (s *Server) newestBackups(ctx context.Context) (map[string]*time.Time, erro
 	return out, nil
 }
 
+// leftBehind is whether app's namespace holds data kept for a reinstall:
+// marked so, not on its way out (a removal with its data running) and not
+// a restore test's copy, which goes by itself. It is what the operator
+// deletes (deleteData).
+func (s *Server) leftBehind(ctx context.Context, app string) (bool, error) {
+	var ns corev1.Namespace
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: "app-" + app}, &ns); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return ns.Labels[cellv1.LabelRetained] == "true" && ns.Labels[cellv1.LabelRestoreTest] == "" && ns.DeletionTimestamp.IsZero(), nil
+}
+
 // removeLeftover proposes deleting the data a removed app left in the cell
 // (E-564): a removal of an app that is gone, with its data. It waits for an
 // admin; its backups stay.
@@ -165,12 +188,22 @@ func (s *Server) removeLeftover(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	vols, _ := s.volumes(r.Context())
-	if !slices.ContainsFunc(vols, func(v volume) bool { return v.Namespace == "app-"+name }) {
+	left, err := s.leftBehind(r.Context(), name)
+	if err != nil {
+		return err
+	}
+	if !left || !slices.ContainsFunc(vols, func(v volume) bool { return v.Namespace == "app-"+name }) {
 		return errorf(http.StatusNotFound, "no app named %s left data in the cell", name)
 	}
-	reason := r.URL.Query().Get("reason")
-	if reason == "" {
-		reason = "delete the data " + name + " left when it was removed"
+	// Whoever approves reads what stays: no backup is taken first.
+	newest, err := s.newestBackups(r.Context())
+	if err != nil {
+		return err
 	}
+	kept := "no backup holds it, so it is gone for good"
+	if at := newest[name]; at != nil {
+		kept = "its newest backup, of " + at.Format(cell.Stamp) + ", stays"
+	}
+	reason := cmp.Or(r.URL.Query().Get("reason"), "delete the data "+name+" left when it was removed") + "; " + kept
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: name, Action: "remove", Reason: reason, Risk: "high", DeleteData: true})
 }

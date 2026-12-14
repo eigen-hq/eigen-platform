@@ -1307,8 +1307,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (role !== "admin" && role !== "agent") throw new Refused(403, "admins only");
       if (c.apps.some((a) => a.name === b)) throw new Refused(409, `app ${b} is installed: its data is in use, remove the app with its data instead`);
       if (!leftovers.some((l) => l.app === b)) throw new Refused(404, `no app named ${b} left data in the cell`);
+      // Recorded waiting; the page's confirm approves it, and the data goes.
+      const left = leftovers.find((l) => l.app === b)!;
       leftovers = leftovers.filter((l) => l.app !== b);
-      return { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, deleteData: true, requester: { kind: "Human" as const, name: me.username }, reason: `delete the data ${b} left when it was removed`, phase: "Running" as const, createdAt: new Date().toISOString() };
+      const ch = { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, deleteData: true, requester: { kind: "Human" as const, name: me.username }, reason: `delete the data ${b} left when it was removed; ${left.backup ? "its newest backup stays" : "no backup holds it, so it is gone for good"}`, risk: "high", approval: { required: true, at: null }, phase: "WaitingForApproval" as const, mayDecide: role === "admin", revision: "", createdAt: new Date().toISOString() };
+      c.changes.unshift(ch);
+      return ch;
     }
     case "GET capacity": {
       const ready = c.nodes.filter((n) => n.ready && !n.leaving);
