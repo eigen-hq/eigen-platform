@@ -21,7 +21,7 @@
       mid: { x: X(mid), at: mid },
     };
   });
-  const hour = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric" });
+  const hour = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "numeric" });
 </script>
 
 {#if geo}

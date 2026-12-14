@@ -102,7 +102,7 @@
   const kept = $derived(night && d ? keptOn(night, d.apps) : []);
   const lines = $derived(stripLines(nights));
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
 
   // What waits: no target, a target that fails, apps not backed up.
   const target = $derived(d?.target);

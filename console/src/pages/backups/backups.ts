@@ -16,7 +16,7 @@ type Gap = S["BackupGap"];
 type Target = S["BackupTarget"];
 
 const DAY = 864e5;
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
 /** "today", "yesterday", "on Fri, 4 Dec": a day inside a sentence. */
 export function onDay(iso: string, now = Date.now()): string {
   const d = day(iso, now);

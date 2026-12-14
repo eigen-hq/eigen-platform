@@ -4,24 +4,12 @@
 // text that shows it marks it, later ones stay plain.
 import { api, must } from "./api/client";
 
-export type Term = { word: string; says: string; re: RegExp };
+import { parse, pieces as split, type Term } from "./glossary";
+
 let terms = $state<Term[]>([]);
 let loaded = false;
 let page = "";
-const seen = new Set<string>();
-
-/** Turns the guide's glossary lines into terms. */
-export function parse(md: string): Term[] {
-  const out: Term[] = [];
-  for (const line of md.split("\n")) {
-    const m = /^- ([^:]{2,40}): (.+)$/.exec(line.trim());
-    if (!m) continue;
-    const says = m[2]!.replace(/\s*\(Guide: [^)]*\)/, "").replace(/`/g, "");
-    const w = m[1]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    out.push({ word: m[1]!, says, re: new RegExp(`\\b${w}s?\\b`, "i") });
-  }
-  return out;
-}
+const seen = new Map<string, object>();
 
 export const glossary = {
   get terms() {
@@ -50,14 +38,5 @@ export function newPage(path: string) {
   seen.clear();
 }
 
-/** Splits text into plain pieces and the first mention of each term. */
-export function pieces(text: string, list: Term[]): { text: string; term?: Term }[] {
-  for (const t of list) {
-    if (seen.has(t.word)) continue;
-    const m = t.re.exec(text);
-    if (!m) continue;
-    seen.add(t.word);
-    return [{ text: text.slice(0, m.index) }, { text: m[0], term: t }, ...pieces(text.slice(m.index + m[0].length), list)].filter((p) => p.text);
-  }
-  return [{ text }];
-}
+/** Splits text into plain pieces and the first mention on this page of each term. */
+export const pieces = (text: string, list: Term[], owner: object) => split(text, list, seen, owner);

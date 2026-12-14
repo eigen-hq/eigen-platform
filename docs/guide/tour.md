@@ -16,12 +16,12 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 - **Team**: people and groups on the tab **Team**, who may use what and how people sign in on the tab **Access** (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.
 - **Security**: what gets in and leaves the cell (admins; auditors read it).
-- **Machines and storage**: the machines of the cell and how busy they are.
+- **Storage**: how full the storage is, the databases, and the machines of the cell and how busy they are.
 - **Addresses and mail**, **AI**: the cell's mail and its models and budgets (admins).
 
 ## In the corner
 
-- **Guide**, at the bottom of the bar: this guide. **Settings** under it changes how the console looks: light or dark, how lively, and a look of your own (Guide: Change how the console looks).
+- **Guide**, at the bottom of the bar: this guide. **Settings** under it is how the agents talk to you, when they leave you alone, what they remember and promised you, and how the console looks (Guide: Tell the agents how you like it).
 - **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name.
 - Your initials open the account menu: **Agents** (admins), **Guide**, **Your assistant**, **Your own apps**, **Audit log**, **Outside agents**, **Outside tools**, the switch to **Light** or **Dark**, **Appearance**, and **Sign out**.
 - **Plan and bills**, in the same menu, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.

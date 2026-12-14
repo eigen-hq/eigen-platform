@@ -14,6 +14,7 @@ import { asksAgent, task } from "../lib/task.ts";
 import type { Mark } from "../lib/logos.ts";
 import { plural } from "../lib/text.ts";
 import { ago } from "../lib/time.ts";
+import { word, Word } from "../lib/soul.ts";
 
 type S = components["schemas"];
 export type Data = {
@@ -40,7 +41,7 @@ export type Data = {
   planned?: { machine: string; line: string; apps: string[] }[];
 };
 
-export type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true };
+export type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true; sorry?: boolean };
 export type Row = { lead: Lead; name: string; note: string; trail?: string; tone?: "ok" | "warn" | "bad" | "mute"; href?: string; /** A heading above the row where a new part of the list starts. */ section?: string };
 export type Visual =
   | { kind: "apps"; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
@@ -79,7 +80,7 @@ const DAY = 864e5;
 const known = (f: Finding) => !f.since.startsWith("0001-");
 // Names of days and months are in the console's language; numbers and times in the reader's.
 const localDay = (t: number) => new Date(t).toDateString();
-const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
 
 /** How an app shows: a badge for what goes on, none when all is well. */
 export function appBadge(a: S["App"], tasks: S["Task"][] = []): AppState {
@@ -170,7 +171,7 @@ function security(d: Data): TileModel | null {
   ];
   const done = layers.filter((l) => l.done).length;
   return {
-    key: "sec", title: "Security", icon: "sec", page: "/in-and-out",
+    key: "sec", title: "Security", icon: "sec", page: "/security",
     hero: done === layers.length ? "Protected" : done >= layers.length - 1 ? "Nearly there" : "Gaps open", sentence: false,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
@@ -183,7 +184,7 @@ function team(d: Data): TileModel | null {
   const people = d.users.filter((u) => !u.machine), agents = (d.agents ?? []).filter((a) => !a.paused);
   const no2 = new Set(d.security?.noSecondFactor ?? []), away = new Set(d.security?.dormant ?? []);
   return {
-    key: "team", title: "Team and access", icon: "team", page: "/organization",
+    key: "team", title: "Team", icon: "team", page: "/team",
     hero: String(people.length + agents.length), unit: "with access",
     caption: `${plural(people.length, "person", "people")}${agents.length ? `, ${plural(agents.length, "agent")}` : ""}`,
     visual: { kind: "faces", people: people.slice(0, 8).map((u) => ({ initials: initials(u.name || u.username), name: u.name || u.username })), agents: agents.map((a) => a.name) },
@@ -214,7 +215,7 @@ function storage(d: Data): TileModel | null {
   const tight = full || !c.enough || problems.length > 0;
   const why = full ? lasts : problems.length ? `used; ${plural(problems.length, "problem")} under the apps` : !c.enough ? "used; memory or processors run short" : `used, ${lasts}`;
   return {
-    key: "store", title: "Machines and storage", icon: "server", page: "/machines",
+    key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
     caption: disk ? why : c.enough ? "of the memory in use" : "too little room for what should run",
     tone: tight ? "bad" : undefined, state: tight ? "bad" : warnings.length ? "warn" : undefined, flag: tight ? "Needs you" : undefined,
@@ -245,7 +246,7 @@ function ai(d: Data): TileModel | null {
   const month = now.toLocaleDateString("en", { month: "long" });
   const agents = s.thisMonth.reduce((q, x) => q + x.agents, 0);
   return {
-    key: "ai", title: "AI", icon: "ai", page: "/organization#h-models",
+    key: "ai", title: "AI", icon: "ai", page: "/ai",
     hero: money(sum), caption: budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
     tone: budget && sum > budget ? "bad" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
@@ -267,7 +268,7 @@ function addresses(d: Data): TileModel | null {
   const open = hosts.filter((h) => h.a.certificate && !h.a.certificate.ready);
   const mail = d.mail.configured ? (d.mail.ownServer ? (d.mail.ownServer.proven ? "mail arrives" : "mail not proven yet") : "mail goes out") : "no mail yet";
   return {
-    key: "addr", title: "Addresses and mail", icon: "mail", page: "/organization#h-mail",
+    key: "addr", title: "Addresses and mail", icon: "mail", page: "/addresses",
     hero: open.length ? `${open.length} waiting` : "Encrypted", sentence: false,
     caption: `${plural(hosts.length, "address", "addresses")}, ${mail}`,
     visual: { kind: "addr", first: hosts[0]?.host ?? "no address yet", more: Math.max(0, hosts.length - 1) },
@@ -288,7 +289,7 @@ function databases(d: Data): TileModel | null {
   const sorted = [...d.databases].sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
   const [big, unit] = gb(total).split(" ");
   return {
-    key: "db", title: "Databases", icon: "db", page: "/apps",
+    key: "db", title: "Databases", icon: "db", page: "/databases",
     hero: big!, unit, caption: `in ${plural(d.databases.length, "database")}`,
     visual: { kind: "cyl", items: sorted.slice(0, 10).map((x) => ({ name: x.title || x.app, size: x.size ?? 0, note: x.size === null ? "size unknown" : gb(x.size) })), label: `${plural(d.databases.length, "database")} by size` },
     sheet: {
@@ -425,4 +426,46 @@ export function waits(d: Data, admin: boolean): Wait[] {
       }]
     : [];
   return [...cut, ...unsure, ...scanner, ...misfit, ...[...asking, ...rights, ...requests].sort((x, y) => y.at.localeCompare(x.at))];
+}
+
+/** What happened since the person was last here (E-552, the soul): the
+ * changes that ended since, who made them, whether one needed a person,
+ * and the agents' own mistakes (a change of theirs that failed, rolled
+ * back or that a person undid) first, in the sorry mood. Null when nothing ended. */
+export function since(changes: Change[], last: string, title: (app: string) => string, now = Date.now()): { line: string; says: string; rows: Row[] } | null {
+  const t = Date.parse(last);
+  const done = changes
+    .filter((c) => c.finishedAt && Date.parse(c.finishedAt) > t && (c.phase === "Succeeded" || c.phase === "RolledBack" || c.phase === "Failed"))
+    .sort((x, y) => y.finishedAt!.localeCompare(x.finishedAt!));
+  if (!Number.isFinite(t) || !done.length) return null;
+  // An undo is a person's change named "Undo of <change>" (E-556).
+  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => { const m = /^Undo of (\S+)$/.exec(c.reason); return m ? [[m[1]!, c.requester.name] as const] : []; }));
+  const oops = (c: Change) => byAgent(c) && (c.phase !== "Succeeded" || undoneBy.has(c.name));
+  const mine = done.filter(byAgent).length, people = done.length - mine, wrong = done.filter(oops).length;
+  const needed = done.filter((c) => c.approval.required && c.approval.by && !c.approval.by.startsWith("policy:")).length;
+  const did = [mine && `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}`, people && `people made ${word(people)} ${people === 1 ? "change" : "changes"}`].filter(Boolean).join(", and ");
+  const line = [
+    `Since you were last here, ${ago(last, now)}, ${did}.`,
+    needed ? `${Word(needed)} needed a person's yes.` : "None of it needed you.",
+    wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : "",
+  ].filter(Boolean).join(" ");
+  const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : people ? "Quiet days. Here is what I did, and what people changed." : "Quiet days. Here is what I did.";
+  const who = (c: Change) => (c.requester.kind === "Human" ? c.requester.name : c.requester.kind === "Operator" ? "The platform" : `Agent ${c.requester.name}`);
+  const row = (c: Change, section: string): Row => {
+    const e = ended(c), sorry = oops(c);
+    return {
+      section,
+      lead: byAgent(c) ? { agent: true, sorry } : { face: initials(c.requester.name) },
+      name: headline(c, title(c.app)),
+      note: sorry ? (undoneBy.has(c.name) ? `My mistake: ${undoneBy.get(c.name)} undid it.` : `My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.`) : `${who(c)}, ${ago(c.finishedAt, now)}`,
+      trail: e.label,
+      tone: e.tone === "ok" ? "ok" : e.tone === "bad" ? "bad" : "mute",
+      href: `/changes/${encodeURIComponent(c.name)}`,
+    };
+  };
+  return {
+    line,
+    says,
+    rows: [...done.filter(oops).map((c) => row(c, "My mistakes")), ...done.filter((c) => !byAgent(c)).map((c) => row(c, "What people changed")), ...done.filter((c) => byAgent(c) && !oops(c)).map((c) => row(c, "What I did"))],
+  };
 }

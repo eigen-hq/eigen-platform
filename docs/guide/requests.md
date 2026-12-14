@@ -13,7 +13,7 @@ Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Changes. Under **Waiting for a decision**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?".
+1. Open Changes. Under **Waits for you**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?".
 2. Press **See details**. Look at what does this already, what the app gets, whether the cell has the room, and **Who gets in**. Only those who asked get in unless they asked for more; tick what you want.
 3. Press the first button: **Install it**, **Let them in**, **Share it** or **Set it up**.
 

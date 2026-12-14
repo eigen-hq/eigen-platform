@@ -13,7 +13,7 @@ Before you start: you need an admin role. The notes are in Settings, `https://co
 
 ## Read the notes
 
-1. Open the notes in Settings. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
+1. In Settings, press **Every note of the cell**. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
 2. Check each note's writer: the tag **Agent** or **Person**, and for an agent a link to the task it came from.
 
 ## Add a note

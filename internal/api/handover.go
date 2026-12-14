@@ -139,7 +139,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	}
 	fmt.Fprintf(&b, "\nThe whole conversation, with every step the agent took: https://%s/agents/%s\n", reach.cfg.Host("console"), t.Name)
 	if req.To == "support" {
-		b.WriteString("You can open it once an admin of the cell lets you in (Organization, Support from outside).\n")
+		b.WriteString("You can open it once an admin of the cell lets you in (Settings, Let someone in).\n")
 	}
 	if err := s.send(ctx, *reach.mail, to, subject, b.String()); err != nil {
 		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")

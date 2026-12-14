@@ -554,7 +554,7 @@
             <div class="choices" role="group" aria-label="Answer with one click">
               {#each choices as c, i (i)}
                 <button type="button" class="choice" class:rec={i === 0} disabled={!!choosing} onclick={() => t && choose(t.name, c)}>
-                  {#if choosing === c}<span class="spinner" aria-hidden="true"></span>{/if}{c}{#if i === 0}<small>Recommended</small>{/if}
+                  {#if choosing === c}<span class="spinner" aria-hidden="true"></span>{/if}{c}{#if i === 0}<small>My guess</small>{/if}
                 </button>
               {/each}
               <span class="or">or write your own below</span>

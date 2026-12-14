@@ -7,7 +7,8 @@
   import { prefs } from "../../lib/prefs.svelte";
 
   let { text }: { text: string } = $props();
-  const parts = $derived(prefs.tech ? [{ text }] : pieces(text, glossary.terms));
+  const me = {};
+  const parts = $derived(prefs.tech ? [{ text }] : pieces(text, glossary.terms, me));
   let open = $state<number>();
 </script>
 

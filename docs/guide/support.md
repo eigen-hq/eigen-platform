@@ -4,26 +4,24 @@ summary: "Let the person who supports your company from outside look at the cell
 area: People and sign-in
 order: 7
 icon: key
-page: /organization
+page: /me
 ---
 
 When the person who helps you is not on your staff, such as an IT contractor or the cell's maker, give them a support account instead of an admin account. It stays locked until you let it in, for a reason, a level and a time you choose. Then it locks again by itself.
 
-Before you start: you need an admin role. Everything here is under Organization, `https://console.{{domain}}/organization`.
+Before you start: you need an admin role. You add the person under Team; letting them in is in Settings, `https://console.{{domain}}/me`, under **When I get stuck**: press **Let someone in**.
 
 ## Set up a support person once
 
-1. Under **People**, press **Add a person** and add them with their email (Guide: Add a person).
-2. Under **Groups**, tick `cell-support` and no role group.
-3. Press **Add**.
+1. Add them under Team with their email, in the group `cell-support` and in no role group (Guide: Add a person).
 
 Within half a minute the account is locked and shows under **Support from outside** with "Locked: signs in nowhere".
 
-Note: when a company hosts your cell for you, its support account may be there from the first day, locked the same way. It gets in only when you press **Let in**. If you do not want it, press **Remove** on its row under **People**: it does not come back.
+Note: when a company hosts your cell for you, its support account may be there from the first day, locked the same way. It gets in only when you press **Let in**. If you do not want it, remove that person under Team: it does not come back.
 
 ## Let them in
 
-1. Under **Support from outside**, press **Let in** on their row.
+1. In Settings, press **Let someone in**, then under **Support from outside** press **Let in** on their row.
 2. Under **What should they look at?**, write the reason. It is required and stays in the record.
 3. Under **What they may do**, pick **Look only** or **Look and fix**.
 4. Under **For how long**, pick 1 hour, 4 hours, 8 hours, 1 day or 3 days.
@@ -31,7 +29,7 @@ Note: when a company hosts your cell for you, its support account may be there f
 
 Result: the page says "<name> is in until <time>, then locked again by itself." With mail and an email on file, the cell mails them an invite that works until the access ends, so they can set a password and sign in.
 
-Note: when the page says no invite went out (no mail, or no address), press **Invite** on their row under **People** and hand them the one-time password.
+Note: when the page says no invite went out (no mail, or no address), open them under Team and invite them again, then hand them the one-time password.
 
 ## What they can do
 
@@ -53,7 +51,7 @@ On their row, **Change** replaces the grant with a new reason, level or time. **
 
 - The identity does not yet keep support to the console (503): the cell is still setting up the sign-in gate after a start. Wait a minute and try again.
 - "<name> is no support account": add them to the group `cell-support`, and check they are in no role group.
-- "<name> is removed": press **Delete now** on their row under **People**, then add them again.
+- "<name> is removed": open them under Team, press **Delete now**, then add them again.
 - "may not let themselves in": another admin must do it.
 - The reason is refused: say what support should look at.
 

@@ -33,6 +33,8 @@ export const word = (n: number) => WORDS[n] ?? String(n);
 export const Word = (n: number) => word(n)[0]!.toUpperCase() + word(n).slice(1);
 
 const name = (a: string) => a[0]!.toUpperCase() + a.slice(1);
+/** A sentence of the API that starts with an agent's name, as a sentence starts. */
+export const sentence = (t: string) => (t ? name(t) : t);
 
 /** What an offer asks and what each answer sets (askFirst for the agent's kind). */
 export function offerWords(o: Offer): { title: string; question: string; yes: string; no: string; take: boolean; keep: boolean; taken: string } {

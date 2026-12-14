@@ -1,6 +1,6 @@
 // Times as people say them: "4 min ago", "yesterday 14:02", "12 Nov".
 
-const clock = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /** How long ago a moment was, in the words a person would use. */
 export function ago(iso: string | null | undefined, now = Date.now()): string {
@@ -60,10 +60,10 @@ export function lastDays<T>(items: T[], at: (x: T) => string, n: number, now = D
 }
 
 /** The time of day, with seconds, for log-like lists. */
-export const stamp = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const stamp = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** The time of day on a 24-hour clock, for rows under a day heading. */
-export const clock24 = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const clock24 = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const utcStamp = /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) UTC\b/g;
 const two = (n: number) => String(n).padStart(2, "0");

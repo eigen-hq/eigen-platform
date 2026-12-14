@@ -586,7 +586,7 @@
         {#if shown.entries.length}
           <ol class="record" aria-label="What the platform recorded in this phase">
             {#each shown.entries as h, i (i)}
-              <li><time class="mono" datetime={h.at}>{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><span>{(own && UPDATES[h.stage]) || stageWord[h.stage] || h.stage}</span>{#if h.note}<small>{h.note}</small>{/if}</li>
+              <li><time class="mono" datetime={h.at}>{new Date(h.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time><span>{(own && UPDATES[h.stage]) || stageWord[h.stage] || h.stage}</span>{#if h.note}<small>{h.note}</small>{/if}</li>
             {/each}
           </ol>
         {/if}
