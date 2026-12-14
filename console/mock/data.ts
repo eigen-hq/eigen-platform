@@ -14,6 +14,8 @@ const agentTools = "appEvents appLogs appUsage askAgent callAppTool callMCPTool 
 type MockTask = Omit<S["Task"], "stepCount" | "lastStep" | "steps"> & { steps: S["TaskStep"][] };
 
 export type Cell = {
+  // The design's states (mock/state.ts): no DNS record and no mail sender waits.
+  quiet?: boolean;
   // People's own apps an admin ended, and who may start them (E-500).
   ended?: string[];
   ownPolicy?: { who: "admins" | "everyone"; missing: string[] };

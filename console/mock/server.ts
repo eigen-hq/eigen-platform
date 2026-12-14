@@ -563,7 +563,7 @@ const mailGuard: S["MailSenders"] = {
 };
 const sendersOf = (c: Cell): S["MailSenders"] => {
   const at = (x: { address?: unknown }) => ({ ...x, address: `${String(x.address)}@${c.mailboxes.domain}` });
-  return { ...mailGuard, held: mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
+  return { ...mailGuard, held: c.quiet ? [] : mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
 };
 
 // The cell's mail per day (E-566): quiet weekends, incoming counted only
@@ -602,7 +602,7 @@ function certificatesOf(c: Cell): S["Certificates"] {
 function dnsView(c: Cell): S["DNS"] {
   const host = c.mail.ownServer?.host ?? "mail.example.com";
   const domain = c.mail.ownServer?.domain ?? "example.com";
-  return {
+  const v: S["DNS"] = {
     zones: [{ zone: domain, server: "ns1.example.net:53", keyName: "cell-update", algorithm: "hmac-sha256", connected: msAgo(30 * 86_400_000) }],
     records: [
       { type: "A", name: `*.${domain}`, value: "203.0.113.7", for: "every app's address on the cell", zone: domain, state: "set", managed: true },
@@ -619,6 +619,8 @@ function dnsView(c: Cell): S["DNS"] {
     ],
     lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
   };
+  // The design's states: every record in place.
+  return c.quiet ? { ...v, records: v.records.filter((r) => r.state !== "add" && r.state !== "hand").map((r) => ({ ...r, state: "set", managed: true, now: undefined })), lastRun: { at: v.lastRun!.at, waiting: 0 } } : v;
 }
 let dnsDecided = false;
 // What an admin moved past the update window (E-562), by app.
