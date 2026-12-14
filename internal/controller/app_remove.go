@@ -189,6 +189,7 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
+		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 	} {
 		if err := r.Delete(ctx, o); err != nil && !apierrors.IsNotFound(err) && !apimeta.IsNoMatchError(err) {
 			return ctrl.Result{}, fmt.Errorf("delete %T %s: %w", o, o.GetName(), err)

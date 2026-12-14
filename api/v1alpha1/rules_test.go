@@ -375,3 +375,18 @@ func TestCountryWords(t *testing.T) {
 		t.Errorf("words %q", got)
 	}
 }
+
+// An app behind the cell's login: an allow rule for one place drops the
+// login there, so it is no narrowing; a sign-in rule for the place is.
+func TestRulesNarrowKeepsLogin(t *testing.T) {
+	signedIn := &AppSpec{Access: Access{Subdomain: "who", Port: 80, Reach: AppReachSignedIn}}
+	allow, signIn := *signedIn, *signedIn
+	allow.Rules = []Rule{{Name: "office", Effect: RuleAllow, When: []Match{{Places: []string{"Office Berlin"}}}}}
+	signIn.Rules = []Rule{{Name: "office", Effect: RuleSignIn, When: []Match{{Places: []string{"Office Berlin"}}}}}
+	if signedIn.RulesNarrow(&allow) {
+		t.Error("allow from the office counts as narrowing, but lets the office in without login")
+	}
+	if !signedIn.RulesNarrow(&signIn) {
+		t.Error("sign-in from the office does not count as narrowing")
+	}
+}
