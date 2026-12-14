@@ -8186,7 +8186,7 @@ components:
     RuleLine:
       type: object
       properties:
-        target: {type: string, description: "web, web:<path>, port:<name> or out."}
+        target: {type: string, description: "web, web:<path>, port:<name>, hosts (extra hosts the rules do not cover) or out."}
         text: {type: string}
         rules: {type: array, items: {type: string}}
         raw: {type: array, items: {type: string}}

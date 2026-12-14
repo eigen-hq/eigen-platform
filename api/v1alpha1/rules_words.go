@@ -16,7 +16,7 @@ const RuleOrder = "A deny wins, also for every path below its own. Then the allo
 // addresses and steps the cell sets.
 // +kubebuilder:object:generate=false
 type RuleLine struct {
-	// Target: web, web:<path>, port:<name> or out.
+	// Target: web, web:<path>, port:<name>, hosts (not covered) or out.
 	Target string   `json:"target"`
 	Text   string   `json:"text"`
 	Rules  []string `json:"rules,omitempty"`
@@ -154,6 +154,16 @@ func (s *AppSpec) ExplainRules(env *RuleEnv) []RuleLine {
 	}
 	for _, p := range s.Access.Ports {
 		out = append(out, s.explainTarget(env, "", p.Name))
+	}
+	// Extra hosts are no part of the rules yet: say so, so nobody counts on
+	// them there.
+	if len(s.Access.Hosts) > 0 && slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.dir() == RuleIn && r.Port == "" }) {
+		var names []string
+		for _, h := range s.Access.Hosts {
+			names = append(names, h.Name)
+		}
+		out = append(out, RuleLine{Target: "hosts", Raw: names,
+			Text: "Its extra hosts (" + strings.Join(names, ", ") + ") keep the reach they had: the rules do not cover them yet."})
 	}
 	return append(out, s.explainOut(env))
 }

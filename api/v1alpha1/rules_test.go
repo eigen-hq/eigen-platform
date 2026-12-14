@@ -236,3 +236,13 @@ func TestRuleCellAndWhere(t *testing.T) {
 		t.Errorf("a place on a link-local address outward: %v", err)
 	}
 }
+
+// The rules' answer says that extra hosts are not covered.
+func TestRuleLinesNameExtraHosts(t *testing.T) {
+	s := wiki()
+	s.Access.Hosts = []Host{{Name: "office", Subdomain: "office", Kind: "http"}}
+	s.Rules = []Rule{{Name: "offices", Effect: RuleAllow, When: []Match{{Places: []string{"Office Berlin"}}}}}
+	if !slices.ContainsFunc(s.ExplainRules(ruleEnv()), func(l RuleLine) bool { return l.Target == "hosts" && slices.Contains(l.Raw, "office") }) {
+		t.Errorf("no line on the extra hosts: %+v", s.ExplainRules(ruleEnv()))
+	}
+}
