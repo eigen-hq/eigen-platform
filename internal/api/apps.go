@@ -262,6 +262,12 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 	return v, err
 }
 
+// listed says whether the app list shows a: not a person's assistant (E-506),
+// and only the task's app for an agent scoped to one (only, from agentApp).
+func listed(a *cellv1.App, only string) bool {
+	return (only == "" || a.Name == only) && !a.Spec.IsAssistant()
+}
+
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
 	if err := agentApp(r.Context(), c, &only); err != nil {
@@ -292,7 +298,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	for i := range list.Items {
 		a := &list.Items[i]
 		// Assistants show on Your assistant (E-506).
-		if only != "" && a.Name != only || a.Spec.IsAssistant() {
+		if !listed(a, only) {
 			continue
 		}
 		v, err := viewAppFor(c, a)
