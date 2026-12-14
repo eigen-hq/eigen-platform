@@ -88,7 +88,8 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     if (!n) throw new Refused(404, `note ${b}: not found`);
     if (method === "DELETE" && !d) {
       if (n.retiredAt) throw new Refused(409, `note ${b} is forgotten already`);
-      return { answer: Object.assign(n, { retiredAt: iso(now), retiredBy: me.username }) };
+      Object.assign(n, { retiredAt: iso(now), retiredBy: me.username });
+      return { answer: undefined }; // 204, as the API answers
     }
     if (method === "POST" && d === "restore") {
       if (!n.retiredAt) throw new Refused(409, `note ${b} is live`);

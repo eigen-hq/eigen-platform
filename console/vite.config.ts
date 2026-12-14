@@ -6,4 +6,6 @@ import { mock } from "./mock/server.ts";
 // only returns there. `npm run mock` shows it without a cell, on made-up data.
 export default defineConfig(({ mode }) => ({
   plugins: [svelte(), ...(mode === "mock" ? [mock()] : [])],
+  // No data: URLs: the CSP allows fonts only from the console itself.
+  build: { assetsInlineLimit: 0 },
 }));
