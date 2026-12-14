@@ -6,7 +6,7 @@ The guide for the people who run a cell (E-406, E-412, E-427). Each `.md` file h
 
 An IT admin of a small company who is often not technical (E-404): someone from HR, marketing or the front office. They read a page when they want one thing done, scan it, and leave. The agents and assistants answering them read the same text. Write for the admin: their goal first, plain words, short sentences, one task per page. Describe only what runs today, from the code, `docs/status.md` and `docs/decisions.md`; never what is planned.
 
-Good service is not only efficient, it is delightful (`CLAUDE.md`). Write as a kind colleague who knows the answer, not as a manual: say what the admin gains, reassure them where a step looks risky, and when something fails, say what happened without blame and what happens next.
+Good service is not only efficient, it is delightful (`CLAUDE.md`). Write as a kind colleague who knows the answer, not as a manual: name a thing as the admin would call it first and the technical word after, say what they gain, reassure them where a step looks risky, and when something fails, say what happened without blame and what happens next.
 
 ## Four kinds of page
 

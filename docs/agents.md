@@ -28,6 +28,8 @@ An agent in the cell works like a consultant you brought in for one problem:
 4. You decide what cannot be undone; what can, the platform applies right away. The platform carries the change out, not the agent.
 5. The platform checks that the change did what it promised: once right after it, then over the following days.
 
+It takes your request as you put it, however rough, works out what you mean, and speaks to you the way you speak to it: plain words, or IT terms if you use them. It should feel like working with a good colleague who knows IT, not with a machine.
+
 The goal is that you do not have to check its work again. Anything an agent claims points to the API call it rests on. Every number you see comes from the platform, not from the model.
 
 ## Rules every agent follows
