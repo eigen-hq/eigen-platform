@@ -84,3 +84,21 @@ export function span(start: number, hours: number, zone: string, reader = browse
     night: Array.from({ length: hours }, (_, i) => (start + i) % 24).every((h) => h >= 20 || h < 7),
   };
 }
+
+const clockOf = (zone: string, at: Date) => {
+  const p = new Intl.DateTimeFormat("en", { timeZone: zone || "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+  const n = (t: string) => Number(p.find((x) => x.type === t)?.value);
+  return { h: n("hour"), m: n("minute") };
+};
+
+/** When the update window opens next, in the cell's zone: now while it is open, else the next time the zone's clock reads its start. */
+export function nextOpen(start: number, hours: number, zone: string, now = new Date()): { at: Date; open: boolean } {
+  if ((clockOf(zone, now).h - start + 24) % 24 < hours) return { at: now, open: true };
+  // A quarter of an hour covers every zone's offset; two days cover the longest wait.
+  const t = new Date(Math.ceil(now.getTime() / 900e3) * 900e3);
+  for (let i = 0; i < 200; i++, t.setTime(t.getTime() + 900e3)) {
+    const c = clockOf(zone, t);
+    if (c.h === start && c.m === 0) break;
+  }
+  return { at: t, open: false };
+}

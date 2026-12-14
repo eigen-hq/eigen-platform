@@ -12,6 +12,7 @@
   import { names } from "../../lib/request";
   import { plural } from "../../lib/text";
   import { ago, byDay, clock24 } from "../../lib/time";
+  import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
   import { AREAS, areas, atNight, byAgent, oops, sentence, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -32,14 +33,19 @@
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
   type Req = components["schemas"]["Request"];
+  type Entry = Change | Note;
 
-  let { admin, open, onnavigate }: PageProps = $props();
+  let { admin, role, open, onnavigate }: PageProps = $props();
 
   let changes = $state<Change[] | null>(null);
   let apps = $state<App[]>([]);
   let titles = $state<Map<string, string>>(new Map());
   let tasks = $state<Task[]>([]);
   let requests = $state<Req[]>([]);
+  let catalog = $state<components["schemas"]["CatalogEntry"][]>([]);
+  let win = $state<components["schemas"]["UpdateSettings"]>();
+  let nodes = $state<components["schemas"]["Node"][]>([]);
+  let actions = $state<components["schemas"]["Action"][]>([]);
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
   // Counts the reloads; the page of one request reads it anew with each.
@@ -54,6 +60,10 @@
         ["tasks", admin, () => api.GET("/v0/tasks")],
         ["requests", admin, () => api.GET("/v0/requests")],
         ["catalog", true, () => api.GET("/v0/catalog")],
+        // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
+        ["window", true, () => api.GET("/v0/update-settings")],
+        ["nodes", true, () => api.GET("/v0/nodes")],
+        ["actions", admin || role === "auditor", () => api.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
       ];
       const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
       const lost: string[] = [];
@@ -62,7 +72,10 @@
         if (r.status === "fulfilled") v[parts[i]![0]] = r.value;
         else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
       });
-      const catalog = (v.catalog as components["schemas"]["CatalogEntry"][] | undefined) ?? [];
+      catalog = (v.catalog as components["schemas"]["CatalogEntry"][] | undefined) ?? [];
+      win = v.window as components["schemas"]["UpdateSettings"] | undefined;
+      nodes = (v.nodes as components["schemas"]["Node"][] | undefined) ?? [];
+      actions = (v.actions as { actions: components["schemas"]["Action"][] } | undefined)?.actions ?? [];
       // cell-mail is the own mail server, whose store a restore brings back (E-276).
       titles = new Map([["cell-mail", "Mailboxes"], ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
       changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -106,6 +119,10 @@
 
   // The week, as Start's tile counts it.
   const weekly = $derived(changes ? thisWeek(changes) : []);
+  // Locks and unlocks of people stand in the week beside the changes (E-567).
+  const notes = $derived(notesOf(actions));
+  const entries = $derived<Entry[]>([...weekly, ...notes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
+  const plans = $derived(planned({ apps, catalog, changes: changes ?? [], window: win, nodes }));
   const agents = $derived(weekly.filter(byAgent).length);
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
@@ -128,17 +145,24 @@
   let whole = $state(false);
   let older = $state(false);
   let opened = $state<string[]>([]);
-  const hit = (c: Change) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areas(c).includes(area));
-  const days = $derived(week(weekly, hit, (c) => `${clock24(c.createdAt)} · ${headline(c, title(c.app))}`));
-  const present = $derived(AREAS.filter(([k]) => !k || weekly.some((c) => areas(c).includes(k))));
+  const areasOf = (x: Entry) => (isNote(x) ? x.areas : areas(x));
+  const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area));
+  const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area));
+  const shownPlans = $derived(plans.filter(planHit));
+  const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : headline(c, title(c.app))}`));
+  const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
+  const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
-    const all = byDay(weekly.filter(hit), (c) => c.createdAt);
+    const all = byDay(entries.filter(hit), (c) => c.createdAt);
+    if (picked === "plan") return [];
     if (picked) return all.filter((g) => g.key === picked);
     return whole || filtering ? all : all.slice(0, 2);
   });
   const old = $derived(older ? byDay((changes ?? []).filter((c) => !weekly.includes(c) && hit(c)), (c) => c.createdAt) : []);
   const night = $derived(atNight(weekly));
+  const showPlan = $derived(picked === "" || picked === "plan");
   const lede = $derived.by(() => {
     const what = whoView === "ag" ? "What agents changed" : whoView === "pp" ? "What people changed" : "What changed";
     if (area) return `${AREAS.find(([k]) => k === area)![1]}: ${what.toLowerCase()}`;
@@ -248,10 +272,26 @@
   {@render failure(c.name, true)}
 {/snippet}
 
-{#snippet day_(g: { key: string; day: string; items: Change[] })}
+{#snippet note(n: Note)}
+  <div class="prow">
+    <span class="ld"><span class="fa">{initials(n.requester.name)}</span></span>
+    <span class="nm">{n.title}<small>{n.note}</small></span>
+    <span class="tr"><time datetime={n.createdAt} title={full(n.createdAt)}>{clock24(n.createdAt)}</time></span>
+  </div>
+{/snippet}
+
+{#snippet plan_(p: Plan)}
+  <div class="prow plan">
+    <span class="ld"><span class="ring"></span></span>
+    <a class="nm" href={p.href}>{p.title}<small>{p.note}</small></a>
+    <span class="tr"><time datetime={p.at} title={full(p.at)}>{when(p.at)}</time></span>
+  </div>
+{/snippet}
+
+{#snippet day_(g: { key: string; day: string; items: Entry[] })}
   {@const all = opened.includes(g.key) || g.items.length <= SHOWN + 1}
   <div class="lg-d">{g.day}</div>
-  {#each all ? g.items : g.items.slice(0, SHOWN) as c (c.name)}{@render row(c)}{/each}
+  {#each all ? g.items : g.items.slice(0, SHOWN) as c (c.name)}{#if isNote(c)}{@render note(c)}{:else}{@render row(c)}{/if}{/each}
   {#if !all}
     {@const rest = g.items.slice(SHOWN)}
     <div class="pline0 more"><button class="lk" onclick={() => (opened = [...opened, g.key])}>{plural(rest.length, "more change")} this day{rest.filter(byAgent).length === rest.length ? ", all by agents" : ""}</button></div>
@@ -378,15 +418,19 @@
     <div class="dwrap">
       <div class="dsec">
         <div class="ds-b first"><b>{lede}</b><span>{capline}</span></div>
-        <WeekClock {days} {picked} onpick={(k) => (picked = k)} />
+        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} />
         {#if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
           </div>
         {/if}
         <div class="rail">
+          {#if showPlan && shownPlans.length}
+            <div class="lg-d">Planned</div>
+            {#each shownPlans as p (p.key)}{@render plan_(p)}{/each}
+          {/if}
           {#each groups as g (g.key)}{@render day_(g)}{/each}
-          {#if !groups.length}<p class="small lg-m">{weekly.length ? "Nothing here matches. The picture still shows the whole week." : "Nothing changed in the last seven days."}</p>{/if}
+          {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches. The picture still shows the whole week." : "Nothing changed in the last seven days."}</p>{/if}
           {#if older}
             {#each old as g (g.key)}{@render day_(g)}{/each}
           {/if}
@@ -447,6 +491,15 @@
   }
   .rail .ld {
     box-shadow: 0 0 0 4px var(--surface);
+  }
+  .ring {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--t2);
+  }
+  .plan .nm small {
+    color: var(--mute);
   }
   .fa {
     width: 32px;

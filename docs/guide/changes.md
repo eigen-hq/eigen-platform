@@ -30,8 +30,11 @@ Under **This week**, a picture shows the last seven days side by side, the night
 
 1. Press **All**, **Agents** or **People** to see who made what; press an area such as **Apps**, **Access** or **Backups** to see only its changes. The picture keeps the rest of the week, faded.
 2. Press a day in the picture to read only that day. **Show every day** goes back.
+   The last column, **Planned**, shows what is coming in the next days, as dashed rings: updates waiting for the update window, the next backups, restore tests, and planned work on a machine. Press it to read only those. Nothing in it is guessed: each comes from the update window, an app's backup schedule, the weekly restore test rule or the planned work an admin set.
 3. Below the picture, the changes stand by day: what changed, who did it, and how it ended. **Show the whole week** and **Show older changes** list more.
 4. Press a change to open it: the steps it ran, its checks, why it ran, and **How the agent got there** for an agent's change.
+
+Admins and auditors also see when someone locked a person out or let them back in, and who did it. A person pausing or starting their own assistant is a change like any other. Apps of the company cannot be paused.
 
 When an agent's change did not work, it says so itself: the row starts with "My mistake", says what went wrong in plain words and what the agent did about it, such as the change it proposed instead. This holds for a change that failed or rolled back, and for one whose task's receipt says it did not help.
 
