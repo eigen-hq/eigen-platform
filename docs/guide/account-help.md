@@ -42,7 +42,7 @@ They sign in again with the password and second factor they had. App passwords a
 
 - **Send a link** is missing: the person is locked. Unlock them first.
 - The invite is refused for a locked account: unlock them, then send the invite.
-- The link in the invite mail does not work: it ran out after 7 days, or a newer invite replaced it. Press **Send a link** again.
+- The link in the invite mail does not work: it ran out after 7 days, or a newer invite replaced it. The person's sheet shows **Invitation ran out** with when it was sent and by whom; press **Send again**. An invite that waits shows **Invitation waits** the same way, and the person is marked invited on Team until they sign in.
 - A right password is refused: ten wrong tries may have blocked the sign-in for a while. Wait.
 - The code from the authenticator app is refused: the phone's clock may be off. Or reset the second factor.
 - The new password is refused: it is shorter than the cell's password length, or equal to the username (Guide: Set the sign-in rules).

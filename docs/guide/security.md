@@ -14,7 +14,7 @@ Security answers one question: are we protected? Open it at `https://console.{{d
 The headline counts the layers of protection that are complete, such as "Four of five layers of protection are complete", and names what is open. Each layer comes from what the cell measures, never from a setting alone:
 
 - **Second factor**: how many people with an account sign in with a second factor, and who signs in with a password alone.
-- **Attacks**: whether every protection at the edge is on, and what it caught in the last day (Guide: How the cell protects itself).
+- **Attacks**: whether every protection at the edge is on, and what it caught in the last day, with a bar for each of the last 14 days (the detection keeps 30 days, so a young cell shows fewer) (Guide: How the cell protects itself).
 - **Apps while they run**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
 - **Malware in files and mail**: whether the scanner checks uploads and mail, and what it holds.
 - **Known malicious packages**: whether a package known as malicious was found in an app.

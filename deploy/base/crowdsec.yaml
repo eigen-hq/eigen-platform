@@ -25,8 +25,13 @@ data:
           enabled: true
           token: $REGISTRATION_TOKEN
           allowed_ranges: [10.42.0.0/16, fd42::/56]
+    # Alerts are kept 30 days, so Security draws the last 14 days of what
+    # was caught (E-563); the image's default is 7.
     db_config:
       use_wal: true
+      flush:
+        max_age: 30d
+        max_items: 50000
   traefik.yaml: |
     filenames: [/var/log/containers/traefik-*_kube-system_traefik-*.log]
     force_inotify: true

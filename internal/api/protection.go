@@ -129,6 +129,10 @@ type protectionToday struct {
 	Banned  int           `json:"banned"`
 	Caught  int           `json:"caught"`
 	Reasons []reasonCount `json:"reasons"`
+	// Days are what the detection caught on each of the last 14 UTC days,
+	// today last; it keeps its alerts for 30 days, so a young cell has
+	// fewer. Left out when the detection does not answer.
+	Days []int `json:"days,omitempty"`
 	// Refused are the requests the route limits and the flood guard
 	// turned away in the last day.
 	Refused *int64 `json:"refused,omitempty"`
@@ -241,6 +245,9 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 			v.Today.Reasons = append(v.Today.Reasons, reasonCount{reason, n})
 		}
 		slices.SortFunc(v.Today.Reasons, func(a, b reasonCount) int { return cmp.Or(b.Count-a.Count, strings.Compare(a.Reason, b.Reason)) })
+		if days, err := s.CrowdSec.caughtDays(ctx, 14, now); err == nil {
+			v.Today.Days = days
+		}
 		if active, err := s.CrowdSec.alerts(ctx, true); err == nil {
 			v.Today.Banned = len(bans(active))
 		}

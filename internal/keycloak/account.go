@@ -269,11 +269,42 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
 			return Invite{}, err
 		}
-		return Invite{Mailed: true, Expires: time.Now().Add(valid)}, nil
+		inv := Invite{Mailed: true, Expires: time.Now().Add(valid)}
+		return inv, c.noteInvite(ctx, u.ID, inv)
 	}
 	password := rand.Text()
 	if err := c.setPassword(ctx, u.ID, password, true); err != nil {
 		return Invite{}, err
 	}
-	return Invite{Link: c.ConsoleURL, Password: password}, nil
+	inv := Invite{Link: c.ConsoleURL, Password: password}
+	return inv, c.noteInvite(ctx, u.ID, inv)
+}
+
+type inviterKey struct{}
+
+// WithInviter names who sends the invites made with the context.
+func WithInviter(ctx context.Context, username string) context.Context {
+	return context.WithValue(ctx, inviterKey{}, username)
+}
+
+// noteInvite keeps when the invite went out, until when it works and who
+// sent it, for the people list (E-563).
+func (c *Client) noteInvite(ctx context.Context, id string, inv Invite) error {
+	by, _ := ctx.Value(inviterKey{}).(string)
+	return c.update(ctx, id, func(rep map[string]any) {
+		attrs, _ := rep["attributes"].(map[string]any)
+		if attrs == nil {
+			attrs = map[string]any{}
+			rep["attributes"] = attrs
+		}
+		attrs[invitedAttr] = []string{time.Now().UTC().Format(time.RFC3339)}
+		delete(attrs, inviteExpiresAttr)
+		delete(attrs, invitedByAttr)
+		if !inv.Expires.IsZero() {
+			attrs[inviteExpiresAttr] = []string{inv.Expires.UTC().Format(time.RFC3339)}
+		}
+		if by != "" {
+			attrs[invitedByAttr] = []string{by}
+		}
+	})
 }

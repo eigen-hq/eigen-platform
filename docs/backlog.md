@@ -60,7 +60,7 @@ The user designed the console anew (2026-12-13, the artifact "Eigen Console: Des
 |---|---|---|
 | The console built anew from the design: overview with one answer and the inbox (E-532), the tiles and their sheets, the map (E-530), the knowledge graph, the conversation; every figure from the API | open: waits for the design | |
 | Answer blocks with actions: the design draws about 18 blocks (person, access, option, restore, budget, address, database and more) with buttons that answer in place; the API has 8 evidence components without actions (`TaskAnswer.blocks`, E-126). Numbers in them come from the platform, never from the model's text | open | The console built anew |
-| Security facts: per app which update waits and when it runs, sign-ins refused and failed tries per day; later a scan of the apps' images for known vulnerabilities (a new building block) | open | |
+| Security facts: per app which update waits and when it runs; later a scan of the apps' images for known vulnerabilities (a new building block) | open | |
 | Storage by kind: how much of the cells' disks files, backups, databases and the system take | open | |
 | Pause and start an app: an app nobody needs for a while gives its memory back and keeps its data | open | |
 | Search over apps, people and changes, not only knowledge (`searchContext`) | open | |
