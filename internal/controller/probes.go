@@ -119,7 +119,8 @@ func (p *ProbeTargets) Sync(ctx context.Context) error {
 		if named = slices.Compact(named); len(named) > 0 {
 			services[app.Name] = named
 		}
-		if app.Status.URL == "" {
+		// A paused app is asked nothing: it is not down (E-569).
+		if app.Status.URL == "" || app.Spec.Paused {
 			continue
 		}
 		// The app's own route, as the operator made it: its host and the

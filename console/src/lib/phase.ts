@@ -13,6 +13,8 @@ const app: Record<App["phase"], [string, Tone]> = {
   Restoring: ["Restoring", "wait"],
   NeedsAttention: ["Needs attention", "bad"],
   Removing: ["Removing", "wait"],
+  // An admin paused it on purpose (E-569): nothing is wrong.
+  Paused: ["Paused", "none"],
 };
 
 /** Who may open the app, as chips: its owner, its groups, or everyone. */

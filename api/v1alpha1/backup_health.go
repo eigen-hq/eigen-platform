@@ -73,9 +73,11 @@ func BackupHealthOf(app *App, backups []Backup, now time.Time) BackupHealth {
 	switch {
 	case h.Ended != nil && h.Ended.Status.Phase == RunFailed:
 		h.State = BackupFailed
-	case h.Last == nil && now.Sub(app.CreationTimestamp.Time) > BackupSlack:
+	// A paused app takes no backup (E-569): the one before the pause holds
+	// all its data, however old.
+	case h.Last == nil && now.Sub(app.CreationTimestamp.Time) > BackupSlack && !app.Spec.Paused:
 		h.State = BackupNone
-	case h.Last != nil && interval > 0 && now.Sub(h.Last.Status.CompletedAt.Time) > interval+BackupSlack:
+	case h.Last != nil && interval > 0 && now.Sub(h.Last.Status.CompletedAt.Time) > interval+BackupSlack && !app.Spec.Paused:
 		h.State = BackupLate
 	case h.Last != nil && !h.Last.Status.Keys:
 		h.State = BackupIncomplete

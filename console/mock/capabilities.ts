@@ -48,6 +48,7 @@ const purposes = (): Record<string, S["AppPurpose"]> => ({
   paperless: read("docs", jobs("document-archive")),
   polls: read("source", [job("forms", "README.md")], [{ what: "finds the day most people can come", file: "src/match.js" }]),
   vaultwarden: read("none", []),
+  survey: read("catalog", jobs("forms")),
 });
 
 /** Says of the mock's apps, catalog and deploys what they are for. */
@@ -67,6 +68,7 @@ export const unsaid = (app: string) => purposes()[app]!;
 const uses: Record<string, [mayOpen: number, signedIn: number, days: number, memory: number, storage: number]> = {
   forgejo: [9, 9, 310, 420, 10], nextcloud: [23, 21, 290, 470, 60], memos: [23, 8, 120, 64, 2], bookstack: [9, 8, 200, 310, 4], outline: [23, 3, 48, 540, 11],
   handbook: [4, 0, 64, 90, 1], meet: [23, 17, 150, 380, 0], huddle: [23, 5, 40, 210, 5], paperless: [5, 4, 180, 610, 25], polls: [23, 11, 70, 120, 1], vaultwarden: [23, 19, 220, 48, 1],
+  survey: [23, 2, 400, 0, 1],
 };
 const overlaps: S["CapabilityOverlap"][] = [
   {

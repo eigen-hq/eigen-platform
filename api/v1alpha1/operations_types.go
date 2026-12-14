@@ -761,6 +761,17 @@ func (s *AppSpec) KeepSizes(cur AppSpec) {
 	}
 }
 
+// PausePatch tells whether a merge patch only pauses or starts the app
+// (E-569), and which: {"paused": true} pauses, false or null starts.
+func PausePatch(raw []byte) (paused, ok bool) {
+	var p map[string]*bool
+	if json.Unmarshal(raw, &p) != nil || len(p) != 1 {
+		return false, false
+	}
+	v, ok := p["paused"]
+	return v != nil && *v, ok
+}
+
 // AppliesItselfOn is AppliesItself for a change of app (nil while it is not
 // installed). A copy is the agent's to try a change on (E-319): it holds no
 // one's work, reaches no other app but through its sign-in (E-318) and
@@ -832,6 +843,8 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
 	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Connector = nil, false, false, false, nil, nil
+	// A copy of a paused app runs: trying it is what it is for (E-569).
+	spec.Paused = false
 	return *spec
 }
 

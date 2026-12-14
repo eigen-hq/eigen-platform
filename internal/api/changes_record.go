@@ -56,6 +56,31 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	return nil
 }
 
+// whilePaused tells whether a change runs on a paused app (E-569): its
+// start, its removal, and a cut off the network or back. Anything else
+// needs it running.
+func whilePaused(spec cellv1.ChangeRequestSpec) bool {
+	switch spec.Action {
+	case "remove", "isolate", "reconnect":
+		return true
+	case "update", "":
+		if spec.Patch == nil {
+			return false
+		}
+		_, ok := cellv1.PausePatch(spec.Patch.Raw)
+		return ok
+	}
+	return false
+}
+
+// pausedError refuses what a paused app cannot do (E-569).
+func pausedError(a *cellv1.App) *Error {
+	title := cmp.Or(a.Spec.Title, a.Name)
+	return &Error{Status: http.StatusConflict, Code: "app-paused", Msg: title + " is paused",
+		Detail: "Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.",
+		Next:   []Step{{Text: "Start " + title + " again, then try once more.", Operation: "updateApp"}}}
+}
+
 // proposalTaskKey carries the task whose proposal a person approves, so
 // the changes it starts are that task's.
 type proposalTaskKey struct{}
@@ -81,6 +106,8 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		default:
 			return nil, errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
 		}
+	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
+		return nil, pausedError(&target)
 	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}

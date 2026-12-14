@@ -937,7 +937,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 // appReplicas is how many copies of an image app run: none of an assistant
 // its person paused (E-506).
 func appReplicas(app *cellv1.App) int32 {
-	if app.Spec.Paused() {
+	if app.Spec.AssistantPaused() {
 		return 0
 	}
 	return 1

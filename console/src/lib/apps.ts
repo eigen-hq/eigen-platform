@@ -3,7 +3,7 @@
 // every number is the platform's and the logic is tested.
 import type { components } from "./api/schema";
 import { isDown, isUp, waitsForCert } from "./home.ts";
-import { lastDays } from "./time.ts";
+import { ago, lastDays } from "./time.ts";
 import { plural } from "./text.ts";
 
 type S = components["schemas"];
@@ -77,12 +77,26 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
   if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up. You need to do nothing.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;
+  // Paused on purpose (E-569): not running, and nothing is wrong.
+  const paused = apps.filter((a) => a.phase === "Paused");
   const busy = apps.filter((a) => !isUp(a) && ["Updating", "RollingBack", "Restoring", "Removing"].includes(a.phase));
   const cert = apps.filter((a) => !isUp(a) && !busy.includes(a) && waitsForCert(a));
-  const silent = apps.filter((a) => !isUp(a) && !busy.includes(a) && !cert.includes(a));
-  const parts = [`${up} running`, busy.length && `${busy.length} changing`, cert.length && `${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}`, silent.length && `${silent.length} not answering`].filter(Boolean);
+  const silent = apps.filter((a) => !isUp(a) && !busy.includes(a) && !cert.includes(a) && !paused.includes(a));
+  const parts = [`${up} running`, paused.length && `${paused.length === 1 ? `${title(paused[0]!)} is` : `${paused.length} are`} paused`, busy.length && `${busy.length} changing`, cert.length && `${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}`, silent.length && `${silent.length} not answering`].filter(Boolean);
   const sub = `${parts.join(", ")}.`;
   if (silent.length) return { title: `${name(silent)} ${silent.length === 1 ? "does" : "do"} not answer.`, sub, acting: false, dot: "warn" };
   if (up < apps.length) return { title: "Your apps are running.", sub, acting: false, dot: "" };
   return { title: apps.length === 1 ? `${title(apps[0]!)} is running.` : "All your apps are running.", sub, acting: false, dot: "" };
+}
+
+/** What a pause does, said before the click (E-569); memory is what the app uses now, when the reader may know it. */
+export function pauseMeans(title: string, memory?: number): string {
+  const size = memory && (memory >= 2 ** 30 ? `${(memory / 2 ** 30).toFixed(1)} GB` : `${Math.round(memory / 2 ** 20)} MB`);
+  return `Pausing stops ${title} until you start it again. Its data and settings stay${size ? `, and it frees about ${size} of memory` : ""}.`;
+}
+
+/** How a paused app stands (E-569): who paused it, when, and why if the reader may read it. */
+export function pausedLine(p: S["App"]["paused"], now = Date.now()): string {
+  const who = [p?.by && `by ${p.by}`, p?.since && ago(p.since, now)].filter(Boolean).join(", ");
+  return `Paused${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason.replace(/\.$/, "")}` : ""}. It keeps its data and settings and uses no memory until it starts again.`;
 }

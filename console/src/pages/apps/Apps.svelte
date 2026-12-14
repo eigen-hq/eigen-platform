@@ -7,8 +7,8 @@
   import type { components } from "../../lib/api/schema";
   import { misfits, standing } from "../../lib/adapted";
   import MalwareLine from "../../views/MalwareLine.svelte";
-  import { appsHead, hardlyUsed, outage, perDay, purposeName, took, useLine, workOn } from "../../lib/apps";
-  import { ended, headline, safety, type Change } from "../../lib/change";
+  import { appsHead, hardlyUsed, outage, pausedLine, pauseMeans, perDay, purposeName, took, useLine, workOn } from "../../lib/apps";
+  import { ended, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
   import { deployState, ended as deployEnded, given, type Deploy } from "../../lib/deploy";
   import { appState, isDown } from "../../lib/home";
   import { follow } from "../../lib/live";
@@ -68,7 +68,8 @@
         ["people's own apps", admin, async () => (own = must(await api.GET("/v0/own-apps")))],
       ] as const;
       const got = await Promise.allSettled(parts.map(([, on, run]) => (on ? run() : Promise.resolve())));
-      apps = a.sort((x, y) => (x.title || x.name).localeCompare(y.title || y.name));
+      // Paused ones last, as they rest (E-569).
+      apps = a.sort((x, y) => Number(x.phase === "Paused") - Number(y.phase === "Paused") || (x.title || x.name).localeCompare(y.title || y.name));
       changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       missed = got.flatMap((r, i) => (r.status === "rejected" && !absent(r.reason) ? [parts[i]![0]] : []));
       failed = null;
@@ -171,7 +172,31 @@
       })
       .sort((x, y) => y.n - x.n || title(x.a).localeCompare(title(y.a))),
   );
-  const few = $derived(used.filter((x) => hardlyUsed(x.u)));
+  const few = $derived(used.filter((x) => hardlyUsed(x.u) && x.a.phase !== "Paused"));
+  const paused = $derived((apps ?? []).filter((a) => a.phase === "Paused"));
+  const useSays = $derived(
+    [paused.length && `${paused.length === 1 ? "One app is" : `${paused.length} apps are`} paused`, few.length && `${few.length === 1 ? "one" : few.length} hardly anyone uses`]
+      .filter(Boolean)
+      .join(", ")
+      .replace(/^o/, "O") || "Every app is in use",
+  );
+
+  // Pause an app nobody needs, start it again (E-569): the admin's click
+  // is the approval, as on the app's page.
+  let asking = $state("");
+  let pauseFailed = $state<Record<string, unknown>>({});
+  async function setPaused(a: App, on: boolean) {
+    asking = "";
+    delete pauseFailed[a.name];
+    try {
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { paused: on } } }));
+      must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+      load();
+    } catch (e) {
+      pauseFailed[a.name] = e;
+    }
+  }
+  const pauseOpen = (a: App) => changes.some((c) => c.app === a.name && c.action === "update" && isOpen(c) && "paused" in obj(c.patch));
   const overlaps = $derived(map?.overlaps.length ?? 0);
 
   // Outages in the last seven days, from the checks that open each app as people do.
@@ -236,7 +261,7 @@
   </div>
 
   {#snippet go(a: App, hold = false)}
-    {#if a.url && !a.cutOff}<a class="pa-o" href={a.url} target="_blank" rel="noopener noreferrer" aria-label="Open {title(a)}" title="Open {title(a)}"><Icon name="go" size={13} /></a>{:else if hold}<span></span>{/if}
+    {#if a.url && !a.cutOff && a.phase !== "Paused"}<a class="pa-o" href={a.url} target="_blank" rel="noopener noreferrer" aria-label="Open {title(a)}" title="Open {title(a)}"><Icon name="go" size={13} /></a>{:else if hold}<span></span>{/if}
   {/snippet}
   {#snippet state(a: App, badge: string)}
     {@const s = appState(a)}
@@ -306,13 +331,29 @@
     <AskBand title="Something not working?" sub="Tell me what is stuck. I look into it and fix it if I can." placeholder="What is not working?" about="Apps" suggest={["Which apps does hardly anyone use?", "Why is an app slow today?", "Which app should we add for invoices?"]} />
 
     {#if used.length}
-      <Section icon="team" title="Use" statement={few.length ? `${few.length === 1 ? "One app" : `${few.length} apps`} hardly anyone uses` : "Every app is in use"} caption="How many people signed in to each app within 30 days. An app nobody needs still takes memory and backups.">
+      <Section icon="team" title="Use" statement={useSays} caption="How many people signed in to each app within 30 days. An app nobody needs still takes memory and backups; a paused one takes no memory and keeps its data.">
         <People label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: markOf(x.a), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
         {#each few as x (x.a.name)}
-          <Row title={purposeName(x.a.purpose?.capabilities, x.a.usedFor) || title(x.a)} note="{title(x.a)} · {x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} who may open it` : useLine(x.u)}" href="/apps/{encodeURIComponent(x.a.name)}">
+          <Row title={purposeName(x.a.purpose?.capabilities, x.a.usedFor) || title(x.a)} note={asking === x.a.name ? pauseMeans(title(x.a), x.u.memory) : `${title(x.a)} · ${x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, "person", "people")} who may open it` : useLine(x.u)}`} href="/apps/{encodeURIComponent(x.a.name)}">
             {#snippet lead()}<AppIcon title={title(x.a)} mark={markOf(x.a)} size={32} />{/snippet}
-            {#snippet trail()}{#if ask.can}<button class="b" onclick={(e) => (e.preventDefault(), ask.open(`Hardly anyone uses ${title(x.a)}. Should we keep it?`, title(x.a)))}>Ask</button>{/if}{/snippet}
+            {#snippet trail()}
+              {#if asking === x.a.name}
+                <button class="b p" onclick={(e) => (e.preventDefault(), setPaused(x.a, true))}>Yes, pause</button><button class="b" onclick={(e) => (e.preventDefault(), (asking = ""))}>Cancel</button>
+              {:else if pauseOpen(x.a)}<span class="okm">Pausing</span>
+              {:else}
+                {#if admin && !x.a.owner && !x.a.copyOf && !x.a.cutOff}<button class="b" onclick={(e) => (e.preventDefault(), (asking = x.a.name))}>Pause</button>{/if}
+                {#if ask.can}<button class="b" onclick={(e) => (e.preventDefault(), ask.open(`Hardly anyone uses ${title(x.a)}. Should we keep it?`, title(x.a)))}>Ask</button>{/if}
+              {/if}
+            {/snippet}
           </Row>
+          {#if pauseFailed[x.a.name]}<Failure error={pauseFailed[x.a.name]} doing="pausing {title(x.a)}" onretry={() => setPaused(x.a, true)} />{/if}
+        {/each}
+        {#each paused as a (a.name)}
+          <Row title={purposeName(a.purpose?.capabilities, a.usedFor) || title(a)} note="{title(a)} · {pausedLine(a.paused)}" href="/apps/{encodeURIComponent(a.name)}">
+            {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} state="sleep" size={32} />{/snippet}
+            {#snippet trail()}{#if admin && !pauseOpen(a)}<button class="b p" onclick={(e) => (e.preventDefault(), setPaused(a, false))}>Start</button>{:else if pauseOpen(a)}<span class="okm">Starting</span>{/if}{/snippet}
+          </Row>
+          {#if pauseFailed[a.name]}<Failure error={pauseFailed[a.name]} doing="starting {title(a)}" onretry={() => setPaused(a, false)} />{/if}
         {/each}
         {#if overlaps}<Row icon="map" title="{plural(overlaps, 'job is', 'jobs are')} done by more than one app" note="The map shows which app to keep for each." href="/map" />{/if}
       </Section>
