@@ -224,7 +224,7 @@
     {:else if runs && page}
       {@const P = page}
       {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
-    {:else if !runs || section === "/knowledge"}
+    {:else if !own && (!runs || section === "/knowledge")}
       <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
       <div class="legacy" class:docs={section === "/guide"}>
