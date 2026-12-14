@@ -9,7 +9,7 @@ page: /malware
 
 An app can be taken over while it runs: through a hole in its code, a stolen password, or a bad update. A sensor on every machine watches what the apps do and acts on what no app does for its work. Ops, the cell's agent, looks at every case first, so you only hear about what needs you. You set nothing up.
 
-**Malware protection** shows it under **While your apps run**: on how many machines the sensor runs, what is open, and what Ops sorted out.
+**Malware protection** shows it under **While your apps run**: on how many machines the sensor runs, what is open, and what Ops sorted out. An alert that waits for you also stands at the top of Security, under **Waits for you**, with **Cut it off** and **It's harmless** right there (Guide: See whether you are protected).
 
 ## An app was cut off
 

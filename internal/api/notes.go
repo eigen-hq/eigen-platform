@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -38,13 +39,17 @@ func noteScopes(app string) (read []store.Scope, write store.Scope) {
 	return []store.Scope{store.CellScope(), store.AppScope(app)}, store.AppScope(app)
 }
 
-// notesFor are the live notes a task about app reads; none without a
+// notesFor are the live notes a task about app reads, with those about
+// the person it works for (their account id, E-558); none without a
 // database.
-func (s *Server) notesFor(ctx context.Context, app string) ([]store.Note, error) {
+func (s *Server) notesFor(ctx context.Context, app, person string) ([]store.Note, error) {
 	if s.Notes == nil {
 		return []store.Note{}, nil
 	}
 	read, _ := noteScopes(app)
+	if person != "" {
+		read = append(read, store.PersonScope(person))
+	}
 	notes, err := s.Notes.Notes(ctx, read, false)
 	if err != nil {
 		return nil, upstream(http.StatusServiceUnavailable, err, "The notes do not answer")
@@ -65,6 +70,22 @@ type noteRequest struct {
 	// An agent's note is about its task's app, or the cell for a task
 	// about the cell; it may name that app again, no other.
 	App string `json:"app"`
+	// Kind is fact, word or rule (E-558); empty is fact.
+	Kind string `json:"kind"`
+	// Person: the note is about the person, not the cell or an app: the
+	// task's person for an agent, the caller for a person.
+	Person bool `json:"person"`
+}
+
+// noteKind checks a note's kind; empty is a fact.
+func noteKind(kind string) (string, error) {
+	switch kind {
+	case "", store.KindFact:
+		return store.KindFact, nil
+	case store.KindWord, store.KindRule:
+		return kind, nil
+	}
+	return "", errorf(http.StatusBadRequest, "kind is fact, word or rule")
 }
 
 func noteText(text string) (string, error) {
@@ -100,11 +121,13 @@ func noteError(err error) error {
 }
 
 // agentMay is what an agent may change: live notes of agents in the scope
-// its task writes. A person's note stays as the person wrote it.
+// its task writes, or about its task's person. A person's note stays as
+// the person wrote it.
 func agentMay(task taskRef) func(store.Note) error {
 	_, write := noteScopes(task.App)
 	return func(n store.Note) error {
-		if n.Scope != write {
+		// About the person only in a task about the cell, as createNote keeps it.
+		if n.Scope != write && (task.App != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
 			return errorf(http.StatusForbidden, "note %d is not about what task %s is about", n.ID, task.Name)
 		}
 		if n.WriterKind != store.ByAgent {
@@ -114,7 +137,32 @@ func agentMay(task taskRef) func(store.Note) error {
 	}
 }
 
-func (s *Server) listNotes(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// notOthers keeps what is kept about a person to that person (E-558): the
+// note operations of an admin do not reach another person's notes.
+func notOthers(c *Caller) func(store.Note) error {
+	return func(n store.Note) error {
+		if n.Scope.Kind == store.ScopePerson && n.Scope.Name != c.ID {
+			return errorf(http.StatusNotFound, "there is no note %d", n.ID)
+		}
+		return nil
+	}
+}
+
+// mayTouch checks a note before an operation the store does not check.
+func mayTouch(ctx context.Context, ns Notes, id int64, may func(store.Note) error) error {
+	notes, err := ns.Notes(ctx, nil, true)
+	if err != nil {
+		return err
+	}
+	for _, n := range notes {
+		if n.ID == id {
+			return may(n)
+		}
+	}
+	return nil // the store answers for a note that is not there
+}
+
+func (s *Server) listNotes(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ns, err := s.notes()
 	if err != nil {
 		return err
@@ -123,6 +171,8 @@ func (s *Server) listNotes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return err
 	}
+	// What is kept about a person is theirs to read (E-558, E-63).
+	notes = slices.DeleteFunc(notes, func(n store.Note) bool { return n.Scope.Kind == store.ScopePerson && n.Scope.Name != c.ID })
 	writeJSON(w, http.StatusOK, notes)
 	return nil
 }
@@ -140,14 +190,37 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	n := store.Note{Text: text, WriterKind: store.ByPerson, Writer: c.Username}
+	kind, err := noteKind(req.Kind)
+	if err != nil {
+		return err
+	}
+	if req.Person && req.App != "" {
+		return errorf(http.StatusBadRequest, "a note is about a person or an app, not both")
+	}
+	n := store.Note{Text: text, Kind: kind, WriterKind: store.ByPerson, Writer: c.Username}
 	if agentOf(r.Context()) != nil {
 		task := taskOf(r.Context())
 		_, n.Scope = noteScopes(task.App)
 		if req.App != "" && req.App != task.App {
 			return errorf(http.StatusForbidden, "task %s is about %s: a note in it is too", task.Name, about(task.App))
 		}
+		if req.Person {
+			if task.Requester.Kind != "Human" || task.Requester.ID == "" {
+				return errorf(http.StatusBadRequest, "task %s works for no person: keep the note about %s", task.Name, about(task.App))
+			}
+			// Every later task of the person reads it: what an app's logs
+			// say stays in that app's notes (E-105).
+			if task.App != "" {
+				return errorf(http.StatusForbidden, "task %s is about app %s: a note about the person is kept in a task about the cell", task.Name, task.App)
+			}
+			n.Scope = store.PersonScope(task.Requester.ID)
+		}
 		n.WriterKind, n.Task = store.ByAgent, task.Name
+	} else if req.Person {
+		if c.ID == "" {
+			return errorf(http.StatusBadRequest, "your account has no id to keep a note about")
+		}
+		n.Scope = store.PersonScope(c.ID)
 	} else if req.App == "" {
 		n.Scope = store.CellScope()
 	} else if !appName.MatchString(req.App) {
@@ -186,7 +259,7 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	n := store.Note{Text: text, WriterKind: store.ByPerson, Writer: c.Username}
-	var may func(store.Note) error
+	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		task := taskOf(r.Context())
 		n.WriterKind, n.Task, may = store.ByAgent, task.Name, agentMay(task)
@@ -211,7 +284,7 @@ func (s *Server) deleteNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	var task string
-	var may func(store.Note) error
+	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		t := taskOf(r.Context())
 		task, may = t.Name, agentMay(t)
@@ -226,13 +299,16 @@ func (s *Server) deleteNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 // purgeNote deletes a retired note for good. It is an operation of its own,
 // so a forget sent twice never deletes; the store checks in the deletion
 // that the note is retired, so a restore in between keeps it (409).
-func (s *Server) purgeNote(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) purgeNote(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ns, err := s.notes()
 	if err != nil {
 		return err
 	}
 	id, err := noteID(r)
 	if err != nil {
+		return err
+	}
+	if err := mayTouch(r.Context(), ns, id, notOthers(c)); err != nil {
 		return err
 	}
 	if err := ns.DeleteNote(r.Context(), id); err != nil {
@@ -253,6 +329,9 @@ func (s *Server) restoreNote(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
+	if err := mayTouch(r.Context(), ns, id, notOthers(c)); err != nil {
+		return err
+	}
 	out, err := ns.RestoreNote(r.Context(), id, c.Username)
 	if err != nil {
 		return noteError(err)
@@ -266,4 +345,72 @@ func about(app string) string {
 		return "the whole cell"
 	}
 	return "app " + app
+}
+
+// myNotes are what agents and the caller kept about the caller (E-558),
+// the forgotten ones too until they go for good, so they can come back.
+func (s *Server) myNotes(r *http.Request, c *Caller) (Notes, []store.Note, error) {
+	ns, err := s.notes()
+	if err != nil {
+		return nil, nil, err
+	}
+	if c.Role == RoleAgent || c.ID == "" {
+		return nil, nil, errorf(http.StatusForbidden, "notes about a person are that person's")
+	}
+	mine, err := ns.Notes(r.Context(), []store.Scope{store.PersonScope(c.ID)}, true)
+	return ns, mine, err
+}
+
+func (s *Server) listMyNotes(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	_, mine, err := s.myNotes(r, c)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, mine)
+	return nil
+}
+
+// forgetMyNote retires a note about the caller: later tasks no longer read
+// it. The caller can bring it back until it goes for good.
+func (s *Server) forgetMyNote(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ns, _, err := s.myNotes(r, c)
+	if err != nil {
+		return err
+	}
+	id, err := noteID(r)
+	if err != nil {
+		return err
+	}
+	out, err := ns.RetireNote(r.Context(), id, c.Username, "", func(n store.Note) error {
+		if n.Scope != store.PersonScope(c.ID) {
+			return errorf(http.StatusNotFound, "no note %d about you", id)
+		}
+		return nil
+	})
+	if err != nil {
+		return noteError(err)
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// restoreMyNote brings a forgotten note about the caller back.
+func (s *Server) restoreMyNote(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ns, mine, err := s.myNotes(r, c)
+	if err != nil {
+		return err
+	}
+	id, err := noteID(r)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(mine, func(n store.Note) bool { return n.ID == id }) {
+		return errorf(http.StatusNotFound, "no note %d about you", id)
+	}
+	out, err := ns.RestoreNote(r.Context(), id, c.Username)
+	if err != nil {
+		return noteError(err)
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
 }

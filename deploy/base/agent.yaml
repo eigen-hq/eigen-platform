@@ -29,4 +29,4 @@ spec:
   apps: ["*"]
   tools: [listCatalog, getCatalogEntry, installApp, getApp, createNote, updateNote, deleteNote,
     getDeploy, listDeployFiles, setDeployManifest, setDeployCapabilities, replaceDeployPackages, checkPackages, getChange, listPods, appLogs, appEvents,
-    webSearch, readWebPage, createTodo, checkTodo, requestRight]
+    webSearch, readWebPage, createTodo, checkTodo, requestRight, createPromise, handOver]

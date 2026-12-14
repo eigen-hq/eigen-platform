@@ -14,7 +14,7 @@ The cell watches itself, so you do not have to. Start, the console's front page,
 1. Open Start, `https://console.{{domain}}/`.
 2. Read the headline. It says "Everything is running", or the first thing that is not ("The wiki is down"), with what to do next ("A fix is waiting for your OK") and a link there. A line under it says what the agent works on right now.
 3. Answer the cards under it: a change that waits for your OK (**Yes**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
-4. Look at the tiles: Apps, Backups, Security, Team and access, Machines and storage, AI, Addresses and mail, Databases and Changes, each with one statement and a picture. A tile with a gradient frame is one an agent works on; a red one needs you. Press a tile for its detail, and **Open page ›** for the area's page.
+4. Look at the tiles: Apps, Backups, Security, Team and access, Storage, AI, Addresses and mail, Databases and Changes, each with one statement and a picture. A tile with a gradient frame is one an agent works on; a red one needs you. Press a tile for its detail, and **Open page ›** for the area's page.
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.
 
@@ -22,7 +22,7 @@ Tip: to find out why, ask in the ask box, for example "why did the wiki restart?
 
 ## What the cell checks
 
-Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. The detail of **Machines and storage** lists each finding with the reason and since when. Once an agent has a warning, the detail of **Changes** shows it under "What agents looked into" instead: at work, solved or still there, with what it found. Findings come in three kinds:
+Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. The detail of **Storage** lists each finding with the reason and since when. Once an agent has a warning, the detail of **Changes** shows it under "What agents looked into" instead: at work, solved or still there, with what it found. Findings come in three kinds:
 
 - A problem: a failure confirmed under the apps, such as a machine that is not ready.
 - A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup.
@@ -37,7 +37,7 @@ Ask the agent what shifted, for example "what changed in the wiki's response tim
 ## If it does not work
 
 - An app is down or does not answer: open it from Apps, `https://console.{{domain}}/apps`, or ask the ops agent (Guide: Fix an app that has a problem). A failed change leaves the app running as before.
-- A machine shows **not ready**: look at it at your hoster. After 30 minutes you can declare it gone (Guide: Remove a machine).
+- A machine shows **away** on Machines: look at it at your hoster. After 30 minutes you can declare it gone (Guide: Remove a machine).
 - A disk warning: free space or add a machine. The warning names what takes the space: data, images or the rest; the agent's answer says how long the room lasts.
 - The cell is too full: 80 percent of its memory or processor is spoken for. The agent looks for apps that ask for more than they use before it recommends another machine.
 - "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place, and after 30 days the service takes the name away until the cell gets through again. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.

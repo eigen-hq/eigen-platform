@@ -90,13 +90,15 @@ func TestWarnings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The cell itself cannot wait for anyone's quiet hours (E-554).
+	r.Everyone = func(context.Context) ([]string, error) { return []string{"it@example.com", "asleep@example.com"}, nil }
 	mails = nil
 	for _, n := range []string{"diagnose-cell-1", "down", "diagnose-cell-1"} {
 		if err := run(n); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(mails) != 1 || mails[0].subject != "The cell needs attention (cell.example.com)" ||
+	if len(mails) != 1 || mails[0].subject != "The cell needs attention (cell.example.com)" || len(mails[0].to) != 2 ||
 		!strings.Contains(mails[0].body, "Cause: the cell is degraded since 2026-12-03T10:00:00Z: slider-1: NotReady\n") ||
 		!strings.Contains(mails[0].body, "https://console.cell.example.com/\n") {
 		t.Errorf("cell mails %+v", mails)
@@ -124,7 +126,7 @@ func TestWarnings(t *testing.T) {
 	if err := errors.Join(c.Create(ctx, task("elsewhere", "Operator", time.Minute)), run("elsewhere")); err != nil {
 		t.Fatal(err)
 	}
-	if len(mails) != 1 {
+	if len(mails) != 1 || len(mails[0].to) != 1 {
 		t.Errorf("an app on no machine with planned work: %+v", mails)
 	}
 	mails = nil
@@ -134,6 +136,18 @@ func TestWarnings(t *testing.T) {
 	}
 	if err := c.Get(ctx, client.ObjectKey{Name: "paused"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != "with the cell's planned work" {
 		t.Errorf("app under planned work: %v %v %+v", err, got.Annotations, mails)
+	}
+
+	// Every admin in their quiet hours: the warning waits in the console,
+	// and its mark says why (E-554).
+	r.Recipients = func(context.Context) ([]string, error) { return nil, nil }
+	night := task("night", "Operator", time.Minute)
+	night.Spec.App = "blog"
+	if err := errors.Join(c.Create(ctx, night), run("night")); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != asleep {
+		t.Errorf("at night: %v %v %+v", err, got.Annotations, mails)
 	}
 }
 

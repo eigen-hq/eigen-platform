@@ -214,17 +214,31 @@ func run() error {
 	if err := (&controller.GatewayReconciler{Client: mgr.GetClient(), Identity: identity, SystemCAs: systemCAs}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	admins := func(ctx context.Context) ([]string, error) {
-		users, err := identity.ListUsers(ctx)
-		var to []string
-		for _, u := range users {
-			// A locked or removed admin gets no warnings (E-271).
-			if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) {
-				to = append(to, u.Email)
+	// recipients are the admins' addresses; awake leaves out those in their
+	// quiet hours (E-554), for warnings that can wait: the console keeps
+	// them. Emergencies (data at risk, nobody able to work) go to all.
+	recipients := func(awake bool) func(ctx context.Context) ([]string, error) {
+		return func(ctx context.Context) ([]string, error) {
+			users, err := identity.ListUsers(ctx)
+			if err != nil {
+				return nil, err
 			}
+			loc, err := cell.Zone(ctx, mgr.GetAPIReader())
+			if err != nil {
+				return nil, err
+			}
+			now := time.Now()
+			var to []string
+			for _, u := range users {
+				// A locked or removed admin gets no warnings (E-271).
+				if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) && (!awake || !u.Preferences.Quiet(now, loc)) {
+					to = append(to, u.Email)
+				}
+			}
+			return to, nil
 		}
-		return to, err
 	}
+	admins, awake := recipients(false), recipients(true)
 	// The nightly malware check, which cuts an app off on a find (E-463).
 	if err := mgr.Add(&controller.MalwareChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Recipients: admins}); err != nil {
 		return err
@@ -235,7 +249,7 @@ func run() error {
 	if err := (&controller.AlertReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: awake, Everyone: admins}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.TodoReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {

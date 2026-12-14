@@ -1,0 +1,82 @@
+// Unit checks of the Security and Updates pages' counting, run by node (npm run check).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
+import { behind, stuck, timeline } from "../src/lib/updates.ts";
+import type { components } from "../src/lib/api/schema";
+
+type S = components["schemas"];
+const user = (username: string, name: string, more: Partial<S["User"]> = {}): S["User"] => ({ username, name, groups: [], active: true, ...more });
+const parts: Parts = {
+  security: { dormantAfterDays: 30, admins: ["anna"], noSecondFactor: ["lea", "paul", "tom"], dormant: [] },
+  users: [user("anna", "Anna Weber"), user("lea", "Lea Hoffmann"), user("paul", "Paul Richter"), user("tom", "Tom Brandt", { active: false }), user("bot", "Bot", { machine: true })],
+  protection: { off: [], today: { caught: 3, banned: 1, reasons: [{ reason: "Guessed passwords", count: 3 }, { bad: 1 }] } },
+  quarantine: { scanner: { mode: "auto", phase: "idle", checking: false, apps: [], mail: false, old: false, maxBytes: 0 } as S["MalwareScanner"], finds: [] },
+};
+
+test("layers count people with an account, and a locked or machine account is none", () => {
+  const ls = layers(parts);
+  assert.deepEqual(ls.map((l) => [l.key, l.done]), [["second", false], ["edge", true], ["files", true]]);
+  assert.equal(ls[0]!.value, "1 of 3");
+  assert.equal(ls[0]!.gap, "The second factor is missing for Lea and Paul.");
+  assert.equal(ls[1]!.value, "3 caught today");
+});
+
+test("the head says protected with one gap, asks for a decision first, and never claims what it could not read", () => {
+  const ls = layers(parts);
+  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "Two of three layers of protection are complete. The second factor is missing for Lea and Paul.", dot: "" });
+  assert.equal(head(ls, 1).title, "I could not check everything.");
+  const cut = layers({ ...parts, sensor: { machines: 2, watched: 2, alerts: [{ state: "cut" } as S["Alert"]] } });
+  assert.equal(head(cut, 1).title, "Something needs your decision.");
+  assert.deepEqual([head(cut, 0, false).title, head(cut, 0, false).dot], ["Something needs an admin's decision.", "warn"]);
+  assert.equal(head([], 2).title, "I could not check your protection.");
+  assert.equal(head(layers({ quarantine: parts.quarantine }), 0).sub, "The one layer of protection I can read is complete.");
+});
+
+test("names stay short", () => {
+  assert.equal(names(["Lea"]), "Lea");
+  assert.equal(names(["Lea", "Paul", "Mia", "Tom"]), "Lea, Paul and 2 more");
+});
+
+test("sign-ins are unusual only when far more tries fail than usual", () => {
+  const days = (todayFailed: number) => ({ since: "", today: [], days: [...Array.from({ length: 29 }, () => ({ day: "", signIns: 20, people: 4, failed: 2 })), { day: "", signIns: 5, people: 3, failed: todayFailed }] });
+  assert.equal(signInsSaid(days(4)).unusual, false);
+  assert.equal(signInsSaid(days(9)).unusual, false);
+  assert.equal(signInsSaid(days(30)).statement, "More failed sign-ins than usual today");
+});
+
+const change = (name: string, app: string, phase: S["ChangeRequest"]["phase"], at: string, patch: Record<string, unknown> = { version: "2" }) =>
+  ({ name, app, action: "update", phase, patch, createdAt: at, finishedAt: phase === "Succeeded" || phase === "RolledBack" ? at : null, startedAt: null }) as S["ChangeRequest"];
+
+test("an app is behind the catalog unless an update is asked, and own apps follow their source", () => {
+  const app = (name: string, version: string, more: Partial<S["App"]> = {}) => ({ name, version, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
+  const catalog = [{ name: "wiki", version: "3" }, { name: "files", version: "5" }, { name: "mine", version: "9" }] as S["CatalogEntry"][];
+  const apps = [app("wiki", "2"), app("files", "4"), app("mine", "1", { owner: "anna" })];
+  assert.deepEqual(behind(apps, catalog, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
+  assert.deepEqual(behind(apps, catalog, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
+  // A catalog version that went back once is not tried again by itself.
+  assert.deepEqual(behind(apps, catalog, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
+});
+
+test("a rolled-back update stays stuck until a later one works; a memory change is no version update", () => {
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  const cs = [change("a1", "wiki", "RolledBack", "2026-12-12T03:00:00Z"), change("b1", "files", "RolledBack", "2026-12-11T03:00:00Z"), change("b2", "files", "Succeeded", "2026-12-13T03:00:00Z"), change("c1", "mail", "Failed", "2026-12-13T03:00:00Z", { needs: {} })];
+  assert.deepEqual(stuck(cs, now).map((c) => c.name), ["a1"]);
+});
+
+test("the timeline puts what runs today, what comes in the window and what waits", () => {
+  const now = new Date(2026, 11, 14, 12).getTime();
+  const at = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
+  const cs = [change("y", "wiki", "Succeeded", at(13, 3)), change("r", "files", "Running", at(14, 11)), change("w", "mail", "WaitingForApproval", at(14, 9)), change("old", "wiki", "Succeeded", at(1, 3))];
+  const held = [{ app: "a", title: "A", from: "1", to: "2", auto: true, tried: false }, { app: "b", title: "B", from: "1", to: "2", auto: false, tried: false }, { app: "c", title: "C", from: "1", to: "2", auto: true, tried: true }];
+  const slots = timeline(cs, held, "Tonight", now);
+  assert.deepEqual(slots.map((s) => [s.label, s.items.map((i) => `${i.id}:${i.kind}`)]), [
+    [new Date(2026, 11, 10).toLocaleDateString("en", { weekday: "short" }), []],
+    [new Date(2026, 11, 11).toLocaleDateString("en", { weekday: "short" }), []],
+    [new Date(2026, 11, 12).toLocaleDateString("en", { weekday: "short" }), []],
+    ["Yesterday", ["y:done"]],
+    ["Today", ["r:run"]],
+    ["Tonight", ["behind/a:plan"]],
+    ["Waits for you", ["w:wait", "behind/b:wait", "behind/c:wait"]],
+  ]);
+});

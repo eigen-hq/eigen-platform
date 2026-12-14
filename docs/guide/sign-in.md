@@ -4,7 +4,7 @@ summary: "One account for the console, the apps and outside services: the sign-i
 area: How it works
 order: 5
 icon: lock
-page: /organization
+page: /access
 ---
 
 Everyone signs in to the cell with one account: the console, the apps that use the cell's sign-in, their own assistant and, if you set it up, outside services. They sign in on one page, `https://auth.{{domain}}`. The rules for it, such as the password length, are in Guide: Set the sign-in rules.
@@ -39,7 +39,7 @@ Services outside the cell, such as a CRM or a chat, can use the same account (Gu
 
 ## How many sign in
 
-The console does not draw it yet. For assistants, scripts and the agents, `getSignIns` gives for each day of the last 30 the sign-ins to the console and the apps, how many different people signed in, and how many tries failed for any reason (a wrong password or second factor, an unknown or locked account, a person the app does not let in, a sign-in page left open too long). It also says, per app, how many different people signed in to it today. Admins and auditors read it.
+Security draws it under **Sign-ins** (Guide: See whether you are protected). For assistants, scripts and the agents, `getSignIns` gives for each day of the last 30 the sign-ins to the console and the apps, how many different people signed in, and how many tries failed for any reason (a wrong password or second factor, an unknown or locked account, a person the app does not let in, a sign-in page left open too long). It also says, per app, how many different people signed in to it today. Admins and auditors read it.
 
 It counts sign-ins, not use: a person who stays signed in, or an app that keeps its own session, makes no new sign-in. The agents' own sign-ins are left out. Days are UTC days.
 

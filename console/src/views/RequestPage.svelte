@@ -48,7 +48,7 @@
       ? [{ step: "Asked", state: "done" }, { step: last, state: "done" }]
       : ["Asked", "Approved", "Set up", "Ready"].map((step, i) => ({ step, state: i < at ? "done" : "open" }));
   });
-  const full = (iso: string) => new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 </script>
 
 <a class="go back" href="/changes"><span class="flip"><Icon name="right" size={13} stroke={2} /></span>All changes</a>

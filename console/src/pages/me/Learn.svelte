@@ -1,0 +1,127 @@
+<script lang="ts">
+  // One thing an agent learned from the admins' decisions (E-557): its
+  // evidence as dots, the question, and the answer. The agent never changes
+  // what it may do; a taken offer can be taken back. Settings and the dock
+  // show it.
+  import { offerWords, sentence } from "../../lib/soul";
+  import { ago } from "../../lib/time";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import Ok from "../../ds/page/Ok.svelte";
+  import Tech from "../../ds/page/Tech.svelte";
+  import { learning, type Offer, type Said } from "./learning.svelte";
+
+  let { offer, quiet = false }: { offer: Offer; /** In the dock: the question alone, no title. */ quiet?: boolean } = $props();
+  const w = $derived(offerWords(offer));
+
+  const said = $derived(learning.said(offer));
+  let busy = $state(false);
+  let failed = $state<{ error: unknown; again: () => void }>();
+
+  async function decide(askFirst: boolean, then: Said) {
+    busy = true;
+    failed = undefined;
+    try {
+      await learning.decide(offer, askFirst, then);
+    } catch (e) {
+      failed = { error: e, again: () => decide(askFirst, then) };
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<div class="lrn" class:quiet>
+  {#if !quiet}
+    <div class="lrn-h">
+      <b>{w.title}</b>
+      <span class="lrn-d" role="img" aria-label={offer.text}>{#each Array.from({ length: Math.min(offer.count, 12) }) as _, i (i)}<i class:n={offer.offer === "askFirst"}></i>{/each}</span>
+    </div>
+    <small>{sentence(offer.text)}</small>
+  {/if}
+  {#if said}
+    <p class="said">{said === "yes" ? w.taken : said === "no" ? "All right, it stays as it is." : "Taken back. It is as it was before."}</p>
+    <div class="lrn-r">
+      <Ok text={said === "yes" ? "Applies from now on" : "Stays as it is"} />
+      {#if said === "yes"}<a class="lk" href="/agents">Agents ›</a><button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "back")}>Take back</button>{/if}
+    </div>
+  {:else}
+    <p>{w.question}</p>
+    <div class="pact">
+      <button type="button" class="b p" disabled={busy} onclick={() => decide(w.take, "yes")}>{w.yes}</button>
+      <button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "no")}>{w.no}</button>
+    </div>
+  {/if}
+  {#if failed}<Failure error={failed.error} doing="the answer to what {offer.agent} learned" onretry={failed.again} />{/if}
+  {#if !quiet}<Tech cells={[["Agent", offer.agent], ["Kind", offer.kind], ["Decisions", `${offer.count}, ${ago(offer.from)} to ${ago(offer.to)}`], ["Changes", offer.changes.join(", ") || "none named"]]} />{/if}
+</div>
+
+<style>
+  .lrn {
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .lrn.quiet {
+    padding: 0;
+    background: none;
+  }
+  .lrn-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lrn-h b {
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+  .lrn-d {
+    display: inline-flex;
+    gap: 4px;
+    flex: none;
+  }
+  .lrn-d i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .lrn-d i.n {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  }
+  small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+    line-height: 1.35;
+  }
+  p {
+    margin: 8px 0 0;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  .quiet p {
+    margin: 0;
+  }
+  .pact {
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .lrn-r {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .lrn-r .b {
+    margin-left: auto;
+  }
+  .lrn .b:not(.p) {
+    background: var(--surface);
+  }
+</style>

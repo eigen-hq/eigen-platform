@@ -4134,7 +4134,7 @@ paths:
       operationId: claimTask
       parameters:
         - {name: resume, in: query, schema: {type: integer}, description: "Take up again the run of a task that runs for this agent, at the attempt the agent read (E-184); 409 if another process took it up since. Without it, only a pending task is claimed."}
-      description: "An agent takes a pending task, with the notes the task reads (E-105), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
+      description: "An agent takes a pending task, with the notes the task reads (E-105) and how its person wants to be answered (E-554), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4143,6 +4143,57 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/tasks/{name}/handover:
+    parameters: [{$ref: "#/components/parameters/task"}]
+    post:
+      operationId: handOver
+      x-agent: true
+      description: >-
+        Brings a person into this task when you cannot solve it, or the
+        person asks for a human (E-556): to admins, the cell's other admins,
+        its own tech people; to support (a person's call only, from the
+        console), the support of the company that hosts the cell. It mails
+        them what the person asked and what you understood and checked, so
+        nobody tells it twice: give understood and checked, since your
+        answer is not written yet. Support opens the task only once an
+        admin lets them in. 409 with what to do instead when the cell sends
+        no mail, no other admin has an address, or nobody hosts the cell.
+        An agent hands over its own task only, and not one that read what
+        only its person reads.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to]
+              properties:
+                to: {type: string, enum: [admins, support]}
+                note: {type: string, maxLength: 1000, description: "What the person should know besides, in a sentence or two."}
+                understood: {type: string, maxLength: 400, description: "What you took the request to be, in one sentence. Without it and checked, the task's last answer says it."}
+                checked: {type: array, maxItems: 10, items: {type: string, maxLength: 300}, description: "What you checked and what it showed, one line each: \"No mail bounced today (step 4)\"."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Who got it.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [to, names, at]
+                properties:
+                  to: {type: string, enum: [admins, support]}
+                  names: {type: array, items: {type: string}, description: "The admins by name, or the host's support."}
+                  at: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/finish:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
@@ -4635,7 +4686,7 @@ paths:
   /v0/notes:
     get:
       operationId: listNotes
-      description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored."
+      description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored. Notes about a person only that person reads (listMyNotes), the caller's own included here (E-558)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4653,9 +4704,12 @@ paths:
         the cell, for every later task). Every later task starts with the
         notes. Keep one durable fact per note that a later task cannot
         easily see itself, with its evidence: a cause found, a fix that
-        worked, a quirk of the app, what a person told you. Never a
-        password, key or token. 409 when the app holds 50 notes: change or
-        forget one first.
+        worked, a quirk of the app, what a person told you. Give kind word
+        for a term of the company's own ("the cloud" means Files) and rule
+        for what it wants done or never done; person, in a task about the
+        cell, for what is about the person of your task (what they decide,
+        how they like to work), which only their tasks read. Never a password, key or token. 409
+        when the app holds 50 notes: change or forget one first.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/NoteRequest"}}}
@@ -4736,6 +4790,194 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/notes:
+    get:
+      operationId: listMyNotes
+      description: "What agents and the caller kept about the caller (E-558): their notes about this person, live and forgotten, the forgotten ones until they go for good after 30 days. Not for agents."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The notes about the caller.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Note"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/notes/{id}:
+    parameters: [{$ref: "#/components/parameters/note"}]
+    delete:
+      operationId: forgetMyNote
+      description: "Forgets a note about the caller, whoever kept it (E-558): later tasks no longer read it. restoreMyNote brings it back until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The forgotten note., content: {application/json: {schema: {$ref: "#/components/schemas/Note"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/notes/{id}/restore:
+    parameters: [{$ref: "#/components/parameters/note"}]
+    post:
+      operationId: restoreMyNote
+      description: "Brings a forgotten note about the caller back (E-558). 404 for a note about someone else, 409 for a live one."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The note., content: {application/json: {schema: {$ref: "#/components/schemas/Note"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/preferences:
+    get:
+      operationId: getMyPreferences
+      description: "How the caller wants the platform to speak to them and when it may write them (E-554): the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The preferences., content: {application/json: {schema: {$ref: "#/components/schemas/MyPreferences"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setMyPreferences
+      description: "Sets how the caller wants to be spoken to and when (E-554). The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today. Not for agents or assistants."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Preferences"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The preferences., content: {application/json: {schema: {$ref: "#/components/schemas/MyPreferences"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/promises:
+    get:
+      operationId: listPromises
+      description: "Every promise of the agents for admins (E-555): the open ones and those ended in the last 7 days, the soonest due first. What a promise of a private task says only its person reads (private)."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The promises.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Promise"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createPromise
+      x-agent: true
+      description: >-
+        Promises the person to come back at a time, in this task: every "I
+        will check at 16:00 whether it runs" or "I will look again tomorrow"
+        in your answer needs one. At its time the platform wakes this task
+        with a reply by cell-operator that starts "It is time:"; then do
+        what you promised and answer with what you found. The person sees
+        it in their settings and may let you off. due is a time after now
+        and within 30 days, in UTC. 409 when the task holds 10 open
+        promises.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [due, what]
+              properties:
+                due: {type: string, format: date-time, description: "When, in UTC."}
+                what: {type: string, minLength: 1, maxLength: 300, description: "What you will do then, in the person's words: \"Check whether Files runs after last night's update\"."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The promise., content: {application/json: {schema: {$ref: "#/components/schemas/Promise"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/promises:
+    get:
+      operationId: listMyPromises
+      description: "What the agents promised the caller (E-555), and for an admin also what they promised in the platform's own tasks: the open promises and those ended in the last 7 days, the soonest due first."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The promises.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Promise"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/promises/{id}/release:
+    parameters: [{$ref: "#/components/parameters/promise"}]
+    post:
+      operationId: releasePromise
+      description: "Lets the agent off an open promise (E-555): its task is not woken. The person it was made to, or an admin. restorePromise takes it back."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The promise., content: {application/json: {schema: {$ref: "#/components/schemas/Promise"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/promises/{id}/restore:
+    parameters: [{$ref: "#/components/parameters/promise"}]
+    post:
+      operationId: restorePromise
+      description: "Holds the agent to a promise it was let off again (E-555); one whose time passed meanwhile wakes its task at once. The person it was made to, or an admin."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The promise., content: {application/json: {schema: {$ref: "#/components/schemas/Promise"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/learning:
+    get:
+      operationId: listLearning
+      description: "What the agents learned from the admins' decisions (E-557): a kind of change an agent asks first before, which an admin approved 5 times in a row (offer alone), or one it made alone that an admin undid twice (offer askFirst), each with its changes as evidence. Only what came after the last decision on that kind counts."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The offers.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/LearningOffer"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: decideLearning
+      description: "Decides whether an agent asks first before a kind of change (E-557), as the agent's askFirst (E-205): take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value. Answers the offers left. Admins only: an agent never widens what it may do."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [agent, kind, askFirst]
+              properties:
+                agent: {type: string}
+                kind: {type: string, enum: [update, restart]}
+                askFirst: {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The offers left.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/LearningOffer"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/changes:
     get:
       operationId: listChanges
@@ -7265,6 +7507,11 @@ components:
       required: true
       schema: {type: integer, minimum: 1}
       description: The to-do's number in its task.
+    promise:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
     note:
       name: id
       in: path
@@ -10447,6 +10694,15 @@ components:
           items: {$ref: "#/components/schemas/Note"}
           description: "In the answer to a claim, and for an agent reading a task that waits: the live notes the task reads (E-105), the cell's first, then the app's, oldest first. The agent sizes the task's first call with them before it claims it (E-280)."
         from: {type: integer, description: "Only in the answer to a claim: where the run starts in the task's transcript (E-184). A claim of a task that runs for the caller takes the run up again after a restart, at most 3 times."}
+        person:
+          type: object
+          additionalProperties: false
+          required: [name, length, words]
+          description: "Only in the answer to a claim of a person's task: how that person wants to be answered (E-554)."
+          properties:
+            name: {type: string}
+            length: {type: string, enum: [short, normal, long]}
+            words: {type: string, enum: [plain, technical]}
         attempt: {type: integer, description: "How often a run of the task was taken up again after its agent restarted (E-184), over the task's life; its agent sends it in the header X-Cell-Attempt."}
     TaskStep:
       type: object
@@ -10630,17 +10886,18 @@ components:
       type: object
       additionalProperties: false
       description: "A fact kept for later tasks (E-105). A change retires a note and adds the new text as a note that replaces it."
-      required: [id, scope, text, writerKind, writer, createdAt]
+      required: [id, scope, kind, text, writerKind, writer, createdAt]
       properties:
         id: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
         scope:
           type: object
           additionalProperties: false
-          description: "What the note is about: the whole cell (name empty) or an app by its name, which a reinstall keeps."
+          description: "What the note is about: the whole cell (name empty), an app by its name, which a reinstall keeps, or a person by their account id (E-558)."
           required: [kind, name]
           properties:
-            kind: {type: string, enum: [cell, app]}
+            kind: {type: string, enum: [cell, app, person]}
             name: {type: string}
+        kind: {type: string, enum: [fact, word, rule], description: "A fact the work found, a word of the company's own (\"the cloud\" is Files) or a rule it keeps (E-558)."}
         text: {type: string, maxLength: 500}
         writerKind: {type: string, enum: [agent, person], description: "An agent changes only agents' notes."}
         writer: {type: string, description: The account that wrote the note.}
@@ -10650,6 +10907,60 @@ components:
         retiredBy: {type: string}
         retiredTask: {type: string}
         replaces: {type: string, pattern: "^[1-9][0-9]{0,17}$", description: The id of the note this one replaced.}
+    Preferences:
+      type: object
+      additionalProperties: false
+      required: [length, words, quietFrom, quietUntil]
+      properties:
+        length: {type: string, enum: [short, normal, long], description: "How long the agents' answers are."}
+        words: {type: string, enum: [plain, technical], description: "plain explains technical terms; technical shows versions, limits and logs without explaining."}
+        quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; 18 by default."}
+        quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends; 8 by default. The same as quietFrom: no quiet hours."}
+    MyPreferences:
+      type: object
+      additionalProperties: false
+      description: "Preferences, with what they govern for the person (E-554)."
+      required: [length, words, quietFrom, quietUntil, timeZone, warned, mail]
+      properties:
+        length: {type: string, enum: [short, normal, long]}
+        words: {type: string, enum: [plain, technical]}
+        quietFrom: {type: integer, minimum: 0, maximum: 23}
+        quietUntil: {type: integer, minimum: 0, maximum: 23}
+        timeZone: {type: string, description: "The cell's time zone, which the quiet hours count in."}
+        warned: {type: boolean, description: "The person gets the cell's warnings, as an admin; for anyone else quiet hours change nothing today."}
+        mail: {type: string, description: "Where warnings and emergencies reach them; empty for nowhere. Emergencies come in the quiet hours too."}
+    Promise:
+      type: object
+      additionalProperties: false
+      required: [id, task, agent, what, due, at, state]
+      description: "What an agent promised to come back to, and when (E-555)."
+      properties:
+        id: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
+        task: {type: string}
+        agent: {type: string, description: The agent's account.}
+        person: {type: string, description: "Who it was promised to; absent in a task of the platform's, which is the admins'."}
+        what: {type: string, description: "Empty for anyone but its person when private."}
+        private: {type: boolean, description: "Its task read what only its person reads (E-236), or is gone: what it says is theirs alone."}
+        due: {type: string, format: date-time}
+        at: {type: string, format: date-time, description: When it was promised.}
+        state: {type: string, enum: [open, kept, released, missed], description: "kept: the platform woke the task at its time; released: the person let the agent off; missed: the task could not take it (why)."}
+        endedAt: {type: string, format: date-time}
+        endedBy: {type: string}
+        why: {type: string}
+    LearningOffer:
+      type: object
+      additionalProperties: false
+      required: [agent, kind, offer, count, changes, from, to, text]
+      description: "What an agent offers to do differently, with its evidence (E-557)."
+      properties:
+        agent: {type: string}
+        kind: {type: string, enum: [update, restart]}
+        offer: {type: string, enum: [alone, askFirst], description: "alone: stop asking first, where the platform can undo it (E-205); askFirst: ask first."}
+        count: {type: integer}
+        changes: {type: array, items: {type: string}, description: "The changes it rests on, newest first."}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        text: {type: string}
     NoteText:
       type: object
       additionalProperties: false
@@ -10663,6 +10974,8 @@ components:
       properties:
         text: {type: string, minLength: 1, maxLength: 500, description: "One fact, with its evidence (a step, a log line, who said it). Plain text."}
         app: {type: string, description: "For people: the app the note is about, empty for the whole cell. An agent's note is about what its task is about; leave it out."}
+        kind: {type: string, enum: [fact, word, rule], description: "fact (the default): what the work found. word: a term of the company's own and what it means, such as \"the cloud\" for the app Files. rule: what the company wants done or never done."}
+        person: {type: boolean, description: "The note is about the person, not the cell or an app: for an agent, the person its task works for (what they decide, how they like to work); for a person, themselves. Not with app."}
     TaskProgress:
       type: object
       additionalProperties: false

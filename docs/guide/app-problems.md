@@ -13,8 +13,8 @@ When an app is slow, stops answering or fails an update, its page says what is w
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
 2. Read the headline: "<App> is running", "needs a look", "does not answer" or "is down".
-3. If **What is wrong** shows, read the reason there.
-4. For more, look at **What runs** for its charts and containers, and at **Events** for failed pulls, failed mounts or killed containers.
+3. If something is wrong, it stands at the top under **Waits for you**, with the reason.
+4. For more, look at **What runs inside**: each container's **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
 
 ## Restart it
 
@@ -24,7 +24,7 @@ Result: new containers start; settings and data stay. The page says "Running now
 
 ## Let the ops agent find out why
 
-1. Press **Let Ops diagnose it** under **What is wrong**, or under **More actions**. It only reads.
+1. Press **Let Ops diagnose it** next to what is wrong, under **Waits for you**. It only reads. Or ask in the ask box at the end of the page.
 2. Follow the task from "Ops is looking into it."
 
 Result: the agent answers with what it understood, the causes it checked, its plan, and proof of the result. A fix the platform can undo, such as a restart, may apply itself; anything else waits for you.
@@ -35,30 +35,30 @@ Tip: ask in the ask box on the app's page, such as "Why does <app> fail?" or "Is
 
 When you are not sure a fix is safe, try it on a copy of the app first.
 
-1. On the app's page, in **Backups**, press **Copy** on a completed backup.
-2. An admin approves the proposed app `<name>-copy`. It runs at an address of its own.
+1. On Backups, choose **A file** under **Bring something back**, press **Open a copy** on the app's row, then **Open the copy** (admins).
+2. The copy `<name>-copy` starts at once and runs at an address of its own.
 3. Let Ops try the fix there. When you are done, remove the copy with **Remove it and its data**.
 
 ## If it does not work
 
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
-- A restart fails: the new containers did not become healthy in time. Read **What runs** and **Events**, or let Ops diagnose it.
+- A restart fails: the new containers did not become healthy in time. Read **What runs inside** and **Events**, or let Ops diagnose it.
 - The app says "Waits for certificate": it runs, and its address opens once its certificate is there, usually within a minute. When the page says "Only time helps here", Let's Encrypt's weekly limit of new certificates for your domain is used up. Nothing is wrong with the app or the cell: leave the app installed, and it opens by itself at the time the page names. When it says "What holds it up", follow what it names, often a closed port 80.
-- "No space left on device" in a log: press **More actions**, then **Give it more room**, and enter bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
+- "No space left on device" in a log: under **Data and machines** press **Give it more room**, and enter bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
 - Its log shows a connection to the internet that times out: the app needs an outbound port. Ask Ops; it proposes the missing one.
 - It cannot reach a device in your office, or an address such as 192.168.1.20 times out: see Guide: Let an app reach a device in your office.
 - A person gets the cell's page instead of the app: see Guide: Choose who can open an app.
-- **Readiness** says Stopped: a restore failed while replacing data, and the app stays stopped until someone looks. Let Ops diagnose it.
+- The app stays stopped after a restore failed while replacing data: the line under its headline says so. Let Ops diagnose it.
 - The app says **Cut off**: the cell found a malicious package in it and took it off the network. See Guide: Deal with a malicious package.
-- **Mail** says "No mail login yet": the cell's mail server has not given the app a login yet. The app starts once it has.
+- The app waits for a mail login: the cell's mail server has not given it one yet. The app starts once it has.
 
 ## Details
 
-- Readiness: Ready, Waiting (normal while an install, change, restore or update runs), Almost (the app passes its check but the sign-in in front of it does not), Not ready or Stopped. States on the list: Running, Installing, Updating, Rolling back, Restoring, Cut off, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
-- On a cell with more than one machine, **Where it runs** shows the machine and moves the app. **Second copy** shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
-- **What runs** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container card opens its **Log** and the **Events**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
+- **Show for technicians** on the app's page shows its readiness check as the cell last read it. States on Apps: Running, Installing, Updating, Rolling back, Restoring, Cut off, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
+- On a cell with more than one machine, **Where it runs** under **Data and machines** shows the machine and moves the app. **Second copy** shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
+- **Use over time** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container card opens its **Log** and the **Events**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
 - A restart takes no backup and keeps the app's cache running. A manager can approve one for an app open only to their departments.
 - The cell checks every minute for restart loops, memory trouble, certificates and full disks: each is one task for the ops agent, and the admins get one mail only when it needs a person (Guide: Get warnings by mail or chat). It opens one diagnosis task per cause (a failed restore, a failed change, health checks failing longer than the app allows), never for a copy. A failed install stays installed so an agent can find out why. A degraded cell gets a task of its own, and a machine that hangs is restarted by its watchdog (Guide: Add a machine).
 - More room works on cells whose storage can grow. For a personal app it applies at once.

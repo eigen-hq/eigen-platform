@@ -12,7 +12,7 @@
     <meta name="color-scheme" content="light dark">
     <title>${title!} - ${realm.displayName!realm.name}</title>
     <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/mark.svg">
-    <link rel="preload" href="${url.resourcesPath}/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="${url.resourcesPath}/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
     <#list (properties.styles!"")?split(' ') as style><#if style?has_content>
     <link href="${url.resourcesPath}/${style}" rel="stylesheet">
     </#if></#list>

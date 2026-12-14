@@ -13,7 +13,7 @@ Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Changes. Under **Waiting for a decision**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?".
+1. Open Changes. Under **Waits for you**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?".
 2. Press **See details**. Look at what does this already, what the app gets, whether the cell has the room, and **Who gets in**. Only those who asked get in unless they asked for more; tick what you want.
 3. Press the first button: **Install it**, **Let them in**, **Share it** or **Set it up**.
 
@@ -48,7 +48,7 @@ Under **See details**:
 ## Details
 
 - The plan is worked out by rule: from the catalog, the app's manifest and the free memory and disk. Only when no rule knows what somebody means does Ops look for it, for at most ten minutes; its words stand under **What Ops found**. Ops only looks things up for a request: what staff write cannot make it change anything.
-- **Only** the people who asked get in through a group of the app's own, such as `vikunja-users`, under Organization. Add others there.
+- **Only** the people who asked get in through a group of the app's own, such as `vikunja-users`, on Access. Add others there.
 - When an earlier app of the same name left data, the request says so. The new app takes that data over.
 - Staff ask with `findSoftware` and `createMyRequest` through their assistant: "I need something to plan our trade fair". They see what they can open already first. One person has at most five requests open at a time and sends at most 20 a day.
 - A request of a person whose account is locked or gone closes by itself. What a yes set up stays.

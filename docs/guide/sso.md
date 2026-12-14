@@ -4,7 +4,7 @@ summary: "Let a service outside the cell, such as a CRM or a chat, sign people i
 area: People and sign-in
 order: 6
 icon: external
-page: /organization
+page: /access
 ---
 
 Let a service outside the cell, such as a CRM or a chat, sign people in with their cell account. This is called single sign-on. Whoever is locked or removed in the cell loses access there too.
@@ -13,11 +13,11 @@ Before you start: you need an admin role, and the service's single sign-on setti
 
 ## Add a service
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Single sign-on** press **Add a service**.
-2. Enter a **Name**, such as `crm`.
-3. Enter a **Title**: how the service shows in the list.
-4. Under **Redirect addresses**, enter the callback address the service names in its single sign-on settings. Several go one per line.
-5. Under **Who may sign in**, tick **Everyone with a cell account**, or tick the groups.
+1. Open Access, `https://console.{{domain}}/access`, and under **Other services** press **Add one**.
+2. Enter a **Short name**, such as `crm`.
+3. Enter the **Name people know**: how the service shows in the list.
+4. Under **Where it sends people back**, enter the callback address the service names in its single sign-on settings. Several go one per line.
+5. Under **Who may sign in there**, tap **Everyone**, or tap the groups.
 6. Press **Add**.
 7. Copy **Issuer**, **Client ID** and **Client secret** into the service's single sign-on settings.
 
@@ -27,8 +27,8 @@ Note: the console shows the secret only once. To get another, remove the service
 
 ## Change or remove a service
 
-- **Edit** changes the title, the addresses and who may sign in. Client ID and secret stay. An edit ends the tokens the service got before: anyone it shuts out stays out, and anyone it keeps signs in again quietly.
-- **Remove** asks once more. After it, nobody signs in to the service with the cell.
+- **Change** next to a service changes its name, the addresses and who may sign in. Client ID and secret stay. A change ends the tokens the service got before: anyone it shuts out stays out, and anyone it keeps signs in again quietly.
+- **Remove** in the same sheet asks once more with **Remove it for good**. After it, nobody signs in to the service with the cell.
 
 ## Good to know
 
@@ -38,15 +38,14 @@ Note: the console shows the secret only once. To get another, remove the service
 
 ## If it does not work
 
-- **Add** is refused with nothing ticked: tick **Everyone with a cell account** or at least one group, so no one is let in by mistake.
+- **Add** stays grey with nothing picked: tap **Everyone** or at least one group, so no one is let in by mistake.
 - The name is refused: it is taken, or breaks the rules in Details.
 - A redirect address is refused: it must start with `https`, without wildcards.
-- The row says its groups are gone: the groups it named no longer exist, so nobody may sign in. Press **Edit** and tick others.
-- A person in the right group is refused by the service: they must sign in to the service again. Check its groups under **Single sign-on**.
+- The service says "nobody: its groups are gone": the groups it named no longer exist, so nobody may sign in. Press **Change** and tap others.
+- A person in the right group is refused by the service: they must sign in to the service again. Check its groups under **Other services**.
 
 ## Details
 
 - A name has up to 40 characters: lowercase letters, digits and hyphens, starting with a letter. The client ID becomes `cell-sso-<name>`.
 - Redirect addresses: 1 to 20, `https`, one per line, no wildcards.
-- A service whose groups no longer exist is tagged "Nobody: its groups are gone".
 - Scripts use `listSSOClients`, `createSSOClient`, `updateSSOClient` and `removeSSOClient`.

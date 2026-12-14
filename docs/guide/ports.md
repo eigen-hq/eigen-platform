@@ -33,9 +33,9 @@ Video and voice calls need a helper when people sit behind strict networks: a TU
 A call of more than about 8 people needs a call server: browsers can no longer send everyone's video to everyone. An app that brings one in its manifest gets a call server of its own, which the cell runs, updates and repairs for it. An admin approves it once, since it opens two ports. Nobody else's app can join its calls.
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Look at **Calls**. The picture shows callers, the call server and the app, and whether the line between callers and the server is whole.
-3. Each row below it shows how it stands: where browsers connect, and the media ports for UDP and TCP with their state.
-4. The sentence under the rows says how far callers get, from the cell's address, and what to do: open the two ports at your provider's firewall, forward them on the router in front of the cell, or nothing.
+2. Under **What it works with**, the **Calls** row says in one line how far callers get. Press **How calls get in** beside it.
+3. The picture shows callers, the call server and the app, and whether the line between callers and the server is whole.
+4. The sentence under it says how far callers get, from the cell's address, and what to do: open the two ports at your provider's firewall, forward them on the router in front of the cell, or nothing. The rows below show where browsers connect and the media ports for UDP and TCP with their state.
 
 The overview shows the call server on the machine it runs on, with a dot that turns orange while it does not answer.
 

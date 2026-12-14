@@ -19,7 +19,7 @@ Before you start: you need an admin role and a place for the copies with its own
 
 ## Set the target
 
-1. Open Backups, `https://console.{{domain}}/backups`, and press **Set a target**.
+1. Open Backups, `https://console.{{domain}}/backups`, and press **Set a target** at the top. It opens **Every backup and setting**; press **Set a target** there.
 2. Choose the **Kind** and fill in what the form asks for: for S3 the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
@@ -29,12 +29,12 @@ Tip: you can also ask the agents in the ask box, for example "back up to my Hetz
 
 ## Move the backups somewhere else
 
-Press **Move the backups** and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
+Under **Copies**, press **Every backup and setting**, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
 
 ## If it does not work
 
 - **Failed, nothing changed**: the cell could not use the target, and the message under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
-- **check failed** on the target in use: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
+- **check failed** on the target in use, and the top of Backups says it does not answer, with **Check the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details

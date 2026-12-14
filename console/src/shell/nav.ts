@@ -1,6 +1,6 @@
-// Where the console's places are and who sees them (E-552). The sidebar, the
-// tabs, the search and the routing all read this one table, so moving a
-// page is one line here.
+// Where the console's places are and who sees them (E-552). The sidebar,
+// the tabs of an area, the search and the routing all read these tables,
+// so moving a page is one line here.
 import type { IconName } from "../ds/icons";
 import type { Caller } from "../lib/api/client";
 import { route } from "../lib/route";
@@ -12,51 +12,118 @@ export type Place = {
   icon: IconName;
   /** Who sees it; left out, everyone with a role. */
   for?: Role[];
-  /** Other sections that belong to this place (the sidebar marks it there too). */
+  /** Other sections that belong to this place (its tab is marked there too). */
   also?: string[];
   /** A word people may search for. */
   words?: string;
 };
+/** An area of the sidebar: its tabs are its views. */
+export type Area = Place & { tabs: Place[] };
 
 const runs: Role[] = ["admin", "manager", "auditor", "viewer"];
 const oversees: Role[] = ["admin", "auditor"];
+const admin: Role[] = ["admin"];
 
-/** The sidebar: Start, what the company manages, what runs by itself. */
-export const SIDEBAR: (Place | string)[] = [
-  { href: "/", label: "Start", icon: "home", also: ["/changes", "/map", "/knowledge"], words: "overview home" },
+/** The areas, in the sidebar's order, under their group labels. */
+export const AREAS: (Area | string)[] = [
   "You manage",
-  { href: "/apps", label: "Apps", icon: "apps", also: ["/catalog", "/deploys", "/malware"], words: "programs software catalog install" },
-  { href: "/organization", label: "Team and access", icon: "team", for: oversees, words: "people groups sign-in users" },
+  {
+    href: "/apps",
+    label: "Apps",
+    icon: "apps",
+    words: "programs software",
+    tabs: [
+      { href: "/apps", label: "Your apps", icon: "apps", also: ["/deploys", "/malware", "/jobs"], words: "programs running open" },
+      { href: "/catalog", label: "Catalog", icon: "plus", for: admin, words: "install new software" },
+    ],
+  },
+  {
+    href: "/team",
+    label: "Team",
+    icon: "team",
+    for: oversees,
+    words: "people",
+    tabs: [
+      { href: "/team", label: "Team", icon: "team", words: "people invite users groups" },
+      { href: "/access", label: "Access", icon: "key", words: "rights roles who may sign-in" },
+    ],
+  },
   "Runs by itself",
-  { href: "/backups", label: "Backups", icon: "backup", words: "restore copies" },
-  { href: "/in-and-out", label: "Security", icon: "sec", for: oversees, words: "attacks protection sign-ins firewall" },
-  { href: "/machines", label: "Machines and storage", icon: "server", words: "servers disk storage" },
-  { href: "/organization#h-mail", label: "Addresses and mail", icon: "mail", for: oversees, words: "domain dns mailboxes" },
-  { href: "/organization#h-models", label: "AI", icon: "ai", for: oversees, words: "models budget providers" },
+  { href: "/backups", label: "Backups", icon: "backup", words: "restore copies", tabs: [] },
+  {
+    href: "/security",
+    label: "Security",
+    icon: "sec",
+    for: oversees,
+    words: "protection",
+    tabs: [
+      { href: "/security", label: "Security", icon: "sec", words: "attacks protection second factor" },
+      { href: "/updates", label: "Updates", icon: "up", words: "versions patches" },
+      { href: "/in-and-out", label: "In and out", icon: "globe", words: "firewall boundary outside traffic" },
+      { href: "/audit", label: "Audit log", icon: "log", words: "who did what record" },
+    ],
+  },
+  {
+    href: "/storage",
+    label: "Storage",
+    icon: "server",
+    words: "disk space",
+    tabs: [
+      { href: "/storage", label: "Storage", icon: "cloud", words: "disk space full" },
+      { href: "/databases", label: "Databases", icon: "db", for: admin, words: "sql postgres" },
+      { href: "/machines", label: "Machines", icon: "server", words: "servers nodes" },
+    ],
+  },
+  {
+    href: "/addresses",
+    label: "Addresses and mail",
+    icon: "mail",
+    for: admin,
+    words: "domain",
+    tabs: [
+      { href: "/addresses", label: "Addresses", icon: "globe", words: "domain dns certificates" },
+      { href: "/mail", label: "Mail", icon: "mail", words: "mailboxes spam" },
+    ],
+  },
+  {
+    href: "/ai",
+    label: "AI",
+    icon: "ai",
+    for: admin,
+    words: "models",
+    tabs: [
+      { href: "/ai", label: "AI", icon: "ai", words: "models budget providers spend" },
+      { href: "/agents", label: "Agents", icon: "robot", words: "tasks work memory" },
+    ],
+  },
 ];
 
 /** The tabs over Start. */
 export const START_TABS: Place[] = [
   { href: "/", label: "Overview", icon: "home" },
   { href: "/changes", label: "Changes", icon: "log", words: "history approvals" },
-  { href: "/map", label: "Map", icon: "map", for: ["admin"], words: "how it fits together" },
+  { href: "/map", label: "Map", icon: "map", for: admin, words: "how it fits together" },
   { href: "/knowledge", label: "Knowledge", icon: "know", words: "documents search" },
 ];
 
-/** Behind the avatar: the person's own things and the rest of the cell. */
-export const ACCOUNT: Place[] = [
-  { href: "/agents", label: "Agents", icon: "robot", for: ["admin"], words: "tasks work" },
-  { href: "/guide", label: "Guide", icon: "book", words: "help how to" },
-  { href: "/assistant", label: "Your assistant", icon: "spark" },
-  { href: "/own", label: "Your own apps", icon: "apps" },
-  { href: "/audit", label: "Audit log", icon: "log", for: oversees, words: "who did what" },
-];
+/** Settings: the person's own page, for everyone. */
+export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", words: "you profile assistant own apps sign out appearance" };
 
-export const visible = (p: Place, role: Role) => (p.for ?? (p.href === "/guide" || p.href === "/assistant" || p.href === "/own" ? [...runs, "none"] : runs)).includes(role);
+const personal = ["/guide", "/assistant", "/own", "/me"];
+export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
-/** Whether the path belongs to the place. */
-export function at(p: Place, path: string) {
-  if (p.href.includes("#")) return false; // a section of another place: that place is marked
+/** The area a path lies in, with the tabs the role sees. */
+export function areaOf(path: string, role: Role): Area | undefined {
   const s = route(path).section;
-  return p.href === "/" ? s === "/" || !!p.also?.includes(s) : s === p.href || !!p.also?.includes(s);
+  for (const a of AREAS) {
+    if (typeof a === "string" || !visible(a, role)) continue;
+    const tabs = a.tabs.filter((t) => visible(t, role));
+    if (s === a.href || tabs.some((t) => t.href === s || t.also?.includes(s))) return { ...a, tabs };
+  }
+}
+
+/** Whether the path belongs to the place (a tab, a Start tab). */
+export function at(p: Place, path: string) {
+  const s = route(path).section;
+  return p.href === "/" ? s === "/" : s === p.href || !!p.also?.includes(s);
 }

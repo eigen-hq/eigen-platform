@@ -4,7 +4,7 @@ summary: "Let the cell's agents ask agents and call tools of other systems, and 
 area: Agents and changes
 order: 8
 icon: external
-page: /agents
+page: /ai
 ---
 
 Let the cell's agents ask an agent of another system, such as a supplier's desk that answers stock questions, or call the tools of a wiki or ticket system. Outside agents can ask the cell too.
@@ -13,7 +13,7 @@ Before you start: you need an admin role, and the other system's address and tok
 
 ## Let the agents ask an outside agent
 
-1. In the account menu at the top right, choose **Outside agents**, and press **Add an agent**.
+1. Open AI, `https://console.{{domain}}/ai`. Under **Outside agents**, press **Open ›** (**Add ›** while there is none), then **Add an agent**.
 2. Enter a **Name** such as `supplier-desk`. It cannot change later.
 3. Enter its **A2A endpoint**, the https address the other system gave you.
 4. Under **What it does**, write one line. Agents read it to decide when to ask.
@@ -27,7 +27,7 @@ Note: what an agent sends leaves the cell. Check what you allow it to ask about.
 
 ## Let the agents call outside tools
 
-1. In the account menu, choose **Outside tools**, and press **Add a server**.
+1. On AI, under **Outside tools**, press **Open ›** (**Add ›** while there is none), then **Add a server**.
 2. Enter a **Name** such as `wiki`, its **MCP endpoint** (an https address) and **What it does**.
 3. Under **Which of the cell's agents may call it**, enter names, or `*` for all. Add a **Token** if the server needs one.
 4. Press **Add**.
@@ -38,7 +38,7 @@ Result: agents call the tools you marked. A call of any other tool becomes a pro
 
 ## Let an outside agent ask the cell
 
-1. Open **Outside agents** in the account menu.
+1. On AI, under **Outside agents**, press **Open ›**.
 2. Under **Outside agents ask the cell**, press **Copy** beside the agent, such as Ops.
 3. Give the address to the other system.
 

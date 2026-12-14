@@ -4,7 +4,7 @@ summary: "Choose who hears about problems, and by which channel, and watch the c
 area: Machines and health
 order: 2
 icon: alert
-page: /organization
+page: /me
 ---
 
 When something needs a person, the cell tells the admins once per incident, never in a flood: by mail, and in your chat if you add a warning channel. Add an uptime service too, because a cell that is down cannot warn you.
@@ -12,13 +12,13 @@ When something needs a person, the cell tells the admins once per incident, neve
 ## Get warnings by mail
 
 1. Set up the cell's mail (Guide: Set up the cell's mail).
-2. Make sure each admin has a mail address, under Organization, People.
+2. Make sure each admin has a mail address, under Team.
 
 Result: every member of the admins group with a mail address gets one mail when an app or the cell needs attention, a change failed, a warning needs a person, a machine rebooted itself, or a security event happened, such as an admin added or removed.
 
 ## Send warnings to chat
 
-1. Open Organization, `https://console.{{domain}}/organization`, and find **Warning channels**.
+1. Open Settings, `https://console.{{domain}}/me`, and under **When I get in touch** press **Chat and other channels**. Settings also says where your own warnings go.
 2. Press **Add a channel**.
 3. Give it a **Name** of lowercase letters, digits and hyphens, such as `ops-chat`.
 4. Paste the service's address into **Webhook or service URL**: for Slack, Discord, Google Chat, Microsoft Teams (a workflow) and ntfy.sh the webhook address the service gives, as it is. For other services, see Details.
@@ -37,15 +37,16 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 
 ## Good to know
 
-- An agent looks into every warning first. You are mailed when it asks you something or for a right, leaves you a to-do, leaves a change for your approval or cannot finish, when the app stops answering, when no agent finished within an hour, and when the warning is still there a day later. What it solved by itself is on Overview, not in your mail.
+- An agent looks into every warning first. You are mailed when it asks you something or for a right, leaves you a to-do, leaves a change for your approval or cannot finish, when the app stops answering, when no agent finished within an hour, and when the warning is still there a day later. What it solved by itself is on Start, not in your mail.
 - Once a day the admins get a mail with the changes agents applied by themselves. A quiet day sends none.
+- In an admin's quiet hours (18:00 to 08:00 unless they set their own in Settings), a warning that can wait is not mailed to them; the console holds it. An emergency comes at any hour: the cell itself needs attention, a machine fails, malware is found, or an app acts against its rules (Guide: Tell the agents how you like it).
 - An app cut off because it brings a malicious package is mailed at once, with what to do (Guide: Deal with a malicious package).
 - Budget mails go to the person concerned (Guide: Set budgets for AI).
 - A warning counts as told once it went out anywhere, so nobody gets it twice. With neither mail nor a channel, the console is all you get.
 
 ## If it does not work
 
-- A warning does not reach you: check in order that the account has a mail address (Organization, People), that the mail server works (System mail), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
+- A warning does not reach you: check in order that the account has a mail address (Team), that it is not your quiet hours (Settings), that the mail server works (Mail, **Sending** and **Delivery**), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
 - "no admin has a mail address" under a finding: give at least one admin a mail address.
 - The channel is not saved: the test message did not arrive. Check the address. A channel can reach only services on the internet, never one inside the cell.
 

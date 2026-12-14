@@ -49,13 +49,18 @@ func TestReferences(t *testing.T) {
 	for _, m := range regexp.MustCompile(`(?m)^\s*operationId:\s*(\w+)`).FindAllSubmatch(api.OpenAPI, -1) {
 		ops[string(m[1])] = true
 	}
-	app, err := os.ReadFile("../../console/src/App.svelte")
-	if err != nil {
-		t.Fatal(err)
+	// The router names the pages it serves; the sidebar's table names its areas and tabs.
+	var routes []byte
+	for _, f := range []string{"../../console/src/App.svelte", "../../console/src/shell/nav.ts"} {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		routes = append(routes, data...)
 	}
 	pages := map[string]bool{"/": true}
-	for _, m := range regexp.MustCompile(`section === "(/[a-z-]+)"|href: "(/[a-z]*)"`).FindAllStringSubmatch(string(app), -1) {
-		pages[m[1]+m[2]] = true
+	for _, m := range regexp.MustCompile(`section === "(/[a-z-]+)"|href: "(/[a-z-]*)"|"(/[a-z-]+)": \{ page`).FindAllStringSubmatch(string(routes), -1) {
+		pages[m[1]+m[2]+m[3]] = true
 	}
 	var console strings.Builder
 	if err := filepath.WalkDir("../../console/src", func(path string, d fs.DirEntry, err error) error {

@@ -1,63 +1,74 @@
-/* The sign-in pages in the console's earlier look (E-552 keeps them for now),
-   night by default and paper when the system asks for light. */
+/* The sign-in pages in the console's look (E-552): its default, Eigen and
+   Lively, night by default and paper when the system asks for light. The
+   colors are the console's theme engine's output for that default
+   (console/src/lib/theme), so the first page a person sees is the console's. */
 @font-face {
-  font-family: "Geist Variable";
+  font-family: "Plus Jakarta Sans Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("../fonts/geist.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  src: url("../fonts/jakarta.woff2") format("woff2-variations");
 }
 :root {
   color-scheme: dark;
-  --font-sans: "Geist Variable", "Geist", system-ui, sans-serif;
-  --radius-control: 10px;
-  --radius-tile: 12px;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --radius-control: 999px;
+  --radius-tile: 999px;
   --radius-panel: 20px;
-  --color-bg: #15161d;
-  --color-surface: #232633;
-  --color-surface-2: #1c1e27;
-  --color-hover: #22242f;
-  --color-line: #2e3140;
-  --color-line-strong: #363a4c;
-  --color-ink: #ecebf2;
-  --color-on-ink: #15161d;
-  --color-text: #a19fae;
-  --color-muted: #7f7d8c;
-  --color-ok: #74b088;
-  --color-ok-tile: #1f2e25;
-  --color-warn-text: #f0b682;
-  --color-warn-bg: #3a2a1c;
-  --color-warn-edge: #9a6a42;
-  --color-agent: #9f8bd0;
-  --color-agent-tile: #2c2640;
-  --color-agent-ink: #c5b6ec;
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.25), 0 18px 40px -24px rgba(0, 0, 0, 0.5);
+  --color-bg: oklch(0.165 0.004 265);
+  --color-surface: oklch(0.215 0.004 265);
+  --color-surface-2: oklch(0.165 0.004 265);
+  --color-hover: oklch(0.27 0.004 265);
+  --color-line: oklch(0.958 0.002 265 / 0.124);
+  --color-line-strong: oklch(0.958 0.002 265 / 0.2);
+  --color-ink: oklch(0.958 0.002 265);
+  --color-on-ink: oklch(0.2 0 0);
+  --color-text: oklch(0.718 0.003 265);
+  --color-muted: oklch(0.718 0.003 265);
+  --color-ok: oklch(0.623 0.145 158);
+  --color-ok-tile: oklch(0.3 0.05 158);
+  --color-warn-text: oklch(0.784 0.17 70.1);
+  --color-warn-bg: oklch(0.3 0.06 70);
+  --color-warn-edge: oklch(0.662 0.191 22.1);
+  --color-agent: oklch(0.632 0.14 262);
+  --color-agent-tile: oklch(0.3 0.05 252);
+  --color-agent-ink: oklch(0.8 0.115 252);
+  --g1: oklch(0.7 0.152 158);
+  --g2: oklch(0.7 0.137 259.6);
+  --g3: oklch(0.7 0.179 76.9);
+  --g4: oklch(0.7 0.201 22.1);
+  --aur: 21%;
+  --shadow-raised: 0 1px 2px #0000004d, 0 12px 32px #00000066;
 }
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --color-bg: #f4f0e9;
-    --color-surface: #ffffff;
-    --color-surface-2: #fbf9f5;
-    --color-hover: #f6f1e9;
-    --color-line: #e4dccf;
-    --color-line-strong: #ddd5cb;
-    --color-ink: #2b2f45;
-    --color-on-ink: #ffffff;
-    --color-text: #6b6658;
-    --color-muted: #8a8578;
-    --color-ok: #3f6e4e;
-    --color-ok-tile: #eef3ec;
-    --color-warn-text: #8a5a2a;
-    --color-warn-bg: #fbe8d4;
-    --color-warn-edge: #f6c79c;
-    --color-agent: #7e6aa6;
-    --color-agent-tile: #efeaf6;
-    --color-agent-ink: #4a3d6b;
-    --shadow-raised: 0 1px 2px rgba(60, 45, 20, 0.04), 0 18px 40px -24px rgba(60, 45, 20, 0.18);
+    --color-bg: oklch(1 0.004 265);
+    --color-surface: oklch(0.965 0.004 265);
+    --color-surface-2: oklch(1 0.004 265);
+    --color-hover: oklch(0.93 0.004 265);
+    --color-line: oklch(0.17 0.006 265 / 0.082);
+    --color-line-strong: oklch(0.17 0.006 265 / 0.133);
+    --color-ink: oklch(0.17 0.006 265);
+    --color-on-ink: oklch(1 0 0);
+    --color-text: oklch(0.47 0.004 265);
+    --color-muted: oklch(0.47 0.004 265);
+    --color-ok: oklch(0.511 0.143 150.9);
+    --color-ok-tile: oklch(0.95 0.03 150);
+    --color-warn-text: oklch(0.5 0.14 60);
+    --color-warn-bg: oklch(0.96 0.04 72);
+    --color-warn-edge: oklch(0.547 0.216 22.5);
+    --color-agent: oklch(0.52 0.165 252);
+    --color-agent-tile: oklch(0.955 0.03 252);
+    --color-agent-ink: oklch(0.43 0.165 252);
+    --g1: oklch(0.56 0.15 150.9);
+    --g2: oklch(0.56 0.161 249.6);
+    --g3: oklch(0.56 0.147 78.8);
+    --g4: oklch(0.56 0.227 22.5);
+    --aur: 22%;
+    --shadow-raised: 0 1px 2px #0000000f, 0 12px 32px #00000014;
   }
 }
-
 *,
 *::before,
 *::after {
@@ -410,4 +421,54 @@ h1 {
 }
 #kc-info-message p + p a:hover {
   background: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
+}
+
+/* The console's look on top of the shared frame: the soft light behind the
+   headline (Lively), heavy tight headlines, cards without a border. */
+body {
+  font-size: 15px;
+  background:
+    radial-gradient(60% 45% at 18% 0%, color-mix(in oklch, var(--g2) var(--aur), transparent), transparent 70%),
+    radial-gradient(50% 40% at 85% 8%, color-mix(in oklch, var(--g1) calc(var(--aur) * 0.8), transparent), transparent 70%),
+    radial-gradient(45% 35% at 55% 100%, color-mix(in oklch, var(--g3) calc(var(--aur) * 0.5), transparent), transparent 70%),
+    var(--color-bg);
+  background-attachment: fixed;
+}
+h1 {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.brand {
+  color: var(--color-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mark {
+  border-radius: 8px;
+}
+.card {
+  border: 0;
+}
+.input {
+  height: 44px;
+  padding: 0 18px;
+}
+.btn {
+  height: 44px;
+  padding: 0 20px;
+}
+.alert {
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell {
+    animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.26, 1) both;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

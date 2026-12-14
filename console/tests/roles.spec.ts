@@ -8,26 +8,27 @@ import { env, signIn, watchErrors } from "./helpers";
 test("an auditor reads people and the audit log and changes nothing", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_AUDITOR_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/audit");
-  await expect(page.getByRole("status").filter({ hasText: /the audit log .*and change nothing/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
+  await expect(page.getByText("Who did what", { exact: true })).toBeVisible();
   // The run made the test accounts, so the record has entries.
-  await expect(page.locator("ul.log li").first()).toBeVisible();
+  await expect(page.locator("button.prow").first()).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export as a table" }).click();
   expect((await download).suggestedFilename()).toMatch(/^audit-.+\.csv$/);
 
-  // People are under Team and access in the sidebar; the audit log is in the account menu.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team and access" }).click();
-  await expect(page.getByRole("heading", { name: "People", exact: true })).toBeVisible();
-  await expect(page.getByText(env("CONSOLE_AUDITOR_USER")).first()).toBeVisible();
+  // People are under Team in the sidebar, to read.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Team/ }).click();
+  await expect(page).toHaveURL(/\/team$/);
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^Looking at/);
   const main = page.getByRole("main");
-  for (const name of ["Add a person", "New group"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /^Invite someone/ })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "New group" })).toHaveCount(0);
 
-  // Changes is a tab of Start.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Start" }).click();
-  await page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Changes", exact: true }).click();
-  await expect(page.getByRole("tab", { name: "All" })).toBeVisible();
-  for (const name of ["Approve", "Decline"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
+  // The role's line is on Start; Changes is a tab of Start.
+  await page.getByRole("link", { name: "Back to Start" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /the audit log .*and change nothing/ })).toBeVisible();
+  await page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Changes" }).click();
+  await expect(page.getByRole("group", { name: "Who made it" })).toBeVisible();
+  for (const name of ["Yes", "No"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -35,15 +36,12 @@ test("a manager sees the cell and the changes, not people or the record", async 
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_MANAGER_USER"), env("CONSOLE_ADMIN_PASSWORD"));
   await expect(page.getByRole("status").filter({ hasText: "apps open only to your departments" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Your cell/ })).toBeVisible();
-  const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link", { name: "Agents" })).toHaveCount(0);
-  await page.getByRole("button", { name: `Account of ${env("CONSOLE_MANAGER_USER")}` }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  for (const name of ["Organization", "Audit log"]) await expect(page.getByRole("link", { name })).toHaveCount(0);
-  await page.getByRole("button", { name: `Account of ${env("CONSOLE_MANAGER_USER")}` }).click();
-  await nav.getByRole("link", { name: "Changes", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Changes", level: 1 })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "All" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^Looking at your cell/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: /^Apps/ })).toBeVisible();
+  for (const name of [/^Team/, /^Security/, /^AI/, /^Addresses/]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Changes" }).click();
+  await expect(page).toHaveURL(/\/changes$/);
+  await expect(page.getByRole("group", { name: "Who made it" })).toBeVisible();
   expect(errors).toEqual([]);
 });

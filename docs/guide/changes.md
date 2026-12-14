@@ -1,27 +1,39 @@
 ---
 title: "Decide what waits for you"
-summary: "Approve or decline what agents and people propose, approve an update with another version, read the change log, and undo an update or a restore."
+summary: "Approve or decline what agents and people propose, approve an update with another version, read what changed this week, and undo an update or a restore."
 area: Agents and changes
 order: 2
 icon: changes
 page: /changes
 ---
 
-Some changes need a person: an agent or a colleague proposes them, and they wait until someone with the right says yes. Changes, `https://console.{{domain}}/changes`, shows them on top and the log of every change below. Why some changes wait and others apply by themselves: Guide: How changes happen. What staff ask for waits there too: Guide: Decide what staff ask for.
+Some changes need a person: an agent or a colleague proposes them, and they wait until someone with the right says yes. Changes, `https://console.{{domain}}/changes`, shows them on top and what changed this week below. Why some changes wait and others apply by themselves: Guide: How changes happen. What staff ask for waits there too: Guide: Decide what staff ask for.
 
 Before you start: admins decide everything. A manager decides updates, restarts and restores of an app of their department; installs and removals wait for an admin.
 
 ## Decide on a change
 
-1. Open Changes. **Waiting for a decision** lists each change that needs a person, newest first, with who proposed it, the app and the reason.
-2. Press **See the plan** on a slip. Read the steps that run after a yes, the risk, what protects it and what a rollback would do.
-3. Optional: press **Edit the checks** (or **Add checks**) to set what proves the change worked.
-4. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
-5. Press **Approve** (or **Approve as edited**), or press **Decline** and write why. The agent that proposed it hears your reason and proposes something else.
+1. Open Changes. **Waits for you** on top lists each change only a person can decide, newest first, with who proposed it and why.
+2. Press **Yes** to run it as proposed, or **No**. Nothing else changes until you answer.
+3. To read the plan first, press the change itself. Its page shows **Waits for you** with the slip: press **See the plan** for the steps that run after a yes, the risk, what protects it and what a rollback would do.
+4. Optional: press **Edit the checks** (or **Add checks**) to set what proves the change worked.
+5. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
+6. Press **Approve** (or **Approve as edited**), or press **Decline** and write why. The agent that proposed it hears your reason and proposes something else.
 
-Result: an approved change runs, and the **Change log** shows it **Applied**, or **Rolled back** if the app was not healthy afterwards.
+Result: an approved change runs, and the week below shows how it ended: done, or rolled back if the app was not healthy afterwards.
 
 Tip: an agent's proposal also shows on its task with the same slip, so you can decide without leaving the answer.
+
+## Read what changed
+
+Under **This week**, a picture shows the last seven days side by side, the night on top and the evening below. A ring is a change an agent or the platform made, a dot one a person made.
+
+1. Press **All**, **Agents** or **People** to see who made what; press an area such as **Apps**, **Access** or **Backups** to see only its changes. The picture keeps the rest of the week, faded.
+2. Press a day in the picture to read only that day. **Show every day** goes back.
+3. Below the picture, the changes stand by day: what changed, who did it, and how it ended. **Show the whole week** and **Show older changes** list more.
+4. Press a change to open it: the steps it ran, its checks, why it ran, and **How the agent got there** for an agent's change.
+
+When an agent's change did not work, it says so itself: the row starts with "My mistake", says what went wrong in plain words and what the agent did about it, such as the change it proposed instead. This holds for a change that failed or rolled back, and for one whose task's receipt says it did not help.
 
 ## Approve a setting an agent proposes
 
@@ -34,15 +46,15 @@ Result: the keys go straight to the setting's secret, never to the task or the a
 
 ## Undo an update or a restore
 
-1. In the **Change log**, open the finished update or restore.
-2. Press **Undo this change**.
+1. In the week on Changes, press **Undo** beside the finished update or restore.
+2. Or open it and press **Undo this change**.
 
 Result: a new change puts back what the first one replaced, with a backup first and a health check. An update gets its previous settings back. A restore gets back the data from just before it, from the backup it took first; what people wrote since the restore goes, and stays in the undo's own backup. Only admins can undo.
 
 ## Good to know
 
 - A check proves a change worked after the health check: memory, processor or response time below a limit, no restarts, or no log line with a given text, for a time you set.
-- The tabs of the **Change log** filter it: **All**, **By people**, **By agents**, **Not applied**. Press a bar of the chart for one day. Open a change for **Where it stands**; **How the agent got there** opens its task.
+- A change's page shows **Where it stands**, what happens **If it goes wrong**, and **Why**. **Show for technicians** lists its backup, image and reference; **Show the exact change** shows what it writes.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
 - Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy under Backups, Mailboxes.
 - When an agent proposes another change for the same app in a later turn of its task, after your reply or after the news of a change, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
@@ -70,7 +82,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - Checks: up to eight per install, update or restart, each for 1 minute to 7 days, starting two minutes after the app is healthy. States: Passed, Failed, Inconclusive (never counts as passed), Watching, Checking. A check that fails within 15 minutes rolls an update back, fails an install (the app stays for a diagnosis) or fails a restart and opens a diagnosis task; later it only opens a diagnosis task. While a change is in its checking window, no other change of the same app starts.
 - Overview lists the newest five changes that wait.
 - Everything that waits for you is also one list with one count, `listInbox`: changes to decide, what staff asked for, an agent's question, setting, right or to-do, and an alert of the malware sensor to judge. Each entry says what it is about, who asked and when, and the calls that answer it. An admin sees all of it, a manager the changes of their departments' apps. Your own assistant and the agents working for you read the same list (never staff's own words) and can tell you what waits, but you decide in the console. `snoozeInbox` puts one entry off for you alone, up to 30 days: it leaves the count and comes back by itself.
-- The log's chart covers 30 days. **Export** downloads the shown rows as CSV.
+- The picture covers the last seven days, counted as on Start. **Export as a record** downloads the shown rows as CSV.
 - An undo works only while the app is as that update or restore left it. A restore's undo works as long as the cell keeps the backup the restore took first, as long as any backup (Guide: How backups keep your data safe). Scripts with an admin's account call `undoChange`. An agent never undoes on its own: it proposes the undo of a restore as `restoreApp` with that backup, and you approve it.
 - A setting's proposal can be approved only once the agent has answered or asked ("Decide once the agent has answered"). **Reject** tells the agent, which hears your reason when you reply.
 - A change's impact compares 1 hour, 1 day and 1 week before it started and after it ended, with the other actions in those windows.

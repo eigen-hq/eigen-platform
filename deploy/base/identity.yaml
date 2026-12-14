@@ -625,7 +625,7 @@ spec:
               - {key: login.template.ftl, path: login/template.ftl}
               - {key: login.messages_en.properties, path: login/messages/messages_en.properties}
               - {key: cell.css, path: login/resources/css/cell.css}
-              - {key: geist.woff2, path: login/resources/fonts/geist.woff2}
+              - {key: jakarta.woff2, path: login/resources/fonts/jakarta.woff2}
               - {key: mark.svg, path: login/resources/img/mark.svg}
               - {key: email.theme.properties, path: email/theme.properties}
               - {key: email.messages_en.properties, path: email/messages/messages_en.properties}

@@ -1,0 +1,87 @@
+// The apps area in plain words (E-552): what each app is for, how much it
+// was used, and the one sentence that answers "do my apps run?". Pure, so
+// every number is the platform's and the logic is tested.
+import type { components } from "./api/schema";
+import { isDown, isUp, waitsForCert } from "./home.ts";
+import { lastDays } from "./time.ts";
+import { plural } from "./text.ts";
+
+type S = components["schemas"];
+type App = S["App"];
+type Task = S["Task"];
+
+/** What an app is for, from the jobs it does: "Calendar, contacts and more"; empty when nobody said. */
+export function purposeName(jobs: S["AppJob"][] | undefined): string {
+  const t = (jobs ?? []).map((j) => j.title);
+  // "AI assistant" keeps its capitals; "Contacts" reads as "contacts" in the middle.
+  const low = (s: string) => (/^.[a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  if (t.length < 2) return t[0] ?? "";
+  return `${t[0]}, ${low(t[1]!)}${t.length > 2 ? " and more" : ""}`;
+}
+
+/** Requests through its address on each of the last seven days, oldest first, today last. */
+export function perDay(u: S["Usage"], now = Date.now()): number[] {
+  // A point averages requests per second over its step.
+  return lastDays(u.points, (p) => p.at, 7, now).map((d) => Math.round(d.items.reduce((n, p) => n + (p.requests ?? 0) * u.step, 0)));
+}
+
+/**
+ * Seconds on each of the last seven days in which the checks from outside
+ * could not open it, oldest first. Under a minute a day counts as none: a
+ * single missed check is no outage anyone noticed.
+ */
+export function outage(u: S["Usage"], now = Date.now()): number[] {
+  return lastDays(u.points, (p) => p.at, 7, now).map((d) => {
+    const s = Math.round(d.items.reduce((n, p) => n + (p.available === undefined ? 0 : (1 - p.available) * u.step), 0));
+    return s < 60 ? 0 : s;
+  });
+}
+
+/** A length of time as people say it: "under a minute", "12 minutes", "2 h 5 min". */
+export function took(seconds: number): string {
+  const m = Math.round(seconds / 60);
+  if (m < 1) return "under a minute";
+  if (m < 60) return plural(m, "minute");
+  return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+}
+
+/** How many used it within 30 days, in a few words; empty when the platform has no number. */
+export function useLine(u: S["MappedApp"]["use"] | undefined): string {
+  if (u?.signedIn === undefined) return "";
+  return u.signedIn ? `${plural(u.signedIn, "person", "people")} in 30 days` : "Nobody in 30 days";
+}
+
+/** Hardly used: nobody, or under a fifth of those who may open it, signed in within 30 days. */
+export const hardlyUsed = (u: S["MappedApp"]["use"]) => u.signedIn !== undefined && (u.signedIn === 0 || (!!u.mayOpen && u.signedIn / u.mayOpen < 0.2));
+
+/** An agent's task on the app that runs or is about to. */
+export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app === app && (t.phase === "Running" || t.phase === "Pending"));
+
+/**
+ * The head of Your apps: the sentence, the line under it, whether the agent
+ * acts and the dot. title names an app for people; admin says whether the
+ * reader can act on it, or only reads how things stand.
+ */
+export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
+  if (!apps.length) return { title: "No apps yet.", sub: admin ? "Pick one from the catalog, or bring your own. I set it up and look after it." : "An admin adds them from the catalog.", acting: false, dot: "" };
+  const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
+  const are = (list: App[]) => (list.length === 1 ? "is" : "are");
+  const cut = apps.filter((a) => a.cutOff);
+  if (cut.length) return { title: `${name(cut)} ${are(cut)} cut off from the network.`, sub: `${cut.length === 1 ? "It" : "They"} brought something malicious along. The data is untouched; ${admin ? "see what to change" : "an admin decides when it comes back"}.`, acting: false, dot: "bad" };
+  const down = apps.filter(isDown);
+  const mended = down.filter((a) => workOn(tasks, a.name));
+  if (down.length && mended.length === down.length)
+    return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now. You need to do nothing.`, acting: true, dot: "warn" };
+  if (down.length) return { title: `${name(down)} ${are(down)} down.`, sub: admin ? "Open it to see what holds it up, or ask me to look." : "Open it to see what holds it up.", acting: false, dot: "bad" };
+  const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
+  if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up. You need to do nothing.`, acting: true, dot: "warn" };
+  const up = apps.filter(isUp).length;
+  const busy = apps.filter((a) => !isUp(a) && ["Updating", "RollingBack", "Restoring", "Removing"].includes(a.phase));
+  const cert = apps.filter((a) => !isUp(a) && !busy.includes(a) && waitsForCert(a));
+  const silent = apps.filter((a) => !isUp(a) && !busy.includes(a) && !cert.includes(a));
+  const parts = [`${up} running`, busy.length && `${busy.length} changing`, cert.length && `${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}`, silent.length && `${silent.length} not answering`].filter(Boolean);
+  const sub = `${parts.join(", ")}.`;
+  if (silent.length) return { title: `${name(silent)} ${silent.length === 1 ? "does" : "do"} not answer.`, sub, acting: false, dot: "warn" };
+  if (up < apps.length) return { title: "Your apps are running.", sub, acting: false, dot: "" };
+  return { title: apps.length === 1 ? `${title(apps[0]!)} is running.` : "All your apps are running.", sub, acting: false, dot: "" };
+}

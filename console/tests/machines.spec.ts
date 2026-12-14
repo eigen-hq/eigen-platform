@@ -8,48 +8,42 @@ test("the admin sees the machines and gets a join command", async ({ page, baseU
   const errors = watchErrors(page, baseURL!);
   // A login started on /machines comes back to /machines.
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/machines");
-  await expect(page.getByRole("heading", { name: "Machines", level: 1 })).toBeVisible();
-  await expect(page.getByText(/^(One machine|\d+ machines), /)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What runs where", level: 2 })).toBeVisible();
-  // One machine runs the cell, its services and its load.
-  const plate = page.getByRole("article").filter({ hasText: /runs the cell, / });
-  await expect(plate).toHaveCount(1);
-  await expect(plate.getByText("cell services")).toBeVisible();
-  await expect(plate.getByText("Processor").first()).toBeVisible();
-  // The version of the cell's base waits one click deeper.
-  await expect(plate.getByText("Kubernetes")).toBeHidden();
-  await plate.getByText("Details", { exact: true }).click();
-  await expect(plate.getByText("Kubernetes")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Storage" }).getByRole("link", { name: "Machines" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Health and failure", { exact: true })).toBeVisible();
+  // A machine opens in a sheet; the version of the cell's base waits one click deeper.
+  await page.getByRole("button", { name: /: open$/ }).first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Kubernetes")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Show for technicians" }).click();
+  await expect(sheet.getByText("Kubernetes")).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
 
   // A cell that takes no more machines refuses a join; the console says why.
   await page.route("**/v0/nodes/joins", (route) =>
     route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "this cell takes no more machines (it runs on one machine only)" }) }),
   );
-  await page.getByRole("button", { name: "Add a machine" }).click();
+  await page.getByRole("button", { name: /^Add a machine/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "this cell takes no more machines" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // The key comes apart from the command, to paste when it asks (E-64).
-  const command = 'curl -fsSL https://api.cell.example/v0/nodes/join.sh | bash';
+  const command = "curl -fsSL https://api.cell.example/v0/nodes/join.sh | bash";
   const key = `abcdef.${"x".repeat(16)}`;
   await page.unroute("**/v0/nodes/joins");
   await page.route("**/v0/nodes/joins", (route) =>
     route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ command, key, expiresAt: "2030-01-01T12:00:00Z" }) }),
   );
-  await page.getByRole("button", { name: "Add a machine" }).click();
-  const drawer = page.getByRole("dialog");
-  await expect(drawer.getByRole("heading", { name: "Add a machine" })).toBeVisible();
-  await expect(drawer.getByText(command)).toBeVisible();
-  await expect(drawer.getByText(key, { exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Copy the command" })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Copy the join key" })).toBeVisible();
-  await drawer.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add a machine" })).toBeVisible();
+  await page.getByRole("button", { name: /^Add a machine/ }).click();
+  await expect(page.getByText(command, { exact: true })).toBeVisible();
+  await expect(page.getByText(key, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy key" })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("button", { name: /^Add a machine/ })).toBeVisible();
 
   // A reload keeps the view (the console routes in the browser).
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Machines", level: 1 })).toBeVisible();
+  await expect(page.getByText("Health and failure", { exact: true })).toBeVisible();
   // The browser reports the refused join (409) itself; nothing else may fail.
   expect(errors.filter((e) => !e.includes("status of 409"))).toEqual([]);
 });

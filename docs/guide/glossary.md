@@ -20,20 +20,25 @@ The words you meet in the console and in this guide, from A to Z. Each one names
 - Backup target: the place outside the cell where the backups go, such as a storage bucket or a server (Guide: Set where backups go).
 - Catalog: the apps picked and tested for the cell, installed with one click.
 - Cell: your company's own IT in one place: its apps, accounts, backups and machines (Guide: What your cell is).
+- Certificate: the ID card of an address on the internet, which puts the lock in the browser; the cell renews it before it runs out (Guide: Your cell's addresses).
 - Change: anything that alters the cell, such as an install, an update or a restore. Every change is recorded and can be followed (Guide: How changes happen).
 - Change log: the list of every change, under Changes.
 - Console: the website where you run the cell, `https://console.{{domain}}`.
+- Database: the ordered store an app keeps its records in, such as every customer with their invoices.
 - Department: a group that holds teams; its apps open for its members and the members of its teams (Guide: Sort people into groups).
+- Domain: your company's name on the internet, such as example.com (Guide: Put an app on your own domains).
+- Encrypted: kept so that nobody can read it without your key.
 - Group: a list of people; an app open to a group opens for everyone in it.
 - Health check: the cell's test that an app still answers, after every change and all the time.
 - Machine: a server the cell runs on, rented or in your office (Guide: Add a machine).
 - Manager: a person who decides on updates, restarts and restores of the apps open only to their departments.
-- Model: the AI that the agents think with, from a provider outside the cell or run inside it (Guide: Choose the AI models).
+- Memory: the room a program needs while it runs, not the room for your files (Guide: See how full the storage is).
+- Model: the AI that answers and that the agents think with; bigger ones can do more and cost more, smaller ones are faster and cheaper (Guide: Choose the AI models).
 - Personal app: an app a person runs just for themselves, with no approval (Guide: Run an app just for yourself).
 - Restore: bringing an app's data back from a backup (Guide: Restore data from a backup).
 - Role: what a person may see and do in the console: admin, manager, auditor, viewer, or none.
 - Rollback: the cell putting an app back as it was when a change breaks it.
-- Second factor: the 6-digit code from an authenticator app on your phone, asked for after the password (Guide: Set the sign-in rules).
+- Second factor: a second proof when you sign in, the 6-digit code from an authenticator app on your phone, so a stolen password alone is not enough (Guide: Set the sign-in rules).
 - Site: where a machine stands, such as an office or a hoster (Guide: Choose where an app runs).
 - Task: one piece of work an agent does for you, with its conversation, under Agents.
 - Team: a group inside a department.

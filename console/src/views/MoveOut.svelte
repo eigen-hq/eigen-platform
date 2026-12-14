@@ -561,7 +561,7 @@
                     <span class="pn">
                       <strong>{a.title}</strong>
                       {#if a.error}<small class="msg">{upper(a.error)}</small>
-                      {:else}<small>{a.backups.slice(0, 3).map((b) => `${new Date(b.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}, ${bytes(b.bytes)}${b.keys ? "" : ", without its keys"}`).join(" · ")}{a.backups.length > 3 ? ` · ${a.backups.length - 3} older` : ""}</small>{/if}
+                      {:else}<small>{a.backups.slice(0, 3).map((b) => `${new Date(b.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}, ${bytes(b.bytes)}${b.keys ? "" : ", without its keys"}`).join(" · ")}{a.backups.length > 3 ? ` · ${a.backups.length - 3} older` : ""}</small>{/if}
                     </span>
                   </li>
                 {/each}

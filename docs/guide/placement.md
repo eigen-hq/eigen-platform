@@ -13,8 +13,8 @@ Before you start: you need an admin role, and machines with their **Site** and *
 
 ## Choose where it runs
 
-1. Open the app's page and find **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
-2. Press **Change where it runs**.
+1. Open the app's page and under **Data and machines** press **Change** next to **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
+2. Press **Change where it runs** there.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, tick "Sensitive data: only on trusted machines, never beside personal apps".
 5. Read the line under it: whether the app stays or moves, and how much data is copied.
@@ -28,8 +28,8 @@ Tip: both together say, for example, "the HR app stays in Germany and on trusted
 
 An app's data has one copy, on the machine it runs on, and backups cover the loss of that machine. With a second copy on another machine, the app starts there without losing data if one machine dies.
 
-1. On the app's page, find **Second copy**.
-2. Press **Keep a second copy**, then **Yes, keep a second copy**.
+1. On the app's page, find **Second copy** under **Data and machines**.
+2. Press **Keep a second copy**, then "Yes, keep a second copy".
 3. Approve the change under Changes, like a move.
 
 Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** undoes it.
@@ -45,7 +45,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 - **Ask to move it** is disabled, and the page says "No ready machine fits this": no ready machine matches the site, trust or processor type. Set a site or trust on a machine, add a machine, or change the choice.
 - Setting a machine's site or trust is refused: an app running there could no longer stay under its own rules. Change where that app runs first.
 - The move waits a long time: an admin or manager has not decided yet. Overview shows it as waiting.
-- An app is stuck waiting after a move: no ready machine it may run on has room. Look at **Room** on Machines.
+- An app is stuck waiting after a move: no ready machine it may run on has room. The top of Machines says whether the room is enough, and which machine to add.
 - A move is refused: it would leave the app nowhere to go, or no machine for two copies when it keeps a second copy. The reason shows.
 - The second copy shows Waiting for a machine: fewer than two machines the app may run on. Add one, and the copy starts by itself.
 
@@ -55,5 +55,5 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 - "A copy of its data is still on machine-3, where it may no longer be: the cell moves it": data follows the app as far as it can, and the cell deletes that copy once a healthy one exists on an allowed machine.
 - The cell copies data over the network between the machines, once. The cell prefers machines you joined over the server for apps. A copy of an app made from a backup keeps its original's rules and cannot change them.
 - Before you set a site on an app, make sure a machine there is ready. Before you remove a machine, read its plan (Guide: Remove a machine): it names the apps that must move.
-- Second copy: only on cells whose storage can do it, and only for apps with data that are not personal. It shows Off, Copying (how many volumes are done), On or Waiting for a machine. With sites, it prefers a machine in another site, so an app survives the loss of a whole site. Placement rules apply to both copies. Dropping it is confirmed with **Yes, drop the copy** and waits for approval too.
+- Second copy: only on cells whose storage can do it, and only for apps with data that are not personal. It shows Off, Copying (how many volumes are done), On or Waiting for a machine. With sites, it prefers a machine in another site, so an app survives the loss of a whole site. Placement rules apply to both copies. Dropping it is **Drop the second copy**, confirmed with Yes, and waits for approval too.
 - Agents read sites, trust and room with `listNodes` and `capacity`, and propose a move with `updateApp` and its placement.

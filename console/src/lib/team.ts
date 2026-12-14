@@ -1,0 +1,120 @@
+// Team and access in plain words (E-552): who is in the company, where each
+// person sits, which apps they open, and what stands out about them. Pure,
+// so every fact on the pages is the API's and the logic is tested.
+import type { components } from "./api/schema";
+
+type S = components["schemas"];
+export type User = S["User"];
+export type Group = S["Group"];
+export type App = S["App"];
+export type Agent = S["Agent"];
+
+/** The platform's own groups: the console roles and the agents' accounts. */
+export const isRoleGroup = (g: string) => g.startsWith("cell-");
+export const AGENTS = "cell-agents";
+
+/** The console roles, by the group that gives each, most rights first. */
+export const ROLES = [
+  { group: "cell-admins", role: "admin", label: "Admin", says: "runs the cell: this console with every to-do" },
+  { group: "cell-managers", role: "manager", label: "Manager", says: "decides updates, restarts and restores of their departments' apps" },
+  { group: "cell-auditors", role: "auditor", label: "Auditor", says: "reads the cell and its record, changes nothing" },
+  { group: "cell-viewers", role: "viewer", label: "Viewer", says: "reads the state of the apps" },
+] as const;
+export type Role = (typeof ROLES)[number];
+
+/** The role a person's groups give, as the API reads it: the one that may do most. */
+export const roleOf = (u: User): Role | undefined => ROLES.find((r) => u.groups.includes(r.group));
+
+export const initials = (name: string) =>
+  name
+    .split(/[\s.@_-]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase())
+    .join("")
+    .slice(0, 2) || "?";
+export const nameOf = (u: User) => u.name || u.username;
+export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
+
+/** People: every account but an agent's. */
+export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS));
+
+/** What stands out about a person, worst first; none when all is well. */
+export type Mark = { kind: "removed" | "locked" | "new" | "factor" | "away"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
+const DAY = 864e5;
+export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string[]; dormantAfterDays: number }, now = Date.now()): Mark[] {
+  if (u.deleteAt) return [{ kind: "removed", text: `removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}`, short: "removed", tone: "sleep" }];
+  if (!u.active) return [{ kind: "locked", text: "locked, cannot sign in", short: "locked", tone: "sleep" }];
+  const out: Mark[] = [];
+  if (!u.lastLogin && !u.machine) out.push({ kind: "new", text: "has not signed in yet", short: "not in yet", tone: "idle" });
+  if (sec?.noSecondFactor.includes(u.username)) out.push({ kind: "factor", text: "signs in with a password alone", short: "no second factor", tone: "warn" });
+  if (sec?.dormant.includes(u.username) && u.lastLogin) {
+    const days = Math.floor((now - Date.parse(u.lastLogin)) / DAY);
+    out.push({ kind: "away", text: `has not signed in for ${days} days`, short: `${days} days away`, tone: "idle" });
+  }
+  return out;
+}
+
+/** How a group reaches an app: everyone does, the group itself, or its department. */
+export type Reach = "everyone" | "direct" | "parent" | false;
+export function reach(a: App, g: Group | undefined): Reach {
+  if (a.open || !a.groups.length) return "everyone";
+  if (!g) return false;
+  if (a.groups.includes(g.name)) return "direct";
+  return g.parent && a.groups.includes(g.parent) ? "parent" : false;
+}
+
+/** The company's apps: a personal app is its owner's alone. */
+export const companyApps = (apps: App[]) => apps.filter((a) => !a.owner);
+
+/** The company apps a person opens: through everyone, their groups or their groups' departments. Until its setup is done an app opens to the admins only. */
+export function appsOf(u: User, apps: App[], groups: Group[]): App[] {
+  const mine = groups.filter((g) => u.groups.includes(g.name));
+  const admin = u.groups.includes("cell-admins");
+  return companyApps(apps).filter((a) => (a.firstSignIn.pending ? admin : reach(a, undefined) === "everyone" || mine.some((g) => reach(a, g))));
+}
+
+/** The groups that sort people: departments, teams and plain groups, not the roles. */
+export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name));
+
+/** Departments first, each followed by its teams, then the rest. */
+export function ordered(groups: Group[]): Group[] {
+  const t = teamsOf(groups);
+  const out = t.filter((g) => g.kind === "department").flatMap((d) => [d, ...t.filter((g) => g.kind === "team" && g.parent === d.name)]);
+  return [...out, ...t.filter((g) => !out.includes(g))];
+}
+
+/** One column of the org chart: a department with its teams, or a plain group. */
+export type Column = { group: Group; people: User[]; teams: { group: Group; people: User[] }[] };
+
+/** The org chart: each person once, in the most specific place they belong
+ * (a team, else a department, else a plain group); who belongs nowhere apart. */
+export function chart(people: User[], groups: Group[]): { columns: Column[]; nowhere: User[] } {
+  const t = teamsOf(groups);
+  const placed = new Map<string, User[]>();
+  const nowhere: User[] = [];
+  for (const u of people) {
+    const mine = t.filter((g) => u.groups.includes(g.name));
+    const at = mine.find((g) => g.kind === "team") ?? mine.find((g) => g.kind === "department") ?? mine[0];
+    if (at) placed.set(at.name, [...(placed.get(at.name) ?? []), u]);
+    else nowhere.push(u);
+  }
+  const of = (g: Group) => placed.get(g.name) ?? [];
+  const departments = t.filter((g) => g.kind === "department");
+  const columns: Column[] = departments.map((d) => ({ group: d, people: of(d), teams: t.filter((g) => g.kind === "team" && g.parent === d.name).map((g) => ({ group: g, people: of(g) })) }));
+  // A team whose department is gone, and a plain group someone sits in, stand on their own.
+  for (const g of t) if (g.kind !== "department" && !departments.some((d) => d.name === g.parent) && of(g).length) columns.push({ group: g, people: of(g), teams: [] });
+  return { columns, nowhere };
+}
+
+/** Whether the agents make a person decide this kind of their changes first: none, some (by name) or all. */
+export type Kind = "update" | "restart";
+export function asking(agents: Agent[], kind: Kind): { alone: boolean; ask: string[] } {
+  const ask = agents.filter((a) => a.askFirst?.includes(kind)).map((a) => a.name);
+  return { alone: ask.length === 0, ask };
+}
+
+/** An agent's askFirst with this kind on or off. */
+export const withKind = (askFirst: string[] | undefined, kind: Kind, on: boolean): Kind[] => {
+  const rest = (askFirst ?? []).filter((k): k is Kind => (k === "update" || k === "restart") && k !== kind);
+  return on ? [...rest, kind] : rest;
+};

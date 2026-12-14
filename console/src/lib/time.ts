@@ -1,6 +1,6 @@
 // Times as people say them: "4 min ago", "yesterday 14:02", "12 Nov".
 
-const clock = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /** How long ago a moment was, in the words a person would use. */
 export function ago(iso: string | null | undefined, now = Date.now()): string {
@@ -13,7 +13,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   const today = new Date(now).toDateString();
   if (d.toDateString() === today) return `today ${clock(d)}`;
   if (d.toDateString() === dayBefore(now)) return `yesterday ${clock(d)}`;
-  return d.toLocaleDateString([], { day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 // The calendar day before, not 24 hours back: a day is 23 or 25 hours long
@@ -30,7 +30,7 @@ export function day(iso: string, now = Date.now()): string {
   if (d.toDateString() === new Date(now).toDateString()) return "Today";
   if (d.toDateString() === dayBefore(now)) return "Yesterday";
   const year = d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" as const };
-  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", ...year });
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year });
 }
 
 /** The items of each calendar day together (key: the local date), every day once, days and items in the order given. */
@@ -60,10 +60,10 @@ export function lastDays<T>(items: T[], at: (x: T) => string, n: number, now = D
 }
 
 /** The time of day, with seconds, for log-like lists. */
-export const stamp = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const stamp = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** The time of day on a 24-hour clock, for rows under a day heading. */
-export const clock24 = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const clock24 = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const utcStamp = /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) UTC\b/g;
 const two = (n: number) => String(n).padStart(2, "0");

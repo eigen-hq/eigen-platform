@@ -6,56 +6,57 @@ import { env, signIn, watchErrors } from "./helpers";
 test("the admin sees the apps and one app on its page", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/apps");
-  await expect(page.getByRole("heading", { name: "Apps", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Installed/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add an app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^Looking at/);
+  await expect(page.getByRole("link", { name: /^New app/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Your own app/ })).toBeVisible();
 
-  const rows = page.getByRole("list", { name: "Installed apps" }).getByRole("link");
-  if ((await rows.count()) > 0) {
-    await rows.first().click();
+  const apps = page.locator('a.ov[href^="/apps/"]');
+  if ((await apps.count()) > 0) {
+    await apps.first().click();
     await expect(page).toHaveURL(/\/apps\/[a-z0-9-]+$/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /^Who can open it/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /^Backups/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /^What runs/ })).toBeVisible();
-    // A new version is asked for like any change; the form opens in a drawer.
-    await page.getByRole("button", { name: "Change version" }).click();
-    const drawer = page.getByRole("dialog");
-    await expect(drawer.getByLabel("New version")).toBeVisible();
-    await drawer.getByLabel("New version").fill("");
-    await expect(drawer.getByRole("button", { name: "Ask for the update" })).toBeDisabled();
-    await drawer.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByLabel("New version")).toHaveCount(0);
+    await expect(page.getByText("Who can use it")).toBeVisible();
+    await expect(page.getByText("Version and updates", { exact: true })).toBeVisible();
+    // A new version is asked for like any change; the form opens in a sheet.
+    await page.getByRole("button", { name: "Choose ›" }).click();
+    const sheet = page.getByRole("dialog", { name: /^Update / });
+    await expect(sheet.getByLabel("New version")).toBeVisible();
+    await sheet.getByLabel("New version").fill("");
+    await expect(sheet.getByRole("button", { name: "Ask for the update" })).toBeDisabled();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
     // A container opens over the page with its log, followed live.
-    await page.getByRole("list", { name: "Containers" }).getByRole("button").first().click();
-    await expect(drawer.getByRole("log")).toBeVisible();
-    await drawer.getByRole("button", { name: "Close" }).click();
-    await expect(drawer).toHaveCount(0);
-    // Restarting and removing ask first; removing sits in the menu.
+    const log = page.getByRole("button", { name: "Log ›" });
+    if ((await log.count()) > 0) {
+      await log.first().click();
+      const panel = page.getByRole("dialog");
+      await expect(panel.getByRole("log")).toBeVisible();
+      await panel.getByRole("button", { name: "Close" }).click();
+      await expect(panel).toHaveCount(0);
+    }
+    // Restarting and removing ask first.
     await page.getByRole("button", { name: "Restart", exact: true }).click();
     await expect(page.getByRole("button", { name: "Yes, restart" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("button", { name: "More actions" }).click();
-    await page.getByRole("button", { name: "Remove and delete the data" }).click();
-    await expect(page.getByRole("button", { name: "Yes, remove and delete the data" })).toBeVisible();
+    await page.getByRole("button", { name: "Remove", exact: true }).last().click();
+    await expect(page.getByRole("button", { name: /^Yes, remove/ })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Apps" }).click();
+    await page.getByRole("navigation", { name: "Apps" }).getByRole("link", { name: "Your apps" }).click();
     await expect(page).toHaveURL(/\/apps$/);
   }
   expect(errors).toEqual([]);
 });
 
-// The deploy box needs something to read; nothing is sent before that.
+// The box for an app of one's own needs something to read; nothing is sent before that.
 test("the deploy box needs a link, files or a Compose file", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/apps");
-  await page.getByRole("button", { name: "Add an app" }).click();
-  const drawer = page.getByRole("dialog", { name: "Add an app" });
+  await page.getByRole("button", { name: /^Your own app/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Bring your own app" });
   // It finds an app by its name, also while the field is empty (E-319), and reads a file.
-  const submit = drawer.getByRole("button", { name: /^(Find|Read) it$/ });
+  const submit = sheet.getByRole("button", { name: /^(Find|Read) it$/ });
   await expect(submit).toBeDisabled();
-  await drawer.getByRole("button", { name: "A file" }).click();
-  await drawer.getByRole("textbox").fill("services:\n  wiki:\n    image: ghcr.io/requarks/wiki:2.5\n");
+  await sheet.getByRole("button", { name: "A file" }).click();
+  await sheet.getByLabel("Its text").fill("services:\n  wiki:\n    image: ghcr.io/requarks/wiki:2.5\n");
   await expect(submit).toBeEnabled();
   expect(errors).toEqual([]);
 });

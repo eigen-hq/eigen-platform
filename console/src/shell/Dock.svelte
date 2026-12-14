@@ -2,12 +2,23 @@
   // The agent in the corner (E-552): always in sight, never in the way. A
   // click and the ask bar grows out of it; what the person asks becomes a
   // task, and the agent's answer shows right above, where they can reply.
+  // What an agent noticed comes first, once (E-557); the options hold the
+  // way to a person, with what was asked and checked (E-556).
+  import { tick } from "svelte";
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
   import type { Mood } from "../ds/mascot";
-  import { api, must } from "../lib/api/client";
+  import Ok from "../ds/page/Ok.svelte";
+  import { api, must, signedIn } from "../lib/api/client";
+  import type { components } from "../lib/api/schema";
+  import Failure from "../lib/ui/Failure.svelte";
+  import { sentence } from "../lib/soul";
+  import Learn from "../pages/me/Learn.svelte";
+  import { learning } from "../pages/me/learning.svelte";
   import TaskView from "../views/TaskView.svelte";
   import { ask } from "./ask.svelte";
+
+  type S = components["schemas"];
 
   let { admin = false, context }: { admin?: boolean; context?: string } = $props();
 
@@ -35,8 +46,59 @@
 
   const mood = $derived<Mood>(!open ? "logo" : sending ? "think" : draft ? "listen" : asked.length ? "happy" : "hello");
 
+  // What the agents learned from the admins' decisions: said once, when the person opens the dock.
+  let idea = $state<S["LearningOffer"] | null>(null);
+  let said = $state(false);
+  $effect(() => {
+    if (admin) learning.load().catch((e: unknown) => console.error("what the agents learned did not load; the dock just asks", e));
+  });
+  const noticed = $derived(learning.waiting.length > 0 && !said);
+
+  // A person instead of the agent: the newest question goes on, with what the agent understood and checked.
+  type Hand = { task?: string; question?: string; t?: S["Task"]; admins?: string[]; host?: S["Hosting"]["plan"]; failed?: unknown; busy?: "admins" | "support"; done?: { to: "admins" | "support"; names: string[] }; sendFailed?: unknown };
+  let hand = $state<Hand | null>(null);
+  let log = $state<HTMLElement>();
+  // The newest message is at the bottom of the conversation.
+  const down = () => tick().then(() => log?.scrollTo({ top: log.scrollHeight }));
+  async function human() {
+    options = false;
+    const q = asked.findLast((x) => x.task);
+    hand = { task: q?.task, question: q?.text };
+    down();
+    if (!q?.task) return;
+    try {
+      const [t, users, hosting] = await Promise.all([api.GET("/v0/tasks/{name}", { params: { path: { name: q.task } } }).then(must), api.GET("/v0/users").then(must), api.GET("/v0/hosting").then(must)]);
+      const me = signedIn()?.username;
+      // Who the API mails: every other active admin with an address (E-556).
+      const admins = users.filter((u) => u.active && u.email && !u.machine && u.groups.includes("cell-admins") && u.username !== me).map((u) => u.name || u.username);
+      hand = { ...hand, t, admins, host: hosting.plan };
+    } catch (e) {
+      hand = { ...hand, failed: e };
+    }
+    down();
+  }
+  async function handOver(to: "admins" | "support") {
+    if (!hand?.task) return;
+    hand.busy = to;
+    hand.sendFailed = undefined;
+    try {
+      const r = must(await api.POST("/v0/tasks/{name}/handover", { params: { path: { name: hand.task } }, body: { to } }));
+      hand.done = { to: r.to, names: r.names };
+    } catch (e) {
+      hand.sendFailed = e;
+    } finally {
+      hand.busy = undefined;
+    }
+  }
+  const STATUS = { confirmed: "Confirmed", suspected: "Suspected", ruledOut: "Ruled out" } as const;
+  const and = (n: string[]) => (n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and "));
+
   async function toggle() {
     open = !open;
+    if (open && noticed) {
+      idea = learning.waiting[0]!;
+      said = true;
+    }
     if (open) {
       await Promise.resolve();
       input?.focus();
@@ -65,8 +127,12 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && open && (open = false)} />
 
 <div class="dock" class:open>
-  {#if open && asked.length}
-    <div class="card" role="log" aria-label="Conversation with the agent">
+  {#if open && (asked.length || idea || hand)}
+    <div class="card" role="log" aria-label="Conversation with the agent" bind:this={log}>
+      {#if idea}
+        <div class="said"><Mascot mood="ask" size={24} /><p>Before you ask: I noticed something. {sentence(idea.text)}</p></div>
+        <Learn offer={idea} quiet />
+      {/if}
       {#each asked as q, i (i)}
         <p class="q">{q.text}</p>
         {#if q.failed}
@@ -77,16 +143,56 @@
           <span class="typing" aria-label="The agent is reading"><i></i><i></i><i></i></span>
         {/if}
       {/each}
+      {#if hand}
+        <p class="q">I'd like to talk to a person</p>
+        {#if !hand.task}
+          <p class="said-t">Gladly. Tell me in a sentence what it is about first, so I can pass it on and nobody has to ask you again.</p>
+        {:else if hand.failed}
+          <Failure error={hand.failed} doing="getting ready to bring in a person" onretry={human} />
+        {:else if !hand.t}
+          <span class="typing" aria-label="Getting it ready"><i></i><i></i><i></i></span>
+        {:else}
+          {@const a = hand.t.answer}
+          <p class="said-t">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.`) : "Gladly. Whom shall I bring in? I pass on what it is about."}</p>
+          <div class="hand">
+            <span class="cap">What I pass on</span>
+            <q>{hand.question}</q>
+            <ul>
+              {#if a?.understood}<li>Understood as: {a.understood}</li>{/if}
+              {#each a?.findings ?? [] as f, i (i)}<li>{STATUS[f.status]}: {f.claim}</li>{/each}
+              {#if !a?.understood && !a?.findings?.length}<li>Nothing checked yet. I pass the question on as you asked it.</li>{/if}
+            </ul>
+            <div class="who">
+              <span class="fa"><Icon name="team" size={15} /></span>
+              <span class="nm">{hand.admins?.length ? and(hand.admins) : "Your other admins"}<small>{hand.admins?.length ? "Your admins, by mail" : "No other admin has a mail address yet"}</small></span>
+              {#if hand.done?.to === "admins"}<Ok text="Has it" />{:else if hand.admins?.length}<button type="button" class="b sm" disabled={!!hand.busy} onclick={() => handOver("admins")}>Bring in</button>{/if}
+            </div>
+            {#if hand.host}
+              <div class="who">
+                <span class="fa"><Icon name="user" size={15} /></span>
+                <span class="nm">Support of {hand.host.name}<small>People at your host, by mail</small></span>
+                {#if hand.done?.to === "support"}<Ok text="Has it" />{:else}<button type="button" class="b sm" disabled={!!hand.busy} onclick={() => handOver("support")}>Bring in</button>{/if}
+              </div>
+            {/if}
+            {#if hand.done?.to === "support"}<a class="lk" href="/me">Let them in ›</a>{/if}
+            {#if !hand.admins?.length && !hand.host}<p class="said-t">Nobody else can be reached from here yet. Give a second person admin rights under <a class="lk" href="/team">Team</a>, or let the person who supports you in under <a class="lk" href="/me">Settings</a>.</p>{/if}
+          </div>
+          {#if hand.sendFailed}<Failure error={hand.sendFailed} doing="bringing in a person" />{/if}
+        {/if}
+      {/if}
     </div>
   {/if}
   <div class="row">
     {#if open}
       <div class="bar">
         {#if options}
-          <div class="opt" role="radiogroup" aria-label="How thoroughly">
-            {#each [["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]] as [v, t] (v)}
-              <button role="radio" aria-checked={depth === v} class:on={depth === v} onclick={() => (depth = v as typeof depth)}>{t}</button>
-            {/each}
+          <div class="opts">
+            <div class="opt" role="radiogroup" aria-label="How thoroughly">
+              {#each [["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]] as [v, t] (v)}
+                <button role="radio" aria-checked={depth === v} class:on={depth === v} onclick={() => (depth = v as typeof depth)}>{t}</button>
+              {/each}
+            </div>
+            <button type="button" class="human" onclick={human}>I'd like to talk to a person</button>
           </div>
         {/if}
         <form class="in" onsubmit={(e) => (e.preventDefault(), send())}>
@@ -96,9 +202,9 @@
         </form>
       </div>
     {:else}
-      <span class="tip" aria-hidden="true">Ask me</span>
+      <span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>
     {/if}
-    <button class="me" aria-label={open ? "Close the conversation" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
+    <button class="me" aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
       <Mascot {mood} hover={open ? undefined : "hello"} size={32} />
     </button>
   </div>
@@ -238,8 +344,100 @@
     color: var(--bg-page);
     margin-left: 2px;
   }
-  .opt {
+  .opts {
     justify-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .human {
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    box-shadow: var(--shadow-lg);
+    color: var(--t2);
+    font-size: var(--t-cap);
+    font-weight: 500;
+  }
+  .human:hover {
+    color: var(--ink);
+  }
+  .said {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .said p,
+  .said-t {
+    margin: 0;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+  }
+  .hand {
+    display: grid;
+    gap: 8px;
+    padding: var(--s4);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .hand .cap {
+    font-size: var(--t-micro);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--tr-c);
+    color: var(--mute);
+  }
+  .hand q {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .hand ul {
+    margin: 0;
+    padding: 0 0 4px 16px;
+    display: grid;
+    gap: 4px;
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
+  }
+  .who {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--hl);
+  }
+  .who .nm {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    min-width: 0;
+  }
+  .who small {
+    display: block;
+    font-weight: 400;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .fa {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+  }
+  .hand .lk {
+    font-size: var(--t-sm);
+    justify-self: start;
+  }
+  .opt {
     display: inline-flex;
     gap: 2px;
     padding: 4px;

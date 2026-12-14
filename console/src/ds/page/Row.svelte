@@ -1,0 +1,47 @@
+<script lang="ts">
+  // One row of a section (E-552): a lead (an icon, a face, an app's tile),
+  // what it is, a note under it and what one can do with it on the right.
+  import type { Snippet } from "svelte";
+  import type { IconName } from "../icons";
+  import Icon from "../Icon.svelte";
+
+  let {
+    icon,
+    lead,
+    title,
+    note = "",
+    href,
+    trail,
+    off = false,
+  }: {
+    icon?: IconName;
+    /** Instead of the icon: a face, a tile, a mascot. */
+    lead?: Snippet;
+    title: string;
+    note?: string;
+    /** The whole row leads there. */
+    href?: string;
+    trail?: Snippet;
+    /** Dimmed: paused, gone, not in use. */
+    off?: boolean;
+  } = $props();
+</script>
+
+{#snippet body()}
+  {#if lead}{@render lead()}{:else if icon}<span class="mt neu"><Icon name={icon} /></span>{:else}<span></span>{/if}
+  <span class="nm">{title}{#if note}<small>{note}</small>{/if}</span>
+  {#if trail}<span class="tr">{@render trail()}</span>{/if}
+{/snippet}
+
+{#if href}
+  <a class="prow sr" class:off {href}>{@render body()}</a>
+{:else}
+  <div class="prow" class:off>{@render body()}</div>
+{/if}
+
+<style>
+  a.prow {
+    color: inherit;
+    text-decoration: none;
+  }
+</style>

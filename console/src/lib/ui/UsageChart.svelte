@@ -83,7 +83,7 @@
   const read = (t: Tick) => [t.main && format(t.main.v), t.second && `${also?.label} ${format(t.second.v)}`].filter(Boolean).join(" · ");
 
   const when = (iso: string) =>
-    new Date(iso).toLocaleString([], span > 864e5 ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleString("en-GB", span > 864e5 ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
 
   function near(e: PointerEvent) {
     const x = e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left;

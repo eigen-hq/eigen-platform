@@ -1,0 +1,55 @@
+// Unit checks of the apps area in words (E-552), run by node (npm run check).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { appsHead, hardlyUsed, outage, perDay, purposeName, took } from "../src/lib/apps.ts";
+
+const now = new Date(2026, 11, 14, 12).getTime();
+const at = (daysAgo: number, hour: number) => new Date(2026, 11, 14 - daysAgo, hour).toISOString();
+const app = (name: string, phase = "Ready", up = phase === "Ready", extra = {}) =>
+  ({ name, title: name, phase, cutOff: false, conditions: [{ type: "Ready", status: up ? "True" : "False" }], ...extra }) as never;
+const job = (title: string) => ({ capability: "wiki", title }) as never;
+
+test("an app's purpose comes from its jobs, the first two and a word for the rest", () => {
+  assert.equal(purposeName(undefined), "");
+  assert.equal(purposeName([job("Wiki and handbook")]), "Wiki and handbook");
+  assert.equal(purposeName([job("Calendar"), job("Contacts"), job("Files and sharing")]), "Calendar, contacts and more");
+  assert.equal(purposeName([job("Mail"), job("AI assistant")]), "Mail, AI assistant");
+});
+
+test("requests add up per local day over the last seven, today last", () => {
+  const u = { step: 600, points: [{ at: at(7, 10), requests: 9 }, { at: at(6, 10), requests: 1 }, { at: at(6, 11), requests: 0.5 }, { at: at(0, 9), requests: 2 }, { at: at(0, 10) }] } as never;
+  assert.deepEqual(perDay(u, now), [900, 0, 0, 0, 0, 0, 1200]);
+});
+
+test("an outage is the share of failed checks times their step, per day", () => {
+  const u = { step: 600, points: [{ at: at(2, 10), available: 0.95 }, { at: at(1, 10), available: 0.5 }, { at: at(1, 11), available: 1 }, { at: at(0, 9) }] } as never;
+  // 30 seconds two days ago is under the floor; 300 seconds yesterday is an outage.
+  assert.deepEqual(outage(u, now), [0, 0, 0, 0, 0, 300, 0]);
+  assert.equal(took(20), "under a minute");
+  assert.equal(took(300), "5 minutes");
+  assert.equal(took(7500), "2 h 5 min");
+});
+
+test("hardly used: nobody, or under a fifth of who may open it; unknown is not hardly used", () => {
+  assert.equal(hardlyUsed({ signedIn: 0, open: false, storage: 0, installedAt: "" }), true);
+  assert.equal(hardlyUsed({ signedIn: 3, mayOpen: 23, open: false, storage: 0, installedAt: "" }), true);
+  assert.equal(hardlyUsed({ signedIn: 8, mayOpen: 23, open: false, storage: 0, installedAt: "" }), false);
+  assert.equal(hardlyUsed({ open: false, storage: 0, installedAt: "" }), false);
+});
+
+test("the head says the worst first: cut off, down, repairing, coming, then all is well", () => {
+  const t = (a: { name: string }) => a.name;
+  assert.equal(appsHead([], [], t).title, "No apps yet.");
+  assert.equal(appsHead([app("wiki"), app("files", "Ready", true, { cutOff: true })], [], t).dot, "bad");
+  const down = app("vault", "NeedsAttention", false);
+  assert.equal(appsHead([app("wiki"), down], [], t).title, "vault is down.");
+  assert.doesNotMatch(appsHead([app("wiki"), down], [], t, false).sub, /ask me/);
+  assert.match(appsHead([app("files", "Ready", true, { cutOff: true })], [], t, false).sub, /an admin decides/);
+  const fixing = appsHead([app("wiki"), down], [{ app: "vault", phase: "Running" } as never], t);
+  assert.equal(fixing.title, "vault does not start.");
+  assert.equal(fixing.acting, true);
+  assert.equal(appsHead([app("wiki"), app("crm", "Installing", false)], [], t).title, "crm is on the way.");
+  assert.equal(appsHead([app("wiki"), app("files")], [], t).title, "All your apps are running.");
+  assert.equal(appsHead([app("wiki"), app("files", "Ready", false)], [], t).title, "files does not answer.");
+  assert.equal(appsHead([app("wiki"), app("files", "Updating", false)], [], t).sub, "1 running, 1 changing.");
+});

@@ -1,0 +1,53 @@
+// Unit checks of Team and access (E-552), run by node (npm run check).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { appsOf, asking, chart, marks, reach, withKind } from "../src/lib/team.ts";
+
+const now = Date.parse("2026-12-14T12:00:00Z");
+const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
+const group = (name: string, kind: "department" | "team" | "group", parent?: string) => ({ name, kind, members: [], parent }) as never;
+const app = (name: string, groups: string[], more = {}) => ({ name, groups, open: false, firstSignIn: { way: "cell", pending: false }, ...more }) as never;
+const sec = { noSecondFactor: ["lea", "paul"], dormant: ["tom"], dormantAfterDays: 30 };
+
+test("what stands out: removed and locked alone, else never in, no second factor, away", () => {
+  assert.deepEqual(marks(user("x", [], { deleteAt: "2026-12-30T00:00:00Z", active: false }), sec, now).map((m) => m.kind), ["removed"]);
+  assert.deepEqual(marks(user("lea", [], { active: false }), sec, now).map((m) => m.kind), ["locked"]);
+  assert.deepEqual(marks(user("paul", [], { lastLogin: undefined }), sec, now).map((m) => m.kind), ["new", "factor"]);
+  assert.equal(marks(user("tom", [], { lastLogin: "2026-11-04T12:00:00Z" }), sec, now)[0]?.text, "has not signed in for 40 days");
+  assert.deepEqual(marks(user("mira", []), sec, now), []);
+  // A script's account never signs in at the console: that is no news.
+  assert.deepEqual(marks(user("ci", [], { lastLogin: undefined, machine: true }), sec, now), []);
+});
+
+test("a team reaches its department's apps; an app without groups or a sign-in reaches everyone", () => {
+  const sales = group("sales", "department"), north = group("north", "team", "sales");
+  assert.equal(reach(app("crm", ["sales"]), north), "parent");
+  assert.equal(reach(app("crm", ["sales"]), sales), "direct");
+  assert.equal(reach(app("wiki", []), north), "everyone");
+  assert.equal(reach(app("pad", ["finance"], { open: true }), north), "everyone");
+  assert.equal(reach(app("books", ["finance"]), north), false);
+});
+
+test("a person opens the company's apps of their groups; a personal app or one in setup is not theirs", () => {
+  const groups = [group("sales", "department"), group("north", "team", "sales")];
+  const apps = [app("crm", ["sales"]), app("wiki", []), app("books", ["finance"]), app("mine", [], { owner: "ana" }), app("new", [], { firstSignIn: { way: "cell", pending: true } })];
+  assert.deepEqual(appsOf(user("ben", ["north"]), apps, groups).map((a) => a.name), ["crm", "wiki"]);
+  assert.deepEqual(appsOf(user("ana", ["cell-admins"]), apps, groups).map((a) => a.name), ["wiki", "new"]);
+});
+
+test("the chart puts each person once, in their team, department or group; the rest apart", () => {
+  const groups = [group("cell-admins", "group"), group("sales", "department"), group("north", "team", "sales"), group("choir", "group"), group("idle", "group")];
+  const { columns, nowhere } = chart([user("ben", ["sales", "north"]), user("ana", ["sales"]), user("cy", ["choir"]), user("dan", ["cell-admins"])], groups);
+  assert.deepEqual(columns.map((c) => c.group.name), ["sales", "choir"]);
+  assert.deepEqual(columns[0]!.people.map((u) => u.username), ["ana"]);
+  assert.deepEqual(columns[0]!.teams[0]!.people.map((u) => u.username), ["ben"]);
+  assert.deepEqual(nowhere.map((u) => u.username), ["dan"]);
+});
+
+test("agents ask first for a kind when any of them does; a switch keeps their other kinds", () => {
+  const agents = [{ name: "ops", askFirst: ["restart"] }, { name: "packer" }] as never[];
+  assert.deepEqual(asking(agents, "restart"), { alone: false, ask: ["ops"] });
+  assert.deepEqual(asking(agents, "update"), { alone: true, ask: [] });
+  assert.deepEqual(withKind(["restart"], "update", true), ["restart", "update"]);
+  assert.deepEqual(withKind(["restart", "update"], "restart", false), ["update"]);
+});

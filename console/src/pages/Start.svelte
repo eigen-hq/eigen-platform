@@ -2,7 +2,7 @@
   // Start (E-552): the one answer to "is everything fine?", what waits for
   // you as cards you answer right there, then a tile per area, each one
   // statement and one picture with the detail a click deeper.
-  import { api, ApiError, must } from "../lib/api/client";
+  import { api, ApiError, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { headline, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
@@ -30,7 +30,7 @@
   import Nights from "../ds/viz/Nights.svelte";
   import Spark from "../ds/viz/Spark.svelte";
   import Week from "../ds/viz/Week.svelte";
-  import { tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
 
   let { admin, role, onnavigate }: { admin: boolean; cell: string; role: Role; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
@@ -42,6 +42,22 @@
   let missed = $state<string[]>([]);
   let open = $state<TileModel | null>(null);
   let all = $state(false);
+
+  // Who is here, and when they were here last (E-552, the soul): the last
+  // visit is pinned for the session, since Start remounts and reloads, and
+  // every load marks this one for the next session.
+  const user = signedIn()?.username ?? "";
+  const SEEN = `cell.start.seen.${user}`;
+  const before = sessionStorage.getItem(SEEN) ?? localStorage.getItem(SEEN) ?? "";
+  sessionStorage.setItem(SEEN, before);
+  let last = $state(before);
+  // Once read, the line steps back for the usual one, as a colleague says it once.
+  let happened = $state<ReturnType<typeof since>>(null);
+  function tell() {
+    happened = seen;
+    last = new Date().toISOString();
+    sessionStorage.setItem(SEEN, last);
+  }
 
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   async function load() {
@@ -88,6 +104,7 @@
       // Planned work an admin set, or any that holds a failure (E-421).
       next.planned = nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps }));
       d = next as Data;
+      localStorage.setItem(SEEN, new Date().toISOString());
       missed = lost;
       failed = null;
     } catch (e) {
@@ -121,9 +138,23 @@
   const others = $derived(d ? waits(d, admin) : []);
   const todos = $derived((d?.todos ?? []).filter((t) => t.state === "open"));
   const planned = $derived(d?.planned ?? []);
-  const answer = $derived(
-    d ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, todos.length + others.filter((w) => !w.key.startsWith("cut/")).length).lines : null,
+  const told = $derived(
+    d ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, todos.length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
   );
+  const answer = $derived(told?.lines ?? null);
+  // In a calm cell, what happened since the last visit comes first.
+  const seen = $derived(d && told?.mood === "good" && last ? since(d.changes, last, title) : null);
+  // By the clock of the person's device; the name as the team list has it, else from the username.
+  const first = $derived.by(() => {
+    const full = d?.users?.find((u) => u.username === user)?.name.trim();
+    if (full) return full.split(/\s+/)[0]!;
+    const part = user.split(/[._-]/)[0] ?? "";
+    return part.length > 1 ? part[0]!.toUpperCase() + part.slice(1) : user;
+  });
+  const hey = $derived.by(() => {
+    const h = new Date().getHours(), late = h < 5 || h >= 23;
+    return `${late ? "Still up" : h < 11 ? "Good morning" : h < 17 ? "Hello" : "Good evening"}${first ? `, ${first}` : ""}${late ? "?" : "."}`;
+  });
   // Where the answer leads: the cut-off app, the app that is down, or what the checks found.
   const forward = $derived.by(() => {
     if (!d) return undefined;
@@ -206,7 +237,7 @@
   {#if "app" in r.lead}<AppIcon title={r.lead.app.title} mark={r.lead.app.mark} state={r.lead.app.state} size={32} />
   {:else if "face" in r.lead}<span class="fa">{r.lead.face}</span>
   {:else if "icon" in r.lead}<span class="mt"><Icon name={r.lead.icon} size={17} /></span>
-  {:else}<Mascot mood="neutral" size={28} />{/if}
+  {:else}<Mascot mood={r.lead.sorry ? "sorry" : "neutral"} size={28} />{/if}
 {/snippet}
 
 {#snippet picture(t: TileModel)}
@@ -235,11 +266,13 @@
   {:else if !answer}
     <h1 class="h1 wait" aria-busy="true">Looking at your cell …</h1>
   {:else}
+    <p class="hey">{hey}</p>
     <h1 class="h1">{answer[0]}</h1>
     <div class="sub">
       <span class="sdot" class:bad></span>
-      <span class="hst">{answer[1]}
-        {#if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
+      <span class="hst">{seen ? seen.line : answer[1]}
+        {#if seen}<button class="lk" onclick={tell}>What happened? ›</button>
+        {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
         {:else if forward?.tile}<button class="lk" onclick={() => (open = model.find((t) => t.key === forward.tile) ?? null)}>{forward.label} ›</button>{/if}
       </span>
     </div>
@@ -380,6 +413,17 @@
   </Sheet>
 {/if}
 
+{#if happened}
+  {@const h = happened}
+  <Sheet title="Since you were last here" icon="log" page="/changes" onclose={() => (happened = null)}>
+    <p class="says">{h.says}</p>
+    {#each h.rows as r, i (i)}
+      {#if r.section && r.section !== h.rows[i - 1]?.section}<h3 class="sec">{r.section}</h3>{/if}
+      {@render prow(r, () => (happened = null))}
+    {/each}
+  </Sheet>
+{/if}
+
 {#if all}
   <Sheet title="What waits for you" icon="todo" onclose={() => (all = false)}>
     <p class="says">{plural(cards.length, "thing waits", "things wait")} for you. Each opens where you answer it.</p>
@@ -402,6 +446,14 @@
   }
   .h1.wait {
     color: var(--mute);
+  }
+  .hey {
+    margin: 0 0 8px;
+    font-size: var(--t-lead);
+    font-weight: 500;
+    color: var(--mute);
+    letter-spacing: var(--tr-s);
+    line-height: 1.2;
   }
   .sub + .sub {
     margin-top: var(--s2);

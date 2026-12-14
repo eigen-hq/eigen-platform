@@ -94,6 +94,6 @@ export function facts(r: Request, plan: Plan | undefined): { icon: IconName; tex
   }
   if (plan?.room) out.push({ icon: "disk", text: plan.room.fits ? "There is room" : "There is no room", warn: !plan.room.fits });
   const until = r.people.map((p) => p.until).filter(Boolean).sort()[0];
-  if (until) out.push({ icon: "clock", text: `Needed by ${new Date(`${until}T12:00:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` });
+  if (until) out.push({ icon: "clock", text: `Needed by ${new Date(`${until}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` });
   return out;
 }
