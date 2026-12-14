@@ -19,10 +19,10 @@
     border-radius: var(--r-pill);
     cursor: pointer;
   }
+  /* The picked one is filled with the ink, as the design's switches and tabs are. */
   button.on {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow-sm);
+    background: var(--ink);
+    color: var(--bg-page);
   }
   :global(.dsec) button,
   :global(.dh) button {

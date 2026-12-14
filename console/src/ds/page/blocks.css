@@ -3,7 +3,7 @@
    page; the band where the agent answers in place. Pages compose these
    classes through the components in ds/page; a new look changes them
    here, never in a page. */
-.seg2{display:inline-flex;background:var(--raised);border-radius:var(--r-pill);padding:2px;font-size:var(--t-micro);font-weight:500}.seg2 span{padding:1px 8px;border-radius:var(--r-pill);color:var(--mute);cursor:pointer}.seg2 span.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+.seg2{display:inline-flex;background:var(--raised);border-radius:var(--r-pill);padding:2px;font-size:var(--t-micro);font-weight:500}.seg2 span{padding:1px 8px;border-radius:var(--r-pill);color:var(--mute);cursor:pointer}.seg2 span.on{background:var(--ink);color:var(--bg-page)}
 .mt{width:24px;height:24px;border-radius:var(--r-sm);background:var(--c);display:grid;place-items:center;color:#fff}.mt svg{width:14px;height:14px;fill:#fff}
 .mt.neu{background:var(--accent-soft);color:var(--accent-ink)}.mt.neu svg{fill:none}
 .cap2{display:block;font-size:var(--t-micro);color:var(--mute);letter-spacing:0}

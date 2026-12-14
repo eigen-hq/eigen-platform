@@ -76,6 +76,7 @@
   <nav class="side" aria-label="Main">
     <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen<span class="sep">Console</span></a>
+    <a href="/" class:on={onStart} aria-current={onStart ? "page" : undefined}><Icon name="home" size={18} />Start</a>
     {#each shown as p (typeof p === "string" ? p : p.href)}
       {#if typeof p === "string"}
         <span class="group">{p}</span>
@@ -88,7 +89,6 @@
       {/if}
     {/each}
     <span class="grow"></span>
-    <a href="/guide" class:on={path.startsWith("/guide")}><Icon name="book" size={18} />Guide</a>
     <a href={SETTINGS.href} class:on={path === SETTINGS.href} aria-current={path === SETTINGS.href ? "page" : undefined}><Icon name="set" size={18} />Settings</a>
   </nav>
 

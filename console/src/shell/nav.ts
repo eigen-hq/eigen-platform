@@ -39,7 +39,7 @@ export const AREAS: (Area | string)[] = [
   },
   {
     href: "/team",
-    label: "Team",
+    label: "Team and access",
     icon: "team",
     for: oversees,
     words: "people",
@@ -52,7 +52,7 @@ export const AREAS: (Area | string)[] = [
   { href: "/backups", label: "Backups", icon: "backup", words: "restore copies", tabs: [] },
   {
     href: "/security",
-    label: "Security",
+    label: "Security and updates",
     icon: "sec",
     for: oversees,
     words: "protection",
@@ -65,7 +65,7 @@ export const AREAS: (Area | string)[] = [
   },
   {
     href: "/storage",
-    label: "Storage",
+    label: "Machines and storage",
     icon: "server",
     words: "disk space",
     tabs: [

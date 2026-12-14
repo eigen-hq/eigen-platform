@@ -13,7 +13,7 @@ Before you start: you need the admin or auditor role. Nobody else sees the log.
 
 ## Find what happened
 
-1. Open the Audit log, `https://console.{{domain}}/audit`. It is a tab of **Security** in the sidebar, as **Audit log**.
+1. Open the Audit log, `https://console.{{domain}}/audit`. It is a tab of **Security and updates** in the sidebar, as **Audit log**.
 2. The sentence at the top counts the actions of the period, by people, agents, the operator and machines, how many did not go through and how many touched security. The bars under **Who did what** show them per day, today on the right.
 3. Pick the period beside **Who did what**: 7, 30 or 90 days.
 4. Narrow it: **All**, **People**, **Agents**, **Operator**, **Machines**, **Did not go through** (failed and rolled back) or **Security**. Below, **By** picks one person or agent, and **On** one app; press it again to show everyone.
