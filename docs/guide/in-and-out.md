@@ -13,7 +13,7 @@ Before you start: you need the admin or auditor role. Auditors read everything h
 
 ## See the picture
 
-Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security** in the sidebar, as **In and out**.
+Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security and updates** in the sidebar, as **In and out**.
 
 The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps, what went to AI providers this month and where apps reached on the internet.
 
