@@ -8,6 +8,7 @@ The platform runs a company's whole IT. The company picks the software it wants:
 
 - **Who it is for (E-404).** First: small and young companies without IT staff, which today end up on Microsoft 365 or Google Workspace by default. The person who runs the cell is often not technical. Build identity, rights and screens for a company with departments, not for a team of five. The problems we believe it solves for them: A-29 to A-35 in `docs/decisions.md`.
 - **Service as a Software (E-95).** The platform does the IT work; it does not hand people tools to do it themselves. The operator does what a rule can do (guardrail 1). Agents do the rest, and they carry it out, not only propose it: a change the platform can undo applies itself. A person decides only what an undo cannot bring back, what reaches outside the cell, what costs money and what widens rights. Today agents' restarts, narrow updates, safe settings and catalog installs apply themselves (E-205, E-237); the rest waits for an admin.
+- **Delightful, not just efficient.** "Truly good service isn't just efficient. It's delightful." The platform is a service and is judged like one: not only whether the job got done, but how it felt to the person. It thinks one step ahead and offers the next thing they will need before they ask. It remembers what they told it and never asks twice. It speaks warmly and plainly, never makes anyone feel slow for not knowing, and owns its mistakes. It closes the loop: what it did, and what changed for them. It gets the small moments right: a setup finished, a problem solved overnight, a kind word when something failed. Efficient but cold is not done.
 - **One brain for all agents (E-78).** One identity, one provider-agnostic model API, the cell's context and the apps' MCP tools. Each agent, ours or a person's own assistant, gets what its rights allow.
 - **This repo and the office UI.** This repo is the platform, the API, the MCP gateway, the agents and the console: technical operation, for IT. The office UI, where staff do their daily work, lives in another repo and is an app of the cell like any other; it reaches the platform only through the API. It gets nothing another app does not get (guardrail 11).
 
@@ -40,7 +41,7 @@ The platform is deep technical work, and that makes it easy to ship mechanisms i
 
 ## World-class UX from the first commit
 
-The bar is the UX of the best products (Linear is the usual example): people enjoy opening the console because it makes their task easy. This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
+The bar is the UX of the best products (Linear is the usual example): people enjoy opening the console because it makes their task easy. Easy is the floor, delight is the bar ("Delightful, not just efficient" above). This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
 
 No feature ships as a mechanism alone. Whatever a person meets (a console screen, an agent's answer, what their own assistant gets) is designed, built and finished together with the logic, in the same piece of work.
 
