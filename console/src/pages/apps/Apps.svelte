@@ -203,7 +203,8 @@
 
   {#if needs}
     <Need>
-      {#each waiting as c (c.name)}
+      <!-- Three here; the rest wait under Changes, one click away. -->
+      {#each waiting.slice(0, 3) as c (c.name)}
         {@const s = said[c.name]}
         <Row icon="todo" title="{headline(c, titleOf(c.app))}?" note={c.reason || safety(c)} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
@@ -217,6 +218,7 @@
         </Row>
         {#if s?.error}<Failure error={s.error} doing="deciding on {headline(c, titleOf(c.app)).toLowerCase()}" onretry={() => (delete said[c.name])} />{/if}
       {/each}
+      {#if waiting.length > 3}<p class="small lg-m"><a class="lk" href="/changes">{plural(waiting.length - 3, "more change waits", "more changes wait")} under Changes ›</a></p>{/if}
       {#if admin}{@render broken()}{/if}
       {#each misfit as a (a.name)}
         <Row title="Your changes to {title(a)} need a look" note={a.adapted!.line} href="/apps/{encodeURIComponent(a.name)}#changes">
@@ -230,7 +232,7 @@
 
   <div class="dh">
     <span class="ct"><Icon name="apps" /><span>{plural(apps.length, "app")}</span></span>
-    {#if apps.length}<Seg bind:value={view} options={[["cards", "Cards"], ["list", "List"]]} label="Show as" />{/if}
+    <span class="dh-r">{#if props.admin && apps.length}<a class="lk" href="/jobs">What they do ›</a>{/if}{#if apps.length}<Seg bind:value={view} options={[["cards", "Cards"], ["list", "List"]]} label="Show as" />{/if}</span>
   </div>
 
   {#snippet go(a: App, hold = false)}

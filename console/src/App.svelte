@@ -41,6 +41,7 @@
   import Guide from "./views/Guide.svelte";
   import MyOwnApps from "./views/MyOwnApps.svelte";
   import Malware from "./views/Malware.svelte";
+  import AppMap from "./views/AppMap.svelte";
   import { adoptZone } from "./views/UpdateWindow.svelte";
 
   const cell = location.hostname.replace(/^console\./, "");
@@ -233,6 +234,8 @@
           <Assistant {cell} {admin} />
         {:else if section === "/own"}
           <MyOwnApps />
+        {:else if section === "/jobs" && admin}
+          <AppMap onnavigate={navigate} />
         {:else if section === "/malware" && admin}
           <Malware open={rest} onnavigate={navigate} />
         {:else if section === "/deploys" && admin && rest}

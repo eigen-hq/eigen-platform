@@ -76,7 +76,7 @@
   const back = $derived((d?.changes ?? []).find((c) => c.action === "restore" && !!c.at && c.phase === "Running"));
   const head = $derived.by(() => {
     if (!d) return null;
-    if (back) return { title: `${app(back.app)?.title || back.app}'s database comes back.`, sub: `I am bringing it back to ${new Date(back.at!).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} and check that the app starts. You need not do anything.`, acting: true };
+    if (back) return { title: `${app(back.app)?.title || back.app}'s database comes back.`, sub: `I am bringing it back to ${new Date(back.at!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} and check that the app starts. You need not do anything.`, acting: true };
     if (!d.dbs.length) return { title: "No app keeps a database yet.", sub: "When one does, it shows here.", acting: false };
     const whole = d.dbs.length - timed.length;
     return {
@@ -134,7 +134,7 @@
   }
   const restore = (x: Db) =>
     act(`back:${x.app}`, async () => {
-      const when = new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      const when = new Date(at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
       const c = await decided(must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: x.app } }, body: { at: new Date(at).toISOString(), reason: `the database back to ${when}, asked on the Databases page` } })));
       did[`back:${x.app}`] = { text: waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way: the database goes back to ${when}. What it holds now stays in a safety backup, so this can be undone.`, href: `/changes/${encodeURIComponent(c.name)}` };
       asking = false;
@@ -266,10 +266,10 @@
         <input class="in" type="datetime-local" bind:value={minute} min={local(Date.parse(db.restore[0]!.from))} max={local(end(db.restore.at(-1)!))} aria-label="The minute to go back to" />
         {#if !asking}<button class="b p" disabled={!inside} onclick={() => (asking = true)}>Bring it back</button>{/if}
       </div>
-      {#if minute && !inside}<p class="small">It reaches {db.restore.map((s) => `${new Date(s.from).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} to ${s.now ? "now" : new Date(s.to).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`).join(", and ")}. Pick a minute in there.</p>{/if}
+      {#if minute && !inside}<p class="small">It reaches {db.restore.map((s) => `${new Date(s.from).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} to ${s.now ? "now" : new Date(s.to).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`).join(", and ")}. Pick a minute in there.</p>{/if}
       {#if asking}
         <div class="pline0 ask">
-          <span class="cap2">{a?.title || db.app} stops for a few minutes, and its database goes back to {new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. What was written after that is set aside in a safety backup; the app's files stay as they are.</span>
+          <span class="cap2">{a?.title || db.app} stops for a few minutes, and its database goes back to {new Date(at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. What was written after that is set aside in a safety backup; the app's files stay as they are.</span>
           <button class="b p" disabled={doing === `back:${db.app}`} onclick={() => restore(db)}>Bring it back</button><button class="b" onclick={() => (asking = false)}>Cancel</button>
         </div>
       {/if}

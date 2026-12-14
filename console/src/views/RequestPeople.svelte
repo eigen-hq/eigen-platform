@@ -7,7 +7,7 @@
   import Button from "../lib/ui/Button.svelte";
 
   let { request: r, ask }: { request: Request; ask?: (id: string) => void } = $props();
-  const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 </script>
 
 <ul class="people">

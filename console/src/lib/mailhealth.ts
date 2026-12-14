@@ -79,7 +79,7 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   if (h.certificate) {
     const days = Math.floor((Date.parse(h.certificate) - now) / 86_400_000);
     const gone = Math.floor((now - Date.parse(h.certificate)) / 86_400_000);
-    const date = new Date(h.certificate).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    const date = new Date(h.certificate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     out.push(
       now > Date.parse(h.certificate)
         ? { key: "cert", tone: "warn", icon: "key", text: `The certificate mail apps see expired ${gone < 1 ? "today" : gone === 1 ? "1 day ago" : `${gone} days ago`}, on ${date}. Mail apps refuse to connect until it is renewed.` }

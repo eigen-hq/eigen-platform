@@ -144,7 +144,7 @@
 {#if m && m.apps.length}
   <div class="dh">
     <span class="ct"><Icon name="map" /><span>{mode === "flow" ? `Measured ${span}` : "What is wired to what"}</span></span>
-    <span class="dh-r"><Seg bind:value={mode} options={[["wire", "Connections"], ["flow", "Data flow"]]} label="What the lines show" /></span>
+    <span class="dh-r"><a class="lk" href="/jobs">What your apps do ›</a><Seg bind:value={mode} options={[["wire", "Connections"], ["flow", "Data flow"]]} label="What the lines show" /></span>
   </div>
   <div class="dwrap">
     <div class="fchips" role="group" aria-label="Light up">

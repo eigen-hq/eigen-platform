@@ -135,7 +135,7 @@
   const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
   const useTitle = (u: BProvider["users"][number]) => (u.kind === "app" || u.kind === "own" ? (b?.apps.find((a) => a.name === appOfUse(u))?.title ?? u.name) : u.kind === "person" && b ? nameOf(b, u.name) : u.name);
   const exitNote = (e: BExit) =>
-    [e.data, e.host && `to ${e.host}`, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
+    [e.data, e.host && `to ${e.host}`, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
 </script>
 
 {#snippet lead(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}

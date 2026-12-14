@@ -84,7 +84,7 @@
   const who = (c: Change) => (c.requester.kind === "Agent" ? `${c.requester.name.replace(/^./, (x) => x.toUpperCase())} agent` : c.requester.kind === "Operator" ? "Operator" : c.requester.name);
   const tone = (c: Change) => tagTone(ended(c).tone);
   const MONTH = 30;
-  const full = (iso: string) => new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   let waiting = $derived((changes ?? []).filter((c) => c.phase === "WaitingForApproval"));
   let log = $derived((changes ?? []).filter((c) => c.phase !== "WaitingForApproval"));
@@ -138,7 +138,7 @@
     const done = recent.length - totals.wait;
     return recent.length ? `${plural(recent.length, "change")} in ${MONTH} days${done ? `, ${Math.round((totals.ok / done) * 100)}% applied` : ""}` : `No change in ${MONTH} days`;
   });
-  const tick = (key: string) => new Date(key).toLocaleDateString([], { day: "numeric", month: "short" });
+  const tick = (key: string) => new Date(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   let lede = $derived.by(() => {
     if (!changes) return "";

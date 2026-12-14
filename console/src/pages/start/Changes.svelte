@@ -96,7 +96,7 @@
   const byName = $derived(new Map(apps.map((a) => [a.name, a])));
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const who = (c: Change) => (c.requester.kind === "Agent" ? `The ${c.requester.name} agent` : c.requester.kind === "Operator" ? "The platform" : c.requester.name);
-  const full = (iso: string) => new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   // What waits: the changes this person decides, and what staff asked for.
   const waiting = $derived((changes ?? []).filter((c) => c.phase === "WaitingForApproval"));

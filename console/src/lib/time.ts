@@ -13,7 +13,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   const today = new Date(now).toDateString();
   if (d.toDateString() === today) return `today ${clock(d)}`;
   if (d.toDateString() === dayBefore(now)) return `yesterday ${clock(d)}`;
-  return d.toLocaleDateString([], { day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 // The calendar day before, not 24 hours back: a day is 23 or 25 hours long

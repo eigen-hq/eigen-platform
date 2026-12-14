@@ -5,7 +5,7 @@
   let { nights, pick = $bindable() }: { nights: { at: number; state: "ok" | "late" | "miss"; label: string }[]; pick: number } = $props();
   const wd = (t: number) => new Date(t).toLocaleDateString("en", { weekday: "narrow" });
   const dn = (t: number) => new Date(t).getDate();
-  const full = (t: number) => new Date(t).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 </script>
 
 <div class="nst" role="group" aria-label="Pick a night">

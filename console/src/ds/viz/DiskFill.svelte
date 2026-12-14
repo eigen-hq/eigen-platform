@@ -17,7 +17,7 @@
     const now = { x: X(t1), y: Y(pct(points.at(-1)!)) };
     return { line, area: `${L},${Y(0)} ${line} ${now.x.toFixed(1)},${Y(0)}`, now, end: ahead ? { x: X(t1 + ahead), y: Y(100) } : null, first: new Date(t0) };
   });
-  const short = (d: Date) => d.toLocaleDateString([], { day: "numeric", month: "short" });
+  const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 </script>
 
 {#if geo}

@@ -4,7 +4,7 @@ summary: "Find out which apps do the same job, what can go, and whether you alre
 area: Apps
 order: 16
 icon: layers
-page: /map
+page: /jobs
 ---
 
 Companies collect apps: two wikis, three places for notes. Each one costs memory, backups and the question "where did we write that down?". The cell keeps one list of the jobs a company may have, such as Wiki and handbook, Projects and tasks or Invoices, and shows which app does which.
@@ -13,7 +13,7 @@ Before you start: you need an admin role.
 
 ## Find apps you do not need twice
 
-1. Open Apps, `https://console.{{domain}}/apps`, and press **What they do** next to Installed.
+1. Open Apps, `https://console.{{domain}}/apps`, and press **What they do** above your apps.
 2. Look at **More than one app for the same job** first. The app to keep stands on the left, the others on the right, with the reason. Each dot is a person who may open the app; a full dot used it in the last 30 days.
 3. Press **Ask Ops how to move it**. The agent looks at what is in the app and who uses it, and tells you the steps. It changes nothing yet.
 4. Once its data is moved and its people know, remove the app (Guide: Remove an app).

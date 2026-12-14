@@ -33,7 +33,7 @@ export const AREAS: (Area | string)[] = [
     icon: "apps",
     words: "programs software",
     tabs: [
-      { href: "/apps", label: "Your apps", icon: "apps", also: ["/deploys", "/malware"], words: "programs running open" },
+      { href: "/apps", label: "Your apps", icon: "apps", also: ["/deploys", "/malware", "/jobs"], words: "programs running open" },
       { href: "/catalog", label: "Catalog", icon: "plus", for: admin, words: "install new software" },
     ],
   },
