@@ -9,7 +9,7 @@ type Task = components["schemas"]["Task"];
 const DAY = 864e5;
 
 /** Who made a change: a person, or the platform (an agent or the operator), as Start counts it. */
-export const byAgent = (c: Change) => c.requester.kind !== "Human";
+export const byAgent = (c: { requester: { kind: string } }) => c.requester.kind !== "Human";
 
 /** The changes of the last seven days, as Start's tile counts them. */
 export const thisWeek = (changes: Change[], now = Date.now()) => changes.filter((c) => now - Date.parse(c.createdAt) < 7 * DAY);
@@ -99,7 +99,7 @@ export type Mark = { hour: number; agent: boolean; hit: boolean; text: string };
 export type Day = { key: string; label: string; title: string; today: boolean; marks: Mark[]; hits: number };
 
 /** The days of the last week, oldest first, each change a mark at its hour; hit says whether the filter keeps it. */
-export function week(changes: Change[], hit: (c: Change) => boolean, text: (c: Change) => string, now = Date.now()): Day[] {
+export function week<T extends { createdAt: string; requester: { kind: string } }>(changes: T[], hit: (c: T) => boolean, text: (c: T) => string, now = Date.now()): Day[] {
   // The week counts the last 7 x 24 hours, as Start does: the same weekday a
   // week ago gets a column of its own when a change of it falls in them.
   const back = new Date(now);

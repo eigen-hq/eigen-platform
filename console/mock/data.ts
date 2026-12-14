@@ -752,7 +752,7 @@ export function cell(now: number, domain: string): Cell {
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
     node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
-    node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
+    node("m3", { planned: { kind: "window", until: at(-2 * HOUR), by: "anna" }, site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
     node("m4", { address: "10.0.0.14", address6: "2001:db8:1::14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
   ];
@@ -1972,6 +1972,8 @@ export function cell(now: number, domain: string): Cell {
       { id: "6", actorKind: "agent", actor: "ops", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
       { id: "5", actorKind: "operator", actor: "cell-operator", action: "update", targets: ["app/nextcloud", "change/nextcloud-update-3f8a"], outcome: "succeeded", startedAt: at(3 * HOUR - 2 * MIN), endedAt: at(3 * HOUR - 6 * MIN) },
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
+      { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
+      { id: "31", actorKind: "person", actor: "jonas", action: "unlockUser", targets: ["user/lea"], outcome: "succeeded", startedAt: at(4 * DAY + 3 * HOUR), endedAt: at(4 * DAY + 3 * HOUR) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
