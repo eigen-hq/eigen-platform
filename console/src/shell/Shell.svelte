@@ -7,11 +7,13 @@
   import type { Snippet } from "svelte";
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
-  import { theme } from "../lib/theme/theme.svelte";
+  import { look } from "./look.svelte";
   import Appearance from "./Appearance.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
-  import { ACCOUNT, at, SIDEBAR, START_TABS, visible, type Place, type Role } from "./nav";
+  import { dots as marks } from "./dots.svelte";
+  import { areaOf, AREAS, at, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { newPage } from "../lib/gloss.svelte";
   import Search from "./Search.svelte";
 
   let {
@@ -21,10 +23,6 @@
     path,
     mood = "ok",
     dots = {},
-    plan,
-    onsignout,
-    onremote,
-    ontools,
     children,
   }: {
     role: Role;
@@ -34,30 +32,26 @@
     mood?: Mood;
     /** A state dot per sidebar place: warn while the agent works on it, bad when it needs someone. */
     dots?: Record<string, "warn" | "bad" | undefined>;
-    plan?: string;
-    onsignout: () => void;
-    onremote?: () => void;
-    ontools?: () => void;
     children: Snippet;
   } = $props();
 
   let menu = $state(false);
-  let account = $state(false);
-  let look = $state(false);
   let search = $state(false);
 
-  const side = $derived(SIDEBAR.filter((p) => typeof p === "string" || visible(p, role)));
+  const side = $derived(AREAS.filter((p) => typeof p === "string" || visible(p, role)));
   // A group label with nothing visible under it goes too.
   const shown = $derived(side.filter((p, i) => typeof p !== "string" || (typeof side[i + 1] === "object" && side[i + 1] !== undefined)));
   const tabs = $derived(START_TABS.filter((t) => visible(t, role)));
-  const onStart = $derived(tabs.some((t) => at(t, path) && (t.href !== "/" || path === "/")) || path === "/");
+  const onStart = $derived(tabs.some((t) => at(t, path)));
+  // In an area: the way back to Start, its name and its tabs.
+  const area = $derived(areaOf(path, role));
+  const areaDot = (a: Area) => marks.worst(a.tabs.length ? a.tabs.map((t) => t.href) : [a.href]) ?? dots[a.href];
   const initials = $derived(username.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   $effect(() => {
-    void path;
+    newPage(path);
     menu = false;
-    account = false;
   });
 
   function keys(e: KeyboardEvent) {
@@ -67,17 +61,16 @@
       e.preventDefault();
       search = true;
     } else if (e.key === "Escape") {
-      menu = account = false;
+      menu = false;
     }
   }
-  const tabOn = (t: Place) => (t.href === "/" ? path === "/" : at(t, path));
+  const tabOn = (t: Place) => at(t, path);
   $effect(() => {
     ask.can = role === "admin";
   });
 </script>
 
 <svelte:window onkeydown={keys} />
-<svelte:document onclick={() => (account = false)} />
 
 <div class="shell" class:menu>
   <nav class="side" aria-label="Main">
@@ -87,14 +80,16 @@
       {#if typeof p === "string"}
         <span class="group">{p}</span>
       {:else}
-        <a href={p.href} class:on={at(p, path)} aria-current={at(p, path) ? "page" : undefined}>
-          <Icon name={p.icon} size={18} />{p.label}{#if dots[p.href]}<span class="dot {dots[p.href]}" class:agent={dots[p.href] === "warn"} aria-label={dots[p.href] === "bad" ? "needs you" : "the agent is working on it"}></span>{/if}
+        {@const on = area?.href === p.href}
+        {@const d = areaDot(p)}
+        <a href={p.href} class:on aria-current={on ? "page" : undefined}>
+          <Icon name={p.icon} size={18} />{p.label}{#if d}<span class="dot {d}" class:agent={d === "warn"} aria-label={d === "bad" ? "needs you" : "the agent is working on it"}></span>{/if}
         </a>
       {/if}
     {/each}
     <span class="grow"></span>
     <a href="/guide" class:on={path.startsWith("/guide")}><Icon name="book" size={18} />Guide</a>
-    <button onclick={() => (look = true)} aria-haspopup="dialog"><Icon name="set" size={18} />Settings</button>
+    <a href={SETTINGS.href} class:on={path === SETTINGS.href} aria-current={path === SETTINGS.href ? "page" : undefined}><Icon name="set" size={18} />Settings</a>
   </nav>
 
   <div class="sheet">
@@ -102,7 +97,19 @@
     <header class="top">
       <button class="burger" aria-label="Menu" aria-expanded={menu} onclick={() => (menu = !menu)}><i></i></button>
       <a class="who" href="/"><Mark size={22} />Eigen</a>
-      {#if onStart && tabs.length > 1}
+      {#if area}
+        <div class="tnav">
+          <div class="crumb"><a class="bk" href="/" aria-label="Back to Start" title="Back to Start"><Icon name="back" size={14} /></a><b>{area.label}</b></div>
+          {#if area.tabs.length > 1}
+            <nav class="ptabs" aria-label={area.label}>
+              {#each area.tabs as t (t.href)}
+                {@const d = tabOn(t) ? undefined : marks.get(t.href)}
+                <a href={t.href} class:on={tabOn(t)} aria-current={tabOn(t) ? "page" : undefined}>{t.label}{#if d}<i class="tdot {d}" title="Something waits here"></i>{/if}</a>
+              {/each}
+            </nav>
+          {/if}
+        </div>
+      {:else if onStart && tabs.length > 1}
         <nav class="tabs" aria-label="Start">
           {#each tabs as t (t.href)}
             <a href={t.href} class:on={tabOn(t)} aria-current={tabOn(t) ? "page" : undefined}>{t.label}</a>
@@ -113,25 +120,7 @@
       <button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
         <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
-      <div class="acct">
-        <button class="av" aria-label="Account of {username}" aria-expanded={account} onclick={(e) => (e.stopPropagation(), (account = !account))}>{initials}</button>
-        {#if account}
-          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          <div class="pop" onclick={(e) => e.stopPropagation()}>
-            <p class="me"><b>{username}</b><span>{roleLine}</span></p>
-            {#each ACCOUNT.filter((p) => visible(p, role)) as p (p.href)}
-              <a href={p.href}><Icon name={p.icon} />{p.label}</a>
-            {/each}
-            {#if plan && role === "admin"}<a href={plan} target="_blank" rel="noopener noreferrer"><Icon name="card" />Plan and bills<small>{new URL(plan).host}</small></a>{/if}
-            {#if role === "admin" && onremote}<button onclick={() => ((account = false), onremote())}><Icon name="globe" />Outside agents</button>{/if}
-            {#if role === "admin" && ontools}<button onclick={() => ((account = false), ontools())}><Icon name="wrench" />Outside tools</button>{/if}
-            <hr />
-            <button onclick={() => theme.setMode(theme.dark ? "light" : "dark")}><Icon name={theme.dark ? "sun" : "moon"} />{theme.dark ? "Light" : "Dark"}</button>
-            <button onclick={() => ((account = false), (look = true))}><Icon name="palette" />Appearance</button>
-            <button onclick={onsignout}><Icon name="out" />Sign out</button>
-          </div>
-        {/if}
-      </div>
+      <a class="av" href={SETTINGS.href} aria-label="Settings of {username}" title="{username}, {roleLine}">{initials}</a>
     </header>
     <main>{@render children()}</main>
   </div>
@@ -139,7 +128,7 @@
 
 {#if role === "admin"}<Dock admin />{/if}
 {#if search}<Search {role} onclose={() => (search = false)} />{/if}
-{#if look}<Appearance onclose={() => (look = false)} />{/if}
+{#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 
 <style>
   .shell {
@@ -194,8 +183,7 @@
     white-space: nowrap;
     flex: none;
   }
-  .side a,
-  .side button {
+  .side a {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -212,8 +200,7 @@
     white-space: nowrap;
     transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
   }
-  .side a:hover,
-  .side button:hover {
+  .side a:hover {
     color: var(--white);
     background: rgba(255, 255, 255, 0.06);
   }
@@ -329,10 +316,8 @@
   .srch .kbd {
     margin-left: auto;
   }
-  .acct {
-    position: relative;
-  }
   .av {
+    text-decoration: none;
     width: 40px;
     height: 40px;
     border: 0;
@@ -344,60 +329,6 @@
     font-size: var(--t-sm);
     font-weight: 600;
     flex: none;
-  }
-  .pop {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 8px);
-    z-index: 40;
-    width: 260px;
-    padding: 8px;
-    border-radius: var(--r-lg);
-    background: var(--bg-page);
-    box-shadow: var(--shadow-lg), 0 0 0 1px var(--hl);
-    display: grid;
-    gap: 2px;
-    animation: popin 0.2s var(--ease) both;
-    transform-origin: 100% 0;
-  }
-  .pop .me {
-    margin: 0;
-    padding: 8px 10px 10px;
-    display: grid;
-    gap: 2px;
-    font-size: var(--t-sm);
-  }
-  .pop .me span {
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
-  .pop a,
-  .pop button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 36px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: transparent;
-    font-size: var(--t-sm);
-    text-align: left;
-  }
-  .pop a:hover,
-  .pop button:hover {
-    background: var(--surface);
-  }
-  .pop small {
-    margin-left: auto;
-    color: var(--mute);
-    font-size: var(--t-micro);
-  }
-  .pop hr {
-    border: 0;
-    height: 1px;
-    background: var(--hl);
-    margin: 4px 6px;
   }
   main {
     min-width: 0;
@@ -478,7 +409,7 @@
       z-index: 45;
     }
     .srch,
-    .acct {
+    .av {
       position: fixed;
       top: 8px;
       z-index: 45;
@@ -496,15 +427,25 @@
     .srch .kbd {
       display: none;
     }
-    .acct {
-      right: 8px;
-    }
     .av {
+      right: 8px;
       background: var(--white);
       color: #000;
     }
     .sp {
       display: none;
     }
+    .tnav .crumb {
+      display: none;
+    }
+  }
+  :global(:root[data-lv]) .ptabs {
+    background: var(--shade);
+  }
+  .tnav {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 </style>

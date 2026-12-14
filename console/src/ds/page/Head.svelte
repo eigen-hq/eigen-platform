@@ -1,0 +1,113 @@
+<script lang="ts">
+  // The head of an area page (E-552): one sentence that answers the
+  // question the person brings, a line under it, and while the agent acts
+  // there, what it does with a way to ask it about that.
+  import type { Snippet } from "svelte";
+  import Mascot from "../Mascot.svelte";
+  import { ask } from "../../shell/ask.svelte";
+  import Gloss from "./Gloss.svelte";
+
+  let {
+    title,
+    sub = "",
+    acting = false,
+    dot = "",
+    about,
+    children,
+  }: {
+    title: string;
+    sub?: string;
+    /** The agent acts here right now: the line says what it does. */
+    acting?: boolean;
+    /** The state dot before the line: calm, warn or bad. */
+    dot?: "" | "warn" | "bad";
+    /** What "What exactly are you doing?" asks the agent about. */
+    about?: string;
+    children?: Snippet;
+  } = $props();
+</script>
+
+<div class="head">
+  <h1 class="h1">{title}</h1>
+  {#if sub}
+    <div class="sub">
+      {#if acting}
+        <Mascot mood="think" size={28} ring />
+        <span class="hst"
+          ><span class="agentv">{sub}</span>{#if about && ask.can}<button class="lk" onclick={() => ask.open("What exactly are you doing?", about, true)}>What exactly are you doing?</button>{/if}</span
+        >
+      {:else}
+        <span class="sdot {dot}"></span><span class="hst"><Gloss text={sub} /></span>
+      {/if}
+    </div>
+  {/if}
+  {@render children?.()}
+</div>
+
+<style>
+  .head {
+    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
+    position: relative;
+  }
+  .h1 {
+    font-size: var(--t-hero);
+    font-weight: 700;
+    letter-spacing: var(--tr-d);
+    line-height: 1.05;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .sub {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: var(--s3);
+    font-size: var(--t-lead);
+    color: var(--mute);
+    min-height: 28px;
+    line-height: var(--lh);
+  }
+  .hst {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: calc((28px - 1.45em) / 2);
+    text-wrap: pretty;
+  }
+  .hst .lk {
+    margin-left: 8px;
+    white-space: nowrap;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .sdot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+    position: relative;
+    margin: 12px 2px 0;
+  }
+  .sdot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: ping 2.8s var(--ease, ease) infinite;
+  }
+  .sdot.warn {
+    background: var(--warn);
+  }
+  .sdot.bad {
+    background: var(--bad);
+  }
+  @media (max-width: 720px) {
+    .head {
+      padding: var(--s6) var(--s4) 0;
+    }
+  }
+</style>

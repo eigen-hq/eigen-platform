@@ -13,25 +13,34 @@
   import { isDown } from "./lib/home";
   import Shell from "./shell/Shell.svelte";
   import type { Role } from "./shell/nav";
-  import Agents from "./views/Agents.svelte";
-  import Audit from "./views/Audit.svelte";
-  import Boundary from "./views/Boundary.svelte";
-  import AppMap from "./views/AppMap.svelte";
-  import Apps from "./views/Apps.svelte";
-  import Catalog from "./views/Catalog.svelte";
+  import type { Component } from "svelte";
+  import Start from "./pages/Start.svelte";
+  import type { PageProps } from "./pages/page";
+  import Apps from "./pages/apps/Apps.svelte";
+  import Catalog from "./pages/apps/Catalog.svelte";
+  import Team from "./pages/team/Team.svelte";
+  import Access from "./pages/team/Access.svelte";
+  import Backups from "./pages/backups/Backups.svelte";
+  import Security from "./pages/security/Security.svelte";
+  import Updates from "./pages/security/Updates.svelte";
+  import InAndOut from "./pages/security/InAndOut.svelte";
+  import Audit from "./pages/security/Audit.svelte";
+  import Storage from "./pages/storage/Storage.svelte";
+  import Databases from "./pages/storage/Databases.svelte";
+  import Machines from "./pages/storage/Machines.svelte";
+  import Addresses from "./pages/addresses/Addresses.svelte";
+  import Mail from "./pages/addresses/Mail.svelte";
+  import AI from "./pages/ai/AI.svelte";
+  import Agents from "./pages/ai/Agents.svelte";
+  import Changes from "./pages/start/Changes.svelte";
+  import MapPage from "./pages/start/Map.svelte";
+  import Knowledge from "./pages/start/Knowledge.svelte";
+  import Me from "./pages/me/Me.svelte";
   import DeployPage from "./views/DeployPage.svelte";
   import Assistant from "./views/Assistant.svelte";
   import Guide from "./views/Guide.svelte";
-  import RemoteAgents from "./views/RemoteAgents.svelte";
-  import MCPServers from "./views/MCPServers.svelte";
-  import Backups from "./views/Backups.svelte";
-  import Changes from "./views/Changes.svelte";
-  import Start from "./pages/Start.svelte";
-  import Knowledge from "./views/Knowledge.svelte";
   import MyOwnApps from "./views/MyOwnApps.svelte";
-  import Machines from "./views/Machines.svelte";
   import Malware from "./views/Malware.svelte";
-  import Organization from "./views/Organization.svelte";
   import { adoptZone } from "./views/UpdateWindow.svelte";
 
   const cell = location.hostname.replace(/^console\./, "");
@@ -120,7 +129,7 @@
   }
 
   // Addresses of earlier consoles lead to where their content lives now.
-  const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes");
+  const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes").replace(/^\/organization(?=\/|$)/, "/team");
   function navigate(href: string) {
     // A find opens and closes over its page, which stays where it is.
     const stays = section === "/malware" && route(href).section === "/malware";
@@ -129,8 +138,6 @@
     if (!stays) scrollTo(0, 0);
   }
 
-  let remote = $state(false);
-  let outsideTools = $state(false);
   onMount(() => {
     if (moved(location.pathname) !== location.pathname) history.replaceState(null, "", moved(location.pathname));
     path = location.pathname;
@@ -162,6 +169,31 @@
   // Pages for everyone, a person without a role too: the guide, their own
   // assistant and their own apps.
   const own = $derived(section === "/guide" || section === "/assistant" || section === "/own");
+
+  // The area pages (E-552), by their section, and who may open each. A
+  // page the role may not see leads nowhere, as the sidebar shows.
+  const oversees = ["admin", "auditor"];
+  const PAGES: Record<string, { page: Component<PageProps>; for?: string[] }> = {
+    "/apps": { page: Apps },
+    "/catalog": { page: Catalog, for: ["admin"] },
+    "/team": { page: Team, for: oversees },
+    "/access": { page: Access, for: oversees },
+    "/backups": { page: Backups },
+    "/security": { page: Security, for: oversees },
+    "/updates": { page: Updates, for: oversees },
+    "/in-and-out": { page: InAndOut, for: oversees },
+    "/audit": { page: Audit, for: oversees },
+    "/storage": { page: Storage },
+    "/databases": { page: Databases, for: ["admin"] },
+    "/machines": { page: Machines },
+    "/addresses": { page: Addresses, for: ["admin"] },
+    "/mail": { page: Mail, for: ["admin"] },
+    "/ai": { page: AI, for: ["admin"] },
+    "/agents": { page: Agents, for: ["admin"] },
+    "/changes": { page: Changes },
+    "/map": { page: MapPage, for: ["admin"] },
+  };
+  const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
 </script>
 
 {#if screen.kind === "loading"}
@@ -182,59 +214,35 @@
     {path}
     {mood}
     {dots}
-    plan={hosting.plan?.url}
-    onsignout={() => leave(signOut)}
-    onremote={() => (remote = true)}
-    ontools={() => (outsideTools = true)}
   >
     {#if section === "/" && runs}
       <Start {admin} {cell} {role} onnavigate={navigate} />
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
+    {:else if section === "/me"}
+      <Me {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />
+    {:else if runs && page}
+      {@const P = page}
+      {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
+    {:else if !runs || section === "/knowledge"}
+      <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
       <div class="legacy" class:docs={section === "/guide"}>
-        {#if runs && !admin && section !== "/knowledge" && !own}
-          <p class="readonly" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>
-        {/if}
         {#if section === "/guide"}
           <Guide open={rest} {admin} onnavigate={navigate} />
         {:else if section === "/assistant"}
           <Assistant {cell} {admin} />
         {:else if section === "/own"}
           <MyOwnApps />
-        {:else if !runs || section === "/knowledge"}
-          <Knowledge {me} seesApps={runs} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
-        {:else if section === "/apps"}
-          <Apps open={rest} {admin} me={me.username} onnavigate={navigate} />
-        {:else if section === "/catalog" && admin}
-          <Catalog {cell} />
-        {:else if section === "/map" && admin}
-          <AppMap onnavigate={navigate} />
         {:else if section === "/malware" && admin}
           <Malware open={rest} onnavigate={navigate} />
         {:else if section === "/deploys" && admin && rest}
           {#key rest}<DeployPage name={rest} me={me.username} onnavigate={navigate} />{/key}
-        {:else if section === "/changes"}
-          <Changes open={rest} {admin} />
-        {:else if section === "/organization" && (admin || role === "auditor")}
-          <Organization open={rest} {admin} {hosting} onnavigate={navigate} />
-        {:else if section === "/audit" && (admin || role === "auditor")}
-          <Audit />
-        {:else if section === "/in-and-out" && (admin || role === "auditor")}
-          <Boundary {admin} onnavigate={navigate} />
-        {:else if section === "/agents" && admin}
-          <Agents open={rest} {admin} />
-        {:else if section === "/machines"}
-          <Machines {cell} {admin} />
-        {:else if section === "/backups"}
-          <Backups {admin} />
         {:else}
           <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
         {/if}
       </div>
     {/if}
   </Shell>
-  {#if remote}<RemoteAgents onclose={() => (remote = false)} />{/if}
-  {#if outsideTools}<MCPServers onclose={() => (outsideTools = false)} />{/if}
 {/if}
 
 <style>
