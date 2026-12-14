@@ -51,10 +51,13 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			// and where it calls the platform with it (E-445).
 			auth["platformApi"] = map[string]any{"url": "https://" + cfg.Host("api"), "audience": keycloak.PlatformClient, "scope": keycloak.PlatformScope}
 		}
+		// What the app's client exchanges a person's token for (no
+		// audience: it would drop the person's app roles the gateway
+		// checks), and where it then calls the other apps' tools (E-529).
+		// Empty without a grant, so a manifest from a repository can read
+		// them on every cell; a grant fills them in (#606).
+		auth["appTools"] = map[string]any{"url": "", "scope": ""}
 		if len(app.Spec.Access.AppTools) > 0 {
-			// What the app's client exchanges a person's token for (no
-			// audience: it would drop the person's app roles the gateway
-			// checks), and where it then calls the other apps' tools (E-529).
 			auth["appTools"] = map[string]any{"url": "https://" + cfg.Host("mcp") + "/mcp", "scope": keycloak.AppToolsScope}
 		}
 		if app.Spec.Access.PlatformEvents != nil {

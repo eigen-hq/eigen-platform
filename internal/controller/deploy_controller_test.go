@@ -1323,6 +1323,12 @@ func TestKeepEdits(t *testing.T) {
 		// A null is no empty object: the source's null wins, and record
 		// refuses to write it.
 		{"the source sets an object to null", `{"v":{"a":1}}`, `{"v":{"a":1,"m":1}}`, `{"v":null}`, `{"v":null}`, ""},
+		// Grants an admin set on the app stay through an update from a
+		// repository whose manifest names none (#606).
+		{"an admin's appTools stay", `{"version":"1","access":{"port":80}}`,
+			`{"version":"1","access":{"port":80,"appTools":[{"app":"tasks"}]}}`,
+			`{"version":"2","access":{"port":80}}`,
+			`{"access":{"appTools":[{"app":"tasks"}],"port":80},"version":"2"}`, ""},
 		// An object the source removed goes, though people tuned it.
 		{"the source removes a tuned object", `{"v":{"a":1},"x":1}`, `{"v":{"a":2},"x":1}`, `{"x":1}`, `{"x":1}`, ""},
 	} {
