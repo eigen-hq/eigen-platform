@@ -1500,7 +1500,7 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 		objs = append(objs, middleware(app, stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}))
 	}
 	if len(chain) > 0 {
-		ing.Annotations[routerMiddlewares] = middlewares(app, slices.Clone(chain)...)
+		ing.Annotations[routerMiddlewares] = middlewares(app, chain...)
 	}
 	return append(objs, edge(app, ing, svc, chain, attack, attacked)...)
 }
@@ -1509,10 +1509,11 @@ const routerMiddlewares = "traefik.ingress.kubernetes.io/router.middlewares"
 
 // middlewares names the app's middlewares as an Ingress lists them.
 func middlewares(app *cellv1.App, names ...string) string {
+	full := make([]string, len(names))
 	for i, n := range names {
-		names[i] = Namespace(app.Name) + "-" + n + "@kubernetescrd"
+		full[i] = Namespace(app.Name) + "-" + n + "@kubernetescrd"
 	}
-	return strings.Join(names, ",")
+	return strings.Join(full, ",")
 }
 
 // middleware is a Traefik middleware of the app's.
