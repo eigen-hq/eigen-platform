@@ -397,6 +397,15 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// assistant's memory is kept like an app's (E-503).
 		target = nil
 	}
+	// An app an admin paused runs nothing until they start it (E-569).
+	if app.Spec.Paused {
+		return r.pause(ctx, &app, target, act, before)
+	}
+	if app.Status.Stopped != nil {
+		if err := r.unpause(ctx, &app); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	healthy, msg, err := r.install(ctx, &app, target)
 	if err != nil {
 		msg = err.Error()

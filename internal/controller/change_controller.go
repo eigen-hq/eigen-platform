@@ -463,7 +463,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// 1. Rollback point.
 	if cr.Status.Backup == "" {
 		cr.Status.Backup = "none"
-		if app.Backed() {
+		// A paused app's data has not changed since its pause backed it up,
+		// and its database sleeps (E-569): its start or removal takes none.
+		if app.Backed() && !app.Spec.Paused {
 			cr.Status.Backup = cr.Name + "-pre"
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
@@ -692,6 +694,12 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 func rollbackRestore(cr *cellv1.ChangeRequest) string {
 	if cr.Status.Backup == "none" || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
 		return "none"
+	}
+	// A pause or start changes no data (E-569): its rollback is the spec.
+	if p := cr.Spec.Patch; p != nil {
+		if _, ok := cellv1.PausePatch(p.Raw); ok {
+			return "none"
+		}
 	}
 	return cr.Name + "-rollback"
 }

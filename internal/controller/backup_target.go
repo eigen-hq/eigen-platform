@@ -474,6 +474,9 @@ func (r *BackupTargetReconciler) backUpAll(ctx context.Context, request string) 
 		if !app.Backed() || !app.DeletionTimestamp.IsZero() {
 			continue // nothing to keep, going, personal (E-189) or a copy (E-318)
 		}
+		if app.Spec.Paused {
+			continue // its database sleeps: its first backup there comes once it starts (E-569)
+		}
 		if err := createOnce(ctx, r, &cellv1.Backup{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:   app.Name + "-target-" + request,

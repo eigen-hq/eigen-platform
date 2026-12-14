@@ -61,6 +61,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'network' || ((!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || self.access.hosts.all(h, !has(h.kind) || h.kind == 'http')) && (!has(self.needs) || !has(self.needs.sfu)))",message="reach network closes the app to the internet: it has no ports, tcp hosts or call server, which answer the internet past the web"
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'signedIn' || self.access.auth.mode == 'proxy' || ((!has(self.access.clients) || size(self.access.clients) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0))",message="reach signedIn puts the cell login in front of the app: its clients on devices and extra hosts could not pass it"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
+// +kubebuilder:validation:XValidation:rule="!has(self.paused) || !self.paused || (!has(self.owner) && !has(self.copyOf) && (has(self.source.helm) || has(self.source.image)))",message="only a company app that runs something pauses: a personal app, a copy or a database of the cell on its own does not (E-569)"
 type AppSpec struct {
 	// Owner makes the app personal (E-189): the identity username of the one
 	// person who may reach it. Set at install, never changed.
@@ -127,6 +128,10 @@ type AppSpec struct {
 	// of its image in the cell's update window (E-380). The catalog's
 	// manifests set it; turning it off holds the app at its version.
 	AutoUpdate bool `json:"autoUpdate,omitempty"`
+	// Paused stops the app on purpose until an admin starts it again
+	// (E-569): nothing of it runs, its data and settings stay. A pause is
+	// a change, backed up first; nothing is backed up while it lasts.
+	Paused bool `json:"paused,omitempty"`
 	// Placement says where the app may run, in the admin's words (E-350).
 	Placement Placement `json:"placement,omitempty"`
 	// Downloads are the vendor's apps people install on their computer or
@@ -284,8 +289,9 @@ func (s *AppSpec) IsAssistant() bool { return s.Owner != "" && s.Assistant != ni
 // (E-189, E-192).
 func (s *AppSpec) OwnTrial() bool { return s.Owner != "" && s.Assistant == nil }
 
-// Paused tells whether the app's copy is stopped by its owner (E-506).
-func (s *AppSpec) Paused() bool { return s.IsAssistant() && s.Assistant.Paused }
+// AssistantPaused tells whether the app is an assistant its owner
+// stopped (E-506).
+func (s *AppSpec) AssistantPaused() bool { return s.IsAssistant() && s.Assistant.Paused }
 
 // CopyOf names the original of a copy and the backup it came from.
 type CopyOf struct {
@@ -1576,7 +1582,7 @@ type Health struct {
 	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty"`
 }
 
-// +kubebuilder:validation:Enum=Installing;Ready;Updating;RollingBack;Restoring;NeedsAttention;Removing
+// +kubebuilder:validation:Enum=Installing;Ready;Updating;RollingBack;Restoring;NeedsAttention;Removing;Paused
 type Phase string
 
 const (
@@ -1587,6 +1593,8 @@ const (
 	PhaseRestoring      Phase = "Restoring"
 	PhaseNeedsAttention Phase = "NeedsAttention"
 	PhaseRemoving       Phase = "Removing"
+	// PhasePaused: an admin paused the app (E-569); nothing of it runs.
+	PhasePaused Phase = "Paused"
 )
 
 type AppStatus struct {
@@ -1607,6 +1615,10 @@ type AppStatus struct {
 	Archives []Archive `json:"archives,omitempty"`
 	// PausedBy names the Restore the operator stopped managing the app for.
 	PausedBy string `json:"pausedBy,omitempty"`
+	// Stopped is what ran of a paused app (E-569): each workload's
+	// replicas ("Deployment/web": 1), set back when it starts; nil while
+	// it runs.
+	Stopped map[string]int32 `json:"stopped,omitempty"`
 	// WorkloadGeneration is the spec generation the operator configured the
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.

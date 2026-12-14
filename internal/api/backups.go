@@ -258,6 +258,9 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 	if app.Spec.CopyOf != nil {
 		return errorf(http.StatusConflict, "app %s is a copy of %s: the platform keeps no backups of it (E-318)", app.Name, app.Spec.CopyOf.App)
 	}
+	if app.Spec.Paused {
+		return pausedError(app)
+	}
 	b := &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   app.Name + "-" + s.now().UTC().Format("20060102-150405"),
@@ -356,6 +359,8 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups (E-318)"
 		case !a.HasData():
 			why = "it keeps no data"
+		case a.Spec.Paused:
+			why = "it is paused: the backup its pause took holds all of its data (E-569)"
 		}
 		if why != "" {
 			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: why})

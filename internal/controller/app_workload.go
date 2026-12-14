@@ -24,8 +24,8 @@ import (
 // stopped tells whether app runs no pod: an assistant its person paused, or
 // any assistant while an admin switched them off (E-506).
 func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, error) {
-	if !app.Spec.IsAssistant() || app.Spec.Paused() {
-		return app.Spec.Paused(), nil
+	if !app.Spec.IsAssistant() || app.Spec.AssistantPaused() {
+		return app.Spec.AssistantPaused(), nil
 	}
 	s, err := cell.LoadAssistants(ctx, r)
 	return s.Off, err
@@ -83,7 +83,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 		w, stop := app, false
 		if stop, err = r.stopped(ctx, app); err != nil {
 			return false, "", err
-		} else if stop && !app.Spec.Paused() {
+		} else if stop && !app.Spec.AssistantPaused() {
 			w = app.DeepCopy()
 			w.Spec.Assistant.Paused = true
 		}

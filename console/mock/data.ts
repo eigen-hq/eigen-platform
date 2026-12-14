@@ -394,6 +394,15 @@ export function cell(now: number, domain: string): Cell {
       credentials: [{ name: "CALENDAR_TOKEN", description: "API token of the company calendar.", set: true }],
       spec: { title: "Polls", version: "c71d0e4", source: { image: { repository: "registry.cell-system/apps/polls" } }, needs: { database: { engine: "postgres" }, credentials: [{ name: "CALENDAR_TOKEN", description: "API token of the company calendar." }] }, access: { subdomain: "polls", auth: { mode: "proxy" } } },
     }),
+    // Paused between two surveys, so it takes no memory (E-569).
+    app("survey", "LimeSurvey", "6.8.2", { image: { repository: "docker.io/martialblog/limesurvey" } }, [], {
+      usedFor: "Surveys",
+      phase: "Paused",
+      conditions: [{ type: "Ready", status: "True", reason: "Paused", message: "paused: nothing of it runs, its data stays" }],
+      paused: { since: at(3 * DAY + 2 * HOUR), by: "jonas", reason: "No survey runs until spring." },
+      lastBackup: { name: "survey-update-p4u5-pre", at: at(3 * DAY + 2 * HOUR) },
+      spec: { title: "LimeSurvey", usedFor: "Surveys", version: "6.8.2", paused: true, source: { image: { repository: "docker.io/martialblog/limesurvey" } }, needs: { database: { engine: "postgres", size: "2Gi" } }, access: { subdomain: "survey", auth: { mode: "oidc" } } },
+    }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
       firstSignIn: { way: "", pending: true },
       spec: {
@@ -499,6 +508,15 @@ export function cell(now: number, domain: string): Cell {
   const checked = (packages: number, more: Partial<S["MalwareCheck"]> = {}): S["MalwareCheck"] => ({ at: at(6 * HOUR), index: at(7 * HOUR), packages, unread: [], found: [], open: 0, ...more });
 
   const changes = [
+    // Jonas paused the survey app between two surveys (E-569).
+    change("survey-update-p4u5", "survey", "update", "Succeeded", 3 * DAY + 2 * HOUR + 5 * MIN, {
+      requester: { kind: "Human", name: "jonas" },
+      reason: "No survey runs until spring.",
+      patch: { paused: true },
+      approval: { required: true, decision: "Approved", by: "jonas", at: at(3 * DAY + 2 * HOUR + 5 * MIN) },
+      backup: "survey-update-p4u5-pre",
+      rollback: { kind: "none" },
+    }),
     change("habits-sensor-1797041520", "habits", "isolate", "Succeeded", 47 * MIN, {
       requester: { kind: "Operator", name: "sensor" },
       reason: "The app handed a command line to a connection: a command line reached from outside lets someone run anything in the app",

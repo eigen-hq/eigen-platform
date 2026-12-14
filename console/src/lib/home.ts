@@ -24,8 +24,8 @@ export function reach(app: App, people: User[], groups: Group[]): number {
   return [...members].filter((m) => names.has(m)).length;
 }
 
-/** Whether people can use the app now: its last health check passed. */
-export const isUp = (a: App) => a.conditions.some((c) => c.type === "Ready" && c.status === "True");
+/** Whether people can use the app now: its last health check passed. A paused app is as asked, but nobody uses it (E-569). */
+export const isUp = (a: App) => a.phase !== "Paused" && a.conditions.some((c) => c.type === "Ready" && c.status === "True");
 
 /** Runs, and only the certificate of its address is missing: the platform asks for it by itself (E-477). */
 export const waitsForCert = (a: App) => a.conditions.some((c) => c.type === "Ready" && c.status === "False" && !!c.reason?.startsWith("Certificate"));

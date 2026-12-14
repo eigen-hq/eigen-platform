@@ -85,6 +85,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 /** How an app shows: a badge for what goes on, none when all is well. */
 export function appBadge(a: S["App"], tasks: S["Task"][] = []): AppState {
   if (a.phase === "Installing") return "new";
+  if (a.phase === "Paused") return "sleep";
   if (a.cutOff || isDown(a)) return tasks.some((t) => t.app === a.name && (t.phase === "Running" || t.phase === "Pending")) ? "work" : "need";
   if (a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring") return "upd";
   return "";
@@ -96,7 +97,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
   const st = d.apps.map((a) => appBadge(a, d.tasks));
   const n = (s: AppState) => st.filter((x) => x === s).length;
   const running = d.apps.filter((a) => isUp(a)).length;
-  const parts = [`${running} running`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} you`].filter(Boolean);
+  const parts = [`${running} running`, n("sleep") && `${n("sleep")} paused`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} you`].filter(Boolean);
   const working = n("work") || n("new");
   return {
     key: "apps", title: "Apps", icon: "apps", kind: "apps", page: "/apps",
@@ -112,8 +113,8 @@ function apps(d: Data, markOf: MarkOf): TileModel {
         lead: { app: { title: a.title || a.name, mark: markOf(a), state: st[i]! } },
         name: a.title || a.name,
         note: [a.version, a.url?.replace(/^https?:\/\//, "")].filter(Boolean).join(" · "),
-        trail: st[i] === "need" ? "Needs you" : st[i] === "work" ? "Being repaired" : st[i] === "upd" ? "Updating" : st[i] === "new" ? "Being set up" : isUp(a) ? "Running" : "Starting",
-        tone: st[i] === "need" ? "bad" : st[i] ? "warn" : "ok",
+        trail: st[i] === "need" ? "Needs you" : st[i] === "work" ? "Being repaired" : st[i] === "upd" ? "Updating" : st[i] === "new" ? "Being set up" : st[i] === "sleep" ? "Paused" : isUp(a) ? "Running" : "Starting",
+        tone: st[i] === "need" ? "bad" : st[i] === "sleep" ? "mute" : st[i] ? "warn" : "ok",
         href: `/apps/${encodeURIComponent(a.name)}`,
       })),
     },

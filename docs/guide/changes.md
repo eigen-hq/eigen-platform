@@ -34,7 +34,7 @@ Under **This week**, a picture shows the last seven days side by side, the night
 3. Below the picture, the changes stand by day: what changed, who did it, and how it ended. **Show the whole week** and **Show older changes** list more.
 4. Press a change to open it: the steps it ran, its checks, why it ran, and **How the agent got there** for an agent's change.
 
-Admins and auditors also see when someone locked a person out or let them back in, and who did it. A person pausing or starting their own assistant is a change like any other. Apps of the company cannot be paused.
+Admins and auditors also see when someone locked a person out or let them back in, and who did it. A person pausing or starting their own assistant is a change like any other, and so is an admin pausing or starting an app of the company (Guide: Install an app).
 
 When an agent's change did not work, it says so itself: the row starts with "My mistake", says what went wrong in plain words and what the agent did about it, such as the change it proposed instead. This holds for a change that failed or rolled back, and for one whose task's receipt says it did not help.
 

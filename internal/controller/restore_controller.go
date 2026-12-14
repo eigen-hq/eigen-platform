@@ -801,7 +801,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 		rs.Status.Message = "waiting for the operator to hand the app over"
 		return false, nil
 	}
-	paused, err := r.suspendRelease(ctx, ns)
+	paused, err := suspendReleases(ctx, r, ns)
 	if err != nil {
 		return false, err
 	}
@@ -858,7 +858,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			return false, err
 		}
 	}
-	if err := r.scale(ctx, ns, rs.Status.Replicas, true, nil); err != nil {
+	if err := scaleWorkloads(ctx, r, ns, rs.Status.Replicas, true, nil); err != nil {
 		return false, err
 	}
 	// The app's own Jobs (from its chart or CronJobs) may write to the
@@ -941,7 +941,7 @@ func (r *RestoreReconciler) start(ctx context.Context, rs *cellv1.Restore, ns st
 	if err != nil {
 		return err
 	}
-	return r.scale(ctx, ns, rs.Status.Replicas, false, chart)
+	return scaleWorkloads(ctx, r, ns, rs.Status.Replicas, false, chart)
 }
 
 // restoreStartWait is how long a restore may get no pod running.
@@ -964,12 +964,13 @@ const restoreFieldManager = "cell-restore"
 // restore holds it at zero.
 var annWhenScaled = cellv1.GroupVersion.Group + "/when-scaled"
 
-// scale stops workloads (zero replicas, CronJobs suspended) or sets them
-// back. For a rollback, what was recorded comes from the version rolled
-// back: a workload of the deployed chart gets what the chart sets, any
-// other gets the recorded value unless someone else (the App reconciler)
-// set the field since the stop.
-func (r *RestoreReconciler) scale(ctx context.Context, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
+// scaleWorkloads stops workloads (zero replicas, CronJobs suspended) or
+// sets them back, for a restore and for a pause (E-569). For a rollback,
+// what was recorded comes from the version rolled back: a workload of the
+// deployed chart gets what the chart sets, any other gets the recorded
+// value unless someone else (the App reconciler) set the field since the
+// stop.
+func scaleWorkloads(ctx context.Context, r client.Client, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
 	for key, n := range recorded {
 		kind, name := splitKey(key)
 		var obj client.Object
@@ -1081,13 +1082,13 @@ func releaseFailed(ctx context.Context, c client.Reader, ns string) (string, err
 	return "", nil
 }
 
-// suspendRelease suspends the app's Helm releases and reports whether Flux
+// suspendReleases suspends the app's Helm releases and reports whether Flux
 // has seen it. Suspending does not stop a reconciliation that
 // is already running (it may still upgrade the chart and bring workloads
 // back); Flux records the generation it handled when that reconciliation
 // ended, also for suspended releases, so a release whose observed
 // generation reached the suspended spec has no reconciliation in flight.
-func (r *RestoreReconciler) suspendRelease(ctx context.Context, ns string) (bool, error) {
+func suspendReleases(ctx context.Context, r client.Client, ns string) (bool, error) {
 	var list unstructured.UnstructuredList
 	list.SetGroupVersionKind(gvkHelmRelease.GroupVersion().WithKind("HelmReleaseList"))
 	if err := r.List(ctx, &list, client.InNamespace(ns)); err != nil {

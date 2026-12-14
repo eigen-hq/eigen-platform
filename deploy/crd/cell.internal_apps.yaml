@@ -1367,6 +1367,12 @@ spec:
                   person who may reach it. Set at install, never changed.
                 maxLength: 150
                 type: string
+              paused:
+                description: |-
+                  Paused stops the app on purpose until an admin starts it again
+                  (E-569): nothing of it runs, its data and settings stay. A pause is
+                  a change, backed up first; nothing is backed up while it lasts.
+                type: boolean
               placement:
                 description: Placement says where the app may run, in the admin's
                   words (E-350).
@@ -2797,6 +2803,10 @@ spec:
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''
                 && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret
                 in self.needs.secrets)'
+            - message: 'only a company app that runs something pauses: a personal
+                app, a copy or a database of the cell on its own does not (E-569)'
+              rule: '!has(self.paused) || !self.paused || (!has(self.owner) && !has(self.copyOf)
+                && (has(self.source.helm) || has(self.source.image)))'
           status:
             properties:
               aliases:
@@ -3420,6 +3430,7 @@ spec:
                 - Restoring
                 - NeedsAttention
                 - Removing
+                - Paused
                 type: string
               ports:
                 description: Ports says for each port of access.ports whether it is
@@ -3519,6 +3530,15 @@ spec:
                 required:
                 - ready
                 - url
+                type: object
+              stopped:
+                additionalProperties:
+                  format: int32
+                  type: integer
+                description: |-
+                  Stopped is what ran of a paused app (E-569): each workload's
+                  replicas ("Deployment/web": 1), set back when it starts; nil while
+                  it runs.
                 type: object
               url:
                 type: string

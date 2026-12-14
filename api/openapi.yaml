@@ -264,6 +264,20 @@ paths:
         installed with IPv4 only), and a name that does not resolve or
         resolves to any of these. An
         install and a deploy's manifest are refused the same way.
+
+        `{"paused": true}` pauses a company app nobody needs right now
+        (E-569): every workload of it stops, its own database sleeps, so
+        it holds no memory; its data, settings and address stay.
+        `{"paused": false}` starts it again. Both are rated low. A pause
+        backs the app up first, as every update does, and nothing is
+        backed up while it lasts; the start takes no backup (the data has
+        not changed) and is health checked, and a start that fails rolls
+        back to paused. An agent's pause or start waits for an admin: the
+        app's people lose or get back a tool they work with. Who paused it
+        and when are `paused` of GET /v0/apps/{name}. While an app is
+        paused, every other change of it but its removal answers 409
+        (`app-paused`): start it first. A personal app, a copy and a
+        database of the cell on its own cannot be paused (400).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateRequest"}}}
@@ -450,7 +464,7 @@ paths:
     post:
       operationId: createBackup
       x-agent: true
-      description: "Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval)."
+      description: "Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval). 409 (`app-paused`) for a paused app: the backup its pause took holds all of its data (E-569)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8054,8 +8068,8 @@ components:
         runningVersion: {type: string, description: Version of the last passed health check.}
         phase:
           type: string
-          enum: ["", Installing, Ready, Updating, RollingBack, Restoring, NeedsAttention, Removing]
-          description: Empty right after the app was created.
+          enum: ["", Installing, Ready, Updating, RollingBack, Restoring, NeedsAttention, Removing, Paused]
+          description: "Empty right after the app was created. Paused: an admin paused it (E-569)."
         url: {type: string}
         owner: {type: string, description: "The person a personal app belongs to; absent for a company app (E-189)."}
         copyOf:
@@ -8269,6 +8283,14 @@ components:
         purpose: {$ref: "#/components/schemas/AppPurpose"}
         adapted: {$ref: "#/components/schemas/AdaptedSummary"}
         knowledge: {$ref: "#/components/schemas/AppKnowledge"}
+        paused:
+          type: object
+          additionalProperties: false
+          description: "Set while an admin keeps the app paused (E-569): nothing of it runs and its data stays. Who paused it and when come from the change that did; every role reads them, the reason not viewers."
+          properties:
+            since: {type: string, format: date-time, description: "When the pause went through; absent when no change of it is left that says so."}
+            by: {type: string, description: "Who asked for the pause: a person's username or an agent's name."}
+            reason: {type: string, description: "What they said; not for viewers."}
     MalwareAccept:
       type: object
       additionalProperties: false

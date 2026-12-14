@@ -1523,7 +1523,7 @@ func TestRestartFollowsTheChart(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := &RestoreReconciler{Client: k8s}
-	if err := r.scale(ctx, ns, recorded, true, nil); err != nil {
+	if err := scaleWorkloads(ctx, r, ns, recorded, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	// The version rolled back to, as Flux deployed it.
@@ -1857,7 +1857,7 @@ func TestRestoreStartWaitsForAppConfiguration(t *testing.T) {
 			Replicas: map[string]int32{"Deployment/web": 1}, Resolved: &cellv1.ResolvedBackup{Backup: "loom-update-pre"}}}
 	c := fakeClient(k8s.Scheme(), targetSecret, app, web, rs)
 	r := &RestoreReconciler{Client: c}
-	if err := r.scale(ctx, "app-loom", rs.Status.Replicas, true, nil); err != nil { // the stop step
+	if err := scaleWorkloads(ctx, r, "app-loom", rs.Status.Replicas, true, nil); err != nil { // the stop step
 		t.Fatal(err)
 	}
 	step := func() (*cellv1.Restore, int32) {

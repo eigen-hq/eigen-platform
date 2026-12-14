@@ -100,6 +100,49 @@ type appView struct {
 	// Adapted is set for an app that runs a changed copy of its project
 	// (E-497); not for viewers.
 	Adapted *adaptedSummary `json:"adapted,omitempty"`
+	// Paused is set while an admin keeps the app paused (E-569).
+	Paused *pauseView `json:"paused,omitempty"`
+}
+
+// pauseView says who paused an app and when, from the change that did
+// (E-569); every role reads it, the reason not viewers (E-63).
+type pauseView struct {
+	Since  *time.Time `json:"since,omitempty"`
+	By     string     `json:"by,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+}
+
+// pausedOf is how a paused app came to be paused: the newest pause of it
+// that went through. Empty when no change of it is left that says so.
+func pausedOf(c *Caller, a *cellv1.App, changes []cellv1.ChangeRequest) *pauseView {
+	if !a.Spec.Paused {
+		return nil
+	}
+	v := &pauseView{}
+	for _, cr := range changes {
+		f := cr.Status.FinishedAt
+		if cr.Spec.App != a.Name || cr.Status.AppUID != string(a.UID) || cr.Status.Phase != cellv1.RunSucceeded || cr.Spec.Patch == nil || f == nil || v.Since != nil && f.Time.Before(*v.Since) {
+			continue
+		}
+		if paused, ok := cellv1.PausePatch(cr.Spec.Patch.Raw); ok && paused {
+			at := f.UTC()
+			v.Since, v.By, v.Reason = &at, cr.Spec.Requester.Name, cr.Spec.Reason
+		}
+	}
+	if forViewer(c) {
+		v.Reason = ""
+	}
+	return v
+}
+
+// pauses are the changes pausedOf reads, listed only when an app is paused.
+func (s *Server) pauses(ctx context.Context, apps ...*cellv1.App) ([]cellv1.ChangeRequest, error) {
+	if !slices.ContainsFunc(apps, func(a *cellv1.App) bool { return a.Spec.Paused }) {
+		return nil, nil
+	}
+	var list cellv1.ChangeRequestList
+	err := s.Kube.List(ctx, &list)
+	return list.Items, err
 }
 
 // signInSummary is the way an app hands over its first admin login, and
@@ -294,6 +337,14 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			return err
 		}
 	}
+	all := make([]*cellv1.App, len(list.Items))
+	for i := range list.Items {
+		all[i] = &list.Items[i]
+	}
+	changes, err := s.pauses(r.Context(), all...)
+	if err != nil {
+		return err
+	}
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
@@ -313,6 +364,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		}
 		v.Adapted = s.adaptedSummary(a, deploys.Items)
 		v.AppTools, v.UsedBy = appToolsOf(a, list.Items)
+		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -356,6 +408,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !forViewer(c) && a.Status.Malware != nil {
 		v.Malware = appMalware(a, deploys.Items)
 	}
+	changes, err := s.pauses(r.Context(), a)
+	if err != nil {
+		return err
+	}
+	v.Paused = pausedOf(c, a, changes)
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

@@ -73,6 +73,8 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
       // A person pausing or starting their assistant (E-506).
       if (keys.length === 1 && keys[0] === "assistant" && typeof obj(p.assistant).paused === "boolean" && Object.keys(obj(p.assistant)).length === 1) return obj(p.assistant).paused ? `Pause ${title}` : `Start ${title}`;
+      // An admin pausing or starting a company app (E-569).
+      if (keys.length === 1 && "paused" in p && (typeof p.paused === "boolean" || p.paused === null)) return p.paused ? `Pause ${title}` : `Start ${title}`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
       return `Change the settings of ${title}`;
     }

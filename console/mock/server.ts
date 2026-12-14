@@ -2402,6 +2402,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.phase = approved ? "Succeeded" : "Rejected";
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
+      // A pause or a start (E-569) takes effect at once in the mock.
+      const pausing = c.apps.find((a) => a.name === change.app);
+      const pause = (change.patch as { paused?: boolean | null } | null)?.paused;
+      if (approved && pausing && change.patch && "paused" in change.patch) {
+        pausing.phase = pause ? "Paused" : "Ready";
+        pausing.paused = pause ? { since: now, by: change.requester.name, ...(change.reason ? { reason: change.reason } : {}) } : undefined;
+        pausing.conditions = [{ type: "Ready", status: "True", reason: pause ? "Paused" : "Healthy" }];
+        (pausing.spec as { paused?: boolean }).paused = !!pause;
+      }
       const guarded = c.apps.find((a) => a.name === change.app && a.firstSignIn.pending);
       if (approved && guarded && (change.patch as { firstSignIn?: { pending: null } } | null)?.firstSignIn) guarded.firstSignIn = { ...guarded.firstSignIn, pending: false };
       // Who may open the app (setAccess) is its groups once approved.

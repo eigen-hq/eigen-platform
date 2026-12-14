@@ -9,7 +9,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { misfits, standing } from "../../lib/adapted";
-  import { outage, perDay, purposeName, took, useLine, workOn } from "../../lib/apps";
+  import { outage, pausedLine, pauseMeans, perDay, purposeName, took, useLine, workOn } from "../../lib/apps";
   import { incomplete } from "../../lib/backup";
   import { basis } from "../../lib/capabilities";
   import { deciders, ended, headline, obj, open as isOpen, safety, shortDigest, withChange, type Change } from "../../lib/change";
@@ -132,7 +132,7 @@
   // Live events reload at once (a burst counts once); the poll covers what
   // is not on the stream (pods), quickly while the app is not settled.
   const reload = coalesce(load);
-  const settled = $derived(!!app && (app.phase === "Ready" || app.phase === "NeedsAttention") && isUp(app));
+  const settled = $derived(!!app && (((app.phase === "Ready" || app.phase === "NeedsAttention") && isUp(app)) || app.phase === "Paused"));
   $effect(() => {
     const t = setInterval(reload.run, settled ? 15000 : 5000);
     return () => clearInterval(t);
@@ -355,6 +355,14 @@
     }
     asking = false;
   }
+  // Pause it while nobody needs it, start it again (E-569): the admin's
+  // click is the approval, as for Knowledge.
+  const setPaused = (on: boolean) =>
+    act(async () => {
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { paused: on } } }));
+      changes = withChange(changes, must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } })));
+      return { text: on ? `${title} is backed up first, then it stops. Its data and settings stay.` : `${title} starts again. It is back in a minute or two.` };
+    });
   const setAutoUpdate = (on: boolean) => change({ autoUpdate: on }, on ? "updates from the catalog turned on in the console" : "held at its version in the console: no more updates from the catalog");
   // A second copy of its data on another machine (E-244).
   const setCopy = (on: boolean) => change({ secondCopy: on }, on ? "second copy of the data turned on in the console" : "second copy of the data turned off in the console");
@@ -427,6 +435,10 @@
   const certCalm = $derived(ready?.reason === "CertificateLimit" || certWait === "being issued");
   const updating = $derived(changes.some((c) => isOpen(c) && c.action === "update"));
   const restarting = $derived(changes.some((c) => isOpen(c) && c.action === "restart"));
+  const paused = $derived(app?.phase === "Paused");
+  const pauseAsked = $derived(changes.some((c) => isOpen(c) && c.action === "update" && "paused" in obj(c.patch)));
+  // Only a company app that runs something pauses (E-569).
+  const pausable = $derived(!!app && !app.owner && !app.copyOf && !block && !app.cutOff && app.phase !== "Removing");
   const autoUpdate = $derived(spec.autoUpdate === true);
   const autoAsked = $derived(changes.some((c) => isOpen(c) && c.action === "update" && typeof obj(c.patch).autoUpdate === "boolean"));
   const copyOn = $derived(spec.secondCopy === true);
@@ -495,12 +507,13 @@
     if (!app) return "";
     if (working) return task(working, title);
     if (app.cutOff) return "Nobody opens it, and it reaches nothing outside. Its data is untouched.";
+    if (paused) return pausedLine(app.paused);
     if (certWait) return certWait === "being issued" ? "Its address opens once the certificate is there, usually within a minute." : `${ready?.reason === "CertificateLimit" ? "Only time helps here" : "What holds it up"}: ${certWait}.`;
     if (isDown(app) || (app.phase === "Ready" && !isUp(app))) return trouble[0]?.message ? `${trouble[0].message[0]?.toUpperCase()}${trouble[0].message.slice(1)}.` : "It does not pass its health check.";
     const used = useLine(use);
     return [used, app.lastBackup ? `backed up ${ago(app.lastBackup.at)}` : "", app.url ? "" : "no web address"].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) + ".";
   });
-  const dot = $derived(!app ? "" : app.cutOff || (isDown(app) && !working) ? "bad" : appState(app).tone === "ok" ? "" : "warn");
+  const dot = $derived(!app ? "" : app.cutOff || (isDown(app) && !working) ? "bad" : appState(app).tone === "ok" || paused ? "" : "warn");
   // It only raises the area's mark: Your apps sets it from every app.
   $effect(() => {
     if (dot === "bad" || waiting.length) dots.set("/apps", "bad");
@@ -703,13 +716,17 @@
           </span>
         </div>
         <span class="ap-a">
-          {#if admin && !restarting && !asking && app.phase !== "Removing"}{@render sure("restart", "Restart", restart)}{/if}
+          {#if admin && pausable && pauseAsked}<span class="okm">{paused ? "It starts in a moment" : "A pause is on its way"}</span>
+          {:else if admin && pausable && !paused}{@render sure("pause", "Pause", () => setPaused(true))}{/if}
+          {#if admin && !restarting && !asking && app.phase !== "Removing" && !paused}{@render sure("restart", "Restart", restart)}{/if}
           {#if admin && restarting}<span class="okm">A restart is on its way</span>{/if}
-          {#if admin && offered && offered !== app.version && !updating}<button class="b" onclick={openUpdate}>Update to {offered}</button>{/if}
+          {#if admin && offered && offered !== app.version && !updating && !paused}<button class="b" onclick={openUpdate}>Update to {offered}</button>{/if}
           {#if ask.can}<button class="b" onclick={() => ask.open(`About ${title}: `, title)}><Icon name="chat" size={14} />Ask</button>{/if}
-          {#if app.url && !app.cutOff}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={12} /></a>{/if}
+          {#if admin && pausable && paused && !pauseAsked}<button class="b p" onclick={() => setPaused(false)}>Start</button>
+          {:else if app.url && !app.cutOff && !paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={12} /></a>{/if}
         </span>
       </div>
+      {#if confirming === "pause"}<p class="small means">{pauseMeans(title, use?.memory)}</p>{/if}
       <div class="rows">
         <Row icon="team" title="Who can use it" note={who}>
           {#snippet trail()}{#if admin && !app!.owner}<button class="lk" onclick={openAccess}>Change ›</button>{/if}{/snippet}
@@ -792,8 +809,8 @@
       {#if admin && !app.adapted && !app.copyOf && !block}<Row icon="wrench" title="Change what it can do" note="Run your own changed copy of its source">{#snippet trail()}<button class="lk" onclick={() => (changing = true)}>Start ›</button>{/snippet}</Row>{/if}
     </Section>
 
-    <Section icon="backup" title="Backups" statement={lastOk ? `Backed up ${ago(doneAt(lastOk))}` : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"} caption={app.restoreTest ? `The last restore test ${app.restoreTest.passed ? "came up healthy" : "failed"}, ${ago(app.restoreTest.at)}.` : backups?.length ? `${plural(backups.length, "backup")} kept.` : ""}>
-      {#snippet link()}{#if admin && !app!.copyOf}<button class="lk" onclick={backupNow}>Back up now ›</button>{/if}{/snippet}
+    <Section icon="backup" title="Backups" statement={lastOk ? `Backed up ${ago(doneAt(lastOk))}` : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"} caption={paused ? "It is paused: the backup its pause took holds all of its data, and the next one comes once it starts." : app.restoreTest ? `The last restore test ${app.restoreTest.passed ? "came up healthy" : "failed"}, ${ago(app.restoreTest.at)}.` : backups?.length ? `${plural(backups.length, "backup")} kept.` : ""}>
+      {#snippet link()}{#if admin && !app!.copyOf && !paused}<button class="lk" onclick={backupNow}>Back up now ›</button>{/if}{/snippet}
       {#each (backups ?? []).slice(0, 3) as b (b.name)}
         <Row icon="backup" title={ago(doneAt(b))} note={incomplete(b) ? "Without its keys" : b.phase === "Completed" ? "Complete" : b.phase === "Failed" ? (b.message?.split(" Details: ")[0] ?? "Failed") : b.phase === "Running" ? "Running" : "Queued"}>
           {#snippet trail()}{#if admin && b.phase === "Completed"}{@render sure(`restore:${b.name}`, "Bring back", () => restore(b))}{/if}{/snippet}
@@ -1088,6 +1105,16 @@
     color: var(--mute);
     line-height: 1.35;
     margin: 6px 0 0;
+  }
+  /* What a pause does, under the buttons while the person decides (E-569). */
+  .means {
+    text-align: right;
+    margin: 8px 0 0;
+  }
+  @media (max-width: 720px) {
+    .means {
+      text-align: left;
+    }
   }
 
   /* The app on top: what it is, how it stands, and what one does with it. */

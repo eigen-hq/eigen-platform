@@ -398,8 +398,12 @@ func patchRisk(patch json.RawMessage) string {
 	if _, ok := obj["version"]; ok {
 		return "medium"
 	}
-	// What the app is called for is a label (E-562).
+	// What the app is called for is a label (E-562); a pause or a start
+	// changes no data and the other undoes it (E-569).
 	if _, ok := obj["usedFor"]; ok {
+		return "low"
+	}
+	if _, ok := obj["paused"]; ok {
 		return "low"
 	}
 	var access map[string]json.RawMessage

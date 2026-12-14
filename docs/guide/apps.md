@@ -43,6 +43,22 @@ Apps and catalog cards show what an app is for above the product's name, such as
 
 Result: the apps page shows your word above the product's name. It is a label: the app is not touched.
 
+## Pause an app nobody needs right now
+
+An app nobody uses for a while, such as a survey tool between two surveys, still takes memory. Pause it, and start it again when you need it: it keeps all its data and settings. Admins only.
+
+1. Open the app's page from Apps, or find it on Apps under **Use** among the apps hardly anyone uses.
+2. Press **Pause**. The page says what pausing does and how much memory it frees.
+3. Press **Yes, pause**. Your click approves it as a change: the cell backs the app up first, then stops it.
+
+Result: Apps shows it in grey as "Paused", at the end of the list, with who paused it and when. Nobody can open it meanwhile, its tools leave people's assistants, and the cell does not back it up again: the backup it took before the pause holds all of its data.
+
+To start it again, press **Start** on its page, or next to it under **Use**. It is back within a minute or two, checked as after an update. If it does not come up, it stays paused and the change says why.
+
+- While an app is paused, the cell answers "start it first" to an update, a restart or bringing back a backup. You can still remove it.
+- An agent may suggest pausing an app, for example when memory runs low. Its pause waits for your yes under Changes.
+- A person's own app, a copy and a database on its own cannot be paused.
+
 ## Finish the app's setup
 
 An app that makes its first visitor its admin, or ships a default password, waits for its setup. Until then only the cell's admins can open it and use its tools in their assistants, and its extra addresses and ports stay closed, so nobody else can claim it. Reinstalled over the data it kept, the same app stays set up; another app under the name waits for its own setup.
