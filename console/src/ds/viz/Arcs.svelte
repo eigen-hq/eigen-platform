@@ -11,7 +11,7 @@
       {#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style="stop-color:var(--vz{i + 1},var(--viz))" />{/each}
     </linearGradient>
   </defs>
-  {#each layers as l, i (l.label)}
+  {#each layers as l, i (i)}
     {@const r = 11 + i * (42 / Math.max(1, layers.length - 1))}
     <path d="M{62 - r} 59 A{r} {r} 0 0 1 {62 + r} 59" pathLength="1" class:open={!l.done} style:--j={i} style:stroke={l.done ? `url(#${id}) var(--viz)` : undefined}><title>{l.label}: {l.note}</title></path>
   {/each}

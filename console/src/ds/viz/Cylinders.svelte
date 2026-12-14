@@ -5,7 +5,7 @@
 </script>
 
 <div class="vc" role="img" aria-label={label}>
-  {#each items as x, i (x.name)}<i style:height="{(12 + (x.size / top) * 36).toFixed(0)}px" style:--p={(i / Math.max(1, items.length - 1)).toFixed(3)} title="{x.name}: {x.note}"></i>{/each}
+  {#each items as x, i (i)}<i style:height="{(12 + (x.size / top) * 36).toFixed(0)}px" style:--p={(i / Math.max(1, items.length - 1)).toFixed(3)} title="{x.name}: {x.note}"></i>{/each}
 </div>
 
 <style>
