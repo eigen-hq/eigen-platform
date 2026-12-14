@@ -248,7 +248,10 @@ func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 			denies = append(denies, r.inSet(env, false))
 		}
 	}
-	denied := or(denies...)
+	// The cell's own count as being in every place and pass every deny
+	// and limit, but sign in where the rules ask it.
+	own := setOf(CellRanges...)
+	denied := minus(or(denies...), own)
 	var clauses []region
 	if list := allowList(rules); len(list) > 0 {
 		for _, r := range list {
@@ -257,14 +260,14 @@ func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 				when = []Match{{}}
 			}
 			for _, m := range when {
-				clauses = append(clauses, region{set: minus(m.whereSet(env, false), r.exceptSet(env, false)),
+				clauses = append(clauses, region{set: or(minus(m.whereSet(env, false), r.exceptSet(env, false)), own),
 					signIn: r.Effect == RuleSignIn || m.identity(), groups: m.Groups, people: m.People})
 			}
 		}
 	} else {
 		set := everyone
 		if s.Reach() == AppReachNetwork {
-			set = setOf(env.Network...)
+			set = setOf(append(slices.Clone(env.Network), CellRanges...)...)
 		}
 		clauses = []region{{set: set, signIn: s.CellLogin()}}
 	}
@@ -333,14 +336,14 @@ func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 			route := WebRoute{Path: t, SignIn: g.signIn, Groups: g.groups, People: g.people}
 			for i, l := range lims {
 				if mask&(1<<i) != 0 {
-					set = and(set, l.inSet(env, false))
+					set = and(set, minus(l.inSet(env, false), own))
 					if l.Effect == RuleLimit {
 						route.Limits = append(route.Limits, l.Name)
 					} else {
 						route.Check = true
 					}
 				} else {
-					set = minus(set, l.inSet(env, false))
+					set = minus(set, minus(l.inSet(env, false), own))
 				}
 			}
 			if empty(set) {
@@ -352,8 +355,9 @@ func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 			out = append(out, route)
 		}
 	}
-	// The rest of the path is refused, but the cell's own, which pass.
-	return append(out, WebRoute{Path: t, Sources: minus(everyone, setOf(CellRanges...)).Prefixes(), Refuse: true}), nil
+	// The rest of the path is refused, but the cell's own: past the rules
+	// they reach the app's own routes, as without them.
+	return append(out, WebRoute{Path: t, Sources: minus(everyone, own).Prefixes(), Refuse: true}), nil
 }
 
 // PortSources are who reach the app's port under its rules (E-545):
@@ -576,43 +580,27 @@ func Except(ps []netip.Prefix, x netip.Prefix) []netip.Prefix {
 	return minus(setOf(ps...), setOf(x)).Prefixes()
 }
 
-// ByWhere tells whether an app with no login of its own lets people open
-// its web address by where they are alone (E-542, E-545): its reach is the
-// company network, or the allow rules of the whole app let some in by
-// address without anyone signing in, and none lets in everyone so. The
-// platform reaches apps from inside the cell, so a call through it would
-// pass that gate from anywhere.
+// ByWhere tells whether an app with no login of its own keeps anyone from
+// a part of its web address by where they are alone (E-542, E-545): its
+// reach is the company network and no rule of the whole app replaces it,
+// or a web rule lets some in, or keeps some out, by where they are without
+// a sign-in. The platform reaches apps from inside the cell, so a call
+// through it would pass that gate from anywhere.
 func (s *AppSpec) ByWhere() bool {
 	if s.Access.Auth.Mode != "none" && s.Access.Auth.Mode != "proxy" {
 		return false
 	}
-	var list []Rule
-	for _, r := range allowList(s.inRules("/", "")) {
-		if r.Path == "" {
-			list = append(list, r)
-		}
+	whole := slices.ContainsFunc(s.inRules("/", ""), func(r Rule) bool { return r.allows() && cmpPath(r.Path) == "/" })
+	if !whole && s.Open() && s.Reach() == AppReachNetwork {
+		return true
 	}
-	if len(list) == 0 {
-		return s.Open() && s.Reach() == AppReachNetwork
-	}
-	where := false
-	for _, r := range list {
-		if r.Effect == RuleSignIn {
+	for _, r := range s.Rules {
+		if r.dir() != RuleIn || r.Port != "" || r.Effect == RuleSignIn || r.Effect == RuleLimit || r.Effect == RuleCheck {
 			continue
 		}
-		when := r.When
-		if len(when) == 0 {
-			when = []Match{{}}
-		}
-		for _, m := range when {
-			switch {
-			case m.identity():
-			case !m.where() && len(r.Except) == 0:
-				return false
-			default:
-				where = true
-			}
+		if len(r.Except) > 0 || slices.ContainsFunc(r.When, func(m Match) bool { return !m.identity() && m.where() }) {
+			return true
 		}
 	}
-	return where
+	return false
 }

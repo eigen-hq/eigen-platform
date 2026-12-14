@@ -26,14 +26,13 @@ import (
 // visitor by the connection's own address (ClientIP, which no header fakes)
 // at the most specific path to the app through what the rules ask (sign-in,
 // groups, limits, the check), and refuses the rest of each path. What falls
-// past them reaches the app's own routes, which then let in only the cell's
-// own (its health checks and the mesh's router).
+// past them is the cell's own (its health checks and the mesh's router),
+// the sign-in's own paths, and the app's extra hosts, which the rules do
+// not cover.
 
 const (
 	// rulesRoute is the app's IngressRoute of its rules.
 	rulesRoute = "cell-rules"
-	// cellOnly lets in only the cell's own networks.
-	cellOnly = "cell-only"
 	// refuseMiddle refuses everyone it sees.
 	refuseMiddle = "refused"
 	// rulesPriority puts the rules' routes before the app's own, which the
@@ -208,22 +207,12 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 		}
 		mw(stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}})
 	}
-	mw(cellOnly, map[string]any{"ipAllowList": map[string]any{"sourceRange": toAnySlice(cellSources())}})
 	route := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRoute",
 		"metadata": map[string]any{"name": rulesRoute, "namespace": ns, "labels": toAny(edgeMeta(app, rulesRoute).Labels)},
 		"spec":     map[string]any{"entryPoints": []any{"websecure"}, "routes": out, "tls": map[string]any{}},
 	}}
 	return append(objs, route), nil
-}
-
-// cellSources are the cell's own networks, which pass every web rule.
-func cellSources() []string {
-	var out []string
-	for _, p := range cellv1.CellRanges {
-		out = append(out, p.String())
-	}
-	return out
 }
 
 // limitAt is the app's route limit that holds at path: the longest whose

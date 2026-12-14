@@ -72,6 +72,7 @@ func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector ma
 			{Protocol: ptr(p.Protocol), Port: ptr(intstr.FromInt32(p.Target()))},
 		}}},
 	}}
+	np.Annotations = maps.Clone(m.Annotations)
 	portSources(app, env, p, svc, np)
 	return []client.Object{svc, np}
 }

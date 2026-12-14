@@ -85,8 +85,13 @@ func (s *Server) rulesFit(ctx context.Context, app *cellv1.App, spec *cellv1.App
 	if why := spec.CheckRules(env, app.Block()); why != nil {
 		return refusal(app.Name, why)
 	}
+	// Groups and people as they are named when the rules change: a group
+	// gone since keeps out its old members and holds up no other change.
 	var groups, people []string
 	for _, r := range spec.Rules {
+		if slices.ContainsFunc(app.Spec.Rules, func(o cellv1.Rule) bool { return reflect.DeepEqual(o, r) }) {
+			continue
+		}
 		for _, m := range slices.Concat(r.When, r.Except) {
 			groups, people = append(groups, m.Groups...), append(people, m.People...)
 		}
@@ -267,6 +272,11 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err := readJSON(r, &q); err != nil {
 		return err
 	}
+	ask := &Error{Status: http.StatusBadRequest, Code: "check-what", Msg: "Say who asks, or where the app connects",
+		Detail: "from (an address, a person, or the mesh) with a path or a port, or to (an address or the cell's apps, with a port)."}
+	if (q.From == nil) == (q.To == nil) {
+		return ask
+	}
 	spec := app.Spec
 	tried := "the app's rules"
 	if q.Rules != nil {
@@ -279,8 +289,6 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return err
 	}
-	ask := &Error{Status: http.StatusBadRequest, Code: "check-what", Msg: "Say who asks, or where the app connects",
-		Detail: "from (an address, a person, or the mesh) with a path or a port, or to (an address or the cell's apps, with a port)."}
 	a := reachAnswer{Order: cellv1.RuleOrder, Tried: tried, Ahead: []string{}}
 	switch {
 	case q.From != nil && q.To == nil:

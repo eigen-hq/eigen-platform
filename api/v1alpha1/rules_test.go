@@ -161,6 +161,7 @@ func TestRoutesMatchEval(t *testing.T) {
 		{Name: "staff sign in", Effect: RuleSignIn, When: []Match{{Addresses: []string{"45.0.0.0/8"}}}},
 		{Name: "slow", Effect: RuleLimit, Limit: &VisitorLimit{PerMinute: 10}, Except: []Match{{Places: []string{"Office Berlin"}}}},
 		{Name: "admin", Effect: RuleAllow, Path: "/admin", When: []Match{{Places: []string{"Office Berlin"}}}},
+		{Name: "hr", Effect: RuleSignIn, Path: "/hr", When: []Match{{Places: []string{"Office Berlin"}, Groups: []string{"hr"}}}},
 	}
 	if err := s.CheckRules(env, false); err != nil {
 		t.Fatal(err)
@@ -186,14 +187,14 @@ func TestRoutesMatchEval(t *testing.T) {
 		return best
 	}
 	rnd := rand.New(rand.NewPCG(1, 2))
-	samples := []string{"203.0.113.3", "45.10.20.1", "45.1.1.1", "198.51.100.17", "8.8.8.8", "2001:db8:10::9"}
+	samples := []string{"10.42.3.4", "203.0.113.3", "45.10.20.1", "45.1.1.1", "198.51.100.17", "8.8.8.8", "2001:db8:10::9"}
 	for range 500 {
 		samples = append(samples, netip.AddrFrom4([4]byte{byte(rnd.IntN(256)), byte(rnd.IntN(256)), byte(rnd.IntN(256)), byte(rnd.IntN(256))}).String())
 	}
 	for _, a := range samples {
 		addr := netip.MustParseAddr(a)
-		for _, path := range []string{"/", "/admin/x"} {
-			d := s.EvalIn(env, Visitor{Addr: addr}, path, "")
+		for _, path := range []string{"/", "/admin/x", "/hr"} {
+			d := s.EvalIn(env, Visitor{Addr: addr, Cell: within(addr, CellRanges)}, path, "")
 			r := pick(addr, path)
 			if (r != nil) != d.Allow {
 				t.Fatalf("%s %s: eval %+v, route %+v", a, path, d, r)
@@ -202,5 +203,36 @@ func TestRoutesMatchEval(t *testing.T) {
 				t.Fatalf("%s %s: eval %+v, route %+v", a, path, d, r)
 			}
 		}
+	}
+}
+
+// The cell's own (the mesh's devices through its router) pass where and
+// denies, never the sign-in; an app kept to places without a sign-in is
+// not worked in through the platform, whatever path the rule holds for;
+// a place outward passes the same test as an address.
+func TestRuleCellAndWhere(t *testing.T) {
+	env := ruleEnv()
+	s := wiki()
+	s.Rules = []Rule{{Name: "hr", Effect: RuleSignIn, Path: "/hr", When: []Match{{Places: []string{"Office Berlin"}, Groups: []string{"hr"}}}}}
+	if d := s.EvalIn(env, Visitor{Mesh: true}, "/hr", ""); !d.Allow || !d.SignIn || !slices.Equal(d.Groups, []string{"hr"}) {
+		t.Errorf("the mesh at /hr: %+v", d)
+	}
+	open := &AppSpec{Access: Access{Subdomain: "site", Port: 80, Auth: Auth{Mode: "none"}}}
+	if open.ByWhere() {
+		t.Error("an open app counts as kept by where")
+	}
+	open.Rules = []Rule{{Name: "admin", Effect: RuleAllow, Path: "/admin", When: []Match{{Places: []string{"Office Berlin"}}}}}
+	if !open.ByWhere() {
+		t.Error("/admin kept to the office does not count")
+	}
+	open.Rules = []Rule{{Name: "all", Effect: RuleAllow, Path: "/"}}
+	if open.ByWhere() {
+		t.Error("an explicit / for everyone counts")
+	}
+	env.Places["Lab"] = []netip.Prefix{netip.MustParsePrefix("169.254.169.254/32")}
+	out := wiki()
+	out.Rules = []Rule{{Name: "lab", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Places: []string{"Lab"}}}}}
+	if err := out.CheckRules(env, false); err == nil || err.Code != "rule-office" {
+		t.Errorf("a place on a link-local address outward: %v", err)
 	}
 }

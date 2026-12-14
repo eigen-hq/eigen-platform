@@ -341,25 +341,29 @@ func allowList(rules []Rule) []Rule {
 // port (a name of access.ports), and which rule decides (E-545).
 func (s *AppSpec) EvalIn(env *RuleEnv, v Visitor, path, port string) Decision {
 	web := port == ""
-	if v.Cell || web && v.Mesh {
-		return Decision{Allow: true, Why: "the cell's own pass every rule on the web: its health checks, and the devices of its mesh, which arrive through its router"}
+	if v.Cell && !web {
+		return Decision{Allow: true, Why: "the cell's own pods reach its ports past its rules"}
 	}
+	// The cell's own on the web (its health checks, and the devices of its
+	// mesh, which arrive through its router) count as being in every place
+	// and pass every deny and limit, but sign in where the rules ask it.
+	own := web && (v.Cell || v.Mesh)
 	rules := s.inRules(path, port)
 	for _, r := range rules {
-		if r.Effect == RuleDeny && r.holdsIn(env, v) {
+		if !own && r.Effect == RuleDeny && r.holdsIn(env, v) {
 			return Decision{Rule: r.Name, Why: fmt.Sprintf("rule %q keeps it out", r.Name)}
 		}
 	}
 	var d Decision
 	if list := allowList(rules); len(list) > 0 {
-		d = s.evalList(env, v, list)
+		d = s.evalList(env, v, list, own)
 	} else {
-		d = s.preset(env, v, web)
+		d = s.preset(env, v, web, own)
 	}
 	if d.Allow && d.SignIn && v.Person != "" && len(s.Access.Groups) > 0 && !slices.ContainsFunc(s.Access.Groups, func(g string) bool { return slices.Contains(v.Groups, g) }) {
 		return Decision{Rule: d.Rule, Why: v.Person + " is in none of the app's groups (" + strings.Join(s.Access.Groups, ", ") + ")"}
 	}
-	if d.Allow {
+	if d.Allow && !own {
 		for _, r := range rules {
 			if (r.Effect == RuleLimit || r.Effect == RuleCheck) && r.holdsIn(env, v) {
 				if r.Effect == RuleLimit {
@@ -374,12 +378,12 @@ func (s *AppSpec) EvalIn(env *RuleEnv, v Visitor, path, port string) Decision {
 }
 
 // evalList lets v in by the allow rules of one target.
-func (s *AppSpec) evalList(env *RuleEnv, v Visitor, list []Rule) Decision {
+func (s *AppSpec) evalList(env *RuleEnv, v Visitor, list []Rule, own bool) Decision {
 	var names []string
 	var signIn *Decision
 	for _, r := range list {
 		names = append(names, fmt.Sprintf("%q", r.Name))
-		if r.excepted(env, v) {
+		if !own && r.excepted(env, v) {
 			continue
 		}
 		when := r.When
@@ -387,7 +391,7 @@ func (s *AppSpec) evalList(env *RuleEnv, v Visitor, list []Rule) Decision {
 			when = []Match{{}}
 		}
 		for _, m := range when {
-			if !m.whereHolds(env, v) {
+			if !own && !m.whereHolds(env, v) {
 				continue
 			}
 			if r.Effect != RuleSignIn && !m.identity() {
@@ -426,11 +430,11 @@ func union(a, b []string) []string {
 
 // preset is the app's reach (E-528) as an allow list: what holds without
 // allow rules. A port is open to everyone who reaches the cell (E-214).
-func (s *AppSpec) preset(env *RuleEnv, v Visitor, web bool) Decision {
+func (s *AppSpec) preset(env *RuleEnv, v Visitor, web, own bool) Decision {
 	switch {
 	case !web:
 		return Decision{Allow: true, Why: "its port is open to everyone who reaches the cell's address"}
-	case s.Reach() == AppReachNetwork && !v.inNetwork(env):
+	case s.Reach() == AppReachNetwork && !own && !v.inNetwork(env):
 		return Decision{Why: "its reach is the company network alone"}
 	case s.CellLogin():
 		return Decision{Allow: true, SignIn: true, Groups: s.Access.Groups, Why: "its reach: " + reachText[s.Reach()]}

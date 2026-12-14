@@ -18,7 +18,8 @@ import (
 // closed to them unless it is added here and to granted on purpose.
 var grantedRoutes = map[string][]string{
 	RoleAuditor: {"GET /v0/users", "GET /v0/security", "GET /v0/actions", "GET /v0/login-policy", "GET /v0/groups", "GET /v0/sso-clients", "GET /v0/support", "GET /v0/malware", "GET /v0/quarantine", "GET /v0/boundary", "GET /v0/wiring", "GET /v0/sign-ins", "GET /v0/alerts", "GET /v0/alerts/{name}",
-		"GET /v0/protection", "GET /v0/protection/bans", "GET /v0/mail/senders"},
+		"GET /v0/protection", "GET /v0/protection/bans", "GET /v0/mail/senders",
+		"GET /v0/apps/{name}/rules", "POST /v0/apps/{name}/rules/check", "GET /v0/places"},
 	RoleManager: {"POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject"},
 }
 
@@ -57,7 +58,8 @@ func TestAuditor(t *testing.T) {
 		// share like every person (E-147).
 		// Their own work inside an app, with their rights there (E-535).
 		if rt.method == "GET" || rt.role == "" || strings.HasPrefix(rt.path, "/v0/me/") || strings.HasPrefix(rt.path, "/v0/context") || rt.path == "/v0/apps/{name}/api" ||
-			rt.path == "/v0/malware/check" { // a question, for which a body fits (E-463)
+			rt.path == "/v0/malware/check" || // a question, for which a body fits (E-463)
+			rt.path == "/v0/apps/{name}/rules/check" { // so is whether a visitor gets in (E-545)
 			continue
 		}
 		path := strings.NewReplacer("{name}", "notes", "{id}", "1").Replace(rt.path)

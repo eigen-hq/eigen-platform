@@ -179,7 +179,16 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 				RuleStep{Text: "Make the place with its addresses.", Operation: "setPlace"})
 		}
 	}
-	for _, a := range m.Addresses {
+	addrs := slices.Clone(m.Addresses)
+	if !in {
+		// A place's addresses outward pass the same test as an address.
+		for _, n := range m.Places {
+			for _, p := range env.Places[n] {
+				addrs = append(addrs, p.String())
+			}
+		}
+	}
+	for _, a := range addrs {
 		p, err := ParseRange(a)
 		switch {
 		case err != nil:
@@ -282,7 +291,10 @@ func (s *AppSpec) lockout(env *RuleEnv) *RuleRefusal {
 			continue
 		}
 		routes, err := s.targetRoutes(env, cmpPath(r.Path))
-		if err == nil && len(routes) == 1 {
+		outside := slices.ContainsFunc(routes, func(w WebRoute) bool {
+			return !w.Refuse && (w.Sources == nil || !empty(minus(setOf(w.Sources...), setOf(CellRanges...))))
+		})
+		if err == nil && !outside {
 			return refuse(r, "rule-locks-out", "Nobody would open "+pathWords(r.Path),
 				"The rules keep out every visitor, the admins too; only the cell's own health checks would pass.",
 				RuleStep{Text: "Allow at least the places or groups that work with it.", Operation: "setReachRules"},

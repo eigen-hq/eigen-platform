@@ -510,16 +510,6 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		if checks && !attacked {
 			ruled = append(ruled, anubisObjects(app, svc)...)
 		}
-		// What falls past the rules' routes reaches the app's own, which
-		// then let in the cell's own alone.
-		for _, o := range objs {
-			if ing, ok := o.(*networkingv1.Ingress); ok && ing.Name != aliasRoutes {
-				if ing.Annotations == nil {
-					ing.Annotations = map[string]string{}
-				}
-				ing.Annotations[routerMiddlewares] = joinMiddlewares(middlewares(app, cellOnly), ing.Annotations[routerMiddlewares])
-			}
-		}
 		objs = uniqueObjects(append(objs, ruled...))
 	}
 	// The wildcard covers the cell's domain only: an own app under the

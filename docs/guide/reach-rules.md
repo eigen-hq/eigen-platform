@@ -36,7 +36,7 @@ A rule that only keeps people out, or keeps an app from places, applies by itsel
 3. Without rules that let people in, the app's reach decides, and outward what it needs.
 4. Limits and the visitor check add up.
 
-The cell's own always pass on the web: its health checks, and the devices in its mesh, which arrive through its own router. An app the rules open only by where people are, with no sign-in, is not worked in through the platform, since the platform reaches it from inside the cell.
+The cell's own count as being in every place and pass every deny and limit: its health checks, and the devices in its mesh, which arrive through its own router. They still sign in where a rule asks for it. The app's extra hosts are not covered by the rules yet and keep the reach they had. An app the rules open only by where people are, with no sign-in, is not worked in through the platform, since the platform reaches it from inside the cell.
 
 ## What the cell refuses, and why
 

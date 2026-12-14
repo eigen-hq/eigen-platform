@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,9 +20,13 @@ func TestReachRules(t *testing.T) {
 	offices := []cellv1.Rule{{Name: "offices", Effect: cellv1.RuleAllow, When: []cellv1.Match{{Places: []string{"Office Berlin"}}}}}
 	payroll := installed("payroll", "oidc")
 	payroll.Spec.Rules = offices
+	// A group named once and gone since holds up no other change.
+	gone := []cellv1.Rule{{Name: "old team", Effect: cellv1.RuleSignIn, Path: "/team", When: []cellv1.Match{{Groups: []string{"Gone"}}}}}
+	books := installed("books", "oidc")
+	books.Spec.Rules = gone
 	places := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.PlacesConfig}}
 	cfg := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.localhost", "address": "203.0.113.200"}}
-	h := newHarness(t, installed("wiki", "oidc"), payroll, places, cfg)
+	h := newHarness(t, installed("wiki", "oidc"), payroll, books, places, cfg)
 
 	if code, body := h.do("PUT", "/v0/places/Office%20Berlin", "admin", map[string]any{"addresses": []string{"203.0.113.0/28"}, "why": "the office's line"}); code != 200 {
 		t.Fatalf("place: %d %v", code, body)
@@ -53,6 +58,9 @@ func TestReachRules(t *testing.T) {
 	unknown := []cellv1.Rule{{Name: "lab", Effect: cellv1.RuleAllow, When: []cellv1.Match{{Places: []string{"Lab"}}}}}
 	if code, body := h.do("PUT", "/v0/apps/wiki/rules", "admin", map[string]any{"rules": unknown}); code != 409 || field(body, "code") != "rule-place" || field(body, "evidence") != "/v0/apps/wiki/rules" {
 		t.Errorf("a place the cell lacks: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/apps/books/rules", "admin", map[string]any{"rules": append(slices.Clone(gone), cellv1.Rule{Name: "limit", Effect: cellv1.RuleLimit, Limit: &cellv1.VisitorLimit{PerMinute: 60}})}); code != 202 {
+		t.Errorf("a rule beside one whose group is gone: %d %v", code, body)
 	}
 	if code, body := h.do("PUT", "/v0/apps/payroll/rules", "admin", map[string]any{"rules": offices}); code != 409 || field(body, "code") != "rule-same" {
 		t.Errorf("the same rules: %d %v", code, body)

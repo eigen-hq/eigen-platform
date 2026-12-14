@@ -9,7 +9,7 @@ import (
 )
 
 // RuleOrder is how the rules decide, in the words every answer shows (E-545).
-const RuleOrder = "A deny wins, also for every path below its own. Then the allow rules of the most specific path or port that has any are its whole list: one that holds lets the visitor in, and the least it asks of them wins. Without allow rules the app's reach decides who opens it and what it needs decides where it connects. Limits and the visitor check add up. The cell's own always pass on the web: its health checks, and the devices of its mesh, which arrive through its router."
+const RuleOrder = "A deny wins, also for every path below its own. Then the allow rules of the most specific path or port that has any are its whole list: one that holds lets the visitor in, and the least it asks of them wins. Without allow rules the app's reach decides who opens it and what it needs decides where it connects. Limits and the visitor check add up. The cell's own on the web, its health checks and the devices of its mesh, which arrive through its router, count as being in every place and pass every deny and limit, but sign in where the rules ask it."
 
 // RuleLine is one part of an app's rules in words (E-545): what holds for
 // one target, the rules it comes from, and one deliberate step deeper the

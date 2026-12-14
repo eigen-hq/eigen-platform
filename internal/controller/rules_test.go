@@ -59,7 +59,7 @@ func TestReachRules(t *testing.T) {
 	if route == nil || route.GetName() != rulesRoute {
 		t.Fatalf("no IngressRoute: %v", names)
 	}
-	for _, want := range []string{refuseMiddle, cellOnly} {
+	for _, want := range []string{refuseMiddle} {
 		if !names[want] {
 			t.Errorf("no middleware %s: %v", want, names)
 		}
@@ -92,7 +92,7 @@ func TestReachRules(t *testing.T) {
 	// The office reaches /, by its own address; the rest of / is refused
 	// below it.
 	office, refused := find("/", false), find("/", true)
-	if office == nil || !strings.Contains(office.match, "ClientIP(`203.0.113.0/28`") || refused == nil || refused.priority >= office.priority {
+	if office == nil || !strings.Contains(office.match, "ClientIP(") || !strings.Contains(office.match, "`203.0.113.0/28`") || refused == nil || refused.priority >= office.priority {
 		t.Errorf("/ routes %+v", got)
 	}
 	// /public is open to anyone, no address on its match.
