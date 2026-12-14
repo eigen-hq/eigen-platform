@@ -128,6 +128,12 @@ Read a doc when the task needs it, and only the part you need. Never read all of
     - Open standards first (OIDC, SCIM, MCP, CalDAV and iCalendar, JSCalendar, WebDAV, S3, SMTP and IMAP, OpenAPI). Where none fits, the platform gives generic access to each app's own interface as the person, and the consumer (an app, an agent) adapts to that interface. The platform never builds a translation layer for one consumer.
     - A format of our own only when no standard exists and several unrelated apps need it: defined and documented in this repo, never in an app's repo, and named neutrally (guardrail 7).
     - The test before building: would an unrelated app (Nextcloud, Odoo, a company's own build) use this exactly as written, and would it still make sense if Eigen Office did not exist? If not, it does not go into the platform.
+12. Free and open source only, safe to run for customers. A major selection criterion, checked before features or fit: every building block the platform ships or pulls (tool, library, image, plugin, rule set, dataset, catalog app) must be one we may run for paying customers inside an AGPL platform, without legal or regulatory risk.
+    - Code under an OSI-approved license, data under an open data license (CC0, CC BY, ODbL), compatible with the AGPL.
+    - Nothing whose terms limit hosting for others, commercial use, field of use or redistribution: no BSL, SSPL, Elastic License, Commons Clause, "sustainable use" or "fair code" licenses, no vendor EULA (MaxMind GeoLite2, for example), no download that needs an account, a key or accepted terms. A free tier of a proprietary product is not open source.
+    - No telemetry or calls home to a third party by default: a cell sends nothing out that its admin did not switch on (data protection).
+    - Check the license of the exact version you pin, since projects relicense; record license and version in the E-xx, and meet its duties (attribution, notices, source offer).
+    - If no candidate passes, say so and ask; never pick one that does not.
 
 ## Conventions
 
@@ -137,7 +143,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - Tests: unit tests next to the code, controllers with envtest, end to end against a local cell.
 - The `Makefile` is the only entry point (`make help` lists the targets).
 - Times: the backend stores, computes and answers in UTC (RFC 3339; in text `cell.Stamp`, "2006-01-02 15:04 UTC"). Only where a person reads it does a time turn into theirs: the console into the browser's zone, mails and warning channels into the cell's zone with UTC beside it (E-426).
-- Never take versions from memory. When adding a building block, look up its current stable version, pin it and note it in `docs/decisions.md`. The research notes there show that several building blocks changed a lot recently.
+- Never take versions or licenses from memory. When adding a building block, look up its current stable version and its license (guardrail 12), pin it and note both in `docs/decisions.md`. The research notes there show that several building blocks changed a lot recently.
 
 ## Technical names
 
