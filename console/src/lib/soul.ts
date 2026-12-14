@@ -1,4 +1,4 @@
-// The agents' manner in words and pictures (E-553 to E-556): quiet hours
+// The agents' manner in words and pictures (E-554 to E-557): quiet hours
 // as a day, an offer of what an agent learned as a question. Pure, so the
 // tests run under node.
 import type { components } from "./api/schema";

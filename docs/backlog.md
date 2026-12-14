@@ -159,6 +159,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 - Add a machine over SSH from the console, building on the join command
 - Latency per site
 - Access for people through the mesh: the console shows how a device joins; the mesh joined to the company network (apps already reach office devices, E-419)
+- Mesh shown on the test cell (built, not yet checked there): a device logs in through the browser (E-56); a client outside the cell joins and reaches the cell's apps; an app with reach "company network and mesh" refuses an internet client and admits a mesh device (E-528); a personal app's database reaches only its owner's devices (E-431)
 
 ### Self-hosting
 

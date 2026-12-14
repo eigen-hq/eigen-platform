@@ -1438,7 +1438,7 @@ export function cell(now: number, domain: string): Cell {
     { id: "n-02", scope: { kind: "app", name: "nextcloud" }, kind: "fact", text: "The preview generator peaks near 700 MiB (usage of 7 days, step 5 of diagnose-nextcloud-x4mq).", writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(20 * MIN) },
     { id: "n-03", scope: { kind: "app", name: "vaultwarden" }, kind: "fact", text: "1.36.1 fails its health check on this cell: the admin page answers 500 until the config is migrated.", writerKind: "agent", writer: "ops", createdAt: at(5 * DAY) },
     { id: "n-04", scope: { kind: "cell", name: "" }, kind: "fact", text: "m3 is the small machine; do not place new apps there.", writerKind: "person", writer: "jonas", createdAt: at(11 * DAY), retiredAt: at(2 * DAY), retiredBy: "anna" },
-    // The company's own words and rules, and what the agents keep about each person (E-557).
+    // The company's own words and rules, and what the agents keep about each person (E-558).
     { id: "n-05", scope: { kind: "cell", name: "" }, kind: "word", text: "\"The cloud\" means Files (Nextcloud).", writerKind: "agent", writer: "ops", task: "ask-wiki-edit-r2dn", createdAt: at(6 * DAY) },
     { id: "n-06", scope: { kind: "cell", name: "" }, kind: "rule", text: "Scans in Paperless are never deleted, not even when tidying up.", writerKind: "person", writer: "lea", createdAt: at(16 * DAY) },
     ...(["anna", "paul", "ida", "lea"] as const).flatMap((u, i): S["Note"][] => {
@@ -1994,9 +1994,9 @@ export function cell(now: number, domain: string): Cell {
         health: {
           checked: at(9 * HOUR),
           blocklists: [
-            { list: "Spamhaus ZEN", zone: "zen.spamhaus.org", of: "203.0.113.11", state: "clear" },
-            { list: "SpamCop", zone: "bl.spamcop.net", of: "203.0.113.11", state: "listed", code: "127.0.0.2" },
-            { list: "Spamhaus DBL", zone: "dbl.spamhaus.org", of: domain, state: "unknown", code: "127.255.255.254" },
+            { list: "Spamhaus ZEN (Data Query Service)", zone: "zen.dq.spamhaus.net", of: "203.0.113.11", state: "clear", lookup: "https://check.spamhaus.org/results/?query=203.0.113.11" },
+            { list: "SpamCop", zone: "bl.spamcop.net", of: "203.0.113.11", state: "listed", code: "127.0.0.2", lookup: "https://www.spamcop.net/bl.shtml?203.0.113.11" },
+            { list: "Spamhaus DBL (Data Query Service)", zone: "dbl.dq.spamhaus.net", of: domain, state: "unknown", code: "127.255.255.254", lookup: `https://check.spamhaus.org/results/?query=${domain}` },
           ],
           policy: { state: "elsewhere", mode: "enforce", mx: ["aspmx.l.google.com", "*.aspmx.l.google.com"] },
           certificate: at(-62 * DAY),

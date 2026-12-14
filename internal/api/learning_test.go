@@ -14,7 +14,7 @@ import (
 )
 
 // An agent offers to restart alone after five yeses in a row, and to ask
-// first before updates after two of its own were undone (E-556); an admin
+// first before updates after two of its own were undone (E-557); an admin
 // decides, and only what comes after counts again.
 func TestLearning(t *testing.T) {
 	base := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)

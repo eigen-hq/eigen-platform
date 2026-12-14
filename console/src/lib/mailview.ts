@@ -7,7 +7,7 @@ import { mailStates } from "./mailhealth.ts";
 
 type S = components["schemas"];
 export type Tone = "ok" | "warn" | "neutral";
-export type MailRow = { key: string; icon: IconName; title: string; note: string; tone: Tone; link?: { href: string; label: string } };
+export type MailRow = { key: string; icon: IconName; title: string; note: string; tone: Tone; links?: { href: string; label: string }[] };
 
 // mailStates speaks the old icon names; the new set has its own.
 const ICON: Record<string, IconName> = { alert: "warn", shield: "shield", mail: "mail", server: "server", check: "check", lock: "lock", key: "key", clock: "log", users: "team", globe: "globe" };
@@ -38,7 +38,7 @@ function title(key: string, tone: Tone): string {
 export function delivery(s: S["MailServer"], now = Date.now()): { statement: string; tone: Tone; rows: MailRow[] } {
   const rows = mailStates(s, now)
     .filter((m) => m.key !== "check")
-    .map((m) => ({ key: m.key, icon: ICON[m.icon] ?? "info", title: title(m.key, m.tone), note: m.text, tone: m.tone, link: m.link }));
+    .map((m) => ({ key: m.key, icon: ICON[m.icon] ?? "info", title: title(m.key, m.tone), note: m.text, tone: m.tone, links: m.links }));
   const warn = rows.filter((r) => r.tone === "warn");
   const statement = rows.some((r) => r.key.startsWith("list-"))
     ? `${s.domain} is on a blocklist`

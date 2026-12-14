@@ -1,4 +1,4 @@
-// What the agents learned from the admins' decisions (E-556), once for
+// What the agents learned from the admins' decisions (E-557), once for
 // Settings and the dock: an answer in one shows in the other, and the
 // dock stops saying it noticed something.
 import { api, must } from "../../lib/api/client";

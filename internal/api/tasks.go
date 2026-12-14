@@ -743,7 +743,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	// How its person wants to be answered (E-553).
+	// How its person wants to be answered (E-554).
 	var person *claimPerson
 	if u, err := s.requesterOf(r.Context(), t.Spec.Requester); err != nil {
 		return err
@@ -818,7 +818,7 @@ func (s *Server) runsFor(ctx context.Context, t *cellv1.Task) (role, why string,
 // notesOf are the notes a run of t under role reads (E-105): a person's
 // task reads them only when it runs as an admin's, a viewer's none (E-234).
 // Nor does a request's: what staff wrote steers it (E-496). A person's
-// task also reads the notes about that person (E-557).
+// task also reads the notes about that person (E-558).
 func (s *Server) notesOf(ctx context.Context, t *cellv1.Task, role string) ([]store.Note, error) {
 	if t.Spec.Requester.Kind == "Human" && role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest {
 		return []store.Note{}, nil
@@ -832,7 +832,7 @@ func (s *Server) notesOf(ctx context.Context, t *cellv1.Task, role string) ([]st
 
 // claimView is the claimed task with the notes it reads (E-105), where
 // its run starts in the transcript (E-184) and how its person wants to be
-// answered (E-553).
+// answered (E-554).
 type claimView struct {
 	taskView
 	Notes  []store.Note `json:"notes"`

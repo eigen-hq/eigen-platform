@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Settings (E-552, E-553 to E-557): the agents adapt to the person. How
+  // Settings (E-552, E-554 to E-558): the agents adapt to the person. How
   // they talk to them (with the same example message beside it), what they
   // remember about them, when they leave them alone, whom they bring in
   // when stuck, what they learned from the admins and what they promised.

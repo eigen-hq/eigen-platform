@@ -6,7 +6,7 @@ import (
 )
 
 // Quiet hours run over midnight or within a day, in the cell's zone; the
-// same hour twice means none (E-553).
+// same hour twice means none (E-554).
 func TestQuiet(t *testing.T) {
 	berlin, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {

@@ -75,7 +75,7 @@ type User struct {
 	// Support is a support account's grant while it is let in (E-392).
 	Support *SupportGrant
 	// Preferences are how the person wants to be spoken to and when
-	// (E-553): their own, else cell.DefaultPreferences.
+	// (E-554): their own, else cell.DefaultPreferences.
 	Preferences cell.Preferences
 }
 

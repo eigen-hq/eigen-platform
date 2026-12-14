@@ -69,6 +69,11 @@ type protectionSettings struct {
 	FanOut             int                         `json:"fanOut"`
 	AIDay              int64                       `json:"aiDay"`
 	Senders            map[string]cell.SenderLimit `json:"senders"`
+	// Reputation are the reputation lists the cell asks, with their terms
+	// in plain words (E-553); ReputationKey says whether their key is set,
+	// never the key.
+	Reputation    []cell.KnownList `json:"reputation"`
+	ReputationKey bool             `json:"reputationKey"`
 }
 
 func settingsOf(p cell.Protection) protectionSettings {
@@ -77,6 +82,12 @@ func settingsOf(p cell.Protection) protectionSettings {
 		Senders: p.Senders}
 	if v.Senders == nil {
 		v.Senders = map[string]cell.SenderLimit{}
+	}
+	v.Reputation = []cell.KnownList{}
+	for _, l := range p.Reputation {
+		k := l.Known()
+		k.ReputationList = l
+		v.Reputation = append(v.Reputation, k)
 	}
 	for _, o := range p.Office {
 		v.Office = append(v.Office, o.String())
@@ -182,6 +193,11 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 	if ceil.Any() {
 		v.Ceilings = &ceil
 	}
+	key, err := s.reputationKey(ctx)
+	if err != nil {
+		return v, err
+	}
+	v.Settings.ReputationKey = key != ""
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return v, err
@@ -286,7 +302,11 @@ type protectionRequest struct {
 	Bandwidth          *int32    `json:"bandwidth,omitempty"`
 	FanOut             *int      `json:"fanOut,omitempty"`
 	AIDay              *int64    `json:"aiDay,omitempty"`
-	Reason             string    `json:"reason,omitempty"`
+	// Reputation replaces the lists; ReputationKey is their key, which only
+	// a person enters ("" removes it).
+	Reputation    *[]cell.ReputationList `json:"reputation,omitempty"`
+	ReputationKey *string                `json:"reputationKey,omitempty"`
+	Reason        string                 `json:"reason,omitempty"`
 }
 
 // apply sets q's fields on p, checked as far as they go without the cell.
@@ -338,7 +358,30 @@ func (q protectionRequest) apply(p cell.Protection) (cell.Protection, error) {
 			return p, protectionRefused("protection-office", "At most 32 office addresses", "Name the office's ranges instead of each address.")
 		}
 	}
+	if q.Reputation != nil {
+		lists, err := cell.CheckReputation(*q.Reputation)
+		if err != nil {
+			return p, protectionRefused("protection-reputation", "That is not a reputation list", err.Error())
+		}
+		p.Reputation = lists
+	}
+	if q.ReputationKey != nil && *q.ReputationKey != "" {
+		if err := cell.CheckReputationKey(*q.ReputationKey); err != nil {
+			return p, protectionRefused("protection-reputation-key", "That is not a list's key", err.Error())
+		}
+	}
 	return p, nil
+}
+
+// keyed are the names of the lists that take the key.
+func keyed(lists []cell.ReputationList) []string {
+	var out []string
+	for _, l := range lists {
+		if l.Keyed {
+			out = append(out, l.Known().Name)
+		}
+	}
+	return out
 }
 
 func protectionRefused(code, msg, detail string) *Error {
@@ -351,8 +394,17 @@ func proposeProtection(body []byte) (any, []string, error) {
 	if err := strictJSON(body, &q); err != nil {
 		return nil, nil, err
 	}
-	_, err := q.apply(cell.Protection{})
-	return q, nil, err
+	p, err := q.apply(cell.Protection{})
+	if err != nil || q.Reputation == nil {
+		return q, nil, err
+	}
+	// The person enters a keyed list's key as they approve; one already
+	// set stays when they enter none.
+	*q.Reputation = p.Reputation
+	if len(keyed(p.Reputation)) > 0 {
+		return q, []string{"reputationKey"}, nil
+	}
+	return q, nil, nil
 }
 
 // setProtection changes how the cell protects itself. Loosening is the
@@ -377,6 +429,39 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 			Detail: strings.ToUpper(over[:1]) + over[1:] + ". One cell that floods or spams gets the addresses every cell of its host shares blocked.",
 			Next:   []Step{{Text: "Stay within the host's limits.", Operation: "setProtection"}, {Text: "Give a sender a higher limit of its own, up to the host's.", Operation: "setSenderLimit"}}}
 	}
+	key, err := s.reputationKey(ctx)
+	if err != nil {
+		return err
+	}
+	newKey := key
+	if q.ReputationKey != nil {
+		newKey = *q.ReputationKey
+	}
+	names := keyed(p.Reputation)
+	if len(names) == 0 {
+		// No list takes it any more: it goes.
+		newKey = ""
+	}
+	// The key goes only to the lists it was entered for: a list that newly
+	// takes it needs it entered again, so a proposal cannot send the stored
+	// key to a zone of someone else's.
+	if added := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return slices.Contains(keyed(was.Reputation), n) }); len(added) > 0 && (q.ReputationKey == nil || *q.ReputationKey == "") {
+		newKey = ""
+	}
+	if len(names) > 0 && newKey == "" {
+		return &Error{Status: http.StatusBadRequest, Code: "protection-reputation-key", Msg: "Enter the list's key",
+			Detail: strings.Join(names, " and ") + " take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.",
+			Next:   []Step{{Text: "Set the lists again with reputationKey, the key your account with the list shows.", Operation: "setProtection"}, {Text: "Or choose a list that takes no key.", Operation: "setProtection"}}}
+	}
+	if newKey != key {
+		var v []byte
+		if newKey != "" {
+			v = []byte(newKey)
+		}
+		if err := s.upsertSecret(ctx, cell.SystemNamespace, cell.ReputationKey, map[string][]byte{"key": v}); err != nil {
+			return fmt.Errorf("the reputation lists' key: %w", err)
+		}
+	}
 	if err := s.writeProtection(ctx, p); err != nil {
 		return err
 	}
@@ -391,6 +476,13 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 			changed = append(changed, k+" "+cmp.Or(v, "none"))
 		}
 	}
+	switch newKey {
+	case key:
+	case "":
+		changed = append(changed, "reputation key removed")
+	default:
+		changed = append(changed, "reputation key set")
+	}
 	slices.Sort(changed)
 	detail := strings.Join(append(changed, q.Reason), "; ")
 	// What is newly left open goes to the admins (security mail).
@@ -404,6 +496,30 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil
+}
+
+// reputationKey is the reputation lists' key, "" while none is set.
+func (s *Server) reputationKey(ctx context.Context) (string, error) {
+	var sec corev1.Secret
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ReputationKey}, &sec)
+	if apierrors.IsNotFound(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("the reputation lists' key (secret %s): %w", cell.ReputationKey, err)
+	}
+	return string(sec.Data["key"]), nil
+}
+
+// Reputation are the reputation lists the mail server asks and their key
+// (E-553).
+func (s *Server) Reputation(ctx context.Context) ([]cell.ReputationList, string, error) {
+	p, _, err := s.protection(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	key, err := s.reputationKey(ctx)
+	return p.Reputation, key, err
 }
 
 func (s *Server) writeProtection(ctx context.Context, p cell.Protection) error {

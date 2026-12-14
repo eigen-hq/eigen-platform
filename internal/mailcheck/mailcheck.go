@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Resolver looks up DNS; *net.Resolver.
@@ -33,6 +35,10 @@ type Server struct {
 	Domain, Host, Address string
 	// Selector and DKIM are the DKIM selector and public key.
 	Selector, DKIM string
+	// Lists are the reputation lists an admin switched on (E-553), Key
+	// their key; the check asks only those.
+	Lists []cell.ReputationList
+	Key   string
 }
 
 // Record is one DNS record the server needs, and whether DNS answers with
@@ -134,6 +140,9 @@ type Listing struct {
 	State string `json:"state"`
 	// Code is its answer, such as 127.0.0.2.
 	Code string `json:"code,omitempty"`
+	// Lookup is the list's public page for what was asked, where the cell
+	// knows one.
+	Lookup string `json:"lookup,omitempty"`
 }
 
 const (
@@ -142,45 +151,40 @@ const (
 	Unknown = "unknown"
 )
 
-// blocklists are the lists most receivers ask (as Mail-in-a-Box does:
-// Spamhaus for the address and the domain), and SpamCop for the address.
-var blocklists = []struct{ name, zone string }{
-	{"Spamhaus ZEN", "zen.spamhaus.org"},
-	{"SpamCop", "bl.spamcop.net"},
-}
-
-// Blocklists asks each list about the server's address, and Spamhaus DBL
-// about the mail domain. A list answers 127.0.0.x for a listing; Spamhaus
-// answers 127.255.255.x (and DBL 127.0.1.255) when it refuses the query,
-// for one from a public resolver or past its limit: that is unknown, never
-// clear.
+// Blocklists asks each list about the server's address, or a domain list
+// about the mail domain (E-553). A list that refuses the query (a public
+// resolver, past its limit, a wrong key) is unknown, never clear.
 func Blocklists(ctx context.Context, dns Resolver, s Server) []Listing {
 	rev, err := reversed(s.Address)
-	if err != nil {
-		return nil
-	}
 	var out []Listing
-	for _, l := range blocklists {
-		out = append(out, ask(ctx, dns, l.name, l.zone, s.Address, rev+"."+l.zone))
-	}
-	return append(out, ask(ctx, dns, "Spamhaus DBL", "dbl.spamhaus.org", s.Domain, s.Domain+".dbl.spamhaus.org"))
-}
-
-func ask(ctx context.Context, dns Resolver, list, zone, of, name string) Listing {
-	l := Listing{List: list, Zone: zone, Of: of, State: Unknown}
-	addrs, err := dns.LookupHost(ctx, name)
-	var dnsErr *net.DNSError
-	switch {
-	case errors.As(err, &dnsErr) && dnsErr.IsNotFound:
-		l.State = Clear
-	case err != nil || len(addrs) == 0:
-	default:
-		l.Code = addrs[0]
-		if strings.HasPrefix(l.Code, "127.") && !strings.HasPrefix(l.Code, "127.255.255.") && l.Code != "127.0.1.255" {
-			l.State = Listed
+	for _, l := range s.Lists {
+		of, subject := s.Address, rev
+		if l.Domains {
+			of, subject = s.Domain, s.Domain
+		} else if err != nil {
+			continue
 		}
+		k := l.Known()
+		r := Listing{List: k.Name, Zone: l.Zone, Of: of, State: Unknown}
+		if k.Lookup != "" {
+			r.Lookup = fmt.Sprintf(k.Lookup, of)
+		}
+		// The error, which names the query and so the key, stays here.
+		addrs, err := dns.LookupHost(ctx, l.QueryName(subject, s.Key))
+		var dnsErr *net.DNSError
+		switch {
+		case errors.As(err, &dnsErr) && dnsErr.IsNotFound:
+			r.State = Clear
+		case err != nil || len(addrs) == 0:
+		default:
+			r.Code = addrs[0]
+			if cell.ReputationListed(r.Code) {
+				r.State = Listed
+			}
+		}
+		out = append(out, r)
 	}
-	return l
+	return out
 }
 
 // reversed is the address in DNSBL order: IPv4 octets backwards, IPv6
@@ -309,7 +313,10 @@ type Report struct {
 	// Seen are the records (Record.Key) DNS answered with at this check
 	// or an earlier one for the same domain: one that goes missing after
 	// is a change worth a warning, one never set is not.
-	Seen       []string  `json:"seen"`
+	Seen []string `json:"seen"`
+	// Lists are the zones of the reputation lists asked, none while no
+	// list is switched on; Blocklists what they answered.
+	Lists      []string  `json:"lists"`
 	Blocklists []Listing `json:"blocklists"`
 	Policy     Policy    `json:"policy"`
 	// Receives: the mail domain's MX names the server.
@@ -334,7 +341,7 @@ const (
 // while the domain and address stay.
 func Check(ctx context.Context, dns Resolver, fetch Fetch, s Server, prev Report, now time.Time) Report {
 	r := Report{Checked: now, Domain: s.Domain, Address: s.Address, Records: Records(ctx, dns, s),
-		Blocklists: Blocklists(ctx, dns, s), Policy: MTASTS(ctx, dns, fetch, s), Seen: []string{}}
+		Lists: Zones(s.Lists), Blocklists: Blocklists(ctx, dns, s), Policy: MTASTS(ctx, dns, fetch, s), Seen: []string{}}
 	r.Receives = r.Records[len(r.Records)-1].Set
 	if prev.Domain == s.Domain && prev.Address == s.Address {
 		r.Seen = append(r.Seen, prev.Seen...)
@@ -359,12 +366,13 @@ func (r Report) Gone() []Record {
 	return out
 }
 
-// Delist is where the list says why it lists and takes requests to stop.
-func Delist(l Listing) string {
-	if l.Zone == "bl.spamcop.net" {
-		return "https://www.spamcop.net/bl.shtml?" + l.Of
+// Zones are the lists' zones.
+func Zones(lists []cell.ReputationList) []string {
+	out := []string{}
+	for _, l := range lists {
+		out = append(out, l.Zone)
 	}
-	return "https://check.spamhaus.org/results/?query=" + l.Of
+	return out
 }
 
 // Why says in a sentence what a record of Records does for the domain.

@@ -93,6 +93,38 @@ type mailHealthView struct {
 	// Ports is the check of its ports from outside (E-538).
 	Ports      *mailcheck.Ports `json:"ports,omitempty"`
 	PortsError string           `json:"portsError,omitempty"`
+	// Unchecked says, while no reputation list is switched on, that the
+	// check asks none, with the lists' public pages to look the server up
+	// by hand (E-553).
+	Unchecked *uncheckedView `json:"unchecked,omitempty"`
+}
+
+type uncheckedView struct {
+	Says    string       `json:"says"`
+	Lookups []lookupView `json:"lookups"`
+}
+
+type lookupView struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// unchecked is what the check says while it asks no list.
+func unchecked(address, domain string) *uncheckedView {
+	v := &uncheckedView{Lookups: []lookupView{},
+		Says: "The cell checks no blocklists: none is switched on, as most lists' terms allow only some uses. Look the server up by hand on the lists' pages, or ask an agent to switch on a list whose terms fit your company."}
+	for _, k := range cell.KnownLists {
+		of := address
+		if k.Domains {
+			of = domain
+		}
+		u := fmt.Sprintf(k.Lookup, of)
+		if k.Lookup == "" || slices.ContainsFunc(v.Lookups, func(l lookupView) bool { return l.URL == u }) {
+			continue
+		}
+		v.Lookups = append(v.Lookups, lookupView{Name: k.Name + " for " + of, URL: u})
+	}
+	return v
 }
 
 // mailHealth is the operator's last daily check of o, nil before one.
@@ -115,6 +147,9 @@ func (s *Server) mailHealth(ctx context.Context, o *ownMail) (*mailHealthView, e
 	v := &mailHealthView{Checked: r.Checked, Blocklists: r.Blocklists, Policy: r.Policy, Ports: r.Ports, PortsError: r.PortsError}
 	if v.Blocklists == nil {
 		v.Blocklists = []mailcheck.Listing{}
+	}
+	if len(r.Lists) == 0 {
+		v.Unchecked = unchecked(r.Address, r.Domain)
 	}
 	if !r.Certificate.IsZero() {
 		v.Certificate = &r.Certificate

@@ -95,7 +95,7 @@ type task struct {
 	// Notes are what agents and people kept from earlier tasks (E-105);
 	// only the claim's answer has them.
 	Notes []note `json:"notes"`
-	// Person is how the task's person wants to be answered (E-553); only
+	// Person is how the task's person wants to be answered (E-554); only
 	// the claim's answer of a person's task has it.
 	Person *person `json:"person"`
 	// From is where the run starts in the transcript (E-184); only the
@@ -111,7 +111,7 @@ type person struct {
 }
 
 // personPrompt tells the model how the task's person wants to be answered
-// (E-553): what they set in their settings, which beats what the prompt
+// (E-554): what they set in their settings, which beats what the prompt
 // says on matching them.
 func personPrompt(p *person) string {
 	if p == nil {
@@ -1283,7 +1283,7 @@ var ask = tool{
 }
 
 // maxOptions caps the answers an ask offers to pick from: four, and "I
-// don't know" (E-555).
+// don't know" (E-556).
 const maxOptions = 5
 
 // question is the question of a call of ask.

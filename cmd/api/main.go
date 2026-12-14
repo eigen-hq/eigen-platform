@@ -186,6 +186,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 				return err
 			}
 			mail.SetZone(loc)
+			// The reputation lists an admin switched on (E-553).
+			lists, key, err := platform.Reputation(ctx)
+			if err != nil {
+				return err
+			}
+			mail.SetReputation(lists, key)
 			if err := mail.Setup(ctx); err != nil {
 				return err
 			}
@@ -320,7 +326,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.WatchPush(ctx)
 		// What staff asked for moves on and is told of (E-494 to E-496).
 		go platform.KeepRequests(ctx, 5*time.Second)
-		// What agents promised comes due (E-554).
+		// What agents promised comes due (E-555).
 		go platform.KeepPromises(ctx, 30*time.Second)
 		go platform.KeepExports(ctx, 15*time.Second)
 		go platform.SweepAppEntries(ctx, time.Minute)

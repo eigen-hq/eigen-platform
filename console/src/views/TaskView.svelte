@@ -192,6 +192,9 @@
     grantSupport: "Let support in for a while",
     runPlan: "Carry out a plan",
     setMyAppKey: "Give your key for an app",
+    setProtection: "Change how the cell protects itself",
+    setSenderLimit: "Give a sender a limit of its own",
+    setPlace: "Change a place apps' rules name",
   };
   // A plan's steps in the platform's words (E-531), each with what kind of
   // step it is, so a whole job reads as one list.
@@ -199,7 +202,7 @@
   const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
   const stepKind = (st: PlanStep) =>
     st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command ? "In the app" : "";
-  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key", secret: "The key's secret" };
+  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key", secret: "The key's secret", reputationKey: "The list's key" };
   // A call's endpoint only pins the server's save for the API.
   const shownValue = (p: Proposal, k: string, v: unknown) =>
     !(p.operation === "callMCPTool" && k === "endpoint") && (v !== "" || p.operation === "setMailDomain") && v !== null && v !== undefined;

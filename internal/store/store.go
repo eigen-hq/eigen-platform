@@ -273,11 +273,11 @@ var migrations = []string{
 		at timestamptz not null default now());
 	create index task_headers_cell on task_headers (cell);
 	create table cell_identity (id text not null)`,
-	// A note's kind and notes about a person (E-557).
+	// A note's kind and notes about a person (E-558).
 	`alter table notes add column kind text not null default 'fact' check (kind in ('fact', 'word', 'rule')),
 		drop constraint notes_scope_kind_check,
 		add constraint notes_scope_kind_check check (scope_kind in ('cell', 'app', 'person'))`,
-	// What agents promised to come back to, and when (E-554).
+	// What agents promised to come back to, and when (E-555).
 	`create table promises (
 		id bigint generated always as identity primary key,
 		task text not null,
@@ -491,7 +491,7 @@ func (d *DB) StepCounts(ctx context.Context, tasks []string) (map[string]StepCou
 }
 
 // Scope is what a note is about: the whole cell, one app by its name, or
-// one person by their username (E-557). A note about an app outlives the
+// one person by their username (E-558). A note about an app outlives the
 // app, so a reinstall finds it again.
 type Scope struct {
 	Kind string `json:"kind"`
@@ -510,7 +510,7 @@ func CellScope() Scope                  { return Scope{Kind: ScopeCell} }
 func AppScope(name string) Scope        { return Scope{Kind: ScopeApp, Name: name} }
 func PersonScope(username string) Scope { return Scope{Kind: ScopePerson, Name: username} }
 
-// Note kinds (E-557): a fact the work found, a word of the company's own
+// Note kinds (E-558): a fact the work found, a word of the company's own
 // ("the cloud" is Files) or a rule it keeps.
 const (
 	KindFact = "fact"
@@ -786,7 +786,7 @@ type Memory struct {
 	lookups []Lookup
 	traffic []Traffic
 	sizes   []DatabaseSize
-	// promises are what agents promised (E-554).
+	// promises are what agents promised (E-555).
 	promises []Promise
 	// expected are the names marked expected, by app.
 	expected map[string][]string

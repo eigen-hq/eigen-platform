@@ -1,4 +1,4 @@
-// Unit checks of the agents' manner (E-553 to E-556): quiet hours as a
+// Unit checks of the agents' manner (E-554 to E-557): quiet hours as a
 // day, an offer as a question, and what happened since the last visit.
 import { test } from "node:test";
 import assert from "node:assert/strict";

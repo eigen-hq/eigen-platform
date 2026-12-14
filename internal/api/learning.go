@@ -16,7 +16,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// What an agent learns from the admins (E-556): after learnYes yeses in a
+// What an agent learns from the admins (E-557): after learnYes yeses in a
 // row to the same kind of change it asks first, it offers to do that kind
 // alone; after learnUndos undos of that kind it did alone, it offers to
 // ask first. It only offers: an admin decides, through the agent's

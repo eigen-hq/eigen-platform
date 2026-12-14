@@ -12,7 +12,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// handover is who took a task over and when (E-555).
+// handover is who took a task over and when (E-556).
 type handover struct {
 	To string `json:"to"`
 	// Names are who got it: the admins by name, or the host's support.
@@ -20,7 +20,7 @@ type handover struct {
 	At    time.Time `json:"at"`
 }
 
-// handOver brings a person into a task the agent cannot solve (E-555): it
+// handOver brings a person into a task the agent cannot solve (E-556): it
 // mails the cell's other admins, or the support of the cell's host
 // (E-473), what the person asked and what the agent checked, so nobody
 // tells it twice. An admin calls it, or the task's own agent, which says

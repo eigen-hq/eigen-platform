@@ -6,7 +6,7 @@ import (
 )
 
 // Preferences are how a person wants the platform to speak to them and
-// when it may write them (E-553). The identity keeps them on the account,
+// when it may write them (E-554). The identity keeps them on the account,
 // so they go with it and nobody else's account gets them.
 type Preferences struct {
 	// Length is how long the agents' answers are: short, normal or long.

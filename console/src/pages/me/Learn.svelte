@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One thing an agent learned from the admins' decisions (E-556): its
+  // One thing an agent learned from the admins' decisions (E-557): its
   // evidence as dots, the question, and the answer. The agent never changes
   // what it may do; a taken offer can be taken back. Settings and the dock
   // show it.

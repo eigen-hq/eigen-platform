@@ -2,11 +2,15 @@ package mailcheck
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 type fakeDNS map[string][]string
@@ -55,34 +59,43 @@ func TestRecordsUnknown(t *testing.T) {
 
 var srv = Server{Domain: "example.com", Host: "mail.cell.example.org", Address: "192.0.2.1", Selector: "mail", DKIM: "KEY"}
 
-// A list's answer is a listing, a refusal of the resolver is unknown, no
-// answer is clear; IPv6 addresses are asked nibble by nibble.
+// Only the switched-on lists are asked (E-553): a list's answer is a
+// listing, a refusal is unknown, no answer is clear; a keyed list is asked
+// with the key, which no report holds; IPv6 addresses are asked nibble by
+// nibble.
 func TestBlocklists(t *testing.T) {
 	dns := fakeDNS{
-		"host:1.2.0.192.zen.spamhaus.org":   {"127.0.0.4"},
-		"host:1.2.0.192.bl.spamcop.net":     {},
-		"host:example.com.dbl.spamhaus.org": {"127.255.255.254"},
+		"host:1.2.0.192.zen.spamhaus.org":                 {"127.0.0.4"},
+		"host:1.2.0.192.bl.spamcop.net":                   {},
+		"host:example.com.secretkey1.dbl.dq.spamhaus.net": {"127.255.255.254"},
+		"host:1.2.0.192.list.example.net":                 {"127.0.0.1"},
 	}
+	s := srv
+	s.Lists, s.Key = []cell.ReputationList{{Zone: "zen.spamhaus.org"}, {Zone: "bl.spamcop.net"}, {Zone: "dbl.dq.spamhaus.net", Domains: true, Keyed: true}, {Zone: "list.example.net"}}, "secretkey1"
+	r := Check(context.Background(), dns, nil, s, Report{}, time.Now())
 	got := map[string]string{}
-	for _, l := range Blocklists(context.Background(), dns, srv) {
-		got[l.Zone+" "+l.Of] = l.State + " " + l.Code
+	for _, l := range r.Blocklists {
+		got[l.Zone+" "+l.Of] = l.State + " " + l.Code + " " + l.Lookup
 	}
 	want := map[string]string{
-		"zen.spamhaus.org 192.0.2.1":   "listed 127.0.0.4",
-		"bl.spamcop.net 192.0.2.1":     "unknown ",
-		"dbl.spamhaus.org example.com": "unknown 127.255.255.254",
+		"zen.spamhaus.org 192.0.2.1":      "listed 127.0.0.4 https://check.spamhaus.org/results/?query=192.0.2.1",
+		"bl.spamcop.net 192.0.2.1":        "unknown  https://www.spamcop.net/bl.shtml?192.0.2.1",
+		"dbl.dq.spamhaus.net example.com": "unknown 127.255.255.254 https://check.spamhaus.org/results/?query=example.com",
+		"list.example.net 192.0.2.1":      "unknown 127.0.0.1 ",
 	}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s: %q, want %q", k, got[k], v)
 		}
 	}
+	if raw, _ := json.Marshal(r); strings.Contains(string(raw), "secretkey1") {
+		t.Errorf("the report holds the key: %s", raw)
+	}
 	if r, _ := reversed("2001:db8::1"); r != "1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2" {
 		t.Errorf("IPv6: %s", r)
 	}
-	clear := Blocklists(context.Background(), fakeDNS{}, srv)
-	if len(clear) != 3 || slices.ContainsFunc(clear, func(l Listing) bool { return l.State != Clear }) {
-		t.Errorf("nothing listed: %v", clear)
+	if r := Check(context.Background(), dns, nil, srv, Report{}, time.Now()); len(r.Blocklists) != 0 || len(r.Lists) != 0 {
+		t.Errorf("none switched on: %v %v", r.Lists, r.Blocklists)
 	}
 }
 

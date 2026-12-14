@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// The prompt ends with how the task's person wants answers (E-553), and
-// names each note's kind and a person's notes as theirs (E-557).
+// The prompt ends with how the task's person wants answers (E-554), and
+// names each note's kind and a person's notes as theirs (E-558).
 func TestPersonPrompt(t *testing.T) {
 	p := promptFor(task{Person: &person{Name: "Anna  Berg", Length: "short", Words: "technical"}}, "")
 	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so.\n") {

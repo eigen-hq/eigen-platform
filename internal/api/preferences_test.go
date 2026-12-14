@@ -22,7 +22,7 @@ func (f *fakeIdentity) SetPreferences(_ context.Context, username string, p cell
 }
 
 // A person sets how agents answer them and when the platform mails them
-// (E-553): the defaults until then; their next task's claim carries their
+// (E-554): the defaults until then; their next task's claim carries their
 // length and words; an admin in their quiet hours gets no request mail.
 func TestPreferences(t *testing.T) {
 	waiting := pendingTask("ask-prefs")

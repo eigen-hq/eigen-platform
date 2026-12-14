@@ -222,7 +222,7 @@ func TestNotes(t *testing.T) {
 }
 
 // Notes have a kind, and some are about the person a task works for
-// (E-557): only that person's tasks read them, the person sees and forgets
+// (E-558): only that person's tasks read them, the person sees and forgets
 // them and brings them back, nobody else does.
 func TestNotesAboutPeople(t *testing.T) {
 	cellAsk := pendingTask("cell-ask")

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -205,4 +206,70 @@ func anyStrings(v any) []string {
 		}
 	}
 	return out
+}
+
+// Reputation lists are chosen by their zone and off by default; a keyed
+// list's key is a person's to enter and no answer holds it (E-553).
+func TestReputationSetting(t *testing.T) {
+	work := pendingTask("work")
+	work.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	h := newHarness(t, work, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig}})
+	h.agentTask = "work"
+	const key = "s3cretdqskey"
+	secret := func() string {
+		var s corev1.Secret
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ReputationKey}, &s); err != nil {
+			return ""
+		}
+		return string(s.Data["key"])
+	}
+	if code, body := h.do("GET", "/v0/protection", "admin", nil); code != 200 || len(field(body, "settings", "reputation").([]any)) != 0 {
+		t.Fatalf("none by default: %d %v", code, body)
+	}
+	dq := map[string]any{"zone": "zen.dq.spamhaus.net"}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq}}); code != 400 || field(body, "code") != "protection-reputation-key" {
+		t.Errorf("a keyed list without a key: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq}, "reputationKey": "no key"}); code != 400 || field(body, "code") != "protection-reputation-key" {
+		t.Errorf("a key that is no DNS label: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{map[string]any{"zone": "not a zone"}}}); code != 400 || field(body, "code") != "protection-reputation" {
+		t.Errorf("no zone: %d %v", code, body)
+	}
+	code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq, map[string]any{"zone": "List.Example.net."}}, "reputationKey": key})
+	lists, _ := field(body, "settings", "reputation").([]any)
+	if code != 200 || len(lists) != 2 || field(body, "settings", "reputationKey") != true || strings.Contains(fmt.Sprint(body), key) || secret() != key {
+		t.Fatalf("set: %d %v", code, body)
+	}
+	if l := lists[0].(map[string]any); l["name"] != "Spamhaus ZEN (Data Query Service)" || l["keyed"] != true || !strings.Contains(l["terms"].(string), "paid one") {
+		t.Errorf("a known list: %v", l)
+	}
+	if l := lists[1].(map[string]any); l["zone"] != "list.example.net" || l["name"] != "list.example.net" || !strings.Contains(l["terms"].(string), "does not know") {
+		t.Errorf("a list the cell does not know: %v", l)
+	}
+	var cm corev1.ConfigMap
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig}, &cm); err != nil || strings.Contains(fmt.Sprint(cm.Data), key) {
+		t.Errorf("the settings hold the key: %v %v", err, cm.Data)
+	}
+	// A list that newly takes the key needs it entered again: the stored
+	// key never goes to another zone unasked.
+	evil := map[string]any{"zone": "lists.example.net", "keyed": true}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq, evil}}); code != 400 || field(body, "code") != "protection-reputation-key" {
+		t.Errorf("the stored key to a new zone: %d %v", code, body)
+	}
+	// The key stays while a keyed list does, and goes with the last.
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq}}); code != 200 || secret() != key {
+		t.Errorf("kept: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{}}); code != 200 || secret() != "" {
+		t.Errorf("gone with the last keyed list: %d %v", code, body)
+	}
+	// An agent proposes a keyed list; the person enters the key.
+	if code, body := h.do("PUT", "/v0/protection", "agent", map[string]any{"reputation": []any{dq}, "reputationKey": key}); code != 400 || strings.Contains(fmt.Sprint(body), key) {
+		t.Errorf("a key from the agent: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/protection", "agent", map[string]any{"reputation": []any{dq}}); code != 202 || fmt.Sprint(field(body, "credentials")) != "[reputationKey]" ||
+		fmt.Sprint(field(body, "values", "reputation")) != "[map[keyed:true zone:zen.dq.spamhaus.net]]" {
+		t.Errorf("the agent's proposal: %d %v", code, body)
+	}
 }

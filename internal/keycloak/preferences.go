@@ -8,7 +8,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// preferencesAttr holds a person's preferences as JSON (E-553). The
+// preferencesAttr holds a person's preferences as JSON (E-554). The
 // realm lets only admins edit attributes it does not declare, so only the
 // API writes it.
 const preferencesAttr = "cell-preferences"

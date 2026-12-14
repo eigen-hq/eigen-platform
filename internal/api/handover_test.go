@@ -15,7 +15,7 @@ import (
 )
 
 // Where the agent cannot go on, a person comes in with what was found
-// (E-555): the cell's other admins, or the host's support; with what to do
+// (E-556): the cell's other admins, or the host's support; with what to do
 // instead where neither can be reached.
 func TestHandOver(t *testing.T) {
 	stuck := pendingTask("ask-mail")

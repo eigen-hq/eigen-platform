@@ -18,6 +18,19 @@ Every cell reachable from the internet is scanned by bots within hours. The cell
 
 The cell never bans its own machines, your office's addresses, or an address someone signed in from in the last day. A whole office behind one address never meets any of this.
 
+## Spam reputation lists
+
+Incoming mail is filtered by its content, SPF, DKIM, DMARC and the malware scan. A reputation list adds what others know: addresses and domains that send spam. The cell asks none until you switch one on, because most lists allow only some uses and every question leaves the cell. Read the terms below and switch on only what your company's use allows; your account with a list may allow more than its free use. Ask an agent, such as "switch on Spamhaus with our Data Query Service key"; you approve it and enter the key yourself.
+
+- Spamhaus ZEN (`zen.spamhaus.org`, addresses) and Spamhaus DBL (`dbl.spamhaus.org`, domains): free only for non-commercial use at modest volume, and never through a public DNS resolver, which Spamhaus refuses. A company's mail is commercial use.
+- Spamhaus's Data Query Service (`zen.dq.spamhaus.net`, `dbl.dq.spamhaus.net`): takes the key of your Spamhaus account. The free account is for non-commercial use at modest volume; a company's mail needs a paid one.
+- SpamCop (`bl.spamcop.net`, addresses): publishes no terms of use for its list; read its page before you switch it on.
+- SURBL (`multi.surbl.org`, domains): free for an organisation with fewer than 1,000 people or 250,000 mails a day, never for a provider that filters mail for others.
+- URIBL (`multi.uribl.com`, domains): free only for non-commercial use at fewer than 100,000 queries a day.
+- Any other list that answers the standard way (RFC 5782) works too: name its address. The cell does not know its terms, so read them first.
+
+A listed sender's address adds 4 to a mail's spam score and a listed domain in it 4.5; mail is spam from 5, so a listing alone rarely decides. The same lists are asked about the cell's own address in the daily mail check.
+
 ## What goes out
 
 - Mail limits: Each sender sends at most 100 mails an hour and 500 a day. Past that, the rest waits in the queue and goes later; nothing is lost.
@@ -36,7 +49,8 @@ Ask an agent in your words, such as "why is the cell banning 203.0.113.7?" or "o
 
 ## Details
 
-- The overview: `getProtection`; the settings: `setProtection` (an agent's call is a proposal an admin approves). Its fields are bans, appSec, communityBlocklist (the CrowdSec community's list of attackers, off by default), office, mailHour, mailDay, mailHold, bandwidth (Mbit/s), fanOut (servers a minute) and aiDay (tokens per app a day). 0 or false switches one off.
+- The overview: `getProtection`; the settings: `setProtection` (an agent's call is a proposal an admin approves). Its fields are bans, appSec, communityBlocklist (the CrowdSec community's list of attackers, off by default), office, mailHour, mailDay, mailHold, bandwidth (Mbit/s), fanOut (servers a minute), aiDay (tokens per app a day), reputation (the reputation lists by their zone, none by default) and reputationKey (the key of a keyed list, which only a person enters; the answer says only whether one is set). 0 or false switches one off; an empty reputation switches every list off.
+- Reputation lists: the mail server takes them within 10 minutes, the daily check within the hour. A keyed list is asked as `<address>.<key>.<zone>`; one key serves every keyed list, and a change that adds a keyed list needs the key entered again, so it never goes to a list it was not entered for. A list that refuses the cell (a public resolver, past its limit, a wrong key) shows as not answering, never as clear.
 - Bans: `listBans` (reason, evidence, until), `liftBan` (admin). The detection is CrowdSec in the cell; a ban lasts 4 hours.
 - Limits per path of an app: `setRouteLimits` (per minute, per day, largest upload). A tighter limit from an agent applies itself; a looser one waits for an admin. The ingress forgets a visitor who paused longer than the gap between two allowed requests (about 15 minutes for 100 a day), who then starts afresh; a script that keeps calling stays held.
 - Visitor check: `setUnderAttack` (on or off, paths, minutes; it ends by itself). The cell's own flood rule switches it on for an hour when an app gets more than 50 requests a second over five minutes and ten times its usual rate.

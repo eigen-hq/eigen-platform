@@ -7,7 +7,7 @@ import (
 )
 
 // An account's preferences are its own when they pass the check, else the
-// defaults (E-553).
+// defaults (E-554).
 func TestPreferences(t *testing.T) {
 	for raw, want := range map[string]cell.Preferences{
 		"": cell.DefaultPreferences,

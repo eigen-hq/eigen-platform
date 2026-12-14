@@ -48,7 +48,7 @@ type WarningReconciler struct {
 	// Recipients are the admins' mail addresses.
 	Recipients func(context.Context) ([]string, error)
 	// Everyone are all admins' addresses, also of those in their quiet
-	// hours, for what cannot wait: the cell itself needs attention (E-553).
+	// hours, for what cannot wait: the cell itself needs attention (E-554).
 	// nil means Recipients.
 	Everyone func(context.Context) ([]string, error)
 	// Send is cell.Mail.Send; tests replace it.
@@ -391,7 +391,7 @@ func (r *WarningReconciler) mail(ctx context.Context, app, cause, who string, no
 const nobody = "nobody: no admin has a mail address"
 
 // asleep is the mark of a warning that could wait and found every admin
-// with an address in their quiet hours (E-553): the console holds it.
+// with an address in their quiet hours (E-554): the console holds it.
 const asleep = "nobody: every admin is in their quiet hours"
 
 // quietMark tells a warning that reached nobody because of the quiet hours

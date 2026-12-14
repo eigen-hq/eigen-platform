@@ -30,7 +30,7 @@ Some examples, and what happens:
 - "The shop opens only for visitors from Germany, Austria and Switzerland."
 - "The CRM may only talk to api.stripe.com and our mail provider's smtp.example.com." It reaches those servers and nothing else outside.
 
-A rule that only keeps people out, or keeps an app from places, applies by itself when an agent sets it. One that lets more people in, or lets an app reach more, waits for an admin under Changes, `https://console.{{domain}}/changes`. Every change goes to the change log and can be undone like any other.
+A rule that only keeps people out, or keeps an app from places, applies by itself when an agent sets it. One that lets more people in, or lets an app reach more, waits for an admin under Changes, `https://console.{{domain}}/changes`. "Only from the office" on an app behind the cell's sign-in is such a rule: office people then go straight in without signing in. To keep the sign-in, ask for "only from the office, signed in", which applies by itself. Every change goes to the change log and can be undone like any other.
 
 ## How the rules decide
 

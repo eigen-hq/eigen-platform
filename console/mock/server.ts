@@ -590,7 +590,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     return undefined;
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
-  // Preferences, promises, notes, learning and handovers (E-553 to E-557).
+  // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
   // Taking back a command rule (E-531) is a change of the app, as an update is.

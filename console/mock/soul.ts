@@ -1,4 +1,4 @@
-// The agents' manner (E-553 to E-557), as the API answers it: the signed-in
+// The agents' manner (E-554 to E-558), as the API answers it: the signed-in
 // person's preferences, promises and the notes about them, what the agents
 // learned, and a handover, all played in memory.
 import type { components } from "../src/lib/api/schema";
@@ -70,7 +70,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     }
     throw new Refused(404, `No route ${method} /v0/me/notes/${d}.`);
   }
-  // The cell's notes for admins: another person's notes stay theirs (E-557).
+  // The cell's notes for admins: another person's notes stay theirs (E-558).
   if (a === "notes") {
     if (me.role !== "admin") throw new Refused(403, "admins only");
     const seen = c.notes.filter((n) => n.scope.kind !== "person" || n.scope.name === `id-${me.username}`);

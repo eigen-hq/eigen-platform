@@ -2,8 +2,8 @@
   // The agent in the corner (E-552): always in sight, never in the way. A
   // click and the ask bar grows out of it; what the person asks becomes a
   // task, and the agent's answer shows right above, where they can reply.
-  // What an agent noticed comes first, once (E-556); the options hold the
-  // way to a person, with what was asked and checked (E-555).
+  // What an agent noticed comes first, once (E-557); the options hold the
+  // way to a person, with what was asked and checked (E-556).
   import { tick } from "svelte";
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
@@ -69,7 +69,7 @@
     try {
       const [t, users, hosting] = await Promise.all([api.GET("/v0/tasks/{name}", { params: { path: { name: q.task } } }).then(must), api.GET("/v0/users").then(must), api.GET("/v0/hosting").then(must)]);
       const me = signedIn()?.username;
-      // Who the API mails: every other active admin with an address (E-555).
+      // Who the API mails: every other active admin with an address (E-556).
       const admins = users.filter((u) => u.active && u.email && !u.machine && u.groups.includes("cell-admins") && u.username !== me).map((u) => u.name || u.username);
       hand = { ...hand, t, admins, host: hosting.plan };
     } catch (e) {

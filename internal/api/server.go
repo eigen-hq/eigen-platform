@@ -185,7 +185,7 @@ type Identity interface {
 	// AdminChanges are changes to who may do what made in the identity
 	// itself, not through the platform (E-264).
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
-	// SetPreferences keeps a person's preferences on their account (E-553).
+	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
 }
 
@@ -226,7 +226,7 @@ type Server struct {
 	// Notes keeps what agents learn across tasks (E-105); nil answers 503,
 	// and tasks start without notes.
 	Notes Notes
-	// Promises keeps what agents promised to come back to (E-554); nil
+	// Promises keeps what agents promised to come back to (E-555); nil
 	// answers 503 and wakes nobody.
 	Promises Promises
 	// Actions records every changing call and what the operator ran; nil
@@ -612,7 +612,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/tasks/{name}/finish", RoleAgent, s.finishTask},
 		{"POST", "/v0/tasks/{name}/reply", RoleAdmin, s.replyTask},
 		{"POST", "/v0/tasks/{name}/stop", RoleAdmin, s.stopTask},
-		// A person brought in where the agent cannot go on (E-555).
+		// A person brought in where the agent cannot go on (E-556).
 		{"POST", "/v0/tasks/{name}/handover", RoleAgent, s.handOver},
 		{"GET", "/v0/todos", RoleAgent, s.listTodos},
 		{"POST", "/v0/todos", RoleAgent, s.createTodo},
@@ -634,20 +634,20 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/notes/{id}", RoleAgent, s.deleteNote},
 		{"POST", "/v0/notes/{id}/restore", RoleAdmin, s.restoreNote},
 		{"POST", "/v0/notes/{id}/purge", RoleAdmin, s.purgeNote},
-		// What agents and people kept about a person, for that person (E-557).
+		// What agents and people kept about a person, for that person (E-558).
 		{"GET", "/v0/me/notes", RoleNone, s.listMyNotes},
 		{"DELETE", "/v0/me/notes/{id}", RoleNone, s.forgetMyNote},
 		{"POST", "/v0/me/notes/{id}/restore", RoleNone, s.restoreMyNote},
-		// How a person wants to be spoken to and when (E-553).
+		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
-		// What agents promised to come back to (E-554).
+		// What agents promised to come back to (E-555).
 		{"POST", "/v0/promises", RoleAgent, s.createPromise},
 		{"GET", "/v0/promises", RoleAdmin, s.listPromises},
 		{"GET", "/v0/me/promises", RoleNone, s.listMyPromises},
 		{"POST", "/v0/me/promises/{id}/release", RoleNone, s.endPromise(store.PromiseOpen, store.PromiseReleased)},
 		{"POST", "/v0/me/promises/{id}/restore", RoleNone, s.endPromise(store.PromiseReleased, store.PromiseOpen)},
-		// What agents learned from the admins' decisions (E-556).
+		// What agents learned from the admins' decisions (E-557).
 		{"GET", "/v0/learning", RoleAdmin, s.listLearning},
 		{"POST", "/v0/learning", RoleAdmin, s.decideLearning},
 		{"GET", "/v0/health", RoleViewer, s.cellHealth},

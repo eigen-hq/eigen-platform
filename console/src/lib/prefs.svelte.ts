@@ -1,4 +1,4 @@
-// How the person wants the console and the agents to talk to them (E-553):
+// How the person wants the console and the agents to talk to them (E-554):
 // length, plain or technical words, and quiet hours, kept on their account
 // through the API. The first read of tech loads them once per session; a
 // failure leaves the plain default and logs. Settings (/me) reads and

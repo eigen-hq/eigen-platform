@@ -10,7 +10,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// preferencesView is a person's preferences (E-553) and what they govern
+// preferencesView is a person's preferences (E-554) and what they govern
 // for them: the zone the quiet hours count in, and whether and where the
 // platform mails them its warnings.
 type preferencesView struct {
@@ -99,7 +99,7 @@ func (s *Server) setMyPreferences(w http.ResponseWriter, r *http.Request, c *Cal
 	return nil
 }
 
-// quietNow tells who is in their quiet hours now (E-553): what can wait
+// quietNow tells who is in their quiet hours now (E-554): what can wait
 // reaches them later, or in the console.
 func (s *Server) quietNow(ctx context.Context) (func(keycloak.User) bool, error) {
 	loc, err := cell.Zone(ctx, s.Kube)

@@ -16,7 +16,7 @@
   {#if server.missing?.length}<p class="line"><Tile icon="users" tone="warn" size={28} /><span>No mailbox here yet for {server.missing.join(", ")}: once the cell takes {server.domain}, the mail it sends them bounces. Add their mailboxes first.</span></p>{/if}
 {:else}
   {#each mailStates(server) as m (m.key)}
-    <p class="line"><Tile icon={m.icon} tone={m.tone} size={28} /><span>{m.text}{#if m.link}{" "}<a href={m.link.href} target="_blank" rel="noreferrer">{m.link.label}</a>{/if}</span></p>
+    <p class="line"><Tile icon={m.icon} tone={m.tone} size={28} /><span>{m.text}{#each m.links ?? [] as l, i (l.href)}{i ? ", " : " "}<a href={l.href} target="_blank" rel="noreferrer">{l.label}</a>{/each}</span></p>
   {/each}
 {/if}
 

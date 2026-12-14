@@ -20,8 +20,8 @@ func TestDBPromises(t *testing.T) { testPromises(t, testDB(t)) }
 
 // A promise is open until its time, when it is kept or missed; its person
 // lets the agent off and takes that back. Each person sees their own and,
-// asked for, those promised to nobody (E-554). Notes have a kind and may
-// be about a person (E-557).
+// asked for, those promised to nobody (E-555). Notes have a kind and may
+// be about a person (E-558).
 func testPromises(t *testing.T, s promises) {
 	ctx := context.Background()
 	now := time.Now().UTC().Truncate(time.Second)

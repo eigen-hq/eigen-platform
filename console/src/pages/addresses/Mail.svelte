@@ -339,7 +339,7 @@
         {#each del.rows as r (r.key)}
           <Row icon={r.icon} title={r.title} note={r.note}>
             {#snippet trail()}
-              {#if r.link}<a class="lk" href={r.link.href} target="_blank" rel="noreferrer">{r.link.label} ›</a>
+              {#if r.links?.length}{#each r.links as l (l.href)}<a class="lk" href={l.href} target="_blank" rel="noreferrer">{l.label} ›</a>{/each}
               {:else if r.tone === "ok"}<Ok text="fine" />
               {:else if r.tone === "warn" && ask.can}<button class="lk" onclick={() => ask.open(`${r.note} Fix this with me: `, "Mail")}>Fix with me</button>{/if}
             {/snippet}

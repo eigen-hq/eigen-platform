@@ -47,7 +47,7 @@
   const groups = $derived.by(() => {
     const out: { key: string; app: string; live: Note[]; old: Note[] }[] = [];
     for (const n of notes ?? []) {
-      // What is kept about the admin themselves shows with their own notes in Settings (E-557).
+      // What is kept about the admin themselves shows with their own notes in Settings (E-558).
       if (n.scope.kind === "person") continue;
       const key = `${n.scope.kind}/${n.scope.name}`;
       let g = out.find((x) => x.key === key);

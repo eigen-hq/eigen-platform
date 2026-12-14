@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Promise is what an agent said it will come back to, and when (E-554):
+// Promise is what an agent said it will come back to, and when (E-555):
 // "I'll check at 16:00 whether it runs". At its time the platform wakes its
 // task.
 type Promise struct {

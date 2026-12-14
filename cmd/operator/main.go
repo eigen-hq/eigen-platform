@@ -215,7 +215,7 @@ func run() error {
 		return err
 	}
 	// recipients are the admins' addresses; awake leaves out those in their
-	// quiet hours (E-553), for warnings that can wait: the console keeps
+	// quiet hours (E-554), for warnings that can wait: the console keeps
 	// them. Emergencies (data at risk, nobody able to work) go to all.
 	recipients := func(awake bool) func(ctx context.Context) ([]string, error) {
 		return func(ctx context.Context) ([]string, error) {

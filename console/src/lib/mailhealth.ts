@@ -7,15 +7,10 @@ import type { IconName } from "./ui/icons";
 import { ago } from "./time.ts";
 
 type MailServer = components["schemas"]["MailServer"];
-type Listing = NonNullable<MailServer["health"]>["blocklists"][number];
-
-type MailState = { key: string; tone: "ok" | "warn" | "neutral"; icon: IconName; text: string; link?: { href: string; label: string } };
+type Link = { href: string; label: string };
+type MailState = { key: string; tone: "ok" | "warn" | "neutral"; icon: IconName; text: string; links?: Link[] };
 
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-/** Where a list says why it lists and takes requests to stop. */
-const delist = (l: Listing) =>
-  l.zone === "bl.spamcop.net" ? `https://www.spamcop.net/bl.shtml?${l.of}` : `https://check.spamhaus.org/results/?query=${l.of}`;
 
 export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   const out: MailState[] = [];
@@ -49,8 +44,10 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   }
   const listed = h.blocklists.filter((l) => l.state === "listed");
   for (const l of listed)
-    out.push({ key: `list-${l.zone}`, tone: "warn", icon: "alert", text: `${l.list} lists ${l.of}, so many receivers refuse or bin the cell's mail. Find what sent spam from it, then ask ${l.list} to remove it.`, link: { href: delist(l), label: `${l.list} lookup` } });
-  if (!listed.length) {
+    out.push({ key: `list-${l.zone}`, tone: "warn", icon: "alert", text: `${l.list} lists ${l.of}, so many receivers refuse or bin the cell's mail. Find what sent spam from it, then ask ${l.list} to remove it${l.lookup ? "" : " at its site"}.`, links: l.lookup ? [{ href: l.lookup, label: `${l.list} lookup` }] : undefined });
+  // No list switched on (E-553): the check asks none, and says where to look by hand.
+  if (h.unchecked) out.push({ key: "lists", tone: "neutral", icon: "check", text: h.unchecked.says, links: h.unchecked.lookups.map((l) => ({ href: l.url, label: l.name })) });
+  else if (!listed.length) {
     const clear = h.blocklists.filter((l) => l.state === "clear").map((l) => l.list);
     const unknown = h.blocklists.filter((l) => l.state === "unknown");
     const first = unknown[0];
@@ -60,7 +57,7 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
       tone: clear.length ? "ok" : "neutral",
       icon: "check",
       text: clear.length ? `Not on ${and([...new Set(clear)])}.${silent}` : `The blocklists did not answer.${silent}`,
-      link: first ? { href: delist(first), label: `${first.list} lookup` } : undefined,
+      links: first?.lookup ? [{ href: first.lookup, label: `${first.list} lookup` }] : undefined,
     });
   }
   const p = h.policy;

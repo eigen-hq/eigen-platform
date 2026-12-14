@@ -14,7 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// An agent's "I'll come back" is a promise with a time (E-554): its person
+// An agent's "I'll come back" is a promise with a time (E-555): its person
 // sees it and may let the agent off; at its time the platform wakes the
 // task with a reply of its own, once the task is free; a task that cannot
 // take it misses it, with the reason.

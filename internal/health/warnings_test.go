@@ -322,7 +322,7 @@ func TestMailWarnings(t *testing.T) {
 	r := mailcheck.Report{Domain: "example.com", Receives: true,
 		Records:    []mailcheck.Record{{Type: "TXT", Name: "mail._domainkey.example.com", Value: "v=DKIM1; p=KEY"}, {Type: "TXT", Name: "_dmarc.example.com"}},
 		Seen:       []string{"TXT mail._domainkey.example.com"},
-		Blocklists: []mailcheck.Listing{{List: "Spamhaus ZEN", Zone: "zen.spamhaus.org", Of: "192.0.2.1", State: mailcheck.Listed, Code: "127.0.0.4"}, {List: "SpamCop", Zone: "bl.spamcop.net", State: mailcheck.Unknown}},
+		Blocklists: []mailcheck.Listing{{List: "Spamhaus ZEN", Zone: "zen.spamhaus.org", Of: "192.0.2.1", State: mailcheck.Listed, Code: "127.0.0.4", Lookup: "https://check.spamhaus.org/results/?query=192.0.2.1"}, {List: "SpamCop", Zone: "bl.spamcop.net", State: mailcheck.Unknown}},
 		Policy:     mailcheck.Policy{State: mailcheck.Elsewhere, MX: []string{"aspmx.l.google.com"}}}
 	rs := checkMail(context.Background(), fake.NewClientBuilder().WithObjects(report(r)).Build())
 	ids := map[string]Result{}

@@ -29,7 +29,7 @@ test("a listing links to the list, a policy left elsewhere warns once MX names t
   const health = {
     checked: "2026-12-05T03:00:00Z",
     blocklists: [
-      { list: "Spamhaus ZEN", zone: "zen.spamhaus.org", of: "192.0.2.1", state: "listed", code: "127.0.0.2" },
+      { list: "Spamhaus ZEN", zone: "zen.spamhaus.org", of: "192.0.2.1", state: "listed", code: "127.0.0.2", lookup: "https://check.spamhaus.org/results/?query=192.0.2.1" },
       { list: "SpamCop", zone: "bl.spamcop.net", of: "192.0.2.1", state: "clear" },
     ],
     policy: { state: "elsewhere", mode: "enforce", mx: ["aspmx.l.google.com"] },
@@ -37,7 +37,7 @@ test("a listing links to the list, a policy left elsewhere warns once MX names t
   };
   const s = mailStates(server({}, health), now);
   const listed = s.find((x) => x.key === "list-zen.spamhaus.org")!;
-  assert.equal(listed.link!.href, "https://check.spamhaus.org/results/?query=192.0.2.1");
+  assert.equal(listed.links![0].href, "https://check.spamhaus.org/results/?query=192.0.2.1");
   assert.ok(!s.some((x) => x.key === "lists"));
   assert.equal(s.find((x) => x.key === "sts")!.tone, "warn");
   assert.equal(s.find((x) => x.key === "cert")!.tone, "warn");
@@ -59,4 +59,14 @@ test("an expired certificate says so", () => {
   const c = mailStates(server({}, health), now).find((x) => x.key === "cert")!;
   assert.equal(c.tone, "warn");
   assert.match(c.text, /expired 3 days ago, on .*refuse to connect/);
+});
+
+test("with no list switched on the check says so and links the lookup pages", () => {
+  const health = {
+    checked: "2026-12-05T03:00:00Z", blocklists: [], policy: { state: "none" },
+    unchecked: { says: "The cell checks no blocklists: none is switched on.", lookups: [{ name: "Spamhaus ZEN for 192.0.2.1", url: "https://check.spamhaus.org/results/?query=192.0.2.1" }, { name: "SpamCop for 192.0.2.1", url: "https://www.spamcop.net/bl.shtml?192.0.2.1" }] },
+  };
+  const l = mailStates(server({}, health), now).find((x) => x.key === "lists")!;
+  assert.match(l.text, /checks no blocklists/);
+  assert.deepEqual(l.links!.map((x) => x.href), ["https://check.spamhaus.org/results/?query=192.0.2.1", "https://www.spamcop.net/bl.shtml?192.0.2.1"]);
 });

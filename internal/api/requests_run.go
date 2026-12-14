@@ -683,7 +683,7 @@ type outreach struct {
 	channels map[string]string
 	users    []keycloak.User
 	cfg      cell.Config
-	// quiet tells who is in their quiet hours now (E-553).
+	// quiet tells who is in their quiet hours now (E-554).
 	quiet func(keycloak.User) bool
 }
 
@@ -716,7 +716,7 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 
 // tell mails the admins and sends to every channel. Once it went out
 // somewhere it counts (E-267); with nowhere to go it counts too. A request
-// can wait: an admin in their quiet hours finds it in the console (E-553).
+// can wait: an admin in their quiet hours finds it in the console (E-554).
 func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) error {
 	var to []string
 	for _, u := range r.users {

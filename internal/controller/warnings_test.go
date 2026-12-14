@@ -90,7 +90,7 @@ func TestWarnings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The cell itself cannot wait for anyone's quiet hours (E-553).
+	// The cell itself cannot wait for anyone's quiet hours (E-554).
 	r.Everyone = func(context.Context) ([]string, error) { return []string{"it@example.com", "asleep@example.com"}, nil }
 	mails = nil
 	for _, n := range []string{"diagnose-cell-1", "down", "diagnose-cell-1"} {
@@ -139,7 +139,7 @@ func TestWarnings(t *testing.T) {
 	}
 
 	// Every admin in their quiet hours: the warning waits in the console,
-	// and its mark says why (E-553).
+	// and its mark says why (E-554).
 	r.Recipients = func(context.Context) ([]string, error) { return nil, nil }
 	night := task("night", "Operator", time.Minute)
 	night.Spec.App = "blog"

@@ -15,7 +15,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// Promises keeps what agents promised to come back to (E-554), in the
+// Promises keeps what agents promised to come back to (E-555), in the
 // platform database.
 type Promises interface {
 	AddPromise(ctx context.Context, p store.Promise) (store.Promise, error)
@@ -172,7 +172,7 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 	}
 }
 
-// KeepPromises wakes each promise's task at its time (E-554), as E-109's
+// KeepPromises wakes each promise's task at its time (E-555), as E-109's
 // news does: a reply by the platform, "It is time: ...". A task that is
 // busy, waits for a person or holds a proposal waits its turn; one that
 // cannot take a reply any more misses it, with the reason.

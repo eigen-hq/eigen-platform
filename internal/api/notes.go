@@ -40,7 +40,7 @@ func noteScopes(app string) (read []store.Scope, write store.Scope) {
 }
 
 // notesFor are the live notes a task about app reads, with those about
-// the person it works for (their account id, E-557); none without a
+// the person it works for (their account id, E-558); none without a
 // database.
 func (s *Server) notesFor(ctx context.Context, app, person string) ([]store.Note, error) {
 	if s.Notes == nil {
@@ -70,7 +70,7 @@ type noteRequest struct {
 	// An agent's note is about its task's app, or the cell for a task
 	// about the cell; it may name that app again, no other.
 	App string `json:"app"`
-	// Kind is fact, word or rule (E-557); empty is fact.
+	// Kind is fact, word or rule (E-558); empty is fact.
 	Kind string `json:"kind"`
 	// Person: the note is about the person, not the cell or an app: the
 	// task's person for an agent, the caller for a person.
@@ -137,7 +137,7 @@ func agentMay(task taskRef) func(store.Note) error {
 	}
 }
 
-// notOthers keeps what is kept about a person to that person (E-557): the
+// notOthers keeps what is kept about a person to that person (E-558): the
 // note operations of an admin do not reach another person's notes.
 func notOthers(c *Caller) func(store.Note) error {
 	return func(n store.Note) error {
@@ -171,7 +171,7 @@ func (s *Server) listNotes(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	// What is kept about a person is theirs to read (E-557, E-63).
+	// What is kept about a person is theirs to read (E-558, E-63).
 	notes = slices.DeleteFunc(notes, func(n store.Note) bool { return n.Scope.Kind == store.ScopePerson && n.Scope.Name != c.ID })
 	writeJSON(w, http.StatusOK, notes)
 	return nil
@@ -347,7 +347,7 @@ func about(app string) string {
 	return "app " + app
 }
 
-// myNotes are what agents and the caller kept about the caller (E-557),
+// myNotes are what agents and the caller kept about the caller (E-558),
 // the forgotten ones too until they go for good, so they can come back.
 func (s *Server) myNotes(r *http.Request, c *Caller) (Notes, []store.Note, error) {
 	ns, err := s.notes()

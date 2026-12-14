@@ -315,6 +315,11 @@ rules:
     resources: [secrets]
     resourceNames: [cell-app-keys]
     verbs: [get, patch]
+  # The reputation lists' key, which only a person enters (E-553).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-reputation]
+    verbs: [get, patch]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [backup-settings]
@@ -819,6 +824,15 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: cell-app-keys
+  namespace: cell-system
+type: Opaque
+---
+# The key of the reputation lists that take one in the query name (E-553);
+# the API fills it. No data here, so an update keeps what it holds.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-reputation
   namespace: cell-system
 type: Opaque
 ---

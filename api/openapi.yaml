@@ -2073,8 +2073,18 @@ paths:
         servers than that in a minute, `aiDay` caps the tokens each app
         spends on models a day. 0 or false switches one off; the answer's
         `off` says what that exposes. On a hosted cell a protection with a
-        ceiling stays on and at most at it (409 protection-ceiling). An
-        agent's call proposes it in its task instead (E-202).
+        ceiling stays on and at most at it (409 protection-ceiling).
+        `reputation` replaces the reputation lists the mail server's spam
+        filter and the daily check of the cell's own address ask (E-553),
+        none by default: DNS lists (RFC 5782) chosen by the zone DNS asks,
+        any list that answers the standard way. A list the cell knows takes
+        its known kind; the answer's `settings.reputation` names each list
+        and its terms in plain words. A keyed list (Spamhaus's Data Query
+        Service) is asked as `<subject>.<key>.<zone>` with
+        `reputationKey`, one key for every keyed list, which only a person
+        enters (400 protection-reputation-key without one). The mail server
+        takes the lists within 10 minutes, the daily check within the hour.
+        An agent's call proposes it in its task instead (E-202).
       requestBody:
         required: true
         content:
@@ -2093,6 +2103,19 @@ paths:
                 bandwidth: {type: integer, minimum: 0, maximum: 10000}
                 fanOut: {type: integer, minimum: 0}
                 aiDay: {type: integer, minimum: 0}
+                reputation:
+                  type: array
+                  maxItems: 8
+                  description: "The lists, replacing those set before; [] switches them all off."
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [zone]
+                    properties:
+                      zone: {type: string, description: "Where DNS asks the list, such as zen.dq.spamhaus.net or bl.spamcop.net."}
+                      domains: {type: boolean, description: "It lists domains (in links and senders), not addresses. Taken from what the cell knows of a list it knows."}
+                      keyed: {type: boolean, description: "Its query name holds the key. Taken from what the cell knows of a list it knows."}
+                reputationKey: {type: string, maxLength: 63, writeOnly: true, x-credential: true, description: "The key of the keyed lists, as the account with the list shows it. Stays in the cell; no answer holds it, and an agent neither sends nor reads it. Left out or empty keeps the one set before, unless a list newly takes it: the key goes only to the lists it was entered for. It goes with the last keyed list."}
                 reason: {type: string}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2938,7 +2961,7 @@ paths:
         password. On a cell with a mail server of its own, also that server
         (ownServer): its mail domain and sender, the DNS records receivers
         need, each looked up now (set: DNS answers with it), and the daily
-        health check (E-342): blocklists, the domain's MTA-STS policy, the
+        health check (E-342): the blocklists switched on (E-553), the domain's MTA-STS policy, the
         certificate mail apps see, and which of its ports the internet
         reaches, checked from outside (E-538; checkOutsidePorts checks now).
         The MailServer block draws ownServer.
@@ -4111,7 +4134,7 @@ paths:
       operationId: claimTask
       parameters:
         - {name: resume, in: query, schema: {type: integer}, description: "Take up again the run of a task that runs for this agent, at the attempt the agent read (E-184); 409 if another process took it up since. Without it, only a pending task is claimed."}
-      description: "An agent takes a pending task, with the notes the task reads (E-105) and how its person wants to be answered (E-553), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
+      description: "An agent takes a pending task, with the notes the task reads (E-105) and how its person wants to be answered (E-554), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4127,7 +4150,7 @@ paths:
       x-agent: true
       description: >-
         Brings a person into this task when you cannot solve it, or the
-        person asks for a human (E-555): to admins, the cell's other admins,
+        person asks for a human (E-556): to admins, the cell's other admins,
         its own tech people; to support (a person's call only, from the
         console), the support of the company that hosts the cell. It mails
         them what the person asked and what you understood and checked, so
@@ -4663,7 +4686,7 @@ paths:
   /v0/notes:
     get:
       operationId: listNotes
-      description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored. Notes about a person only that person reads (listMyNotes), the caller's own included here (E-557)."
+      description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored. Notes about a person only that person reads (listMyNotes), the caller's own included here (E-558)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4770,7 +4793,7 @@ paths:
   /v0/me/notes:
     get:
       operationId: listMyNotes
-      description: "What agents and the caller kept about the caller (E-557): their notes about this person, live and forgotten, the forgotten ones until they go for good after 30 days. Not for agents."
+      description: "What agents and the caller kept about the caller (E-558): their notes about this person, live and forgotten, the forgotten ones until they go for good after 30 days. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4784,7 +4807,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/note"}]
     delete:
       operationId: forgetMyNote
-      description: "Forgets a note about the caller, whoever kept it (E-557): later tasks no longer read it. restoreMyNote brings it back until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
+      description: "Forgets a note about the caller, whoever kept it (E-558): later tasks no longer read it. restoreMyNote brings it back until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4798,7 +4821,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/note"}]
     post:
       operationId: restoreMyNote
-      description: "Brings a forgotten note about the caller back (E-557). 404 for a note about someone else, 409 for a live one."
+      description: "Brings a forgotten note about the caller back (E-558). 404 for a note about someone else, 409 for a live one."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4811,7 +4834,7 @@ paths:
   /v0/me/preferences:
     get:
       operationId: getMyPreferences
-      description: "How the caller wants the platform to speak to them and when it may write them (E-553): the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
+      description: "How the caller wants the platform to speak to them and when it may write them (E-554): the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4821,7 +4844,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMyPreferences
-      description: "Sets how the caller wants to be spoken to and when (E-553). The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today. Not for agents or assistants."
+      description: "Sets how the caller wants to be spoken to and when (E-554). The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today. Not for agents or assistants."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Preferences"}}}
@@ -4836,7 +4859,7 @@ paths:
   /v0/promises:
     get:
       operationId: listPromises
-      description: "Every promise of the agents for admins (E-554): the open ones and those ended in the last 7 days, the soonest due first. What a promise of a private task says only its person reads (private)."
+      description: "Every promise of the agents for admins (E-555): the open ones and those ended in the last 7 days, the soonest due first. What a promise of a private task says only its person reads (private)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4881,7 +4904,7 @@ paths:
   /v0/me/promises:
     get:
       operationId: listMyPromises
-      description: "What the agents promised the caller (E-554), and for an admin also what they promised in the platform's own tasks: the open promises and those ended in the last 7 days, the soonest due first."
+      description: "What the agents promised the caller (E-555), and for an admin also what they promised in the platform's own tasks: the open promises and those ended in the last 7 days, the soonest due first."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4895,7 +4918,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/promise"}]
     post:
       operationId: releasePromise
-      description: "Lets the agent off an open promise (E-554): its task is not woken. The person it was made to, or an admin. restorePromise takes it back."
+      description: "Lets the agent off an open promise (E-555): its task is not woken. The person it was made to, or an admin. restorePromise takes it back."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4908,7 +4931,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/promise"}]
     post:
       operationId: restorePromise
-      description: "Holds the agent to a promise it was let off again (E-554); one whose time passed meanwhile wakes its task at once. The person it was made to, or an admin."
+      description: "Holds the agent to a promise it was let off again (E-555); one whose time passed meanwhile wakes its task at once. The person it was made to, or an admin."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4920,7 +4943,7 @@ paths:
   /v0/learning:
     get:
       operationId: listLearning
-      description: "What the agents learned from the admins' decisions (E-556): a kind of change an agent asks first before, which an admin approved 5 times in a row (offer alone), or one it made alone that an admin undid twice (offer askFirst), each with its changes as evidence. Only what came after the last decision on that kind counts."
+      description: "What the agents learned from the admins' decisions (E-557): a kind of change an agent asks first before, which an admin approved 5 times in a row (offer alone), or one it made alone that an admin undid twice (offer askFirst), each with its changes as evidence. Only what came after the last decision on that kind counts."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4931,7 +4954,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: decideLearning
-      description: "Decides whether an agent asks first before a kind of change (E-556), as the agent's askFirst (E-205): take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value. Answers the offers left. Admins only: an agent never widens what it may do."
+      description: "Decides whether an agent asks first before a kind of change (E-557), as the agent's askFirst (E-205): take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value. Answers the offers left. Admins only: an agent never widens what it may do."
       requestBody:
         required: true
         content:
@@ -10675,7 +10698,7 @@ components:
           type: object
           additionalProperties: false
           required: [name, length, words]
-          description: "Only in the answer to a claim of a person's task: how that person wants to be answered (E-553)."
+          description: "Only in the answer to a claim of a person's task: how that person wants to be answered (E-554)."
           properties:
             name: {type: string}
             length: {type: string, enum: [short, normal, long]}
@@ -10720,7 +10743,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey, setProtection, setSenderLimit, setPlace]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}
@@ -10869,12 +10892,12 @@ components:
         scope:
           type: object
           additionalProperties: false
-          description: "What the note is about: the whole cell (name empty), an app by its name, which a reinstall keeps, or a person by their account id (E-557)."
+          description: "What the note is about: the whole cell (name empty), an app by its name, which a reinstall keeps, or a person by their account id (E-558)."
           required: [kind, name]
           properties:
             kind: {type: string, enum: [cell, app, person]}
             name: {type: string}
-        kind: {type: string, enum: [fact, word, rule], description: "A fact the work found, a word of the company's own (\"the cloud\" is Files) or a rule it keeps (E-557)."}
+        kind: {type: string, enum: [fact, word, rule], description: "A fact the work found, a word of the company's own (\"the cloud\" is Files) or a rule it keeps (E-558)."}
         text: {type: string, maxLength: 500}
         writerKind: {type: string, enum: [agent, person], description: "An agent changes only agents' notes."}
         writer: {type: string, description: The account that wrote the note.}
@@ -10896,7 +10919,7 @@ components:
     MyPreferences:
       type: object
       additionalProperties: false
-      description: "Preferences, with what they govern for the person (E-553)."
+      description: "Preferences, with what they govern for the person (E-554)."
       required: [length, words, quietFrom, quietUntil, timeZone, warned, mail]
       properties:
         length: {type: string, enum: [short, normal, long]}
@@ -10910,7 +10933,7 @@ components:
       type: object
       additionalProperties: false
       required: [id, task, agent, what, due, at, state]
-      description: "What an agent promised to come back to, and when (E-554)."
+      description: "What an agent promised to come back to, and when (E-555)."
       properties:
         id: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
         task: {type: string}
@@ -10928,7 +10951,7 @@ components:
       type: object
       additionalProperties: false
       required: [agent, kind, offer, count, changes, from, to, text]
-      description: "What an agent offers to do differently, with its evidence (E-556)."
+      description: "What an agent offers to do differently, with its evidence (E-557)."
       properties:
         agent: {type: string}
         kind: {type: string, enum: [update, restart]}
@@ -11363,8 +11386,9 @@ components:
                   list: {type: string, description: "Such as Spamhaus ZEN."}
                   zone: {type: string}
                   of: {type: string, description: "The address or domain asked about."}
-                  state: {type: string, enum: [clear, listed, unknown], description: "unknown: the list did not answer, or refused the cell's resolver (Spamhaus refuses public ones)."}
+                  state: {type: string, enum: [clear, listed, unknown], description: "unknown: the list did not answer, or refused the query (Spamhaus refuses public resolvers, queries past its limit and wrong keys)."}
                   code: {type: string, description: "The list's answer, such as 127.0.0.2."}
+                  lookup: {type: string, description: "The list's public page for what was asked, where the cell knows one."}
             policy:
               type: object
               additionalProperties: false
@@ -11378,6 +11402,22 @@ components:
             certificate: {type: string, format: date-time, description: "When the certificate mail apps see ends; cert-manager renews it a third of its life before."}
             ports: {$ref: "#/components/schemas/OutsidePorts"}
             portsError: {type: string, description: "Why the check of its ports from outside failed."}
+            unchecked:
+              type: object
+              additionalProperties: false
+              required: [says, lookups]
+              description: "Only while no reputation list is switched on (setProtection, E-553): the check asks none and says so, with the known lists' public pages to look the server up by hand."
+              properties:
+                says: {type: string}
+                lookups:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [name, url]
+                    properties:
+                      name: {type: string, description: "Such as Spamhaus ZEN for 192.0.2.1."}
+                      url: {type: string}
         taken:
           type: array
           items: {type: string}
