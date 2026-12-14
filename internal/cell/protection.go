@@ -56,6 +56,9 @@ type Protection struct {
 	AIDay int64
 	// Senders have limits of their own.
 	Senders map[string]SenderLimit
+	// Reputation are the reputation lists the cell asks (E-553), none by
+	// default.
+	Reputation []ReputationList
 }
 
 // SenderLimit is one sender's own limit, set for a newsletter or a shop.
@@ -120,6 +123,11 @@ func ReadProtection(data map[string]string) (Protection, error) {
 			return Protection{}, fmt.Errorf("configmap %s: senders: %w", ProtectionConfig, err)
 		}
 	}
+	if v := data["reputation"]; v != "" {
+		if err := json.Unmarshal([]byte(v), &p.Reputation); err != nil {
+			return Protection{}, fmt.Errorf("configmap %s: reputation: %w", ProtectionConfig, err)
+		}
+	}
 	return p, nil
 }
 
@@ -138,10 +146,14 @@ func (p Protection) Data() map[string]string {
 	out := map[string]string{"bans": onOff(p.Bans), "appsec": onOff(p.AppSec), "communityBlocklist": onOff(p.CommunityBlocklist),
 		"mailHold": onOff(p.MailHold), "office": strings.Join(office, " "),
 		"mailHour": strconv.Itoa(p.MailHour), "mailDay": strconv.Itoa(p.MailDay), "fanOut": strconv.Itoa(p.FanOut),
-		"bandwidth": strconv.Itoa(int(p.Bandwidth)), "aiDay": strconv.FormatInt(p.AIDay, 10), "senders": ""}
+		"bandwidth": strconv.Itoa(int(p.Bandwidth)), "aiDay": strconv.FormatInt(p.AIDay, 10), "senders": "", "reputation": ""}
 	if len(p.Senders) > 0 {
 		b, _ := json.Marshal(p.Senders) // a map of plain values always encodes
 		out["senders"] = string(b)
+	}
+	if len(p.Reputation) > 0 {
+		b, _ := json.Marshal(p.Reputation) // plain values always encode
+		out["reputation"] = string(b)
 	}
 	return out
 }

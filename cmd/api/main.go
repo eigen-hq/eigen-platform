@@ -186,6 +186,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 				return err
 			}
 			mail.SetZone(loc)
+			// The reputation lists an admin switched on (E-553).
+			lists, key, err := platform.Reputation(ctx)
+			if err != nil {
+				return err
+			}
+			mail.SetReputation(lists, key)
 			if err := mail.Setup(ctx); err != nil {
 				return err
 			}

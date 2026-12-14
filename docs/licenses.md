@@ -65,10 +65,10 @@ How to read the columns:
 | Stalwart (our build `cell-mail`) | v1.2.2, commit 9944df8 | AGPL-3.0-only; the enterprise code (LicenseRef-SEL) is left out at build (E-208) | yes | **source offer** in the image (E-551, from the next `make mail-image`); the notices of the Rust crates it links are not in the image yet (**open**) | web UI download from GitHub: **off** (E-549) after the first setup pass, so a new server fetches it once; function: follows the redirects of links in incoming mail on its list of URL shorteners |
 | Stalwart web UI | GitHub release v2 | AGPL-3.0-only and LicenseRef-SEL (LICENSES) | not used | | **off** (E-549) |
 | Stalwart spam filter rules | v3.0.5, pinned (E-549) | Apache-2.0 (stalwartlabs/spam-filter) | yes | none | downloaded once per pinned version; a new server fetches upstream's latest once before the first setup pass |
-| Spam filter DNS blocklists: Spamhaus ZEN and DBL, SURBL, URIBL, MSBL EBL, Barracuda, DNSWL, Mailspike, SenderScore, Spam Eating Monkey, virusfree.cz, SpamCop, blocklist.de | upstream's rules | own terms: non-commercial, small users, registration, or no terms found | **no** | | **off** (E-549) |
+| Spam filter DNS blocklists: Spamhaus ZEN and DBL, SURBL, URIBL, MSBL EBL, Barracuda, DNSWL, Mailspike, SenderScore, Spam Eating Monkey, virusfree.cz, SpamCop, blocklist.de | upstream's rules | own terms: non-commercial, small users, registration, or no terms found | **no** | | **off** (E-549); the cell's own copies of the lists an admin switches on are asked instead (E-553) |
 | Spam filter HTTP lists: OpenPhish, PhishTank, a gist of free mail domains | upstream's rules | OpenPhish non-commercial; PhishTank needs a key; the gist has no license | **no** | | **off** (E-549) |
 | Spam filter HTTP list: disposable-email-domains | upstream's rules | MIT (disposable/disposable) | yes | keep notice | function: daily download from GitHub Pages |
-| The platform's mail check (`internal/mailcheck`): Spamhaus ZEN and DBL, SpamCop for the cell's own address | daily | Spamhaus: free only for non-commercial use; SpamCop: no terms found | **open**: fails for hosted cells (E-550) | | on: a few queries a day |
+| Reputation lists an admin switches on (E-553): the mail server's spam filter and the daily check of the cell's own address (`internal/mailcheck`) | the admin's choice, by zone | each list's own terms, shown with the setting (Spamhaus: non-commercial use, or a Data Query Service account; SURBL: not for providers; URIBL: low volume, non-commercial; SpamCop: no terms found) | the admin's call | | **off** until an admin switches a list on; then a DNS query per mail and a few a day |
 | An app's relay to servers by name: nginx (TLS pass-through), CoreDNS | 1.30.9-alpine, 1.15.0 | BSD-2-Clause, Apache-2.0 (LICENSE) | yes | none | function: the servers an app's rules name (E-547) |
 | Country data for reach rules: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go) |
 | Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
@@ -88,7 +88,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Memos | 26.11.3 | MIT | none found |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
-| Uptime Kuma | 2.5.13 | MIT | version check every 48 hours to uptime.kuma.pet, no switch but its own settings page (**open**, E-550) |
+| Uptime Kuma | 2.5.13 | MIT | version check to uptime.kuma.pet: **off** from its first start through its own setting, which its About page can switch on again (E-553) |
 | Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |
 | test apps: whoami, requests | v1.12.0, python 3.15.3 | Apache-2.0; PSF and our code | none |
 

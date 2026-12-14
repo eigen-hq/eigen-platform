@@ -345,7 +345,7 @@ func TestMailHealthView(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.server.DNS = fakeDNS{}
-	report := mailcheck.Report{Checked: time.Now().UTC(), Domain: "example.org", Address: "192.0.2.1",
+	report := mailcheck.Report{Checked: time.Now().UTC(), Domain: "example.org", Address: "192.0.2.1", Lists: []string{"zen.spamhaus.org"},
 		Blocklists: []mailcheck.Listing{{List: "Spamhaus ZEN", Zone: "zen.spamhaus.org", Of: "192.0.2.1", State: mailcheck.Listed, Code: "127.0.0.2"}},
 		Policy:     mailcheck.Policy{State: mailcheck.None}, Certificate: time.Now().Add(60 * 24 * time.Hour).UTC()}
 	raw, _ := json.Marshal(report)
@@ -355,8 +355,21 @@ func TestMailHealthView(t *testing.T) {
 	}
 	code, body := h.do("GET", "/v0/mail", "admin", nil)
 	health, _ := field(body, "ownServer").(map[string]any)["health"].(map[string]any)
-	if code != 200 || health == nil || health["blocklists"].([]any)[0].(map[string]any)["state"] != "listed" || health["certificate"] == nil {
+	if code != 200 || health == nil || health["blocklists"].([]any)[0].(map[string]any)["state"] != "listed" || health["certificate"] == nil || health["unchecked"] != nil {
 		t.Fatalf("health: %d %v", code, body)
+	}
+	// With no list switched on it says so, with the pages to look by hand
+	// (E-553).
+	report.Lists, report.Blocklists = nil, nil
+	raw, _ = json.Marshal(report)
+	cm.Data[mailcheck.ReportKey] = string(raw)
+	if err := h.server.Kube.Update(ctx, cm); err != nil {
+		t.Fatal(err)
+	}
+	_, body = h.do("GET", "/v0/mail", "admin", nil)
+	un, _ := field(body, "ownServer").(map[string]any)["health"].(map[string]any)["unchecked"].(map[string]any)
+	if un == nil || !strings.Contains(fmt.Sprint(un["lookups"]), "https://check.spamhaus.org/results/?query=192.0.2.1") || !strings.Contains(fmt.Sprint(un["lookups"]), "https://www.spamcop.net/bl.shtml?192.0.2.1") {
+		t.Fatalf("unchecked: %v", body)
 	}
 	report.Domain = "example.com"
 	raw, _ = json.Marshal(report)

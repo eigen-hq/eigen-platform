@@ -1958,9 +1958,9 @@ export function cell(now: number, domain: string): Cell {
         health: {
           checked: at(9 * HOUR),
           blocklists: [
-            { list: "Spamhaus ZEN", zone: "zen.spamhaus.org", of: "203.0.113.11", state: "clear" },
-            { list: "SpamCop", zone: "bl.spamcop.net", of: "203.0.113.11", state: "listed", code: "127.0.0.2" },
-            { list: "Spamhaus DBL", zone: "dbl.spamhaus.org", of: domain, state: "unknown", code: "127.255.255.254" },
+            { list: "Spamhaus ZEN (Data Query Service)", zone: "zen.dq.spamhaus.net", of: "203.0.113.11", state: "clear", lookup: "https://check.spamhaus.org/results/?query=203.0.113.11" },
+            { list: "SpamCop", zone: "bl.spamcop.net", of: "203.0.113.11", state: "listed", code: "127.0.0.2", lookup: "https://www.spamcop.net/bl.shtml?203.0.113.11" },
+            { list: "Spamhaus DBL (Data Query Service)", zone: "dbl.dq.spamhaus.net", of: domain, state: "unknown", code: "127.255.255.254", lookup: `https://check.spamhaus.org/results/?query=${domain}` },
           ],
           policy: { state: "elsewhere", mode: "enforce", mx: ["aspmx.l.google.com", "*.aspmx.l.google.com"] },
           certificate: at(-62 * DAY),

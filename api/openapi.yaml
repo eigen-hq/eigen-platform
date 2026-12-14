@@ -2073,8 +2073,18 @@ paths:
         servers than that in a minute, `aiDay` caps the tokens each app
         spends on models a day. 0 or false switches one off; the answer's
         `off` says what that exposes. On a hosted cell a protection with a
-        ceiling stays on and at most at it (409 protection-ceiling). An
-        agent's call proposes it in its task instead (E-202).
+        ceiling stays on and at most at it (409 protection-ceiling).
+        `reputation` replaces the reputation lists the mail server's spam
+        filter and the daily check of the cell's own address ask (E-553),
+        none by default: DNS lists (RFC 5782) chosen by the zone DNS asks,
+        any list that answers the standard way. A list the cell knows takes
+        its known kind; the answer's `settings.reputation` names each list
+        and its terms in plain words. A keyed list (Spamhaus's Data Query
+        Service) is asked as `<subject>.<key>.<zone>` with
+        `reputationKey`, one key for every keyed list, which only a person
+        enters (400 protection-reputation-key without one). The mail server
+        takes the lists within 10 minutes, the daily check within the hour.
+        An agent's call proposes it in its task instead (E-202).
       requestBody:
         required: true
         content:
@@ -2093,6 +2103,19 @@ paths:
                 bandwidth: {type: integer, minimum: 0, maximum: 10000}
                 fanOut: {type: integer, minimum: 0}
                 aiDay: {type: integer, minimum: 0}
+                reputation:
+                  type: array
+                  maxItems: 8
+                  description: "The lists, replacing those set before; [] switches them all off."
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [zone]
+                    properties:
+                      zone: {type: string, description: "Where DNS asks the list, such as zen.dq.spamhaus.net or bl.spamcop.net."}
+                      domains: {type: boolean, description: "It lists domains (in links and senders), not addresses. Taken from what the cell knows of a list it knows."}
+                      keyed: {type: boolean, description: "Its query name holds the key. Taken from what the cell knows of a list it knows."}
+                reputationKey: {type: string, maxLength: 63, writeOnly: true, x-credential: true, description: "The key of the keyed lists, as the account with the list shows it. Stays in the cell; no answer holds it, and an agent neither sends nor reads it. Left out or empty keeps the one set before; it goes with the last keyed list."}
                 reason: {type: string}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2938,7 +2961,7 @@ paths:
         password. On a cell with a mail server of its own, also that server
         (ownServer): its mail domain and sender, the DNS records receivers
         need, each looked up now (set: DNS answers with it), and the daily
-        health check (E-342): blocklists, the domain's MTA-STS policy, the
+        health check (E-342): the blocklists switched on (E-553), the domain's MTA-STS policy, the
         certificate mail apps see, and which of its ports the internet
         reaches, checked from outside (E-538; checkOutsidePorts checks now).
         The MailServer block draws ownServer.
@@ -10464,7 +10487,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey, setProtection, setSenderLimit, setPlace]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}
@@ -11050,8 +11073,9 @@ components:
                   list: {type: string, description: "Such as Spamhaus ZEN."}
                   zone: {type: string}
                   of: {type: string, description: "The address or domain asked about."}
-                  state: {type: string, enum: [clear, listed, unknown], description: "unknown: the list did not answer, or refused the cell's resolver (Spamhaus refuses public ones)."}
+                  state: {type: string, enum: [clear, listed, unknown], description: "unknown: the list did not answer, or refused the query (Spamhaus refuses public resolvers, queries past its limit and wrong keys)."}
                   code: {type: string, description: "The list's answer, such as 127.0.0.2."}
+                  lookup: {type: string, description: "The list's public page for what was asked, where the cell knows one."}
             policy:
               type: object
               additionalProperties: false
@@ -11065,6 +11089,22 @@ components:
             certificate: {type: string, format: date-time, description: "When the certificate mail apps see ends; cert-manager renews it a third of its life before."}
             ports: {$ref: "#/components/schemas/OutsidePorts"}
             portsError: {type: string, description: "Why the check of its ports from outside failed."}
+            unchecked:
+              type: object
+              additionalProperties: false
+              required: [says, lookups]
+              description: "Only while no reputation list is switched on (setProtection, E-553): the check asks none and says so, with the known lists' public pages to look the server up by hand."
+              properties:
+                says: {type: string}
+                lookups:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [name, url]
+                    properties:
+                      name: {type: string, description: "Such as Spamhaus ZEN for 192.0.2.1."}
+                      url: {type: string}
         taken:
           type: array
           items: {type: string}
