@@ -6,6 +6,9 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 )
 
 // RuleOrder is how the rules decide, in the words every answer shows (E-545).
@@ -33,6 +36,19 @@ func or3(items []string) string {
 	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }
 
+// countryNames are the countries by their English names: "Germany".
+func countryNames(codes []string) []string {
+	out := slices.Clone(codes)
+	for i, c := range codes {
+		if r, err := language.ParseRegion(c); err == nil {
+			if n := display.English.Regions().Name(r); n != "" {
+				out[i] = n
+			}
+		}
+	}
+	return out
+}
+
 // whoWords says an in-match in words.
 func (m Match) whoWords() string {
 	var parts []string
@@ -58,7 +74,7 @@ func (m Match) whoWords() string {
 		parts = append(parts, "from "+or3(m.Addresses))
 	}
 	if len(m.Countries) > 0 {
-		parts = append(parts, "from "+or3(m.Countries))
+		parts = append(parts, "from addresses registered in "+or3(countryNames(m.Countries)))
 	}
 	if len(parts) == 0 {
 		return "anyone"

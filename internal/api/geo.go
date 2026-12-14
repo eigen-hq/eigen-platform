@@ -1,8 +1,9 @@
 package api
 
 import (
-	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,28 +18,29 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// Countries of visitors (E-547): DB-IP's free country data (CC BY 4.0),
-// loaded on its first use, so a cell whose rules name no country never
-// fetches it, and again each month. It needs no account or key.
-const (
-	geoURL = "https://download.db-ip.com/free/dbip-country-lite-%s.mmdb.gz"
-	// geoCredit is the attribution CC BY asks for, where a result shows.
-	geoCredit = "IP geolocation by DB-IP (db-ip.com), CC BY 4.0"
-	geoLink   = "https://db-ip.com"
+// Countries of visitors (E-547): the country an address is registered in,
+// from IPtoASN's data (public domain, PDDL 1.0) as the ip-location-db
+// project publishes it on GitHub with a checksum per file. The API loads it
+// on its first use, so a cell whose rules name no country never fetches it,
+// and checks the checksum once a day, fetching the data again only when it
+// changed. It needs no account, key or accepted terms.
+var (
+	geoURL    = "https://github.com/sapics/ip-location-db/releases/download/latest/iptoasn-country.mmdb"
+	geoSumURL = "https://github.com/sapics/ip-location-db/releases/download/checksum/iptoasn-country.mmdb.sha256"
 )
 
 // geoData holds the country data once loaded.
 type geoData struct {
 	mu      sync.Mutex
 	db      *maxminddb.Reader
-	month   string // the data's month, "2006-01"
-	tried   time.Time
+	sum     string // the data's published SHA-256
+	checked time.Time
 	loading bool
 	err     error
 }
 
-// country is the country (ISO code) the address is in, "" where the data
-// knows none.
+// country is the country (ISO code) the address is registered in, ""
+// where the data knows none.
 func (s *Server) country(ctx context.Context, addr netip.Addr) (string, error) {
 	if s.Country != nil {
 		return s.Country(ctx, addr)
@@ -54,53 +56,78 @@ func (s *Server) country(ctx context.Context, addr netip.Addr) (string, error) {
 	return code, nil
 }
 
-// reader is the country data. The first lookup waits for it: this
-// month's, or the last until this one comes out in its first days. A newer
-// month loads beside the data in use, at most once an hour; with none, a
-// failed fetch is tried again after a minute.
+// reader is the country data. The first lookup waits for it; then a newer
+// one loads beside it, checked once a day. With no data, a failed fetch is
+// tried again after a minute.
 func (g *geoData) reader(ctx context.Context) (*maxminddb.Reader, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	now := time.Now().UTC()
-	month := now.Format("2006-01")
+	now := time.Now()
 	if g.db != nil {
-		if g.month != month && !g.loading && now.Sub(g.tried) >= time.Hour {
-			g.loading, g.tried = true, now
-			go g.refresh(month)
+		if !g.loading && now.Sub(g.checked) >= 24*time.Hour {
+			g.loading, g.checked = true, now
+			go g.refresh(g.sum)
 		}
 		return g.db, nil
 	}
-	if now.Sub(g.tried) < time.Minute {
+	if now.Sub(g.checked) < time.Minute {
 		return nil, g.err
 	}
-	g.tried = now
+	g.checked = now
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 	defer cancel()
-	for _, m := range []string{month, now.AddDate(0, 0, -now.Day()).Format("2006-01")} {
-		db, err := fetchGeo(ctx, fmt.Sprintf(geoURL, m))
-		if err == nil {
-			g.db, g.month, g.err = db, m, nil
-			return db, nil
-		}
-		g.err = err
-	}
-	return nil, g.err
+	g.db, g.sum, g.err = fetchGeo(ctx, "")
+	return g.db, g.err
 }
 
-// refresh loads a newer month beside the data in use.
-func (g *geoData) refresh(month string) {
+// refresh loads the data again beside the one in use, if it changed.
+func (g *geoData) refresh(had string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	db, err := fetchGeo(ctx, fmt.Sprintf(geoURL, month))
+	db, sum, err := fetchGeo(ctx, had)
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.loading = false
-	if err == nil {
-		g.db, g.month = db, month
+	if err == nil && db != nil {
+		g.db, g.sum = db, sum
 	}
 }
 
-func fetchGeo(ctx context.Context, url string) (*maxminddb.Reader, error) {
+// fetchGeo fetches the data when its published checksum differs from had
+// (nil when it does not), and refuses it when its bytes do not match.
+func fetchGeo(ctx context.Context, had string) (*maxminddb.Reader, string, error) {
+	raw, err := fetch(ctx, geoSumURL, 1<<10)
+	if err != nil {
+		return nil, "", err
+	}
+	sum, _, _ := strings.Cut(strings.TrimSpace(string(raw)), " ")
+	if len(sum) != 64 {
+		return nil, "", fmt.Errorf("%s: no SHA-256 in %q", geoSumURL, raw)
+	}
+	if sum == had {
+		return nil, sum, nil
+	}
+	data, err := fetch(ctx, geoURL, 256<<20)
+	if err != nil {
+		return nil, "", err
+	}
+	if got := sha256.Sum256(data); hex.EncodeToString(got[:]) != sum {
+		return nil, "", fmt.Errorf("%s: SHA-256 %x, published %s", geoURL, got, sum)
+	}
+	db, err := maxminddb.OpenBytes(data)
+	if err != nil {
+		return nil, "", fmt.Errorf("%s: %w", geoURL, err)
+	}
+	// A layout the lookup does not read would make every visitor unknown,
+	// which passes every deny: refuse data that knows no well-known address.
+	var code string
+	if err := db.Lookup(netip.MustParseAddr("8.8.8.8")).DecodePath(&code, "country", "iso_code"); err != nil || code == "" {
+		return nil, "", fmt.Errorf("%s: no country for 8.8.8.8 (%v): not the layout the cell reads", geoURL, err)
+	}
+	return db, sum, nil
+}
+
+func fetch(ctx context.Context, url string, limit int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -113,15 +140,11 @@ func fetchGeo(ctx context.Context, url string) (*maxminddb.Reader, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
-	z, err := gzip.NewReader(resp.Body)
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", url, err)
 	}
-	data, err := io.ReadAll(io.LimitReader(z, 256<<20))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", url, err)
-	}
-	return maxminddb.OpenBytes(data)
+	return data, nil
 }
 
 // geoPass answers the ingress whether a visitor's country passes a route's
@@ -164,14 +187,14 @@ func (s *Server) geoPass(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 }
 
 // refusedByCountry is what a visitor reads whom a rule by country keeps
-// out, with the data's credit.
+// out.
 func refusedByCountry(w http.ResponseWriter, r *http.Request) error {
-	const title, text = "Not from where you are", "This page does not take visitors from your country. If you should reach it, ask whoever sent you here."
+	const title, text = "Not from where you are", "This page does not take visitors whose internet address is registered in your country. If you should reach it, ask whoever sent you here."
 	if strings.Contains(r.Header.Get("Accept"), "application/json") || !strings.Contains(r.Header.Get("Accept"), "text/html") {
-		return &Error{Status: http.StatusForbidden, Code: "refused-country", Msg: title, Detail: text + " " + geoCredit + "."}
+		return &Error{Status: http.StatusForbidden, Code: "refused-country", Msg: title, Detail: text}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusForbidden)
-	return refusedPage.Execute(w, map[string]string{"Title": title, "Text": text, "Credit": geoCredit, "Link": geoLink})
+	return refusedPage.Execute(w, map[string]string{"Title": title, "Text": text})
 }
