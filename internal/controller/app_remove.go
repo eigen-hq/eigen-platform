@@ -188,10 +188,16 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		obj(gvkMiddleware, ns, stripMiddle),
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
+		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 	} {
 		if err := r.Delete(ctx, o); err != nil && !apierrors.IsNotFound(err) && !apimeta.IsNoMatchError(err) {
 			return ctrl.Result{}, fmt.Errorf("delete %T %s: %w", o, o.GetName(), err)
 		}
+	}
+	// Its relay to servers by name goes too (E-547): left in the kept
+	// namespace, it would hold a way out nobody uses.
+	if err := r.dropRelay(ctx, app); err != nil {
+		return ctrl.Result{}, err
 	}
 	if err := r.dropDomains(ctx, app); err != nil && !apimeta.IsNoMatchError(err) {
 		return ctrl.Result{}, err
