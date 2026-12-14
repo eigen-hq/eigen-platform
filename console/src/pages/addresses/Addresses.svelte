@@ -236,7 +236,7 @@
         </div>
         {@render failure("records")}
       {/if}
-      {#each late as c (c.name)}
+      {#each late as c, i (i)}
         <Row icon="lock" title="Certificate of {c.names.join(', ')}" note="{c.notAfter ? `Ends ${day(c.notAfter)}; it should have renewed by now.` : 'Not issued yet.'}{c.why ? ` ${c.why}` : ''}">
           {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
         </Row>
