@@ -125,11 +125,9 @@ type csAlert struct {
 	ID       int64  `json:"id"`
 	Scenario string `json:"scenario"`
 	Source   struct {
-		IP     string `json:"ip"`
-		Range  string `json:"range"`
-		CN     string `json:"cn"`
-		ASName string `json:"as_name"`
-		Value  string `json:"value"`
+		IP    string `json:"ip"`
+		Range string `json:"range"`
+		Value string `json:"value"`
 	} `json:"source"`
 	EventsCount int       `json:"events_count"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -213,8 +211,6 @@ type banView struct {
 	// addresses, as the ingress logged them.
 	Evidence []string  `json:"evidence"`
 	Requests int       `json:"requests"`
-	Country  string    `json:"country,omitempty"`
-	Network  string    `json:"network,omitempty"`
 	Since    time.Time `json:"since"`
 	Until    time.Time `json:"until"`
 	// Shared: the address came from the community's list, not the cell's
@@ -238,8 +234,7 @@ func bans(alerts []csAlert) []banView {
 			}
 			seen[d.Value] = true
 			b := banView{Address: d.Value, Reason: banReason(a.Scenario), Scenario: a.Scenario, Evidence: evidence(a), Requests: a.EventsCount,
-				Country: a.Source.CN, Network: a.Source.ASName, Since: a.CreatedAt.UTC(), Until: time.Now().Add(left).UTC().Truncate(time.Second),
-				Shared: d.Origin == "CAPI" || d.Origin == "lists"}
+				Since: a.CreatedAt.UTC(), Until: time.Now().Add(left).UTC().Truncate(time.Second), Shared: d.Origin == "CAPI" || d.Origin == "lists"}
 			out = append(out, b)
 		}
 	}

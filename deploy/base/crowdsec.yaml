@@ -112,6 +112,11 @@ spec:
               value: crowdsecurity/traefik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
             - name: PARSERS
               value: crowdsecurity/cri-logs
+            # The image's linux collection brings a parser that looks up
+            # each address in MaxMind's GeoLite2, whose license the cell may
+            # not use (E-548): off, so bans carry no country or network.
+            - name: DISABLE_PARSERS
+              value: crowdsecurity/geoip-enrich
             - name: COMMUNITY
               valueFrom: {configMapKeyRef: {name: cell-protection, key: communityBlocklist, optional: true}}
             - name: BOUNCER_KEY_traefik

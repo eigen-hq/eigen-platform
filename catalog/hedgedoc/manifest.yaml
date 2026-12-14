@@ -48,6 +48,9 @@ spec:
           value: "false"
         - name: CMD_ALLOW_ANONYMOUS
           value: "false"
+        # Avatars from the people's initials, not Gravatar (E-548).
+        - name: CMD_ALLOW_GRAVATAR
+          value: "false"
         - name: CMD_OAUTH2_PROVIDERNAME
           value: Cell account
         - name: CMD_OAUTH2_AUTHORIZATION_URL
