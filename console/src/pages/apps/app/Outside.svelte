@@ -1,0 +1,195 @@
+<script lang="ts">
+  // What an app reaches outside the cell (E-381, E-386, E-419, E-491):
+  // websites on the internet, on or off, and the devices in the company's
+  // network it was given, such as a file server. Admins change the list
+  // here; the new list is one change, approved like any other.
+  import { api, must } from "../../../lib/api/client";
+  import type { components } from "../../../lib/api/schema";
+  import { obj, open, type Change } from "../../../lib/change";
+  import { isNew, reachChange, reachRows, type Outbound } from "../../../lib/reach";
+  import { itemPath } from "../../../lib/route";
+  import { plural } from "../../../lib/text";
+  import Icon from "../../../ds/Icon.svelte";
+  import Row from "../../../ds/page/Row.svelte";
+  import Seg from "../../../ds/page/Seg.svelte";
+  import Tech from "../../../ds/page/Tech.svelte";
+
+  type App = components["schemas"]["App"];
+  type Act = (what: () => Promise<{ text: string; task?: string }>) => Promise<void>;
+  type Proto = "TCP" | "UDP";
+  let {
+    app,
+    admin,
+    nodes,
+    changes,
+    act,
+    outcome,
+    asking = $bindable(),
+    mine,
+    online,
+    onlineAsked,
+    setOnline,
+    note,
+  }: {
+    app: App;
+    admin: boolean;
+    nodes: components["schemas"]["Node"][];
+    changes: Change[];
+    act: Act;
+    outcome: (c: Change) => { text: string };
+    asking: boolean;
+    mine: boolean;
+    /** It reaches websites; onlineAsked is a change of that on its way. */
+    online: boolean;
+    onlineAsked: Change | undefined;
+    setOnline: (use: boolean) => Promise<void>;
+    /** The page's outcome: it names an address the API refused. */
+    note: { text: string; bad?: boolean; task?: string } | null;
+  } = $props();
+  const title = $derived(app.title || app.name);
+
+  const outbound = $derived((Array.isArray(obj(obj(app.spec).needs).outbound) ? (obj(obj(app.spec).needs).outbound as unknown[]) : []).map(obj) as Outbound[]);
+  const machineIPs = $derived(nodes.flatMap((n) => [n.address, ...(n.address6 ? [n.address6] : [])]));
+  // Apps reach devices at IPv6 addresses once the cell's machines have IPv6 (E-432, E-435).
+  const ipv6 = $derived(nodes.some((n) => n.address6));
+  const reach = $derived(reachRows(outbound, machineIPs, app.officeNames ?? []));
+  const internet = $derived(reach.find((r) => !r.office));
+  const devices = $derived(reach.filter((r) => r.office));
+  const reachAsked = $derived(changes.find((c) => open(c) && c.action === "update" && "outbound" in obj(obj(c.patch).needs)));
+  const askedDevices = $derived.by(() => {
+    const list = obj(obj(reachAsked?.patch).needs).outbound;
+    return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs, app.officeNames ?? []).filter((r) => r.office && isNew(r, outbound)) : [];
+  });
+  // "192.168.1.20, port 445": the ports; the address is one click deeper.
+  const portsOf = (line: string) => line.replace(/^.*?, (?=(ports? |every port))/, "").replace(/^./, (x) => x.toUpperCase());
+
+  // The editor holds a draft of the whole list, proposed as one change.
+  let draft = $state<Outbound[] | null>(null);
+  const device = () => ({ purpose: "", address: "", ports: "one" as "one" | "every", port: null as number | null, protocol: "TCP" as Proto });
+  let dev = $state(device());
+  const picks: [string, string, number][] = [
+    ["File server", "Office file server", 445],
+    ["Directory", "Office directory", 636],
+    ["Printer", "Office printer", 631],
+    ["NFS share", "Office NFS share", 2049],
+  ];
+  const entry = $derived.by((): Outbound | null => {
+    const address = dev.address.trim();
+    const purpose = dev.purpose.trim();
+    if (!address || !purpose || (dev.ports === "one" && !dev.port)) return null;
+    return dev.ports === "every" ? { address, port: 0, purpose } : { address, port: dev.port ?? 0, protocol: dev.protocol, purpose };
+  });
+  const clash = $derived(!!entry && !!draft?.some((o) => o.address === entry.address && o.port === entry.port && (o.protocol || "TCP") === (entry.protocol || "TCP")));
+  const drafted = $derived(draft ? reachChange(outbound, draft) : "");
+  // The API names the address it refuses first (E-419).
+  const refused = $derived(note?.bad && note.text.startsWith("needs.outbound: ") ? note.text.slice(16).split(/[ :]/)[0] : "");
+  function edit() {
+    dev = device();
+    draft = outbound.map((o) => ({ ...o }));
+  }
+  function addDevice(e: SubmitEvent) {
+    e.preventDefault();
+    if (!entry || !draft || clash) return;
+    draft = [...draft, entry];
+    dev = device();
+  }
+  async function save() {
+    if (asking || !draft || !drafted) return;
+    asking = true;
+    const list = draft;
+    await act(async () => {
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app.name } }, body: { patch: { needs: { outbound: list } }, reason: `${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, from the console` } }));
+      draft = null;
+      return outcome(c);
+    });
+    asking = false;
+  }
+  const net = $derived(internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `${online ? "Websites, and " : "Only "}${internet.line}` : online ? "Websites and services" : "Closed");
+</script>
+
+<div class="ap-h">
+  <div class="ap-s">
+    <span class="ap-n">Besides what it was given, it reaches nothing outside the cell.</span>
+    <span class="ap-z"><span class="zs {online || internet ? 'ok' : 'none'}"><i></i>{app.copyOf ? "Reaches nothing" : online || internet ? "The internet is open" : "The internet is closed"}</span>{#if devices.length}<span>{plural(devices.length, "device")} in your network</span>{/if}</span>
+  </div>
+</div>
+
+{#if app.copyOf}
+  <p class="ax-says">A copy reaches nothing outside the cell, so it never touches what {app.copyOf.app} uses.</p>
+{:else}
+  <div class="ax-card">
+    <Row icon="globe" title="The internet" note={net}>
+      {#snippet trail()}
+        {#if onlineAsked}<a class="lk" href={itemPath("/changes", onlineAsked.name)}>Changing ›</a>
+        {:else if mine || admin}<Seg bind:value={() => (online ? "open" : "closed"), (v) => (v === "open") !== online && setOnline(v === "open")} options={[["closed", "Closed"], ["open", "Open"]]} label="Websites and services on the internet" />{/if}
+      {/snippet}
+    </Row>
+    {#each devices as r (r.name + r.line)}
+      <Row icon="lan" title={r.name} note={r.problem || portsOf(r.line)}>
+        {#snippet trail()}<span class="zs {r.problem ? 'wait' : 'ok'}"><i></i>{r.problem ? "Not found" : "Reaches it"}</span>{/snippet}
+      </Row>
+    {/each}
+    {#each askedDevices as r (r.name + r.line)}
+      <Row icon="lan" title={r.name} note={portsOf(r.line)}>
+        {#snippet trail()}<a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a>{/snippet}
+      </Row>
+    {/each}
+  </div>
+  {#if !devices.length && !askedDevices.length}<p class="ax-note">Nothing in your company's own network, such as a file server or a directory.</p>{/if}
+  {#if reach.length}<Tech cells={reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${k.toLowerCase()}`, v] as [string, string]))} />{/if}
+
+  {#if admin}
+    {#if reachAsked && !draft}<p class="ax-note">A change of what it reaches is on its way.</p>
+    {:else if !draft}<div class="ax-acts gap"><button class="b" onclick={edit}><Icon name="plus" size={13} />Let it reach a device</button></div>
+    {:else}
+      <h3 class="ax-h">The new list</h3>
+      <div class="ax-card">
+        {#each reachRows(draft, machineIPs, app.officeNames ?? []) as r (r.name + r.line)}
+          <Row icon={r.office ? "lan" : "globe"} title={r.name} note="{portsOf(r.line)}{isNew(r, outbound) ? ' · new' : ''}{refused && r.entries.some((o) => o.address === refused) ? ' · refused' : ''}">
+            {#snippet trail()}<button class="lk" aria-label="Stop reaching {r.name}" onclick={() => (draft = draft!.filter((o) => !r.entries.includes(o)))}>Remove</button>{/snippet}
+          </Row>
+        {:else}<p class="ax-note">Websites only.</p>{/each}
+      </div>
+      <form class="ax-form gap" onsubmit={addDevice}>
+        <span class="ax-fl">A device in your network
+          <span class="ax-chips">
+            {#each picks as [label, name, port] (label)}
+              <button type="button" class:on={dev.port === port && dev.ports === "one"} onclick={() => ((dev.port = port), (dev.protocol = "TCP"), (dev.ports = "one"), dev.purpose || (dev.purpose = name))}>{label}</button>
+            {/each}
+          </span>
+        </span>
+        <label class="ax-fl">What it is<input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
+        <label class="ax-fl">Its address or name
+          <input bind:value={dev.address} oninput={() => (dev.address = dev.address.toLowerCase())} placeholder={ipv6 ? "192.168.1.20, fd00::20 or nas.office.lan" : "192.168.1.20 or nas.office.lan"} autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?|[0-9a-f]*:[0-9a-f:.]*(/\\d{1,3})?|([a-z0-9]([a-z0-9\\-]*[a-z0-9])?\\.)+[a-z][a-z0-9\\-]*"} />
+          <small>A range such as 192.168.1.0/24 for several devices; a name in your network's DNS follows the device when its address changes.{ipv6 ? "" : " IPv6 addresses work once the cell's machines have one."}</small>
+        </label>
+        <span class="ax-fl">Ports
+          <span class="ax-chips">
+            <button type="button" class:on={dev.ports === "one"} onclick={() => (dev.ports = "one")}>One port</button>
+            <button type="button" class:on={dev.ports === "every"} onclick={() => (dev.ports = "every")}>Every port</button>
+          </span>
+        </span>
+        {#if dev.ports === "one"}
+          <div class="ax-two">
+            <label class="ax-fl">Port<input type="number" min="1" max="65535" required bind:value={dev.port} placeholder="445" /></label>
+            <span class="ax-fl">Protocol<span class="ax-chips">{#each ["TCP", "UDP"] as const as p (p)}<button type="button" class:on={dev.protocol === p} onclick={() => (dev.protocol = p)}>{p}</button>{/each}</span></span>
+          </div>
+        {:else}<p class="ax-note">Every port and protocol, ping included: for a monitor that checks the devices.</p>{/if}
+        {#if clash}<p class="ax-note bad" role="alert">The list has {entry?.address}{entry?.port ? ` on port ${entry.port}` : ""} already.</p>{/if}
+        <div class="ax-acts"><button class="b" type="submit" disabled={!entry || clash}><Icon name="plus" size={13} />Add to the list</button></div>
+      </form>
+      {#if drafted}<p class="ax-note">This {drafted}. It applies once an admin approves it.</p>{/if}
+      {#if note?.bad}<p class="ax-note bad" role="alert">{refused ? `${note.text.slice(16)}. Take it off the list and propose again.` : note.text}</p>{/if}
+      <div class="ax-acts gap">
+        <button class="b p" disabled={!drafted || asking} onclick={save}>Propose</button>
+        <button class="b" onclick={() => (draft = null)}>Cancel</button>
+      </div>
+    {/if}
+  {/if}
+{/if}
+
+<style>
+  .gap {
+    margin-top: var(--s3);
+  }
+</style>

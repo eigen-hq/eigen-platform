@@ -71,7 +71,7 @@
   ]);
   // A certificate whose issuing failed says so: the admin has to look.
   const kind = (st?: State) => (!st ? "asked" : st.state === "Live" ? "live" : st.state === "Issuing" ? (st.message ? "failing" : "issuing") : st.record ? "dns" : "blocked");
-  const word = { asked: "Asked for", live: "Live", issuing: "Getting a certificate", failing: "No certificate", dns: "Waits for DNS", blocked: "Not possible here" } as const;
+  const word = { asked: "Asked for", live: "Live", issuing: "Getting a certificate", failing: "Certificate not issued", dns: "Waiting for DNS", blocked: "Not possible here" } as const;
   const tone = { asked: "none", live: "ok", issuing: "wait", failing: "bad", dns: "wait", blocked: "bad" } as const;
   const count = (k: string) => names.filter((n) => kind(n.st) === k).length;
   const waits = $derived(count("dns") + count("failing") + count("blocked"));
