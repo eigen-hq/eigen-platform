@@ -1,12 +1,13 @@
 <script lang="ts">
   // Addresses (E-552): where the company can be reached and how open each
-  // address is, as nested zones; what the domain's DNS still needs; which
-  // ports the internet reaches. A record only a person may change waits at
-  // the top. Each address shows until when its certificate is valid
-  // (E-566); one that did not renew waits at the top too.
+  // address is, as nested zones, each with until when its certificate is
+  // valid (E-566); then the domain: its certificates' term, its records and
+  // whether the internet reaches the cell. A record only a person may
+  // change, a name without its record and a certificate that did not renew
+  // wait at the top. Values, ports and servers sit one click deeper.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { addresses, certOf, lifeOver, records, shortDay, waiting } from "../../lib/addressview";
+  import { addresses, certOf, lifeOver, records, shortDay, waiting, type Address } from "../../lib/addressview";
   import { headline, obj } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
@@ -26,8 +27,10 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import "../../ds/page/sheet.css";
   import AddressZones from "../../ds/viz/AddressZones.svelte";
   import Term from "../../ds/viz/Term.svelte";
+  import { cap, Word } from "../ai/words";
   import type { PageProps } from "../page";
 
   type S = components["schemas"];
@@ -79,6 +82,7 @@
   });
   const byHand = $derived(recs?.hand ?? []);
   const names = $derived(list.flatMap((a) => waiting(a).map((d) => ({ a, d }))));
+  const unset = $derived(names.filter((n) => n.d.state === "Waiting" && n.d.record));
   // The ports the internet reaches: the check just run, else the mail server's daily one.
   const ports = $derived(checked.v ?? server?.health?.ports);
   const closed = $derived((ports?.ports ?? []).filter((p) => p.state !== "open"));
@@ -92,22 +96,25 @@
   const head = $derived.by(() => {
     if (!apps) return null;
     const n = list.length;
-    if (decide.length) return { title: decide.length === 1 ? "A record waits for you." : `${decide.length} records wait for you.`, sub: "I would change your domain's DNS, but what stands there now is someone else's. You decide.", dot: "bad" as const };
+    const count = `${Word(n)} ${n === 1 ? "address leads" : "addresses lead"} to your cell`;
+    if (decide.length) return { title: decide.length === 1 ? "A record waits for you." : `${Word(decide.length)} records wait for you.`, sub: "I would change your domain's DNS, but what stands there now is someone else's. You decide.", dot: "bad" as const };
     if (late.length) {
       const c = late[0]!;
-      const ends = c.notAfter ? (gone ? `It ended ${shortDay(c.notAfter)}: browsers warn people now.` : `It ends ${shortDay(c.notAfter)}; until then everything stays encrypted.`) : "";
-      return { title: late.length === 1 ? `The certificate of ${c.names[0] ?? c.name} did not renew.` : `${late.length} certificates did not renew.`, sub: `${ends} ${c.why ? `What holds it up: ${c.why}` : "I look at why, or ask me below."}`, dot: gone ? ("bad" as const) : ("warn" as const) };
+      const ends = c.notAfter ? (gone ? `It ended ${shortDay(c.notAfter)}, so browsers warn people now.` : `It ends ${shortDay(c.notAfter)}; until then everything stays encrypted.`) : "";
+      return { title: late.length === 1 ? `The certificate of ${c.names[0] ?? c.name} did not renew.` : `${Word(late.length)} certificates did not renew.`, sub: `${ends} I look at why, or ask me below.`, dot: gone ? ("bad" as const) : ("warn" as const) };
     }
-    if (names.length) return { title: names.length === 1 ? `${names[0]!.d.name} is not reachable yet.` : `${names.length} names are not reachable yet.`, sub: `${plural(n, "address", "addresses")} lead to your cell. ${names[0]!.d.message ?? "Its DNS record is not set yet."}`, dot: "warn" as const };
+    if (names.length) return { title: names.length === 1 ? `${names[0]!.d.name} is not reachable yet.` : `${Word(names.length)} names are not reachable yet.`, sub: `${count}. ${names.length === 1 ? "The new name waits" : "The new names wait"} for ${names.length === 1 ? "its" : "their"} DNS record.`, dot: "warn" as const };
     if (!n) return { title: "No app has an address yet.", sub: "An app people open in a browser gets one when it is set up. Ask below for one of your own.", dot: "" as const };
-    if (byHand.length || closed.length) return { title: "Everything is reachable, almost.", sub: `${plural(n, "address", "addresses")} lead to your cell, all encrypted. ${byHand.length ? `${plural(byHand.length, "record")} must be set by hand.` : `Port ${closed.map((p) => p.port).join(", ")} is not reachable from outside.`}`, dot: "warn" as const };
-    return { title: "Everything is reachable.", sub: `${plural(n, "address", "addresses")} lead to your cell, all encrypted.`, dot: "" as const };
+    if (byHand.length || closed.length) return { title: "Everything is reachable, almost.", sub: `${count}, all encrypted. ${byHand.length ? `${cap(plural(byHand.length, "record"))} must be set by hand.` : `The internet does not reach ${closed.length === 1 ? "one port" : `${closed.length} ports`} of the cell.`}`, dot: "warn" as const };
+    return { title: "Everything is reachable.", sub: `${count}, all encrypted.`, dot: "" as const };
   });
 
   $effect(() => {
     dots.set("/addresses", !apps ? undefined : decide.length || gone ? "bad" : late.length || names.length || byHand.length || closed.length ? "warn" : undefined);
   });
 
+  // A certificate's end on a card: day and month, as it is never a year away.
+  const cardDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const ZONES: { icon: IconName; title: string; note: string; word: string }[] = [
     { icon: "globe", title: "Open to everyone", note: "anyone on the internet, no sign-in", word: "open to anyone, without a sign-in" },
     { icon: "login", title: "With sign-in", note: "from anywhere, only with your accounts", word: "from anywhere, with a sign-in" },
@@ -121,9 +128,9 @@
         .map((a) => {
           const w = waiting(a)[0];
           const c = certOf(a.host, certList);
-          if (w) return { key: a.key, host: a.host, what: a.what, note: `${w.name} ${w.state === "Issuing" ? "gets its certificate" : "waits"}`, warn: w.state === "Waiting" };
-          if (c?.late) return { key: a.key, host: a.host, what: a.what, note: "certificate not renewed", warn: true };
-          return { key: a.key, host: a.host, what: a.what, note: c?.notAfter ? `until ${shortDay(c.notAfter)}` : "encrypted" };
+          if (w) return { key: a.key, host: a.host, what: a.what, note: w.state === "Issuing" ? "almost" : "waits", warn: true };
+          if (c?.late) return { key: a.key, host: a.host, what: a.what, note: "not renewed", warn: true };
+          return { key: a.key, host: a.host, what: a.what, note: c?.notAfter ? cardDay(c.notAfter) : "" };
         }),
     })),
   );
@@ -178,14 +185,6 @@
   let open = $state("");
   const opened = $derived(list.find((a) => a.key === open));
   const openedCert = $derived(opened ? certOf(opened.host, certList) : undefined);
-  // What the sheet says of an address's encryption: its certificate's term, else what the mail check saw.
-  const sealed = $derived.by(() => {
-    const c = openedCert;
-    if (c?.late) return `It should have renewed by now${c.notAfter ? ` and ends ${day(c.notAfter)}` : ""}.${c.why ? ` What holds it up: ${c.why}` : ""}`;
-    if (c?.notAfter) return `Its certificate is valid until ${day(c.notAfter)} and renews itself${c.renews ? ` on ${day(c.renews)}` : ""}.`;
-    if (opened?.app) return "Its certificate renews itself.";
-    return server?.health?.certificate ? `Mail apps see a certificate valid until ${day(server.health.certificate)}.` : "Mail apps connect with TLS.";
-  });
   let all = $state(false);
 
   // The latest change here: a record the cell set, or an app's reach or names.
@@ -200,14 +199,16 @@
 
   const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "set by hand", unknown: "not answered" };
   const recordLine = (r: { type: string; name: string; value: string }) => `${r.type} ${r.name} ${r.value}`;
+  const zone = (a: Address) => ZONES[a.zone]!;
+  const domains = $derived(dns.v?.zones.map((z) => z.zone) ?? []);
 </script>
 
 {#snippet failure(key: string)}
   {#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}
 {/snippet}
 
-{#snippet copyBtn(v: string)}
-  <button class="b" onclick={() => copy(v)}><Icon name="copy" size={14} />{copied === v ? "Copied" : "Copy"}</button>
+{#snippet copyBtn(v: string, what = "Copy")}
+  <button class="b" onclick={() => copy(v)}><Icon name="copy" size={14} />{copied === v ? "Copied" : what}</button>
 {/snippet}
 
 {#snippet lead(key: string)}
@@ -223,10 +224,10 @@
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Addresses" />
 
-  {#if decide.length || said.records || late.length || byHand.length || names.some((n) => n.d.state === "Waiting" && n.d.record)}
+  {#if decide.length || said.records || late.length || byHand.length || unset.length}
     <Need>
       {#each decide as r (r.type + r.name)}
-        <Row icon="net" title="{r.type} record for {r.name}" note="{r.for}. It holds {r.now?.join(', ') || 'something else'} now; I would write {r.value}." />
+        <Row icon="net" title={r.name} note="{cap(r.for)}. Someone else's entry stands there now; I would replace it." />
       {/each}
       {#if said.records}<Row icon="check" title="Done" note={said.records}>{#snippet trail()}<button class="b" onclick={() => delete said.records}>Close</button>{/snippet}</Row>{/if}
       {#if decide.length}
@@ -237,26 +238,33 @@
         {@render failure("records")}
       {/if}
       {#each late as c, i (i)}
-        <Row icon="lock" title="Certificate of {c.names.join(', ')}" note="{c.notAfter ? `Ends ${day(c.notAfter)}; it should have renewed by now.` : 'Not issued yet.'}{c.why ? ` ${c.why}` : ''}">
+        <Row icon="lock" title="Certificate of {c.names[0] ?? c.name}" note={c.notAfter ? `Ends ${shortDay(c.notAfter)}; it should have renewed by now.` : "Not issued yet."}>
           {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
         </Row>
       {/each}
       {#each byHand as r (r.type + r.name)}
-        <Row icon="wrench" title="Set by hand: {r.type} {r.name}" note="{r.for}. {r.type === 'PTR' ? 'Your hosting provider sets it, in the server\'s network settings' : 'No connected zone holds the name: set it where your DNS is'}. Value: {r.value}">
+        <Row icon="wrench" title={r.type === "PTR" ? "At your hosting provider" : "Where your DNS is"} note="{cap(r.for)}. Only you can set it there.">
           {#snippet trail()}{@render copyBtn(r.value)}{/snippet}
         </Row>
       {/each}
-      {#each names.filter((n) => n.d.state === "Waiting" && n.d.record) as { a, d } (d.name)}
-        {@const rec = d.record!}
-        <Row icon="globe" title="{d.name} for {a.what}" note="{d.message ?? 'Waits for its DNS record.'} Set {rec.type} {rec.name} to {rec.value}{d.record6 ? `, and AAAA to ${d.record6.value}` : ''}.">
-          {#snippet trail()}{@render copyBtn(recordLine(rec))}{/snippet}
+      {#each unset as { a, d } (d.name)}
+        <Row icon="globe" title={d.name} note="for {a.what}: waits for its DNS record">
+          {#snippet trail()}{@render copyBtn(recordLine(d.record!), "Copy the record")}{/snippet}
         </Row>
       {/each}
       {@render failure("copy")}
+      <Tech
+        cells={[
+          ...decide.map((r): [string, string] => [`${r.type} ${r.name}`, `holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}`]),
+          ...late.map((c): [string, string] => [`Certificate ${c.name}`, c.why ?? "no reason given"]),
+          ...byHand.map((r): [string, string] => [`${r.type} ${r.name}`, r.value]),
+          ...unset.flatMap(({ d }): [string, string][] => [[`${d.record!.type} ${d.record!.name}`, d.record!.value], ...(d.record6 ? [[`AAAA ${d.record6.name}`, d.record6.value] as [string, string]] : [])]),
+        ]}
+      />
     </Need>
   {/if}
 
-  <div class="dh"><span class="ct"><Icon name="globe" /><span>{plural(list.length, "address", "addresses")}, from open to protected</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="mail" /><span>{Word(list.length)} {list.length === 1 ? "address" : "addresses"}, from open to protected</span></span></div>
   <div class="dwrap">
     <AddressZones {zones} {lead} onopen={(k) => (open = k)} add={ask.can ? { title: "New address", note: "for one of your apps", onclick: () => ask.open("Give one of our apps an address of its own: ", "Addresses") } : undefined} />
   </div>
@@ -270,45 +278,49 @@
       suggest={["Set up a new address", "What can be reached from outside?", "Why is an app reachable only in the office?"]}
     />
 
-    <Section icon="net" title="Domain" statement={dns.err ? "I could not read the DNS" : dns.v?.zones.length ? `I keep the records of ${dns.v.zones.map((z) => z.zone).join(", ")} myself` : dns.v ? "Your domain's records are set by hand" : "Domain"} caption={dns.v?.lastRun ? `I looked ${ago(dns.v.lastRun.at)}, and look every 10 minutes.` : dns.v?.zones.length ? "" : `With a key for your DNS server I add and correct the records ${cell} needs myself.`} wide need={decide.length > 0}>
+    <Section
+      icon="net"
+      title="Domain"
+      statement={dns.err ? "I could not read the DNS" : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? "Your domain's records are set by hand" : "Domain"}
+      caption={domains.length ? "I look at its records every 10 minutes. Certificates renew themselves." : `With a key for your DNS server, I add and correct the records ${cell} needs myself.`}
+      wide
+      need={decide.length > 0 || closed.length > 0}
+    >
       {#snippet link()}{#if dns.v?.records.length}<button class="lk" onclick={() => (all = true)}>All records ›</button>{/if}{/snippet}
       {#if ofAddresses.length}
         {@const first = ofAddresses[0]!}
         {@const behind = ofAddresses.filter((c) => c.late).length}
         <Term icon="lock" title={plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : "renew themselves"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
-        <p class="small">The bar shows how much is over of the term of the one that ends first. Each renews itself a third of its term before its end.</p>
       {/if}
+      <Row icon={!ports ? "lan" : closed.length ? "warn" : "lan"} title="From outside" note={!ports ? "not checked yet" : closed.length ? `the internet does not reach ${closed.map((p) => p.for).join(", ")}` : `the internet reaches the cell, checked ${ago(ports.checked)}`}>
+        {#snippet trail()}
+          {#if closed.length && ask.can}<button class="lk" onclick={() => ask.open(`From outside, the internet does not reach ${closed.map((p) => `port ${p.port} (${p.for})`).join(", ")}: `, "Addresses")}>Fix with me</button>{/if}
+          <button class="b" disabled={busy === "ports"} onclick={checkPorts}>{busy === "ports" ? "Checking …" : "Check now"}</button>
+        {/snippet}
+      </Row>
+      {#if dns.v && !dns.v.zones.length}
+        <Row icon="key" title="Let me set the records" note="with a key your DNS provider gives">
+          {#snippet trail()}<button class="b" onclick={() => (zoneOpen = true)}>Connect</button>{/snippet}
+        </Row>
+      {/if}
+      {#if ofAddresses.length}<p class="small trm-n">The bar shows how much of the term is over.</p>{/if}
+      {@render failure("ports")}
+      {#if said.zone}<p class="said">{said.zone}</p>{/if}
       {#if certs.err}<Failure error={certs.err} onretry={load} />{/if}
       {#if dns.err}<Failure error={dns.err} onretry={load} />{/if}
       {#if recs}
-        {#if recs.set.length}<Row icon="check" title="{plural(recs.set.length, 'record')} in place" note={recs.set.map((r) => r.name).slice(0, 3).join(", ") + (recs.set.length > 3 ? ` and ${recs.set.length - 3} more` : "")}>{#snippet trail()}<Ok text="set" />{/snippet}</Row>{/if}
-        {#if recs.add.length}<Row icon="plus" title="{plural(recs.add.length, 'record')} I add" note="Nothing stands in the way; I add {recs.add.length === 1 ? 'it' : 'them'} within 10 minutes, a new name for an app once you say so." />{/if}
-        {#if decide.length}<Row icon="todo" title="{plural(decide.length, 'record')} wait for you" note="They would replace what someone else set. Decide above." />{/if}
-        {#if byHand.length}<Row icon="wrench" title="{plural(byHand.length, 'record')} set by hand" note="Where your DNS is, or at your hosting provider. Each is above with its value." />{/if}
-        {#if recs.unknown.length}<Row icon="warn" title="{plural(recs.unknown.length, 'record')} not answered" note="The zone's server did not answer this time; I ask again in 10 minutes." />{/if}
-        {#if dns.v && !dns.v.zones.length}
-          <Row icon="key" title="Let me set the records" note="A key for your DNS server (RFC 2136 with TSIG), which most providers give.">
-            {#snippet trail()}<button class="b" onclick={() => (zoneOpen = true)}>Connect</button>{/snippet}
-          </Row>
-        {/if}
-        {#if said.zone}<p class="said">{said.zone}</p>{/if}
-        {#if dns.v?.zones.length}
-          <Tech cells={dns.v.zones.flatMap((z): [string, string][] => [[`${z.zone}: server`, z.server], [`${z.zone}: key`, `${z.keyName} (${z.algorithm})`], [`${z.zone}: connected`, day(z.connected)]])} />
-        {/if}
+        <Tech
+          cells={[
+            ["Records", recs.set.length === dns.v!.records.length ? `${recs.set.length}, all in place` : `${recs.set.length} of ${dns.v!.records.length} in place`],
+            ...(recs.add.length ? [["I add", plural(recs.add.length, "record")] as [string, string]] : []),
+            ...(recs.unknown.length ? [["Not answered", `${plural(recs.unknown.length, "record")}, asked again in 10 minutes`] as [string, string]] : []),
+            ["Looked", dns.v?.lastRun ? ago(dns.v.lastRun.at) : "not yet"],
+            ...(dns.v?.zones ?? []).flatMap((z): [string, string][] => [[`${z.zone}: server`, z.server], [`${z.zone}: key`, `${z.keyName} (${z.algorithm})`]]),
+            ...(ports ? [["Checked from", `${ports.from}, at ${ports.address}`] as [string, string], ...(ports.ports ?? []).map((p): [string, string] => [`Port ${p.port}, ${p.for}`, p.state === "open" ? "reached" : p.says])] : []),
+          ]}
+        />
       {/if}
     </Section>
-
-    {#if ports || server}
-      <Section icon="lan" title="From outside" statement={!ports ? "Not checked yet" : closed.length ? `Port ${closed.map((p) => p.port).join(", ")} ${closed.length === 1 ? "is" : "are"} not reachable` : "The internet reaches every port"} caption={ports ? `Checked ${ago(ports.checked)} from ${ports.from}, at ${ports.address}.` : "The ports people and other servers use, checked from outside the cell."} need={closed.length > 0}>
-        {#snippet link()}<button class="lk" disabled={busy === "ports"} onclick={checkPorts}>{busy === "ports" ? "Checking …" : "Check now ›"}</button>{/snippet}
-        {#each ports?.ports ?? [] as p (p.port)}
-          <Row icon={p.state === "open" ? "lan" : "warn"} title="Port {p.port}, {p.for}" note="{p.says}{p.next ? ` ${p.next}` : ''}">
-            {#snippet trail()}{#if p.state === "open"}<Ok text="open" />{:else if ask.can}<button class="lk" onclick={() => ask.open(`Port ${p.port} (${p.for}) is ${p.state} from outside: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
-          </Row>
-        {/each}
-        {@render failure("ports")}
-      </Section>
-    {/if}
 
     {#if mail.err}<Section icon="mail" title="Mail" statement="I could not read the mail server"><Failure error={mail.err} onretry={load} /></Section>{/if}
 
@@ -318,54 +330,70 @@
 
 {#if opened}
   {@const a = opened}
-  {@const z = ZONES[a.zone]!}
-  <Sheet title={a.host} icon="globe" page={a.app ? `/apps/${encodeURIComponent(a.app.name)}` : "/mail"} onclose={() => (open = "")}>
-    <p class="says">{a.what}, reached {z.word}.</p>
-    {#if a.url}<div class="pact"><a class="b p" href={a.url} target="_blank" rel="noreferrer">Open<Icon name="go" size={14} /></a></div>{/if}
-    <Row icon={z.icon} title="Reached" note={z.word}>
-      {#snippet trail()}{#if a.app}<a class="lk" href="/apps/{encodeURIComponent(a.app.name)}">Change ›</a>{/if}{/snippet}
-    </Row>
-    <Row icon={openedCert?.late ? "warn" : "lock"} title="Encrypted" note={sealed}>
-      {#snippet trail()}{#if openedCert?.late && ask.can}<button class="lk" onclick={() => ask.open(`The certificate of ${a.host} did not renew: `, "Addresses")}>Fix with me</button>{:else if openedCert?.notAfter}<Ok text="until {shortDay(openedCert.notAfter)}" />{/if}{/snippet}
-    </Row>
-    {#each [...(a.own ? [a.own] : []), ...a.aliases] as d (d.name)}
-      <Row icon="globe" title={d.name} note={d.state === "Live" ? (d === a.own ? "Your own name, leads here." : "Forwards to the address above.") : d.state === "Issuing" ? `Its certificate is on its way.${d.detail ? ` ${d.detail}` : ""}` : (d.message ?? "Waits for its DNS record.")}>
-        {#snippet trail()}{#if d.state === "Live"}<Ok text="live" />{:else if d.record}{@render copyBtn(recordLine(d.record))}{/if}{/snippet}
+  {@const z = zone(a)}
+  {@const w = waiting(a)[0]}
+  {@const tech = [...[...(a.own ? [a.own] : []), ...a.aliases].flatMap((d): [string, string][] => [...(d.message && d.state !== "Live" ? [[d.name, d.message] as [string, string]] : []), ...(d.detail ? [[`${d.name}: certificate`, d.detail] as [string, string]] : []), ...(d.record && d.state === "Waiting" ? [[`${d.record.type} ${d.record.name}`, d.record.value] as [string, string]] : [])]), ...(openedCert?.why ? [["Why not renewed", openedCert.why] as [string, string]] : []), ...(a.app?.runningVersion ? [["Version", a.app.runningVersion] as [string, string]] : [])]}
+  <Sheet title={a.host} icon={a.app ? "globe" : "mail"} page={a.app ? `/apps/${encodeURIComponent(a.app.name)}` : "/mail"} onclose={() => (open = "")}>
+    <div class="ap-h">
+      <div class="ap-s">
+        <span class="ap-n">{a.what}</span>
+        <span class="ap-z"><span class="zs {w || openedCert?.late ? 'warn' : ''}"><i></i>{w ? "Not reachable yet" : "Reachable"}</span><span>{z.word}</span></span>
+      </div>
+      {#if a.url}<span class="ap-a"><a class="b p" href={a.url} target="_blank" rel="noreferrer">Open<Icon name="go" size={12} /></a></span>{/if}
+    </div>
+    <div class="pcard">
+      <Row icon={z.icon} title="Reached" note="{z.word}, encrypted">
+        {#snippet trail()}{#if a.app}<a class="lk" href="/apps/{encodeURIComponent(a.app.name)}">Change ›</a>{/if}{/snippet}
       </Row>
-    {/each}
-    {#if a.app}
-      <Row title="Points to" note="{a.what}{a.app.runningVersion ? ` ${a.app.runningVersion}` : ''}" href="/apps/{encodeURIComponent(a.app.name)}">
-        {#snippet lead()}<AppIcon title={a.what} mark={mark(logoKeys(a.app!))} size={32} />{/snippet}
+      <Row icon={openedCert?.late ? "warn" : "lock"} title="Certificate" note={openedCert?.late ? `should have renewed${openedCert.notAfter ? `, ends ${day(openedCert.notAfter)}` : ""}` : openedCert?.notAfter ? `valid until ${day(openedCert.notAfter)}, renews itself` : a.app ? "renews itself" : server?.health?.certificate ? `valid until ${day(server.health.certificate)}, renews itself` : "mail apps connect encrypted"}>
+        {#snippet trail()}{#if openedCert?.late && ask.can}<button class="lk" onclick={() => ask.open(`The certificate of ${a.host} did not renew: `, "Addresses")}>Fix with me</button>{:else if openedCert?.notAfter && !openedCert.late}<Ok text="valid" />{/if}{/snippet}
       </Row>
-    {:else}
-      <Row icon="mail" title="Mail" note="Mail apps send and read here with the address and a mail password." href="/mail" />
-    {/if}
+      {#each [...(a.own ? [a.own] : []), ...a.aliases] as d (d.name)}
+        <Row icon="globe" title={d.name} note={d.state === "Live" ? (d === a.own ? "your own name, leads here" : "forwards to the address above") : d.state === "Issuing" ? "its certificate is on its way" : "waits for its DNS record"}>
+          {#snippet trail()}{#if d.state === "Live"}<Ok text="live" />{:else if d.record}{@render copyBtn(recordLine(d.record), "Copy the record")}{/if}{/snippet}
+        </Row>
+      {/each}
+      {#if a.app}
+        <Row title="Points to" note={a.what}>
+          {#snippet lead()}<AppIcon title={a.what} mark={mark(logoKeys(a.app!))} size={32} />{/snippet}
+          {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app!.name)}">App ›</a>{/snippet}
+        </Row>
+      {:else}
+        <Row icon="mail" title="Mailboxes" note="mail apps send and read here">
+          {#snippet trail()}<a class="lk" href="/mail">Mail ›</a>{/snippet}
+        </Row>
+      {/if}
+    </div>
     {@render failure("copy")}
+    {#if tech.length}<Tech cells={tech} />{/if}
   </Sheet>
 {/if}
 
 {#if all && dns.v}
   <Sheet title="DNS records" icon="net" wide onclose={() => (all = false)}>
-    <p class="says">Every record the cell needs, asked of its zone just now, with what I do about it.</p>
-    {#each dns.v.records as r (r.type + r.name)}
-      <div class="rec">
-        <span class="st {r.state}">{STATE[r.state]}</span>
-        <span class="nm"><b>{r.for}</b><code>{r.type} {r.name}</code><code>{r.value}</code>{#if r.error}<small class="bad">{r.error}</small>{/if}</span>
-      </div>
-    {/each}
+    <p class="sh-p">Every record the cell needs, asked of its zone just now, with what I do about it.</p>
+    <div class="pcard">
+      {#each dns.v.records as r (r.type + r.name)}
+        <Row icon={r.state === "set" ? "check" : r.state === "unknown" ? "info" : r.state === "add" ? "plus" : "warn"} title={cap(r.for)} note="{r.type} {r.name} {r.value}{r.error ? ` · ${r.error}` : ''}">
+          {#snippet trail()}{#if r.state === "set"}<Ok text="set" />{:else}<span class="zs {r.state === 'change' || r.state === 'hand' ? 'warn' : 'off'}"><i></i>{STATE[r.state]}</span>{/if}{/snippet}
+        </Row>
+      {/each}
+    </div>
   </Sheet>
 {/if}
 
 {#if zoneOpen}
   <Sheet title="Let me set the records" icon="key" onclose={() => (zoneOpen = false)}>
-    <p class="says">Your DNS provider gives a key for updates (RFC 2136, TSIG). I first add a record of my own and remove it again; only if both work do I keep the key. It stays in the cell.</p>
-    <form class="form" onsubmit={(e) => (e.preventDefault(), connect())}>
+    <p class="sh-p">Your DNS provider gives a key for updates. I first add a record of my own and remove it again; only if both work do I keep the key. It stays in the cell.</p>
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), connect())}>
       <label>Domain<input bind:value={zf.zone} required placeholder={cell} autocomplete="off" /></label>
       <label>Its DNS server<input bind:value={zf.server} required placeholder="ns1.example.net" autocomplete="off" /></label>
-      <label>Key name<input bind:value={zf.keyName} required autocomplete="off" /></label>
-      <label>Algorithm<select bind:value={zf.algorithm}>{#each ["hmac-sha256", "hmac-sha512", "hmac-sha384", "hmac-sha224", "hmac-sha1"] as const as o (o)}<option value={o}>{o}</option>{/each}</select></label>
-      <label>Secret<input type="password" bind:value={zf.secret} required autocomplete="off" /></label>
-      <div class="pact"><button class="b p" disabled={busy === "zone"}>{busy === "zone" ? "Trying it …" : "Connect"}</button></div>
+      <div class="two">
+        <label>Key name<input bind:value={zf.keyName} required autocomplete="off" /></label>
+        <label>Algorithm<select bind:value={zf.algorithm}>{#each ["hmac-sha256", "hmac-sha512", "hmac-sha384", "hmac-sha224", "hmac-sha1"] as const as o (o)}<option value={o}>{o}</option>{/each}</select></label>
+      </div>
+      <label>Secret<input type="password" bind:value={zf.secret} required autocomplete="off" /><small>RFC 2136 with TSIG, which most providers offer.</small></label>
+      <div class="acts"><button class="b p" disabled={busy === "zone"}>{busy === "zone" ? "Trying it …" : "Connect"}</button></div>
     </form>
     {@render failure("zone")}
   </Sheet>
@@ -375,78 +403,13 @@
   .tfail {
     margin: 8px 0;
   }
-  .small {
-    margin: 4px 0 8px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
   .said {
     margin: 8px 0 0;
     font-size: var(--t-sm);
     color: var(--t2);
   }
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
-  }
-  .pact a.b {
-    gap: 6px;
-    text-decoration: none;
-  }
-  .rec {
-    display: grid;
-    grid-template-columns: 110px minmax(0, 1fr);
-    gap: 12px;
-    padding: 8px 0;
-    font-size: var(--t-cap);
-  }
-  .rec + .rec {
-    border-top: 1px solid var(--hl);
-  }
-  .rec .nm {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-  .rec code {
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
-    color: var(--t2);
-  }
-  .rec .bad {
-    color: var(--bad);
-  }
-  .st {
-    color: var(--mute);
-  }
-  .st.set {
-    color: var(--ok);
-  }
-  .st.change,
-  .st.hand {
-    color: var(--warn);
-    font-weight: 600;
-  }
-  .form {
-    display: grid;
-    gap: 12px;
-  }
-  .form label {
-    display: grid;
-    gap: 4px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .form input,
-  .form select {
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-sm);
+  .trm-n {
+    margin-top: 12px;
   }
   button.lk {
     border: 0;
@@ -454,11 +417,5 @@
     padding: 0;
     font: inherit;
     cursor: pointer;
-  }
-  @container sheet (max-width: 750px) {
-    .rec {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
-    }
   }
 </style>

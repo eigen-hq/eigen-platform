@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Mail (E-552): is mail arriving, and where did a missing one go. What
-  // went out today, how receivers see the cell's mail, the mailboxes, mail
-  // held for a look, the mail domain, the nightly backup and how the cell
-  // sends. A sender held as a spammer waits for the admin at the top. The
-  // counts per day (E-566) are the cell's own mail server's: in, out, back
-  // and into Junk, never a mail's content.
+  // Mail (E-552): does mail arrive, and where did a missing one go. Today's
+  // way in and out beside the last 14 days; who sends, what was held as
+  // spam or malware, the mailboxes, how receivers see the cell's mail, its
+  // address and how it sends, and the nightly backup. A sender held as a
+  // spammer waits for the admin at the top. The counts per day (E-566) are
+  // the cell's own mail server's: in, out, back and into Junk, never a
+  // mail's content. Ports, records and values sit one click deeper.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
@@ -12,8 +13,6 @@
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import MailRecords from "../../lib/ui/MailRecords.svelte";
-  import MailStates from "../../lib/ui/MailStates.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -27,15 +26,17 @@
   import Section from "../../ds/page/Section.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import "../../ds/page/sheet.css";
   import MailBars from "../../ds/viz/MailBars.svelte";
   import MailDays from "../../ds/viz/MailDays.svelte";
   import MailFlow from "../../ds/viz/MailFlow.svelte";
+  import { Word } from "../ai/words";
   import type { PageProps } from "../page";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
 
-  let { onnavigate }: PageProps = $props();
+  let {}: PageProps = $props();
 
   let mail = $state<S["Mail"] | null>(null);
   let failed = $state<unknown>(null);
@@ -100,18 +101,18 @@
   const heldMail = $derived((quarantine.v?.finds ?? []).filter((f) => f.kind === "mail" && f.state === "held"));
   const ports = $derived((server?.health?.ports?.ports ?? []).filter((p) => p.state !== "open"));
   const latest = $derived((changes.v ?? []).filter((c) => c.app === "cell-mail").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
+  const first = (n: string) => n.split(" ")[0] ?? n;
 
   const head = $derived.by(() => {
     if (!mail) return null;
     const n = boxList.length;
-    if (held.length)
-      return { title: held.length === 1 ? "A sender waits for you." : `${held.length} senders wait for you.`, sub: "Their mail looked like spam, so I hold it. Nothing is lost until you decide.", dot: "bad" as const };
+    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: "Their mail looked like spam, so I hold it. Nothing is lost until you decide.", dot: "bad" as const };
     if (!mail.configured && !server) return { title: "No mail goes out yet.", sub: "Invites come back as links to hand over, and warnings stay in the console.", dot: "warn" as const };
     if (!server) return { title: "Mail goes out.", sub: `Through ${mail.host}. Invites and warnings reach people by mail.`, dot: "" as const };
     if (!mail.own) return { title: "Your mail server is almost ready.", sub: "It sends once its records are set and you switch to it below.", dot: "warn" as const };
-    if (del?.tone === "warn") return { title: "Mail needs a look.", sub: `${del.statement}. The rows below say what and how to fix it.`, dot: "warn" as const };
+    if (del?.tone === "warn") return { title: "Mail needs a look.", sub: `${del.statement}. Delivery below says what to do.`, dot: "warn" as const };
     const checked = server.health ? ` Checked ${ago(server.health.checked)}.` : "";
-    return { title: mx ? "Mail arrives." : "Mail goes out.", sub: `${plural(n, "mailbox", "mailboxes")} on @${server.domain}.${checked}`, dot: "" as const };
+    return { title: mx ? "Mail arrives." : "Mail goes out.", sub: `${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.${checked}`, dot: "" as const };
   });
 
   $effect(() => {
@@ -167,11 +168,13 @@
     removing = false;
   }
   let boxNote = $state("");
+  let addOpen = $state(false);
+  let added = $state<string[]>([]);
   const addBox = (name: string) =>
     act(`b/${name}`, async () => {
       const m = must(await api.POST("/v0/users/{name}/mailbox", { params: { path: { name } } }));
-      boxNote = `${m.address} is ready: mail to it lands there now. Make a mail password for each phone or mail program.`;
-      openBox(name);
+      added = [...added, m.address];
+      boxNote = `${m.address} is ready: mail to it lands there now. Open it to make a mail password for a phone or a mail program.`;
       return "";
     });
   const addPassword = (name: string) =>
@@ -220,6 +223,7 @@
       preview = null;
       return `Mail is on @${m.ownServer?.domain} now. Mail apps sign in with the new addresses.`;
     });
+  const missingRecords = $derived(preview ? preview.records.filter((r) => !r.set && !r.unknown).length : 0);
 
   // The nightly backup (E-276): pick a copy, propose bringing it back.
   let night = $state(0);
@@ -253,6 +257,15 @@
 
   let recordsOpen = $state(false);
   const tryAgain = (key: string) => tried[key];
+  const recordState = (r: { set: boolean; unknown?: boolean }) => (r.unknown ? "not checked" : r.set ? "set" : "missing");
+  // Delivery on the first level: what needs a look, else the two facts people ask about.
+  const delRows = $derived.by(() => {
+    if (!del || !server) return [];
+    const warn = del.rows.filter((r) => r.tone === "warn");
+    if (warn.length) return warn;
+    const NOTE: Record<string, string> = { trust: "they take your mail without marking it as spam", mx: `mail to @${server.domain} lands in your mailboxes` };
+    return del.rows.filter((r) => NOTE[r.key] && r.tone === "ok").map((r) => ({ ...r, note: NOTE[r.key]! }));
+  });
 </script>
 
 {#snippet failure(key: string)}
@@ -277,7 +290,7 @@
       {/each}
       {#each held as h (h.address)}
         {@const k = `s/${h.address}`}
-        <Row icon="mail" title={h.address} note="{h.why ? h.why.replace(/\.?$/, '. ') : ''}Held {ago(h.at)}{h.by ? ` by ${h.by}` : ''}.">
+        <Row icon="mail" title={h.address} note="{h.why ? h.why.replace(/\.?$/, '. ') : ''}Held {ago(h.at)}.">
           {#snippet trail()}
             {#if !said[k]}
               <button class="b p" disabled={busy === k} onclick={() => release(h.address)}>Let it send</button>
@@ -285,15 +298,17 @@
             {/if}
           {/snippet}
         </Row>
-        {#if h.evidence?.length && !said[k]}<ul class="ev">{#each h.evidence as e, i (i)}<li>{e}</li>{/each}</ul>{/if}
         {#if locking === h.address}
-          <div class="confirm">
+          <div class="cfm">
             <span>Locking stops the person signing in, ends their mail passwords and deletes the waiting mail without a bounce. Mail to them still arrives.</span>
             <button class="b p" disabled={busy === k} onclick={() => lock(h.address)}>Lock</button>
             <button class="b" onclick={() => (locking = "")}>Cancel</button>
           </div>
         {/if}
-        {#if ask.can && !said[k]}<button class="lk ask" onclick={() => ask.open(`About the held sender ${h.address}: `, "Mail")}>Ask first</button>{/if}
+        {#if !said[k]}
+          <div class="nact">{#if ask.can}<button class="lk" onclick={() => ask.open(`About the held sender ${h.address}: `, "Mail")}>Ask first</button>{/if}</div>
+          {#if h.evidence?.length}<Tech cells={[...h.evidence.map((e, i): [string, string] => [i ? `Seen (${i + 1})` : "Seen", e]), ...(h.by ? [["Held by", h.by] as [string, string]] : [])]} />{/if}
+        {/if}
         {@render failure(k)}
       {/each}
     </Need>
@@ -302,15 +317,14 @@
   <div class="dh"><span class="ct"><Icon name="mail" /><span>{server ? "Today" : "How mail goes out"}</span></span></div>
   <div class="dwrap">
     {#if server}
-      <section class="dsec st-top">
+      <section class="dsec st-top ai-top mtop">
         <div>
           {#if senders.err}
             <Failure error={senders.err} onretry={load} />
           {:else if senders.v}
-            {@const s = senders.v}
             <div class="ds-b first">
               <b>{!out.sent ? "No mail went out today" : !out.bounced ? "None came back today" : `${out.bounced} of ${out.sent} came back today`}</b>
-              <span>{s.hour || s.day ? `Each sender may send ${s.hour ? `${s.hour} an hour` : ""}${s.hour && s.day ? " and " : ""}${s.day ? `${s.day} a day` : ""}; past that, mail waits and goes later.` : "Senders have no limit."}{s.hold ? " One who sends like a spammer is held for you." : ""}</span>
+              <span>What goes out is delivered. What comes in, I check for spam and fraud.</span>
             </div>
             <MailFlow sent={out.sent} bounced={out.bounced} received={out.received} spam={out.spam} />
           {/if}
@@ -322,21 +336,10 @@
               label="Mail of the last {days.length} days, in and out: {out.received !== undefined ? `${out.received + (out.spam ?? 0)} in and ` : ''}{out.sent} out today"
             />
           {/if}
-          {#if today.length}
-            {@const top = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
-            <MailBars
-              label="Who sent the most today"
-              cap="Who sent the most today; the line is their usual day"
-              rows={today.slice(0, 6).map((t) => ({ key: t.address, icon: "mail" as const, label: t.address, pct: (t.sent / top) * 100, usual: (t.usual / top) * 100, num: String(t.sent) }))}
-              onopen={ask.can ? (a) => ask.open(`About ${a}, which sent ${today.find((t) => t.address === a)?.sent ?? 0} mails today: `, "Mail") : undefined}
-            />
-          {:else if senders.v}
-            <p class="small">Nobody sent mail today.</p>
-          {/if}
         </div>
       </section>
     {:else}
-      {@render sending()}
+      {@render sending(true)}
     {/if}
   </div>
 
@@ -349,10 +352,84 @@
       suggest={["A customer did not get my mail", "I am waiting for a mail that does not come", "We need a shared address", "Something is wrong with mail"]}
     />
 
+    {#if server && senders.v}
+      {@const s = senders.v}
+      {@const top = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
+      <Section icon="out" title="Who sends" statement={today.length ? `${today[0]!.address.split("@")[0]} sent the most today` : "Nobody sent mail today"} caption={s.hour || s.day ? "The line is each sender's usual day. Past their limit, mail waits and goes later." : "The line is each sender's usual day."}>
+        {#if today.length}
+          <MailBars
+            label="Who sent the most today"
+            rows={today.slice(0, 6).map((t) => ({ key: t.address, face: initials(t.address.split("@")[0] ?? t.address), label: t.address.split("@")[0] ?? t.address, pct: (t.sent / top) * 100, usual: (t.usual / top) * 100, num: String(t.sent) }))}
+            onopen={ask.can ? (a) => ask.open(`About ${a}, which sent ${today.find((t) => t.address === a)?.sent ?? 0} mails today: `, "Mail") : undefined}
+          />
+        {/if}
+        <Tech
+          cells={[
+            ["Each sender, an hour", s.hour ? String(s.hour) : "no limit"],
+            ["Each sender, a day", s.day ? String(s.day) : "no limit"],
+            ["Sends like a spammer", s.hold ? "held for you" : "not held"],
+            ...(s.own ?? []).flatMap((o): [string, string][] => (o.address ? [[`${o.address}`, `${o.hour ?? "-"} an hour, ${o.day ?? "-"} a day`]] : [])),
+          ]}
+        />
+      </Section>
+    {/if}
+
+    {#if quarantine.err}
+      <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={load} /></Section>
+    {:else if server || heldMail.length}
+      <Section
+        icon="sec"
+        title="Spam"
+        statement={heldMail.length ? (heldMail.length === 1 ? "A mail waits for your look" : `${Word(heldMail.length)} mails wait for your look`) : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : out.spam === undefined ? "Nothing waits for a look" : "No spam came today"}
+        caption="I sort what is surely advertising or fraud into Junk, where people still find it. Mail with malware waits here for you."
+        need={heldMail.length > 0}
+      >
+        {#each heldMail as f (f.id)}
+          <Row icon="mail" title={f.subject || "(no subject)"} note="from {f.from ?? 'someone unknown'} · {ago(f.at)} held, it carries malware" href="/malware">
+            {#snippet trail()}<span class="lk">Look ›</span>{/snippet}
+          </Row>
+        {/each}
+        {#if server && senders.v && counted.length}
+          <Row icon="mail" title={counted.length < days.length ? `Since ${utcDay(counted[0]!.day)}` : `The last ${days.length} days`} note={in14 ? `${plural(spam14, "mail")} of ${in14} went to Junk` : "No mail came in"}>
+            {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button>{/if}{/snippet}
+          </Row>
+        {:else if server && senders.v}
+          <p class="small">From today on, I count what comes in and what goes to Junk.</p>
+        {/if}
+      </Section>
+    {/if}
+
+    {#if server}
+      <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"} caption="Open one for its mail passwords. When someone leaves, their mailbox stays until you remove it.">
+        {#snippet link()}<a class="lk" href="/team">Team ›</a>{/snippet}
+        {#if boxes.err}<Failure error={boxes.err} onretry={load} />{/if}
+        {#if boxNote}<p class="said">{boxNote}</p>{/if}
+        {#if boxList.length}
+          {@const most = Math.max(1, ...boxList.map((m) => m.used))}
+          <MailBars
+            label="Mailboxes by size"
+            rows={[...boxList].sort((x, y) => y.used - x.used).map((m) => ({ key: m.name, face: initials(m.description || m.name), label: first(m.description || m.name), pct: (m.used / most) * 100, num: bytes(m.used), off: m.person !== "active" }))}
+            onopen={openBox}
+          />
+        {:else if boxes.v}<p class="small">No mailbox yet. Add one for a person, and mail to their address lands there.</p>{/if}
+        {#if without.length}
+          <Row icon="plus" title={without.length === 1 ? `${first(without[0]!.name || without[0]!.username)} has no mailbox yet` : `${without.slice(0, 2).map((u) => first(u.name || u.username)).join(", ")}${without.length > 2 ? ` and ${without.length - 2} more` : ""} have none yet`} note="Mail to their address bounces until then.">
+            {#snippet trail()}<button class="b" onclick={() => ((addOpen = true), (added = []))}>Add</button>{/snippet}
+          </Row>
+        {/if}
+        {#if boxes.v}
+          {@const a = boxes.v.adminMail}
+          {@const fine = a.postmaster.length > 0 && a.abuse.length > 0}
+          {#if !fine}<Row icon="warn" title="postmaster@ and abuse@ reach nobody" note="Other mail servers send their reports there. Give an admin a mailbox here." />{/if}
+          <Tech cells={[["Mail apps sign in at", boxes.v.host], ["Reading (IMAP)", `port ${boxes.v.imapPort}, TLS`], ["Sending (SMTP)", `port ${boxes.v.smtpPort}, TLS`], ["postmaster@ and abuse@", fine ? plural(new Set([...a.postmaster, ...a.abuse]).size, "admin") : "nobody"]]} />
+        {/if}
+      </Section>
+    {/if}
+
     {#if server && del}
-      <Section icon="net" title="Delivery" statement={del.statement} caption={server.health ? `Checked ${ago(server.health.checked)}, again each day. Admins get a mail when this changes.` : "The daily check has not looked yet; it does within the hour."} need={del.tone === "warn"}>
+      <Section icon="net" title="Delivery" statement={del.tone === "ok" ? "Receivers trust your mail" : del.statement} caption={server.health ? `Checked ${ago(server.health.checked)}, and again each day. When this changes, the admins get a mail.` : "The daily check has not looked yet; it does within the hour."} need={del.tone === "warn"}>
         {#snippet link()}<button class="lk" onclick={() => (recordsOpen = true)}>Records ›</button>{/snippet}
-        {#each del.rows as r (r.key)}
+        {#each delRows as r (r.key)}
           <Row icon={r.icon} title={r.title} note={r.note}>
             {#snippet trail()}
               {#if r.links?.length}{#each r.links as l (l.href)}<a class="lk" href={l.href} target="_blank" rel="noreferrer">{l.label} ›</a>{/each}
@@ -362,114 +439,65 @@
           </Row>
         {/each}
         {#each ports as p (p.port)}
-          <Row icon="lan" title="Port {p.port}, {p.for}" note="{p.says}{p.next ? ` ${p.next}` : ''}">
+          <Row icon="lan" title="Port {p.port} is closed from outside" note={p.for}>
             {#snippet trail()}<a class="lk" href="/addresses">Addresses ›</a>{/snippet}
           </Row>
         {/each}
-        <Tech cells={[...server.records.map((r): [string, string] => [`${r.type} ${r.name}`, r.unknown ? "not checked" : r.set ? "set" : "missing"]), ...(server.health?.blocklists ?? []).map((l): [string, string] => [`${l.list} (${l.of})`, l.state])]} />
+        <Tech cells={[...del.rows.filter((r) => !delRows.includes(r)).map((r): [string, string] => [r.title, r.tone === "ok" ? "fine" : r.tone === "warn" ? "needs a look" : "not checked"]), ...server.records.map((r): [string, string] => [`${r.type} ${r.name}`, recordState(r)]), ...(server.health?.blocklists ?? []).map((l): [string, string] => [l.list, l.state === "clear" ? "not listed" : l.state])]} />
       </Section>
     {/if}
 
     {#if server}
-      <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} no mailbox yet` : "Everyone has one"} caption={boxes.v ? `Mail apps sign in at ${boxes.v.host} with the address and a mail password: IMAP on port ${boxes.v.imapPort}, SMTP on ${boxes.v.smtpPort}. Open one for its passwords.` : ""}>
-        {#snippet link()}<a class="lk" href="/team">Team ›</a>{/snippet}
-        {#if boxes.err}<Failure error={boxes.err} onretry={load} />{/if}
-        {#if boxNote}<p class="said">{boxNote}</p>{/if}
-        {#if boxList.length}
-          {@const top = Math.max(1, ...boxList.map((m) => m.used))}
-          <MailBars
-            label="Mailboxes by size"
-            rows={[...boxList].sort((x, y) => y.used - x.used).map((m) => ({ key: m.name, face: initials(m.description || m.name), label: (m.description || m.name).split(" ")[0] ?? m.name, pct: (m.used / top) * 100, num: bytes(m.used), off: m.person !== "active" }))}
-            onopen={openBox}
-          />
-        {:else if boxes.v}<p class="small">No mailbox yet. Add one for a person, and mail to their address lands there.</p>{/if}
-        {#each without as u (u.username)}
-          {@const k = `b/${u.username}`}
-          <Row title={u.name || u.username} note="No mailbox yet">
-            {#snippet lead()}<span class="fa">{initials(u.name || u.username)}</span>{/snippet}
-            {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => addBox(u.username)}>Add one</button>{/snippet}
-          </Row>
-          {@render failure(k)}
-        {/each}
-        {#if boxes.v}
-          {@const a = boxes.v.adminMail}
-          <Row icon="team" title="postmaster@ and abuse@" note={a.postmaster.length && a.abuse.length ? `Reports from other mail servers reach ${plural(new Set([...a.postmaster, ...a.abuse]).size, "admin")}.` : "Reports from other mail servers reach nobody and are refused. Give an admin a mailbox here."}>
-            {#snippet trail()}{#if a.postmaster.length && a.abuse.length}<Ok text="fine" />{/if}{/snippet}
-          </Row>
-        {/if}
-      </Section>
-    {/if}
+      {@render sending(false)}
 
-    {#if quarantine.err}
-      <Section icon="shield" title="Held mail" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={load} /></Section>
-    {:else if heldMail.length || quarantine.v?.scanner.mail}
-      <Section icon="shield" title="Held mail" statement={heldMail.length ? `${plural(heldMail.length, "mail waits", "mails wait")} for a look` : "Nothing waits for a look"} caption="Mail that carries malware stays here and never reaches the mailbox. You decide what happens to it." need={heldMail.length > 0}>
-        {#each heldMail as f (f.id)}
-          <Row icon="mail" title={f.subject || "(no subject)"} note="From {f.from ?? 'unknown'} to {(f.to ?? []).join(', ')} · {f.files.map((x) => x.threat).join(', ')}" href="/malware">
-            {#snippet trail()}<time>{ago(f.at)}</time>{/snippet}
-          </Row>
-        {/each}
-      </Section>
-    {/if}
-
-    {#if server && senders.v}
-      <Section
-        icon="sec"
-        title="Spam"
-        statement={out.spam === undefined ? "Spam is not counted yet" : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : "No spam came today"}
-        caption="The spam filter puts what looks like advertising or fraud into the person's Junk folder, where they still find it. I count it and never read it."
-      >
-        {#if counted.length}
-          <Row icon="mail" title={counted.length < days.length ? `Since ${utcDay(counted[0]!.day)}` : `In the last ${days.length} days`} note={in14 ? `${plural(spam14, "mail")} of ${in14} that came in went to Junk.` : "No mail came in."}>
-            {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button>{/if}{/snippet}
-          </Row>
-        {:else}
-          <p class="small">From today on, the cell counts what comes in and what the spam filter holds back.</p>
-        {/if}
-      </Section>
-    {/if}
-
-    {#if server}
-      {@const own = server.domain !== server.cellDomain}
-      <Section icon="globe" title="Mail domain" statement="Addresses end in @{server.domain}" caption={own ? "Your company's own domain." : "The cell's domain. Your company's own domain can take its place."}>
-        <Row icon="globe" title={own ? server.domain : "Your own domain"} note={own ? (server.proven ? "Proven yours: receivers trust mail from it." : "Not proven yet: its DKIM record does not answer.") : "Check it first; nothing changes until you switch."}>
-          {#snippet trail()}<button class="b" onclick={() => ((domainOpen = true), (preview = null), (domainName = own ? server.domain : ""))}>{own ? "Change" : "Set up"}</button>{/snippet}
-        </Row>
-        {#if said.domain}<p class="said">{said.domain}</p>{/if}
-      </Section>
-
-      <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? (copies.length ? `The backup target holds ${plural(copies.length, "copy", "copies")} of every mailbox, taken each night.` : "Each night the mailboxes go to the backup target.")} need={!!backup.v?.error}>
+      <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? (copies.length ? `Every mailbox goes to the backup target each night. ${plural(copies.length, "night is", "nights are")} kept.` : "Each night the mailboxes go to the backup target.")} need={!!backup.v?.error}>
         {#if backup.err}<Failure error={backup.err} onretry={load} />{/if}
         {#if copies.length}
           {@const c = copies[Math.min(night, copies.length - 1)]!}
-          <div class="pline0">
+          <div class="pline0 bk">
             <span class="cap2">Bring back the state of</span>
-            <Stepper label="Which copy" value={day(c.taken)} down={() => (night = Math.min(copies.length - 1, night + 1))} up={() => (night = Math.max(0, night - 1))} min={night >= copies.length - 1} max={night <= 0} />
+            <Stepper label="Which night" value={day(c.taken)} down={() => (night = Math.min(copies.length - 1, night + 1))} up={() => (night = Math.max(0, night - 1))} min={night >= copies.length - 1} max={night <= 0} />
             <button class="b" disabled={busy === "restore"} onclick={() => restore(c.name)}>Bring back</button>
           </div>
-          {#if said.restore}<p class="said">Asked. It waits for an approval, since mail that came after that copy is lost. <a class="lk" href="/changes/{encodeURIComponent(said.restore)}">See the change ›</a></p>{:else}<p class="small">Every mailbox goes back to that night; what came since is lost. It waits for an approval first.</p>{/if}
+          {#if said.restore}<p class="said">Asked. It waits for an approval, since mail that came after that night is lost. <a class="lk" href="/changes/{encodeURIComponent(said.restore)}">See the change ›</a></p>{:else}<p class="small">Every mailbox goes back to that night; what came since is lost. It waits for an approval first.</p>{/if}
           {@render failure("restore")}
         {/if}
       </Section>
-
-      {@render sending()}
     {/if}
 
     {#if latest}<Last text="Latest here: {headline(latest, 'the mailboxes')}, {ago(latest.createdAt)}" label="addresses and mail" />{/if}
   </div>
 {/if}
 
-{#snippet sending()}
+{#snippet sending(wide: boolean)}
   {#if mail}
-    <Section icon="out" title="Sending" statement={mail.own ? "Through the cell's own server" : mail.configured ? `Through ${mail.host}` : "No mail server yet"} caption={mail.own ? `From ${mail.from}, straight to each receiver. Invites and warnings go out this way.` : mail.configured ? `From ${mail.from}, ${mail.tls ? "TLS" : "STARTTLS"} on port ${mail.port}${mail.username ? `, signed in as ${mail.username}` : ""}.` : "Invites come back as links to hand over, and warnings stay in the console."} wide={!server}>
-      <div class="pact">
-        {#if server && !mail.own}<button class="b p" disabled={busy === "relay"} onclick={useOwn}>Use the cell's own server</button>{/if}
-        <button class="b" onclick={openRelay}>{mail.configured && !mail.own ? "Change the server" : "Use another server"}</button>
-      </div>
+    {@const own = !!server && server.domain !== server.cellDomain}
+    <Section
+      icon="globe"
+      title={server ? "Address and sending" : "Sending"}
+      statement={server ? `Addresses end in @${server.domain}` : mail.configured ? `Through ${mail.host}` : "No mail server yet"}
+      caption={server ? (own ? "Your company's own domain. Invites and warnings go out from it." : "The cell's domain. Your company's own domain can take its place.") : mail.configured ? `From ${mail.from}. Invites and warnings go out this way.` : "Invites come back as links to hand over, and warnings stay in the console."}
+      {wide}
+    >
+      {#if server}
+        <Row icon="globe" title={own ? server.domain : "Your own domain"} note={own ? (server.proven ? "proven yours, receivers trust it" : "not proven yet: its DKIM record does not answer") : "check it first; nothing changes until you switch"}>
+          {#snippet trail()}<button class="b" onclick={() => ((domainOpen = true), (preview = null), (domainName = own ? server.domain : ""))}>{own ? "Change" : "Set up"}</button>{/snippet}
+        </Row>
+        {#if said.domain}<p class="said">{said.domain}</p>{/if}
+      {/if}
+      <Row icon="out" title={mail.own ? "Sent by the cell's own server" : mail.configured ? `Sent through ${mail.host}` : "Nothing is sent yet"} note={mail.own ? "straight to each receiver" : mail.configured ? `from ${mail.from}` : "add a mail server to send invites"}>
+        {#snippet trail()}
+          {#if server && !mail.own}<button class="b p" disabled={busy === "relay"} onclick={useOwn}>Use the cell's own</button>{/if}
+          <button class="b" onclick={openRelay}>{mail.configured && !mail.own ? "Change" : "Another server"}</button>
+        {/snippet}
+      </Row>
       {#if said.relay}<p class="said">{said.relay}</p>{/if}
-      {#if server && !mail.own}<p class="small">The cell first checks that it reaches an outside mail server on port 25, which many hosting providers block until asked. If that fails, nothing changes.</p>{/if}
-      {#if !server && mail.configured}<p class="small">How much mail goes out, comes back or is held as spam, {mail.host} knows: the cell counts that only on a mail server of its own.</p>{/if}
+      {#if server && !mail.own}<p class="small">The cell first checks that it reaches outside mail servers on port 25, which many hosting providers block until asked. If that fails, nothing changes.</p>{/if}
+      {#if !server && mail.configured}<p class="small">How much mail goes out or comes back, {mail.host} knows: the cell counts that only on a mail server of its own.</p>{/if}
       {#if !relayOpen}{@render failure("relay")}{/if}
+      {#if mail.configured}
+        <Tech cells={[["Sender", mail.from ?? "-"], ...(server ? [["Server name", server.host] as [string, string]] : []), ...(!mail.own && mail.host ? [["Server", `${mail.host}, port ${mail.port}`] as [string, string], ["Encryption", mail.tls ? "TLS" : "STARTTLS"] as [string, string], ["Login", mail.username ?? "none"] as [string, string]] : [])]} />
+      {/if}
     </Section>
   {/if}
 {/snippet}
@@ -477,61 +505,107 @@
 {#if box}
   {@const k = `p/${box.name}`}
   <Sheet title={box.address} icon="mail" onclose={() => (boxOpen = "")}>
-    <p class="says">{box.description || box.name} · {bytes(box.used)} of mail · since {day(box.created)}.{box.person === "locked" ? " The person is locked: no mail password until an admin unlocks them." : box.person === "removed" ? " The person is gone; their mail stays until you remove the mailbox." : ""}</p>
-    {#if box.apps.length}<Row icon="apps" title="Apps that open it" note="{box.apps.map((a) => a.title).join(', ')}, as the person, with no mail password." />{/if}
-    <h3 class="sec">Mail passwords</h3>
-    {#each box.passwords as p (p.id)}
-      <Row icon="key" title={p.description} note="Made {day(p.created)}">
-        {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => removePassword(box.name, p.id)}>End it</button>{/snippet}
-      </Row>
-    {:else}
-      <p class="small">None yet. A phone or a mail program needs one to sign in.</p>
-    {/each}
+    <div class="ap-h">
+      <div class="ap-s">
+        <span class="ap-n">{box.description || box.name}</span>
+        <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{bytes(box.used)} of mail, since {day(box.created)}</span></span>
+      </div>
+    </div>
+    {#if box.person !== "active"}<p class="sh-p">{box.person === "locked" ? "The person is locked: no mail password until an admin unlocks them." : "The person is gone; their mail stays until you remove the mailbox."}</p>{/if}
+    {#if box.apps.length}<div class="pcard"><Row icon="apps" title="Apps that open it" note="{box.apps.map((a) => a.title).join(', ')}, as the person, with no mail password" /></div>{/if}
+    <h3 class="sh-h">Mail passwords</h3>
+    <div class="pcard">
+      {#each box.passwords as p (p.id)}
+        <Row icon="key" title={p.description} note="made {day(p.created)}">
+          {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => removePassword(box.name, p.id)}>End it</button>{/snippet}
+        </Row>
+      {:else}
+        <Row icon="key" title="None yet" note="A phone or a mail program needs one to sign in." />
+      {/each}
+    </div>
     {#if secret}
       <div class="secret"><code>{secret.value}</code><button class="b" onclick={() => secret && copy(secret.value)}><Icon name="copy" size={14} />{copied ? "Copied" : "Copy"}</button></div>
-      <p class="small">Shown only now. Enter it in the mail app with {box.address} as the user.</p>
+      <p class="sh-p">Shown only now. Enter it in the mail app with {box.address} as the user.</p>
     {/if}
     {#if box.person === "active"}
-      <form class="add" onsubmit={(e) => (e.preventDefault(), passwordFor.trim() && addPassword(box.name))}>
+      <form class="frm addpw" onsubmit={(e) => (e.preventDefault(), passwordFor.trim() && addPassword(box.name))}>
         <input bind:value={passwordFor} placeholder="Where it is used, such as Phone" aria-label="Where the mail password is used" maxlength="100" />
         <button class="b p" disabled={!passwordFor.trim() || busy === k}>Make one</button>
       </form>
     {/if}
     {@render failure(k)}
     {@render failure("copy")}
-    <h3 class="sec">Remove</h3>
+    <h3 class="sh-h">Remove</h3>
     {#if removing}
-      <div class="confirm"><span>{bytes(box.used)} of mail goes with it, for good. Mail to {box.address} bounces after.</span><button class="b p" disabled={busy === `b/${box.name}`} onclick={() => removeBox(box.name, box.address)}>Remove</button><button class="b" onclick={() => (removing = false)}>Keep it</button></div>
+      <div class="cfm"><span>{bytes(box.used)} of mail goes with it, for good. Mail to {box.address} bounces after.</span><button class="b p" disabled={busy === `b/${box.name}`} onclick={() => removeBox(box.name, box.address)}>Remove</button><button class="b" onclick={() => (removing = false)}>Keep it</button></div>
     {:else}
-      <button class="b" onclick={() => (removing = true)}>Remove the mailbox</button>
+      <div class="ap-a"><button class="b" onclick={() => (removing = true)}>Remove the mailbox</button></div>
     {/if}
     {@render failure(`b/${box.name}`)}
   </Sheet>
 {/if}
 
+{#if addOpen}
+  <Sheet title="New mailboxes" icon="team" onclose={() => (addOpen = false)}>
+    <p class="sh-p">Mail to the person's address lands in their mailbox from then on. They read it in the mail app of their choice, with a mail password you make for them.</p>
+    <div class="pcard">
+      {#each without as u (u.username)}
+        {@const k = `b/${u.username}`}
+        <Row title={u.name || u.username} note="{u.username}@{boxes.v?.domain ?? server?.domain}">
+          {#snippet lead()}<span class="fa">{initials(u.name || u.username)}</span>{/snippet}
+          {#snippet trail()}<button class="b p" disabled={busy === k} onclick={() => addBox(u.username)}>Add one</button>{/snippet}
+        </Row>
+        {@render failure(k)}
+      {:else}
+        <Row icon="check" title="Everyone has one" note="Close this, or open a mailbox for its passwords." />
+      {/each}
+      {#each added as a (a)}<Row icon="check" title={a} note="ready">{#snippet trail()}<Ok text="added" />{/snippet}</Row>{/each}
+    </div>
+  </Sheet>
+{/if}
 
 {#if recordsOpen && server}
   <Sheet title="Mail records" icon="net" onclose={() => (recordsOpen = false)} wide>
-    <p class="says">The records receivers check before they take mail from {server.domain}, and MX, which brings mail for the domain here. Each shows Set once DNS answers with it.</p>
-    <MailRecords records={server.records} />
+    <p class="sh-p">What receivers check before they take mail from {server.domain}, and MX, which brings mail for the domain here. Each shows set once DNS answers with it.</p>
+    <div class="pcard">
+      {#each server.records as r (r.type + r.name)}
+        <Row icon={r.set ? "check" : r.unknown ? "info" : "warn"} title="{r.type} {r.name}" note={r.value}>
+          {#snippet trail()}{#if r.set}<Ok text="set" />{:else}<span class="zs {r.unknown ? 'off' : 'warn'}"><i></i>{recordState(r)}</span>{/if}{/snippet}
+        </Row>
+      {/each}
+    </div>
   </Sheet>
 {/if}
 
 {#if domainOpen && server}
   <Sheet title="Mail domain" icon="globe" onclose={() => (domainOpen = false)} wide>
-    <p class="says">Mailboxes and the cell's sender are on @{server.domain}. The server keeps its name {server.host}.</p>
-    <form class="add" onsubmit={(e) => (e.preventDefault(), domainName.trim() && check())}>
+    <p class="sh-p">Mailboxes and the cell's sender are on @{server.domain}. The server keeps its name {server.host}.</p>
+    <form class="frm addpw" onsubmit={(e) => (e.preventDefault(), domainName.trim() && check())}>
       <input bind:value={domainName} placeholder="Your domain, such as example.com" aria-label="Domain" autocomplete="off" />
       <button class="b p" disabled={!domainName.trim() || busy === "domain"}>Check</button>
       {#if server.domain !== server.cellDomain}<button type="button" class="b" disabled={busy === "domain"} onclick={() => switchTo("")}>Back to {server.cellDomain}</button>{/if}
     </form>
     {@render failure("domain")}
     {#if preview}
-      <h3 class="sec">{preview.domain}</h3>
-      <div class="legacy-in"><MailStates server={preview} preview /><MailRecords records={preview.records} narrow /></div>
-      {#if preview.domain !== server.domain}
-        <p class="small">Switching moves every mailbox and the cell's sender to @{preview.domain}. Mail apps then sign in with the new address, and mail to @{server.domain} is no longer taken.</p>
-        <div class="pact"><button class="b p" disabled={busy === "domain" || !preview.proven || !!preview.taken?.length} onclick={() => preview && switchTo(preview.domain)}>Switch to {preview.domain}</button></div>
+      {@const p = preview}
+      <h3 class="sh-h">{p.domain}</h3>
+      <div class="pcard">
+        <Row icon={p.proven ? "check" : "key"} title={p.proven ? "Proven yours" : "Not proven yet"} note={p.proven ? "DNS answers with its DKIM key, so receivers trust mail from it" : "add its DKIM record below first: it proves the domain is yours"} />
+        <Row icon={missingRecords ? "warn" : "check"} title={missingRecords ? `${missingRecords} of ${p.records.length} records missing` : "Every record answers"} note={missingRecords ? "If it has an SPF record already, add the address to it instead of a second one. Set MX last: until then mail still goes to its current provider." : "mail from and to the domain runs through the cell"} />
+        {#if p.taken?.length}<Row icon="warn" title="Mail would land in the wrong mailbox" note="for {p.taken.join(', ')}: give them another address or their own mailbox first" />{/if}
+        {#if p.missing?.length}<Row icon="team" title="No mailbox here yet" note="for {p.missing.join(', ')}: once the cell takes the domain, the mail it sends them bounces" />{/if}
+      </div>
+      <h3 class="sh-h">Its records</h3>
+      <div class="pcard">
+        {#each p.records as r (r.type + r.name)}
+          <Row icon={r.set ? "check" : r.unknown ? "info" : "warn"} title="{r.type} {r.name}" note={r.value}>
+            {#snippet trail()}{#if r.set}<Ok text="set" />{:else}<span class="zs {r.unknown ? 'off' : 'warn'}"><i></i>{recordState(r)}</span>{/if}{/snippet}
+          </Row>
+        {/each}
+      </div>
+      {#if p.domain !== server.domain}
+        <p class="sh-p">Switching moves every mailbox and the cell's sender to @{p.domain}. Mail apps then sign in with the new address, and mail to @{server.domain} is no longer taken.</p>
+        <div class="ap-a"><button class="b p" disabled={busy === "domain" || !p.proven || !!p.taken?.length} onclick={() => switchTo(p.domain)}>Switch to {p.domain}</button></div>
       {/if}
     {/if}
   </Sheet>
@@ -539,18 +613,22 @@
 
 {#if relayOpen && mail}
   <Sheet title="Send through another server" icon="out" onclose={() => (relayOpen = false)}>
-    <p class="says">The login of a mail server, such as your mail provider's. The cell checks it first: it connects, signs in and has the sender accepted, without sending a mail. Only then does anything change.</p>
-    <form class="relay" onsubmit={(e) => (e.preventDefault(), saveRelay())}>
-      <label>Server<input bind:value={relay.host} required placeholder="smtp.example.com" autocomplete="off" /></label>
-      <label>Port<input bind:value={relay.port} inputmode="numeric" placeholder={relay.tls ? "465" : "587"} autocomplete="off" /></label>
-      <label>Login<input bind:value={relay.username} autocomplete="off" /></label>
-      <label>Password<input type="password" bind:value={relay.password} autocomplete="new-password" placeholder={relay.username ? "empty: keep the one set before" : ""} /></label>
+    <p class="sh-p">The login of a mail server, such as your mail provider's. The cell checks it first: it connects, signs in and has the sender accepted, without sending a mail. Only then does anything change.</p>
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), saveRelay())}>
+      <div class="two">
+        <label>Server<input bind:value={relay.host} required placeholder="smtp.example.com" autocomplete="off" /></label>
+        <label>Port<input bind:value={relay.port} inputmode="numeric" placeholder={relay.tls ? "465" : "587"} autocomplete="off" /></label>
+      </div>
+      <div class="two">
+        <label>Login<input bind:value={relay.username} autocomplete="off" /></label>
+        <label>Password<input type="password" bind:value={relay.password} autocomplete="new-password" placeholder={relay.username ? "empty: keep the one set before" : ""} /></label>
+      </div>
       <label>Sender<input type="email" bind:value={relay.from} required placeholder="it@example.com" autocomplete="off" /></label>
       <label class="tick"><input type="checkbox" bind:checked={relay.tls} />TLS from the start (port 465)</label>
-      <div class="pact"><button class="b p" disabled={busy === "relay" || !relay.host.trim() || !relay.from.trim()}>{busy === "relay" ? "Checking …" : "Check and save"}</button></div>
+      <div class="acts"><button class="b p" disabled={busy === "relay" || !relay.host.trim() || !relay.from.trim()}>{busy === "relay" ? "Checking …" : "Check and save"}</button></div>
     </form>
     {@render failure("relay")}
-    {#if mail.ownServer}<p class="small">A server of yours replaces the cell's own one for invites and warnings. The mailboxes stay.</p>{/if}
+    {#if mail.ownServer}<p class="sh-p fine">A server of yours replaces the cell's own one for invites and warnings. The mailboxes stay.</p>{/if}
   </Sheet>
 {/if}
 
@@ -563,127 +641,55 @@
     font-size: var(--t-sm);
     color: var(--t2);
   }
-  .ev {
-    margin: 0 0 8px 44px;
-    padding: 0;
-    list-style: none;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .ev li {
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
-  }
-  .ask {
-    margin-left: 44px;
+  .nact {
+    padding: 0 0 4px 44px;
     font-size: var(--t-sm);
+  }
+  button.lk {
     border: 0;
     background: none;
     padding: 0;
+    font: inherit;
     cursor: pointer;
-  }
-  .confirm {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 4px 0 8px 44px;
-    padding: 12px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-sm);
-  }
-  .confirm span {
-    flex: 1 1 260px;
   }
   .small {
     margin: 8px 0 0;
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
   }
   .fa {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--bg-page);
+    background: var(--surface);
     display: grid;
     place-items: center;
     font-size: var(--t-mark);
     font-weight: 600;
   }
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
-  }
-  .sec {
-    margin: var(--s4) 0 var(--s1);
-    font-size: var(--t-cap);
-    font-weight: 600;
-    color: var(--mute);
-  }
-  .secret {
-    display: flex;
+  .mtop {
     align-items: center;
-    gap: 8px;
-    margin-top: var(--s3);
-    padding: 8px 8px 8px 12px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
   }
-  .secret code {
-    flex: 1;
+  .st-top > div {
     min-width: 0;
-    overflow-wrap: anywhere;
-    font-family: var(--font-mono);
   }
-  .add {
+  .bk {
+    margin-top: var(--s2);
+  }
+  .addpw {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: var(--s3);
   }
-  .add input,
-  .relay input:not([type="checkbox"]) {
+  .addpw input {
     flex: 1 1 200px;
-    min-width: 0;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-sm);
+    width: auto;
   }
-  .relay {
-    display: grid;
-    gap: 12px;
-  }
-  .relay label {
-    display: grid;
-    gap: 4px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .relay .tick {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink);
-  }
-  .legacy-in {
-    display: grid;
-    gap: 8px;
-  }
-  .st-top > div {
-    min-width: 0;
+  .fine {
+    margin-top: var(--s3);
   }
   @container sheet (max-width: 750px) {
-    .ev,
-    .ask,
-    .confirm {
-      margin-left: 0;
+    .nact {
+      padding-left: 0;
     }
   }
 </style>
