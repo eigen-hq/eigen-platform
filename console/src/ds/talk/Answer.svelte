@@ -18,7 +18,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
-  import AnswerBlocks from "../../views/AnswerBlocks.svelte";
+  import Blocks from "./Blocks.svelte";
   import Icon from "../Icon.svelte";
   import { running, type Followed } from "./follow.svelte";
   import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type Proposal } from "./proposal";
@@ -209,7 +209,7 @@
 
 {#if ans?.blocks?.length}
   <div class="tk-blocks">
-    <AnswerBlocks task={t.name} blocks={ans.blocks} title={f.title} {byName} onstep={toStep} onask={closed ? undefined : onabout} />
+    <Blocks task={t.name} blocks={ans.blocks} here={location.pathname} onstep={toStep} onabout={closed ? undefined : onabout} />
   </div>
 {/if}
 

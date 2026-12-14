@@ -18,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // Answer blocks (E-126): an answer shows what its task's steps read with
@@ -37,6 +38,33 @@ var catalog = map[string]struct {
 	"MailServer": {[]string{"getMail", "getMailDomain"}, ""},
 	// A section of the platform's guide as a how-to (E-412).
 	"Guide": {[]string{"getContextEntry"}, ""},
+}
+
+// The subject blocks (E-560): a block that names a thing of the cell
+// instead of a step. The console reads the thing itself with the viewer's
+// rights and acts on it the way its page does, so the model names no
+// number and no button. of is what the subject is (none: the block takes
+// no subject); reads are the calls through which an agent may know it,
+// and the task's agent must be able to make one of them.
+var subjects = map[string]struct {
+	of    string
+	reads []string
+}{
+	"App":       {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Address":   {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Update":    {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Access":    {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}/access"}},
+	"Restore":   {"app", []string{"GET /v0/backups", "GET /v0/apps/{name}/backups"}},
+	"Database":  {"app", []string{"GET /v0/databases"}},
+	"Person":    {"person", []string{"GET /v0/users"}},
+	"Password":  {"person", []string{"GET /v0/users"}},
+	"People":    {"group", []string{"GET /v0/groups"}},
+	"Change":    {"change", []string{"GET /v0/changes/{name}", "GET /v0/changes"}},
+	"Changes":   {"since", []string{"GET /v0/changes"}},
+	"Databases": {"", []string{"GET /v0/databases"}},
+	"Storage":   {"", []string{"GET /v0/capacity", "GET /v0/nodes"}},
+	"Copies":    {"", []string{"GET /v0/backup-target"}},
+	"Budget":    {"", []string{"GET /v0/models/spend"}},
 }
 
 // The A2UI id rule (UAX #31), short.
@@ -153,8 +181,23 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 		}
 		seen[b.ID] = true
 		c, ok := catalog[b.Component]
+		_, named := subjects[b.Component]
+		if !ok && !named {
+			names := slices.Concat(slices.Collect(maps.Keys(catalog)), slices.Collect(maps.Keys(subjects)))
+			slices.Sort(names)
+			return bad("block %s: component must be one of %s", b.ID, strings.Join(slices.Compact(names), ", "))
+		}
+		if b.Step == 0 && (named || b.Subject != "") {
+			if err := s.checkSubject(ctx, t, b); err != nil {
+				return err
+			}
+			continue
+		}
 		if !ok {
-			return bad("block %s: component must be one of %s", b.ID, strings.Join(slices.Sorted(maps.Keys(catalog)), ", "))
+			return bad("block %s: %s names a thing by its subject, not a step", b.ID, b.Component)
+		}
+		if b.Subject != "" || b.Person != "" || b.Group != "" {
+			return bad("block %s: %s shows a step's reading and takes no subject, person or group", b.ID, b.Component)
 		}
 		for _, p := range []struct{ name, value string }{{"figure", b.Figure}, {"container", b.Container}, {"find", b.Find}} {
 			if p.value != "" && p.name != c.prop {
@@ -228,6 +271,223 @@ func renderBlocks(b *strings.Builder, blocks []cellv1.TaskBlock) {
 		if name == "" {
 			name = bl.Component
 		}
+		if bl.Step == 0 {
+			about := strings.Join(slices.DeleteFunc([]string{bl.Subject, bl.Person, bl.Group}, func(s string) bool { return s == "" }), ", ")
+			if about == "" {
+				fmt.Fprintf(b, "\n- %s", name)
+			} else {
+				fmt.Fprintf(b, "\n- %s: %s", name, about)
+			}
+			continue
+		}
 		fmt.Fprintf(b, "\n- %s (step %d)", name, bl.Step)
 	}
+}
+
+// checkSubject checks a subject block (E-560) deterministically: the thing
+// it names exists, and the task's agent may read it. So the model cannot
+// make up an app, a person or a change for the console to show.
+func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.TaskBlock) error {
+	bad := func(format string, args ...any) error {
+		return errorf(http.StatusBadRequest, "block %s: "+format, append([]any{b.ID}, args...)...)
+	}
+	sc, ok := subjects[b.Component]
+	if !ok {
+		return bad("%s shows a step's reading: name its step, not a subject", b.Component)
+	}
+	if b.Figure != "" || b.Container != "" || b.Find != "" {
+		return bad("%s takes no figure, container or find", b.Component)
+	}
+	if b.Title != "" && utf8.RuneCountInString(b.Title) > 120 {
+		return bad("the title has %d characters, at most 120", utf8.RuneCountInString(b.Title))
+	}
+	if (b.Person != "" || b.Group != "") != (b.Component == "Access") || b.Person != "" && b.Group != "" {
+		if b.Component == "Access" {
+			return bad("Access names who it is about: a person or a group, one of the two")
+		}
+		return bad("%s takes no person or group", b.Component)
+	}
+	if sc.of == "" && b.Subject != "" {
+		return bad("%s shows the whole cell and takes no subject", b.Component)
+	}
+	if sc.of != "" && b.Subject == "" {
+		return bad("%s needs a subject: the %s it shows", b.Component, map[string]string{"app": "app", "person": "person's username", "group": "group", "change": "change", "since": "time since when, in RFC 3339"}[sc.of])
+	}
+	reads, app := sc.reads, ""
+	switch sc.of {
+	case "app":
+		app = b.Subject
+		var a cellv1.App
+		err := s.Kube.Get(ctx, client.ObjectKey{Name: app}, &a)
+		if apierrors.IsNotFound(err) || apierrors.IsInvalid(err) {
+			// An app not set up yet is the catalog's, and only App sets it up.
+			if _, cerr := s.catalogEntry(app); b.Component != "App" || cerr != nil {
+				return bad("the cell has no app %s: name one listApps shows", app)
+			}
+			reads, app = []string{"GET /v0/catalog", "GET /v0/catalog/{name}"}, ""
+		} else if err != nil {
+			return err
+		}
+		// As for a step's reading: a task about one app shows that app, its
+		// copy or one an admin gave its agent (E-462), whatever a list of
+		// all apps told the agent.
+		if t.Spec.App != "" && b.Subject != t.Spec.App && b.Subject != copyName(t.Spec.App) {
+			ref := taskRef{App: t.Spec.App, Reads: true}
+			if a := agentOf(ctx); a != nil {
+				ref.Rights = callRights(a, t)
+			}
+			if !ref.reaches(b.Subject) {
+				return bad("the task is about %s, not app %s", t.Spec.App, b.Subject)
+			}
+		}
+	case "person":
+		if err := s.mayAct(ctx, t, b.Component, b.Subject); err != nil {
+			return bad("%v", err)
+		}
+	case "group":
+		if err := s.findGroup(ctx, b.Subject); err != nil {
+			return bad("%v", err)
+		}
+	case "change":
+		var cr cellv1.ChangeRequest
+		err := s.Kube.Get(ctx, client.ObjectKey{Name: b.Subject}, &cr)
+		if apierrors.IsNotFound(err) || apierrors.IsInvalid(err) {
+			return bad("there is no change %s: name one listChanges shows", b.Subject)
+		}
+		if err != nil {
+			return err
+		}
+		// As for a step's change: one app's changes stay in its answers.
+		if t.Spec.App != "" && cr.Spec.App != t.Spec.App {
+			return bad("change %s is of app %s; the task is about %s", cr.Name, cr.Spec.App, t.Spec.App)
+		}
+	case "since":
+		// The list holds every app's changes: a task about one app names
+		// its changes one by one.
+		if t.Spec.App != "" {
+			return bad("Changes lists the whole cell's changes; the task is about %s: show its changes one by one with Change", t.Spec.App)
+		}
+		at, err := time.Parse(time.RFC3339, b.Subject)
+		if err != nil || at.After(s.now()) {
+			return bad("the subject of Changes is the time since when, in RFC 3339 and not in the future, such as 2026-12-13T18:00:00Z")
+		}
+	}
+	if b.Person != "" {
+		if err := s.mayAct(ctx, t, b.Component, b.Person); err != nil {
+			return bad("%v", err)
+		}
+		reads = append(slices.Clone(reads), "GET /v0/users")
+	}
+	if b.Group != "" {
+		if err := s.findGroup(ctx, b.Group); err != nil {
+			return bad("%v", err)
+		}
+		reads = append(slices.Clone(reads), "GET /v0/groups")
+	}
+	// Each part must be readable: the thing, and who an Access is about.
+	need := [][]string{reads}
+	if b.Person != "" || b.Group != "" {
+		need = [][]string{reads[:len(reads)-1], reads[len(reads)-1:]}
+	}
+	for _, part := range need {
+		if err := s.agentMayRead(ctx, t, part, app); err != nil {
+			return bad("%v", err)
+		}
+	}
+	return nil
+}
+
+// mayAct finds the person a block acts on: a lock, a new password and
+// access act on the account itself, so never on a script's or an agent's,
+// nor on the asker's own, and a request or text the agent read cannot aim
+// a click at them.
+func (s *Server) mayAct(ctx context.Context, t *cellv1.Task, component, name string) error {
+	u, err := s.findPerson(ctx, name)
+	if err != nil {
+		return err
+	}
+	if u.Machine {
+		return fmt.Errorf("%s is a machine account: %s is for people only", u.Username, component)
+	}
+	if r := t.Spec.Requester; r.Kind == "Human" && (r.Name == u.Username || r.ID != "" && r.ID == u.UID) {
+		return fmt.Errorf("%s asked this task: %s is never about the asker's own account", u.Username, component)
+	}
+	return nil
+}
+
+// findPerson finds a person's account by username.
+func (s *Server) findPerson(ctx context.Context, name string) (*keycloak.User, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
+	if i < 0 {
+		return nil, fmt.Errorf("the cell has no person %s: name a username listUsers shows", name)
+	}
+	return &users[i], nil
+}
+
+// findGroup finds a group people are in; the platform's own are not shown.
+func (s *Server) findGroup(ctx context.Context, name string) error {
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	if strings.HasPrefix(name, "cell-") || !slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.Name == name }) {
+		return fmt.Errorf("the cell has no group %s: name one listGroups shows", name)
+	}
+	return nil
+}
+
+// agentMayRead tells whether the task's agent may make one of the calls,
+// about app where a call's path names one: the rules of its own calls
+// (server.go), its tools, the app its task is about, and the role of the
+// person it works for (E-234).
+func (s *Server) agentMayRead(ctx context.Context, t *cellv1.Task, calls []string, app string) error {
+	a := agentOf(ctx)
+	if a == nil {
+		// A person who ends the task shows what their own role reads.
+		return nil
+	}
+	ops, err := operations()
+	if err != nil {
+		return err
+	}
+	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, For: ranUnder(t), Rights: callRights(a, t)}
+	role := ""
+	if t.Spec.Requester.Kind == "Human" && ref.For != RoleAdmin {
+		role = ref.For
+	}
+	var why error
+	for _, call := range calls {
+		method, path, _ := strings.Cut(call, " ")
+		ref.Op, ref.Reads = ops[call].ID, method == http.MethodGet
+		// What steers a request's or an alert's task bounds its blocks as
+		// it bounds its calls (E-496, E-517).
+		if t.Spec.Kind == cellv1.TaskRequest && !slices.Contains(cellv1.RequestCalls, ref.Op) || t.Spec.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, ref.Op) {
+			why = fmt.Errorf("%s tasks do not call %s", t.Spec.Kind, ref.Op)
+			continue
+		}
+		about := ref.App
+		if pathApp(call) {
+			about = ref.aboutApp(app)
+		}
+		err := mayCall(a, method, path, ref.holds(about))
+		if err == nil && pathApp(call) && about != ref.App && !ref.reaches(app) {
+			err = fmt.Errorf("the task is about %s, not app %s", cellOr(ref.App), app)
+		}
+		if err == nil && role != "" {
+			for _, rt := range s.routes() {
+				if rt.method == method && rt.path == path && rank[role] < rank[rt.role] && !granted[role][call] && !asRequester[call] {
+					err = fmt.Errorf("the person the task works for (role %s) may not read it", role)
+				}
+			}
+		}
+		if err == nil {
+			return nil
+		}
+		why = err
+	}
+	return fmt.Errorf("you may not read what it shows: %v", why)
 }

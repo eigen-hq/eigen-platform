@@ -337,7 +337,7 @@ func firstSentence(s string) string {
 // answerName is the tool that ends a task with the answer in parts (E-100).
 const answerName = "answer"
 
-const answerDescription = "End the task with your answer: the summary, what you understood, what you found with the steps that show it, where your investigation stopped, the readings to show as blocks, and the options. " +
+const answerDescription = "End the task with your answer: the summary, what you understood, what you found with the steps that show it, where your investigation stopped, the readings and the things of the cell to show as blocks (the person acts on those right there), and the options. " +
 	"Call it alone in your last turn, once the results it names are in; the task ends after this call's turn. " +
 	"The platform checks the answer against the task: an error says what to fix, then call it again."
 
