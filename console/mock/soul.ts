@@ -11,7 +11,7 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const iso = (t: number) => new Date(t).toISOString();
 
-const prefs: S["Preferences"] = { length: "normal", words: "plain", quietFrom: 0, quietUntil: 0, emergency: "mail" };
+const prefs: S["Preferences"] = { length: "short", words: "plain", quietFrom: 18, quietUntil: 8, emergency: "mail" };
 let promises: S["Promise"][] | undefined;
 let offers: S["LearningOffer"][] | undefined;
 

@@ -3,6 +3,7 @@
   // evidence as dots, the question, and the answer. The agent never changes
   // what it may do; a taken offer can be taken back. Settings and the dock
   // show it.
+  import { prefs } from "../../lib/prefs.svelte";
   import { offerWords, sentence } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -47,12 +48,12 @@
   {:else}
     <p>{w.question}</p>
     <div class="pact">
-      <button type="button" class="b p" disabled={busy} onclick={() => decide(w.take, "yes")}>{w.yes}</button>
+      <button type="button" class="b" disabled={busy} onclick={() => decide(w.take, "yes")}>{w.yes}</button>
       <button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "no")}>{w.no}</button>
     </div>
   {/if}
   {#if failed}<Failure error={failed.error} doing="the answer to what {offer.agent} learned" onretry={failed.again} />{/if}
-  {#if !quiet}<Tech cells={[["Agent", offer.agent], ["Kind", offer.kind], ["Decisions", `${offer.count}, ${ago(offer.from)} to ${ago(offer.to)}`], ["Changes", offer.changes.join(", ") || "none named"]]} />{/if}
+  {#if !quiet && prefs.tech}<Tech cells={[["Agent", offer.agent], ["Kind", offer.kind], ["Decisions", `${offer.count}, ${ago(offer.from)} to ${ago(offer.to)}`], ["Changes", offer.changes.join(", ") || "none named"]]} />{/if}
 </div>
 
 <style>

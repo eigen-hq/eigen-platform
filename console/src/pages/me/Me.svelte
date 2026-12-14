@@ -22,6 +22,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
+  import Tech from "../../ds/page/Tech.svelte";
   import Memory from "../../views/Memory.svelte";
   import OrgChannels from "../../views/OrgChannels.svelte";
   import OrgSupport from "../../views/OrgSupport.svelte";
@@ -142,6 +143,11 @@
 
   // "Remember something?": kept as the person says it, no agent needed.
   type Kind = "me" | "word" | "rule";
+  const KINDS: [Kind, string, string][] = [
+    ["me", "About me", "Remember: I decide on costs …"],
+    ["word", "A word of ours", "Remember: the cloud means Files …"],
+    ["rule", "A rule", "Remember: invoices always go to Lea …"],
+  ];
   let kind = $state<Kind>("me");
   let text = $state("");
   let keeping = $state(false);
@@ -264,7 +270,7 @@
       <div class="st-ch">
         <div class="sayb">
           <span class="cap2">Example: how I would tell you about a short outage</span>
-          <div class="say-r"><Mascot mood="neutral" size={28} /><p>{SAY[draft.words][draft.length]}</p></div>
+          <div class="say-r"><Mascot mood="neutral" size={28} ring /><p>{SAY[draft.words][draft.length]}</p></div>
         </div>
       </div>
     </div>
@@ -311,15 +317,17 @@
   <div class="dgrid">
     {#if admin}
       <section class="dsec dask keep">
-        <div class="da-h"><b>Shall I remember something?</b><small>Say it the way you would tell a new colleague. It shows above with the rest, and you can have it forgotten any time.</small></div>
+        <div class="da-h"><b>Shall I remember something?</b><small>Say it the way you would tell a new colleague. It shows above with the rest.</small></div>
         <div class="tk">
-          <Seg label="What it is" options={[["me", "About me"], ["word", "A word of ours"], ["rule", "A rule"]]} bind:value={kind} />
-          <form class="in" onsubmit={(e) => (e.preventDefault(), keep())}>
-            <Mascot mood={keeping ? "think" : text ? "listen" : "neutral"} size={24} />
-            <input bind:value={text} type="text" autocomplete="off" enterkeyhint="send" maxlength={500} placeholder={kind === "me" ? "Remember: I decide on costs …" : kind === "word" ? "Remember: the cloud means Files …" : "Remember: invoices always go to Lea …"} aria-label="What I should remember" />
-            <button type="submit" class="send" aria-label="Remember it" disabled={!text.trim() || keeping}><Icon name="up" /></button>
+          <div class="tk-sug" role="radiogroup" aria-label="What it is">
+            {#each KINDS as [k, label] (k)}<button type="button" role="radio" aria-checked={kind === k} class:on={kind === k} onclick={() => (kind = k)}>{label}</button>{/each}
+          </div>
+          <form class="tk-in" onsubmit={(e) => (e.preventDefault(), keep())}>
+            <Mascot mood={keeping ? "think" : text ? "listen" : "neutral"} size={28} ring />
+            <input bind:value={text} type="text" autocomplete="off" enterkeyhint="send" maxlength={500} placeholder={KINDS.find(([k]) => k === kind)![2]} aria-label="What I should remember" />
+            <button type="submit" class="tk-b send" aria-label="Remember it" disabled={!text.trim() || keeping}><Icon name="up" /></button>
           </form>
-          {#if keepFailed}<Failure error={keepFailed} doing="keeping a note" onretry={keep} />{:else if kept}<p class="small">Remembered: "{kept}". It is above now; every later conversation {kind === "me" ? "of yours " : ""}reads it.</p>{/if}
+          {#if keepFailed}<Failure error={keepFailed} doing="keeping a note" onretry={keep} />{:else if kept}<p class="small">Remembered: "{kept}". It is above now.</p>{/if}
         </div>
       </section>
     {/if}
@@ -331,8 +339,9 @@
       icon="moon"
       title="When I get in touch"
       statement={calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : "No quiet hours"}
-      caption={!calm.length ? "I may write you at any hour. Pick quiet hours and what can wait is ready for you in the console in the morning." : mine.warned ? "What can wait in that time is ready for you in the console in the morning. Only an emergency comes through: when data is at risk or nobody can work." : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
+      caption={!calm.length ? "I may write you at any hour. Pick quiet hours, and what can wait is ready for you in the morning." : mine.warned ? `What comes up then waits for you in the morning. Only an emergency comes through: when data is at risk or nobody can work.` : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
     >
+      {#snippet link()}{#if admin}<button class="lk" onclick={() => (sheet = "channels")}>Chat and other channels ›</button>{/if}{/snippet}
       <div class="qd" role="img" aria-label="A day from 0 to 24 hours. {calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : 'No quiet hours'}.">
         <i class="qd-a" style:left="0" style:right="0"></i>
         {#each calm as [a, b] (a)}<i class="qd-q" style:left={pc(a)} style:width={pc(b - a)}></i>{/each}
@@ -342,22 +351,25 @@
       <div class="pline0"><span class="cap2">Quiet from</span><Stepper label="Quiet from" value={hh(from)} min={from <= 0} max={from >= 23} down={() => save({ quietFrom: step(from, -1) })} up={() => save({ quietFrom: step(from, 1) })} /></div>
       <div class="pline0"><span class="cap2">Until</span><Stepper label="Until" value={hh(until)} min={until <= 0} max={until >= 23} down={() => save({ quietUntil: step(until, -1) })} up={() => save({ quietUntil: step(until, 1) })} /></div>
       {#if !calm.length}<div class="pline0"><button class="lk" onclick={() => save({ quietFrom: 18, quietUntil: 8 })}>Quiet evenings, 18:00 until 08:00 ›</button></div>{/if}
-      <p class="small">Hours in {mine.timeZone}, the cell's time zone.</p>
       {#if mine.warned}
-        <div class="pline0"><span class="cap2">An emergency reaches me</span><Seg label="An emergency reaches me" options={[["mail", "By mail"], ["channels", "By the cell's channels"]]} bind:value={() => draft!.emergency, (v) => save({ emergency: v })} /></div>
-        <p class="small">{draft.emergency === "channels" ? "No mail from me for an emergency while the cell has a channel. For a call or a text, connect an incident service under Chat and other channels: it rings your phone, and the cell speaks no phone standard itself." : "An emergency also goes to the cell's channels, if it has any. For a call or a text, connect an incident service under Chat and other channels."} It comes at any hour when data is at risk (a backup fails, a disk fills) or nobody can work.</p>
-        <div class="pline0 end">
-          <span class="cap2">Warnings and emergencies go to</span><b class="to">{mine.mail || "nowhere yet: your account has no mail address"}</b>
-          {#if admin}<button class="lk" onclick={() => (sheet = "channels")}>Chat and other channels ›</button>{/if}
-        </div>
+        <div class="pline0 end"><span class="cap2">An emergency reaches me</span><Seg label="An emergency reaches me" options={[["mail", "By mail"], ["channels", "By the cell's channels"]]} bind:value={() => draft!.emergency, (v) => save({ emergency: v })} /></div>
+        {#if !mine.mail}<p class="small bad">Your account has no mail address yet, so no warning reaches you by mail.</p>{/if}
       {/if}
+      <Tech
+        cells={[
+          ["Time zone", `${mine.timeZone}, the cell's`],
+          ["Warnings go to", mine.mail || "no mail address"],
+          ["Emergencies", draft.emergency === "channels" ? "the cell's channels only, while it has one" : "mail and the cell's channels"],
+          ["A call or text", "an incident service as a channel"],
+        ]}
+      />
     </Section>
     {/if}
 
     <Section icon="team" title="When I get stuck" statement="Then I bring in a person" caption={`First ${host ? "your admins, then the support of " + host.name : "your admins"}. Each gets what we already found out, so nobody tells it twice.`}>
       {#snippet link()}{#if oversees}<button class="lk" onclick={() => (sheet = "support")}>{admin ? "Let someone in ›" : "Support from outside ›"}</button>{/if}{/snippet}
       <div class="rail pth">
-        <Row title="Me" note="I try myself first, and say openly when I am stuck.">{#snippet lead()}<span class="ms"><Mascot mood="neutral" size={28} /></span>{/snippet}</Row>
+        <Row title="Me" note="I try myself first, and say openly when I am stuck.">{#snippet lead()}<span class="ms"><Mascot mood="neutral" size={28} ring /></span>{/snippet}</Row>
         {#if d.users}
           <Row title={admins.length ? names(admins) : "Your admins"} note={!admins.length ? "No other admin yet: give a second person admin rights under Team." : reachable.length ? "Your admins. They get a mail with our conversation." : "No other admin has a mail address yet."}>
             {#snippet lead()}{@render face(admins[0] ? admins[0].name || admins[0].username : "?")}{/snippet}
@@ -401,13 +413,16 @@
       {/if}
     </Section>
 
-    <Section icon="user" title="Your account" statement={self?.name || me.username} caption={ROLE[role] ?? "You use the company's apps and share what you know."}>
+    <Section icon="user" title="Your account" wide={admin && !!learning.offers} statement={self?.name || me.username} caption={ROLE[role] ?? "You use the company's apps and share what you know."}>
+      <div class="acct" class:two={admin && !!learning.offers}>
       <Row icon="palette" title="Appearance" note="Colors, fonts and how lively the console is">{#snippet trail()}<button type="button" class="b sm" onclick={() => (look.open = true)}>Adjust</button>{/snippet}</Row>
       <Row icon={theme.mode === "light" ? "sun" : "moon"} title="Light or dark">{#snippet trail()}<Seg label="Light or dark" options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} bind:value={() => theme.mode, (v: Mode) => theme.setMode(v)} />{/snippet}</Row>
       <Row icon="ai" title="Your assistant" note="Your own AI, with your account and your rights">{#snippet trail()}<a class="lk" href="/assistant">Open ›</a>{/snippet}</Row>
       <Row icon="apps" title="Your own apps" note="Apps you run just for yourself">{#snippet trail()}<a class="lk" href="/own">Open ›</a>{/snippet}</Row>
+      <Row icon="book" title="Help and guide" note="How the cell works, one short page per task">{#snippet trail()}<a class="lk" href="/guide">Open ›</a>{/snippet}</Row>
       {#if admin && plan}<Row icon="card" title="Plan and bills" note="Managed by {plan.name}">{#snippet trail()}<a class="lk" href={plan.url} target="_blank" rel="noopener">Open ›</a>{/snippet}</Row>{/if}
       <Row icon="out" title="Sign out" note={`Signed in as ${me.username}`}>{#snippet trail()}<button type="button" class="b sm" onclick={onsignout}>Sign out</button>{/snippet}</Row>
+      </div>
     </Section>
 
     <div class="dlast">
@@ -605,44 +620,19 @@
     padding: 4px 0;
   }
 
-  /* Remember something: a field like the agent's band, kept without an agent. */
+  /* Remember something: the agent's band, kept without an agent. The
+     chips say what kind of note it is. */
   .keep .tk {
     display: grid;
     gap: 12px;
     min-width: 0;
-    justify-items: start;
   }
-  .keep .in {
-    justify-self: stretch;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 6px 6px 12px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
+  .keep .tk-sug button.on {
+    background: var(--ink);
+    color: var(--bg-page);
   }
-  .keep .in input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: var(--t-sm);
-    color: var(--ink);
-    outline: 0;
-  }
-  .keep .send {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-  .keep .send:disabled {
-    opacity: 0.35;
-    cursor: default;
+  .keep .tk-in {
+    padding-left: 6px;
   }
 
   /* Quiet hours: the day as a bar, quiet hatched. */
@@ -691,15 +681,6 @@
   .qd-x span:last-child {
     transform: translateX(-100%);
   }
-  .to {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .pline0.end .lk {
-    font-size: var(--t-sm);
-  }
-
   /* Whom I bring in: a chain. */
   .rail.pth::before {
     top: 28px;
@@ -707,12 +688,26 @@
   }
   .rail.pth :global(.prow) {
     padding: 10px 0;
+    border-top: 0;
   }
   .rail.pth .fa,
   .rail.pth .ms {
     box-shadow: 0 0 0 4px var(--surface);
     background-color: var(--bg-page);
     border-radius: 50%;
+  }
+
+  .small.bad {
+    color: var(--bad);
+    padding-top: 4px;
+  }
+  .acct.two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s8);
+  }
+  .acct.two :global(.prow:nth-child(2)) {
+    border-top: 0;
   }
 
   .lrns {
@@ -782,6 +777,12 @@
   }
 
   @container sec (max-width: 619px) {
+    .acct.two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .acct.two :global(.prow:nth-child(2)) {
+      border-top: 1px solid var(--hl);
+    }
     .mzs {
       grid-template-columns: minmax(0, 1fr);
     }
