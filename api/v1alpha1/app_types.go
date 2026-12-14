@@ -80,6 +80,12 @@ type AppSpec struct {
 	// API's switch sets it.
 	Assistant *AssistantSettings `json:"assistant,omitempty"`
 	Title     string             `json:"title,omitempty"`
+	// UsedFor is the short word people use for what the app is for, such
+	// as Passwords or Files (E-562): the console shows it beside the
+	// product's name. The catalog's manifests set it; an admin names their
+	// own app's.
+	// +kubebuilder:validation:MaxLength=40
+	UsedFor string `json:"usedFor,omitempty"`
 	// Version of the app; templates see it as {{ .app.version }}.
 	// +kubebuilder:validation:MinLength=1
 	Version string `json:"version"`

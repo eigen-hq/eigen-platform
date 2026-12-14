@@ -19,9 +19,6 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// LabelUpdateTo names the version an update of the operator brings (E-380).
-const LabelUpdateTo = "cell.internal/update-to"
-
 // Updater updates apps to the catalog's version of their image while the
 // cell's update window is open (E-380): an app that asks for it
 // (autoUpdate), runs Ready with nothing else under way, is no personal app,
@@ -71,10 +68,17 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if err := u.Client.List(ctx, &changes); err != nil {
 		return err
 	}
+	postponed, err := cell.ReadPostponed(ctx, u.Reader)
+	if err != nil {
+		return err
+	}
 	for i := range apps.Items {
 		app := &apps.Items[i]
-		entry := catalogUpdate(app, entries)
-		if entry == nil || !updateDue(app, entry.Spec.Version, changes.Items) {
+		if p, ok := postponed[app.Name]; ok && now.Before(p.Until) {
+			continue
+		}
+		entry := cell.CatalogUpdate(app, entries)
+		if entry == nil || !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
 			continue
 		}
 		if err := u.record(ctx, app, entry, now, w.Night(now)); err != nil {
@@ -82,39 +86,6 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		}
 	}
 	return nil
-}
-
-// catalogUpdate is the catalog entry with a newer version of app's image,
-// nil when app takes none.
-func catalogUpdate(app *cellv1.App, entries []cellv1.App) *cellv1.App {
-	s := app.Spec
-	if !s.AutoUpdate || s.OwnTrial() || s.CopyOf != nil || s.Source.Image == nil || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
-		return nil
-	}
-	for i := range entries {
-		e := entries[i].Spec
-		// The same image, tagged the same way: the version picks the tag.
-		if e.Source.Image != nil && e.Source.Image.Repository == s.Source.Image.Repository && e.Source.Image.Tag == s.Source.Image.Tag &&
-			e.Digests[e.Version] != "" && cell.NewerVersion(e.Version, s.Version) {
-			return &entries[i]
-		}
-	}
-	return nil
-}
-
-// updateDue says whether app may take version now: nothing else under way
-// for it, and no update to version rolled back.
-func updateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) bool {
-	for _, cr := range changes {
-		switch {
-		case cr.Spec.App != app.Name:
-		case !cr.Status.Phase.Ended():
-			return false
-		case cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version:
-			return false
-		}
-	}
-	return true
 }
 
 func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.Time, night string) error {
@@ -126,7 +97,7 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   "update-" + app.Name + "-" + night,
-			Labels: map[string]string{LabelUpdateTo: v},
+			Labels: map[string]string{cell.LabelUpdateTo: v},
 			Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10),
 				cellv1.AnnotationAppUID: string(app.UID)},
 		},

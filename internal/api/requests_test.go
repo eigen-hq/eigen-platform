@@ -799,7 +799,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 		"AppSpec.Assistant",    // only a person's switch sets it, a deploy drops it (E-503)
 		"AppSpec.CommandRules", // only an admin's yes on a command sets them, never a manifest (E-531)
 		"AppSpec.Rules",        // only setReachRules sets them, never a manifest, at its own risk (E-545)
-		"AppSpec.Title", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
+		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
 		"Access.Limits", // it only holds the app back (E-541)
 	}

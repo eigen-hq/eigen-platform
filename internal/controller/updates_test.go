@@ -8,6 +8,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // An app takes the catalog's newer version of its image once a night,
@@ -24,7 +25,7 @@ func TestCatalogUpdate(t *testing.T) {
 		return a
 	}
 	entries := []cellv1.App{entry}
-	if catalogUpdate(app(nil), entries) == nil {
+	if cell.CatalogUpdate(app(nil), entries) == nil {
 		t.Fatal("no update for an app that asks for it")
 	}
 	for why, edit := range map[string]func(*cellv1.App){
@@ -37,20 +38,20 @@ func TestCatalogUpdate(t *testing.T) {
 		"other tag":   func(a *cellv1.App) { a.Spec.Source.Image.Tag = "stable" },
 		"a chart":     func(a *cellv1.App) { a.Spec.Source = cellv1.Source{Helm: &cellv1.HelmSource{Chart: "memos"}} },
 	} {
-		if catalogUpdate(app(edit), entries) != nil {
+		if cell.CatalogUpdate(app(edit), entries) != nil {
 			t.Errorf("update for an app that is %s", why)
 		}
 	}
 
 	a := app(nil)
 	change := func(phase cellv1.RunPhase, to string) cellv1.ChangeRequest {
-		return cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{LabelUpdateTo: to}},
+		return cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{cell.LabelUpdateTo: to}},
 			Spec: cellv1.ChangeRequestSpec{App: "notes"}, Status: cellv1.ChangeRequestStatus{Phase: phase}}
 	}
-	if !updateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunFailed, "26.11.3"), change(cellv1.RunRolledBack, "26.11.2")}) {
+	if !cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunFailed, "26.11.3"), change(cellv1.RunRolledBack, "26.11.2")}) {
 		t.Error("a failed backup or an older version that rolled back holds the update")
 	}
-	if updateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunRunning, "")}) || updateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunRolledBack, "26.11.3")}) {
+	if cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunRunning, "")}) || cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{change(cellv1.RunRolledBack, "26.11.3")}) {
 		t.Error("an update while another change runs, or of a version that rolled back")
 	}
 

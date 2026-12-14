@@ -22,6 +22,7 @@ metadata:
     cell.internal/default-set: "true"
 spec:
   title: Hermes Agent
+  usedFor: Assistant
   version: "1.0.2"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

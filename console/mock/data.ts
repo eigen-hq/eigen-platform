@@ -461,6 +461,10 @@ export function cell(now: number, domain: string): Cell {
     entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
+  // The short word for what each app is for (E-562).
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", paperless: "Scans" };
+  for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
+
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
     const open = phase === "WaitingForApproval" || phase === "Running" || phase === "Pending";
     return {

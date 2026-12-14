@@ -1,10 +1,23 @@
 package api
 
 import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"encoding/xml"
+	"html"
+	"io"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
+	"strings"
+	"time"
+	"unicode"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
 // getUpdateSettings answers the cell's update window (E-380) and its time
@@ -38,4 +51,305 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	}
 	writeJSON(w, http.StatusOK, win)
 	return nil
+}
+
+// pendingUpdate is the catalog's newer version of an app's image and when
+// it comes (E-562).
+type pendingUpdate struct {
+	App   string `json:"app"`
+	Title string `json:"title"`
+	From  string `json:"from"`
+	To    string `json:"to"`
+	// State: window (it takes it by itself in the update window), postponed
+	// (an admin moved it), holds (the app holds its version) or wentBack
+	// (this version rolled back once, so it waits for a person).
+	State string `json:"state"`
+	// RunsAt is when the operator may start it, for window and postponed:
+	// now while the window is open.
+	RunsAt    *time.Time         `json:"runsAt,omitempty"`
+	Postponed *cell.Postponement `json:"postponed,omitempty"`
+}
+
+// pendingUpdates lists the apps the catalog has a newer version for, as the
+// operator's Updater sees them (E-380), also the ones that hold theirs.
+func (s *Server) pendingUpdates(ctx context.Context, now time.Time) ([]pendingUpdate, error) {
+	var apps cellv1.AppList
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	if err := s.Kube.List(ctx, &changes); err != nil {
+		return nil, err
+	}
+	entries, err := s.catalog()
+	if err != nil {
+		return nil, err
+	}
+	win, err := cell.ReadUpdateWindow(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	postponed, err := cell.ReadPostponed(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	out := []pendingUpdate{}
+	for i := range apps.Items {
+		a := apps.Items[i].DeepCopy()
+		held := !a.Spec.AutoUpdate
+		// The entry it would take if it asked for it and were healthy.
+		a.Spec.AutoUpdate, a.Status.Phase = true, cellv1.PhaseReady
+		e := cell.CatalogUpdate(a, entries)
+		if e == nil {
+			continue
+		}
+		u := pendingUpdate{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), From: cmp.Or(apps.Items[i].Status.Version, a.Spec.Version), To: e.Spec.Version}
+		switch p, moved := postponed[a.Name]; {
+		case held:
+			u.State = "holds"
+		case !cell.UpdateDue(a, e.Spec.Version, changes.Items):
+			if !slices.ContainsFunc(changes.Items, func(c cellv1.ChangeRequest) bool {
+				return c.Spec.App == a.Name && c.Status.Phase == cellv1.RunRolledBack && c.Labels[cell.LabelUpdateTo] == e.Spec.Version
+			}) {
+				continue // another change is under way; the changes show it
+			}
+			u.State = "wentBack"
+		case moved && now.Before(p.Until):
+			u.State, u.Postponed = "postponed", &p
+			t := win.NextOpen(p.Until)
+			u.RunsAt = &t
+		default:
+			u.State = "window"
+			t := win.NextOpen(now)
+			u.RunsAt = &t
+		}
+		out = append(out, u)
+	}
+	slices.SortFunc(out, func(a, b pendingUpdate) int { return strings.Compare(a.App, b.App) })
+	return out, nil
+}
+
+// listUpdates answers which updates wait and when each runs (E-562).
+func (s *Server) listUpdates(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	list, err := s.pendingUpdates(r.Context(), time.Now())
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		// Who moved it and why is the admins' business (E-63).
+		if p := list[i].Postponed; p != nil && forViewer(c) {
+			list[i].Postponed = &cell.Postponement{Until: p.Until}
+		}
+	}
+	writeJSON(w, http.StatusOK, list)
+	return nil
+}
+
+type postponeRequest struct {
+	Windows int    `json:"windows"`
+	Reason  string `json:"reason"`
+}
+
+// postponeUpdate moves the app's update past the next windows (E-562).
+func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var in postponeRequest
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	if in.Windows < 1 || in.Windows > 30 || len([]rune(in.Reason)) > 200 {
+		return errorf(http.StatusBadRequest, "windows is 1 to 30, reason at most 200 characters")
+	}
+	now := time.Now()
+	list, err := s.pendingUpdates(r.Context(), now)
+	if err != nil {
+		return err
+	}
+	name := r.PathValue("name")
+	i := slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name })
+	if i < 0 || list[i].RunsAt == nil {
+		return errorf(http.StatusConflict, "no update of %q waits for the update window, so there is nothing to move", name)
+	}
+	win, err := cell.ReadUpdateWindow(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
+	// From where it would run: a postponed one moves further on.
+	until := win.SkipWindows(*list[i].RunsAt, in.Windows)
+	if err := s.setPostponed(r.Context(), name, &cell.Postponement{Until: until, By: c.Username, Reason: in.Reason}, now); err != nil {
+		return err
+	}
+	list, err = s.pendingUpdates(r.Context(), now)
+	if err != nil {
+		return err
+	}
+	if i = slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name }); i < 0 {
+		return errorf(http.StatusConflict, "the update of %q is gone", name)
+	}
+	writeJSON(w, http.StatusOK, list[i])
+	return nil
+}
+
+// resumeUpdate takes a postponement back: the next window takes the update.
+func (s *Server) resumeUpdate(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	if err := s.setPostponed(r.Context(), r.PathValue("name"), nil, time.Now()); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// setPostponed writes p for app, or removes it for nil, and drops the
+// postponements that ended.
+func (s *Server) setPostponed(ctx context.Context, app string, p *cell.Postponement, now time.Time) error {
+	all, err := cell.ReadPostponed(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	for k, v := range all {
+		if !now.Before(v.Until) {
+			delete(all, k)
+		}
+	}
+	if p == nil {
+		delete(all, app)
+	} else {
+		all[app] = *p
+	}
+	raw, err := json.Marshal(all)
+	if err != nil {
+		return err
+	}
+	return s.patchConfig(ctx, cell.Updates, map[string]string{"postponed": string(raw)})
+}
+
+// updateNotes are what the project says its new version brings (E-562):
+// its release notes from the project's own releases feed (Atom, which
+// GitHub, Forgejo and Gitea serve at <source>/releases.atom), never a
+// summary of ours. Available false says why there are none.
+type updateNotes struct {
+	App       string   `json:"app"`
+	Version   string   `json:"version"`
+	Available bool     `json:"available"`
+	Why       string   `json:"why,omitempty"`
+	Title     string   `json:"title,omitempty"`
+	URL       string   `json:"url,omitempty"`
+	Lines     []string `json:"lines"`
+}
+
+type atomFeed struct {
+	Entries []struct {
+		Title string `xml:"title"`
+		Link  struct {
+			Href string `xml:"href,attr"`
+		} `xml:"link"`
+		Content string `xml:"content"`
+	} `xml:"entry"`
+}
+
+// getUpdateNotes answers the release notes of the version that waits for
+// the app. The cell asks the project's host only when someone opens them.
+func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	name, version := r.PathValue("name"), r.URL.Query().Get("version")
+	if version == "" {
+		list, err := s.pendingUpdates(r.Context(), time.Now())
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name })
+		if i < 0 {
+			return errorf(http.StatusNotFound, "no update of %q waits; name the version to read its notes", name)
+		}
+		version = list[i].To
+	}
+	if len(version) > 40 {
+		return errorf(http.StatusBadRequest, "version is at most 40 characters")
+	}
+	n := updateNotes{App: name, Version: version, Lines: []string{}}
+	entry, err := s.catalogEntry(name)
+	if err != nil {
+		return err
+	}
+	src := strings.TrimSuffix(entry.Annotations[cellv1.AnnotationSource], "/")
+	if !strings.HasPrefix(src, "https://") {
+		n.Why = "The catalog does not say where this project publishes its releases."
+		writeJSON(w, http.StatusOK, n)
+		return nil
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, src+"/releases.atom", nil)
+	if err != nil {
+		return err
+	}
+	res, err := oci.SafeClient().Do(req)
+	if err != nil {
+		return upstream(http.StatusBadGateway, err, "I could not reach the project's release page")
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		n.Why = "The project publishes no release feed I can read."
+		writeJSON(w, http.StatusOK, n)
+		return nil
+	}
+	var feed atomFeed
+	if err := xml.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&feed); err != nil {
+		n.Why = "The project's release feed is not readable."
+		writeJSON(w, http.StatusOK, n)
+		return nil
+	}
+	for _, e := range feed.Entries {
+		if !hasVersion(e.Title, n.Version) && !hasVersion(e.Link.Href, n.Version) {
+			continue
+		}
+		n.Available, n.Title, n.URL, n.Lines = true, strings.TrimSpace(e.Title), e.Link.Href, plainLines(e.Content)
+		if !strings.HasPrefix(n.URL, "https://") {
+			n.URL = ""
+		}
+		break
+	}
+	if !n.Available {
+		n.Why = "The project has no release notes for version " + n.Version + "."
+	}
+	writeJSON(w, http.StatusOK, n)
+	return nil
+}
+
+// hasVersion says whether s names version v as a whole number: 34.0.6 is in
+// "v34.0.6" and not in "34.0.60" or "134.0.6".
+func hasVersion(s, v string) bool {
+	for from := 0; ; {
+		i := strings.Index(s[from:], v)
+		if i < 0 {
+			return false
+		}
+		i += from
+		end := i + len(v)
+		before := i == 0 || !unicode.IsDigit(rune(s[i-1])) && s[i-1] != '.'
+		after := end == len(s) || !unicode.IsDigit(rune(s[end])) && (s[end] != '.' || end+1 == len(s) || !unicode.IsDigit(rune(s[end+1])))
+		if before && after {
+			return true
+		}
+		from = i + 1
+	}
+}
+
+var (
+	breaks = regexp.MustCompile(`(?i)</?(p|div|br|h[1-6]|ul|ol|tr)\b[^>]*>|</li>`)
+	items  = regexp.MustCompile(`(?i)<li\b[^>]*>`)
+	tags   = regexp.MustCompile(`<[^>]*>`)
+)
+
+// plainLines turns a feed entry's HTML into at most 40 short lines of text.
+func plainLines(h string) []string {
+	h = items.ReplaceAllString(breaks.ReplaceAllString(h, "\n"), "\n- ")
+	h = html.UnescapeString(tags.ReplaceAllString(h, ""))
+	out := []string{}
+	for _, l := range strings.Split(h, "\n") {
+		if l = strings.Join(strings.Fields(l), " "); l != "" && len(out) < 40 {
+			if r := []rune(l); len(r) > 300 {
+				l = string(r[:300]) + "..."
+			}
+			out = append(out, l)
+		}
+	}
+	return out
 }

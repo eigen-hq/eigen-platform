@@ -335,6 +335,26 @@
     }
     asking = false;
   }
+  // The short word people use for what the app is for (E-562); empty takes it back to the jobs it does.
+  let usedFor = $state("");
+  let usedForFailed = $state<unknown>(null);
+  function openUsedFor() {
+    usedFor = app?.usedFor ?? "";
+    usedForFailed = null;
+    peek = "usedFor";
+  }
+  async function saveUsedFor() {
+    if (asking) return;
+    asking = true;
+    usedForFailed = null;
+    try {
+      await patch({ usedFor: usedFor.trim() || null }, "what the app is for, named in the console");
+      peek = "";
+    } catch (e) {
+      usedForFailed = e;
+    }
+    asking = false;
+  }
   const setAutoUpdate = (on: boolean) => change({ autoUpdate: on }, on ? "updates from the catalog turned on in the console" : "held at its version in the console: no more updates from the catalog");
   // A second copy of its data on another machine (E-244).
   const setCopy = (on: boolean) => change({ secondCopy: on }, on ? "second copy of the data turned on in the console" : "second copy of the data turned off in the console");
@@ -361,7 +381,7 @@
   });
 
   // The part opened one click deeper.
-  type Peek = "" | "access" | "address" | "update" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls";
+  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls";
   let peek = $state<Peek>("");
   let changing = $state(false);
   $effect(() => {
@@ -385,7 +405,7 @@
 
   // What the page says, from the app as the API has it.
   const title = $derived(app?.title || name);
-  const purpose = $derived(purposeName(app?.purpose?.capabilities));
+  const purpose = $derived(purposeName(app?.purpose?.capabilities, app?.usedFor));
   const host = $derived(app?.url?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
   const runs = $derived(app ? app.runningVersion || app.version : "");
   const offered = $derived(app && !app.adapted ? (catalog.find((e) => e.name === app!.name)?.version ?? "") : "");
@@ -805,8 +825,9 @@
       <Row icon="lan" title="What it reaches outside" note={online ? "The internet and what it was given" : "Only what it was given"}>{#snippet trail()}{@render more("reach")}{/snippet}</Row>
     </Section>
 
-    {#if app.purpose || (admin && !app.cutOff && app.knowledge)}
+    {#if app.purpose || admin}
       <Section icon="know" title="What it is for" statement={purpose || "Nobody said yet"} caption={app.purpose ? basis(app.purpose) : ""}>
+        {#if admin}{@const named = app.usedFor}<Row icon="tools" title="Its short name" note={named ? `People see it as "${app.usedFor}"` : "Not named: people see what its jobs say"}>{#snippet trail()}<button class="lk" onclick={openUsedFor}>{named ? "Change" : "Name it"} ›</button>{/snippet}</Row>{/if}
         {#if app.purpose}<Row icon="spark" title="Its jobs" note={plural(app.purpose.capabilities.length, "job")}>{#snippet trail()}{@render more("purpose")}{/snippet}</Row>{/if}
         {#if admin && !app.cutOff && app.knowledge}<Row icon="know" title="In Knowledge" note={app.knowledge.off ? "Its content stays out of Knowledge" : "What people write in it is found in Knowledge"}>{#snippet trail()}{@render more("knowledge")}{/snippet}</Row>{/if}
       </Section>
@@ -908,6 +929,15 @@
         {#if updateFailed}<Failure error={updateFailed} doing="asking for version {nextVersion} of {title}" />{/if}
         <p class="small">{imageApp ? "I read this version's image at its registry now, and the change runs exactly that image once someone approves it." : "The update is a change: it runs once someone approves it."}</p>
         <div class="acts"><button class="b p" type="submit" disabled={!nextVersion.trim() || nextVersion.trim() === app.version || updating || asking}>Ask for the update</button></div>
+      </form>
+    </Sheet>
+  {:else if peek === "usedFor"}
+    <Sheet title="What {title} is for" icon="know" onclose={close}>
+      <p class="says">One or two words, the way people in your company say it, such as Passwords or Invoices. It stands above the product's name on the apps page.</p>
+      <form class="form" onsubmit={(e) => (e.preventDefault(), saveUsedFor())}>
+        <label class="field">Its short name <input bind:value={usedFor} maxlength="40" placeholder="Passwords" autocomplete="off" /></label>
+        {#if usedForFailed}<Failure error={usedForFailed} doing="naming what {title} is for" />{/if}
+        <div class="acts"><button class="b p" type="submit" disabled={asking || usedFor.trim() === (app.usedFor ?? "")}>{usedFor.trim() ? "Save" : "Take the name back"}</button></div>
       </form>
     </Sheet>
   {:else if peek === "address"}

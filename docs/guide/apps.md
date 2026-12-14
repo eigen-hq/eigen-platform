@@ -33,6 +33,16 @@ The cell takes over the way the app hands its first admin in. The app's page tel
 2. Press **Show** to read the value it names, or **Copy** to copy it.
 3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
 
+## Name what an app is for
+
+Apps and catalog cards show what an app is for above the product's name, such as "Passwords" above Vaultwarden. The catalog gives each app a short word. For your own app, or to use your company's word:
+
+1. Open the app's page and find **What it is for**.
+2. Press **Name it**, or **Change**, next to **Its short name**. Admins only.
+3. Type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
+
+Result: the apps page shows your word above the product's name. It is a label: the app is not touched.
+
 ## Finish the app's setup
 
 An app that makes its first visitor its admin, or ships a default password, waits for its setup. Until then only the cell's admins can open it and use its tools in their assistants, and its extra addresses and ports stay closed, so nobody else can claim it. Reinstalled over the data it kept, the same app stays set up; another app under the name waits for its own setup.

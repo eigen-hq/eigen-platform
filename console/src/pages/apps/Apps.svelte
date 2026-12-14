@@ -249,7 +249,7 @@
     <div class="pgrid">
       {#each apps as a, i (a.name)}
         {@const badge = appBadge(a, tasks)}
-        {@const p = purposeName(a.purpose?.capabilities)}
+        {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
         {@const line = useLine(useOf.get(a.name))}
         <div class="cw pa" class:warn={badge === "work" || badge === "new"} class:bad={badge === "need"} style:--i={i}>
           <div class="pa-t">
@@ -284,7 +284,7 @@
         <div class="th"><span></span><span>App</span><span>State</span><span class="q1">Address</span><span class="q2">Version</span><span class="q3">People, 30 days</span><span class="q4">7 days</span><span></span></div>
         {#each apps as a (a.name)}
           {@const badge = appBadge(a, tasks)}
-          {@const p = purposeName(a.purpose?.capabilities)}
+          {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
           {@const u = useOf.get(a.name)}
           <div class="r">
             <AppIcon title={title(a)} mark={markOf(a)} state={badge} size={32} />
@@ -309,7 +309,7 @@
       <Section icon="team" title="Use" statement={few.length ? `${few.length === 1 ? "One app" : `${few.length} apps`} hardly anyone uses` : "Every app is in use"} caption="How many people signed in to each app within 30 days. An app nobody needs still takes memory and backups.">
         <People label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: markOf(x.a), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
         {#each few as x (x.a.name)}
-          <Row title={purposeName(x.a.purpose?.capabilities) || title(x.a)} note="{title(x.a)} · {x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} who may open it` : useLine(x.u)}" href="/apps/{encodeURIComponent(x.a.name)}">
+          <Row title={purposeName(x.a.purpose?.capabilities, x.a.usedFor) || title(x.a)} note="{title(x.a)} · {x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} who may open it` : useLine(x.u)}" href="/apps/{encodeURIComponent(x.a.name)}">
             {#snippet lead()}<AppIcon title={title(x.a)} mark={markOf(x.a)} size={32} />{/snippet}
             {#snippet trail()}{#if ask.can}<button class="b" onclick={(e) => (e.preventDefault(), ask.open(`Hardly anyone uses ${title(x.a)}. Should we keep it?`, title(x.a)))}>Ask</button>{/if}{/snippet}
           </Row>

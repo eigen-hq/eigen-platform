@@ -15,6 +15,7 @@ metadata:
     cell.internal/capabilities: code, builds, issues, packages
 spec:
   title: Forgejo
+  usedFor: Code
   version: "15.0.12"
   # Digest of the multi-arch index of <version>-rootless, verified 2026-12-05.
   # A new version needs a new entry, or it runs by tag.

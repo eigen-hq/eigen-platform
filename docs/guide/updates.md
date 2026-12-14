@@ -15,8 +15,21 @@ Open Updates, `https://console.{{domain}}/updates`. Admins and auditors see it.
 
 - The headline says what matters now: an update that runs, one that waits for your OK, one that did not work, or that everything is up to date.
 - **This week** draws the days as a line: the updates of the last days, today, the next window, and **Waits for you**. A dashed tile comes in the window by itself; a tile with a mark waits for a person.
-- Press a tile to see the update below the line. For an app that takes updates by itself, **Hold this version** keeps it where it is. For one that holds its version, **Update to** asks for the catalog's version. For a finished one, **Take it back** undoes it.
+- A tile says when the update starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
+- Press a tile to see the update below the line. For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** asks for the catalog's version. For a finished one, **Take it back** undoes it.
 - An update that waits for an approval stands at the top under **Waits for you**: press **Yes** or **No**.
+
+## Move an update, and see what it brings
+
+Press **What changes?** under an update, in the line or in the list at the top. The cell reads the project's own release notes only then, from the project's releases feed (the address in the catalog plus `/releases.atom`, which GitHub, Forgejo and Gitea serve), and shows them as written. It never makes up what changes: if the project has no notes for that version, or the catalog does not say where the project publishes, the page says so.
+
+To keep an update away from a bad week, such as the month-end close:
+
+1. Press the update's tile, then **Not now**. Admins only.
+2. Choose **Skip tonight**, **Three windows** or **A week**, and write why if you like.
+3. Press **Move it**.
+
+Result: the update stands in its new night, with who moved it and why. To undo that, press **Run it in the next window**. After the windows you chose, the update runs as usual. **Hold this version** keeps an app on its version until you update it yourself.
 
 ## Set the update window
 
@@ -76,6 +89,7 @@ Result: a new update puts back the settings the update replaced, with a backup f
 
 ## Details
 
+- The list under `GET /v0/updates` has every waiting update with its state (window, postponed, holds or went back) and the moment it may start; `GET /v0/updates/{name}/notes` reads the release notes; `PUT` and `DELETE /v0/updates/{name}/postponement` move an update and take that back. A postponement lasts to the end of the last window skipped. It sits in the cell's update settings and does not stop an update someone asks for by hand.
 - Window: 01:00 for 4 hours on a new cell; 1 to 24 hours from a whole hour, following daylight saving. The cell checks every 5 minutes whether an app is due. Its time zone comes from the first admin's browser; one that reports UTC leaves it unset until an admin picks one.
 - Times are kept in UTC and shown in each reader's own time. Console pages use your browser's time, with UTC beside a time in a warning or a log entry. Mails and warning channels use the cell's time zone with UTC beside it, such as "2026-12-19 03:12 EST (08:12 UTC)"; the warning before a personal app is removed names the day there.
 - Catalog updates need an app that runs with no change under way, is no chart app, and has a newer version of the same image. If the backup first fails, nothing changes.

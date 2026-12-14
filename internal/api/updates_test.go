@@ -38,3 +38,16 @@ func TestUpdateSettings(t *testing.T) {
 		t.Errorf("a city that is no zone name: %d", code)
 	}
 }
+
+// Release notes name a version as a whole number and read as plain lines (E-562).
+func TestReleaseNotes(t *testing.T) {
+	for s, want := range map[string]bool{"v34.0.6": true, "Nextcloud 34.0.6 released": true, "34.0.60": false, "134.0.6": false, "34.0.6.1": false, "34.0.6.": true} {
+		if hasVersion(s, "34.0.6") != want {
+			t.Errorf("hasVersion(%q) = %v", s, !want)
+		}
+	}
+	lines := plainLines(`<h2>Fixed</h2><ul><li>A &amp; B</li><li>Search is faster</li></ul><p>Thanks!</p>`)
+	if len(lines) != 4 || lines[0] != "Fixed" || lines[1] != "- A & B" || lines[3] != "Thanks!" {
+		t.Errorf("lines %q", lines)
+	}
+}

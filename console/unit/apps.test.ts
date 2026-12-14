@@ -11,6 +11,7 @@ const job = (title: string) => ({ capability: "wiki", title }) as never;
 
 test("an app's purpose comes from its jobs, the first two and a word for the rest", () => {
   assert.equal(purposeName(undefined), "");
+  assert.equal(purposeName([job("Mail"), job("AI assistant")], "Passwords"), "Passwords");
   assert.equal(purposeName([job("Wiki and handbook")]), "Wiki and handbook");
   assert.equal(purposeName([job("Calendar"), job("Contacts"), job("Files and sharing")]), "Calendar, contacts and more");
   assert.equal(purposeName([job("Mail"), job("AI assistant")]), "Mail, AI assistant");

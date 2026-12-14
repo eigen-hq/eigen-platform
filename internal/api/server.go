@@ -688,6 +688,11 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/company", RoleAdmin, s.setCompany},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
+		// Which update waits and when it runs, what it brings, and moving it (E-562).
+		{"GET", "/v0/updates", RoleViewer, s.listUpdates},
+		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
+		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
+		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},
 		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
 		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
 		{"GET", "/v0/apps/{name}/api", RoleNone, s.findAppAPI},
