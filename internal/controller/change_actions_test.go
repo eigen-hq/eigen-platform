@@ -345,7 +345,12 @@ func TestRemoveLeftData(t *testing.T) {
 	if err := k8s.Create(ctx, ns); err != nil {
 		t.Fatal(err)
 	}
-	approvedChange(t, "remove-left", cellv1.ChangeRequestSpec{App: "left", Action: "remove", DeleteData: true})
+	left := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "remove-left", Labels: map[string]string{cellv1.LabelLeftover: "true"}},
+		Spec: cellv1.ChangeRequestSpec{App: "left", Action: "remove", DeleteData: true, Requester: cellv1.Requester{Kind: "Human", Name: "alice"},
+			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "bob"}}}
+	if err := k8s.Create(ctx, left); err != nil {
+		t.Fatal(err)
+	}
 	eventually(t, func() error {
 		if err := k8s.Get(ctx, client.ObjectKey{Name: "app-left"}, ns); err != nil {
 			return err
@@ -362,8 +367,8 @@ func TestRemoveLeftData(t *testing.T) {
 	if done := changePhase(t, "remove-left", cellv1.RunSucceeded); !strings.Contains(done.Status.Message, "data removed") {
 		t.Errorf("record %q", done.Status.Message)
 	}
-	// Without its data the app that is gone has nothing to remove.
-	approvedChange(t, "remove-nothing", cellv1.ChangeRequestSpec{App: "nothing", Action: "remove"})
+	// A removal not marked as a leftover's has no app to remove.
+	approvedChange(t, "remove-nothing", cellv1.ChangeRequestSpec{App: "nothing", Action: "remove", DeleteData: true})
 	changePhase(t, "remove-nothing", cellv1.RunFailed)
 	// Installed again before the approval, the app and its data stay.
 	back := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "back"}, Spec: plainSpec("back")}

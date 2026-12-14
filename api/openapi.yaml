@@ -10042,7 +10042,7 @@ components:
         restore: {type: string, description: Restore used for a rollback or restore.}
         task: {type: string, description: Task an agent proposed the change in.}
         mayDecide: {type: boolean, description: "The caller may approve or reject it now: an admin, or a manager for an update, restart or restore of an app open only to their departments."}
-        revision: {type: string, description: "For one who may decide: the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
+        revision: {type: string, description: "For one who may decide, and in the answer to a person who just recorded the change (E-564): the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
         checks:
           type: array
           description: The change's checks with their results, in order.
