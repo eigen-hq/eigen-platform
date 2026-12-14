@@ -14,11 +14,11 @@ Before you start: you need an admin role.
 ## See what belongs together
 
 1. Open the Map. Each line is a fact the platform knows: what an app's manifest asks for, what the cell measured, how people get in.
-2. Press an app, a service or something of the world, in the picture or in the row above it. What it is wired to lights up, the rest steps back, and a note says it in words: which services it uses, which apps it calls, what it reaches outside.
+2. Point at an app, a service or something of the world, or press it (in the picture, or a service in the row above it). What it is wired to lights up, the rest steps back, and a pressed one gets a note that says it in words: which services it uses, which apps it calls, what it reaches outside.
 3. From the note, **Open** the app's page, or press **Ask about it** to ask an agent what depends on it.
 4. Press **Everything** to see all of it again.
 
-An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many.
+To keep the picture calm, the lines to the world outside and the arcs between apps show only while you point at or press one of their ends. An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many. Under each app stands what it is for, or its name where two apps are for the same.
 
 ## See how much goes where
 
