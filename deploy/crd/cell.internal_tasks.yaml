@@ -208,13 +208,14 @@ spec:
                     type: array
                   blocks:
                     description: |-
-                      Blocks show readings of the task's steps with the console's own
-                      components (E-126).
+                      Blocks show readings of the task's steps (E-126) and things of the
+                      cell (E-560) with the console's own components.
                     items:
                       description: |-
                         TaskBlock is one component of the answer in the A2UI shape: an id, the
-                        component from the catalog and its properties. It shows what one step
-                        of the task read; the console reads it again with the viewer's rights.
+                        component from the catalog and its properties. An evidence block shows
+                        what one step of the task read; a subject block names a thing of the
+                        cell (E-560). The console reads both with the viewer's rights.
                       properties:
                         at:
                           format: date-time
@@ -235,6 +236,20 @@ spec:
                           - Change
                           - MailServer
                           - Guide
+                          - App
+                          - Person
+                          - Password
+                          - People
+                          - Access
+                          - Restore
+                          - Database
+                          - Databases
+                          - Address
+                          - Update
+                          - Storage
+                          - Copies
+                          - Budget
+                          - Changes
                           type: string
                         container:
                           description: Container narrows Containers to one container.
@@ -252,22 +267,36 @@ spec:
                             contain it.
                           maxLength: 200
                           type: string
+                        group:
+                          maxLength: 253
+                          type: string
                         id:
                           pattern: ^[A-Za-z_][A-Za-z0-9_]{0,31}$
                           type: string
+                        person:
+                          description: Person and Group are who an Access block is
+                            about, one of the two.
+                          maxLength: 253
+                          type: string
                         step:
-                          description: Step is the number of the step (from 1) whose
-                            reading the block shows.
+                          description: |-
+                            Step is the number of the step (from 1) whose reading an evidence
+                            block shows; a subject block has none.
                           format: int32
                           minimum: 1
                           type: integer
+                        subject:
+                          description: |-
+                            Subject is the thing a subject block shows: an app, a person's
+                            username, a group, a change, or for Changes the time since when.
+                          maxLength: 253
+                          type: string
                         title:
                           maxLength: 120
                           type: string
                       required:
                       - component
                       - id
-                      - step
                       type: object
                     maxItems: 6
                     type: array

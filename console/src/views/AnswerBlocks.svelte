@@ -44,12 +44,25 @@
 
   let {
     task,
-    blocks,
+    blocks: all,
     title,
     byName,
     onstep,
     onask,
-  }: { task: string; blocks: Block[]; title: (app: string) => string; byName: Map<string, App>; onstep: (n: number) => void; onask?: (about: string) => void } = $props();
+    flat = false,
+  }: {
+    task: string;
+    blocks: Block[];
+    title: (app: string) => string;
+    byName: Map<string, App>;
+    onstep?: (n: number) => void;
+    onask?: (about: string) => void;
+    /** Inside a card of the answer (E-560): no frame of its own. */
+    flat?: boolean;
+  } = $props();
+  // The evidence: blocks that name a step. A thing of the cell named by its
+  // subject is drawn by ds/talk/Blocks.svelte (E-560).
+  const blocks = $derived(all.filter((b): b is Block & { step: number } => !!b.step));
 
   // A reading again of what the step read; now drops a chart's end.
   async function read(b: Block, now: boolean): Promise<Got> {
@@ -135,7 +148,7 @@
     }
   });
 
-  const icons: Record<Block["component"], IconName> = {
+  const icons: Partial<Record<Block["component"], IconName>> = {
     UsageChart: "pulse",
     AppState: "apps",
     Containers: "box",
@@ -168,6 +181,7 @@
       case "Guide":
         return "From the guide";
     }
+    return b.component;
   }
 
   // A log in short: with find, the lines that have it and two around each;
@@ -217,13 +231,13 @@
   });
 </script>
 
-<div class="blocks" aria-label="What the agent shows">
+<div class="blocks" class:flat aria-label="What the agent shows">
   {#each blocks as b, i (b.id)}
     {@const s = shown[keyOf(b)]}
     {@const g = s?.got}
     <figure class="block" class:wide={full[i]} aria-busy={!s || s.busy}>
       <figcaption>
-        <span class="ic" aria-hidden="true"><Icon name={b.component === "UsageChart" && b.figure ? (b.figure === "memory" ? "mem" : "cpu") : icons[b.component]} size={14} stroke={2} /></span>
+        <span class="ic" aria-hidden="true"><Icon name={b.component === "UsageChart" && b.figure ? (b.figure === "memory" ? "mem" : "cpu") : (icons[b.component] ?? "apps")} size={14} stroke={2} /></span>
         <span class="name">{nameOf(b)}</span>
         {#if g?.kind === "usage"}
           <button
@@ -239,7 +253,7 @@
         {:else if b.read && b.component !== "UsageChart"}
           <span class="when" title="Read again now; the agent read it at {clock24(b.read.at)}"><span class="dot" aria-hidden="true"></span>Now</span>
         {/if}
-        <button type="button" class="step mono" title="The step the agent read this in" onclick={() => onstep(b.step)}>step {b.step}</button>
+        {#if onstep}<button type="button" class="step mono" title="The step the agent read this in" onclick={() => onstep(b.step)}>step {b.step}</button>{/if}
         {#if onask}<button type="button" class="step" title="Ask the agent about this" onclick={() => onask(`About ${nameOf(b)} (step ${b.step}): `)}>Ask</button>{/if}
       </figcaption>
 
@@ -396,6 +410,16 @@
   }
   .block.wide {
     grid-column: 1 / -1;
+  }
+  .flat {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .flat .block {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
   }
   @keyframes rise {
     from {

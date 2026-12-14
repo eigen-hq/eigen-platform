@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // An agent ends a task with its answer in parts (E-100). Each of its calls
@@ -322,6 +323,88 @@ func TestFinishBlocks(t *testing.T) {
 		if read["operation"] != want.op || fmt.Sprint(read["params"]) != fmt.Sprint(want.params) || read["at"] != steps[want.step-1].At.UTC().Format(time.RFC3339) {
 			t.Errorf("block %d reads %v, want %s %v at step %d", i+1, read, want.op, want.params, want.step)
 		}
+	}
+}
+
+// A block may name a thing of the cell instead of a step (E-560): the API
+// checks that it exists and that the task's agent may read it, so the
+// model cannot make up what the console shows and acts on.
+func TestFinishSubjectBlocks(t *testing.T) {
+	other := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "other"}, Spec: cellv1.ChangeRequestSpec{App: "plain"}}
+	mine := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.ChangeRequestSpec{App: "notes"}}
+	// A task for a viewer, whose agent reads only what a viewer may (E-234).
+	viewers := pendingTask("notes-diagnose-2")
+	viewers.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}
+	viewers.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, For: RoleViewer}
+	// A task about the whole cell, and one that sorts an app's alert (E-517).
+	running := func(name, kind, app string) *cellv1.Task {
+		return &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.TaskSpec{Kind: kind, App: app, Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}},
+			Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	}
+	h := newHarness(t, installed("notes", "oidc"), installed("plain", "none"), pendingTask("notes-diagnose-1"), viewers, other, mine, running("cell-ask-1", "ask", ""), running("notes-alert-1", cellv1.TaskAlert, "notes"))
+	id := h.server.Identity.(*fakeIdentity)
+	id.users["lea"] = keycloak.User{UID: "uid-lea", Username: "lea", Active: true}
+	id.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
+	id.users["backup-script"] = keycloak.User{UID: "uid-backup-script", Username: "backup-script", Active: true, Machine: true}
+	id.groups["finance"] = []string{"lea"}
+	h.agentTask = "notes-diagnose-1"
+	if code, body := h.do("POST", "/v0/tasks/notes-diagnose-1/claim", "agent", nil); code != 200 {
+		t.Fatalf("claim: %d %v", code, body)
+	}
+	finish := func(task, blocks string, check bool) (int, any) {
+		return h.do("POST", "/v0/tasks/"+task+"/finish", "agent", map[string]any{"answer": json.RawMessage(`{"summary":"x","blocks":[` + blocks + `]}`), "check": check})
+	}
+	for _, c := range []struct{ task, blocks, want string }{
+		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"notes"}`, "Access names who it is about: a person or a group"},
+		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"notes","person":"lea","group":"finance"}`, "a person or a group, one of the two"},
+		{"notes-diagnose-1", `{"id":"a","component":"Person","subject":"lea","group":"finance"}`, "Person takes no person or group"},
+		{"notes-diagnose-1", `{"id":"a","component":"Person","subject":"ghost"}`, "the cell has no person ghost"},
+		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"notes","person":"ghost"}`, "the cell has no person ghost"},
+		{"notes-diagnose-1", `{"id":"a","component":"People","subject":"cell-admins"}`, "the cell has no group cell-admins"},
+		{"notes-diagnose-1", `{"id":"a","component":"Restore","subject":"nothing"}`, "the cell has no app nothing"},
+		{"notes-diagnose-1", `{"id":"a","component":"App","subject":"nothing"}`, "the cell has no app nothing"},
+		{"notes-diagnose-1", `{"id":"a","component":"Person"}`, "Person needs a subject: the person's username"},
+		{"notes-diagnose-1", `{"id":"a","component":"Storage","subject":"notes"}`, "Storage shows the whole cell and takes no subject"},
+		{"cell-ask-1", `{"id":"a","component":"Changes","subject":"yesterday"}`, "the time since when, in RFC 3339"},
+		{"cell-ask-1", `{"id":"a","component":"Changes","subject":"2099-01-01T00:00:00Z"}`, "not in the future"},
+		// A task about one app shows that app, whatever listApps told it.
+		{"notes-diagnose-1", `{"id":"a","component":"Restore","subject":"plain"}`, "the task is about notes, not app plain"},
+		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"plain","person":"lea"}`, "the task is about notes, not app plain"},
+		{"notes-diagnose-1", `{"id":"a","component":"Changes","subject":"2026-11-18T18:00:00Z"}`, "Changes lists the whole cell's changes; the task is about notes"},
+		// What steers an alert's task bounds its blocks as its calls.
+		{"notes-alert-1", `{"id":"a","component":"Person","subject":"lea"}`, "alert tasks do not call listUsers"},
+		// One app's changes stay in its answers, as for a step's change.
+		{"notes-diagnose-1", `{"id":"a","component":"Change","subject":"other"}`, "change other is of app plain; the task is about notes"},
+		{"notes-diagnose-1", `{"id":"a","component":"Person","subject":"lea","step":1}`, "Person names a thing by its subject, not a step"},
+		{"notes-diagnose-1", `{"id":"a","component":"AppState","subject":"notes"}`, "AppState shows a step's reading: name its step, not a subject"},
+		{"notes-diagnose-1", `{"id":"a","component":"App","subject":"notes","find":"x"}`, "App takes no figure, container or find"},
+		{"notes-diagnose-2", `{"id":"a","component":"Person","subject":"lea"}`, "the person the task works for (role viewer) may not read it"},
+		// A lock or a new password never acts on a script, nor on the asker.
+		{"notes-diagnose-1", `{"id":"a","component":"Password","subject":"backup-script"}`, "backup-script is a machine account: Password is for people only"},
+		{"notes-diagnose-1", `{"id":"a","component":"Person","subject":"backup-script"}`, "backup-script is a machine account: Person is for people only"},
+		{"notes-diagnose-2", `{"id":"a","component":"Password","subject":"viewer-user"}`, "viewer-user asked this task: Password is never about the asker's own account"},
+		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"notes","person":"backup-script"}`, "backup-script is a machine account: Access is for people only"},
+		{"notes-diagnose-2", `{"id":"a","component":"Access","subject":"notes","person":"viewer-user"}`, "viewer-user asked this task: Access is never about the asker's own account"},
+	} {
+		if code, body := finish(c.task, c.blocks, true); code != 400 || !strings.Contains(fmt.Sprint(field(body, "error")), c.want) {
+			t.Errorf("%s: %d %v, want 400 with %q", c.blocks, code, body, c.want)
+		}
+	}
+	// What a viewer reads, their task shows.
+	if code, body := finish("notes-diagnose-2", `{"id":"a","component":"App","subject":"notes"}`, true); code != 200 {
+		t.Errorf("a viewer's App block: %d %v", code, body)
+	}
+	// A task about the cell shows any app and the cell's changes.
+	if code, body := finish("cell-ask-1", `{"id":"a","component":"Restore","subject":"plain"},{"id":"b","component":"Changes","subject":"2026-11-18T18:00:00Z"},{"id":"c","component":"Copies"}`, true); code != 200 {
+		t.Errorf("a cell task's blocks: %d %v", code, body)
+	}
+	code, body := finish("notes-diagnose-1", `{"id":"lea","component":"Access","subject":"notes","person":"lea"},{"id":"team","component":"Access","subject":"notes","group":"finance"},`+
+		`{"id":"fix","component":"Change","subject":"mine","title":"The fix"},{"id":"disk","component":"Storage"}`, false)
+	if code != 200 || !strings.HasSuffix(fmt.Sprint(field(body, "result")), "\n\nShown:\n- Access: notes, lea\n- Access: notes, finance\n- The fix: mine\n- Storage") {
+		t.Fatalf("finish with subject blocks: %d %v", code, body)
+	}
+	if read := field(body, "answer", "blocks").([]any)[0].(map[string]any)["read"]; read != nil {
+		t.Errorf("a subject block reads no step: %v", read)
 	}
 }
 
