@@ -77,19 +77,38 @@
   // in the sidebar: red when someone is needed, the agent's gradient while
   // it works, calm otherwise. From the same API the pages read.
   let standing = $state<{ waiting: number; working: number; down: number }>({ waiting: 0, working: 0, down: 0 });
+  // The dot of each area before its page was opened (E-561): what the same
+  // reads say about it. A page that was opened says it better itself.
+  let early = $state<Record<string, "warn" | "bad" | undefined>>({});
   const guard = newest();
   async function count() {
     try {
       const answer = await guard(
-        Promise.all([api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null]),
+        Promise.all([api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null, api.GET("/v0/health")]),
       );
       if (answer === STALE) return;
-      const [a, c, t, r] = answer;
+      const [a, c, t, r, h] = answer;
+      const tasks = t ? must(t) : [];
+      const asks = tasks.filter((x) => x.phase === "WaitingForInput" || needsYou(x));
+      const busy = tasks.filter((x) => x.phase === "Pending" || x.phase === "Running");
+      const down = must(a).filter(isDown).length;
       standing = {
-        down: must(a).filter(isDown).length,
-        waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length + (r?.data?.length ?? 0) + (t ? must(t).filter((x) => x.phase === "WaitingForInput" || needsYou(x)).length : 0),
-        working: t ? must(t).filter((x) => x.phase === "Pending" || x.phase === "Running").length : 0,
+        down,
+        waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length + (r?.data?.length ?? 0) + asks.length,
+        working: busy.length,
       };
+      // The health findings by area: an agent on it is its gradient, a failure nobody took up is red.
+      const worst = (a: "warn" | "bad" | undefined, b: "warn" | "bad" | undefined) => (a === "bad" || b === "bad" ? "bad" : a ?? b);
+      const next: Record<string, "warn" | "bad" | undefined> = {
+        "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
+        "/ai": asks.length ? "bad" : busy.length ? "warn" : undefined,
+        "/team": r?.data?.length ? "bad" : undefined,
+      };
+      for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {
+        const area = f.id.startsWith("backup") ? "/backups" : /^(disk|volumes|capacity|storage|machine|runtime)/.test(f.id) ? "/storage" : f.layer === "app" ? "/apps" : "";
+        if (area) next[area] = worst(next[area], f.task ? "warn" : f.severity === "fail" ? "bad" : undefined);
+      }
+      early = next;
     } catch (e) {
       console.error("the cell's standing did not load", e); // each page says what broke; the frame just stays calm
     }
@@ -102,7 +121,7 @@
     return () => clearInterval(t);
   });
   const mood = $derived(standing.waiting || standing.down ? "bad" : standing.working ? "warn" : "ok");
-  const dots = $derived<Record<string, "warn" | "bad" | undefined>>({ "/apps": standing.down ? "bad" : undefined });
+  const dots = $derived(early);
 
   // The cell takes the first admin's time zone without asking (E-416).
   $effect(() => {

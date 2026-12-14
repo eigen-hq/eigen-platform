@@ -28,7 +28,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import AgentDrawer from "../../views/AgentDrawer.svelte";
-  import TaskView from "../../views/TaskView.svelte";
+  import Talk from "../../ds/talk/Talk.svelte";
   import type { PageProps } from "../page";
   import { cap, keepEscape, lastLine, Word } from "./words";
 
@@ -300,10 +300,10 @@
 {/if}
 
 {#if open}
-  <Sheet title={opened ? `${cap(agentName(opened) ?? "The agent")}'s task` : "Task"} icon="robot" wide onclose={() => onnavigate("/agents")}>
+  <Sheet title={opened ? `${cap(agentName(opened) ?? "The agent")}'s task` : "Task"} icon="robot" wide asks={false} onclose={() => onnavigate("/agents")}>
     <div {@attach keepEscape}>
       {#if opened}<p class="says"><b>{line(opened, title(opened.app))}</b><small>Asked by {asker(opened)} {ago(opened.createdAt)}{opened.app ? ` about ${title(opened.app)}` : ""}</small></p>{/if}
-      {#key open}<TaskView name={open} {admin} embedded />{/key}
+      {#key open}<Talk task={open} at="page" {admin} />{/key}
     </div>
   </Sheet>
 {/if}
