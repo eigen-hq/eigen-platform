@@ -59,9 +59,9 @@ func PlaceRanges(ps []Place) map[string][]netip.Prefix {
 }
 
 // RuleEnv is what an app's rules name beyond the app (E-545): the places,
-// and the company network as reach network takes it.
-func RuleEnv(places []Place, n cellv1.Network, lan bool) *cellv1.RuleEnv {
-	env := &cellv1.RuleEnv{Places: PlaceRanges(places), Net: n}
+// the company network as reach network takes it, and the cell's domain.
+func RuleEnv(places []Place, n cellv1.Network, lan bool, domain string) *cellv1.RuleEnv {
+	env := &cellv1.RuleEnv{Places: PlaceRanges(places), Net: n, Domain: domain}
 	for _, s := range n.Inside(lan) {
 		if p, err := netip.ParsePrefix(s); err == nil {
 			env.Network = append(env.Network, p)

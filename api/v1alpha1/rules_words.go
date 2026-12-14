@@ -85,6 +85,11 @@ func (m Match) toWords() string {
 			ps = append(ps, fmt.Sprintf("%d/%s", p.Port, cmp.Or(string(p.Protocol), "TCP")))
 		}
 		t += " on port " + or3(ps)
+	} else if len(m.Names) > 0 {
+		t += " on port 443"
+	}
+	if len(m.Names) > 0 {
+		t += ", over TLS"
 	}
 	return t
 }
@@ -354,6 +359,9 @@ func (s *AppSpec) explainOut(env *RuleEnv) RuleLine {
 			line.Raw = append(line.Raw, fmt.Sprintf("network rule to %s on %s", prefixWords(a.Prefixes), ports))
 		}
 		line.Raw = append(line.Raw, fmt.Sprintf("other apps through the ingress: %t", p.Apps))
+		for _, n := range s.OutNames() {
+			line.Raw = append(line.Raw, fmt.Sprintf("relay lets through %s on %v (TLS names it)", n.Name, n.Ports))
+		}
 	}
 	return line
 }

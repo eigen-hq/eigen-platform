@@ -194,6 +194,10 @@ type Server struct {
 	// Public looks a device's name up in public DNS (E-538); nil asks
 	// the cell's public resolvers.
 	Public func(ctx context.Context, name string) ([]netip.Addr, error)
+	// Country tells the country of an address (E-547); nil looks it up in
+	// the cell's country data.
+	Country func(ctx context.Context, addr netip.Addr) (string, error)
+	geo     geoData
 	// Pods reads container logs (the controller-runtime client cannot).
 	Pods     corev1client.PodsGetter
 	Identity Identity
@@ -494,6 +498,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/mail/senders/{address}/lock", RoleAdmin, s.lockMailSender},
 		{"PUT", "/v0/mail/sender-limits", RoleAdmin, s.setSenderLimit},
 		{"GET", "/v0/refused/{status}", "", s.getRefused},
+		{"GET", "/v0/geo/pass", "", s.geoPass},
 		{"PUT", "/v0/apps/{name}/app-tools", RoleAgent, s.setAppTools},
 		{"PUT", "/v0/apps/{name}/credentials", RoleAdmin, s.setAppCredentials},
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},

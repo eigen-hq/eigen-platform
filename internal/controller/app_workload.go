@@ -10,6 +10,7 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -36,7 +37,7 @@ func rolledOut(d *appsv1.Deployment) bool {
 	return health.DeploymentProblem(*d) == ""
 }
 
-func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg cell.Config, data map[string]any) (bool, string, error) {
+func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg cell.Config, data map[string]any, dns *corev1.PodDNSConfig) (bool, string, error) {
 	src := app.Spec.Source
 	// Pods restart when people enter a credential anew, and when the
 	// certificate the app ends TLS with is renewed (E-442).
@@ -86,7 +87,9 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 			w = app.DeepCopy()
 			w.Spec.Assistant.Paused = true
 		}
-		applied, err := r.apply(ctx, imageWorkload(w, img, bridge, restart, routed)...)
+		objs := imageWorkload(w, img, bridge, restart, routed)
+		withRelayDNS(objs, dns)
+		applied, err := r.apply(ctx, objs...)
 		if err != nil {
 			return false, "", err
 		}
@@ -107,7 +110,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	if err != nil {
 		return false, err.Error(), nil
 	}
-	objs, err := helmWorkload(app, helm, restart)
+	objs, err := helmWorkload(app, helm, restart, dns)
 	if err != nil {
 		return false, err.Error(), nil
 	}

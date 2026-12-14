@@ -471,7 +471,7 @@ func TestPlacementByIntent(t *testing.T) {
 func TestHelmArchitecture(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Architectures: []cellv1.Architecture{"amd64"}}}
 	app.Name = "x"
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -504,7 +504,7 @@ func TestHelmArchitecture(t *testing.T) {
 func TestHelmCronJobPlacement(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Placement: cellv1.Placement{Sensitive: true}}}
 	app.Name = "x"
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, nil)
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +790,7 @@ func TestCopyResources(t *testing.T) {
 		!strings.Contains(queries["cell_database"].Query, "pg_database_size") || !slices.Equal(queries["cell_database"].Targets, []string{"postgres"}) {
 		t.Errorf("queries %v %+v", err, queries)
 	}
-	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"})
+	objs, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, map[string]string{cellv1.AnnotationCredentialsVersion: "7"}, nil)
 	if err != nil || objs[3].(*unstructured.Unstructured).Object["spec"].(map[string]any)["releaseName"] != "notes" {
 		t.Errorf("release: %v %v", err, objs[3])
 	}

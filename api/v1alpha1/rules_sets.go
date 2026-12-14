@@ -3,6 +3,7 @@ package v1alpha1
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"net/netip"
 	"slices"
 
@@ -111,7 +112,9 @@ func (m Match) whereSet(env *RuleEnv, port bool) *netipx.IPSet {
 	if len(m.Addresses) > 0 {
 		s = and(s, setOf(prefixesOf(m.Addresses)...))
 	}
-	if len(m.Countries) > 0 {
+	if len(m.Countries) > 0 && !slices.Contains(m.Countries, env.country) {
+		// Countries are no addresses: a route holds them as a filter, for
+		// one class of countries at a time (env.country).
 		return setOf()
 	}
 	return s
@@ -188,6 +191,9 @@ type WebRoute struct {
 	// Refuse: the visitors from Sources are refused at Path, below its other
 	// routes, so none falls through to a shorter path's.
 	Refuse bool
+	// Countries (ISO codes): only visitors from these pass, or with
+	// NotCountries all but those (E-547). Neither: every country.
+	Countries, NotCountries []string
 }
 
 // region is where one way through a target holds.
@@ -241,6 +247,136 @@ func (s *AppSpec) WebRoutes(env *RuleEnv, paths []string) ([]WebRoute, error) {
 // without what its denies keep out, each split by the limits and checks
 // that hold there.
 func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
+	classes := countryClasses(s.inRules(t, ""))
+	if len(classes) == 0 {
+		return s.addressRoutes(env, t)
+	}
+	if len(classes) > 5 {
+		return nil, &RuleRefusal{Code: "rule-too-many", Msg: "Too many sets of countries for one path",
+			Detail: fmt.Sprintf("The rules of %s treat more than 5 sets of countries differently.", pathWords(t)),
+			Next:   []RuleStep{{Text: "Name the same countries in the rules that go together.", Operation: "setReachRules"}}}
+	}
+	// Each class of countries, and the rest of the world (""), on its own:
+	// a country can only be a filter on a route the address chose, so for
+	// each address all classes that get in must get in the same way.
+	classes = append(classes, nil)
+	sets := make([]map[string]*netipx.IPSet, len(classes))
+	ways := map[string]WebRoute{}
+	for i, c := range classes {
+		e := *env
+		e.country = "-"
+		if len(c) > 0 {
+			e.country = c[0]
+		}
+		routes, err := s.addressRoutes(&e, t)
+		if err != nil {
+			return nil, err
+		}
+		sets[i] = map[string]*netipx.IPSet{}
+		for _, r := range routes {
+			if r.Refuse {
+				continue
+			}
+			k := fmt.Sprint(r.SignIn, r.Groups, r.People, r.Limits, r.Check)
+			ways[k] = WebRoute{Path: t, SignIn: r.SignIn, Groups: r.Groups, People: r.People, Limits: r.Limits, Check: r.Check}
+			set := everyone
+			if r.Sources != nil {
+				set = setOf(r.Sources...)
+			}
+			sets[i][k] = or(sets[i][k], set)
+		}
+	}
+	for i := range classes {
+		for j := range classes {
+			for a, sa := range sets[i] {
+				for b, sb := range sets[j] {
+					if i != j && a != b && sa.Overlaps(sb) {
+						return nil, &RuleRefusal{Code: "rule-country-mix", Msg: "A country can let visitors in or keep them out, not choose how",
+							Detail: fmt.Sprintf("At %s visitors from the same place would get in one way from %s and another way from %s: the cell tells the country only after it chose the way in.", pathWords(t), countryWords(classes[i]), countryWords(classes[j])),
+							Next:   []RuleStep{{Text: "Let the countries in, or keep them out, the same way for each place; ask for the sign-in by where or by group instead.", Operation: "setReachRules"}}}
+					}
+				}
+			}
+		}
+	}
+	keys := slices.Sorted(maps.Keys(ways))
+	var out []WebRoute
+	for _, k := range keys {
+		for mask := 1; mask < 1<<len(classes); mask++ {
+			set := everyone
+			var in, notIn []string
+			for i, c := range classes {
+				ci := sets[i][k]
+				if ci == nil {
+					ci = setOf()
+				}
+				if mask&(1<<i) != 0 {
+					set = and(set, ci)
+					in = append(in, c...)
+				} else {
+					set = minus(set, ci)
+					notIn = append(notIn, c...)
+				}
+			}
+			if empty(set) {
+				continue
+			}
+			r := ways[k]
+			switch {
+			case mask == 1<<len(classes)-1:
+			case mask&(1<<(len(classes)-1)) != 0:
+				r.NotCountries = notIn
+			default:
+				r.Countries = in
+			}
+			if !set.Equal(everyone) {
+				r.Sources = set.Prefixes()
+			}
+			out = append(out, r)
+		}
+	}
+	return append(out, WebRoute{Path: t, Sources: minus(everyone, setOf(CellRanges...)).Prefixes(), Refuse: true}), nil
+}
+
+// countryClasses splits the countries rules name into classes that every
+// rule treats alike, each sorted, the classes by their first.
+func countryClasses(rules []Rule) [][]string {
+	sig := map[string]string{}
+	n := 0
+	for _, r := range rules {
+		for _, m := range slices.Concat(r.When, r.Except) {
+			if len(m.Countries) == 0 {
+				continue
+			}
+			n++
+			for _, c := range m.Countries {
+				sig[c] += fmt.Sprintf("%d,", n)
+			}
+		}
+	}
+	by := map[string][]string{}
+	for c, k := range sig {
+		by[k] = append(by[k], c)
+	}
+	var out [][]string
+	for _, cs := range by {
+		slices.Sort(cs)
+		out = append(out, cs)
+	}
+	slices.SortFunc(out, func(a, b []string) int { return cmp.Compare(a[0], b[0]) })
+	return out
+}
+
+func countryWords(c []string) string {
+	if len(c) == 0 {
+		return "the rest of the world"
+	}
+	return or3(c)
+}
+
+// addressRoutes are the routes of path t by address alone, for the class
+// of countries env.country stands for.
+func (s *AppSpec) addressRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 	rules := s.inRules(t, "")
 	var denies []*netipx.IPSet
 	for _, r := range rules {
@@ -444,6 +580,9 @@ func (s *AppSpec) OutPlan(env *RuleEnv) *OutPlan {
 			except = append(except, m.toSet(env))
 		}
 		for _, m := range when {
+			if len(m.Names) > 0 {
+				continue // through the app's relay (E-547)
+			}
 			a := OutAllow{Prefixes: minus(m.toSet(env), or(except...)).Prefixes(), Ports: m.Ports}
 			switch r.Effect {
 			case RuleAllow:

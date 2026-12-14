@@ -116,8 +116,11 @@ type Match struct {
 	Internet bool `json:"internet,omitempty"`
 	// Apps: the cell's other apps, through their addresses (out).
 	Apps bool `json:"apps,omitempty"`
-	// Names: servers by name (out): refused until the cell can hold them.
+	// Names: servers by name (out), such as api.example.com, or
+	// *.example.com for every name below it: reached over TLS through the
+	// app's own relay, which lets through only these names (E-547).
 	// +kubebuilder:validation:MaxItems=16
+	// +kubebuilder:validation:items:MaxLength=253
 	// +listType=atomic
 	Names []string `json:"names,omitempty"`
 	// Ports (out): on one of these ports. Empty: every port and protocol.
@@ -161,6 +164,11 @@ type RuleEnv struct {
 	Network []netip.Prefix
 	// Net is the cell's own network.
 	Net Network
+	// Domain is the cell's domain, whose names are its own.
+	Domain string
+	// country stands for a class of countries while routes are compiled:
+	// a condition on countries holds when it names it.
+	country string
 }
 
 // Visitor is who asks to reach an app (E-545).
@@ -176,6 +184,8 @@ type Visitor struct {
 	Person string
 	// Groups are the person's, the departments of their teams included.
 	Groups []string
+	// Country (ISO code) the visitor's address lies in; empty: not known.
+	Country string
 	// in, when set, says which places ("" the network) the visitor is in,
 	// whatever their addresses: how two rule sets are compared.
 	in map[string]bool
@@ -185,6 +195,8 @@ type Visitor struct {
 // +kubebuilder:object:generate=false
 type Destination struct {
 	Addr netip.Addr
+	// Name: a server by its name, as the app asks for it.
+	Name string
 	// App: another app of the cell, at its address.
 	App      bool
 	Port     int32
@@ -289,7 +301,7 @@ func (m Match) whereHolds(env *RuleEnv, v Visitor) bool {
 	return (!m.Network || v.inNetwork(env)) && (!m.Mesh || v.Mesh) &&
 		(len(m.Places) == 0 || slices.ContainsFunc(m.Places, func(n string) bool { return v.inPlace(env, n) })) &&
 		(len(m.Addresses) == 0 || !v.Mesh && within(v.Addr, prefixesOf(m.Addresses))) &&
-		len(m.Countries) == 0
+		(len(m.Countries) == 0 || !v.Mesh && slices.Contains(m.Countries, v.Country))
 }
 
 // whoHolds tells whether the person signed in meets m.
@@ -476,6 +488,15 @@ func (d Destination) internet(env *RuleEnv) bool {
 // to tells whether out-match m holds for d. A match that names no
 // destination means the internet.
 func (m Match) to(env *RuleEnv, d Destination) bool {
+	if d.Name != "" {
+		// A name holds by name alone, on its ports (443 unless named).
+		ports := m.Ports
+		if len(ports) == 0 {
+			ports = []RulePort{{Port: 443}}
+		}
+		return slices.ContainsFunc(m.Names, func(n string) bool { return NameHolds(n, d.Name) }) &&
+			cmp.Or(d.Protocol, corev1.ProtocolTCP) == corev1.ProtocolTCP && slices.ContainsFunc(ports, func(p RulePort) bool { return p.Port == d.Port })
+	}
 	if !m.Apps && !m.Internet && len(m.Places) == 0 && len(m.Addresses) == 0 && len(m.Names) == 0 && !d.internet(env) {
 		return false
 	}
@@ -498,6 +519,18 @@ func (r Rule) holdsOut(env *RuleEnv, d Destination) bool {
 // are no destination: no rule touches them.
 func (s *AppSpec) EvalOut(env *RuleEnv, d Destination) Decision {
 	rules := s.outRules()
+	if d.Name != "" {
+		// A name a rule lets out goes through the app's relay; any other
+		// name is the addresses behind it, which the rest decides.
+		for _, r := range rules {
+			if r.Effect == RuleAllow && r.holdsOut(env, d) {
+				return Decision{Allow: true, Rule: r.Name, Why: fmt.Sprintf("rule %q lets it connect to %s, over TLS through its relay", r.Name, d.Name)}
+			}
+		}
+		dec := s.EvalOut(env, Destination{Port: d.Port, Protocol: d.Protocol, in: map[string]bool{"internet": true}})
+		dec.Why = "no rule names " + d.Name + ", so the addresses behind it decide: " + dec.Why
+		return dec
+	}
 	for _, r := range rules {
 		if r.Effect == RuleDeny && r.holdsOut(env, d) {
 			return Decision{Rule: r.Name, Why: fmt.Sprintf("rule %q keeps it from there", r.Name)}

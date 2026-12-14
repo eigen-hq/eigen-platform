@@ -106,11 +106,17 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			if err != nil {
 				return false, "", err
 			}
-			env = cell.RuleEnv(places, n, lan)
+			env = cell.RuleEnv(places, n, lan, cfg.Domain)
 		}
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
 	if _, err := r.apply(ctx, append(append(network(app, cellNet, env), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
+		return false, "", err
+	}
+	// The relay to the servers its rules name, which its pods then ask for
+	// names (E-547).
+	relayDNS, err := r.ensureRelay(ctx, app, cellNet)
+	if err != nil {
 		return false, "", err
 	}
 	served, err := r.ensureDomains(ctx, app, cfg)
@@ -362,7 +368,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err := r.copyWithout(ctx, app, data); err != nil {
 		return false, "", err
 	}
-	ready, msg, err := r.ensureWorkload(ctx, app, cfg, data)
+	ready, msg, err := r.ensureWorkload(ctx, app, cfg, data, relayDNS)
 	if err != nil || !ready {
 		reason := "Waiting"
 		if strings.HasPrefix(msg, fluxPrefix) {
@@ -382,6 +388,11 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "workload: " + msg, err
 	}
 	r.condition(app, condWorkload, true, "Ready", "")
+	if !relayed(app) {
+		if err := r.dropRelay(ctx, app); err != nil {
+			return false, "", err
+		}
+	}
 	svc, err := serviceName(app, data)
 	if err != nil {
 		return false, err.Error(), nil

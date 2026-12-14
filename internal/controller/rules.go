@@ -124,6 +124,25 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			continue
 		}
 		var chain []any
+		if rt.Countries != nil || rt.NotCountries != nil {
+			// The country first (E-547): the API looks the connection's
+			// own address up, which the ingress names in X-Forwarded-For.
+			q := url.Values{}
+			if rt.Countries != nil {
+				q.Set("allow", strings.Join(rt.Countries, ","))
+			} else {
+				q.Set("deny", strings.Join(rt.NotCountries, ","))
+			}
+			name := "geo-" + edgeKey(q.Encode())
+			if !gates[name] {
+				gates[name] = true
+				mw(name, map[string]any{"forwardAuth": map[string]any{
+					"address":            "http://cell-api.cell-system.svc.cluster.local/v0/geo/pass?" + q.Encode(),
+					"trustForwardHeader": false,
+				}})
+			}
+			chain = append(chain, ref(name))
+		}
 		if app.Spec.Guarded() {
 			rt.SignIn, rt.Groups, rt.People = true, nil, nil // the setup guard wins (E-420)
 		}

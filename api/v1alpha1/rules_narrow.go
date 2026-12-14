@@ -4,6 +4,7 @@ import (
 	"net/netip"
 	"reflect"
 	"slices"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 )
@@ -26,7 +27,7 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		}
 	}
 	both := slices.Concat(s.Rules, next.Rules)
-	var places, groups, people []string
+	var places, groups, people, countries []string
 	var addrs []netip.Addr
 	paths, ports := []string{"/"}, map[string]bool{}
 	outPorts := []RulePort{{Port: 80}, {Port: 443}, {Port: 1}, {Port: 1, Protocol: corev1.ProtocolUDP}}
@@ -42,6 +43,7 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		}
 		for _, m := range slices.Concat(r.When, r.Except) {
 			places, groups, people = union(places, m.Places), union(groups, m.Groups), union(people, m.People)
+			countries = union(countries, m.Countries)
 			outPorts = append(outPorts, m.Ports...)
 			for _, p := range prefixesOf(m.Addresses) {
 				addrs = append(addrs, p.Addr())
@@ -55,7 +57,9 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 	addrs = append(addrs, netip.MustParseAddr("192.0.2.1"), netip.MustParseAddr("2001:db8::1"))
 	// The places, the network ("") and, outward, the internet.
 	vars := append([]string{"", "internet"}, places...)
-	if len(vars)+len(groups) > 10 || len(addrs) > 64 {
+	// Each country a rule names, and any other ("").
+	countries = append(countries, "")
+	if len(vars)+len(groups) > 10 || len(addrs) > 64 || len(countries) > 6 {
 		return false
 	}
 	ins := make([]map[string]bool, 0, 1<<len(vars))
@@ -82,16 +86,18 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 	for _, in := range ins {
 		for _, a := range addrs {
 			for _, w := range who {
-				v := w
-				v.Addr, v.in = a, in
-				for _, p := range paths {
-					if !atMost(next.EvalIn(env, v, p, ""), s.EvalIn(env, v, p, "")) {
-						return false
+				for _, c := range countries {
+					v := w
+					v.Addr, v.in, v.Country = a, in, c
+					for _, p := range paths {
+						if !atMost(next.EvalIn(env, v, p, ""), s.EvalIn(env, v, p, "")) {
+							return false
+						}
 					}
-				}
-				for p := range ports {
-					if !atMost(next.EvalIn(env, v, "", p), s.EvalIn(env, v, "", p)) {
-						return false
+					for p := range ports {
+						if !atMost(next.EvalIn(env, v, "", p), s.EvalIn(env, v, "", p)) {
+							return false
+						}
 					}
 				}
 			}
@@ -100,6 +106,16 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 				if next.EvalOut(env, d).Allow && !s.EvalOut(env, d).Allow {
 					return false
 				}
+			}
+		}
+	}
+	// Each name a rule says, on each port: what the relay lets through.
+	for _, n := range append(s.OutNames(), next.OutNames()...) {
+		name := strings.Replace(n.Name, "*", "w", 1)
+		for _, port := range append(slices.Clone(n.Ports), 443, 993) {
+			d := Destination{Name: name, Port: port}
+			if next.EvalOut(env, d).Allow && !s.EvalOut(env, d).Allow {
+				return false
 			}
 		}
 	}
