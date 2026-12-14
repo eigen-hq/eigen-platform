@@ -706,7 +706,7 @@ func (s *Server) waitingHolds(ctx context.Context, add func(inboxItem)) error {
 
 // byName is who an account is, for the inbox.
 func byName(account string) inboxBy {
-	if agent, ok := strings.CutPrefix(account, cell.AgentPrefix); ok {
+	if agent, _, ok := cell.AgentOf(account); ok {
 		return inboxBy{Kind: "agent", Name: agent}
 	}
 	return inboxBy{Kind: "person", Name: account}
