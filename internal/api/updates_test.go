@@ -6,6 +6,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -49,5 +50,21 @@ func TestReleaseNotes(t *testing.T) {
 	lines := plainLines(`<h2>Fixed</h2><ul><li>A &amp; B</li><li>Search is faster</li></ul><p>Thanks!</p>`)
 	if len(lines) != 4 || lines[0] != "Fixed" || lines[1] != "- A & B" || lines[3] != "Thanks!" {
 		t.Errorf("lines %q", lines)
+	}
+}
+
+// The updates list shows what the app list shows: no person's assistant, and
+// one app for an agent scoped to it (E-562).
+func TestUpdatesListedLikeApps(t *testing.T) {
+	notes := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}
+	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "hermes-anna"}, Spec: cellv1.AppSpec{Owner: "anna", Assistant: &cellv1.AssistantSettings{}}}
+	for _, c := range []struct {
+		a    *cellv1.App
+		only string
+		want bool
+	}{{notes, "", true}, {notes, "notes", true}, {notes, "wiki", false}, {mine, "", false}, {mine, "hermes-anna", false}} {
+		if listed(c.a, c.only) != c.want {
+			t.Errorf("listed(%s, %q) = %v", c.a.Name, c.only, !c.want)
+		}
 	}
 }

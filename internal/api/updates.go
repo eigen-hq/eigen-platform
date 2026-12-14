@@ -72,7 +72,7 @@ type pendingUpdate struct {
 
 // pendingUpdates lists the apps the catalog has a newer version for, as the
 // operator's Updater sees them (E-380), also the ones that hold theirs.
-func (s *Server) pendingUpdates(ctx context.Context, now time.Time) ([]pendingUpdate, error) {
+func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string) ([]pendingUpdate, error) {
 	var apps cellv1.AppList
 	var changes cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &apps); err != nil {
@@ -95,6 +95,9 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time) ([]pendingUp
 	}
 	out := []pendingUpdate{}
 	for i := range apps.Items {
+		if !listed(&apps.Items[i], only) {
+			continue
+		}
 		a := apps.Items[i].DeepCopy()
 		held := !a.Spec.AutoUpdate
 		// The entry it would take if it asked for it and were healthy.
@@ -131,13 +134,17 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time) ([]pendingUp
 
 // listUpdates answers which updates wait and when each runs (E-562).
 func (s *Server) listUpdates(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	list, err := s.pendingUpdates(r.Context(), time.Now())
+	only := ""
+	if err := agentApp(r.Context(), c, &only); err != nil {
+		return err
+	}
+	list, err := s.pendingUpdates(r.Context(), time.Now(), only)
 	if err != nil {
 		return err
 	}
 	for i := range list {
 		// Who moved it and why is the admins' business (E-63).
-		if p := list[i].Postponed; p != nil && forViewer(c) {
+		if p := list[i].Postponed; p != nil && (forViewer(c) || c.Role == RoleAgent) {
 			list[i].Postponed = &cell.Postponement{Until: p.Until}
 		}
 	}
@@ -161,11 +168,11 @@ func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Calle
 		return errorf(http.StatusBadRequest, "windows is 1 to 30, reason at most 200 characters")
 	}
 	now := time.Now()
-	list, err := s.pendingUpdates(r.Context(), now)
+	name := r.PathValue("name")
+	list, err := s.pendingUpdates(r.Context(), now, "")
 	if err != nil {
 		return err
 	}
-	name := r.PathValue("name")
 	i := slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name })
 	if i < 0 || list[i].RunsAt == nil {
 		return errorf(http.StatusConflict, "no update of %q waits for the update window, so there is nothing to move", name)
@@ -179,7 +186,7 @@ func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Calle
 	if err := s.setPostponed(r.Context(), name, &cell.Postponement{Until: until, By: c.Username, Reason: in.Reason}, now); err != nil {
 		return err
 	}
-	list, err = s.pendingUpdates(r.Context(), now)
+	list, err = s.pendingUpdates(r.Context(), now, "")
 	if err != nil {
 		return err
 	}
@@ -249,10 +256,13 @@ type atomFeed struct {
 
 // getUpdateNotes answers the release notes of the version that waits for
 // the app. The cell asks the project's host only when someone opens them.
-func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name, version := r.PathValue("name"), r.URL.Query().Get("version")
+	if err := agentApp(r.Context(), c, &name); err != nil {
+		return err
+	}
 	if version == "" {
-		list, err := s.pendingUpdates(r.Context(), time.Now())
+		list, err := s.pendingUpdates(r.Context(), time.Now(), name)
 		if err != nil {
 			return err
 		}
