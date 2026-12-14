@@ -1201,6 +1201,54 @@ export function cell(now: number, domain: string): Cell {
         { at: at(7 * HOUR - 50_000), call: "GET /v0/changes/forgejo-update-3fd8" },
       ],
     }),
+    // Answers that name things of the cell (E-560): the console reads each
+    // with the person's rights, and its buttons act as the pages do.
+    task("ask-lea-wiki-k2p7", "ask", "", "Succeeded", 20 * MIN, {
+      input: "Can Lea get into the wiki?",
+      result: "Not yet: BookStack is open to Engineering, and Lea is in Finance.",
+      answer: {
+        summary: "Not yet. The wiki, BookStack, opens to Engineering, and Lea is in Finance. You can give her access right here.",
+        understood: "Check whether Lea Hoffmann can open the wiki.",
+        findings: [{ claim: "BookStack is open to the group engineering only; Lea is in finance.", status: "confirmed", steps: [1, 2] }],
+        blocks: [
+          { id: "lea", component: "Access", subject: "bookstack", person: "lea" },
+          { id: "wiki", component: "App", subject: "bookstack" },
+        ],
+      },
+      steps: [
+        { at: at(20 * MIN - 10_000), call: "GET /v0/users" },
+        { at: at(20 * MIN - 20_000), call: "GET /v0/apps/bookstack/access" },
+      ],
+    }),
+    task("ask-erik-signin-9fqa", "ask", "", "Succeeded", 40 * MIN, {
+      input: "Erik says he never got in. Can you help?",
+      result: "Erik's invite link ran out before he used it. A new link fixes it.",
+      answer: {
+        summary: "Erik's invite ran out before he used it, so he never set a password. Send him a new link; it works for a week.",
+        understood: "Find out why Erik Sommer cannot sign in and get him in.",
+        findings: [{ claim: "Erik's invite expired unused; he has never signed in.", status: "confirmed", steps: [1] }],
+        blocks: [
+          { id: "link", component: "Password", subject: "erik" },
+          { id: "team", component: "People", subject: "engineering" },
+        ],
+      },
+      steps: [{ at: at(40 * MIN - 10_000), call: "GET /v0/users" }],
+    }),
+    task("ask-since-yesterday-4tzc", "ask", "", "Succeeded", 90 * MIN, {
+      input: "What changed since yesterday?",
+      result: "Forgejo took 15.0.11 overnight and runs well.",
+      answer: {
+        summary: "One change ran since yesterday: Forgejo took 15.0.11 and passed its checks. If something in it bothers you, Undo puts the old version back.",
+        understood: "List what changed in the cell since yesterday.",
+        findings: [{ claim: "Forgejo was updated to 15.0.11 and passed its health check.", status: "confirmed", steps: [1] }],
+        blocks: [
+          { id: "since", component: "Changes", subject: at(30 * HOUR), title: "Since yesterday" },
+          { id: "forgejo", component: "Change", subject: "forgejo-update-3fd8" },
+          { id: "disk", component: "Storage" },
+        ],
+      },
+      steps: [{ at: at(90 * MIN - 10_000), call: "GET /v0/changes" }],
+    }),
     // An agent sets up mail on the company's own domain (E-343).
     task("ask-mail-domain-7hq2", "ask", "", "Succeeded", 3 * HOUR, {
       input: "Our mail should come from newco.example, not the cell's address.",

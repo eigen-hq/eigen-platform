@@ -31,6 +31,15 @@ Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the de
 
 When the agent needs a fact only you have, it asks in the conversation, and as a card on Start too. Answer in the box, or press one of its quick choices; the first is its guess. Where it weighs several options, it marks one **My pick**.
 
+## Act on what the answer shows
+
+Under its answer the agent shows the things it is about as cards, the same parts as on the console's pages: a person, who opens an app, an app's backups, a database, an update, the changes since a time. Each card reads them as they are now, with your rights, so an old answer never shows an old state, and a card you may not see stays away.
+
+1. Do the step right on the card, as on its page: **Give access** to a person or a group, **Bring back** an app or a database to a backup or an hour, **Undo** a change, **Lock** or **Unlock** an account, **Send link** for a new password, **Update now** or **Postpone** an update, **Set up** an app from the catalog, or a new budget with **Apply**.
+2. To see more, press the card's head: it opens the page the card comes from.
+
+Result: the card says what changed, or that the step waits for a yes under Changes. A lock or a new password for an admin, a manager or an auditor asks once more first. Only admins see the buttons; everyone else reads.
+
 ## Hand over a whole job
 
 Ops does the work of running the company's people and apps, not only answers about it. Ask the agent in the corner for the whole job, for example:

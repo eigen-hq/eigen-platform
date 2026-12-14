@@ -1372,6 +1372,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.items[b!] ?? [];
     case "GET catalog":
       return c.catalog;
+    case "GET catalog/:name":
+      return find(c.catalog, b!, "catalog entry");
     case "GET notes":
       return c.notes;
     case "GET users":

@@ -397,8 +397,8 @@ type TaskAnswer struct {
 	// Receipt is the agent's verdict on a change the task proposed, once
 	// the change ended (E-109).
 	Receipt *TaskReceipt `json:"receipt,omitempty"`
-	// Blocks show readings of the task's steps with the console's own
-	// components (E-126).
+	// Blocks show readings of the task's steps (E-126) and things of the
+	// cell (E-560) with the console's own components.
 	// +kubebuilder:validation:MaxItems=6
 	Blocks []TaskBlock `json:"blocks,omitempty"`
 	// Affected, Healthy and Unchecked are the scope of the answer: what
@@ -428,16 +428,28 @@ type TaskChecked struct {
 }
 
 // TaskBlock is one component of the answer in the A2UI shape: an id, the
-// component from the catalog and its properties. It shows what one step
-// of the task read; the console reads it again with the viewer's rights.
+// component from the catalog and its properties. An evidence block shows
+// what one step of the task read; a subject block names a thing of the
+// cell (E-560). The console reads both with the viewer's rights.
 type TaskBlock struct {
 	// +kubebuilder:validation:Pattern=`^[A-Za-z_][A-Za-z0-9_]{0,31}$`
 	ID string `json:"id"`
-	// +kubebuilder:validation:Enum=UsageChart;AppState;Containers;LogExcerpt;Events;Change;MailServer;Guide
+	// +kubebuilder:validation:Enum=UsageChart;AppState;Containers;LogExcerpt;Events;Change;MailServer;Guide;App;Person;Password;People;Access;Restore;Database;Databases;Address;Update;Storage;Budget;Changes
 	Component string `json:"component"`
-	// Step is the number of the step (from 1) whose reading the block shows.
+	// Step is the number of the step (from 1) whose reading an evidence
+	// block shows; a subject block has none.
 	// +kubebuilder:validation:Minimum=1
-	Step int32 `json:"step"`
+	// +optional
+	Step int32 `json:"step,omitempty"`
+	// Subject is the thing a subject block shows: an app, a person's
+	// username, a group, a change, or for Changes the time since when.
+	// +kubebuilder:validation:MaxLength=253
+	Subject string `json:"subject,omitempty"`
+	// Person and Group are who an Access block is about, one of the two.
+	// +kubebuilder:validation:MaxLength=253
+	Person string `json:"person,omitempty"`
+	// +kubebuilder:validation:MaxLength=253
+	Group string `json:"group,omitempty"`
 	// +kubebuilder:validation:MaxLength=120
 	Title string `json:"title,omitempty"`
 	// Figure is what a UsageChart draws.
