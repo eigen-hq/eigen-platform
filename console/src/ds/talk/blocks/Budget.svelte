@@ -1,8 +1,8 @@
 <script lang="ts">
   // What the agents may spend on models a month (E-560, the design's
   // Budget): the month's spend against it, and a stepper to change it with
-  // Apply as on the AI page. What each model or app costs follows once the
-  // API tells the money per model.
+  // Apply as on the AI page, and where the month's money went, by model
+  // (E-566).
   import { api, must } from "../../../lib/api/client";
   import { month, step } from "../../../lib/spend";
   import Spark from "../../viz/Spark.svelte";
@@ -22,6 +22,12 @@
 
   type Got = NonNullable<typeof r.data>;
   const money = (g: Got, v: number) => new Intl.NumberFormat("en", { style: "currency", currency: g.budget.currency || g.spend.currency || "USD", maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 2 : 0 }).format(v);
+  // The month's money by model, the most first: the three biggest.
+  function byModel(g: Got): { model: string; spent: number }[] {
+    const sum = new Map<string, number>();
+    for (const m of g.spend.models ?? []) sum.set(m.model, (sum.get(m.model) ?? 0) + m.spent);
+    return [...sum].map(([model, spent]) => ({ model, spent })).filter((x) => x.spent > 0).sort((x, y) => y.spent - x.spent).slice(0, 3);
+  }
   const apply = (g: Got, to: number) =>
     act.run("budget", async () => {
       const b = g.budget;
@@ -46,6 +52,12 @@
       {/if}
     </div>
     <div class="bsp"><Spark sofar={m.sofar} days={m.length} budget={v || undefined} label="Spend this month against the budget" /></div>
+    {@const by = byModel(g)}
+    {#if by.length}
+      <div class="who">
+        {#each by as x, i (i)}<span><b>{x.model}</b>{money(g, x.spent)}</span>{/each}
+      </div>
+    {/if}
     <p class="small">
       So far {money(g, m.now)}{#if m.end !== undefined}, at this pace about {money(g, m.end)} by the month's end{/if}.
       {#if v && m.end !== undefined}{m.end > v ? "That would go past the budget." : `About ${money(g, v - m.end)} would be left.`}{/if}
@@ -70,6 +82,19 @@
   .bsp :global(svg) {
     width: 100%;
     height: 48px;
+  }
+  .who {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0 0 8px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .who b {
+    margin-right: 6px;
+    font-weight: 600;
+    color: var(--ink);
   }
   .small {
     margin: 0;

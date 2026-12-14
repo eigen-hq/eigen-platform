@@ -1,21 +1,26 @@
 <script lang="ts">
   // An app's address (E-560, the design's Adresse): where it answers and
-  // from where people may open it, switched as on the app's page. Its
-  // certificate's end follows once the API tells it.
+  // from where people may open it, switched as on the app's page, and
+  // until when its certificate keeps it encrypted (E-566) for who reads
+  // the certificates.
   import { api, must } from "../../../lib/api/client";
+  import { certOf, shortDay } from "../../../lib/addressview";
   import type { components } from "../../../lib/api/schema";
   import { logoKeys, mark } from "../../../lib/logos";
   import { reaches, reachLine, type Reach } from "../../../lib/phase";
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, Reading, waits, type Props } from "./read.svelte";
+  import { Act, decided, isAdmin, maybe, Reading, waits, type Props } from "./read.svelte";
 
   type App = components["schemas"]["App"];
   let { b, onhide }: Props = $props();
   const admin = isAdmin();
 
-  const r = new Reading(async () => must(await api.GET("/v0/apps/{name}", { params: { path: { name: b.subject ?? "" } } })), () => onhide());
+  const r = new Reading(async () => {
+    const [app, certs] = await Promise.all([api.GET("/v0/apps/{name}", { params: { path: { name: b.subject ?? "" } } }).then(must), maybe(api.GET("/v0/certificates").then(must))]);
+    return { app, certs: certs?.certificates };
+  }, () => onhide());
   const act = new Act(r.run);
   const short = { anyone: "Anyone", signedIn: "Signed in", network: "Office only" } as const;
   const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -28,10 +33,15 @@
 </script>
 
 <Frame {r} {act} doing="the address of {b.subject}" gone="{b.subject} is no longer in the cell.">
-  {#snippet children(a)}
+  {#snippet children(g)}
+    {@const a = g.app}
     {@const now = a.reach as Reach | ""}
+    {@const cert = a.url && g.certs ? certOf(host(a.url), g.certs) : undefined}
     <Row title={a.url ? host(a.url) : a.title || a.name} note="{a.title || a.name} · {now ? reachLine(now).replace(/^It /, '').toLowerCase() : 'nobody opens it in a browser'}">
       {#snippet lead()}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} />{/snippet}
+      {#snippet trail()}
+        {#if cert?.late}<span class="late" title={cert.why}>certificate not renewed</span>{:else if cert?.notAfter}<time>encrypted until {shortDay(cert.notAfter)}</time>{/if}
+      {/snippet}
     </Row>
     {#if admin && now && !a.owner}
       <div class="pline">
@@ -44,6 +54,12 @@
 </Frame>
 
 <style>
+  .late {
+    font-size: var(--t-cap);
+    font-weight: 500;
+    color: var(--bad);
+    white-space: nowrap;
+  }
   .pline {
     padding-left: 44px;
   }
