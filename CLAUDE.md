@@ -9,7 +9,7 @@ The platform runs a company's whole IT. The company picks the software it wants:
 - **Who it is for (E-404).** First: small and young companies without IT staff, which today end up on Microsoft 365 or Google Workspace by default. The person who runs the cell is often not technical. Build identity, rights and screens for a company with departments, not for a team of five. The problems we believe it solves for them: A-29 to A-35 in `docs/decisions.md`.
 - **Service as a Software (E-95).** The platform does the IT work; it does not hand people tools to do it themselves. The operator does what a rule can do (guardrail 1). Agents do the rest, and they carry it out, not only propose it: a change the platform can undo applies itself. A person decides only what an undo cannot bring back, what reaches outside the cell, what costs money and what widens rights. Today agents' restarts, narrow updates, safe settings and catalog installs apply themselves (E-205, E-237); the rest waits for an admin.
 - **One brain for all agents (E-78).** One identity, one provider-agnostic model API, the cell's context and the apps' MCP tools. Each agent, ours or a person's own assistant, gets what its rights allow.
-- **This repo and the office UI.** This repo is the platform, the API, the MCP gateway, the agents and the console: technical operation, for IT. The office UI, where staff do their daily work, lives in another repo and is an app of the cell like any other; it reaches the platform only through the API.
+- **This repo and the office UI.** This repo is the platform, the API, the MCP gateway, the agents and the console: technical operation, for IT. The office UI, where staff do their daily work, lives in another repo and is an app of the cell like any other; it reaches the platform only through the API. It gets nothing another app does not get (guardrail 11).
 
 ## The line: we run software, we do not build it (E-486)
 
@@ -102,6 +102,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - Clean up when work is done: delete its merged branches locally and on the remote, remove its worktree, delete temporary files, and delete fully built rows from `docs/backlog.md` (`docs/status.md` holds what runs). Leave other sessions' branches and worktrees alone.
 - Assumptions (A-xx) may be used. If one turns out wrong or expensive: stop, state the finding and the alternative, do not rebuild silently.
 - When a new entry replaces, narrows, refines or amends an earlier one, mark the earlier one at its start in the same commit (`*Narrowed by E-xx.*`).
+- A request from one app (an issue "requested by Eigen Office", a placeholder one manifest wants) is cut to the generic feature every app gets, or answered with the standard the app should speak instead (guardrail 11). Say which in the issue before building.
 - Build what the backlog holds, no extras on the side. No MVPs, milestones or phases (E-37): the backlog is ordered by dependency.
 
 ## Speed: minimal checks, straight to main
@@ -122,6 +123,11 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 8. No secrets in the repo. Credentials are created in the cell and live there as Secrets.
 9. Standards, not providers (E-434). Our code reaches every outside service and building block through an open standard (ACME, OIDC, OAuth, MCP, A2A, S3, SMTP, the model API, Kubernetes) and works with every provider that follows it, so no cell and no customer is tied to a provider. Where it makes sense, the cell also runs the building block itself as an option (mail, databases, S3 storage, the model), so a company needs no outside provider at all. Provider names appear only as display data (logos, names, setup steps). One provider's own API is used only where no standard exists, as one adapter in one place, recorded as an E-xx with its trade-off. Replacing a building block changes its settings or that adapter, never its callers.
 10. Run only what is used. A service the cell does not need is switched off, also one a package pulls in (rpcbind with nfs-common, E-256): every listener costs memory and is one more thing reachable from outside.
+11. 100% agnostic, no exceptions. Every feature works the same for every app, every provider and every tool: not 80%, not 90%, all of it. We promise the open source IT operations platform for any software; a platform that slowly fits one app (Eigen Office included) breaks that promise.
+    - No format, contract, schema, field, placeholder, claim, tool name or code path that exists for one app or one tool. Eigen Office is a catalog app like Forgejo or Nextcloud and gets nothing they do not get.
+    - Open standards first (OIDC, SCIM, MCP, CalDAV and iCalendar, JSCalendar, WebDAV, S3, SMTP and IMAP, OpenAPI). Where none fits, the platform gives generic access to each app's own interface as the person, and the consumer (an app, an agent) adapts to that interface. The platform never builds a translation layer for one consumer.
+    - A format of our own only when no standard exists and several unrelated apps need it: defined and documented in this repo, never in an app's repo, and named neutrally (guardrail 7).
+    - The test before building: would an unrelated app (Nextcloud, Odoo, a company's own build) use this exactly as written, and would it still make sense if Eigen Office did not exist? If not, it does not go into the platform.
 
 ## Conventions
 
