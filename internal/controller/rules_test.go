@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -82,6 +83,14 @@ func TestReachRules(t *testing.T) {
 			}
 		}
 		got = append(got, seen{m["match"].(string), m["priority"].(int64), strings.Join(mws, ",")})
+	}
+	// The ingress takes one range per ClientIP, and refuses the route
+	// otherwise (seen live with Traefik 3.7).
+	one := regexp.MustCompile("ClientIP\\(`[^`]+`\\)")
+	for _, g := range got {
+		if n := strings.Count(g.match, "ClientIP("); n != len(one.FindAllString(g.match, -1)) {
+			t.Errorf("a ClientIP with more than one range: %s", g.match)
+		}
 	}
 	find := func(path string, refuse bool) *seen {
 		for i, s := range got {
