@@ -1,13 +1,17 @@
 package controller
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	networkingv1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -140,5 +144,43 @@ func TestEdgeSecondPathKeepsChain(t *testing.T) {
 	}
 	if routes != 2 {
 		t.Fatalf("%d edge routes, want 2", routes)
+	}
+}
+
+// A limit on an app with an extra host of its own service: the limit's
+// route serves that host too and is no conflict, and it goes with the
+// limit (E-541).
+func TestLimitWithExtraHost(t *testing.T) {
+	ctx := context.Background()
+	spec := plainSpec("shop")
+	spec.Access.Hosts = []cellv1.Host{{Name: "www", Subdomain: "www"}}
+	spec.Access.Limits = []cellv1.RouteLimit{{Path: "/api", PerMinute: 10}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	kubelet(t, "app-shop", "shop")
+	route := client.ObjectKey{Namespace: "app-shop", Name: "edge-" + edgeKey("/api")}
+	eventually(t, func() error { return k8s.Get(ctx, route, &networkingv1.Ingress{}) })
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		app.Spec.Access.Limits = nil
+		return k8s.Update(ctx, app)
+	})
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, route, &networkingv1.Ingress{}); !apierrors.IsNotFound(err) {
+			return fmt.Errorf("the limit's route stays: %v", err)
+		}
+		return nil
+	})
+	if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range app.Status.Conditions {
+		if strings.Contains(c.Message, "of the app serves") {
+			t.Errorf("the limit's route counts as a conflict: %s", c.Message)
+		}
 	}
 }
