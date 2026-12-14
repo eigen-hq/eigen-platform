@@ -8,7 +8,30 @@
   import type { IconName } from "./icons";
   import Mascot from "./Mascot.svelte";
 
-  let { title, icon, page, wide = false, asks = true, onclose, children }: { title: string; icon: IconName; page?: string; wide?: boolean; /** Its own ask box; a sheet that is a conversation has one already. */ asks?: boolean; onclose: () => void; children: Snippet } = $props();
+  let {
+    title,
+    icon,
+    lead,
+    page,
+    wide = false,
+    mid = false,
+    asks = true,
+    onclose,
+    children,
+  }: {
+    title: string;
+    icon: IconName;
+    /** Instead of the icon: a face, a tile, a mascot. */
+    lead?: Snippet;
+    page?: string;
+    wide?: boolean;
+    /** Between the narrow and the wide sheet: one person, one request. */
+    mid?: boolean;
+    /** Its own ask box; a sheet that is a conversation has one already. */
+    asks?: boolean;
+    onclose: () => void;
+    children: Snippet;
+  } = $props();
   let q = $state("");
   let box = $state<HTMLElement>();
   $effect(() => box?.focus());
@@ -24,9 +47,9 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="back" onclick={onclose}></div>
-<div class="sheet" class:wide role="dialog" aria-label={title} tabindex="-1" bind:this={box}>
+<div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" bind:this={box}>
   <header>
-    <span class="t"><Icon name={icon} size={18} /><span>{title}</span></span>
+    <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<span>{title}</span></span>
     <span class="r">
       {#if page}<a class="lk" href={page} onclick={onclose}>Open page ›</a>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
@@ -67,6 +90,9 @@
   }
   .sheet.wide {
     width: min(760px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
+  }
+  .sheet.mid {
+    width: min(520px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
   }
   header {
     display: flex;
@@ -155,7 +181,8 @@
   }
   @media (max-width: 720px) {
     .sheet,
-    .sheet.wide {
+    .sheet.wide,
+    .sheet.mid {
       top: auto;
       bottom: var(--s2);
       left: var(--s2);
