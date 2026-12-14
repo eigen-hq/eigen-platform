@@ -1,0 +1,107 @@
+# Building blocks: licenses, duties, calls out
+
+Every building block a cell installs or pulls, checked against guardrail 12 in `CLAUDE.md`: free and open source, safe to run for paying customers inside an AGPL platform, and nothing sent outside the cell that its admin did not switch on. First audit 2026-12-14 (E-548 to E-551).
+
+**Adding or bumping a block:** add or update its row in the same commit. Read the license at the exact version you pin, from the project's own LICENSE file (`gh api 'repos/<owner>/<repo>/license?ref=<tag>'`, then the file itself when GitHub says NOASSERTION), never from memory. Check its defaults for update checks, usage data, central registration, feeds, blocklists and downloads at start, and switch off what the admin did not ask for. Write down the duties and meet them.
+
+How to read the columns:
+- **License**: the file it comes from; "not read" means it is taken from the project's description, not its license file.
+- **Calls out by default**: what the block sends or fetches outside the cell by itself. "Function" means the call is what the admin uses the block for (ACME, an app's build, a search). "None" with a source in brackets was read in config or code; "none known" means nothing was found or nothing was checked, which proves nothing; "search" means a code search only.
+
+## The cell
+
+| Block | Pinned | License (source) | For customers | Duties | Calls out by default |
+|---|---|---|---|---|---|
+| k3s | v1.37.2+k3s1 | Apache-2.0 (LICENSE) | yes | notices on redistribution; we download, not redistribute | none known; pulls its bundled images |
+| k3s's bundled CoreDNS, local-path, metrics-server, klipper | with k3s | Apache-2.0 (not read) | yes | as k3s | none known |
+| Traefik (k3s chart 41.6.1) | 3.7.15 | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
+| CrowdSec bouncer plugin for Traefik | v1.8.4 | Apache-2.0 (LICENSE) | yes | none | only the cell's CrowdSec (config) |
+| gVisor | 20261207.3 | Apache-2.0 (LICENSE) | yes | none | none known |
+| cert-manager | v1.21.3 | Apache-2.0 (LICENSE) | yes | none | function: ACME at the chosen CA |
+| CloudNativePG, barman-cloud plugin | 1.30.2, v0.16.0 | Apache-2.0 (LICENSE) | yes | none | function: backups to the admin's target |
+| PostgreSQL operand image | 18.7-system-trixie | PostgreSQL License (not read) | yes | none | none known |
+| PgBouncer | 1.26.1 | ISC (COPYRIGHT) | yes | keep notice | none known |
+| Keycloak | 26.8.2 | Apache-2.0 (LICENSE.txt) | yes | none | none known |
+| oauth2-proxy | v7.15.6 | MIT (LICENSE) | yes | none | none known |
+| Longhorn | 1.13.0 | Apache-2.0 (LICENSE) | yes | none | upgrade checker and usage data were on: **off** (E-548, chart values read) |
+| external-snapshotter (snapshot-controller) | v8.7.0 manifests, v8.6.0 image | Apache-2.0 (LICENSE) | yes | none | none known |
+| Flux source-controller, helm-controller | v1.10.1, v1.7.1 (flux 2.10.0) | Apache-2.0 (LICENSE) | yes | none | function: charts an app names |
+| restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target |
+| Valkey | 9.2.1-alpine | BSD-3-Clause (COPYING) | yes | none | none known |
+| Knot DNS | v3.6.3 | GPL-2.0-or-later (COPYING) | yes | source offer only if we redistribute; we pull upstream's image | function: DNS answers |
+| Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
+| MariaDB, MySQL | 12.3.4, 9.7.4 | GPL-2.0 (COPYING); GPL-2.0 with the Universal FOSS Exception (LICENSE) | yes | as Knot | none known |
+| agentgateway | v1.7.0 | Apache-2.0 (LICENSE) | yes | none | none configured (search) |
+| Parakeet server (speech) | 0.12.0-int8 | Apache-2.0 (LICENSE; its README says MIT) | yes | none | none known |
+| NVIDIA Parakeet TDT 0.6B v3 (in the speech image) | with the image | CC-BY-4.0 (model card) | yes | **attribution**, below | none |
+| NVIDIA Nemotron-3-Diarization (in the speech image, unused: diarization off) | with the image | OpenMDW-1.1 (model card, license text read) | yes | keep license and notices if redistributed | none |
+| Silero VAD (in the speech image) | v6.2.1 | MIT (per the image's README) | yes | none | none |
+| wyoming-piper (voice) | 2.5.4 | MIT (LICENSE.md); its Piper engine is GPL-3.0 (piper1-gpl, version in the image not read) | yes | as Knot | function: fetches a voice from Hugging Face on first use, unpinned |
+| Piper voices thorsten (de), ljspeech (en) | Hugging Face main | MIT repo; datasets CC0 and public domain (model cards) | yes | none | as above |
+| llama.cpp server | b12921 | MIT (LICENSE) | yes | none | function: the model files below, pinned by commit |
+| Qwen3-4B-Instruct-2507 GGUF (unsloth) | commit a06e946 | Apache-2.0 (model card) | yes | keep license if redistributed | none |
+| bekko-embedding-v1-a25m GGUF | commit e66a79c | MIT (model card) | yes | none | none |
+| Headscale | 0.29.7 | BSD-3-Clause (LICENSE) | yes | none | none: update check off, own relay only, client logs off (config) |
+| Tailscale (the cell's mesh router) | v1.104.7 | BSD-3-Clause (LICENSE) | yes | none | log uploads to Tailscale were on until Headscale answers: **off** (E-548). People's own devices run Tailscale's apps, whose macOS, iOS and Windows apps are not open source: their choice, not the cell's |
+| VictoriaMetrics, vmagent | v1.157.0 | Apache-2.0 (LICENSE); the open-source images, not `-enterprise` | yes | none | none found (search) |
+| VictoriaLogs, vlagent | v1.55.0 | Apache-2.0 (LICENSE) | yes | none | none found (search) |
+| blackbox-exporter | v0.29.1 | Apache-2.0 (LICENSE) | yes | none | function: probes of the cell's apps |
+| zot (minimal build) | v2.1.23 | Apache-2.0 (LICENSE) | yes | none | none known; the minimal build has no CVE database download |
+| BuildKit (rootless) | v0.35.1 | Apache-2.0 (LICENSE) | yes | none | function: an app's build |
+| Railpack frontend | v0.44.0 | MIT (LICENSE) | yes | none | function: toolchains and packages an app's build needs |
+| OSV-Scanner | v2.7.1 | Apache-2.0 (LICENSE) | yes | none | none: runs `--offline` (internal/malware/scan.go) |
+| OSV data for the malware check: MAL- records, GHSA records | downloaded daily | Apache-2.0 (ossf/malicious-packages); CC-BY-4.0 (github/advisory-database) | yes | **attribution** for GHSA, below | function: the daily download from OSV's bucket |
+| busybox | 1.38.0 | GPL-2.0 (not read) | yes | as Knot | none known |
+| coturn | 4.19.2 | BSD-3-Clause (LICENSE) | yes | none | none known |
+| LiveKit server | v1.14.0 | Apache-2.0 (LICENSE) | yes | none | none: external IP discovery off (internal/controller/sfu.go) |
+| SearXNG | 2026.12.4-e734a72f5 | AGPL-3.0 (LICENSE, main branch) | yes | as Garage | function: the search engines it asks; which engines and their terms not checked |
+| ClamAV | 1.5.5_base | GPL-2.0 (COPYING.txt) | yes | as Knot | function: signatures from Cisco's mirror; freshclam sends ClamAV's version, OS, CPU and a random install ID in its User-Agent (source read) |
+| ClamAV signatures | daily | GPL-2.0 (COPYING inside the database) | yes | none for use | as above |
+| Falco | 0.45.2 | Apache-2.0 (LICENSE) | yes | none | none: modern eBPF, our own rules, no rule downloads (config) |
+| CrowdSec | v1.8.3 | MIT (LICENSE) | yes | none | central API, usage data and console off unless the admin takes the community blocklist (config, start script read); hub index and content from CrowdSec's CDN at start |
+| CrowdSec hub content (parsers, scenarios, AppSec rules) | CDN, unpinned | MIT (crowdsecurity/hub LICENSE) | yes | none | as above |
+| MaxMind GeoLite2 (in the CrowdSec image, through its linux collection) | with the image | MaxMind's EULA: **fails** guardrail 12 | **no** | | its parser is **off** (E-548, checked: the image starts without it); `GeoLite2-ASN.mmdb` and `GeoLite2-City.mmdb` stay in upstream's image, unused |
+| Anubis | v1.29.0 | MIT (LICENSE) | yes | none | none known; Techaro's Thoth needs a key, none set (search) |
+| Stalwart (our build `cell-mail`) | v1.2.2, commit 9944df8 | AGPL-3.0-only; the enterprise code (LicenseRef-SEL) is left out at build (E-208) | yes | **source offer** in the image (E-551, from the next `make mail-image`); the notices of the Rust crates it links are not in the image yet (**open**) | web UI download from GitHub: **off** (E-549) after the first setup pass, so a new server fetches it once; function: follows the redirects of links in incoming mail on its list of URL shorteners |
+| Stalwart web UI | GitHub release v2 | AGPL-3.0-only and LicenseRef-SEL (LICENSES) | not used | | **off** (E-549) |
+| Stalwart spam filter rules | v3.0.5, pinned (E-549) | Apache-2.0 (stalwartlabs/spam-filter) | yes | none | downloaded once per pinned version; a new server fetches upstream's latest once before the first setup pass |
+| Spam filter DNS blocklists: Spamhaus ZEN and DBL, SURBL, URIBL, MSBL EBL, Barracuda, DNSWL, Mailspike, SenderScore, Spam Eating Monkey, virusfree.cz, SpamCop, blocklist.de | upstream's rules | own terms: non-commercial, small users, registration, or no terms found | **no** | | **off** (E-549) |
+| Spam filter HTTP lists: OpenPhish, PhishTank, a gist of free mail domains | upstream's rules | OpenPhish non-commercial; PhishTank needs a key; the gist has no license | **no** | | **off** (E-549) |
+| Spam filter HTTP list: disposable-email-domains | upstream's rules | MIT (disposable/disposable) | yes | keep notice | function: daily download from GitHub Pages |
+| The platform's mail check (`internal/mailcheck`): Spamhaus ZEN and DBL, SpamCop for the cell's own address | daily | Spamhaus: free only for non-commercial use; SpamCop: no terms found | **open**: fails for hosted cells (E-550) | | on: a few queries a day |
+| An app's relay to servers by name: nginx (TLS pass-through), CoreDNS | 1.30.9-alpine, 1.15.0 | BSD-2-Clause, Apache-2.0 (LICENSE) | yes | none | function: the servers an app's rules name (E-547) |
+| Country data for reach rules: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go) |
+| Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
+| `cell-mail` base image | debian:trixie-slim | Debian (mixed free licenses) | yes | none extra | none known |
+
+Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).
+
+## Catalog and test apps
+
+| App | Pinned | License (source) | Calls out by default |
+|---|---|---|---|
+| BookStack (LinuxServer image) | 26.09.3 | MIT; image scripts GPL-3.0 | Gravatar and the diagrams.net embed: **off** (E-548) |
+| Etherpad | 3.3.22 | Apache-2.0 | none: update check and plugin catalog already off |
+| Forgejo (chart 17.3.3, runner 13.3.0) | 15.0.12 | GPL-3.0-or-later; chart MIT; runner GPL-3.0 | weekly version check: **off** (E-548); offline mode already on |
+| HedgeDoc | 1.12.3 | AGPL-3.0 | Gravatar avatars: **off** (E-548) |
+| Hermes | v1.0.2 | MIT | update check already off; may fetch models.dev for a model's context size (**open**, E-550) |
+| Memos | 26.11.3 | MIT | none found |
+| Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
+| Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
+| Uptime Kuma | 2.5.13 | MIT | version check every 48 hours to uptime.kuma.pet, no switch but its own settings page (**open**, E-550) |
+| Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |
+| test apps: whoami, requests | v1.12.0, python 3.15.3 | Apache-2.0; PSF and our code | none |
+
+## Dependencies of the platform's own code
+
+- Go (106 modules linked, 2026-12-14): Apache-2.0 42, MIT 29, BSD-3-Clause 23, BSD-2-Clause 7, MPL-2.0 3, ISC 1, and `github.com/eclipse/paho.golang` v0.24.0, offered under EPL-2.0 or EDL-1.0: we use it under EDL-1.0, a BSD-3-Clause license. Since E-547 also `github.com/oschwald/maxminddb-golang/v2` v2.10.0 (ISC, LICENSE).
+- Console, shipped: MIT 19, Apache-2.0 2, BSD-3-Clause 1, OFL-1.1 2 (the Geist fonts). Build only: MIT, MPL-2.0, Apache-2.0, ISC, Python-2.0, CC0-1.0, BSD-3-Clause, 0BSD.
+- Logos: simple-icons (CC0-1.0); `console/src/lib/logos` per its README: Forgejo's under CC BY-SA 4.0 (attribution below), the rest Apache-2.0 or MIT, Nextcloud's, Devin's and Langdock's without a stated license, shown as the products' own marks.
+- Check again when adding a dependency: `go list -deps ./cmd/...` and the license fields of `console/package-lock.json`.
+
+## Attributions
+
+- Speech recognition: NVIDIA Parakeet TDT 0.6B v3, © NVIDIA, CC BY 4.0, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3, converted to ONNX by github.com/achetronic/parakeet.
+- Malware check: advisories from the GitHub Advisory Database, © GitHub, CC BY 4.0, https://github.com/github/advisory-database; malicious package records from OpenSSF's malicious-packages, Apache-2.0.
+- Forgejo logo: © the Forgejo authors, CC BY-SA 4.0, https://codeberg.org/forgejo/governance.
+- The license and notice files of every Go module and console package the platform image ships are in its `/notices`; the mail server's license and source are in `/usr/share/doc/stalwart` of `cell-mail` (E-551).
