@@ -53,7 +53,7 @@ func (s *Server) listMyAppKeys(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		v := appKeyView{App: app, Title: app, Scheme: k.Scheme, At: k.At}
 		if a, err := s.app(r.Context(), app); err == nil {
-			v.Title = appTitle(a)
+			v.Title = titleOf(a)
 		}
 		out = append(out, v)
 	}
@@ -80,7 +80,7 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusForbidden, "%s has no account id: only a person gives a key", c.Username)
 	}
 	if !signedIn(app) {
-		return errorf(http.StatusBadRequest, "%s has no sign-in and needs no key of yours", appTitle(app))
+		return errorf(http.StatusBadRequest, "%s has no sign-in and needs no key of yours", titleOf(app))
 	}
 	if c.Role != RoleAgent {
 		ok, err := s.mayUse(ctx, c.Username, app)
@@ -88,7 +88,7 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 		if !ok {
-			return errorf(http.StatusForbidden, "%s may not open %s", c.Username, appTitle(app))
+			return errorf(http.StatusForbidden, "%s may not open %s", c.Username, titleOf(app))
 		}
 	}
 	if req.Scheme == "" {
@@ -123,7 +123,7 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	actionDetail(ctx, "a key of "+c.Username+" for "+app.Name+" ("+req.Scheme+")")
-	writeJSON(w, http.StatusOK, appKeyView{App: app.Name, Title: appTitle(app), Scheme: req.Scheme, At: s.now().UTC().Format(time.RFC3339)})
+	writeJSON(w, http.StatusOK, appKeyView{App: app.Name, Title: titleOf(app), Scheme: req.Scheme, At: s.now().UTC().Format(time.RFC3339)})
 	return nil
 }
 

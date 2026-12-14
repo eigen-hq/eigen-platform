@@ -106,7 +106,7 @@ func (a *apiCall) check() error {
 
 // says is the call in words, whole, for the person who approves it.
 func (a *apiCall) says(app *cellv1.App) string {
-	s := fmt.Sprintf("In %s, call %s %s", appTitle(app), a.Method, a.Path)
+	s := fmt.Sprintf("In %s, call %s %s", titleOf(app), a.Method, a.Path)
 	if len(a.Body) > 0 {
 		s += " with " + string(a.Body)
 	}
@@ -196,12 +196,12 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	}
 	res, err := appAPIClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", appTitle(app))
+		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
 	}
 	defer func() { _ = res.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxAppAnswer+1))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", appTitle(app))
+		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", titleOf(app))
 	}
 	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
 		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
@@ -261,7 +261,7 @@ func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 func proposeCall(app *cellv1.App, a apiCall) *Error {
 	step, _ := json.Marshal(map[string]any{"call": map[string]any{"app": app.Name, "method": a.Method, "path": a.Path, "headers": a.Headers, "body": a.Body}})
 	return &Error{Status: http.StatusForbidden, Code: "propose-step",
-		Msg:    fmt.Sprintf("A %s call may change %s, so a person approves it", a.Method, appTitle(app)),
+		Msg:    fmt.Sprintf("A %s call may change %s, so a person approves it", a.Method, titleOf(app)),
 		Detail: "Only GET and HEAD read without changing anything; the platform cannot tell what this call does.",
 		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
 }
@@ -442,7 +442,7 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 		where = "at any of the usual places (" + strings.Join(docPaths, ", ") + ")"
 	}
 	return cachedDoc{}, &Error{Status: http.StatusNotFound, Code: "no-api-description",
-		Msg:    fmt.Sprintf("%s describes no API %s", appTitle(app), where),
+		Msg:    fmt.Sprintf("%s describes no API %s", titleOf(app), where),
 		Detail: "The platform reads OpenAPI and Swagger descriptions the app serves itself.",
 		Next: []Step{{Text: "Find in the app's docs where it describes its API, and search there with doc.", Operation: "searchContext"},
 			{Text: "Or call the operations its docs name directly.", Operation: "callAppApi"},
@@ -490,7 +490,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 		if errors.As(err, &e) {
 			return nil, e
 		}
-		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", appTitle(app))
+		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
@@ -498,7 +498,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s's API description broke off", appTitle(app))
+		return nil, upstream(http.StatusBadGateway, err, "%s's API description broke off", titleOf(app))
 	}
 	d := parseAPIDoc(data)
 	if d != nil {
