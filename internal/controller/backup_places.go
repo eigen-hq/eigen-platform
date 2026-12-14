@@ -304,7 +304,7 @@ const placeScript = `set -eu
 { cat /target/rclone.conf; printf '\n'; sed 's/^\[target\]$/[place]/' /place/rclone.conf; } > /tmp/rclone.conf
 export RCLONE_CONFIG=/tmp/rclone.conf
 rclone sync "target:$ROOT" "place:$PLACE_ROOT" --backup-dir "place:$REMOVED/$DAY"
-rclone lsf --dirs-only "place:$REMOVED" | sed 's:/$::' | awk -v cut="$CUT" '$0 < cut' | while read -r d; do
+rclone lsf --dirs-only "place:$REMOVED" 2>/dev/null | sed 's:/$::' | awk -v cut="$CUT" '$0 < cut' | while read -r d; do
   rclone purge "place:$REMOVED/$d"
 done
 rclone size --json "place:$PLACE_ROOT" > /dev/termination-log`

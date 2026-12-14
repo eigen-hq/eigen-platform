@@ -128,8 +128,10 @@ type BackupTarget struct {
 	// Recheck is the last check of the target in use, every hour and after
 	// a new one passed (E-262); while one runs, the one before.
 	Recheck *BackupCheck `json:"recheck,omitempty"`
-	// Places hold a copy of the target's backups (E-565).
-	Places []BackupPlace `json:"places,omitempty"`
+	// Places hold a copy of the target's backups (E-565); PlaceCheck is
+	// the last check of a place an admin added.
+	Places     []BackupPlace `json:"places,omitempty"`
+	PlaceCheck *BackupCheck  `json:"placeCheck,omitempty"`
 }
 
 // The places beyond the target (E-565): Secret BackupPlaces holds each

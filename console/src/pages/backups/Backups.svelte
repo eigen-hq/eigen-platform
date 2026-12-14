@@ -74,7 +74,7 @@
       (d.backups.some(running) ||
         !!d.changes?.some((c) => c.action === "restore" && c.phase === "Running") ||
         !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running") ||
-        d.target?.check?.state === "checking"),
+        d.target?.placeCheck?.state === "checking"),
   );
   $effect(() => {
     const reload = coalesce(load);
@@ -206,7 +206,7 @@
   const openPlace = (name: string) => ((placeOpen = name), (sheet = "place"));
   const cop = $derived(copiesLine(d?.target));
   // A place's check that waits or failed, shown under the picture until the next.
-  const placeCheck = $derived(target?.check?.place && target.check.state !== "passed" ? target.check : undefined);
+  const placeCheck = $derived(target?.placeCheck?.state !== "passed" ? target?.placeCheck : undefined);
 
   const lastHere = $derived.by(() => {
     if (!d) return "";

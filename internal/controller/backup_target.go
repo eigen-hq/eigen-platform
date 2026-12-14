@@ -124,6 +124,8 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 		return ctrl.Result{}, err
 	}
 	check, done, recheck, after := before.Check, false, before.Recheck, time.Duration(0)
+	// A place's check has a field of its own: check stays the target's (E-565).
+	placeCheck := before.PlaceCheck
 	var req corev1.Secret
 	err := r.Reader.Get(ctx, system(cell.BackupTargetRequest), &req)
 	switch {
@@ -133,12 +135,14 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 			return ctrl.Result{}, err
 		}
 		// A check without its request can never end otherwise.
-		if check != nil && check.State == cell.CheckRunning {
-			ended := *check
-			ended.State, ended.Message, ended.At = cell.CheckFailed, "the request went away before the check ended; ask again", r.now().UTC().Truncate(time.Millisecond)
-			check = &ended
-			if err := r.deleteJob(ctx, checkJobName); err != nil {
-				return ctrl.Result{}, err
+		for _, c := range []**cell.BackupCheck{&check, &placeCheck} {
+			if *c != nil && (*c).State == cell.CheckRunning {
+				ended := **c
+				ended.State, ended.Message, ended.At = cell.CheckFailed, "the request went away before the check ended; ask again", r.now().UTC().Truncate(time.Millisecond)
+				*c = &ended
+				if err := r.deleteJob(ctx, checkJobName); err != nil {
+					return ctrl.Result{}, err
+				}
 			}
 		}
 		if recheck, after, err = r.recheck(ctx, &target, recheck); err != nil {
@@ -153,17 +157,23 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 		}
 		answered, done = string(req.UID), true
 	default:
-		if check, done, err = r.check(ctx, &target, &req); err != nil {
+		var c *cell.BackupCheck
+		if c, done, err = r.check(ctx, &target, &req); err != nil {
 			return ctrl.Result{}, err
 		}
 		answered = string(req.UID)
-		// A target that just passed needs no recheck for an hour.
-		if done && check.State == cell.CheckPassed && check.Place == "" {
-			recheck = check
+		switch {
+		case c.Place != "":
+			placeCheck = c
+		case done && c.State == cell.CheckPassed:
+			// A target that just passed needs no recheck for an hour.
+			check, recheck = c, c
+		default:
+			check = c
 		}
 	}
 	status := cell.DescribeBackupTarget(target.Data)
-	status.Check, status.Recheck = check, recheck
+	status.Check, status.Recheck, status.PlaceCheck = check, recheck, placeCheck
 	places, placesAfter, err := r.places(ctx, &target, status, before.Places)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -185,7 +195,7 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 		return ctrl.Result{}, err
 	}
 	if !done {
-		if check != nil && check.State == cell.CheckRunning {
+		if check != nil && check.State == cell.CheckRunning || placeCheck != nil && placeCheck.State == cell.CheckRunning {
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 		}
 		return ctrl.Result{RequeueAfter: after}, nil

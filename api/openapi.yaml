@@ -5579,8 +5579,8 @@ paths:
     put:
       operationId: setBackupPlace
       description: |
-        Adds a place that holds a copy of every backup, or changes one
-        (E-565; admins): an S3 bucket, such as a second provider or an S3
+        Adds a place that holds a copy of every backup (E-565; admins): an
+        S3 bucket, such as a second provider or an S3
         server on a machine in the office. The cell first checks it as it
         checks a target (it writes, reads, lists and deletes a small
         object), then keeps it; the backup target stays as it is. After
@@ -5589,8 +5589,9 @@ paths:
         the same backups, not a second run. What a copy would delete or
         overwrite at the place is moved aside into the folder's
         ".removed/<day>" sibling there and purged after the cell's
-        retention. Follow the check at `GET /v0/backup-target` (`check`
-        with `place`), the copies in `places`. 409: a check is running.
+        retention. Follow the check at `GET /v0/backup-target`
+        (`placeCheck`), the copies in `places`. 409: a check is running,
+        or the name is taken (remove that place first).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupPlaceRequest"}}}
@@ -12205,6 +12206,9 @@ components:
           allOf: [{$ref: "#/components/schemas/BackupCheck"}]
           description: "The last check of the target in use: the cell checks it every hour (after a failed check, within 10 minutes) and after a new target passed. By is \"the cell\" for its own checks. Its target may differ from where after a move: then it is the old one's. Absent before the first."
         places: {type: array, items: {$ref: "#/components/schemas/BackupPlace"}, description: "The places that hold a copy of every backup (E-565), by name; absent without one."}
+        placeCheck:
+          allOf: [{$ref: "#/components/schemas/BackupCheck"}]
+          description: "The last check of a place an admin added (E-565), with place set; check stays the target's."
     BackupPlace:
       type: object
       additionalProperties: false

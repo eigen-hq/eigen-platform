@@ -39,7 +39,7 @@ func (s *Server) getBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if forViewer(c) {
 		t.User = ""
-		for _, c := range []*cell.BackupCheck{t.Check, t.Recheck} {
+		for _, c := range []*cell.BackupCheck{t.Check, t.Recheck, t.PlaceCheck} {
 			if c != nil {
 				c.Message = ""
 			}
@@ -106,6 +106,14 @@ func (s *Server) setBackupPlace(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	name, title := r.PathValue("name"), strings.TrimSpace(b.Title)
+	t, err := s.backupTarget(r.Context())
+	if err != nil {
+		return err
+	}
+	// A new bucket under an old name would carry the old one's copies.
+	if slices.ContainsFunc(t.Places, func(p cell.BackupPlace) bool { return p.Name == name }) {
+		return errorf(http.StatusConflict, "the cell has a backup place named %q already: remove it first, or pick another name", name)
+	}
 	q := cell.TargetRequest{Type: cell.TargetS3, Endpoint: b.Endpoint, Region: b.Region, Bucket: b.Bucket, AccessKey: b.AccessKey, SecretKey: b.SecretKey, Prefix: b.Prefix, PrivateNetwork: b.PrivateNetwork}
 	if err := cell.CheckPlace(name, title); err != nil {
 		return errorf(http.StatusBadRequest, "%v", err)
@@ -162,7 +170,12 @@ func (s *Server) askTarget(w http.ResponseWriter, r *http.Request, c *Caller, q 
 		if prefix == "" {
 			prefix = t.Prefix
 		}
-		t.Check = &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(q.Root(prefix)), At: at, By: c.Username, Place: extra[cell.PlaceRequestKey]}
+		running := &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(q.Root(prefix)), At: at, By: c.Username, Place: extra[cell.PlaceRequestKey]}
+		if running.Place != "" {
+			t.PlaceCheck = running
+		} else {
+			t.Check = running
+		}
 	}
 	writeJSON(w, http.StatusAccepted, t)
 	return nil

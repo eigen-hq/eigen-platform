@@ -76,12 +76,12 @@ func TestBackupPlace(t *testing.T) {
 	}
 
 	s := step()
-	if s.Check == nil || s.Check.State != cell.CheckRunning || s.Check.Place != "helsinki" || s.Check.Target != "https://hel1.your-objectstorage.com/copies/cell.test" {
-		t.Fatalf("checking: %+v", s.Check)
+	if s.Check != nil || s.PlaceCheck == nil || s.PlaceCheck.State != cell.CheckRunning || s.PlaceCheck.Place != "helsinki" || s.PlaceCheck.Target != "https://hel1.your-objectstorage.com/copies/cell.test" {
+		t.Fatalf("checking: %+v %+v", s.Check, s.PlaceCheck)
 	}
 	finishCheck(t, c, true, "")
-	if s = step(); s.Check.State != cell.CheckPassed || len(s.Places) != 1 {
-		t.Fatalf("passed: %+v %+v", s.Check, s.Places)
+	if s = step(); s.PlaceCheck.State != cell.CheckPassed || s.Check != nil || len(s.Places) != 1 {
+		t.Fatalf("passed: %+v %+v %+v", s.Check, s.PlaceCheck, s.Places)
 	}
 	p := s.Places[0]
 	if p.Name != "helsinki" || p.Title != "Second provider" || p.Bucket != "copies" || p.Root != "copies/cell.test" || p.AccessKey != "PKID" || p.By != "ann" || p.Local {
@@ -143,8 +143,8 @@ func TestBackupPlace(t *testing.T) {
 	if err := c.Create(ctx, request("req-2", same)); err != nil {
 		t.Fatal(err)
 	}
-	if s = step(); s.Check.State != cell.CheckFailed || !strings.Contains(s.Check.Message, "backup target's own folder") || len(s.Places) != 1 {
-		t.Errorf("the target as a place: %+v %d", s.Check, len(s.Places))
+	if s = step(); s.PlaceCheck.State != cell.CheckFailed || !strings.Contains(s.PlaceCheck.Message, "backup target's own folder") || len(s.Places) != 1 {
+		t.Errorf("the target as a place: %+v %d", s.PlaceCheck, len(s.Places))
 	}
 	step()
 
@@ -153,8 +153,8 @@ func TestBackupPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	step()
-	if s = step(); len(s.Places) != 0 || s.Check.State != cell.CheckFailed {
-		t.Errorf("removed: %+v %+v", s.Places, s.Check)
+	if s = step(); len(s.Places) != 0 || s.PlaceCheck.State != cell.CheckFailed {
+		t.Errorf("removed: %+v %+v", s.Places, s.PlaceCheck)
 	}
 	if err := c.Get(ctx, system(placeJobName("helsinki")), &batchv1.Job{}); !apierrors.IsNotFound(err) {
 		t.Errorf("run left behind: %v", err)

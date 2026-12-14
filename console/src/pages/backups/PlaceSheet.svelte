@@ -4,7 +4,7 @@
   // how its copies went and the way to remove it.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { hetznerEndpoint, hetznerRegions, shown } from "../../lib/backup";
+  import { hetznerEndpoint, hetznerRegions } from "../../lib/backup";
   import { bytes } from "../../lib/change";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -32,8 +32,13 @@
   let asked = $state<S["BackupTarget"] | null>(null);
   const plain = $derived(provider === "other" && /^http:\/\//i.test(endpoint.trim()));
   // The check of this place: the polled one once it is as new as the one asked for.
-  const check = $derived(asked ? shown(target, asked)?.check : undefined);
-  const added = $derived(check?.state === "passed" ? target.places?.find((p) => p.name === asked?.check?.place) : undefined);
+  const check = $derived.by(() => {
+    const mine = asked?.placeCheck;
+    if (!mine) return undefined;
+    const polled = target.placeCheck;
+    return polled && polled.place === mine.place && Date.parse(polled.at) >= Date.parse(mine.at) ? polled : mine;
+  });
+  const added = $derived(check?.state === "passed" ? target.places?.find((p) => p.name === check.place) : undefined);
 
   async function add(e: SubmitEvent) {
     e.preventDefault();

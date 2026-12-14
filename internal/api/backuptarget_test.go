@@ -178,6 +178,9 @@ func TestBackupPlaces(t *testing.T) {
 			t.Errorf("%s adds a place: %d", who, code)
 		}
 	}
+	if code, _ := h.do("PUT", "/v0/backup-places/office", "admin", good); code != 409 {
+		t.Errorf("a name in use: %d", code)
+	}
 	if code, _ := h.do("PUT", "/v0/backup-places/Hel_1", "admin", good); code != 400 {
 		t.Errorf("bad name: %d", code)
 	}
@@ -185,7 +188,7 @@ func TestBackupPlaces(t *testing.T) {
 		t.Errorf("not s3: %d", code)
 	}
 	code, body := h.do("PUT", "/v0/backup-places/helsinki", "admin", good)
-	if code != 202 || field(body, "check", "place") != "helsinki" || field(body, "check", "target") != "https://hel1.your-objectstorage.com/copies/cell" || strings.Contains(jsonOf(body), "ps3cr3t") {
+	if code != 202 || field(body, "check") != nil || field(body, "placeCheck", "place") != "helsinki" || field(body, "placeCheck", "target") != "https://hel1.your-objectstorage.com/copies/cell" || strings.Contains(jsonOf(body), "ps3cr3t") {
 		t.Fatalf("add: %d %v", code, body)
 	}
 	var req corev1.Secret
@@ -204,7 +207,7 @@ func TestBackupPlaces(t *testing.T) {
 	if code, _ := h.do("DELETE", "/v0/backup-places/nowhere", "admin", nil); code != 404 {
 		t.Errorf("unknown place: %d", code)
 	}
-	if code, body := h.do("DELETE", "/v0/backup-places/office", "admin", nil); code != 202 || field(body, "check") != nil {
+	if code, body := h.do("DELETE", "/v0/backup-places/office", "admin", nil); code != 202 || field(body, "placeCheck") != nil {
 		t.Errorf("remove: %d %v", code, body)
 	}
 	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.BackupTargetRequest}, &req); err != nil || req.StringData["place"] != "office" || req.StringData["remove"] != "true" {
