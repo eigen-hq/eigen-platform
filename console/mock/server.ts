@@ -1741,11 +1741,20 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const days = (month: number, n: number) =>
         Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(now.getUTCFullYear(), month, i + 1)).toISOString().slice(0, 10), agents: +(shape(i) * agents).toFixed(2), all: +(shape(i) * all).toFixed(2) }));
       const thisMonth = days(now.getUTCMonth(), now.getUTCDate());
-      // Per account and model (E-566): the usage's tokens, this month's money shared by them; the cell's own models cost nothing.
-      const rows = c.modelsUsage.accounts.flatMap((a) => a.models.map((m) => ({ account: a.account, model: m.model, tokens: m.inputTokens + m.outputTokens })));
-      const paid = rows.filter((r) => !r.model.startsWith("cell-")).reduce((t, r) => t + r.tokens, 0) || 1;
-      const month = thisMonth.reduce((t, x) => t + x.all, 0);
-      const models = rows.map((r) => ({ ...r, spent: r.model.startsWith("cell-") ? 0 : +((r.tokens / paid) * month).toFixed(2) })).sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
+      // Per account and model (E-566): what the budget says each spent, shared by its models' tokens (else 5 per million
+      // tokens); the cell's own models cost nothing.
+      const of: [string, Record<string, number>][] = [["cell-agent-", sp.agents], ["app-", sp.apps], ["client-", sp.keys], ["own-", sp.people]];
+      const models = c.modelsUsage.accounts
+        .flatMap((a) => {
+          const paid = a.models.filter((m) => !m.model.startsWith("cell-")).reduce((t, m) => t + m.inputTokens + m.outputTokens, 0) || 1;
+          const [p, by] = of.find(([p]) => a.account.startsWith(p)) ?? ["", {}];
+          const total = by[a.account.slice(p.length)] ?? (paid / 1e6) * 5;
+          return a.models.map((m) => {
+            const tokens = m.inputTokens + m.outputTokens;
+            return { account: a.account, model: m.model, tokens, spent: m.model.startsWith("cell-") ? 0 : +((tokens / paid) * total).toFixed(2) };
+          });
+        })
+        .sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
       return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth, lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [], models } satisfies S["ModelsSpend"];
     }
     case "GET models/tokens": {

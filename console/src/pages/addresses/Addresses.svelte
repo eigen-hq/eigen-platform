@@ -86,6 +86,8 @@
   const certList = $derived(certs.v?.certificates ?? []);
   const late = $derived(certList.filter((c) => c.late));
   const gone = $derived(late.some((c) => c.notAfter && Date.parse(c.notAfter) < Date.now()));
+  // The certificates of the addresses listed, once each, the one that ends first first.
+  const ofAddresses = $derived(certList.filter((c) => list.some((a) => certOf(a.host, certList) === c)));
 
   const head = $derived.by(() => {
     if (!apps) return null;
@@ -270,9 +272,10 @@
 
     <Section icon="net" title="Domain" statement={dns.err ? "I could not read the DNS" : dns.v?.zones.length ? `I keep the records of ${dns.v.zones.map((z) => z.zone).join(", ")} myself` : dns.v ? "Your domain's records are set by hand" : "Domain"} caption={dns.v?.lastRun ? `I looked ${ago(dns.v.lastRun.at)}, and look every 10 minutes.` : dns.v?.zones.length ? "" : `With a key for your DNS server I add and correct the records ${cell} needs myself.`} wide need={decide.length > 0}>
       {#snippet link()}{#if dns.v?.records.length}<button class="lk" onclick={() => (all = true)}>All records ›</button>{/if}{/snippet}
-      {#if certList.length}
-        {@const first = certList[0]!}
-        <Term icon="lock" title={plural(certList.length, "certificate")} note={late.length ? `${late.length} did not renew in time` : "renew themselves"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={late.length > 0} />
+      {#if ofAddresses.length}
+        {@const first = ofAddresses[0]!}
+        {@const behind = ofAddresses.filter((c) => c.late).length}
+        <Term icon="lock" title={plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : "renew themselves"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
         <p class="small">The bar shows how much is over of the term of the one that ends first. Each renews itself a third of its term before its end.</p>
       {/if}
       {#if certs.err}<Failure error={certs.err} onretry={load} />{/if}

@@ -91,6 +91,8 @@
   const counted = $derived(days.filter((d) => d.received !== undefined));
   const spam14 = $derived(counted.reduce((n, d) => n + (d.spam ?? 0), 0));
   const in14 = $derived(counted.reduce((n, d) => n + (d.received ?? 0) + (d.spam ?? 0), 0));
+  // The counts' days are UTC days, named by their UTC date anywhere.
+  const utcDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
   const mx = $derived(!!server?.records.some((r) => r.type === "MX" && r.set));
   const boxList = $derived(boxes.v?.mailboxes ?? []);
   // People who could have a mailbox and have none: active, not a script's or an agent's account.
@@ -316,7 +318,7 @@
         <div class="st-ch">
           {#if days.length}
             <MailDays
-              days={days.map((d) => ({ label: day(d.day), in: d.received === undefined ? undefined : d.received + (d.spam ?? 0), out: d.sent }))}
+              days={days.map((d) => ({ label: utcDay(d.day), in: d.received === undefined ? undefined : d.received + (d.spam ?? 0), out: d.sent }))}
               label="Mail of the last {days.length} days, in and out: {out.received !== undefined ? `${out.received + (out.spam ?? 0)} in and ` : ''}{out.sent} out today"
             />
           {/if}
@@ -418,7 +420,7 @@
         caption="The spam filter puts what looks like advertising or fraud into the person's Junk folder, where they still find it. I count it and never read it."
       >
         {#if counted.length}
-          <Row icon="mail" title={counted.length < days.length ? `Since ${day(counted[0]!.day)}` : `In the last ${days.length} days`} note={in14 ? `${plural(spam14, "mail")} of ${in14} that came in went to Junk.` : "No mail came in."}>
+          <Row icon="mail" title={counted.length < days.length ? `Since ${utcDay(counted[0]!.day)}` : `In the last ${days.length} days`} note={in14 ? `${plural(spam14, "mail")} of ${in14} that came in went to Junk.` : "No mail came in."}>
             {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button>{/if}{/snippet}
           </Row>
         {:else}

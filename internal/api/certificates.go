@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -42,7 +43,8 @@ type certificateView struct {
 // the apps' own names, the one that ends first first.
 func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
-	// The cell's own in cell-system; an app's own names have theirs in its
+	// The cell's own in cell-system; an app's own names, and its address
+	// on a cell without the wildcard (E-422), have theirs in its
 	// namespace, where the API reads them (cell-api-app).
 	namespaces := []string{cell.SystemNamespace}
 	var apps cellv1.AppList
@@ -50,9 +52,7 @@ func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request, _ *Cal
 		return err
 	}
 	for _, a := range apps.Items {
-		if a.Status.Domain != nil || len(a.Status.Aliases) > 0 {
-			namespaces = append(namespaces, "app-"+a.Name)
-		}
+		namespaces = append(namespaces, "app-"+a.Name)
 	}
 	now := s.now()
 	out := []certificateView{}
@@ -60,8 +60,11 @@ func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request, _ *Cal
 		list := &unstructured.UnstructuredList{}
 		list.SetGroupVersionKind(certificateList)
 		if err := s.Kube.List(ctx, list, client.InNamespace(ns)); err != nil {
-			if meta.IsNoMatchError(err) {
-				break // no cert-manager: no certificates
+			switch {
+			case meta.IsNoMatchError(err):
+				return writeCertificates(w, out) // no cert-manager: no certificates
+			case apierrors.IsForbidden(err) && ns != cell.SystemNamespace:
+				continue // an app being installed, before the operator binds cell-api-app there
 			}
 			return err
 		}
@@ -77,6 +80,10 @@ func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request, _ *Cal
 		return *v.NotAfter
 	}
 	slices.SortFunc(out, func(a, b certificateView) int { return cmp.Or(end(a).Compare(end(b)), strings.Compare(a.Name, b.Name)) })
+	return writeCertificates(w, out)
+}
+
+func writeCertificates(w http.ResponseWriter, out []certificateView) error {
 	writeJSON(w, http.StatusOK, map[string]any{"certificates": out})
 	return nil
 }

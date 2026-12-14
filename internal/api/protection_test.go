@@ -295,3 +295,29 @@ func TestReputationSetting(t *testing.T) {
 		t.Errorf("the agent's proposal: %d %v", code, body)
 	}
 }
+
+// The cell's mail per day as listMailSenders gives it (E-566): 14 UTC
+// days, today last; incoming mail only on the days the guard counted it.
+func TestMailDays(t *testing.T) {
+	guard := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailGuardConfig}, Data: map[string]string{
+		"counts":  `{"ana@cell.test":{"sent":{"2026-11-19":41,"2026-11-18":36},"bounced":{"2026-11-19":1}}}`,
+		"inbound": `{"2026-11-19":{"received":116,"spam":12}}`,
+	}}
+	h := newHarness(t, guard)
+	code, body := h.do("GET", "/v0/mail/senders", "auditor", nil)
+	if code != 200 {
+		t.Fatalf("senders: %d %v", code, body)
+	}
+	var v mailSendersView
+	decode(t, body, &v)
+	if len(v.Days) != guardDays {
+		t.Fatalf("%d days", len(v.Days))
+	}
+	today, before := v.Days[guardDays-1], v.Days[guardDays-2]
+	if today.Sent != 41 || today.Bounced != 1 || today.Received == nil || *today.Received != 116 || *today.Spam != 12 {
+		t.Errorf("today %+v", today)
+	}
+	if before.Sent != 36 || before.Received != nil || before.Spam != nil {
+		t.Errorf("yesterday %+v", before)
+	}
+}

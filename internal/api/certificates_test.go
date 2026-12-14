@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A certificate reads as its names, its end and renewal, and is late once
@@ -35,5 +37,33 @@ func TestCertificateOf(t *testing.T) {
 	v = certificateOf(cert("", "", "", "False"), now)
 	if v.NotAfter != nil || v.Renews != nil || v.Ready || v.Late {
 		t.Errorf("new: %+v", v)
+	}
+}
+
+// The cell's certificates and an app's, the one that ends first first;
+// auditors read them, viewers do not (E-566).
+func TestListCertificates(t *testing.T) {
+	cert := func(ns, name, host, after string) *unstructured.Unstructured {
+		return &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "cert-manager.io/v1", "kind": "Certificate",
+			"metadata": map[string]any{"name": name, "namespace": ns},
+			"spec":     map[string]any{"dnsNames": []any{host}},
+			"status":   map[string]any{"notBefore": "2026-10-01T00:00:00Z", "notAfter": after, "conditions": []any{map[string]any{"type": "Ready", "status": "True"}}},
+		}}
+	}
+	h := newHarness(t, installed("notes", "oidc"),
+		cert(cell.SystemNamespace, "cell-wildcard", "*.cell.test", "2026-12-30T00:00:00Z"),
+		cert("app-notes", "notes-tls", "notes.example.org", "2026-12-20T00:00:00Z"))
+	if code, _ := h.do("GET", "/v0/certificates", "viewer", nil); code != 403 {
+		t.Errorf("a viewer reads the certificates: %d", code)
+	}
+	code, body := h.do("GET", "/v0/certificates", "auditor", nil)
+	if code != 200 {
+		t.Fatalf("certificates: %d %v", code, body)
+	}
+	var v struct{ Certificates []certificateView }
+	decode(t, body, &v)
+	if len(v.Certificates) != 2 || v.Certificates[0].Name != "notes-tls" || v.Certificates[1].Names[0] != "*.cell.test" || !v.Certificates[0].Ready {
+		t.Errorf("certificates: %+v", v.Certificates)
 	}
 }

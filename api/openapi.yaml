@@ -2234,8 +2234,9 @@ paths:
         limit of their own, and who sent to the most recipients today
         against their usual day. With the cell's mail per day for 14 days
         (E-566): sent, bounced, received and held as spam. Only the cell's
-        own mail server counts; a cell that sends through another server
-        has none (409 mail-none).
+        own mail server counts: a cell without one has days of zeros
+        without received and spam, and its outside server keeps the
+        numbers.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
