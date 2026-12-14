@@ -29,6 +29,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Arcs from "../../ds/viz/Arcs.svelte";
+  import CaughtBars from "../../ds/viz/CaughtBars.svelte";
   import SignInBars from "../../ds/viz/SignInBars.svelte";
   import type { PageProps } from "../page";
 
@@ -306,6 +307,7 @@
   {:else if l.key === "edge" && protection}
     {@const t = edgeToday(protection)}
     {#if protection.says}<p>{protection.says}</p>{/if}
+    {#if t.days.length}<CaughtBars days={t.days} />{/if}
     {#each t.reasons as r (r.reason)}
       <Row icon="net" title={r.reason} note="caught in the last day">{#snippet trail()}<b class="num">{r.count}</b>{/snippet}</Row>
     {/each}

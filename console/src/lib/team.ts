@@ -38,6 +38,16 @@ export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
 /** People: every account but an agent's. */
 export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS));
 
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" });
+
+/** A person who has not signed in yet: their invitation says why (E-563). */
+function newMark(u: User): Mark {
+  const i = u.invite;
+  if (i?.state === "expired") return { kind: "new", text: `the invitation of ${dayOf(i.sentAt)} ran out unused`, short: "link expired", tone: "warn" };
+  if (i?.state === "pending") return { kind: "new", text: `invited ${dayOf(i.sentAt)}${i.expires ? `, the link works until ${dayOf(i.expires)}` : ", the one-time password is still unused"}`, short: "invited", tone: "idle" };
+  return { kind: "new", text: "has not signed in yet", short: "not in yet", tone: "idle" };
+}
+
 /** What stands out about a person, worst first; none when all is well. */
 export type Mark = { kind: "removed" | "locked" | "new" | "factor" | "away"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
 const DAY = 864e5;
@@ -45,7 +55,7 @@ export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string
   if (u.deleteAt) return [{ kind: "removed", text: `removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}`, short: "removed", tone: "sleep" }];
   if (!u.active) return [{ kind: "locked", text: "locked, cannot sign in", short: "locked", tone: "sleep" }];
   const out: Mark[] = [];
-  if (!u.lastLogin && !u.machine) out.push({ kind: "new", text: "has not signed in yet", short: "not in yet", tone: "idle" });
+  if (!u.lastLogin && !u.machine) out.push(newMark(u));
   if (sec?.noSecondFactor.includes(u.username)) out.push({ kind: "factor", text: "signs in with a password alone", short: "no second factor", tone: "warn" });
   if (sec?.dormant.includes(u.username) && u.lastLogin) {
     const days = Math.floor((now - Date.parse(u.lastLogin)) / DAY);
