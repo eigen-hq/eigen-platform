@@ -7,12 +7,12 @@ test("an admin signs in and sees the console", async ({ page, baseURL }) => {
   await signIn(page, user, env("CONSOLE_ADMIN_PASSWORD"));
   await page.waitForURL(`${baseURL}/`);
   await expect(page.getByRole("button", { name: `Account of ${user}` })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page");
 
-  // The tone switch flips the page between night and paper and keeps the pick.
+  // The light or dark switch flips the page and keeps the pick (E-548).
   const before = await page.evaluate(() => getComputedStyle(document.body).color);
   await page.getByRole("button", { name: `Account of ${user}` }).click();
-  await page.getByRole("button", { name: /tone$/ }).click();
+  await page.getByRole("button", { name: /^(Light|Dark)$/ }).click();
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).color)).not.toBe(before);
   await page.reload();
   await expect(page.getByRole("button", { name: `Account of ${user}` })).toBeVisible();
@@ -24,7 +24,7 @@ test("an admin signs in and sees the console", async ({ page, baseURL }) => {
 test("a token the API refuses right after login shows an error, not a login loop", async ({ page, baseURL }) => {
   await page.route("**/v0/whoami", (route) => route.fulfill({ status: 401, contentType: "application/json", body: '{"error":"invalid token: test"}' }));
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"));
-  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "I could not open the console." })).toBeVisible();
   await expect(page.getByText("The API refused the new login: invalid token: test")).toBeVisible();
   await page.waitForTimeout(2000);
   expect(page.url()).toBe(`${baseURL}/`);
@@ -60,7 +60,7 @@ test("a sign-out that cannot reach the login says so and keeps no token", async 
   await page.route("**/v0/login", (route) => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"down"}' }));
   await page.getByRole("button", { name: `Account of ${user}` }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "I could not open the console." })).toBeVisible();
   await expect(page.getByText("The console cannot find its login (HTTP 503).")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("cell.tokens"))).toBeNull();
 });

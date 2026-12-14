@@ -7,29 +7,30 @@ icon: overview
 page: /
 ---
 
-The console is where you run the cell: `https://console.{{domain}}`. Its pages run along the top. What you see depends on your role (Guide: Who may do what).
+The console is where you run the cell: `https://console.{{domain}}`. Its places are in the bar on the left; on a phone the menu button at the top opens it. What you see depends on your role (Guide: Who may do what).
 
 ## The pages
 
-- **Overview**: the cell at a glance, what needs you, and the ask box for the agents.
+- **Start**: the cell at a glance. The headline says whether everything is fine; under it wait the decisions and to-dos for you, each answered right in its card; then a tile per area. A tile opens its detail one click deeper, and from there **Open page ›** leads to the area's page. On Start the tabs **Overview**, **Changes**, **Map** (admins) and **Knowledge** sit at the top.
 - **Apps**: what runs, what is on its way, and installing an app. Each app has a page of its own.
-- **Machines**: the machines of the cell and how busy they are.
+- **Team and access**: people, groups and how they sign in (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.
-- **Changes**: every change of the cell, the ones that wait for your decision first.
-- **Knowledge**: what people and apps know, as a cloud that shows what belongs together.
-- **Agents**: the agents' tasks, what they remember, and their web access (admins).
+- **Security**: what gets in and leaves the cell (admins; auditors read it).
+- **Machines and storage**: the machines of the cell and how busy they are.
+- **Addresses and mail**, **AI**: the cell's mail and its models and budgets (admins).
 
 ## In the corner
 
-- **Guide**, at the top right: this guide.
-- Your initials open the account menu: **Organization** (people, groups, sign-in, mail, models and budgets), **Audit log**, **Your assistant**, **Outside agents**, **Outside tools**, the night or paper tone, and signing out.
+- **Guide**, at the bottom of the bar: this guide. **Settings** under it changes how the console looks: light or dark, how lively, and a look of your own (Guide: Change how the console looks).
+- **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name.
+- Your initials open the account menu: **Agents** (admins), **Guide**, **Your assistant**, **Your own apps**, **Audit log**, **Outside agents**, **Outside tools**, the switch to **Light** or **Dark**, **Appearance**, and **Sign out**.
 - **Plan and bills**, in the same menu and on Organization, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
 ## Help where you are
 
 - Many pages have a **How it works** button. It opens the matching page of this guide right there.
-- The ask box on Overview takes a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide.
+- The agent sits in the bottom right corner of every page (admins). Press it, or use the line at the bottom of a tile's detail, and write a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide, right there.
 
 ## Details
 
-Every page has its own address to bookmark or share, such as `https://console.{{domain}}/backups`. Organization and Audit log are for admins; auditors read them. A person without a role sees Knowledge, the guide and **Your assistant**.
+Every page has its own address to bookmark or share, such as `https://console.{{domain}}/backups`. Team and access and Audit log are for admins; auditors read them. A person without a role sees Knowledge, the guide and **Your assistant**.

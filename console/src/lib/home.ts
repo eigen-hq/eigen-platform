@@ -108,7 +108,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
     const first = silent.length === 1 ? `${name(silent)} does not answer.` : `${silent.length} apps do not answer.`;
     return { lines: [first, wait || "The platform keeps checking and acts if this goes on."], mood: needs ? "you" : "busy" };
   }
-  if (problems) return { lines: [problems === 1 ? "The cell has a problem." : `The cell has ${problems} problems.`, wait || "See Your cell below."], mood: "you" };
+  if (problems) return { lines: [problems === 1 ? "The cell has a problem." : `The cell has ${problems} problems.`, wait || "See what the checks found."], mood: "you" };
   if (needs) return { lines: ["Everything is running.", wait], mood: "you" };
   if (!apps.length) return { lines: ["The cell is ready.", "Add the first app."], mood: "good" };
   return { lines: ["Everything is running.", "Nothing waits for you."], mood: "good" };

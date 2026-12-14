@@ -24,7 +24,7 @@ Result: the tile shows Installing, then **Installed**. Within a few minutes the 
 
 ## Ask an agent to install
 
-In the ask box on Overview, `https://console.{{domain}}/`, write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
+Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
 
 ## Sign in to the new app as its admin
 

@@ -13,7 +13,7 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 
 ## Ask
 
-1. Open Overview, `https://console.{{domain}}/`, or Agents, `https://console.{{domain}}/agents`. To ask about one app, use the ask box on that app's page.
+1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, from the account menu. To ask about one app, use the ask box on that app's page.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
 3. Optional: attach files with the paper clip, or drop them on the box.
 4. Press **Hand off**. The box says "Ops is on it".
@@ -29,11 +29,11 @@ Tip: the three bars beside the box set how hard it works: **Quick**, **Balanced*
 2. To go ahead, press **Go with this** on an option. An option that changes something shows the approval slip (Guide: Decide what waits for you).
 3. To ask more, write in the reply box below the answer. The same agent goes on with everything it found.
 
-When the agent needs a fact only you have, the task shows **Waiting for your reply** with its question, on Overview too. Answer in the reply box, or press one of its quick choices, such as the one marked **Recommended**.
+When the agent needs a fact only you have, the task shows **Waiting for your reply** with its question, and as a card on Start too. Answer in the reply box, or press one of its quick choices, such as the one marked **Recommended**.
 
 ## Hand over a whole job
 
-Ops does the work of running the company's people and apps, not only answers about it. Ask on Overview for the whole job, for example:
+Ops does the work of running the company's people and apps, not only answers about it. Ask the agent in the corner for the whole job, for example:
 
 - "Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app."
 - "Anna moves from Sales to Finance."
@@ -51,7 +51,7 @@ A plan never makes anyone an admin, manager, auditor or viewer of the cell, neve
 
 ## Do what only you can do
 
-Some things no agent reaches: a record at your domain provider, a port on the office router, a key from another service. The agent leaves those as a to-do under **Waiting for you** on Overview and on its task, with why it matters and who can do it.
+Some things no agent reaches: a record at your domain provider, a port on the office router, a key from another service. The agent leaves those as a to-do as a card on Start and on its task, with why it matters and who can do it.
 
 1. Press **Show me how** and follow the steps. Each value has a copy button.
 2. Press **I did this**.
@@ -60,7 +60,7 @@ Result: the agent checks it, closes the to-do and goes on with the task. If some
 
 ## Give an agent a right it lacks
 
-When an agent needs something it may not do, such as reading another app's logs, it asks. The request is under **Waiting for you** on Overview and on its task: what it wants to do, why, and the right it lacks.
+When an agent needs something it may not do, such as reading another app's logs, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
 
 1. Press **For this task** to allow it until the task ends, **Always** to allow it in every task, or **No**.
 

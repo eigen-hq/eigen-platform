@@ -1,0 +1,153 @@
+<script lang="ts">
+  // Search (E-548): a place, an app, or, when nothing fits, a question for
+  // the agent. Arrows move, Enter opens, Esc closes.
+  import { onMount } from "svelte";
+  import Icon from "../ds/Icon.svelte";
+  import type { IconName } from "../ds/icons";
+  import { api } from "../lib/api/client";
+  import { itemPath } from "../lib/route";
+  import { ask } from "./ask.svelte";
+  import { ACCOUNT, SIDEBAR, START_TABS, visible, type Place, type Role } from "./nav";
+
+  let { role, onclose }: { role: Role; onclose: () => void } = $props();
+
+  type Hit = { label: string; note: string; icon: IconName; href?: string; words?: string };
+  let q = $state("");
+  let active = $state(0);
+  let apps = $state<Hit[]>([]);
+  let field = $state<HTMLInputElement>();
+
+  const places: Hit[] = [...START_TABS, ...SIDEBAR.filter((p): p is Place => typeof p !== "string"), ...ACCOUNT]
+    .filter((p, i, all) => visible(p, role) && all.findIndex((x) => x.href === p.href) === i)
+    .map((p) => ({ label: p.label, note: "", words: p.words, icon: p.icon, href: p.href }));
+
+  onMount(() => {
+    field?.focus();
+    if (role === "none") return;
+    api.GET("/v0/apps").then(
+      (r) => (apps = (r.data ?? []).map((a) => ({ label: a.title || a.name, note: `App · ${a.name}`, icon: "apps" as IconName, href: itemPath("/apps", a.name) }))),
+      (e: unknown) => console.error("search: the apps did not load", e),
+    );
+  });
+
+  const hits = $derived.by(() => {
+    const t = q.trim().toLowerCase();
+    const all = [...places, ...apps];
+    const found = t ? all.filter((h) => `${h.label} ${h.note} ${h.words ?? ""}`.toLowerCase().includes(t)) : places.slice(0, 7);
+    return [...found.slice(0, 8), ...(t && ask.can ? [{ label: `Ask the agent: “${q.trim()}”`, note: "It answers right here, in the corner", icon: "spark" as IconName }] : [])];
+  });
+  $effect(() => {
+    void q;
+    active = 0;
+  });
+
+  function go(h: Hit) {
+    onclose();
+    if (h.href) {
+      history.pushState(null, "", h.href);
+      dispatchEvent(new PopStateEvent("popstate"));
+    } else ask.open(q.trim());
+  }
+  function keys(e: KeyboardEvent) {
+    if (e.key === "Escape") onclose();
+    else if (e.key === "ArrowDown") (e.preventDefault(), (active = Math.min(hits.length - 1, active + 1)));
+    else if (e.key === "ArrowUp") (e.preventDefault(), (active = Math.max(0, active - 1)));
+    else if (e.key === "Enter" && hits[active]) (e.preventDefault(), go(hits[active]!));
+  }
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="over" onclick={onclose}>
+  <div class="box" role="dialog" aria-label="Search" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+    <label class="in">
+      <Icon name="search" size={18} />
+      <input bind:this={field} bind:value={q} onkeydown={keys} type="text" placeholder="An app, a place or a question" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="hits" />
+      <kbd class="kbd">Esc</kbd>
+    </label>
+    <div id="hits" role="listbox" aria-label="Results">
+      {#each hits as h, i (h.label + i)}
+        <button role="option" aria-selected={i === active} class:act={i === active} onpointerenter={() => (active = i)} onclick={() => go(h)}>
+          <span class="ic"><Icon name={h.icon} /></span><span class="nm">{h.label}{#if h.note}<small>{h.note}</small>{/if}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
+</div>
+
+<style>
+  .over {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 64px var(--s4) 0;
+    background: rgba(0, 0, 0, 0.32);
+    animation: fadein 0.18s ease both;
+  }
+  .box {
+    width: min(560px, 100%);
+    padding: 6px;
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+    box-shadow: var(--shadow-lg);
+    animation: popin 0.22s var(--ease) both;
+  }
+  .in {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    padding: 0 12px;
+    color: var(--mute);
+  }
+  .in input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: var(--t-lead);
+    color: var(--ink);
+  }
+  #hits {
+    display: grid;
+    gap: 2px;
+    padding: 6px 2px 2px;
+    border-top: 1px solid var(--hl);
+  }
+  button {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    text-align: left;
+    font-size: var(--t-sm);
+  }
+  button.act {
+    background: var(--tint-ink);
+  }
+  .ic {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+  }
+  .nm {
+    font-weight: 600;
+    min-width: 0;
+  }
+  small {
+    display: block;
+    font-weight: 400;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+</style>
