@@ -14,6 +14,7 @@ metadata:
     cell.internal/capabilities: notes
 spec:
   title: HedgeDoc
+  usedFor: Shared notes
   version: "1.12.3"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

@@ -29,11 +29,11 @@ func TestPreferences(t *testing.T) {
 	waiting.Spec.Kind, waiting.Spec.Requester = "ask", cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
 	h := newHarness(t, waiting)
 	code, body := h.do("GET", "/v0/me/preferences", "admin", nil)
-	if code != 200 || field(body, "length") != "normal" || field(body, "words") != "plain" || field(body, "quietFrom") != 18.0 ||
-		field(body, "quietUntil") != 8.0 || field(body, "warned") != true || field(body, "timeZone") != "UTC" {
+	if code != 200 || field(body, "length") != "normal" || field(body, "words") != "plain" || field(body, "quietFrom") != 0.0 ||
+		field(body, "quietUntil") != 0.0 || field(body, "emergency") != "mail" || field(body, "warned") != true || field(body, "timeZone") != "UTC" {
 		t.Fatalf("defaults: %d %v", code, body)
 	}
-	set := map[string]any{"length": "short", "words": "technical", "quietFrom": 22, "quietUntil": 6}
+	set := map[string]any{"length": "short", "words": "technical", "quietFrom": 22, "quietUntil": 6, "emergency": "channels"}
 	if code, body := h.do("PUT", "/v0/me/preferences", "admin", set); code != 200 || field(body, "length") != "short" || field(body, "quietUntil") != 6.0 {
 		t.Fatalf("set: %d %v", code, body)
 	}
@@ -45,8 +45,9 @@ func TestPreferences(t *testing.T) {
 		body  map[string]any
 		code  int
 	}{
-		{"admin", map[string]any{"length": "tiny", "words": "plain", "quietFrom": 1, "quietUntil": 2}, 400},
-		{"admin", map[string]any{"length": "short", "words": "plain", "quietFrom": 24, "quietUntil": 2}, 400},
+		{"admin", map[string]any{"length": "tiny", "words": "plain", "quietFrom": 1, "quietUntil": 2, "emergency": "mail"}, 400},
+		{"admin", map[string]any{"length": "short", "words": "plain", "quietFrom": 1, "quietUntil": 2, "emergency": "call"}, 400},
+		{"admin", map[string]any{"length": "short", "words": "plain", "quietFrom": 24, "quietUntil": 2, "emergency": "mail"}, 400},
 		{"assistant", set, 403},
 		{"agent", set, 403},
 	} {

@@ -171,6 +171,11 @@
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 
 <div class="blk two">
+  {#if u.invite && u.invite.state !== "accepted" && !u.machine}
+    <Row icon="mail" title={u.invite.state === "expired" ? "Invitation ran out" : "Invitation waits"} note="sent {day(u.invite.sentAt)}{u.invite.by ? ` by ${u.invite.by}` : ''}{u.invite.expires ? `, the link ${u.invite.state === 'expired' ? 'worked until' : 'works until'} ${day(u.invite.expires)}` : ', a one-time password, valid until it is used'}">
+      {#snippet trail()}{#if admin && u.active}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send again"}</button>{/if}{/snippet}
+    </Row>
+  {/if}
   <Row icon="login" title="Last signed in" note={u.lastLogin ? ago(u.lastLogin) : u.machine ? "a script signs in with its app password" : "never yet"} />
   {#if u.machine}
     <Row icon="key" title="App password" note="for the script that signs in as this account">

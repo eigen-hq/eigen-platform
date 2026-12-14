@@ -17,6 +17,7 @@ metadata:
     cell.internal/capabilities: notes
 spec:
   title: Memos
+  usedFor: Notes
   version: "26.11.3"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

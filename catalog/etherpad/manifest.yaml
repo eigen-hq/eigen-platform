@@ -14,6 +14,7 @@ metadata:
     cell.internal/capabilities: notes
 spec:
   title: Etherpad
+  usedFor: Shared text
   version: "3.3.22"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

@@ -574,6 +574,47 @@ function dnsView(c: Cell): S["DNS"] {
   };
 }
 let dnsDecided = false;
+// What an admin moved past the update window (E-562), by app.
+let postponed: Record<string, { until: string; by: string; reason?: string }> = {};
+
+/** The next moment the window is open at or after t; the mock counts in UTC. */
+function nextOpen(w: S["UpdateSettings"], t: number): number {
+  const d = new Date(t);
+  d.setUTCMinutes(0, 0, 0);
+  for (let i = 0; i < 49; i++, d.setUTCHours(d.getUTCHours() + 1)) if (((d.getUTCHours() - w.start + 24) % 24) < w.hours && d.getTime() + 3_600_000 > t) return Math.max(d.getTime(), t);
+  return t;
+}
+/** When the n-th window from t on ends. */
+function skipWindows(w: S["UpdateSettings"], t: number, n: number): number {
+  for (let i = 0; i < n; i++) {
+    t = nextOpen(w, t);
+    while (((new Date(t).getUTCHours() - w.start + 24) % 24) < w.hours) t += 3_600_000;
+  }
+  return t;
+}
+function pendingUpdates(c: Cell, viewer: boolean): S["PendingUpdate"][] {
+  const now = Date.now();
+  return c.apps.flatMap((a) => {
+    const e = c.catalog.find((x) => x.name === a.name);
+    const spec = a.spec as { autoUpdate?: boolean };
+    if (!e || e.version === a.version || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
+    const u: S["PendingUpdate"] = { app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, state: spec.autoUpdate ? "window" : "holds" };
+    const p = postponed[a.name];
+    if (u.state === "window") {
+      u.runsAt = new Date(nextOpen(c.updateSettings, p && Date.parse(p.until) > now ? Date.parse(p.until) : now)).toISOString();
+      if (p && Date.parse(p.until) > now) {
+        u.state = "postponed";
+        u.postponed = viewer ? { until: p.until } : p;
+      }
+    }
+    return [u];
+  });
+}
+// The project's own words, for the apps the mock knows them of.
+const releaseNotes: Record<string, string[]> = {
+  nextcloud: ["Fixed", "- Files that failed to upload on slow connections are retried", "- Calendar invitations from other servers show the right time zone", "Security", "- Closes a hole in public share links"],
+  "uptime-kuma": ["- Faster dashboard for many monitors", "- Notification templates"],
+};
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
@@ -1327,7 +1368,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `no person "${b}"`);
       if (!u.active) throw new Refused(409, `${b} is locked: unlock them first`);
-      return u.email ? { mailed: true, expires: new Date(Date.now() + 7 * 864e5).toISOString() } : { mailed: false, link: `https://console.${c.mailboxes.domain}`, password: "mock-" + crypto.randomUUID().slice(0, 8) };
+      const sentAt = new Date().toISOString();
+      if (u.email) {
+        const expires = new Date(Date.now() + 7 * 864e5).toISOString();
+        u.invite = { state: "pending", sentAt, expires, by: me.username };
+        return { mailed: true, expires };
+      }
+      u.invite = { state: "pending", sentAt, by: me.username };
+      return { mailed: false, link: `https://console.${c.mailboxes.domain}`, password: "mock-" + crypto.randomUUID().slice(0, 8) };
     }
     case "POST users/:name/tokens":
       return { token: "mock-" + crypto.randomUUID().replaceAll("-", "") };
@@ -1695,6 +1743,27 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.company = { name };
       return c.company;
     }
+    case "GET updates":
+      return pendingUpdates(c, role === "viewer");
+    case "GET updates/:name/notes": {
+      const version = query.get("version") || pendingUpdates(c, false).find((u) => u.app === b)?.to;
+      if (!version) throw new Refused(404, `no update of "${b}" waits; name the version to read its notes`);
+      const lines = releaseNotes[b!];
+      return lines
+        ? { app: b, version, available: true, title: `${find(c.apps, b!, "app").title ?? b} ${version}`, url: `https://github.com/example/${b}/releases/tag/v${version}`, lines }
+        : { app: b, version, available: false, why: `The project has no release notes for version ${version}.`, lines: [] };
+    }
+    case "PUT updates/:name/postponement": {
+      const { windows, reason } = body as S["PostponeRequest"];
+      if (!Number.isInteger(windows) || windows < 1 || windows > 30) throw new Refused(400, "windows is 1 to 30, reason at most 200 characters");
+      const u = pendingUpdates(c, false).find((x) => x.app === b);
+      if (!u?.runsAt) throw new Refused(409, `no update of "${b}" waits for the update window, so there is nothing to move`);
+      postponed[b!] = { until: new Date(skipWindows(c.updateSettings, Date.parse(u.runsAt), windows)).toISOString(), by: me.username, ...(reason ? { reason } : {}) };
+      return pendingUpdates(c, false).find((x) => x.app === b);
+    }
+    case "DELETE updates/:name/postponement":
+      delete postponed[b!];
+      return undefined;
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
@@ -1726,7 +1795,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         says: `Every protection is on. In the last day the detection caught 14 addresses, mostly password guessing; ${edgeBans.length} are kept out now.`,
         settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
         off: [],
-        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312 },
+        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
         underAttack: [],
         held: [],
         apps: [],

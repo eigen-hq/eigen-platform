@@ -461,6 +461,10 @@ export function cell(now: number, domain: string): Cell {
     entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
+  // The short word for what each app is for (E-562).
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", paperless: "Scans" };
+  for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
+
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
     const open = phase === "WaitingForApproval" || phase === "Running" || phase === "Pending";
     return {
@@ -752,7 +756,7 @@ export function cell(now: number, domain: string): Cell {
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
     node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
-    node("m3", { site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
+    node("m3", { planned: { kind: "window", until: at(-2 * HOUR), by: "anna" }, site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
     node("m4", { address: "10.0.0.14", address6: "2001:db8:1::14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
   ];
@@ -1471,6 +1475,8 @@ export function cell(now: number, domain: string): Cell {
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
     { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR) },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
+    { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
+    { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
@@ -1972,6 +1978,8 @@ export function cell(now: number, domain: string): Cell {
       { id: "6", actorKind: "agent", actor: "ops", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
       { id: "5", actorKind: "operator", actor: "cell-operator", action: "update", targets: ["app/nextcloud", "change/nextcloud-update-3f8a"], outcome: "succeeded", startedAt: at(3 * HOUR - 2 * MIN), endedAt: at(3 * HOUR - 6 * MIN) },
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
+      { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
+      { id: "31", actorKind: "person", actor: "jonas", action: "unlockUser", targets: ["user/lea"], outcome: "succeeded", startedAt: at(4 * DAY + 3 * HOUR), endedAt: at(4 * DAY + 3 * HOUR) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },

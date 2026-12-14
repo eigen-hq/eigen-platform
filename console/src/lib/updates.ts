@@ -36,16 +36,34 @@ export function stuck(changes: Change[], now = Date.now(), days = 7): Change[] {
   return [...latest.values()].filter((c) => (c.phase === "RolledBack" || c.phase === "Failed") && now - Date.parse(whenOf(c)) < days * 86_400_000);
 }
 
-export type Item = { id: string; app: string; kind: "done" | "failed" | "run" | "plan" | "wait"; version: string; at?: string; change?: Change; behind?: Behind };
-export type Slot = { key: string; label: string; when: "past" | "now" | "next" | "wait"; items: Item[] };
+export type Plan = S["PendingUpdate"];
+
+/** When an update may start, in words: "now", "tonight at 01:00", "Sat night at 01:00". */
+export function runsIn(runsAt: string, now = Date.now()): string {
+  const t = Date.parse(runsAt);
+  if (t - now < 5 * 60_000) return "now, the window is open";
+  const hhmm = new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const night = later(runsAt);
+  return `${night === later(new Date(now).toISOString()) ? "tonight" : night} at ${hhmm}`;
+}
+export type Item = { id: string; app: string; kind: "done" | "failed" | "run" | "plan" | "wait"; version: string; at?: string; change?: Change; behind?: Behind; plan?: Plan };
+export type Slot = { key: string; label: string; when: "past" | "now" | "next" | "later" | "wait"; items: Item[] };
+
+/** The night a postponed update runs, as the slot says it: "Sat night". A window that opens after midnight belongs to the evening before. */
+export const later = (runsAt: string) => {
+  const d = new Date(runsAt);
+  if (d.getHours() < 12) d.setDate(d.getDate() - 1);
+  return `${d.toLocaleDateString("en", { weekday: "short" })} night`;
+};
 
 /**
  * The week of updates as slots, left to right: the four days before, today
  * with what runs now, the next window, and what waits for a person. An
  * app that takes the catalog's version by itself comes in the window; one
- * that holds its version waits.
+ * that holds its version waits. One an admin postponed comes in a slot of
+ * its own, on the day the platform says it runs (plans, from /v0/updates).
  */
-export function timeline(changes: Change[], held: Behind[], window: string, now = Date.now()): Slot[] {
+export function timeline(changes: Change[], held: Behind[], window: string, now = Date.now(), plans: Plan[] = []): Slot[] {
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   const dayStart = (back: number) => {
@@ -70,12 +88,16 @@ export function timeline(changes: Change[], held: Behind[], window: string, now 
     items: endedOn(dayStart(back), dayStart(back - 1)),
   }));
   const runs = versions.filter((c) => c.phase === "Running" || c.phase === "Pending" || c.phase === "").map((c) => item(c, "run"));
-  const behindItem = (b: Behind, kind: Item["kind"]): Item => ({ id: `behind/${b.app}`, app: b.app, kind, version: b.to, behind: b });
+  const planOf = (b: Behind) => plans.find((p) => p.app === b.app);
+  const behindItem = (b: Behind, kind: Item["kind"]): Item => ({ id: `behind/${b.app}`, app: b.app, kind, version: b.to, behind: b, plan: planOf(b) });
+  const postponed = held.filter((b) => b.auto && !b.tried && planOf(b)?.state === "postponed");
+  const nights = [...new Set(postponed.map((b) => later(planOf(b)!.runsAt!)))];
   return [
     ...past,
     { key: "today", label: "Today", when: "now", items: [...endedOn(midnight.getTime(), Infinity), ...runs] },
     // A version that went back once is not tried again by itself: it waits.
-    { key: "next", label: window, when: "next", items: held.filter((b) => b.auto && !b.tried).map((b) => behindItem(b, "plan")) },
+    { key: "next", label: window, when: "next", items: held.filter((b) => b.auto && !b.tried && !postponed.includes(b)).map((b) => behindItem(b, "plan")) },
+    ...nights.map((n): Slot => ({ key: `later/${n}`, label: n, when: "later", items: postponed.filter((b) => later(planOf(b)!.runsAt!) === n).map((b) => behindItem(b, "plan")) })),
     {
       key: "wait",
       label: "Waits for you",

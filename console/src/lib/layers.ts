@@ -60,7 +60,8 @@ export function edgeToday(p: S["Protection"]) {
   const n = (v: unknown) => (typeof v === "number" ? v : 0);
   const reasons = Array.isArray(t.reasons) ? t.reasons.filter((r): r is { reason: string; count: number } => !!r && typeof r.reason === "string" && typeof r.count === "number") : [];
   const unknown = Array.isArray(t.unknown) ? t.unknown.filter((u): u is string => typeof u === "string") : [];
-  return { caught: n(t.caught), banned: n(t.banned), refused: typeof t.refused === "number" ? t.refused : undefined, reasons, unknown };
+  const days = Array.isArray(t.days) ? t.days.filter((v): v is number => typeof v === "number") : [];
+  return { days, caught: n(t.caught), banned: n(t.banned), refused: typeof t.refused === "number" ? t.refused : undefined, reasons, unknown };
 }
 
 /** The layers the parts that loaded describe, in the order of the picture, the innermost first. */

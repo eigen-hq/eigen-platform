@@ -5843,6 +5843,58 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/updates:
+    get:
+      operationId: listUpdates
+      x-assistant: true
+      description: "Which updates wait and when each runs (E-562): per app the catalog has a newer version of its image for, `from` and `to`, and its `state`: `window` (the operator takes it by itself in the update window), `postponed` (an admin moved it, by `postponed.until`), `holds` (the app holds its version, so a person updates it) or `wentBack` (this version rolled back once and is not tried again by itself). `runsAt` is the moment the operator may start it, now while the window is open. Every role reads it; `postponed.by` and `postponed.reason` are for admins, managers and auditors (E-63)."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The waiting updates., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/PendingUpdate"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/updates/{name}/notes:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: version, in: query, description: "The version to read the notes of; the one that waits for the app when left out.", schema: {type: string, maxLength: 40}}
+    get:
+      operationId: getUpdateNotes
+      x-assistant: true
+      description: "What the version that waits for an app brings, as the project wrote it in its release notes (E-562). The cell reads the project's releases feed (Atom, at the catalog's source address plus /releases.atom, which GitHub, Forgejo and Gitea serve) only when this is asked, and shows the notes as plain lines, never a summary of its own. `available` is false when there are none, and `why` says so in plain words. 404 when no version is named and no update waits for the app. Every role reads it."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The release notes., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateNotes"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/updates/{name}/postponement:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: postponeUpdate
+      description: "Moves the app's update past the next `windows` update windows (admins, E-562): the operator takes none for the app before then and the window after takes it as usual. An update that is already postponed moves further on. The reason is shown to admins, managers and auditors beside the update. 409 when no update of the app waits for the window (it holds its version, went back or runs already)."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PostponeRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The update as it stands now., content: {application/json: {schema: {$ref: "#/components/schemas/PendingUpdate"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: resumeUpdate
+      description: "Takes a postponement back (admins, E-562): the next update window takes the update. Nothing happens when none is set."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Taken back.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/tools:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -7705,6 +7757,7 @@ components:
       properties:
         name: {type: string}
         title: {type: string}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent without one."}
         capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
         perPerson: {type: boolean, description: "Each person switches their own copy on under Your assistant; nobody installs it for the company (E-502)."}
         description: {type: string, description: "What the app is for, in one plain sentence."}
@@ -7871,6 +7924,7 @@ components:
               user: {type: string}
               effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup."}
         title: {type: string}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. An admin names their own app's with PATCH /v0/apps/{name} and patch {usedFor}."}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}
@@ -8546,7 +8600,7 @@ components:
         settings: {type: object, additionalProperties: true}
         ceilings: {type: object, additionalProperties: true}
         "off": {type: array, items: {type: string}}
-        today: {type: object, additionalProperties: true}
+        today: {type: object, additionalProperties: true, description: "What the edge did in the last day: banned, caught, reasons, refused (route limits), unknown, and `days`: what the detection caught on each of the last 14 UTC days, today last (E-563). It keeps its alerts 30 days; left out when it does not answer."}
         underAttack: {type: array, items: {type: object, additionalProperties: true}}
         held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
         apps: {type: array, items: {type: object, additionalProperties: true}}
@@ -10153,6 +10207,45 @@ components:
       required: [name]
       properties:
         name: {type: string, maxLength: 100, description: "The company's name as people know it, such as Mueller Bau GmbH; empty while unset."}
+    PendingUpdate:
+      type: object
+      additionalProperties: false
+      required: [app, title, from, to, state]
+      properties:
+        app: {type: string}
+        title: {type: string}
+        from: {type: string, description: The version it runs.}
+        to: {type: string, description: The catalog's newer version.}
+        state: {type: string, enum: [window, postponed, holds, wentBack], description: "window: it takes the version by itself in the update window. postponed: an admin moved it. holds: the app holds its version. wentBack: this version rolled back once, so it waits for a person."}
+        runsAt: {type: string, format: date-time, description: "When the operator may start it: now while the window is open; for window and postponed only."}
+        postponed:
+          type: object
+          additionalProperties: false
+          required: [until]
+          description: Set while an admin has moved it.
+          properties:
+            until: {type: string, format: date-time, description: It does not run before this moment.}
+            by: {type: string, description: "Who moved it; empty for viewers."}
+            reason: {type: string, description: "Why, in the admin's words; empty for viewers."}
+    PostponeRequest:
+      type: object
+      additionalProperties: false
+      required: [windows]
+      properties:
+        windows: {type: integer, minimum: 1, maximum: 30, description: How many update windows the update skips.}
+        reason: {type: string, maxLength: 200, description: "Why, such as the month-end close; shown beside the update."}
+    UpdateNotes:
+      type: object
+      additionalProperties: false
+      required: [app, version, available, lines]
+      properties:
+        app: {type: string}
+        version: {type: string, description: The version that waits.}
+        available: {type: boolean, description: The project's release notes for that version were found.}
+        why: {type: string, description: "Why there are none, in plain words; only when available is false."}
+        title: {type: string, description: The release's title.}
+        url: {type: string, description: "The release page at the project, https only."}
+        lines: {type: array, items: {type: string}, description: "The notes as plain lines, at most 40; a list item starts with - ."}
     UpdateSettingsRequest:
       type: object
       additionalProperties: false
@@ -10173,6 +10266,16 @@ components:
         groups: {type: array, items: {type: string}}
         active: {type: boolean, description: False while the account is locked.}
         lastLogin: {type: string, format: date-time, description: Left out if the person never signed in.}
+        invite:
+          type: object
+          additionalProperties: false
+          required: [state, sentAt]
+          description: "The last invite (`POST /v0/users/{name}/invite`, E-563). Left out for a person never invited. Read as `lastLogin` is."
+          properties:
+            state: {type: string, enum: [pending, expired, accepted], description: "pending: not used yet and still valid; expired: a mailed link ran out unused (send it again); accepted: the person signed in after it was sent."}
+            sentAt: {type: string, format: date-time}
+            expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
+            by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
         mailRevoking: {type: boolean, description: "Only in the answer to a lock, and only true: see MailLater."}
         machine: {type: boolean, description: "Only true: an account of a script or an agent, signing in with an app password and no second factor."}
         deleteAt: {type: string, format: date-time, description: "A removed person: locked, and deleted at this time unless an unlock restores them first."}
@@ -10910,22 +11013,24 @@ components:
     Preferences:
       type: object
       additionalProperties: false
-      required: [length, words, quietFrom, quietUntil]
+      required: [length, words, quietFrom, quietUntil, emergency]
       properties:
         length: {type: string, enum: [short, normal, long], description: "How long the agents' answers are."}
         words: {type: string, enum: [plain, technical], description: "plain explains technical terms; technical shows versions, limits and logs without explaining."}
-        quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; 18 by default."}
-        quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends; 8 by default. The same as quietFrom: no quiet hours."}
+        quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; no quiet hours by default (E-568)."}
+        quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends. The same as quietFrom: no quiet hours."}
+        emergency: {type: string, enum: [mail, channels], description: "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."}
     MyPreferences:
       type: object
       additionalProperties: false
       description: "Preferences, with what they govern for the person (E-554)."
-      required: [length, words, quietFrom, quietUntil, timeZone, warned, mail]
+      required: [length, words, quietFrom, quietUntil, emergency, timeZone, warned, mail]
       properties:
         length: {type: string, enum: [short, normal, long]}
         words: {type: string, enum: [plain, technical]}
         quietFrom: {type: integer, minimum: 0, maximum: 23}
         quietUntil: {type: integer, minimum: 0, maximum: 23}
+        emergency: {type: string, enum: [mail, channels]}
         timeZone: {type: string, description: "The cell's time zone, which the quiet hours count in."}
         warned: {type: boolean, description: "The person gets the cell's warnings, as an admin; for anyone else quiet hours change nothing today."}
         mail: {type: string, description: "Where warnings and emergencies reach them; empty for nowhere. Emergencies come in the quiet hours too."}

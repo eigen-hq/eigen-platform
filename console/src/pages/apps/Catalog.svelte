@@ -92,7 +92,7 @@
   const coming = $derived((catalog ?? []).filter((e) => stateOf(e) === "coming" || stateOf(e) === "asked"));
   const free = $derived((catalog ?? []).filter((e) => stateOf(e) === "free"));
   const markOf = (e: Entry) => mark(logoKeys({ name: e.name, spec: e.manifest }));
-  const purpose = (e: Entry) => purposeName(e.capabilities);
+  const purpose = (e: Entry) => purposeName(e.capabilities, e.usedFor);
 
   const head = $derived.by(() => {
     if (!catalog) return null;

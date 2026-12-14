@@ -63,6 +63,7 @@ func (s *Server) catalogEntry(name string) (*cellv1.App, error) {
 type catalogEntry struct {
 	Name        string `json:"name"`
 	Title       string `json:"title"`
+	UsedFor     string `json:"usedFor,omitempty"`
 	Description string `json:"description"`
 	Category    string `json:"category"`
 	Version     string `json:"version"`
@@ -87,7 +88,7 @@ type catalogEntry struct {
 }
 
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
-	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, Version: a.Spec.Version, Source: "image",
+	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, UsedFor: a.Spec.UsedFor, Version: a.Spec.Version, Source: "image",
 		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a)), PerPerson: a.Annotations[cellv1.AnnotationPerPerson] == "true"}

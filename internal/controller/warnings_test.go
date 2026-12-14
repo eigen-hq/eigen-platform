@@ -149,6 +149,20 @@ func TestWarnings(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != asleep {
 		t.Errorf("at night: %v %v %+v", err, got.Annotations, mails)
 	}
+	// A failing backup puts data at risk: it reaches the sleeping admins (E-568).
+	risk := task("risk", "Operator", time.Minute)
+	risk.Annotations = map[string]string{cellv1.AnnotationFinding: "backup/app-blog"}
+	risk.Spec.App = "blog"
+	if err := c.Create(ctx, risk); err != nil {
+		t.Fatal(err)
+	}
+	risk.Status.Phase = cellv1.RunFailed
+	if err := errors.Join(c.Status().Update(ctx, risk), run("risk")); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Name: "risk"}, &got); err != nil || got.Annotations[WarnedAnnotation] == asleep || got.Annotations[WarnedAnnotation] == "" {
+		t.Errorf("backup at night: %v %v", err, got.Annotations)
+	}
 }
 
 // A change a task proposed (E-109) warns IT of each failure once: while its

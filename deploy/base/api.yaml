@@ -792,8 +792,9 @@ spec:
             preStop:
               sleep: {seconds: 5}
           resources:
-            requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            requests: {cpu: 10m, memory: 64Mi}
+            # 128Mi ran out on the test cell (OOMKilled 2026-12-14).
+            limits: {memory: 256Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

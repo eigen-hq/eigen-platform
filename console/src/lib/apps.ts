@@ -10,8 +10,9 @@ type S = components["schemas"];
 type App = S["App"];
 type Task = S["Task"];
 
-/** What an app is for, from the jobs it does: "Calendar, contacts and more"; empty when nobody said. */
-export function purposeName(jobs: S["AppJob"][] | undefined): string {
+/** What an app is for: the short word it carries ("Passwords", E-562), else the jobs it does ("Calendar, contacts and more"); empty when nobody said. */
+export function purposeName(jobs: S["AppJob"][] | undefined, usedFor?: string): string {
+  if (usedFor) return usedFor;
   const t = (jobs ?? []).map((j) => j.title);
   // "AI assistant" keeps its capitals; "Contacts" reads as "contacts" in the middle.
   const low = (s: string) => (/^.[a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
