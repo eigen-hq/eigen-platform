@@ -14,7 +14,7 @@ Before you start: you need an admin role to switch a model. Everyone who may ope
 ## See what an app uses
 
 1. Open Apps, `https://console.{{domain}}/apps`, and open the app.
-2. Under **AI**, each name the app calls is one row: which model answers it, with the maker's logo, and what it used since the model gateway last started (tokens in and out, calls).
+2. Under **AI**, each name the app calls is one row: who answers it, with the maker's logo, and how many calls it made since the model gateway last started. The exact model and its tokens are under **Show for technicians**.
 3. **Dictation and reading aloud** shows when the app uses the cell's speech model and voice: how many recordings it had written down and how many texts it had read aloud.
 
 Result: you see at a glance what the app costs in AI and where its requests go.

@@ -27,12 +27,10 @@
   import { plural, quantity } from "../../lib/text";
   import { ago, localTimes } from "../../lib/time";
   import { marksOf } from "../../lib/audit";
-  import { roof, series, spanMs, type Span, type Usage } from "../../lib/usage";
+  import { roof, series, spanMs, spans, type Span, type Usage } from "../../lib/usage";
   import Failure from "../../lib/ui/Failure.svelte";
-  import EventList from "../../lib/ui/EventList.svelte";
   import ReachCharts from "../../lib/ui/ReachCharts.svelte";
   import Reserved from "../../lib/ui/Reserved.svelte";
-  import Spans from "../../lib/ui/Spans.svelte";
   import UsageChart from "../../lib/ui/UsageChart.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -52,7 +50,7 @@
   import Outages from "../../ds/viz/Outages.svelte";
   import Pulse from "../../ds/viz/Pulse.svelte";
   import CallPath from "../../ds/viz/CallPath.svelte";
-  import AppActsFor from "../../views/AppActsFor.svelte";
+  import ActsFor from "./app/ActsFor.svelte";
   import AppAdapted from "../../views/AppAdapted.svelte";
   import AppChange from "../../views/AppChange.svelte";
   import Keys from "./app/Keys.svelte";
@@ -61,14 +59,15 @@
   import DataCopy from "./app/DataCopy.svelte";
   import Database from "./app/Database.svelte";
   import Place from "./app/Placement.svelte";
-  import AppKnowledge from "../../views/AppKnowledge.svelte";
+  import Knowledge from "./app/Knowledge.svelte";
   import AppMalware from "../../views/AppMalware.svelte";
-  import AppModels from "../../views/AppModels.svelte";
-  import AppPurpose from "../../views/AppPurpose.svelte";
+  import Models from "./app/Models.svelte";
+  import Purpose from "./app/Purpose.svelte";
   import AppScan from "../../views/AppScan.svelte";
-  import AppWiring from "../../views/AppWiring.svelte";
-  import ChartActions from "../../views/ChartActions.svelte";
-  import ContainerPanel from "../../views/ContainerPanel.svelte";
+  import Wiring from "./app/Wiring.svelte";
+  import Actions from "./app/Actions.svelte";
+  import Events from "./app/Events.svelte";
+  import Inside from "./app/Container.svelte";
   import DeployStart from "../../views/DeployStart.svelte";
   import SignIn from "./app/SignIn.svelte";
   import MalwareLimits from "../../views/MalwareLimits.svelte";
@@ -390,7 +389,7 @@
   });
 
   // The part opened one click deeper.
-  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls";
+  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls" | "container";
   let peek = $state<Peek>("");
   let changing = $state(false);
   $effect(() => {
@@ -827,10 +826,6 @@
       {#if needs.turn === true}<Row icon="phone" title="Calls between browsers" note={app.without.find((w) => w.need === "turn")?.message ?? (waitFor("turn") || "Relayed through the cell when people are on different networks")} />{/if}
       {#if wantsCalls}
         <Row icon="phone" title="Calls" note={app.sfu?.message || (app.sfu?.ready ? "The call server answers" : waitFor("call server") || "Setting up the call server")}>{#snippet trail()}{@render more("calls", "How calls get in")}{/snippet}</Row>
-        {#each app.ports.filter((x) => x.name === "sfu-tcp" || x.name === "sfu-udp") as x (x.name)}
-          {@const n = x.name === "sfu-udp" ? app.sfu?.udpPort : app.sfu?.tcpPort}
-          <Row icon="net" title="Media over {x.name === 'sfu-udp' ? 'UDP' : 'TCP'}{n ? ` ${n}` : ''}" note={x.state === "Open" ? `Open at ${x.address ?? ""}:${n ?? ""}` : x.message || x.state} />
-        {/each}
       {/if}
       {#if (Array.isArray(needs.models) && needs.models.length) || needs.speech === true}<Row icon="ai" title="AI" note="The models it calls, under names of its own">{#snippet trail()}{@render more("models")}{/snippet}</Row>{/if}
       {#if actsFor}<Row icon="robot" title="In people's names" note={links ? `${plural(links, "link")} to people's assistants and other apps` : "It can act as the person signed in to it"}>{#snippet trail()}{@render more("acts")}{/snippet}</Row>{/if}
@@ -875,7 +870,7 @@
         {#each pods as p (p.name)}
           {#each p.containers as c (c.name)}
             <Row icon="server" title={c.name} note="{status(c).word}{c.memoryUsed !== undefined ? `, ${mb(c.memoryUsed)}` : ''}{c.cpuUsed !== undefined ? `, ${cores(c.cpuUsed)} cores` : ''}">
-              {#snippet trail()}<button class="lk" onclick={() => (inspect = { pod: p, c })}>Log ›</button>{/snippet}
+              {#snippet trail()}<button class="lk" onclick={() => ((inspect = { pod: p, c }), (peek = "container"))}>Log ›</button>{/snippet}
             </Row>
           {/each}
         {/each}
@@ -892,10 +887,11 @@
     {#if app.commandRules.length}
       <Section icon="tools" title="Commands that run by themselves" statement={plural(app.commandRules.length, "rule")} caption="An admin let these run when approving one like it. Anything else Ops runs in it waits for you.">
         {#each app.commandRules as r, i (i)}
-          <Row icon="tools" title={r.like} note="{r.user ? `as ${r.user}, ` : ''}{({ read: 'only reads', add: 'only adds', change: 'changes, backed up first', delete: 'deletes, backed up first' })[r.effect]}">
+          <Row icon="tools" title={({ read: "A command that only reads", add: "A command that only adds", change: "A command that changes data", delete: "A command that deletes data" })[r.effect]} note={r.effect === "change" || r.effect === "delete" ? "Backed up first, like the one approved" : "Like the one approved"}>
             {#snippet trail()}{#if admin}<button class="b" onclick={() => takeBack(i + 1)}>Take back</button>{/if}{/snippet}
           </Row>
         {/each}
+        <Tech cells={app.commandRules.map((r, i) => [`Rule ${i + 1}`, `${r.like}${r.user ? `, as ${r.user}` : ""}`] as [string, string])} />
       </Section>
     {/if}
 
@@ -1072,17 +1068,17 @@
   {:else if peek === "keys"}
     <Sheet title="Keys of {title}" icon="key" onclose={close}><Keys {app} may={admin && !app.copyOf && (!app.owner || mine)} onsaved={reload.run} /></Sheet>
   {:else if peek === "models"}
-    <Sheet title="AI of {title}" icon="ai" wide onclose={close}><AppModels {app} {admin} me={username} {changes} {act} {outcome} bind:asking /></Sheet>
+    <Sheet title="AI of {title}" icon="ai" wide onclose={close}><Models {app} {admin} me={username} {changes} {act} {outcome} bind:asking /></Sheet>
   {:else if peek === "acts"}
-    <Sheet title="{title} in people's name" icon="robot" wide onclose={close}><AppActsFor {app} {admin} {changes} ask={patch} /></Sheet>
+    <Sheet title="{title} in people's name" icon="robot" wide onclose={close}><ActsFor {app} {admin} {changes} ask={patch} /></Sheet>
   {:else if peek === "wiring"}
-    <Sheet title="What {title} works with" icon="map" wide onclose={close}><AppWiring app={name} {title} /></Sheet>
+    <Sheet title="What {title} works with" icon="map" wide onclose={close}><Wiring app={name} {title} /></Sheet>
   {:else if peek === "reach"}
     <Sheet title="What {title} reaches outside" icon="lan" onclose={close}><Outside {app} {admin} {nodes} {changes} {act} {outcome} bind:asking {mine} {online} {onlineAsked} {setOnline} {note} /></Sheet>
   {:else if peek === "purpose" && app.purpose}
-    <Sheet title="What {title} is for" icon="know" wide onclose={close}><AppPurpose app={name} {title} purpose={app.purpose} onsaved={admin ? reload.run : undefined} /></Sheet>
+    <Sheet title="What {title} is for" icon="know" wide onclose={close}><Purpose app={name} {title} purpose={app.purpose} onsaved={admin ? reload.run : undefined} /></Sheet>
   {:else if peek === "knowledge"}
-    <Sheet title="{title} in Knowledge" icon="know" wide onclose={close}><AppKnowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} /></Sheet>
+    <Sheet title="{title} in Knowledge" icon="know" wide onclose={close}><Knowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} /></Sheet>
   {:else if peek === "placement"}
     <Sheet title="Where {title} runs" icon="server" wide onclose={close}><Place {app} {nodes} {admin} asked={placementAsked} propose={setPlacement} /></Sheet>
   {:else if peek === "setup" && app.setup}
@@ -1094,10 +1090,12 @@
   {:else if peek === "signin"}
     <Sheet title="Signing in to {title}" icon="login" wide onclose={close}><SignIn {app} {title} onsetup={finishSetup} /></Sheet>
   {:else if peek === "events"}
-    <Sheet title="Events of {title}" icon="bell" wide onclose={close}><EventList events={events.slice(0, 30)} label="Events of {title}" /></Sheet>
+    <Sheet title="Events of {title}" icon="bell" wide onclose={close}><Events events={events.slice(0, 30)} {title} /></Sheet>
+  {:else if peek === "container" && admin && inspected}
+    <Sheet title={inspected.c.name === name ? `Inside ${title}` : `${inspected.c.name} of ${title}`} icon="server" wide onclose={close}><Inside app={name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} /></Sheet>
   {:else if peek === "history"}
     <Sheet title="{title} over time" icon="log" wide onclose={close}>
-      <div class="gap0"><Spans bind:value={span} /></div>
+      <div class="gap0"><Seg bind:value={span} options={spans.map(([k, t]) => [k, t] as [Span, string])} label="Span" /></div>
       {#if history?.usage}
         {@const cpu = series(history.usage, "cpu")}
         {@const memory = series(history.usage, "memory")}
@@ -1106,7 +1104,7 @@
         <UsageChart label="Memory, all containers" points={memory} step={history.usage.step} end={history.end} span={spanMs(span)} max={history.usage.memoryLimit ? Math.max(history.usage.memoryLimit, roof(memory) / 1.15) : roof(memory)} format={mb} {marks} />
         <Reserved usage={history.usage} memory={memory.at(-1)?.v} cpu={cpu.at(-1)?.v} />
         <ReachCharts usage={history.usage} end={history.end} span={spanMs(span)} {marks} />
-        <ChartActions actions={history.usage.actions ?? []} target="app/{name}" />
+        <Actions actions={history.usage.actions ?? []} target="app/{name}" />
       {:else if history?.failed}
         <Failure error={history.failed} doing="reading the use of {title}" onretry={() => tries++} />
       {:else}<p class="ax-note">Reading …</p>{/if}
@@ -1119,7 +1117,6 @@
       <button class="x" aria-label="Close" onclick={() => (note = null)}><Icon name="x" size={12} /></button>
     </p>
   {/if}
-  {#if admin && inspected}<ContainerPanel app={name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} onclose={() => (inspect = null)} />{/if}
   {#if admin && changing}<AppChange {app} {onnavigate} onclose={() => (changing = false)} />{/if}
 {/if}
 

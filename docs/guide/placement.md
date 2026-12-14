@@ -14,7 +14,7 @@ Before you start: you need an admin role, and machines with their **Site** and *
 ## Choose where it runs
 
 1. Open the app's page and under **Data and machines** press **Change** next to **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
-2. Press **Change where it runs** there.
+2. Press **Change** at the top of it.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, tick "Sensitive data: only on trusted machines, never beside personal apps".
 5. Read the line under it: whether the app stays or moves, and how much data is copied.
