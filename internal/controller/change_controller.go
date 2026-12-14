@@ -465,7 +465,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		cr.Status.Backup = "none"
 		// A paused app's data has not changed since its pause backed it up,
 		// and its database sleeps (E-569): its start or removal takes none.
-		if app.Backed() && !app.Spec.Paused {
+		// Any other change still takes one, also one approved before the pause.
+		start := false
+		if p := cr.Spec.Patch; p != nil {
+			paused, ok := cellv1.PausePatch(p.Raw)
+			start = ok && !paused
+		}
+		if app.Backed() && !(app.Spec.Paused && (start || action == actionRemove)) {
 			cr.Status.Backup = cr.Name + "-pre"
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
