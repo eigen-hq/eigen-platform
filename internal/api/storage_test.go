@@ -8,8 +8,10 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
@@ -91,6 +93,27 @@ func TestStorage(t *testing.T) {
 	// An agent on a task about an app reads that app's room only.
 	if code, body := h.do("GET", "/v0/storage", "agent", nil); code != 200 || len(field(body, "apps").([]any)) != 1 || len(field(body, "leftovers").([]any)) != 0 {
 		t.Errorf("an app's agent reads: %d %v", code, body)
+	}
+
+	// A copy removed on the page is approved at once with the app as the
+	// answer names it.
+	code, body = h.do("DELETE", "/v0/apps/notes?deleteData=true", "admin", nil)
+	if code != 202 || field(body, "revision") != "uid-notes/0" {
+		t.Fatalf("a removal names the app: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/approve", "admin", map[string]any{"revision": field(body, "revision")}); code != 200 {
+		t.Errorf("approved with the revision it names: %d %v", code, body)
+	}
+
+	// A right missing is said, not taken for a cell without Longhorn.
+	h = newHarnessWith(t, interceptor.Funcs{List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
+		if u, ok := list.(*unstructured.UnstructuredList); ok && u.GetKind() == "VolumeList" {
+			return apierrors.NewForbidden(schema.GroupResource{Group: "longhorn.io", Resource: "volumes"}, "", errors.New("no right"))
+		}
+		return c.List(ctx, list, opts...)
+	}}, installed("notes", "oidc"))
+	if code, _ := h.do("GET", "/v0/storage", "viewer", nil); code != 500 {
+		t.Errorf("a refused read: %d", code)
 	}
 
 	// Without Longhorn nothing is measured.

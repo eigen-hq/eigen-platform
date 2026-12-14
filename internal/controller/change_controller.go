@@ -219,10 +219,11 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, err
 	}
 	// A removal that deleted the app goes on without it: its data is next.
-	// So does one of an app that is gone with its data: what it left in the
-	// cell for a reinstall (E-564).
-	removed := action == actionRemove && (cr.Status.AppliedAt != nil || gone && cr.Spec.DeleteData)
-	if !gone && cr.Labels[cellv1.LabelLeftover] == "true" {
+	// So does one of the data a removed app left in the cell for a
+	// reinstall (E-564).
+	leftover := cr.Labels[cellv1.LabelLeftover] == "true"
+	removed := action == actionRemove && (cr.Status.AppliedAt != nil || gone && leftover && cr.Spec.DeleteData)
+	if !gone && leftover {
 		return end(cellv1.RunFailed, "app "+cr.Spec.App+" was installed again: its data is in use, so nothing was deleted")
 	}
 	if gone && action != actionInstall && !removed {

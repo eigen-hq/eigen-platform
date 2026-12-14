@@ -42,7 +42,17 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusAccepted, changeForAgent(c, viewChange(cr)))
+	v := changeForAgent(c, viewChange(cr))
+	// A person who confirmed it on a page approves it at once (E-559): the
+	// answer names the app as it is now, which the approval names (E-247).
+	if c.Role != RoleAgent && cr.Spec.Approval.Decision == "" {
+		app, err := s.appNow(ctx, cr.Spec.App)
+		if err != nil {
+			return err
+		}
+		v.Revision = revisionOf(app)
+	}
+	writeJSON(w, http.StatusAccepted, v)
 	return nil
 }
 

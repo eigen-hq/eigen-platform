@@ -51,12 +51,15 @@ type volume struct {
 }
 
 // volumes are the Longhorn volumes of claims; ok is false on a cell
-// without Longhorn.
-func (s *Server) volumes(ctx context.Context) ([]volume, bool) {
+// without Longhorn. A refused read is an error: a missing right must not
+// look like a cell that measures nothing.
+func (s *Server) volumes(ctx context.Context) ([]volume, bool, error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "VolumeList"})
-	if err := s.Kube.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
-		return nil, false
+	if err := s.Kube.List(ctx, list, client.InNamespace("longhorn-system")); apierrors.IsForbidden(err) {
+		return nil, false, err
+	} else if err != nil {
+		return nil, false, nil
 	}
 	var out []volume
 	for _, v := range list.Items {
@@ -68,7 +71,7 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool) {
 			out = append(out, volume{Namespace: ns, Claim: claim, Bytes: number(size) * max(1, copies)})
 		}
 	}
-	return out, true
+	return out, true, nil
 }
 
 // storage answers what each app takes and what could be cleaned up; an
@@ -80,7 +83,10 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return err
 	}
 	v := storageView{Apps: []diskUse{}, Leftovers: []leftover{}}
-	vols, ok := s.volumes(ctx)
+	vols, ok, err := s.volumes(ctx)
+	if err != nil {
+		return err
+	}
 	if !ok {
 		writeJSON(w, http.StatusOK, v)
 		return nil
@@ -187,7 +193,10 @@ func (s *Server) removeLeftover(w http.ResponseWriter, r *http.Request, c *Calle
 	case !apierrors.IsNotFound(err):
 		return err
 	}
-	vols, _ := s.volumes(r.Context())
+	vols, _, err := s.volumes(r.Context())
+	if err != nil {
+		return err
+	}
 	left, err := s.leftBehind(r.Context(), name)
 	if err != nil {
 		return err
