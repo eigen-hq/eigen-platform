@@ -100,11 +100,14 @@ spec:
         - name: crowdsec
           image: crowdsecurity/crowdsec:${CROWDSEC_VERSION}
           # Local only unless an admin takes the community blocklist; the
-          # API restarts it when that changes.
+          # API restarts it when that changes. MaxMind's GeoLite2 files,
+          # which upstream's image brings, stay out of the data folder, so
+          # nothing loads them (E-548); it only warns that GeoIP is off.
           command:
             - /bin/sh
             - -c
             - |
+              rm -f /staging/var/lib/crowdsec/data/GeoLite2-*.mmdb
               if [ "$COMMUNITY" = on ]; then export DISABLE_ONLINE_API=false; else export DISABLE_ONLINE_API=true; fi
               exec /docker_start.sh
           env:
@@ -117,6 +120,11 @@ spec:
             # not use (E-548): off, so bans carry no country or network.
             - name: DISABLE_PARSERS
               value: crowdsecurity/geoip-enrich
+            # Its hub upgrade would download that parser's GeoLite2 files
+            # again (E-548). The collections above still install fresh at
+            # each start; only the image's own items stay at its version.
+            - name: NO_HUB_UPGRADE
+              value: "true"
             - name: COMMUNITY
               valueFrom: {configMapKeyRef: {name: cell-protection, key: communityBlocklist, optional: true}}
             - name: BOUNCER_KEY_traefik
