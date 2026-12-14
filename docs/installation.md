@@ -328,6 +328,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
 | `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY` | Instead of `CELL_DOMAIN`, at the first installation: the name the cell asks a naming service for, the service's address and its registration key. `CELL_NAMES_URL` alone also serves a cell on a domain of its own: the naming service then checks from outside which of the cell's ports reach it (E-538); kept by later runs | none |
 | `CELL_NAMES_PORT_CONTROL` | Only on the cell that runs the naming service: host:port of a server known to take port 25, such as any mail provider's MX. It proves the checker of cells' ports gets out on 25 itself; without it a port 25 that does not answer counts as unknown (E-538) | none |
+| `CELL_COMPANY_NAME` | The company's name, which apps show (E-544). Set only while the cell has none, so a name an admin changed in the console stays | none: apps use their own |
 | `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: `admin` with the password shown at the end |
 | `CELL_MAIL_HOST`, `CELL_MAIL_FROM` | The mail server the cell sends through, and the address its mails come from; checked before anything is installed. Set, it replaces the one set in the console | none, set it up in the console |
 | `CELL_MAIL_USERNAME`, `CELL_MAIL_PASSWORD` | The login there | none |

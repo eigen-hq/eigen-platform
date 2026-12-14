@@ -21,12 +21,12 @@ var viewerRoutes = []string{
 	"GET /v0/catalog", "GET /v0/catalog/{name}", "GET /v0/apps", "GET /v0/apps/{name}",
 	"GET /v0/backups", "GET /v0/apps/{name}/backups", "GET /v0/apps/{name}/wishes", "GET /v0/apps/{name}/data-copy", "POST /v0/apps/{name}/data-copy", "GET /v0/apps/{name}/access", "POST /v0/malware/check", "GET /v0/changes", "GET /v0/changes/{name}",
 	"GET /v0/events", "GET /v0/inbox", "POST /v0/inbox/snooze", "GET /v0/health", "GET /v0/nodes", "GET /v0/nodes/{name}/usage", "GET /v0/trends", "GET /v0/nodes/{name}/removal", "GET /v0/capacity", "GET /v0/hosting", "GET /v0/backup-gaps", "GET /v0/backup-target",
-	"GET /v0/backup-settings", "GET /v0/update-settings",
+	"GET /v0/backup-settings", "GET /v0/company", "GET /v0/update-settings",
 }
 
 // Every read open to viewers, with the fixtures of TestViewerRedaction.
 var viewerReads = []string{"/v0/apps", "/v0/apps/notes", "/v0/apps/notes/backups", "/v0/apps/notes/access",
-	"/v0/changes", "/v0/changes/by-agent", "/v0/changes/by-human", "/v0/backup-target", "/v0/backup-settings", "/v0/backups", "/v0/update-settings"}
+	"/v0/changes", "/v0/changes/by-agent", "/v0/changes/by-human", "/v0/backup-target", "/v0/backup-settings", "/v0/backups", "/v0/company", "/v0/update-settings"}
 
 func TestViewerRoutes(t *testing.T) {
 	var got []string

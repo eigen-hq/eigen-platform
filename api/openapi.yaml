@@ -5303,6 +5303,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/company:
+    get:
+      operationId: getCompany
+      x-assistant: true
+      description: "The company's name, which apps show for it (E-544): their shared space, organization or title, read as {{ .cell.company }}. Empty while nobody set one."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The name., content: {application/json: {schema: {$ref: "#/components/schemas/Company"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setCompany
+      description: "Names the company (admins, E-544); an empty name clears it. Every app that shows it gets the new name within a minute, restarting if its settings change."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Company"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The name., content: {application/json: {schema: {$ref: "#/components/schemas/Company"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -9530,6 +9554,12 @@ components:
           type: string
           enum: [apply, wait]
           description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait, the default; E-385). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
+    Company:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, maxLength: 100, description: "The company's name as people know it, such as Mueller Bau GmbH; empty while unset."}
     UpdateSettingsRequest:
       type: object
       additionalProperties: false

@@ -295,6 +295,8 @@ CELL_JOIN_SERVER=$CELL_NODE_IP "$here/bootstrap.sh"
 if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
   k3s crictl images --no-trunc | old_images "${full%:*}" "${full##*:}" | xargs -r k3s crictl rmi >/dev/null
 fi
+# The company's name for its apps, unless an admin set one already (E-544).
+company_name
 # The first person can come in only now that everything stands: one mail, with
 # a link that works (E-474).
 if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then

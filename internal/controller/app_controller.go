@@ -184,6 +184,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.ProtectionConfig || o.GetName() == cell.HostingProfile)
 		}))).
+		// The company's name changed: apps that show it render anew (#603).
+		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Company
+		}))).
 		// A new mail domain moves the apps' mail logins (E-340, E-341).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail

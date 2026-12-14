@@ -131,9 +131,14 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 	}
 
+	// The company's name to show, "" while unset (#603).
+	company, err := cell.ReadCompany(ctx, r.Client)
+	if err != nil {
+		return false, "", err
+	}
 	data := map[string]any{
 		"app":    map[string]any{"name": app.Name, "version": app.Spec.Version, "digest": versionDigest(app), "namespace": ns},
-		"cell":   map[string]any{"domain": cfg.Domain, "caConfigMap": caConfigMap, "address": cfg.PublicAddress},
+		"cell":   map[string]any{"domain": cfg.Domain, "caConfigMap": caConfigMap, "address": cfg.PublicAddress, "company": company},
 		"access": map[string]any{"host": addr, "url": "https://" + addr, "cellHost": host, "hosts": hostNames(extra)},
 	}
 	secrets := map[string]any{}

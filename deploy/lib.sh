@@ -209,7 +209,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_STORAGE CELL_INGRESS_IP CELL_INGRESS_IP6 CELL_NODE_IP CELL_PUBLIC_IP CELL_IPV6
   CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_REGION CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY
   CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
-  CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
+  CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_PLAN_NAME CELL_PLAN_URL CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_RESULT_URL CELL_RESULT_TOKEN "
 
 # settings_file exports the settings in file $1 that this run does not set
@@ -362,6 +362,14 @@ config_value() { kubectl -n "$1" get configmap "$2" --ignore-not-found -o "jsonp
 # declares them in ConfigMap cell-first-admin; the API writes there how it
 # went, with the time of the request it answers. CELL_INVITED is what the
 # run's result says of it, never the link.
+# company_name names the company from CELL_COMPANY_NAME on a cell that has
+# no name yet (E-544): a name an admin set in the console stays.
+company_name() {
+  [ -n "${CELL_COMPANY_NAME:-}" ] || return 0
+  kubectl -n cell-system get configmap cell-company >/dev/null 2>&1 && return 0
+  config_manifest cell-system cell-company name="$CELL_COMPANY_NAME" | kubectl apply -f - >/dev/null
+}
+
 invite_first() {
   local asked error deadline=$((SECONDS + ${INVITE_WAIT:-300}))
   asked=$(date -u +%FT%TZ)

@@ -431,6 +431,7 @@ func TestImageAppLifecycle(t *testing.T) {
 					{Name: "ISSUER", Value: "{{ .auth.issuer }}"},
 					// Read on every cell, empty without a grant (#606).
 					{Name: "APP_TOOLS_URL", Value: "{{ .auth.appTools.url }}"},
+					{Name: "COMPANY", Value: "{{ .cell.company }}"},
 					{Name: "LLM_URL", Value: "{{ .models.openaiUrl }}"},
 					{Name: "LLM_MODEL", Value: "{{ .models.names.default }}"},
 					{Name: "INDEX_URL", Value: "{{ .context.url }}"},
@@ -480,7 +481,7 @@ func TestImageAppLifecycle(t *testing.T) {
 		env[e.Name] = e
 	}
 	if env["DB_HOST"].Value != "db-rw.app-notes.svc.cluster.local" ||
-		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" ||
+		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" ||
 		env["ADMIN_PASSWORD"].ValueFrom.SecretKeyRef.Name != "secret-admin" ||
 		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "notes/default" ||
 		env["LLM_KEY"].ValueFrom.SecretKeyRef.Name != "cell-models" ||
