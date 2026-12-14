@@ -55,6 +55,52 @@ var rules = []rule{
 	{"MtaStageData", "enableSpamFilter", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"is_empty(authenticated_as)"}`},
 	{"Security", "authBanPeriod", `3600000`},
 	{"DataRetention", "backupTarget", `{"@type":"FileSystem","path":"/var/lib/stalwart/backup"}`},
+	// The spam filter's rules, pinned like an image (E-549); upstream's
+	// default is the latest release.
+	{"SpamSettings", "spamFilterRulesUrl", `"https://github.com/stalwartlabs/spam-filter/releases/download/v3.0.5/spam-filter-rules.json.gz"`},
+}
+
+// openLookups are the outside lists the spam filter may use (E-549): only
+// those whose terms let a hosting provider use them without an account.
+// The disposable-email-domains list is MIT-licensed; the DNS blocklists and
+// the phishing feeds allow only non-commercial or registered use, or state
+// no terms.
+var openLookups = []string{"stwt_disposable_domains"}
+
+// ensureOutside switches off what would reach services the cell may not use
+// (guardrail 12, E-549): the server's web UI, which nobody is served and
+// which it would fetch from GitHub with code under Stalwart's enterprise
+// license, every DNS blocklist, and every HTTP list but openLookups. A rules
+// update keeps an object's switch, but a list it adds arrives on, so every
+// pass checks them all.
+func (c *Client) ensureOutside(ctx context.Context) (bool, error) {
+	changed := false
+	for _, t := range []struct {
+		typ   string
+		props []string
+	}{{"Application", []string{"enable"}}, {"SpamDnsblServer", []string{"enable"}}, {"HttpLookup", []string{"enable", "namespace"}}} {
+		var objs []struct {
+			ID, Namespace string
+			Enable        bool
+		}
+		if err := c.list(ctx, t.typ, map[string]any{"properties": t.props}, &objs); err != nil {
+			return changed, err
+		}
+		off := map[string]any{}
+		for _, o := range objs {
+			if o.Enable && !slices.Contains(openLookups, o.Namespace) {
+				off[o.ID] = map[string]any{"enable": false}
+			}
+		}
+		if len(off) == 0 {
+			continue
+		}
+		if _, err := c.set(ctx, t.typ, map[string]any{"update": off}); err != nil {
+			return changed, err
+		}
+		changed = true
+	}
+	return changed, nil
 }
 
 // copySchedule is the rule for when the server writes its nightly copy: at,
@@ -156,6 +202,11 @@ func (c *Client) Setup(ctx context.Context) error {
 	}
 	if err := c.ensureScanner(ctx); err != nil {
 		return fmt.Errorf("the malware scanner: %w", err)
+	}
+	if off, err := c.ensureOutside(ctx); err != nil {
+		return fmt.Errorf("the spam filter's outside lists: %w", err)
+	} else if off {
+		c.settled = false
 	}
 	changed, err := c.ensureScript(ctx, fromScript, "Mail only from the address of the login (E-341)", fromSieve)
 	if err != nil {

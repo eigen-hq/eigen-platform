@@ -2110,7 +2110,7 @@ paths:
       description: >-
         The addresses the ingress refuses now (E-541), the newest first: what
         each did in plain words (`reason`), the detection's scenario, a few
-        of its requests as evidence, its country and network, and until when
+        of its requests as evidence, and until when
         the ban holds (4 hours). A ban applies itself; an admin lifts one
         with liftBan. 503 detection-down when the detection does not answer;
         409 detection-none on a cell without it.
@@ -8294,8 +8294,6 @@ components:
               scenario: {type: string}
               evidence: {type: array, items: {type: string}}
               requests: {type: integer}
-              country: {type: string}
-              network: {type: string}
               since: {type: string, format: date-time}
               until: {type: string, format: date-time}
               shared: {type: boolean}

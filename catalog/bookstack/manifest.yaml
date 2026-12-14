@@ -59,6 +59,9 @@ spec:
             secretKeyRef:
               name: "{{ .database.secretName }}"
               key: password
+        # No Gravatar avatars and no diagrams.net embed (E-548).
+        - name: DISABLE_EXTERNAL_SERVICES
+          value: "true"
         - name: APP_THEME
           value: cell
         - name: CELL_CONNECTOR_SECRET

@@ -16,6 +16,14 @@ COPY docs/guide /src/docs/guide
 COPY internal/capability/capability.go /src/internal/capability/capability.go
 COPY console ./
 RUN npm run build
+# The license and notice files of every package the console ships (E-551);
+# of a package without one (a few small MIT ones), its package.json, which
+# names its license and author.
+RUN npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do \
+      to="/notices/console/${dir#/src/console/node_modules/}" && mkdir -p "$to" && \
+      find "$dir" -maxdepth 1 -type f \( -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -exec cp {} "$to/" \; && \
+      { [ -n "$(ls "$to")" ] || cp "$dir/package.json" "$to/"; }; \
+    done
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build
 WORKDIR /src
@@ -32,9 +40,17 @@ ARG TARGETOS TARGETARCH
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor
+# The license and notice files of every Go module the binaries link
+# (E-551); a module without one stops the build.
+RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/... | sort -u | while read -r mod dir; do \
+      to="/out/notices/go/$mod" && mkdir -p "$to" && \
+      find "$dir" -maxdepth 1 -type f \( -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -exec cp {} "$to/" \; && \
+      [ -n "$(ls "$to")" ] || { echo "no license file in $mod" >&2; exit 1; }; \
+    done
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS bridge
 COPY --from=build /out/bridge /bridge
+COPY --from=build /out/notices /notices
 ENTRYPOINT ["/bridge"]
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS operator
@@ -51,4 +67,6 @@ COPY --from=build /out/filescan /filescan
 COPY --from=build /out/connector /connector
 COPY --from=build /out/sensor /sensor
 COPY --from=console /src/console/dist /console
+COPY --from=build /out/notices /notices
+COPY --from=console /notices/console /notices/console
 ENTRYPOINT ["/operator"]

@@ -293,6 +293,9 @@ spec:
             capabilities: {drop: [ALL]}
           env:
             - {name: TS_USERSPACE, value: "true"}
+            # No log uploads to Tailscale's servers (E-548): the mesh's own
+            # server switches them off too, but only once it answers.
+            - {name: TS_NO_LOGS_NO_SUPPORT, value: "true"}
             - {name: TS_KUBE_SECRET, value: mesh-router-state}
             - {name: TS_AUTH_ONCE, value: "true"}
             - {name: TS_HOSTNAME, value: cell}

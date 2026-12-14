@@ -81,6 +81,8 @@ spec:
               OPENID_CONNECT_SCOPES: "openid email profile"
             openid:
               ENABLE_OPENID_SIGNIN: false
+            cron.update_checker:
+              ENABLED: false
             session:
               # Sessions in the database survive pod restarts (chart default: memory).
               PROVIDER: db

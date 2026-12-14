@@ -45,6 +45,11 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-in
     mkdir -p /etc/stalwart /var/lib/stalwart && \
     chown stalwart:stalwart /etc/stalwart /var/lib/stalwart
 COPY --from=build --chmod=0755 /stalwart /usr/local/bin/stalwart
+# Its license and where its corresponding source is (AGPL-3.0, E-551):
+# Stalwart at this commit, built by this file.
+COPY --from=build /build/LICENSES/AGPL-3.0-only.txt /usr/share/doc/stalwart/LICENSE
+ARG STALWART_COMMIT
+RUN echo "Source: https://github.com/stalwartlabs/stalwart/tree/$STALWART_COMMIT, built without its enterprise feature by deploy/mail.Dockerfile of https://github.com/eigen-hq/eigen-platform" > /usr/share/doc/stalwart/SOURCE
 # The mail ports are below 1024 and the server runs as its own user.
 RUN setcap 'cap_net_bind_service=+ep' /usr/local/bin/stalwart
 USER stalwart

@@ -184,6 +184,44 @@ func TestSetupTakesOwnMailDomain(t *testing.T) {
 	}
 }
 
+// The web UI, the DNS blocklists and the HTTP lists whose terms the cell
+// may not use go off, also one a later rules update brings, and stay off
+// without another reload (E-549).
+func TestSetupSwitchesOffOutsideLists(t *testing.T) {
+	objects := settled(t)
+	objects["Application"] = []map[string]any{{"id": "w", "enable": true}}
+	objects["SpamDnsblServer"] = []map[string]any{{"id": "z", "enable": true}, {"id": "y", "enable": false}}
+	objects["HttpLookup"] = []map[string]any{{"id": "p", "namespace": "stwt_phishtank", "enable": true}, {"id": "d", "namespace": "stwt_disposable_domains", "enable": true}}
+	reloads := 0
+	srv := fakeServer(objects, func() bool { reloads++; return true })
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true}
+	ctx := context.Background()
+	if err := c.Setup(ctx); err != nil || reloads != 1 {
+		t.Fatalf("setup: %v, %d reloads", err, reloads)
+	}
+	on := func() (ids []string) {
+		for _, typ := range []string{"Application", "SpamDnsblServer", "HttpLookup"} {
+			for _, o := range objects[typ] {
+				if o["enable"] == true {
+					ids = append(ids, o["id"].(string))
+				}
+			}
+		}
+		return ids
+	}
+	if got := on(); !slices.Equal(got, []string{"d"}) {
+		t.Errorf("on: %v, want only the disposable domains list", got)
+	}
+	objects["SpamDnsblServer"] = append(objects["SpamDnsblServer"], map[string]any{"id": "x", "enable": true})
+	if err := c.Setup(ctx); err != nil || reloads != 2 || !slices.Equal(on(), []string{"d"}) {
+		t.Errorf("new list: %v, %d reloads, on %v", err, reloads, on())
+	}
+	if err := c.Setup(ctx); err != nil || reloads != 2 {
+		t.Errorf("unchanged: %v, %d reloads", err, reloads)
+	}
+}
+
 // Apps' mail goes to the admin's relay while there is one, a new password
 // changes the route although the server shows it masked, and once the
 // relay is gone the receivers get it again (E-341).
