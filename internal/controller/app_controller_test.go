@@ -969,7 +969,10 @@ func TestProxyApp(t *testing.T) {
 	if err := k8s.Delete(ctx, app); err != nil {
 		t.Fatal(err)
 	}
-	gone(t, callback)
+	// Removed, nothing of its login proxy stays in the kept namespace.
+	gone(t, callback, &networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: "app-board", Name: loginProxy}},
+		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-board", Name: loginProxy}},
+		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "app-board", Name: loginProxy}})
 }
 
 // An app that stays unhealthy past its timeout needs attention.
