@@ -308,6 +308,11 @@ func (s *Server) guardMail(ctx context.Context, p cell.Protection, g *guard) err
 	if err != nil {
 		return err
 	}
+	// A full page stops at its last line, so a flood of incoming mail
+	// never crowds out the mail sent after it: the next pass reads on.
+	if len(lines) == cell.DNSLinesMax {
+		to = lines[len(lines)-1].Time
+	}
 	countLines(&st, lines)
 	// Today is counted, also while no mail came.
 	inbound(&st, to.UTC().Format(time.DateOnly))

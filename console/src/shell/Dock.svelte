@@ -120,7 +120,7 @@
       />
     </div>
   {/if}
-  <div class="row">
+  <div class="call">
     {#if !open}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
     <button class="me" aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
       <Mascot {mood} hover={open ? undefined : "hello"} size={32} />
@@ -181,7 +181,7 @@
     font-size: var(--t-sm);
     line-height: 1.4;
   }
-  .row {
+  .call {
     display: flex;
     align-items: flex-end;
     gap: 12px;
@@ -232,12 +232,12 @@
     transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
     pointer-events: none;
   }
-  .row:hover .tip {
+  .call:hover .tip {
     opacity: 1;
     transform: none;
   }
   /* A sheet has its own way to ask: the face steps aside while one is open. */
-  :global(body:has(.sheet)) .dock:not(.open) {
+  :global(body:has([role="dialog"].sheet)) .dock:not(.open) {
     display: none;
   }
   @media (max-width: 720px) {
