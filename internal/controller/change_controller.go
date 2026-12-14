@@ -477,7 +477,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			paused, ok := cellv1.PausePatch(p.Raw)
 			start = ok && !paused
 		}
-		if app.Backed() && !(app.Spec.Paused && (start || action == actionRemove)) {
+		if app.Backed() && (!app.Spec.Paused || !start && action != actionRemove) {
 			cr.Status.Backup = cr.Name + "-pre"
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
