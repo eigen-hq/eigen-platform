@@ -68,9 +68,31 @@ func TestMailGuard(t *testing.T) {
 	if why, _ := suspicious(carl, today, 100, "Spamhaus ZEN"); !strings.Contains(why, "Spamhaus ZEN") {
 		t.Errorf("carl while the cell is listed: %q", why)
 	}
+	// The cell's day (E-566): what the senders sent and got back, what
+	// reached an inbox and what went into Junk; a day the guard did not
+	// count incoming mail has no such numbers.
+	countLines(&st, []cell.LogLine{
+		line(`2026-12-13T15:00:02Z INFO Message ingested (message-ingest.ham) accountId = 3, documentId = 7, mailboxId = [0], size = 2048`),
+		line(`2026-12-13T15:00:03Z INFO Message ingested (message-ingest.ham) accountId = 4, documentId = 1, mailboxId = [0], size = 900`),
+		line(`2026-12-13T15:00:04Z INFO Possible spam message ingested (message-ingest.spam) accountId = 3, documentId = 8, mailboxId = [2], size = 4000`),
+	})
+	days := mailDays(st, today)
+	d := days[len(days)-1]
+	if len(days) != guardDays || !d.Day.Equal(time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)) || d.Received == nil || *d.Received != 2 || *d.Spam != 1 {
+		t.Fatalf("today %+v of %d days", d, len(days))
+	}
+	if d.Sent != 150+1 || d.Bounced != 1 {
+		t.Errorf("today sent %d, bounced %d", d.Sent, d.Bounced)
+	}
+	if y := days[len(days)-2]; y.Received != nil || y.Sent != 30 {
+		t.Errorf("yesterday %+v", y)
+	}
 	pruneCounts(&st, today.AddDate(0, 0, guardDays+1))
 	if _, ok := st.Counts["ben@example.com"]; ok {
 		t.Error("ben's old counts stay")
+	}
+	if len(st.Inbound) != 0 {
+		t.Error("old incoming days stay")
 	}
 }
 

@@ -547,8 +547,39 @@ const mailGuard: S["MailSenders"] = {
 };
 const sendersOf = (c: Cell): S["MailSenders"] => {
   const at = (x: { address?: unknown }) => ({ ...x, address: `${String(x.address)}@${c.mailboxes.domain}` });
-  return { ...mailGuard, held: mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at) };
+  return { ...mailGuard, held: mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
 };
+
+// The cell's mail per day (E-566): quiet weekends, incoming counted only
+// for the last ten days, as on a cell that began counting then.
+function mailDays(): NonNullable<S["MailSenders"]["days"]> {
+  const now = new Date();
+  const IN = [96, 110, 14, 9, 121, 134, 118, 125, 131, 17, 11, 117, 122, 116], SPAM = [9, 14, 3, 2, 11, 15, 12, 9, 13, 4, 2, 10, 14, 12];
+  const OUT = [38, 44, 2, 0, 35, 47, 40, 39, 52, 1, 0, 36, 43, 41], BACK = [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 1, 0];
+  return IN.map((n, i) => ({
+    day: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 13 + i)).toISOString(),
+    sent: OUT[i]!,
+    bounced: BACK[i]!,
+    ...(i >= 4 ? { received: n - SPAM[i]!, spam: SPAM[i]! } : {}),
+  }));
+}
+
+// The cell's certificates (E-566): 90 days each, renewed with 30 left; an
+// own name still issuing has none yet.
+function certificatesOf(c: Cell): S["Certificates"] {
+  const domain = c.mail.ownServer?.domain ?? "example.com";
+  const cert = (name: string, names: string[], age: number): S["Certificates"]["certificates"][number] => {
+    const from = Date.now() - age * 86_400_000;
+    return { name, names, ready: true, late: false, notBefore: new Date(from).toISOString(), notAfter: new Date(from + 90 * 86_400_000).toISOString(), renews: new Date(from + 60 * 86_400_000).toISOString() };
+  };
+  const own = c.apps.flatMap((a) => [...(a.domain ? [a.domain] : []), ...(a.aliases ?? [])].map((d) => ({ app: a.name, d })));
+  const list = [
+    cert("cell-wildcard", [`*.${domain}`], 52),
+    ...(c.mail.ownServer ? [cert("mail-tls", [c.mail.ownServer.host], 31)] : []),
+    ...own.map(({ app, d }, i) => (d.state === "Live" ? cert(`${app}-${i}`, [d.name], 12 + i) : { name: `${app}-${i}`, names: [d.name], ready: false, late: false })),
+  ];
+  return { certificates: list.sort((x, y) => (x.notAfter ?? "9").localeCompare(y.notAfter ?? "9")) };
+}
 
 // The DNS the cell needs (E-538): one zone connected, a record a person
 // decides, one set by hand elsewhere.
@@ -1437,6 +1468,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // The DNS the cell needs (E-538); setting the records a person decides is played.
     case "GET dns":
       return dnsView(c);
+    // The certificates (E-566): the wildcard, the mail server's, each own name's.
+    case "GET certificates":
+      if (role === "viewer") throw new Refused(403, "admins, agents and auditors read the certificates");
+      return certificatesOf(c);
     case "POST dns/:name": {
       if (b !== "records") throw new Refused(404, `No route ${method} ${path}.`);
       if (role !== "admin") throw new Refused(403, "only admins set records");
@@ -1705,7 +1740,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const agents = sp.all / raw, all = (sp.all + sum(sp.keys) + sum(sp.apps) + sum(sp.people) + sp.knowledge + others.reduce((s, o) => s + o.spent, 0)) / raw;
       const days = (month: number, n: number) =>
         Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(now.getUTCFullYear(), month, i + 1)).toISOString().slice(0, 10), agents: +(shape(i) * agents).toFixed(2), all: +(shape(i) * all).toFixed(2) }));
-      return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth: days(now.getUTCMonth(), now.getUTCDate()), lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [] } satisfies S["ModelsSpend"];
+      const thisMonth = days(now.getUTCMonth(), now.getUTCDate());
+      // Per account and model (E-566): the usage's tokens, this month's money shared by them; the cell's own models cost nothing.
+      const rows = c.modelsUsage.accounts.flatMap((a) => a.models.map((m) => ({ account: a.account, model: m.model, tokens: m.inputTokens + m.outputTokens })));
+      const paid = rows.filter((r) => !r.model.startsWith("cell-")).reduce((t, r) => t + r.tokens, 0) || 1;
+      const month = thisMonth.reduce((t, x) => t + x.all, 0);
+      const models = rows.map((r) => ({ ...r, spent: r.model.startsWith("cell-") ? 0 : +((r.tokens / paid) * month).toFixed(2) })).sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
+      return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth, lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [], models } satisfies S["ModelsSpend"];
     }
     case "GET models/tokens": {
       // Made-up days: each account's tokens spread over 30 days, less at weekends.

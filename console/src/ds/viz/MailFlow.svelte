@@ -1,14 +1,25 @@
 <script lang="ts">
-  // Today's outgoing mail as one bar (E-552): what was delivered and what
-  // came back, side by side.
-  let { sent, bounced }: { sent: number; bounced: number } = $props();
+  // Today's mail as two bars (E-552, E-566): what came in, to the inboxes
+  // and into Junk; what went out, delivered and what came back.
+  let { sent, bounced, received, spam }: { sent: number; bounced: number; received?: number; spam?: number } = $props();
   const ok = $derived(Math.max(0, sent - bounced));
+  const inbound = $derived(received === undefined ? undefined : received + (spam ?? 0));
+  const most = $derived(Math.max(1, sent, inbound ?? 0));
 </script>
 
-<div class="mf" role="img" aria-label="{sent} mails out today, {bounced} came back">
+<div class="mf" role="img" aria-label="{inbound !== undefined ? `${inbound} mails in today, ${spam ?? 0} of them spam. ` : ''}{sent} mails out today, {bounced} came back">
+  {#if inbound !== undefined}
+    <div class="mf-r">
+      <span class="mf-l">In <b>{inbound}</b></span>
+      <span class="mf-b" style:width="{Math.max(8, (inbound / most) * 100)}%">
+        {#if inbound}<i class="mfa" style:flex={received}></i>{#if spam}<i class="mfp" style:flex={spam}></i>{/if}{:else}<i class="mfz"></i>{/if}
+      </span>
+    </div>
+    <div class="mf-k"><span><i class="mfa"></i>{received} to the inboxes</span><span><i class={spam ? "mfp" : "mfz"}></i>{spam} into Junk as spam</span></div>
+  {/if}
   <div class="mf-r">
     <span class="mf-l">Out <b>{sent}</b></span>
-    <span class="mf-b">
+    <span class="mf-b" style:width="{Math.max(8, (sent / most) * 100)}%">
       {#if sent}<i class="mfa" style:flex={ok}></i>{#if bounced}<i class="mfs" style:flex={bounced}></i>{/if}{:else}<i class="mfz"></i>{/if}
     </span>
   </div>
@@ -38,6 +49,7 @@
     font-size: var(--t-lead);
     font-weight: 600;
     color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
   .mf-b {
     display: flex;
@@ -54,6 +66,10 @@
   .mf-k i.mfs {
     background: var(--bad);
   }
+  .mf-b i.mfp,
+  .mf-k i.mfp {
+    background: color-mix(in oklch, var(--ink) 26%, transparent);
+  }
   .mf-b i.mfz {
     flex: 1;
     background: var(--tint2);
@@ -65,6 +81,7 @@
     font-size: var(--t-cap);
     color: var(--mute);
     padding-left: 70px;
+    margin-bottom: 4px;
   }
   .mf-k span {
     display: inline-flex;

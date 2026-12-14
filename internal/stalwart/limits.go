@@ -297,8 +297,11 @@ func jsonPointer(s string) string {
 // Events are what the server writes to its output for the platform to
 // count each sender's mail (E-541): mail handed in after a login, the
 // server's own bounces, and mail that arrives (a bounce from elsewhere has
-// no sender). The text is as the server's own log file has it.
-var Events = []string{"queue.authenticated-message-queued", "queue.dsn-queued", "queue.message-queued"}
+// no sender); and the cell's incoming mail per day (E-566): mail that
+// reached an inbox and mail the spam filter put into Junk. Their lines
+// carry ids and sizes, never a subject or an address of the mail. The
+// text is as the server's own log file has it.
+var Events = []string{"queue.authenticated-message-queued", "queue.dsn-queued", "queue.message-queued", "message-ingest.ham", "message-ingest.spam"}
 
 // ensureTracer writes Events to the server's output at level info, which
 // the cell's log store keeps (logs.yaml).

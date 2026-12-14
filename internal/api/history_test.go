@@ -98,6 +98,33 @@ func TestModelsSpend(t *testing.T) {
 	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "all") != sum {
 		t.Errorf("the days add up to %v, the budget counts %v", sum, field(body, "spent", "all"))
 	}
+	// Per account and model (E-566): this month only, the most spent
+	// first; an unpriced model with its tokens and nothing spent. Together
+	// they are the month's spend. The agent works on notes and reads
+	// only its use: none.
+	if len(v.Models) != 0 {
+		t.Errorf("the agent of notes reads %+v", v.Models)
+	}
+	_, body = h.do("GET", "/v0/models/spend", "admin", nil)
+	decode(t, body, &v)
+	want := []modelSpend{
+		{Account: cell.AgentPrefix + "ops", Model: "m1", Spent: 3, Tokens: 2_100_000},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Spent: 1, Tokens: 100_000},
+		{Account: cell.ClientPrefix + "x", Model: "dear", Tokens: 5},
+	}
+	if !slices.Equal(v.Models, want) {
+		t.Errorf("per model: %+v", v.Models)
+	}
+	total, all := 0.0, 0.0
+	for _, m := range v.Models {
+		total += m.Spent
+	}
+	for _, d := range v.ThisMonth {
+		all += d.All
+	}
+	if total != all {
+		t.Errorf("per model %v, per day %v", total, all)
+	}
 }
 
 // Tokens per account and day, and how the last 24 hours compare with the

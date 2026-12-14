@@ -32,6 +32,12 @@ Result: **Sending** says the cell sends through its own server, from `cell@{{dom
 
 Result: the settings change only if the check worked. To edit them later, press **Change the server**.
 
+## See what comes in and goes out
+
+With the cell's own mail server, Mail shows under **Today** what came in (to the inboxes, and into Junk as spam) and what went out (delivered, and what came back), and beside it the last 14 days. **Spam** says how much the spam filter put into Junk today and in the last 14 days. A mail in Junk is not lost: its person finds it in their Junk folder. If someone misses a mail, ask in the box on Mail; the agent looks where it went.
+
+The cell counts only: it never reads a subject, a sender or a word of the mail for this. With another mail server set and no mail server of the cell's own, that server has these numbers, not the cell.
+
 ## Good to know
 
 - Mailboxes and the mail of apps always use the cell's own server. With another server set, apps' mail is relayed through it.
@@ -66,5 +72,5 @@ The records **Records** lists under **Delivery**, each tagged **Set**, **Missing
 - Another server: port 587 with STARTTLS (the default) or 465 with TLS from the start; a server without TLS is refused. An empty password on a change keeps the old one if server and login stay the same.
 - The daily check, also within the hour after a new mail domain or address, looks at records that stopped answering, the MTA-STS policy (none is fine), the certificate (the cell renews it; a warning means it did not) and the reputation lists you switched on (Guide: How the cell protects itself). With none switched on, it checks no blocklist and says so: look the server up by hand at [Spamhaus](https://check.spamhaus.org/) or [SpamCop](https://www.spamcop.net/bl.shtml); the line links both with the server's address filled in. A blocklist that did not answer or refused the cell is never shown as clear: look the address up there yourself.
 - The check from outside needs the naming service (setting CELL_NAMES_URL): it connects back to the cell's own address on 25, 465 and 993, and on 80 and 443, the way any mail server or person on the internet does, and reads the mail server's greeting. Nothing answering means a firewall on the way; an address that refuses means nothing takes the port there. Agents check now with `checkOutsidePorts`.
-- Each sender's limits, the held senders and today's biggest senders: `listMailSenders`; a sender's own limit: `setSenderLimit`; `releaseMailSender` and `lockMailSender` decide on a held one.
+- Each sender's limits, the held senders, today's biggest senders and the cell's mail on each of the last 14 days (sent, bounced, received, spam; days are UTC days, and a day before the cell counted incoming mail has no received or spam): `listMailSenders`; a sender's own limit: `setSenderLimit`; `releaseMailSender` and `lockMailSender` decide on a held one.
 - Agents read all this with `getMail` and propose settings with `setMail`. You approve them and type the password yourself: agents never see one.

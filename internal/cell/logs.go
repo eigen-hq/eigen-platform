@@ -74,10 +74,10 @@ func DNSLines(ctx context.Context, base string, start, end time.Time) ([]LogLine
 }
 
 // MailLines are the lines the cell's mail server wrote after start and up
-// to end about mail handed in and bounces (stalwart.Events, E-541), oldest
-// first, at most DNSLinesMax.
+// to end about mail handed in, bounces and incoming mail (stalwart.Events,
+// E-541, E-566), oldest first, at most DNSLinesMax.
 func MailLines(ctx context.Context, base string, start, end time.Time) ([]LogLine, error) {
-	return logLines(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=stalwart ("queue.authenticated-message-queued" or "queue.dsn-queued" or "queue.message-queued")`, start, end)
+	return logLines(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=stalwart ("queue.authenticated-message-queued" or "queue.dsn-queued" or "queue.message-queued" or "message-ingest.ham" or "message-ingest.spam")`, start, end)
 }
 
 // logLines are the lines query selects after start and up to end, oldest

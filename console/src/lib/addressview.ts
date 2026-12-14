@@ -49,3 +49,24 @@ export function records(dns: S["DNS"]) {
   const by = (s: S["DNSStep"]["state"]) => dns.records.filter((r) => r.state === s);
   return { set: by("set"), add: by("add"), change: by("change"), hand: by("hand"), unknown: by("unknown") };
 }
+
+export type Cert = S["Certificates"]["certificates"][number];
+
+/** The certificate a host is served with (E-566): the one of its exact name, else the wildcard of its domain. */
+export function certOf(host: string, certs: Cert[]): Cert | undefined {
+  const parent = host.slice(host.indexOf(".") + 1);
+  return certs.find((c) => c.names.includes(host)) ?? certs.find((c) => c.names.includes(`*.${parent}`));
+}
+
+/** How much of a certificate's life is over, 0 to 100; 0 before it is issued. */
+export function lifeOver(c: Cert, now = Date.now()): number {
+  if (!c.notBefore || !c.notAfter) return 0;
+  const a = Date.parse(c.notBefore), b = Date.parse(c.notAfter);
+  return b > a ? Math.min(100, Math.max(0, ((now - a) / (b - a)) * 100)) : 100;
+}
+
+/** A date on a card: "3 Mar", with the year when it is another year. */
+export function shortDay(iso: string, now = Date.now()): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
+}

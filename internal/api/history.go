@@ -64,10 +64,24 @@ type modelsSpend struct {
 	// Unpriced are the models used in the two months without a price:
 	// their tokens are not in.
 	Unpriced []string `json:"unpriced"`
+	// Models is this month's use per account and model (E-566), the most
+	// spent first.
+	Models []modelSpend `json:"models"`
 }
 
-// getModelsSpend is the spend per day of this month and the last.
-func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// modelSpend is what one account used of one model this month: Spent at
+// the prices set now (0 for a model without a price or one in the cell),
+// and its tokens.
+type modelSpend struct {
+	Account string  `json:"account"`
+	Model   string  `json:"model"`
+	Spent   float64 `json:"spent"`
+	Tokens  int64   `json:"tokens"`
+}
+
+// getModelsSpend is the spend per day of this month and the last, and
+// this month's per account and model.
+func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	b, err := s.budget(ctx)
 	if err != nil {
@@ -81,7 +95,12 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, _ *Calle
 	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
 	last := month.AddDate(0, -1, 0)
 	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, loc)
-	v := modelsSpend{Currency: b.Currency, TimeZone: loc.String(), Monthly: b.Monthly, Unpriced: []string{}}
+	only, err := s.onlyAccount(ctx, c)
+	if err != nil {
+		return err
+	}
+	v := modelsSpend{Currency: b.Currency, TimeZone: loc.String(), Monthly: b.Monthly, Unpriced: []string{}, Models: []modelSpend{}}
+	byModel := map[[2]string]*modelSpend{}
 	byDay := map[int64]*spendDay{}
 	for _, l := range []struct {
 		out      *[]spendDay
@@ -107,6 +126,15 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, _ *Calle
 			if d == nil {
 				continue
 			}
+			var m *modelSpend
+			if acc := accountOf(u.Agent, u.Account); !u.Day.Before(month) && (only == "" || acc == only) {
+				k := [2]string{acc, u.Model}
+				if m = byModel[k]; m == nil {
+					m = &modelSpend{Account: acc, Model: u.Model}
+					byModel[k] = m
+				}
+				m.Tokens += u.Input + u.Output
+			}
 			// As spent prices them: the platform's own search by the
 			// name a provider answered with (E-483).
 			p, ok := b.price(u.Model)
@@ -124,9 +152,18 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, _ *Calle
 			if u.Agent != "" {
 				d.Agents += cost
 			}
+			if m != nil {
+				m.Spent += cost
+			}
 		}
 		slices.Sort(v.Unpriced)
 	}
+	for _, m := range byModel {
+		v.Models = append(v.Models, *m)
+	}
+	slices.SortFunc(v.Models, func(a, b modelSpend) int {
+		return cmp.Or(cmp.Compare(b.Spent, a.Spent), cmp.Compare(b.Tokens, a.Tokens), strings.Compare(a.Account, b.Account), strings.Compare(a.Model, b.Model))
+	})
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }
@@ -160,15 +197,9 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 	ctx := r.Context()
 	ds := utcDays(s.now())
 	v := modelsTokens{Since: ds[0], Accounts: []accountTokens{}}
-	// An agent working on one app reads that app's tokens; a person's own
-	// app counts on its owner's account (E-492).
-	only := ""
-	if t := taskOf(ctx).App; c.Role == RoleAgent && t != "" {
-		own, err := s.ownModelApps(ctx)
-		if err != nil {
-			return err
-		}
-		only = cmp.Or(own[t], cell.AppAccountPrefix+t)
+	only, err := s.onlyAccount(ctx, c)
+	if err != nil {
+		return err
 	}
 	if s.Usage == nil {
 		writeJSON(w, http.StatusOK, v)
@@ -231,6 +262,21 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 	})
 	writeJSON(w, http.StatusOK, v)
 	return nil
+}
+
+// onlyAccount is the one account an agent working on one app reads the
+// use of, "" for every account: a person's own app counts on its owner's
+// account (E-492).
+func (s *Server) onlyAccount(ctx context.Context, c *Caller) (string, error) {
+	t := taskOf(ctx).App
+	if c.Role != RoleAgent || t == "" {
+		return "", nil
+	}
+	own, err := s.ownModelApps(ctx)
+	if err != nil {
+		return "", err
+	}
+	return cmp.Or(own[t], cell.AppAccountPrefix+t), nil
 }
 
 // accountOf is the gateway's name of whose calls they were: cell-agent-<name>

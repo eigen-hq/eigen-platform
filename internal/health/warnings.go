@@ -242,6 +242,11 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 	return near.results()
 }
 
+// CertLate says cert-manager did not renew a certificate valid from start
+// to end in time: it renews one with a third of its lifetime left, and
+// this is a fifth.
+func CertLate(start, end, now time.Time) bool { return end.Sub(now) < end.Sub(start)/5 }
+
 // checkCertificates finds certificates cert-manager did not renew in time.
 // It renews one when a third of its lifetime is left; the warning rises
 // with a sixth left (15 of 90 days) and clears above a fifth.
@@ -269,16 +274,16 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 		if err1 != nil || err2 != nil || !end.After(start) {
 			continue
 		}
-		life, left := end.Sub(start), end.Sub(now)
-		if left >= life/5 {
+		if !CertLate(start, end, now) {
 			continue
 		}
+		life, left := end.Sub(start), end.Sub(now)
 		layer, component := layerOf(c.GetNamespace())
 		detail := fmt.Sprintf("expires %s, in %s; cert-manager has not renewed it", end.UTC().Format(cell.Stamp), days(left))
 		if left <= 0 {
 			detail = fmt.Sprintf("expired %s", end.UTC().Format(cell.Stamp))
 		}
-		if why := notRenewed(c, challenges.Items); why != "" {
+		if why := NotRenewed(c, challenges.Items); why != "" {
 			detail += ": " + why
 		}
 		out = append(out, Result{ID: "cert/" + c.GetNamespace() + "/" + c.GetName(), Layer: layer, Component: component,
@@ -290,9 +295,9 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 // quoted is a quoted part of an error, also one cut off before its end.
 var quoted = regexp.MustCompile(`"(?:[^"\\]|\\.)*(?:"|$)`)
 
-// notRenewed is why cert-manager could not renew certificate c, in its own
+// NotRenewed is why cert-manager could not renew certificate c, in its own
 // words: the challenge it waits on, or else how its last request ended.
-func notRenewed(c unstructured.Unstructured, challenges []unstructured.Unstructured) string {
+func NotRenewed(c unstructured.Unstructured, challenges []unstructured.Unstructured) string {
 	why := ""
 	conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
 	for _, raw := range conds {

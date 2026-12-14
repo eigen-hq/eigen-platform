@@ -21,7 +21,7 @@ func TestNotRenewedQuotesNobody(t *testing.T) {
 		var ch unstructured.Unstructured
 		ch.Object = map[string]any{"spec": map[string]any{"dnsName": "wiki.example.com"}, "status": map[string]any{"reason": reason}}
 		ch.SetNamespace("app-wiki")
-		if got := notRenewed(c, []unstructured.Unstructured{ch}); got != want {
+		if got := NotRenewed(c, []unstructured.Unstructured{ch}); got != want {
 			t.Errorf("%q:\n got %q\nwant %q", reason, got, want)
 		}
 	}

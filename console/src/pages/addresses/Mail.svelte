@@ -2,11 +2,13 @@
   // Mail (E-552): is mail arriving, and where did a missing one go. What
   // went out today, how receivers see the cell's mail, the mailboxes, mail
   // held for a look, the mail domain, the nightly backup and how the cell
-  // sends. A sender held as a spammer waits for the admin at the top.
+  // sends. A sender held as a spammer waits for the admin at the top. The
+  // counts per day (E-566) are the cell's own mail server's: in, out, back
+  // and into Junk, never a mail's content.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
-  import { delivery, initials, outToday, senderDays } from "../../lib/mailview";
+  import { delivery, initials, senderDays } from "../../lib/mailview";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -26,6 +28,7 @@
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import MailBars from "../../ds/viz/MailBars.svelte";
+  import MailDays from "../../ds/viz/MailDays.svelte";
   import MailFlow from "../../ds/viz/MailFlow.svelte";
   import type { PageProps } from "../page";
 
@@ -82,7 +85,12 @@
   const del = $derived(server ? delivery(server) : null);
   const held = $derived((senders.v?.held ?? []).flatMap((h) => (h.address ? [{ ...h, address: h.address, why: h.why ?? "" }] : [])));
   const today = $derived(senderDays(senders.v?.today));
-  const out = $derived(outToday(today));
+  // The cell's mail per day, today last.
+  const days = $derived(senders.v?.days ?? []);
+  const out = $derived(days.at(-1) ?? { sent: 0, bounced: 0, received: undefined, spam: undefined });
+  const counted = $derived(days.filter((d) => d.received !== undefined));
+  const spam14 = $derived(counted.reduce((n, d) => n + (d.spam ?? 0), 0));
+  const in14 = $derived(counted.reduce((n, d) => n + (d.received ?? 0) + (d.spam ?? 0), 0));
   const mx = $derived(!!server?.records.some((r) => r.type === "MX" && r.set));
   const boxList = $derived(boxes.v?.mailboxes ?? []);
   // People who could have a mailbox and have none: active, not a script's or an agent's account.
@@ -302,10 +310,16 @@
               <b>{!out.sent ? "No mail went out today" : !out.bounced ? "None came back today" : `${out.bounced} of ${out.sent} came back today`}</b>
               <span>{s.hour || s.day ? `Each sender may send ${s.hour ? `${s.hour} an hour` : ""}${s.hour && s.day ? " and " : ""}${s.day ? `${s.day} a day` : ""}; past that, mail waits and goes later.` : "Senders have no limit."}{s.hold ? " One who sends like a spammer is held for you." : ""}</span>
             </div>
-            <MailFlow sent={out.sent} bounced={out.bounced} />
+            <MailFlow sent={out.sent} bounced={out.bounced} received={out.received} spam={out.spam} />
           {/if}
         </div>
         <div class="st-ch">
+          {#if days.length}
+            <MailDays
+              days={days.map((d) => ({ label: day(d.day), in: d.received === undefined ? undefined : d.received + (d.spam ?? 0), out: d.sent }))}
+              label="Mail of the last {days.length} days, in and out: {out.received !== undefined ? `${out.received + (out.spam ?? 0)} in and ` : ''}{out.sent} out today"
+            />
+          {/if}
           {#if today.length}
             {@const top = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
             <MailBars
@@ -396,6 +410,23 @@
       </Section>
     {/if}
 
+    {#if server && senders.v}
+      <Section
+        icon="sec"
+        title="Spam"
+        statement={out.spam === undefined ? "Spam is not counted yet" : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : "No spam came today"}
+        caption="The spam filter puts what looks like advertising or fraud into the person's Junk folder, where they still find it. I count it and never read it."
+      >
+        {#if counted.length}
+          <Row icon="mail" title={counted.length < days.length ? `Since ${day(counted[0]!.day)}` : `In the last ${days.length} days`} note={in14 ? `${plural(spam14, "mail")} of ${in14} that came in went to Junk.` : "No mail came in."}>
+            {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button>{/if}{/snippet}
+          </Row>
+        {:else}
+          <p class="small">From today on, the cell counts what comes in and what the spam filter holds back.</p>
+        {/if}
+      </Section>
+    {/if}
+
     {#if server}
       {@const own = server.domain !== server.cellDomain}
       <Section icon="globe" title="Mail domain" statement="Addresses end in @{server.domain}" caption={own ? "Your company's own domain." : "The cell's domain. Your company's own domain can take its place."}>
@@ -435,6 +466,7 @@
       </div>
       {#if said.relay}<p class="said">{said.relay}</p>{/if}
       {#if server && !mail.own}<p class="small">The cell first checks that it reaches an outside mail server on port 25, which many hosting providers block until asked. If that fails, nothing changes.</p>{/if}
+      {#if !server && mail.configured}<p class="small">How much mail goes out, comes back or is held as spam, {mail.host} knows: the cell counts that only on a mail server of its own.</p>{/if}
       {#if !relayOpen}{@render failure("relay")}{/if}
     </Section>
   {/if}

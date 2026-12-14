@@ -31,6 +31,12 @@ The cell never overwrites what someone else set without you. When a name already
 
 The Addresses page shows them at the top under **Waits for you**, each with what it holds now and what the cell would write. Press **Change it**, or **Ask first**. When Ops proposes them, they come as one change to approve. **All records** under **Domain** lists every record with its state.
 
+## Certificates
+
+Every address is encrypted with a certificate that the cell renews by itself, a third of its term before it ends (90 days at Let's Encrypt, so about a month before). On Addresses each address shows until when its certificate is valid, and under **Domain** a bar shows how much is over of the term of the one that ends first. Open an address to see the day it renews.
+
+A certificate that did not renew in time, with less than a fifth of its term left, waits at the top under **Waits for you**, with what holds it up in the words of the certificate authority. Usually it is a DNS record that no longer points at the cell. Press **Fix with me** and the agent looks at it with you. The admins get a warning as well.
+
 ## If it does not work
 
 - "does not answer on TCP": check the server's name and port (53 by default), and that it lets the cell's address in.
@@ -48,3 +54,4 @@ The Addresses page shows them at the top under **Waits for you**, each with what
 - The cell remembers what each name held before it first changed it, so the old values can be set back.
 - Forgetting the key leaves the records as they are.
 - Agents read the records and their state with `getDNS`, propose the key with `setDNSZone` and the changes that wait with `setDNSRecords`.
+- `listCertificates` gives each certificate with the names it covers, when it began, ends and renews, and whether it is late with why. A name with `*.` covers one label below it: `files.{{domain}}` has the wildcard's. Admins, agents and auditors read it.

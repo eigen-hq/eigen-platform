@@ -203,7 +203,7 @@
   type User = { key: string; who: Who; title: string; note: string; spent: number; cap: number; tokens: number; week: number[]; href?: string; flag?: string };
   const appOf = (n: string) => d?.apps?.find((a) => a.name === n);
   const person = (u: string) => d?.people?.people.find((p) => p.person === u)?.name ?? u;
-  const users = $derived.by(() => {
+  const everyone = $derived.by(() => {
     if (!d) return [];
     const b = d.budget, sp = b.spent;
     const all = new Map<string, User>();
@@ -242,16 +242,22 @@
       const week = a.days.slice(-7).map((x) => x.tokens);
       u.week = u.week.length ? u.week.map((v, i) => v + (week[i] ?? 0)) : week;
     }
-    return [...all.values()].filter((u) => u.spent > 0 || u.tokens > 0 || u.week.some(Boolean)).sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
+    for (const m of d.spend.models) at(who(m.account));
+    return [...all.values()];
   });
+  const users = $derived(everyone.filter((u) => u.spent > 0 || u.tokens > 0 || u.week.some(Boolean)).sort((x, y) => y.spent - x.spent || y.tokens - x.tokens));
   const top = $derived(users.find((u) => u.spent > 0));
 
-  // The flow: the four who asked most and the four models that answered
-  // most, the rest together.
+  // The flow (E-566): this month's money from who asked to the model that
+  // answered, the four of each that cost most and the rest together. A
+  // model in the cell or without a price stays as a node with nothing on
+  // it; while nothing cost money the bands are the tokens.
   const COLORS = ["var(--accent)", "var(--accent-hi)", "var(--accent-lo)", "var(--ink)", "var(--mute)"];
+  const byMoney = $derived((d?.spend.models ?? []).some((x) => x.spent > 0));
   const flow = $derived.by(() => {
-    const lines = (d?.usage?.accounts ?? []).flatMap((a) => a.models.filter((x) => x.inputTokens + x.outputTokens > 0).map((x) => ({ from: whoKey(who(a.account)), model: x.model, w: x.inputTokens + x.outputTokens })));
+    const lines = (d?.spend.models ?? []).filter((x) => x.tokens > 0 || x.spent > 0).map((x) => ({ from: whoKey(who(x.account)), model: x.model, w: byMoney ? x.spent : x.tokens, spent: x.spent }));
     if (!lines.length) return null;
+    const spentBy = (key: (l: (typeof lines)[number]) => string, id: string) => lines.filter((l) => key(l) === id).reduce((t, l) => t + l.spent, 0);
     const rank = (key: (l: (typeof lines)[number]) => string) => {
       const sums = new Map<string, number>();
       for (const l of lines) sums.set(key(l), (sums.get(key(l)) ?? 0) + l.w);
@@ -267,11 +273,17 @@
       b.w += l.w;
       bands.set(k, b);
     }
+    const num = (v: number) => (byMoney ? money(v) : undefined);
     const left: FlowNode[] = askers.map((id, i) => {
-      const u = users.find((x) => x.key === id);
-      return id === "rest" ? { id, title: "Others", color: COLORS[4]! } : { id, title: u?.title ?? id, note: u?.note, num: u?.spent ? money(u.spent) : undefined, color: COLORS[i % 4]! };
+      const u = everyone.find((x) => x.key === id);
+      const v = id === "rest" ? lines.filter((l) => !askers.includes(l.from)).reduce((t, l) => t + l.spent, 0) : spentBy((l) => l.from, id);
+      return id === "rest" ? { id, title: "Others", num: num(v), color: COLORS[4]! } : { id, title: u?.title ?? id, note: u?.note, num: num(v), color: COLORS[i % 4]! };
     });
-    const right: FlowNode[] = models.map((id) => (id === "rest" ? { id, title: "Other models", color: "" } : { id, title: id, note: place(id), color: "" }));
+    const right: FlowNode[] = models.map((id) => {
+      if (id === "rest") return { id, title: "Other models", num: num(lines.filter((l) => !models.includes(l.model)).reduce((t, l) => t + l.spent, 0)), color: "" };
+      const unpriced = d?.spend.unpriced.includes(id);
+      return { id, title: id, note: unpriced ? `${place(id)}, no price yet` : place(id), num: unpriced ? undefined : num(spentBy((l) => l.model, id)), color: "" };
+    });
     return { left, right, bands: [...bands.values()] };
   });
   const places = $derived([...new Set([...(flow?.right ?? []).filter((n) => n.id !== "rest").map((n) => place(n.id)), ...(flow ? [] : (d?.models.providers ?? []).map((p) => (p.provider === "cell" ? "in your cell" : `at ${host(p)}`)))])]);
@@ -334,7 +346,7 @@
 {/snippet}
 
 {#snippet flowLead(n: FlowNode)}
-  {@const u = users.find((x) => x.key === n.id)}
+  {@const u = everyone.find((x) => x.key === n.id)}
   {#if u}{@render face(u)}
   {:else if n.id.startsWith("cell-")}<span class="mt neu"><Icon name="server" /></span>
   {:else if n.id !== "rest"}<AppIcon title={n.title} mark={mark(modelLogo(n.id))} size={28} />{/if}
@@ -390,8 +402,8 @@
   <div class="dwrap">
     <section class="dsec">
       <div class="ch"><span class="ct"><Icon name="ai" /><span>Which models answer</span></span></div>
-      <div class="ds-b"><b>{modelsStatement}</b><span>{flow ? "Left, who asks, with what it cost this month. Right, which model answers and where. A band's width is how much went that way since the model gateway last started." : "Nobody has asked a model since the model gateway last started."}</span></div>
-      {#if flow}<Flow left={flow.left} right={flow.right} bands={flow.bands} lead={flowLead} label="Who asks which model" onopen={(id) => { const u = users.find((x) => x.key === id); if (u?.href) onnavigate(u.href); else if (u?.who.kind === "key") openSettings(); }} />{/if}
+      <div class="ds-b"><b>{modelsStatement}</b><span>{!flow ? `Nobody has asked a model in ${name} yet.` : byMoney ? `Left, who asks; right, which model answers and where; each with what it cost in ${name}. A band's width is the money.` : `Left, who asks; right, which model answers and where. Nothing cost money in ${name} yet, so a band's width is how much was asked.`}</span></div>
+      {#if flow}<Flow left={flow.left} right={flow.right} bands={flow.bands} lead={flowLead} label="Who asks which model" onopen={(id) => { const u = everyone.find((x) => x.key === id); if (u?.href) onnavigate(u.href); else if (u?.who.kind === "key") openSettings(); }} />{/if}
       <div class="lg-d">Providers, tried in this order</div>
       {#each d.models.providers as p, i (p.name)}
         <Row title={p.provider === "cell" ? "Open model in your cell" : host(p)} note={`${p.model}${p.fast ? `, fast: ${p.fast}` : ""} · ${i === 0 ? "answers first" : `takes over when ${host(d.models.providers[i - 1]!)} fails`}`}>
