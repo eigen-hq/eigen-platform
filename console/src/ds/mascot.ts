@@ -15,6 +15,8 @@ export const MOODS = {
   urgent: { eyeH: 1.25, eyeW: 1.05, smile: 0, shake: 0.5 },
   wink: { eyeL: 0.12, smile: 34, tilt: 6 },
   wow: { eyeH: 1.4, eyeW: 1.05, smile: 50, mouth: -16 },
+  // Owns a mistake of its own (E-552, the soul): eyes down, a small sorry mouth.
+  sorry: { smile: -8, tilt: -9, eyeH: 0.78, eyeY: 4, lx: -0.25, ly: 0.8 },
 } as const;
 export type Mood = keyof typeof MOODS;
 
