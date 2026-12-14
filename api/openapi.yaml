@@ -10910,22 +10910,24 @@ components:
     Preferences:
       type: object
       additionalProperties: false
-      required: [length, words, quietFrom, quietUntil]
+      required: [length, words, quietFrom, quietUntil, emergency]
       properties:
         length: {type: string, enum: [short, normal, long], description: "How long the agents' answers are."}
         words: {type: string, enum: [plain, technical], description: "plain explains technical terms; technical shows versions, limits and logs without explaining."}
-        quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; 18 by default."}
-        quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends; 8 by default. The same as quietFrom: no quiet hours."}
+        quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; no quiet hours by default (E-568)."}
+        quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends. The same as quietFrom: no quiet hours."}
+        emergency: {type: string, enum: [mail, channels], description: "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."}
     MyPreferences:
       type: object
       additionalProperties: false
       description: "Preferences, with what they govern for the person (E-554)."
-      required: [length, words, quietFrom, quietUntil, timeZone, warned, mail]
+      required: [length, words, quietFrom, quietUntil, emergency, timeZone, warned, mail]
       properties:
         length: {type: string, enum: [short, normal, long]}
         words: {type: string, enum: [plain, technical]}
         quietFrom: {type: integer, minimum: 0, maximum: 23}
         quietUntil: {type: integer, minimum: 0, maximum: 23}
+        emergency: {type: string, enum: [mail, channels]}
         timeZone: {type: string, description: "The cell's time zone, which the quiet hours count in."}
         warned: {type: boolean, description: "The person gets the cell's warnings, as an admin; for anyone else quiet hours change nothing today."}
         mail: {type: string, description: "Where warnings and emergencies reach them; empty for nowhere. Emergencies come in the quiet hours too."}

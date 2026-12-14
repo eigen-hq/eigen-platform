@@ -22,6 +22,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/controller"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
@@ -216,8 +217,10 @@ func run() error {
 	}
 	// recipients are the admins' addresses; awake leaves out those in their
 	// quiet hours (E-554), for warnings that can wait: the console keeps
-	// them. Emergencies (data at risk, nobody able to work) go to all.
-	recipients := func(awake bool) func(ctx context.Context) ([]string, error) {
+	// them. Emergencies (data at risk, nobody able to work) go to all, but
+	// to a person who chose the cell's channels for them (E-568) only while
+	// the cell has one; urgent leaves those out.
+	recipients := func(awake, urgent bool) func(ctx context.Context) ([]string, error) {
 		return func(ctx context.Context) ([]string, error) {
 			users, err := identity.ListUsers(ctx)
 			if err != nil {
@@ -228,28 +231,35 @@ func run() error {
 				return nil, err
 			}
 			now := time.Now()
+			var channels map[string]string
+			if urgent {
+				if channels, err = notify.Read(ctx, mgr.GetAPIReader()); err != nil {
+					return nil, err
+				}
+			}
 			var to []string
 			for _, u := range users {
 				// A locked or removed admin gets no warnings (E-271).
-				if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) && (!awake || !u.Preferences.Quiet(now, loc)) {
+				if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) && (!awake || !u.Preferences.Quiet(now, loc)) &&
+					(!urgent || len(channels) == 0 || u.Preferences.Emergency != "channels") {
 					to = append(to, u.Email)
 				}
 			}
 			return to, nil
 		}
 	}
-	admins, awake := recipients(false), recipients(true)
+	admins, awake, urgent := recipients(false, false), recipients(true, false), recipients(false, true)
 	// The nightly malware check, which cuts an app off on a find (E-463).
-	if err := mgr.Add(&controller.MalwareChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Recipients: admins}); err != nil {
+	if err := mgr.Add(&controller.MalwareChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Recipients: urgent}); err != nil {
 		return err
 	}
 	if err := (&controller.MailReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Identity: identity}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := (&controller.AlertReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.AlertReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: urgent}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: awake, Everyone: admins}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.WarningReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: awake, Everyone: urgent}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	if err := (&controller.TodoReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
@@ -288,7 +298,7 @@ func run() error {
 	if err := (&controller.BackupTargetReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), RcloneImage: rclone}).SetupWithManager(mgr); err != nil {
 		return err
 	}
-	if err := mgr.Add(&controller.HealthChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins,
+	if err := mgr.Add(&controller.HealthChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: urgent,
 		Metrics: health.StoreQuery("")}); err != nil {
 		return err
 	}

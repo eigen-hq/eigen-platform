@@ -18,11 +18,16 @@ type Preferences struct {
 	// (Quiet). The same hour twice means no quiet hours.
 	QuietFrom  int `json:"quietFrom"`
 	QuietUntil int `json:"quietUntil"`
+	// Emergency is how an emergency reaches the person (E-568): by mail
+	// (and the cell's channels, which are the cell's), or by the cell's
+	// warning channels alone, where an incident service can call or text.
+	// With no channel set, mail goes anyway.
+	Emergency string `json:"emergency"`
 }
 
-// DefaultPreferences are a person's until they set their own: the
-// design's evening from 18:00 until 08:00.
-var DefaultPreferences = Preferences{Length: "normal", Words: "plain", QuietFrom: 18, QuietUntil: 8}
+// DefaultPreferences are a person's until they set their own: no quiet
+// hours, so nothing is held back from somebody who never asked (E-568).
+var DefaultPreferences = Preferences{Length: "normal", Words: "plain", Emergency: "mail"}
 
 // Check says what is wrong with p, in the person's words.
 func (p Preferences) Check() error {
@@ -31,6 +36,8 @@ func (p Preferences) Check() error {
 		return fmt.Errorf("length is short, normal or long")
 	case p.Words != "plain" && p.Words != "technical":
 		return fmt.Errorf("words are plain or technical")
+	case p.Emergency != "mail" && p.Emergency != "channels":
+		return fmt.Errorf("an emergency comes by mail or by the cell's channels")
 	case p.QuietFrom < 0 || p.QuietFrom > 23 || p.QuietUntil < 0 || p.QuietUntil > 23:
 		return fmt.Errorf("quiet hours are whole hours from 0 to 23")
 	}

@@ -11,7 +11,7 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const iso = (t: number) => new Date(t).toISOString();
 
-const prefs: S["Preferences"] = { length: "normal", words: "plain", quietFrom: 18, quietUntil: 8 };
+const prefs: S["Preferences"] = { length: "normal", words: "plain", quietFrom: 0, quietUntil: 0, emergency: "mail" };
 let promises: S["Promise"][] | undefined;
 let offers: S["LearningOffer"][] | undefined;
 
@@ -41,8 +41,8 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     if (method === "PUT") {
       const p = body as S["Preferences"];
       const hour = (h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
-      if (!["short", "normal", "long"].includes(p.length) || !["plain", "technical"].includes(p.words) || !hour(p.quietFrom) || !hour(p.quietUntil)) throw new Refused(400, "length is short, normal or long; words plain or technical; quietFrom and quietUntil whole hours from 0 to 23");
-      Object.assign(prefs, { length: p.length, words: p.words, quietFrom: p.quietFrom, quietUntil: p.quietUntil });
+      if (!["short", "normal", "long"].includes(p.length) || !["plain", "technical"].includes(p.words) || !hour(p.quietFrom) || !hour(p.quietUntil) || !["mail", "channels"].includes(p.emergency)) throw new Refused(400, "length is short, normal or long; words plain or technical; quietFrom and quietUntil whole hours from 0 to 23");
+      Object.assign(prefs, { length: p.length, words: p.words, quietFrom: p.quietFrom, quietUntil: p.quietUntil, emergency: p.emergency });
     } else if (method !== "GET") throw new Refused(404, `No route ${method} /v0/me/preferences.`);
     const user = c.users.find((u) => u.username === me.username);
     return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
