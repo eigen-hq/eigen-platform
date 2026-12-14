@@ -1,8 +1,10 @@
 <script lang="ts">
-  // Storage (E-552): the answer to "is there room?", how full the disks
-  // are and where they head, what takes room, and when it gets tight the
-  // two ways out. Every role reads; removing a copy is the admins'.
+  // Storage (E-552, E-564): the answer to "is there room?", how full the
+  // disks are and where they head, what takes room, what can go, and when
+  // it gets tight the two ways out side by side. Every role reads; removing
+  // a copy or what a removed app left is the admins'.
   import { api, must } from "../../lib/api/client";
+  import { money } from "../../lib/deploy";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
@@ -25,14 +27,15 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import DiskFill from "../../ds/viz/DiskFill.svelte";
+  import DiskParts from "../../ds/viz/DiskParts.svelte";
   import RoomBars from "../../ds/viz/RoomBars.svelte";
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
-  import { copies, fillOf, head, rooms, tight } from "./storage";
+  import { copies, fillOf, goes, head, lastsWith, partsOf, rooms, span, tight } from "./storage";
 
   type S = components["schemas"];
   type App = S["App"];
-  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; databases?: S["Database"][]; history: { at: number; used: number; size: number }[] };
+  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; databases?: S["Database"][]; history: { at: number; used: number; size: number }[] };
 
   let { admin, plan }: PageProps = $props();
 
@@ -45,11 +48,12 @@
       const [apps, nodes] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/nodes").then(must)]);
       const p = await parts({
         cap: api.GET("/v0/capacity").then(must),
+        use: api.GET("/v0/storage").then(must),
         databases: admin ? api.GET("/v0/databases").then(must) : undefined,
         // The week of each machine's disk, for the line of how full it was.
         usage: Promise.all(nodes.filter((n) => n.ready).map((n) => api.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must))),
       });
-      d = { apps, nodes, cap: p.got.cap, databases: p.got.databases, history: together((p.got.usage ?? []).map((u) => u.points)) };
+      d = { apps, nodes, cap: p.got.cap, use: p.got.use, databases: p.got.databases, history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -72,6 +76,13 @@
   const room = $derived(d ? rooms(d.apps) : []);
   const spare = $derived(d ? copies(d.apps) : []);
   const spareRoom = $derived(rooms(spare).reduce((s, r) => s + r.room, 0));
+  // What fills the disks and what each app takes, where the cell measures it (E-564).
+  const fills = $derived(partsOf(d?.use, fill));
+  const taking = $derived((d?.use?.apps ?? []).filter((u) => u.files + u.database > 0));
+  const left = $derived(d?.use?.leftovers ?? []);
+  const leftRoom = $derived(left.reduce((s, l) => s + l.size, 0));
+  const canGo = $derived(spareRoom + leftRoom);
+  const appOf = (name: string) => d?.apps.find((a) => a.name === name);
   const dbs = $derived([...(d?.databases ?? [])].sort((x, y) => (y.size ?? 0) - (x.size ?? 0)));
   const dbTotal = $derived(dbs.reduce((s, x) => s + (x.size ?? 0), 0));
   const machines = $derived((d?.nodes ?? []).filter((n) => n.diskUsed !== undefined && n.disk > 0));
@@ -96,20 +107,52 @@
     }
   }
 
+  // The data a removed app left (E-564): the admin's confirm is the decision.
+  async function dropLeft(name: string) {
+    const key = `left:${name}`;
+    doing = key;
+    delete tried[key];
+    try {
+      const c = await decided(must(await api.DELETE("/v0/leftovers/{name}", { params: { path: { name }, query: { reason: `delete the data ${name} left when it was removed, to free storage on the Storage page` } } })));
+      did[key] = waits(c) ? "Asked for; it waits for a yes under Changes." : "Going. Its room comes back in a minute.";
+      asking = "";
+      await load();
+    } catch (e) {
+      tried[key] = { error: e, again: () => dropLeft(name) };
+    } finally {
+      doing = "";
+    }
+  }
+
+  // The two ways side by side (E-564): what each costs, from the host's
+  // offer where it names one, and how long the room lasts after it.
   const ways = $derived.by(() => {
-    const add = d?.cap?.add?.disk;
-    const out: { icon: IconName; title: string; note: string; go?: { label: string; href?: string; run?: () => void; p?: boolean } }[] = [
+    const offer = plan?.machine;
+    const add = offer?.disk ?? d?.cap?.add?.disk;
+    const grows = !!fill && fill.growth > 0;
+    const machineDays = grows ? lastsWith(fill!, add) : NaN;
+    const cleanDays = grows ? lastsWith(fill!, canGo) : NaN;
+    const longest = Math.max(...[machineDays, cleanDays].filter(Number.isFinite));
+    const lefts = left.length === 1 ? `what ${left[0]!.app} left` : `what ${left.length} removed apps left`;
+    const what = [spare.length ? plural(spare.length, "copy from a backup", "copies from backups") : "", left.length ? lefts : ""].filter(Boolean).join(" and ");
+    const out: { icon: IconName; title: string; cost: string; days: number; longest: number; note: string; go?: { label: string; href?: string; run?: () => void; p?: boolean } }[] = [
       {
         icon: "server",
         title: "Another machine",
-        note: `${add ? `With at least ${big(add)} of disk; ` : "Its disk adds to the cell's; "}${plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
+        cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "The cell knows no price; it costs what the server costs you",
+        days: machineDays,
+        longest,
+        note: `${offer ? `Brings ${big(offer.disk)} of disk` : add ? `Needs at least ${big(add)} of disk` : "Its disk adds to the cell's"}; ${plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
         go: plan ? { label: "Open your plan", href: plan.url } : admin ? { label: "Add a machine", href: "/machines", p: true } : undefined,
       },
       {
         icon: "files",
         title: "Clean up",
-        note: spare.length ? `${plural(spare.length, "copy", "copies")} from backups ${spare.length === 1 ? "takes" : "take"} ${big(spareRoom)}; removing ${spare.length === 1 ? "it" : "them"} loses nothing.` : "I look for what nobody needs any more and ask before anything goes.",
-        go: spare.length ? { label: "Show them", href: "#clean" } : ask.can ? { label: "Look for me", run: () => ask.open("Storage is getting tight. What could we clean up?", "Storage", true) } : undefined,
+        cost: "Costs nothing",
+        days: cleanDays,
+        longest,
+        note: canGo ? `Frees ${big(canGo)}: ${what}.` : "Nothing waits to be cleaned up. I can look for what nobody needs any more and ask before anything goes.",
+        go: canGo ? { label: "Show them", href: "#clean" } : ask.can ? { label: "Look for me", run: () => ask.open("Storage is getting tight. What could we clean up?", "Storage", true) } : undefined,
       },
     ];
     return out;
@@ -122,7 +165,12 @@
   <div class="opc">
     {#each ways as w (w.title)}
       <div class="opc-o">
-        <div class="opc-h"><span class="mt neu"><Icon name={w.icon} /></span><span class="nm">{w.title}</span></div>
+        <div class="opc-h"><span class="mt neu"><Icon name={w.icon} /></span><span class="nm">{w.title}<small>{w.cost}</small></span></div>
+        {#if Number.isFinite(w.days)}
+          <span class="cap2">How long the room lasts after it</span>
+          <div class="opc-b"><Bar pct={span(w.days, w.longest)} label="With it the room lasts {lasts(w.days) || 'years'}" /></div>
+          <span class="lasts">{w.days >= 730 ? "Years" : lasts(w.days)[0]!.toUpperCase() + lasts(w.days).slice(1)}</span>
+        {/if}
         <small>{w.note}</small>
         {#if w.go?.href}<a class="b" class:p={w.go.p} href={w.go.href} target={w.go.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{w.go.label}</a>
         {:else if w.go?.run}<button class="b" onclick={w.go.run}>{w.go.label}</button>{/if}
@@ -153,13 +201,23 @@
       <div>
         <div class="ds-b first">
           <b>Where the room goes</b>
-          <span>{room.length ? "Each app has room set aside for its files; one with a second copy on another machine takes it twice." : "No app has room of its own for files yet."}</span>
+          <span>{fills.length ? goes(fills) : room.length ? "Each app has room set aside for its files; one with a second copy on another machine takes it twice." : "No app has room of its own for files yet."}</span>
         </div>
         {#if fill}
           <div class="pline0"><span class="cap2">{fill.pct} % of {big(fill.size)} used</span>{#if Number.isFinite(fill.days)}<span class="cap2" class:badc={short}>full in {lasts(fill.days)}</span>{/if}</div>
-          <div class="fillbar"><Bar pct={fill.pct} bad={short} label="{fill.pct} percent used" /></div>
+          {#if fills.length}
+            <DiskParts parts={fills} size={fill.size} label="{fill.pct} percent used: {fills.map((p) => `${p.name} ${p.text}`).join(', ')}" />
+          {:else}
+            <div class="fillbar"><Bar pct={fill.pct} bad={short} label="{fill.pct} percent used" /></div>
+          {/if}
         {/if}
-        {#if room.length}
+        {#if taking.length}
+          <div class="rooms">
+            <RoomBars caption="What takes the most room" items={taking.slice(0, 5).map((u) => ({ key: u.app, name: appOf(u.app)?.title || u.app, value: u.files + u.database, text: big(u.files + u.database), href: `/apps/${encodeURIComponent(u.app)}` }))}>
+              {#snippet lead(i)}{@const a = appOf(i.key)}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{:else}<span class="mt neu sm"><Icon name="files" size={14} /></span>{/if}{/snippet}
+            </RoomBars>
+          </div>
+        {:else if room.length}
           <div class="rooms">
             <RoomBars caption="Room set aside per app" items={room.slice(0, 5).map((r) => ({ key: r.app.name, name: r.app.title || r.app.name, value: r.room, text: `${big(r.room)}${r.twice ? ", twice" : ""}`, href: `/apps/${encodeURIComponent(r.app.name)}` }))}>
               {#snippet lead(i)}{@const a = d!.apps.find((x) => x.name === i.key)!}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{/snippet}
@@ -194,10 +252,10 @@
       </Section>
     {/if}
 
-    {#if spare.length}
+    {#if spare.length || left.length}
       <section class="dsec" id="clean">
         <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
-        <div class="ds-b"><b>{big(spareRoom)} can go right away</b><span>Copies opened from a backup to look into it. The backup itself stays, so a copy can be opened again any time.</span></div>
+        <div class="ds-b"><b>{big(canGo)} can go</b><span>What nobody uses any more. Program images and finished jobs the machines clear by themselves.</span></div>
         {#each spare as a (a.name)}
           <Row title={a.title || a.name} note={`from ${a.copyOf!.backup}${a.data ? `, ${big(rooms([a])[0]?.room ?? 0)}` : ""}`}>
             {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
@@ -208,6 +266,18 @@
           {/if}
           {#if tried[a.name]}<div class="tf"><Failure error={tried[a.name]!.error} onretry={tried[a.name]!.again} /></div>{/if}
           {#if did[a.name]}<p class="did">{did[a.name]}</p>{/if}
+        {/each}
+        {#each left as l, i (i)}
+          {@const key = `left:${l.app}`}
+          <Row title={l.app} note={`${big(l.size)}, kept for a reinstall since it was removed; ${l.backup ? `its backup from ${ago(l.backup)} stays` : "no backup holds it"}`}>
+            {#snippet lead()}<span class="mt neu"><Icon name="files" /></span>{/snippet}
+            {#snippet trail()}{#if did[key]}<Ok text="asked for" />{:else if admin && asking !== key}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}{/snippet}
+          </Row>
+          {#if asking === key}
+            <div class="pline0 ask"><span class="cap2">{l.backup ? `Its files and database go. The backup from ${ago(l.backup)} stays, so it can come back from there.` : "No backup holds it: once it goes, it is gone for good."}</span><button class="b p" disabled={doing === key} onclick={() => dropLeft(l.app)}>Delete the data</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
+          {/if}
+          {#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}
+          {#if did[key]}<p class="did">{did[key]}</p>{/if}
         {/each}
       </section>
     {/if}
@@ -291,6 +361,19 @@
   .opc-o .b {
     justify-self: start;
     margin-top: 4px;
+  }
+  .opc-h .nm small {
+    display: block;
+    font-weight: 400;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .opc-b {
+    --vizg: var(--viz);
+  }
+  .lasts {
+    font-size: var(--t-sm);
+    font-weight: 600;
   }
   .opc-o .b:not(.p) {
     background: var(--surface);

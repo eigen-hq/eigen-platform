@@ -219,7 +219,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, err
 	}
 	// A removal that deleted the app goes on without it: its data is next.
-	removed := action == actionRemove && cr.Status.AppliedAt != nil
+	// So does one of an app that is gone with its data: what it left in the
+	// cell for a reinstall (E-564).
+	removed := action == actionRemove && (cr.Status.AppliedAt != nil || gone && cr.Spec.DeleteData)
 	if gone && action != actionInstall && !removed {
 		return end(cellv1.RunFailed, "app "+cr.Spec.App+" does not exist")
 	}
@@ -256,6 +258,10 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		if why := byPolicy(&cr, gone, &app, r.now()); why != "" {
 			return end(cellv1.RunFailed, why)
+		}
+		if gone && removed {
+			cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
+			return set(cellv1.RunRunning, "deleting the data the app left", time.Second)
 		}
 		if cr.Spec.Approval.By == cellv1.PolicySource {
 			// The app's or the cell's choice may have changed since.

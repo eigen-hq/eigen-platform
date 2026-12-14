@@ -337,6 +337,36 @@ func TestRemoveChangeDeletesData(t *testing.T) {
 	removeApp(t, &again)
 }
 
+// The data an app removed without it left goes by a removal of the app
+// that is gone, approved like any other (E-564).
+func TestRemoveLeftData(t *testing.T) {
+	ctx := context.Background()
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-left", Labels: map[string]string{cellv1.LabelRetained: "true"}}}
+	if err := k8s.Create(ctx, ns); err != nil {
+		t.Fatal(err)
+	}
+	approvedChange(t, "remove-left", cellv1.ChangeRequestSpec{App: "left", Action: "remove", DeleteData: true})
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "app-left"}, ns); err != nil {
+			return err
+		}
+		if ns.DeletionTimestamp.IsZero() {
+			return fmt.Errorf("namespace not being deleted")
+		}
+		return nil
+	})
+	ns.Spec.Finalizers = nil
+	if err := k8s.SubResource("finalize").Update(ctx, ns); err != nil {
+		t.Fatal(err)
+	}
+	if done := changePhase(t, "remove-left", cellv1.RunSucceeded); !strings.Contains(done.Status.Message, "data removed") {
+		t.Errorf("record %q", done.Status.Message)
+	}
+	// Without its data the app that is gone has nothing to remove.
+	approvedChange(t, "remove-nothing", cellv1.ChangeRequestSpec{App: "nothing", Action: "remove"})
+	changePhase(t, "remove-nothing", cellv1.RunFailed)
+}
+
 // An app that waits for its host is checked again like an unhealthy one, not
 // after an error backoff that grows to minutes, so it takes the host over
 // soon after the reservation is gone.

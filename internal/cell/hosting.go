@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // HostingProfile is the ConfigMap in SystemNamespace with what only a cell
@@ -20,8 +23,9 @@ const (
 	HostingSupport = "supportAccount"
 )
 
-// Hosting is the hosting profile. Prices, plans and payment are not in it:
-// they are where PlanURL leads (E-450).
+// Hosting is the hosting profile. Plans and payment are not in it: they
+// are where PlanURL leads (E-450); the host may name what one more machine
+// costs, for people to compare (E-564).
 type Hosting struct {
 	// PlanName is who manages the plan, PlanURL where; both or neither.
 	PlanName, PlanURL string
@@ -29,7 +33,20 @@ type Hosting struct {
 	SupportName, SupportEmail string
 	// Ceilings bound the cell's outbound protections (E-541).
 	Ceilings Ceilings
+	// Machine is the host's offer of one more machine; zero without one.
+	Machine MachineOffer
 }
+
+// MachineOffer is what one more machine costs a month, and the disk it brings.
+type MachineOffer struct {
+	// Price in Currency (ISO 4217, such as EUR), a month.
+	Price    float64
+	Currency string
+	// Disk in bytes.
+	Disk int64
+}
+
+var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // ReadHosting reads HostingProfile's data. A wrong value is an error, never
 // left out: a link that leads nowhere would show only once a customer
@@ -64,6 +81,25 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 		}
 	}
 	h.Ceilings.Bandwidth = int32(bandwidth)
+	price, currency, disk := data["machinePrice"], data["machineCurrency"], data["machineDisk"]
+	if price+currency+disk == "" {
+		return h, nil
+	}
+	if price == "" || currency == "" || disk == "" || h.PlanURL == "" {
+		return bad("machinePrice, machineCurrency and machineDisk belong together, and with a plan")
+	}
+	p, err := strconv.ParseFloat(price, 64)
+	if err != nil || p <= 0 || p > 1_000_000 {
+		return bad("machinePrice %q is no amount above 0", price)
+	}
+	if !currencyCode.MatchString(currency) {
+		return bad("machineCurrency %q is no currency code such as EUR", currency)
+	}
+	q, err := resource.ParseQuantity(disk)
+	if err != nil || q.Value() <= 0 {
+		return bad("machineDisk %q is no size such as 160Gi", disk)
+	}
+	h.Machine = MachineOffer{Price: p, Currency: currency, Disk: q.Value()}
 	return h, nil
 }
 

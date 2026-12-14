@@ -39,8 +39,16 @@ type hostingView struct {
 }
 
 type planView struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	Name    string        `json:"name"`
+	URL     string        `json:"url"`
+	Machine *machineOffer `json:"machine,omitempty"`
+}
+
+// machineOffer is what the host says one more machine costs (E-564).
+type machineOffer struct {
+	Price    float64 `json:"price"`
+	Currency string  `json:"currency"`
+	Disk     int64   `json:"disk"`
 }
 
 // hosting is where the cell's plan is managed; empty on a cell that
@@ -58,6 +66,9 @@ func (s *Server) hosting(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		}
 		if h.PlanURL != "" {
 			v.Plan = &planView{Name: h.PlanName, URL: h.PlanURL}
+			if m := h.Machine; m.Price > 0 {
+				v.Plan.Machine = &machineOffer{Price: m.Price, Currency: m.Currency, Disk: m.Disk}
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, v)

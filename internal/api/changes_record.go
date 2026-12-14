@@ -404,6 +404,17 @@ func changeForAgent(c *Caller, v changeView) changeView {
 // agent (E-462). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
+	// A task about the cell proposes deleting the data a removed app left
+	// (E-564); it waits for an admin.
+	if task.App == "" && spec.Action == "remove" && spec.DeleteData {
+		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &cellv1.App{})
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 	// A task about the cell runs the declared commands of the company's
 	// apps, not of a person's own (E-531), and reaches their data directly
 	// (E-536).

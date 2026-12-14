@@ -13,6 +13,10 @@ func TestReadHosting(t *testing.T) {
 	if err != nil || h.PlanURL != good["planURL"] || h.SupportEmail != good["supportEmail"] {
 		t.Fatalf("%+v %v", h, err)
 	}
+	good["machinePrice"], good["machineCurrency"], good["machineDisk"] = "9.50", "EUR", "160Gi"
+	if h, err := ReadHosting(good); err != nil || h.Machine != (MachineOffer{Price: 9.5, Currency: "EUR", Disk: 160 << 30}) {
+		t.Errorf("an offer of one more machine: %+v %v", h.Machine, err)
+	}
 	if h, err := ReadHosting(nil); err != nil || h != (Hosting{}) {
 		t.Errorf("an empty profile: %+v %v", h, err)
 	}
@@ -27,6 +31,11 @@ func TestReadHosting(t *testing.T) {
 		"no mail address":            {"supportEmail": "support"},
 		"a line break in a name":     {"supportName": "a\nb", "supportEmail": "support@hosting.example"},
 		"a second address in a list": {"supportEmail": "a@hosting.example,b@hosting.example"},
+		"a price without a plan":     {"machinePrice": "9", "machineCurrency": "EUR", "machineDisk": "160Gi"},
+		"a price without a disk":     {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "EUR"},
+		"a price in words":           {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "nine", "machineCurrency": "EUR", "machineDisk": "160Gi"},
+		"a currency sign":            {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "€", "machineDisk": "160Gi"},
+		"a disk without a size":      {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "EUR", "machineDisk": "big"},
 	} {
 		if _, err := ReadHosting(data); err == nil {
 			t.Errorf("%s passes", name)

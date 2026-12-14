@@ -43,3 +43,40 @@ export function rooms(apps: App[]): { app: App; room: number; twice: boolean }[]
 
 /** Copies opened from a backup (E-318): room that comes back once they go. */
 export const copies = (apps: App[]) => apps.filter((a) => a.copyOf && !a.copyOf.trial);
+
+export type Part = { key: string; name: string; bytes: number; text: string; rest?: boolean };
+
+const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0);
+
+/** What fills the disks (E-564): the apps' files, their databases, what removed apps left, and the rest (the system, the programs' images, the cell's own data); empty where nobody measures. */
+export function partsOf(use: S["Storage"] | undefined, f: Fill | null): Part[] {
+  if (!use?.measured || !f) return [];
+  const files = sum(use.apps, (a) => a.files);
+  const db = sum(use.apps, (a) => a.database);
+  const left = sum(use.leftovers, (l) => l.size);
+  const out: Part[] = [
+    { key: "files", name: "Apps' files", bytes: files, text: big(files) },
+    { key: "db", name: "Databases", bytes: db, text: big(db) },
+    { key: "left", name: "Left by removed apps", bytes: left, text: big(left) },
+  ].filter((p) => p.bytes > 0);
+  const rest = Math.max(0, f.used - files - db - left);
+  return rest > 0 ? [...out, { key: "rest", name: "System and programs", bytes: rest, text: big(rest), rest: true }] : out;
+}
+
+const PHRASE: Record<string, string> = { files: "the apps' files", db: "databases", left: "data removed apps left", rest: "the system and programs" };
+
+/** The sentence under "Where the room goes": the largest part and the rest, from the parts. */
+export function goes(parts: Part[]): string {
+  const used = sum(parts, (p) => p.bytes);
+  if (!used) return "";
+  const [first, ...others] = [...parts].sort((x, y) => y.bytes - x.bytes);
+  const rest = others.map((p) => PHRASE[p.key]!);
+  const tail = rest.length ? ` The rest is ${rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0]}.` : "";
+  return `${Math.round((100 * first!.bytes) / used)} % of what is used is ${PHRASE[first!.key]}.${tail} Backups lie outside the cell.`;
+}
+
+/** Days the room lasts with `more` bytes more free, at the pace measured; NaN without them. */
+export const lastsWith = (f: Fill, more: number | undefined) => (more ? daysLeft(f.size + more, f.used, f.growth) : NaN);
+
+/** A bar's share for how long room lasts: years fill it. */
+export const span = (days: number, longest: number) => (Number.isFinite(longest) && longest > 0 ? (100 * Math.min(days, 730)) / Math.min(longest, 730) : 100);
