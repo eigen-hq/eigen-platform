@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -281,9 +280,9 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		case len(cmd.Help) > 0:
 			return "Read the help of " + strings.Join(cmd.Help, " ") + " in " + title
 		case cmd.User != "":
-			return "Run " + argvText(cmd.Argv) + " in " + title + " as " + cmd.User
+			return "Run " + cellv1.ArgvText(cmd.Argv) + " in " + title + " as " + cmd.User
 		}
-		return "Run " + argvText(cmd.Argv) + " in " + title
+		return "Run " + cellv1.ArgvText(cmd.Argv) + " in " + title
 	case "direct":
 		if d := cr.Spec.Direct; d != nil {
 			s := d.Says()
@@ -344,20 +343,6 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Drop the second copy of the data of " + title
 	}
 	return "Change the settings of " + title
-}
-
-// plainArg is a word of a command shown as it is; any other is quoted.
-var plainArg = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
-
-func argvText(argv []string) string {
-	out := make([]string, len(argv))
-	for i, a := range argv {
-		out[i] = a
-		if !plainArg.MatchString(a) {
-			out[i] = strconv.Quote(a)
-		}
-	}
-	return strings.Join(out, " ")
 }
 
 // waitingRequests are what staff asked for that waits for an admin (E-496).
