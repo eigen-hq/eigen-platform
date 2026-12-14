@@ -184,7 +184,8 @@ func (r *BackupTargetReconciler) places(ctx context.Context, target *corev1.Secr
 	}
 	for i := range places {
 		if c := places[i].Copy; c != nil {
-			c.Current = c.Holds != nil && c.Holds.After(newest)
+			// Same second as the newest backup: the run started once it had ended.
+			c.Current = c.Holds != nil && !c.Holds.Before(newest)
 		}
 	}
 	return places, after, nil
