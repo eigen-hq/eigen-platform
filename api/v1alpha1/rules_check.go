@@ -3,10 +3,12 @@ package v1alpha1
 import (
 	"fmt"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strings"
 
 	"go4.org/netipx"
+	corev1 "k8s.io/api/core/v1"
 )
 
 // RuleRefusal says why the cell cannot hold rules, in plain words, and what
@@ -136,6 +138,20 @@ func (s *AppSpec) checkRule(env *RuleEnv, r Rule, block bool) *RuleRefusal {
 	return s.never(env, r)
 }
 
+var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)
+
+// insideName tells whether a server's name is one of the cell's own: its
+// cluster's, or under its domain.
+func insideName(n, domain string) bool {
+	n = strings.TrimPrefix(n, "*.")
+	for _, d := range []string{"cluster.local", "svc", "local", "localhost", "internal", domain} {
+		if d != "" && (n == d || strings.HasSuffix(n, "."+d)) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except bool) *RuleRefusal {
 	switch {
 	case in && (m.Internet || m.Apps || len(m.Names) > 0 || len(m.Ports) > 0):
@@ -164,14 +180,35 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 		return refuse(r, "rule-mesh", "The mesh's devices always reach the web address",
 			"They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks (E-528).",
 			RuleStep{Text: "Take the device out of the mesh, or ask for the sign-in.", Operation: "setReachRules"})
-	case len(m.Countries) > 0:
-		return refuse(r, "rule-country", "The cell cannot tell countries yet",
-			"It holds no list of which addresses belong to which country: that needs a building block a person decides on (E-545).",
-			RuleStep{Text: "Name the addresses, or a place that holds them, such as a partner's."})
-	case len(m.Names) > 0:
-		return refuse(r, "rule-names", "The cell cannot hold servers by name yet",
-			"The network holds addresses, and the addresses behind a name change by the minute and are shared by many sites (E-491); holding names needs a building block a person decides on (E-545).",
-			RuleStep{Text: "Name the server's published addresses, or a place that holds them.", Operation: "setReachRules"})
+	case len(m.Countries) > 0 && port:
+		return refuse(r, "rule-country-port", "A port is held by address, and a country is too many of them",
+			fmt.Sprintf("Rule %q names a country at a port: the network rule in front of a port lists addresses, and a country holds hundreds of thousands.", r.Name),
+			RuleStep{Text: "Name the addresses, or a place that holds them, such as a partner's.", Operation: "setReachRules"})
+	case slices.ContainsFunc(m.Countries, func(c string) bool { return !countryCode.MatchString(c) }):
+		return refuse(r, "rule-country-code", "That is no country's code",
+			fmt.Sprintf("Rule %q: name countries by their two capital letters (ISO 3166), such as DE, AT or US.", r.Name), again)
+	case len(m.Names) > 0 && (except || r.Effect != RuleAllow):
+		return refuse(r, "rule-names-deny", "A name can let the app out, never keep it in",
+			fmt.Sprintf("Rule %q keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too (E-491).", r.Name),
+			RuleStep{Text: "Let the app out only to the names and addresses it needs; the rest stays closed.", Operation: "setReachRules"})
+	case len(m.Names) > 0 && (m.Internet || m.Apps || len(m.Places) > 0 || len(m.Addresses) > 0):
+		return refuse(r, "rule-names-mix", "A name is a destination of its own",
+			fmt.Sprintf("Rule %q names servers and addresses, places, the internet or the cell's apps in one condition: a connection goes to a name or to an address, never to both.", r.Name),
+			RuleStep{Text: "Put the names in a condition of their own, beside the others.", Operation: "setReachRules"})
+	case len(m.Names) > 0 && slices.ContainsFunc(m.Ports, func(p RulePort) bool { return p.Protocol == corev1.ProtocolUDP }):
+		return refuse(r, "rule-names-port", "A name is reached over TCP",
+			fmt.Sprintf("Rule %q names a UDP port: the relay tells the name from the start of a TLS connection, which UDP does not carry.", r.Name), again)
+	}
+	for _, n := range m.Names {
+		switch {
+		case !ServerName(n):
+			return refuse(r, "rule-name-server", "That is no server's name",
+				fmt.Sprintf("%q: give a full name in small letters, such as api.example.com, or *.example.com for every name below it.", n), again)
+		case insideName(n, env.Domain):
+			return refuse(r, "rule-names-inside", "That name is inside the cell",
+				fmt.Sprintf("%q is one of the cell's own names: an app reaches the cell's apps and services through what it needs, never by a rule.", n),
+				RuleStep{Text: "To reach the cell's other apps, allow apps instead.", Operation: "setReachRules"})
+		}
 	}
 	for _, n := range m.Places {
 		if _, ok := env.Places[n]; !ok {
@@ -226,7 +263,12 @@ func (s *AppSpec) never(env *RuleEnv, r Rule) *RuleRefusal {
 		var ss []*netipx.IPSet
 		for _, m := range when {
 			if !port || !m.Mesh {
-				ss = append(ss, m.whereSet(env, port))
+				// A condition on countries holds for its first.
+				e := *env
+				if len(m.Countries) > 0 {
+					e.country = m.Countries[0]
+				}
+				ss = append(ss, m.whereSet(&e, port))
 			}
 		}
 		set = minus(or(ss...), r.exceptSet(env, port))
@@ -234,7 +276,7 @@ func (s *AppSpec) never(env *RuleEnv, r Rule) *RuleRefusal {
 			return nil // the mesh's devices
 		}
 	} else {
-		if slices.ContainsFunc(when, func(m Match) bool { return m.Apps }) {
+		if slices.ContainsFunc(when, func(m Match) bool { return m.Apps || len(m.Names) > 0 }) {
 			return nil
 		}
 		var ss, ex []*netipx.IPSet
@@ -302,4 +344,19 @@ func (s *AppSpec) lockout(env *RuleEnv) *RuleRefusal {
 		}
 	}
 	return nil
+}
+
+// CountryCode tells whether c is a country's ISO code.
+func CountryCode(c string) bool { return countryCode.MatchString(c) }
+
+// NamesCountries tells whether the rules name a country (E-547).
+func (s *AppSpec) NamesCountries() bool {
+	for _, r := range s.Rules {
+		for _, m := range slices.Concat(r.When, r.Except) {
+			if len(m.Countries) > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }

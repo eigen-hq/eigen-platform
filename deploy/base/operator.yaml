@@ -679,6 +679,12 @@ spec:
             # The proof-of-work check in front of an app under attack (E-541).
             - name: ANUBIS_IMAGE
               value: ghcr.io/techarohq/anubis:${ANUBIS_VERSION}
+            # The relay of an app whose rules name servers (E-547): its TLS
+            # pass-through and its DNS.
+            - name: RELAY_IMAGE
+              value: nginx:${RELAY_NGINX_VERSION}
+            - name: RELAY_DNS_IMAGE
+              value: coredns/coredns:${RELAY_COREDNS_VERSION}
             # The login in front of an app without its own (E-235).
             - name: OAUTH2_PROXY_IMAGE
               value: quay.io/oauth2-proxy/oauth2-proxy:${OAUTH2_PROXY_VERSION}

@@ -73,7 +73,9 @@ func init() {
 }
 
 // unlimited are the probes of the cell itself.
-var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true}
+// The ingress asks /v0/geo/pass for each request a country rule filters
+// (E-547): a visitor's page with many parts would outrun a limit.
+var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true, "GET /v0/geo/pass": true}
 
 // limiter keeps a bucket per limit and caller in this process.
 // ponytail: per API replica (one today); a shared store when there are more.

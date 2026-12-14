@@ -2,11 +2,13 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"net/netip"
 	"slices"
 	"strings"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -149,5 +151,106 @@ func TestReachRules(t *testing.T) {
 	}
 	if strings.Join(outs, " ") != "185.70.40.0/24" {
 		t.Errorf("egress to %v", outs)
+	}
+}
+
+// The relay answers the names with itself and passes TLS on only to them;
+// it reaches the internet on their ports, and the app's pods ask it for
+// names (E-547).
+func TestRelay(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "crm", Port: 80}}}
+	app.Name = "crm"
+	app.Spec.Rules = []cellv1.Rule{{Name: "providers", Direction: cellv1.RuleOut, Effect: cellv1.RuleAllow, When: []cellv1.Match{
+		{Names: []string{"api.stripe.com"}}, {Names: []string{"*.mail.example"}, Ports: []cellv1.RulePort{{Port: 993}}}}}}
+	names := app.Spec.OutNames()
+	objs := relayObjects(app, names, "10.43.9.9", "10.43.0.10", cellv1.Network{})
+	conf := objs[0].(*corev1.ConfigMap).Data
+	if c := conf["Corefile"]; !strings.Contains(c, `match "^(.+\.mail\.example|api\.stripe\.com)\.$"`) || !strings.Contains(c, "IN A 10.43.9.9") || !strings.Contains(c, "forward . 10.43.0.10") {
+		t.Errorf("Corefile:\n%s", c)
+	}
+	if n := conf["nginx.conf"]; !strings.Contains(n, "listen 20000;") || !strings.Contains(n, "api.stripe.com $ssl_preread_server_name:443;") ||
+		!strings.Contains(n, "*.mail.example $ssl_preread_server_name:993;") || strings.Contains(n, "*.mail.example $ssl_preread_server_name:443;") {
+		t.Errorf("nginx.conf:\n%s", n)
+	}
+	np := objs[2].(*networkingv1.NetworkPolicy)
+	if e := np.Spec.Egress[1]; len(e.Ports) != 2 || e.To[0].IPBlock.CIDR != "0.0.0.0/0" || !slices.Contains(e.To[0].IPBlock.Except, "10.0.0.0/8") {
+		t.Errorf("relay egress %+v", e)
+	}
+	svc := relayService(app, cellv1.RelayPorts(names))
+	if p := svc.Spec.Ports; len(p) != 4 || p[2].Port != 443 || p[2].TargetPort.IntValue() != 20000 || p[3].Port != 993 {
+		t.Errorf("relay ports %+v", p)
+	}
+	dns := &corev1.PodDNSConfig{Nameservers: []string{"10.43.9.9"}}
+	work := imageWorkload(app, cellv1.ImageSource{Repository: "crm"}, "", nil, nil)
+	withRelayDNS(work, dns)
+	for _, o := range work {
+		if d, ok := o.(*appsv1.Deployment); ok && (d.Spec.Template.Spec.DNSPolicy != corev1.DNSNone || d.Spec.Template.Spec.DNSConfig != dns) {
+			t.Errorf("the app's pods ask %v %v", d.Spec.Template.Spec.DNSPolicy, d.Spec.Template.Spec.DNSConfig)
+		}
+	}
+	chart, err := helmWorkload(app, cellv1.HelmSource{Repo: "https://charts.example", Chart: "x", Version: "1"}, nil, dns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := json.Marshal(chart); !strings.Contains(string(b), `\"dnsPolicy\":\"None\"`) {
+		t.Error("a chart's pods do not ask the relay")
+	}
+}
+
+// A rule by country puts the API's country check first on the routes it
+// filters (E-547); the partner's own route has none.
+func TestCountryGate(t *testing.T) {
+	env := &cellv1.RuleEnv{Places: map[string][]netip.Prefix{"Partner Acme": {netip.MustParsePrefix("45.10.20.0/24")}}}
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "wiki", Port: 80}}}
+	app.Name = "wiki"
+	app.Spec.Rules = []cellv1.Rule{{Name: "no xx", Effect: cellv1.RuleDeny, When: []cellv1.Match{{Countries: []string{"XX"}}}, Except: []cellv1.Match{{Places: []string{"Partner Acme"}}}}}
+	routes, err := app.Spec.WebRoutes(env, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	objs, err := (&AppReconciler{}).ruleObjects(context.Background(), app, routes, []string{"wiki.cell.example"}, "wiki", cell.UnderAttack{}, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gate string
+	var list []any
+	for _, o := range objs {
+		u := o.(*unstructured.Unstructured)
+		if strings.HasPrefix(u.GetName(), "geo-") {
+			addr, _, _ := unstructured.NestedString(u.Object, "spec", "forwardAuth", "address")
+			if addr != "http://cell-api.cell-system.svc.cluster.local/v0/geo/pass?deny=XX" {
+				t.Errorf("gate address %q", addr)
+			}
+			gate = u.GetName()
+		}
+		if u.GetKind() == "IngressRoute" {
+			list, _, _ = unstructured.NestedSlice(u.Object, "spec", "routes")
+		}
+	}
+	gated, partner := 0, 0
+	for _, x := range list {
+		m := x.(map[string]any)
+		mws, _ := m["middlewares"].([]any)
+		switch {
+		case len(mws) > 0 && mws[0].(map[string]any)["name"] == gate:
+			gated++
+		case strings.Contains(m["match"].(string), "`45.10.20.0/24`") && len(mws) == 0:
+			partner++
+		}
+	}
+	if gate == "" || gated == 0 || partner != 1 {
+		t.Errorf("gate %q, gated %d, partner %d: %v", gate, gated, partner, list)
+	}
+}
+
+// A copy reaches nothing outside the cell, so it gets no relay (E-547).
+func TestRelayedCopy(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Rules: []cellv1.Rule{{Name: "stripe", Direction: cellv1.RuleOut, Effect: cellv1.RuleAllow, When: []cellv1.Match{{Names: []string{"api.stripe.com"}}}}}}}
+	if !relayed(app) {
+		t.Fatal("an app with a name rule gets a relay")
+	}
+	app.Spec.CopyOf = &cellv1.CopyOf{App: "crm", Backup: "crm-1"}
+	if relayed(app) {
+		t.Error("a copy gets a relay")
 	}
 }

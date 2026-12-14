@@ -210,12 +210,7 @@ func network(app *cellv1.App, cellNet cellv1.Network, env *cellv1.RuleEnv) []cli
 		}
 	}
 	identity := platform("keycloak")
-	public := []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
-		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}}
-	if cellNet.IPv6 {
-		// The internet over IPv6 too (E-435), past the machines' sites.
-		public = append(public, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: cellv1.GlobalRange6.String(), Except: cellNet.Closed6()}})
-	}
+	public := publicPeers(cellNet)
 	if proxied(app) {
 		// The login proxy redeems the sign-in at the identity inside the cell.
 		objs = append(objs, &networkingv1.NetworkPolicy{
@@ -1202,7 +1197,7 @@ func nodeAffinity(app *cellv1.App) map[string]any {
 // OCI chart and version). Any source change therefore renames the source,
 // which changes the HelmRelease spec: readiness for the HelmRelease's
 // current generation then always means "deployed from the current source".
-func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]string) ([]client.Object, error) {
+func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]string, dns *corev1.PodDNSConfig) ([]client.Object, error) {
 	ns := Namespace(app.Name)
 	m := func(apiVersion, kind, name string, spec map[string]any) *unstructured.Unstructured {
 		return &unstructured.Unstructured{Object: map[string]any{
@@ -1278,6 +1273,21 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 				return nil, err
 			}
 			patches = append(patches, map[string]any{"target": map[string]any{"kind": kind}, "patch": string(patch)})
+		}
+	}
+	// Its pods ask the relay for names while its rules name servers (E-547).
+	if dns != nil {
+		pod := map[string]any{"dnsPolicy": string(corev1.DNSNone), "dnsConfig": dns}
+		for _, k := range []struct{ api, kind string }{{"apps/v1", "Deployment"}, {"apps/v1", "StatefulSet"}, {"apps/v1", "DaemonSet"}, {"batch/v1", "Job"}, {"batch/v1", "CronJob"}} {
+			spec := map[string]any{"template": map[string]any{"spec": pod}}
+			if k.kind == "CronJob" {
+				spec = map[string]any{"jobTemplate": map[string]any{"spec": spec}}
+			}
+			patch, err := json.Marshal(map[string]any{"apiVersion": k.api, "kind": k.kind, "metadata": map[string]any{"name": "any"}, "spec": spec})
+			if err != nil {
+				return nil, err
+			}
+			patches = append(patches, map[string]any{"target": map[string]any{"kind": k.kind}, "patch": string(patch)})
 		}
 	}
 	release["postRenderers"] = []any{map[string]any{"kustomize": map[string]any{"patches": patches}}}
@@ -1680,3 +1690,14 @@ func toAnySlice(s []string) []any {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// publicPeers are the internet's addresses, IPv6 too where the cell has
+// it (E-435), past the machines' sites.
+func publicPeers(cellNet cellv1.Network) []networkingv1.NetworkPolicyPeer {
+	public := []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
+		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}}
+	if cellNet.IPv6 {
+		public = append(public, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: cellv1.GlobalRange6.String(), Except: cellNet.Closed6()}})
+	}
+	return public
+}

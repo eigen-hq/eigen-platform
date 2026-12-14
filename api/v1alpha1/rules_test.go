@@ -102,14 +102,35 @@ func TestRuleUseCases(t *testing.T) {
 	if (&AppSpec{Access: wiki().Access, Rules: d.Rules[:1]}).RulesNarrow(d) {
 		t.Error("(d) opening /public again widens")
 	}
-	// (e) block one country's addresses except the partner there: the
-	// country is refused for now; the same with a place holds.
+	// (e) block one country except the partner there (E-547): the
+	// partner's addresses pass, the rest pass unless they are from there.
 	e := wiki()
 	e.Rules = []Rule{{Name: "no X", Effect: RuleDeny, When: []Match{{Countries: []string{"XX"}}}, Except: []Match{{Places: []string{"Partner Acme"}}}}}
-	if err := e.CheckRules(env, false); err == nil || err.Code != "rule-country" {
-		t.Errorf("(e) %v", err)
+	if err := e.CheckRules(env, false); err != nil {
+		t.Fatalf("(e) refused: %v", err)
 	}
-	e.Rules[0].When = []Match{{Addresses: []string{"45.10.0.0/16"}}}
+	from := func(a, c string) Visitor { v := visitor(a); v.Country = c; return v }
+	if e.EvalIn(env, from("45.11.0.1", "XX"), "/", "").Allow || !e.EvalIn(env, from("45.10.20.1", "XX"), "/", "").Allow || !e.EvalIn(env, from("8.8.8.8", "DE"), "/", "").Allow {
+		t.Error("(e) country decisions")
+	}
+	routes, err := e.WebRoutes(env, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var filtered, partner bool
+	for _, r := range routes {
+		filtered = filtered || slices.Equal(r.NotCountries, []string{"XX"}) && !within(netip.MustParseAddr("45.10.20.1"), r.Sources)
+		partner = partner || r.NotCountries == nil && !r.Refuse && within(netip.MustParseAddr("45.10.20.1"), r.Sources)
+	}
+	if !filtered || !partner {
+		t.Errorf("(e) routes %+v", routes)
+	}
+	// Open from one country, a sign-in from the rest: a route cannot ask.
+	e.Rules = []Rule{{Name: "de", Effect: RuleAllow, When: []Match{{Countries: []string{"DE"}}}}, {Name: "rest", Effect: RuleSignIn}}
+	if err := e.CheckRules(env, false); err == nil || err.Code != "rule-country-mix" {
+		t.Errorf("(e) mix %v", err)
+	}
+	e.Rules = []Rule{{Name: "no X", Effect: RuleDeny, When: []Match{{Addresses: []string{"45.10.0.0/16"}}}, Except: []Match{{Places: []string{"Partner Acme"}}}}}
 	if err := e.CheckRules(env, false); err != nil {
 		t.Fatalf("(e) refused: %v", err)
 	}
@@ -137,7 +158,10 @@ func TestRuleRefusals(t *testing.T) {
 		"contradiction":     {[]Rule{{Name: "x", Effect: RuleAllow, When: []Match{{Network: true, Places: []string{"Office Berlin"}}}}}, "rule-never"},
 		"shadowed":          {[]Rule{{Name: "a", Effect: RuleAllow, When: []Match{{Places: []string{"Accountant"}}}}, {Name: "d", Effect: RuleDeny, When: []Match{{Addresses: []string{"192.0.2.0/24"}}}}}, "rule-shadowed"},
 		"unknown place":     {[]Rule{{Name: "x", Effect: RuleAllow, When: []Match{{Places: []string{"Mars"}}}}}, "rule-place"},
-		"names":             {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Names: []string{"api.stripe.com"}}}}}, "rule-names"},
+		"deny a name":       {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleDeny, When: []Match{{Names: []string{"tracker.example.com"}}}}}, "rule-names-deny"},
+		"name and place":    {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Names: []string{"api.example.com"}, Places: []string{"Payments"}}}}}, "rule-names-mix"},
+		"name inside":       {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Names: []string{"db.app-x.svc.cluster.local"}}}}}, "rule-names-inside"},
+		"bad name":          {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Names: []string{"API.Example.com"}}}}}, "rule-name-server"},
 		"mesh deny":         {[]Rule{{Name: "x", Effect: RuleDeny, When: []Match{{Mesh: true}}}}, "rule-mesh"},
 		"port split":        {[]Rule{{Name: "x", Direction: RuleOut, Effect: RuleAllow}, {Name: "y", Direction: RuleOut, Effect: RuleDeny, When: []Match{{Ports: []RulePort{{Port: 25}}}}}}, "rule-port-split"},
 		"groups or people":  {[]Rule{{Name: "x", Effect: RuleAllow, When: []Match{{Groups: []string{"it"}}, {People: []string{"ada"}}}}}, "rule-groups-or-people"},
@@ -244,5 +268,102 @@ func TestRuleLinesNameExtraHosts(t *testing.T) {
 	s.Rules = []Rule{{Name: "offices", Effect: RuleAllow, When: []Match{{Places: []string{"Office Berlin"}}}}}
 	if !slices.ContainsFunc(s.ExplainRules(ruleEnv()), func(l RuleLine) bool { return l.Target == "hosts" && slices.Contains(l.Raw, "office") }) {
 		t.Errorf("no line on the extra hosts: %+v", s.ExplainRules(ruleEnv()))
+	}
+}
+
+// (c) by name: the CRM reaches its payment API and its mail provider by
+// name over TLS through its relay, nothing else; adding a name widens,
+// dropping one narrows (E-547).
+func TestRuleNames(t *testing.T) {
+	env := ruleEnv()
+	crm := wiki()
+	crm.Rules = []Rule{{Name: "providers", Direction: RuleOut, Effect: RuleAllow, When: []Match{
+		{Names: []string{"api.stripe.com"}},
+		{Names: []string{"*.mail.example"}, Ports: []RulePort{{Port: 993}, {Port: 465}}}}}}
+	if err := crm.CheckRules(env, false); err != nil {
+		t.Fatalf("refused: %v", err)
+	}
+	out := func(s *AppSpec, name string, port int32) bool {
+		return s.EvalOut(env, Destination{Name: name, Port: port}).Allow
+	}
+	if !out(crm, "api.stripe.com", 443) || out(crm, "api.stripe.com", 80) || !out(crm, "imap.mail.example", 993) || out(crm, "mail.example", 993) || out(crm, "evil.example", 443) {
+		t.Error("names")
+	}
+	if p := crm.OutPlan(env); !p.Replace || len(p.Allows) != 0 {
+		t.Errorf("a name opens an address: %+v", p)
+	}
+	names := crm.OutNames()
+	if len(names) != 2 || names[0].Name != "*.mail.example" || !slices.Equal(names[0].Ports, []int32{465, 993}) || !slices.Equal(RelayPorts(names), []int32{443, 465, 993}) {
+		t.Errorf("relay names %+v", names)
+	}
+	less := wiki()
+	less.Rules = []Rule{{Name: "providers", Direction: RuleOut, Effect: RuleAllow, When: []Match{{Names: []string{"api.stripe.com"}}}}}
+	if !crm.RulesNarrow(less) || less.RulesNarrow(crm) {
+		t.Error("dropping a name narrows, adding one widens")
+	}
+}
+
+// Routes with country filters give the same answer as the evaluation, for
+// every country, the unknown one included (E-547).
+func TestCountryRoutesMatchEval(t *testing.T) {
+	env := ruleEnv()
+	s := wiki()
+	s.Rules = []Rule{
+		{Name: "dach", Effect: RuleAllow, When: []Match{{Countries: []string{"DE", "AT", "CH"}}, {Places: []string{"Office Berlin"}}}},
+		{Name: "no cn at admin", Effect: RuleDeny, Path: "/admin", When: []Match{{Countries: []string{"CN"}}}, Except: []Match{{Places: []string{"Partner Acme"}}}},
+	}
+	if err := s.CheckRules(env, false); err != nil {
+		t.Fatal(err)
+	}
+	routes, err := s.WebRoutes(env, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pick := func(a netip.Addr, country, path string) (*WebRoute, bool) {
+		var best *WebRoute
+		for i, r := range routes {
+			if len(r.Path) > len(path) || path[:len(r.Path)] != r.Path || r.Sources != nil && !within(a, r.Sources) {
+				continue
+			}
+			if best == nil || len(r.Path) > len(best.Path) || len(r.Path) == len(best.Path) && best.Refuse {
+				best = &routes[i]
+			}
+		}
+		if best == nil || best.Refuse {
+			return nil, false
+		}
+		passes := (best.Countries == nil || slices.Contains(best.Countries, country)) && !slices.Contains(best.NotCountries, country)
+		return best, passes
+	}
+	for _, a := range []string{"10.42.3.4", "203.0.113.3", "45.10.20.1", "8.8.8.8", "2001:db8:10::9"} {
+		addr := netip.MustParseAddr(a)
+		for _, c := range []string{"DE", "CH", "CN", "US", "FR", ""} {
+			for _, path := range []string{"/", "/admin/x"} {
+				v := Visitor{Addr: addr, Country: c, Cell: within(addr, CellRanges)}
+				d := s.EvalIn(env, v, path, "")
+				r, ok := pick(addr, c, path)
+				if ok != d.Allow || ok && !slices.Equal(r.Limits, d.Limits) {
+					t.Fatalf("%s %q %s: eval %+v, route %+v", a, c, path, d, r)
+				}
+			}
+		}
+	}
+}
+
+// Narrowing holds over countries (E-547): keeping a country out narrows,
+// letting one in widens.
+func TestRulesNarrowCountries(t *testing.T) {
+	open := wiki()
+	deny := wiki()
+	deny.Rules = []Rule{{Name: "no xx", Effect: RuleDeny, When: []Match{{Countries: []string{"XX"}}}}}
+	only := wiki()
+	only.Rules = []Rule{{Name: "de only", Effect: RuleAllow, When: []Match{{Countries: []string{"DE"}}}}}
+	for _, c := range []struct {
+		from, to *AppSpec
+		want     bool
+	}{{open, deny, true}, {deny, open, false}, {open, only, true}, {only, open, false}, {deny, only, true}, {only, deny, false}} {
+		if got := c.from.RulesNarrow(c.to); got != c.want {
+			t.Errorf("%v -> %v: narrow %v, want %v", c.from.Rules, c.to.Rules, got, c.want)
+		}
 	}
 }

@@ -69,6 +69,12 @@ func run() error {
 	if controller.GateImage = os.Getenv("GATE_IMAGE"); controller.GateImage == "" {
 		return fmt.Errorf("GATE_IMAGE is not set")
 	}
+	if controller.RelayImage = os.Getenv("RELAY_IMAGE"); controller.RelayImage == "" {
+		return fmt.Errorf("RELAY_IMAGE is not set")
+	}
+	if controller.RelayDNSImage = os.Getenv("RELAY_DNS_IMAGE"); controller.RelayDNSImage == "" {
+		return fmt.Errorf("RELAY_DNS_IMAGE is not set")
+	}
 	identity := &keycloak.Client{
 		BaseURL:      env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080"),
 		ClientSecret: secret,

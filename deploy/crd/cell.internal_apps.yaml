@@ -1492,9 +1492,12 @@ spec:
                             description: 'Mesh: a device in the cell''s mesh.'
                             type: boolean
                           names:
-                            description: 'Names: servers by name (out): refused until
-                              the cell can hold them.'
+                            description: |-
+                              Names: servers by name (out), such as api.example.com, or
+                              *.example.com for every name below it: reached over TLS through the
+                              app's own relay, which lets through only these names (E-547).
                             items:
+                              maxLength: 253
                               type: string
                             maxItems: 16
                             type: array
@@ -1636,9 +1639,12 @@ spec:
                             description: 'Mesh: a device in the cell''s mesh.'
                             type: boolean
                           names:
-                            description: 'Names: servers by name (out): refused until
-                              the cell can hold them.'
+                            description: |-
+                              Names: servers by name (out), such as api.example.com, or
+                              *.example.com for every name below it: reached over TLS through the
+                              app's own relay, which lets through only these names (E-547).
                             items:
+                              maxLength: 253
                               type: string
                             maxItems: 16
                             type: array

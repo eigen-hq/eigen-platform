@@ -42,7 +42,7 @@ func (s *Server) ruleEnv(ctx context.Context) (*cellv1.RuleEnv, []cell.Place, er
 		return nil, nil, err
 	}
 	a, err := netip.ParseAddr(cfg.Address)
-	return cell.RuleEnv(places, cellv1.NetworkOf(nodes.Items), err == nil && !oci.Public(a)), places, nil
+	return cell.RuleEnv(places, cellv1.NetworkOf(nodes.Items), err == nil && !oci.Public(a), cfg.Domain), places, nil
 }
 
 func (s *Server) places(ctx context.Context) ([]cell.Place, error) {
@@ -57,7 +57,7 @@ func (s *Server) places(ctx context.Context) ([]cell.Place, error) {
 func refusal(app string, why *cellv1.RuleRefusal) *Error {
 	status := http.StatusConflict
 	switch why.Code {
-	case "rule-address", "rule-path", "rule-name", "rule-limit", "rule-condition", "rule-target", "rule-effect":
+	case "rule-address", "rule-path", "rule-name", "rule-limit", "rule-condition", "rule-target", "rule-effect", "rule-name-server":
 		status = http.StatusBadRequest
 	}
 	e := &Error{Status: status, Code: why.Code, Msg: why.Msg, Detail: why.Detail}
@@ -236,12 +236,14 @@ type reachCheck struct {
 	Rules *[]cellv1.Rule `json:"rules"`
 	From  *struct {
 		Address string `json:"address"`
+		Country string `json:"country"`
 		Person  string `json:"person"`
 		Mesh    bool   `json:"mesh"`
 	} `json:"from"`
 	Path string `json:"path"`
 	Port string `json:"port"`
 	To   *struct {
+		Name     string          `json:"name"`
 		Address  string          `json:"address"`
 		App      bool            `json:"app"`
 		Port     int32           `json:"port"`
@@ -256,6 +258,10 @@ type reachAnswer struct {
 	Order string   `json:"order"`
 	// Tried says whether the rules were the app's or the ones sent.
 	Tried string `json:"tried"`
+	// Country is the visitor's, as the cell's country data tells it, with
+	// the data's credit (E-547).
+	Country string `json:"country,omitempty"`
+	Credit  string `json:"credit,omitempty"`
 }
 
 // checkReach answers whether a visitor gets in, or the app gets out, under
@@ -303,6 +309,20 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		} else if !q.From.Mesh {
 			return ask
 		}
+		switch c := strings.ToUpper(q.From.Country); {
+		case c != "":
+			if !cellv1.CountryCode(c) {
+				return &Error{Status: http.StatusBadRequest, Code: "check-country", Msg: "That is no country's code", Detail: fmt.Sprintf("%q: give its two letters, such as DE or US.", q.From.Country)}
+			}
+			v.Country = c
+		case v.Addr.IsValid() && !v.Cell && spec.NamesCountries():
+			// Only where a rule names a country: the data loads on first use.
+			if v.Country, err = s.country(ctx, v.Addr); err != nil {
+				return &Error{Status: http.StatusServiceUnavailable, Code: "geo-data", Msg: "The cell cannot tell where the address is",
+					Detail: "Its country data did not load: " + err.Error(), Next: []Step{{Text: "Name the visitor's country in from.country, or try again in a minute."}}}
+			}
+			a.Country, a.Credit = cmp.Or(v.Country, "unknown"), geoCredit
+		}
 		if v.Person != "" {
 			if v.Groups, err = s.personGroups(ctx, v.Person); err != nil {
 				return err
@@ -322,7 +342,12 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		}
 	case q.To != nil && q.From == nil:
 		d := cellv1.Destination{App: q.To.App, Port: cmp.Or(q.To.Port, 443), Protocol: q.To.Protocol}
-		if !d.App {
+		if n := strings.TrimSuffix(strings.ToLower(q.To.Name), "."); n != "" {
+			if !cellv1.ServerName(n) || strings.HasPrefix(n, "*.") {
+				return &Error{Status: http.StatusBadRequest, Code: "check-name", Msg: "That is no server's name", Detail: fmt.Sprintf("%q: give one such as api.example.com.", q.To.Name)}
+			}
+			d.Name = n
+		} else if !d.App {
 			addr, err := netip.ParseAddr(q.To.Address)
 			if err != nil {
 				return &Error{Status: http.StatusBadRequest, Code: "check-address", Msg: "That is no address", Detail: fmt.Sprintf("%q: give one such as 203.0.113.7, or app true for the cell's other apps.", q.To.Address)}

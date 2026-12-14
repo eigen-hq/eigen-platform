@@ -123,6 +123,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	LoginProxyImage = "oauth2-proxy:test"
+	RelayImage, RelayDNSImage = "nginx:test", "coredns:test"
 	BucketImage = "garage:test"
 	MariaDBImage, MySQLImage = "mariadb:test", "mysql:test"
 	mgr, err := ctrl.NewManager(as(operatorAccount), ManagerOptions(scheme))

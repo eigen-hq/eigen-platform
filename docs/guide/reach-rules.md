@@ -1,6 +1,6 @@
 ---
 title: "Say who reaches an app and where it connects"
-summary: "Rules in your own words: open an app only from your offices, let a partner's server reach one port, keep an app to the few services it needs, close a path to everyone but some places."
+summary: "Rules in your own words: open an app only from your offices, let a partner's server reach one port, keep an app to the few services it needs, keep a country out, close a path to everyone but some places."
 area: Apps
 order: 6
 icon: shield
@@ -26,6 +26,9 @@ Some examples, and what happens:
 - "Close the wiki to everyone but our two offices, and keep /public open to anyone." The agent writes the rules, checks each case with the platform ("would a visitor from a cafe reach /docs? and /public?"), shows you the answers and applies them.
 - "Everyone who is not in the office signs in first." Office people go straight in, the rest meet the cell's sign-in.
 - "At most 20 requests a minute for visitors outside our offices." Past it they read that they should wait.
+- "Block everyone from country X, except our partner there." Visitors from X read that the page takes no visitors from their country; the partner goes in.
+- "The shop opens only for visitors from Germany, Austria and Switzerland."
+- "The CRM may only talk to api.stripe.com and our mail provider's smtp.example.com." It reaches those servers and nothing else outside.
 
 A rule that only keeps people out, or keeps an app from places, applies by itself when an agent sets it. One that lets more people in, or lets an app reach more, waits for an admin under Changes, `https://console.{{domain}}/changes`. Every change goes to the change log and can be undone like any other.
 
@@ -36,6 +39,10 @@ A rule that only keeps people out, or keeps an app from places, applies by itsel
 3. Without rules that let people in, the app's reach decides, and outward what it needs.
 4. Limits and the visitor check add up.
 
+Where a visitor comes from, the cell looks up in DB-IP's free country data (IP geolocation by DB-IP, db-ip.com, CC BY 4.0), which it fetches only while a rule names a country, again each month. The page a visitor kept out by country reads says so and links to DB-IP. An address the data knows no country for is kept out by "only from Germany" and let in by "everyone but country X". A country lets people in or keeps them out; how they get in (sign-in, groups, limits) is decided by place, address or group.
+
+An app with rules by server name gets a small relay of its own: when it looks one of those names up, it is sent to the relay, which passes the connection on only to the servers the rules name. This works for connections that start encrypted (HTTPS, IMAPS on 993, SMTPS on 465), not for ones that start in clear (SMTP on 587, IMAP on 143): for those, name the provider's addresses or its encrypted port.
+
 The cell's own count as being in every place and pass every deny and limit: its health checks, and the devices in its mesh, which arrive through its own router. They still sign in where a rule asks for it. The app's extra hosts are not covered by the rules yet and keep the reach they had. An app the rules open only by where people are, with no sign-in, is not worked in through the platform, since the platform reaches it from inside the cell.
 
 ## What the cell refuses, and why
@@ -45,12 +52,13 @@ The cell checks every rule before anything is recorded and says what would work 
 - A port sees addresses, not people: no sign-in, limit or visitor check in front of a port.
 - The sign-in lets people in; it never keeps some out ("everyone but the interns").
 - A rule that holds for nobody, one that a deny makes pointless, or rules that would lock everyone out, the admins too.
-- Countries ("block everything from country X") and servers by name ("only api.stripe.com") are not possible yet: the cell needs another building block for each. Meanwhile name addresses, such as a partner's place.
+- A country cannot choose the way in ("sign in from X, straight in from Y" from the same place), and a port sees no countries.
+- A server's name can only be let through, never kept out ("everything but example.com"): keep a server out by its addresses. Names inside the cell, and UDP, are not taken.
 
 ## Details
 
 - In words: `getReachRules` says an app's rules as the cell holds them, each line with the rules it comes from, and one step deeper the addresses and steps the cell sets.
-- Would this pass: `checkReach` answers for a visitor (an address, a person, or the mesh) at a path or port, or for a place the app connects to, which rule decides and what stands in front (the setup guard, an attack, the bans). It takes rules to try before they are set.
-- Setting them: `setReachRules`. A rule has a name in words, in or out, an effect (allow, deny, signIn, limit, check), a path or a port, and conditions: signed in, groups (a department's teams count), people, the company network, the mesh, places and addresses; outward the internet, the cell's other apps, places and addresses with their ports.
+- Would this pass: `checkReach` answers for a visitor (an address, a person, or the mesh, and the country they come from; without one it looks the address up and says the country, with DB-IP's credit) at a path or port, or for a server or place the app connects to, which rule decides and what stands in front (the setup guard, an attack, the bans). It takes rules to try before they are set.
+- Setting them: `setReachRules`. A rule has a name in words, in or out, an effect (allow, deny, signIn, limit, check), a path or a port, and conditions: signed in, groups (a department's teams count), people, the company network, the mesh, places, addresses and countries; outward the internet, the cell's other apps, places, addresses and server names with their ports.
 - Places: `listPlaces`, `setPlace` (an agent's call is a proposal), `removePlace` (only once no rule names it).
-- Underneath, web rules become routes of the ingress that take each visitor by the address of their connection, ports and outward rules become the cell's network rules.
+- Underneath, web rules become routes of the ingress that take each visitor by the address of their connection, ports and outward rules become the cell's network rules. A country becomes a check of the visitor's address by the platform before the route lets them on; a server name, the app's relay.
