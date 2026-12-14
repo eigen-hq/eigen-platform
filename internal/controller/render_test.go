@@ -336,7 +336,7 @@ func TestExtraContainers(t *testing.T) {
 func TestPersonalEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada"}}
 	app.Name = "x"
-	objs := network(app, cellv1.Network{})
+	objs := network(app, cellv1.Network{}, nil)
 	if len(objs) != 2 {
 		t.Fatalf("personal app: %d policies", len(objs))
 	}
@@ -350,13 +350,13 @@ func TestPersonalEgress(t *testing.T) {
 		t.Errorf("a closed app asks %s %+v", p.DNSPolicy, p.DNSConfig)
 	}
 	app.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
-	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	np = network(app, cellv1.Network{}, nil)[1].(*networkingv1.NetworkPolicy)
 	if len(np.Spec.Egress) != 3 || np.Spec.Egress[2].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-models" || len(np.Spec.Egress[2].Ports) != 1 {
 		t.Errorf("with the AI models: egress %+v", np.Spec)
 	}
 	app.Spec.Needs.Models = nil
 	app.Spec.Needs.Internet = ptr(true)
-	np = network(app, cellv1.Network{})[1].(*networkingv1.NetworkPolicy)
+	np = network(app, cellv1.Network{}, nil)[1].(*networkingv1.NetworkPolicy)
 	if len(np.Spec.Egress) != 3 || dns(np) != 53 || !slices.Contains(np.Spec.Egress[2].To[0].IPBlock.Except, "10.0.0.0/8") || len(np.Spec.Egress[2].Ports) != 2 {
 		t.Errorf("open: egress %+v", np.Spec)
 	}
@@ -366,7 +366,7 @@ func TestPersonalEgress(t *testing.T) {
 	app.Spec.Owner = ""
 	app.Spec.Access.Auth.Mode = "oidc"
 	app.Spec.Needs = cellv1.Needs{Mail: true, Models: []cellv1.AppModel{{Name: "default"}}, SharedDatabase: "crm", Turn: true}
-	objs = network(app, cellv1.Network{})
+	objs = network(app, cellv1.Network{}, nil)
 	if len(objs) != 3 || objs[1].GetName() != backupClient || objs[2].GetName() != appEgress {
 		t.Fatalf("company app: %d policies", len(objs))
 	}
@@ -403,7 +403,7 @@ func TestPersonalEgress(t *testing.T) {
 func TestAssistantEgress(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{}, Needs: cellv1.Needs{Mail: true, Models: []cellv1.AppModel{{Name: "assistant"}}}}}
 	app.Name = "assistant-ada"
-	objs := network(app, cellv1.Network{})
+	objs := network(app, cellv1.Network{}, nil)
 	// Its backup jobs reach the gateway and the DNS (E-503).
 	if len(objs) != 3 || objs[1].GetName() != backupClient {
 		t.Fatalf("no policy for its backup jobs: %v", objs)
@@ -804,7 +804,7 @@ func TestCopyResources(t *testing.T) {
 		t.Error("a copy's CronJobs run")
 	}
 
-	objs = network(app, cellv1.Network{})
+	objs = network(app, cellv1.Network{}, nil)
 	if len(objs) != 3 {
 		t.Fatalf("copy: %d policies", len(objs))
 	}
@@ -817,7 +817,7 @@ func TestCopyResources(t *testing.T) {
 	}
 	// One that signs in by OIDC reaches the identity, and not the ingress.
 	app.Spec.Access.Auth.Mode = "oidc"
-	egress = network(app, cellv1.Network{})[2].(*networkingv1.NetworkPolicy)
+	egress = network(app, cellv1.Network{}, nil)[2].(*networkingv1.NetworkPolicy)
 	if len(egress.Spec.Egress) != 2 || len(egress.Spec.Egress[1].To) != 1 || len(egress.Spec.Egress[1].Ports) != 1 ||
 		egress.Spec.Egress[1].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "keycloak" ||
 		egress.Spec.Egress[1].To[0].NamespaceSelector.MatchLabels[corev1.LabelMetadataName] != cell.SystemNamespace ||

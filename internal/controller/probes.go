@@ -13,7 +13,10 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -102,6 +105,15 @@ func (p *ProbeTargets) Sync(ctx context.Context) error {
 			if ing.Namespace == Namespace(app.Name) {
 				named = append(named, ingressRouters(&ing)...)
 			}
+		}
+		// The routes of its reach rules (E-545).
+		rules := &unstructured.Unstructured{}
+		rules.SetGroupVersionKind(gvkRoute)
+		switch err := p.Client.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: rulesRoute}, rules); {
+		case err == nil:
+			named = append(named, rulesRouters(rules)...)
+		case !apierrors.IsNotFound(err) && !apimeta.IsNoMatchError(err):
+			return err
 		}
 		slices.Sort(named)
 		if named = slices.Compact(named); len(named) > 0 {

@@ -193,7 +193,7 @@ func namespaceObj(app *cellv1.App, retained bool) *corev1.Namespace {
 // DNS and its bucket, and if it signs in by OIDC the identity's HTTPS port
 // (its cell DNS sends it there); its backup jobs the gateway. So do a
 // person's assistant's (E-503): of own apps it alone has backups.
-func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
+func network(app *cellv1.App, cellNet cellv1.Network, env *cellv1.RuleEnv) []client.Object {
 	objs := []client.Object{ingressPolicy(app)}
 	copied := app.Spec.CopyOf != nil
 	company := app.Spec.Owner == "" && !copied
@@ -234,9 +234,26 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 	if app.Spec.Internet() {
 		ports = append([]networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(443))}, {Port: ptr(intstr.FromInt32(80))}}, ports...)
 	}
+	// What the app reaches outside the cell, under its rules (E-545).
+	var out []networkingv1.NetworkPolicyEgressRule
+	if len(ports) > 0 {
+		out = append(out, networkingv1.NetworkPolicyEgressRule{To: public, Ports: ports})
+	}
+	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 && o.Address == "" }) {
+		// Every port and protocol: a rule without ports.
+		out = append(out, networkingv1.NetworkPolicyEgressRule{To: public})
+	}
+	out = append(out, officeEgress(app, cellNet)...)
+	apps := true
+	if env != nil {
+		out, apps = outside(app, env, out)
+	}
 	inside := []networkingv1.NetworkPolicyPeer{{PodSelector: &metav1.LabelSelector{}}}
 	if company {
-		inside = append(inside, kube("k8s-app", "kube-dns"), kube("app.kubernetes.io/name", "traefik"))
+		inside = append(inside, kube("k8s-app", "kube-dns"))
+		if apps {
+			inside = append(inside, kube("app.kubernetes.io/name", "traefik"))
+		}
 	}
 	egress := []networkingv1.NetworkPolicyEgressRule{{To: inside}}
 	if app.Spec.Owner != "" {
@@ -266,14 +283,7 @@ func network(app *cellv1.App, cellNet cellv1.Network) []client.Object {
 					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(imapsPort))}, {Port: ptr(intstr.FromInt32(submissionsPort))}}})
 		}
 	}
-	if len(ports) > 0 {
-		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public, Ports: ports})
-	}
-	if slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Port == 0 && o.Address == "" }) {
-		// Every port and protocol: a rule without ports.
-		egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: public})
-	}
-	egress = append(egress, officeEgress(app, cellNet)...)
+	egress = append(egress, out...)
 	if company {
 		egress = append(egress, companyEgress(app, platform, cellNet.IPv6)...)
 	}
@@ -1163,6 +1173,11 @@ func placement(app *cellv1.App) *corev1.Affinity {
 	if app.Spec.Owner != "" {
 		req = append(req, corev1.NodeSelectorRequirement{Key: cell.LabelTrusted, Operator: corev1.NodeSelectorOpDoesNotExist})
 	}
+	if app.Spec.SourceRules() {
+		// A port whose rules go by address sees each visitor's own only on
+		// the machine that holds the cell's address (E-545).
+		req = append(req, corev1.NodeSelectorRequirement{Key: serverLabel, Operator: corev1.NodeSelectorOpExists})
+	}
 	if len(req) > 0 {
 		a.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution = &corev1.NodeSelector{
 			NodeSelectorTerms: []corev1.NodeSelectorTerm{{MatchExpressions: req}}}
@@ -1487,7 +1502,7 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 		}}))
 	}
 	switch {
-	case proxied(app):
+	case app.Spec.CellLogin() || app.Spec.Guarded():
 		chain = append(chain, authMiddle)
 	case app.Spec.Access.Auth.Mode == "proxy":
 		// An app that trusts the login's headers, with no login in front:
@@ -1529,7 +1544,7 @@ func middleware(app *cellv1.App, name string, spec map[string]any) client.Object
 // reach puts the cell login there (E-528), or it waits for its setup
 // (E-420).
 func proxied(app *cellv1.App) bool {
-	return app.Spec.CellLogin() || app.Spec.Guarded()
+	return app.Spec.CellLogin() || app.Spec.Guarded() || app.Spec.RulesSignIn()
 }
 
 // setupClient is the login client of the proxy in front of an app with a

@@ -86,21 +86,31 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	// the machines too (E-528).
 	var cellNet cellv1.Network
 	var inside []string
+	// The rules' places and networks (E-545): nil for an app without rules.
+	var env *cellv1.RuleEnv
 	office := slices.ContainsFunc(app.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" })
-	if office || app.Spec.Reach() == cellv1.AppReachNetwork {
+	if office || app.Spec.Reach() == cellv1.AppReachNetwork || len(app.Spec.Rules) > 0 {
 		var nodes corev1.NodeList
 		if err := r.List(ctx, &nodes); err != nil {
 			return false, "", err
 		}
 		n := cellv1.NetworkOf(nodes.Items)
-		if office {
+		if office || len(app.Spec.Rules) > 0 {
 			cellNet = n
 		}
 		a, err := netip.ParseAddr(cfg.Address)
-		inside = n.Inside(err == nil && !oci.Public(a))
+		lan := err == nil && !oci.Public(a)
+		inside = n.Inside(lan)
+		if len(app.Spec.Rules) > 0 {
+			places, err := readPlaces(ctx, r)
+			if err != nil {
+				return false, "", err
+			}
+			env = cell.RuleEnv(places, n, lan)
+		}
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
-	if _, err := r.apply(ctx, append(append(network(app, cellNet), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
+	if _, err := r.apply(ctx, append(append(network(app, cellNet, env), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
 		return false, "", err
 	}
 	served, err := r.ensureDomains(ctx, app, cfg)
@@ -384,7 +394,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			return false, "", err
 		}
 	}
-	if err := r.ensurePorts(ctx, app, cfg, svc); err != nil {
+	if err := r.ensurePorts(ctx, app, cfg, svc, env); err != nil {
 		return false, "", err
 	}
 	if err := r.ensureOutside(ctx, app, cfg); err != nil {
@@ -466,7 +476,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	attack, attacked := cell.UnderAttackOf(attacks.Data, app.Name, r.now())
 	attacked = attacked && !app.Hidden()
-	if attacked {
+	// The rules' routes (E-545): nil keeps the app's own as they were.
+	routes, err := app.Spec.WebRoutes(env, rulePaths(app, attack, attacked))
+	if err != nil {
+		return false, "", fmt.Errorf("reach rules: %w", err)
+	}
+	checks := routes != nil && app.Spec.RulesCheck() && !app.Hidden()
+	if attacked || checks {
 		if _, err := r.ensureSecret(ctx, ns, anubis, corev1.SecretTypeOpaque, map[string]string{"key": randomHex(32)}); err != nil {
 			return false, "", err
 		}
@@ -485,6 +501,16 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		objs = append(objs, loginProxyObjects(app, host, live, cfg.Host("auth"))...)
 	} else if err := r.dropSetupGuard(ctx, app); err != nil {
 		return false, "", err
+	}
+	if routes != nil {
+		ruled, err := r.ruleObjects(ctx, app, routes, slices.DeleteFunc([]string{host, live}, func(h string) bool { return h == "" }), svc, attack, attacked, proxied(app))
+		if err != nil {
+			return false, "", err
+		}
+		if checks && !attacked {
+			ruled = append(ruled, anubisObjects(app, svc)...)
+		}
+		objs = uniqueObjects(append(objs, ruled...))
 	}
 	// The wildcard covers the cell's domain only: an own app under the
 	// second one keeps a certificate of its own (E-500).
@@ -516,7 +542,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 			}
 		}
 	}
-	if err := r.dropEdge(ctx, app, published, attacked); err != nil {
+	if err := r.dropEdge(ctx, app, published, attacked || checks); err != nil {
 		return false, "", err
 	}
 	// A tcp host, or a host's own name, that went: its route goes.

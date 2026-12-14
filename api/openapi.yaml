@@ -782,6 +782,140 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/rules:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getReachRules
+      x-assistant: true
+      x-agent: true
+      description: >-
+        An app's reach rules (E-545) as the cell holds them: `rules`, and
+        `lines`, the platform's own words for who reaches its web address
+        (per path with rules) and each of its ports, and where it connects,
+        each with the rules it comes from and, one step deeper in `raw`, the
+        addresses and steps the cell sets. `order` is how the rules decide;
+        `places` are the places the rules name, with their addresses. Read it
+        before changing an app's rules and say `lines` back to the person,
+        never your own reading of the rules.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The rules in words., content: {application/json: {schema: {$ref: "#/components/schemas/ReachRules"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setReachRules
+      x-agent: true
+      description: >-
+        Replaces an app's reach rules (E-545): who reaches it and where it
+        connects, beyond its reach (setReach) and what it needs. Translate
+        the person's words into rules, prove them with checkReach (send the
+        rules there with a source or destination for each case the person
+        named), then set them. The order: a deny wins, also for every path
+        below its own; the allow rules (allow, signIn) of the most specific
+        path or port with any are its whole list, and the least one asks of a
+        visitor wins; without allow rules the reach and the needs decide as
+        before; limits and the visitor check add up; the cell's own (its
+        health checks, the mesh's devices) always pass on the web. A rule:
+        `name` in words; `direction` in (default) or out; `effect` allow,
+        deny, signIn (allow after the cell's sign-in), limit (with `limit`:
+        perMinute, perDay, maxBody per visitor) or check (the visitor check);
+        in: `path` (a prefix of the web address) or `port` (a name of the
+        app's ports); `when` (any of these matches) and `except` (none of
+        these), each match all of: signedIn, groups (any; a department's
+        teams count), people (usernames), network (the company network),
+        mesh, places (listPlaces), addresses (IPv4 or IPv6, single or
+        ranges); out: internet, apps (the cell's other apps), places,
+        addresses, each with `ports` (empty: every port). A port sees
+        addresses only: no sign-in, limit or check there, and a port limited
+        by address runs the app on the machine that holds the cell's address.
+        Not yet: countries (rule-country) and servers by name (rule-names),
+        which need a building block a person decides on. Every rule is
+        checked first; a refusal says why and what works instead
+        (rule-personal, rule-no-web, rule-port, rule-port-effect,
+        rule-port-sign-in, rule-identity, rule-limit-identity, rule-mesh,
+        rule-place, rule-address, rule-office, rule-out-network,
+        rule-condition, rule-clients, rule-never, rule-shadowed,
+        rule-locks-out, rule-port-split, rule-groups-or-people,
+        rule-too-many, rule-group, rule-person, rule-port-placement,
+        rule-same). An empty list takes the rules away. It is a change like
+        PATCH /v0/apps/{name}: an agent's rules that let in and reach nothing
+        new apply themselves, wider ones wait for an admin (E-95).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules]
+              properties:
+                rules: {type: array, maxItems: 32, items: {$ref: "#/components/schemas/ReachRule"}}
+                reason: {type: string, description: "Why, in the person's words, for the change log."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/rules/check:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: checkReach
+      x-assistant: true
+      x-agent: true
+      description: >-
+        Would this pass? (E-545) The platform's answer under the app's reach
+        rules, or under `rules` sent to try before setting them (they are
+        checked as setReachRules checks them): `from` a visitor (an
+        `address`, a `person` by username, or `mesh`) at a `path` of its web
+        address (default /) or a `port` (a name of its ports), or `to` where
+        the app connects (an `address` with `port` and `protocol`, or `app`
+        true for the cell's other apps). It says allow or not, the `rule`
+        that decided and `why`, whether the cell's sign-in asks first and for
+        which `groups` or `people`, the `limits` and `check` that hold, and
+        `ahead`: what stands in front of the rules now (the setup guard, an
+        attack, the bans, route limits). Ask it for each case the person
+        named before setting rules, and once more after.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rules: {type: array, maxItems: 32, items: {$ref: "#/components/schemas/ReachRule"}}
+                from:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    address: {type: string}
+                    person: {type: string}
+                    mesh: {type: boolean}
+                path: {type: string}
+                port: {type: string}
+                to:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    address: {type: string}
+                    app: {type: boolean}
+                    port: {type: integer, minimum: 1, maximum: 65535}
+                    protocol: {type: string, enum: [TCP, UDP]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The answer., content: {application/json: {schema: {$ref: "#/components/schemas/ReachAnswer"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/limits:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
@@ -1992,6 +2126,65 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/places:
+    get:
+      operationId: listPlaces
+      x-assistant: true
+      x-agent: true
+      description: >-
+        The cell's places (E-545): named lists of addresses, such as "Office
+        Berlin" or "Partner Acme", that reach rules name, each with the apps
+        whose rules name it (`usedBy`).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The places., content: {application/json: {schema: {$ref: "#/components/schemas/Places"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/places/{place}:
+    parameters: [{name: place, in: path, required: true, description: "The place's name, such as Office Berlin.", schema: {type: string, maxLength: 63}}]
+    put:
+      operationId: setPlace
+      x-agent: true
+      description: >-
+        Makes or changes a place of the cell (E-545): its name in words and
+        its addresses or ranges (IPv4 or IPv6). Every app whose rules name it
+        follows at once, so it is an admin's setting: an agent's call
+        proposes it in its task instead (E-202). 409 place-breaks-rules when
+        an app's rules would then fail, with that app's refusal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [addresses]
+              properties:
+                addresses: {type: array, minItems: 1, maxItems: 64, items: {type: string}}
+                why: {type: string, maxLength: 200}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The place., content: {application/json: {schema: {$ref: "#/components/schemas/Place"}}}}
+        "202": {description: Proposed in the agent's task., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removePlace
+      description: >-
+        Takes a place away (E-545), once no app's rules name it (409
+        place-in-use names them).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Gone., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/mail/senders:
     get:
       operationId: listMailSenders
@@ -7939,6 +8132,99 @@ components:
         perDay: {type: integer, minimum: 1, maximum: 10000000}
         maxBody: {type: string, description: "The largest request, such as 2Mi."}
         why: {type: string, maxLength: 200}
+    ReachRule:
+      type: object
+      description: One reach rule of an app (E-545); see setReachRules.
+      additionalProperties: false
+      required: [name, effect]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        direction: {type: string, enum: [in, out]}
+        effect: {type: string, enum: [allow, deny, signIn, limit, check]}
+        path: {type: string, maxLength: 200}
+        port: {type: string, maxLength: 15}
+        when: {type: array, maxItems: 16, items: {$ref: "#/components/schemas/RuleMatch"}}
+        except: {type: array, maxItems: 16, items: {$ref: "#/components/schemas/RuleMatch"}}
+        limit:
+          type: object
+          additionalProperties: false
+          properties:
+            perMinute: {type: integer, minimum: 1, maximum: 100000}
+            perDay: {type: integer, minimum: 1, maximum: 10000000}
+            maxBody: {type: string, description: "The largest request, such as 2Mi."}
+        why: {type: string, maxLength: 200}
+    RuleMatch:
+      type: object
+      description: >-
+        Holds when every condition it names holds; a list holds when any
+        entry does. In: signedIn, groups, people, network, mesh, places,
+        addresses (countries are refused for now). Out: internet, apps,
+        places, addresses, ports (names are refused for now).
+      additionalProperties: false
+      properties:
+        signedIn: {type: boolean}
+        groups: {type: array, maxItems: 16, items: {type: string}}
+        people: {type: array, maxItems: 16, items: {type: string}}
+        network: {type: boolean}
+        mesh: {type: boolean}
+        places: {type: array, maxItems: 16, items: {type: string}}
+        addresses: {type: array, maxItems: 32, items: {type: string, maxLength: 43}}
+        countries: {type: array, maxItems: 16, items: {type: string}}
+        internet: {type: boolean}
+        apps: {type: boolean}
+        names: {type: array, maxItems: 16, items: {type: string}}
+        ports:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            additionalProperties: false
+            required: [port]
+            properties:
+              port: {type: integer, minimum: 1, maximum: 65535}
+              protocol: {type: string, enum: [TCP, UDP]}
+    RuleLine:
+      type: object
+      properties:
+        target: {type: string, description: "web, web:<path>, port:<name> or out."}
+        text: {type: string}
+        rules: {type: array, items: {type: string}}
+        raw: {type: array, items: {type: string}}
+    ReachRules:
+      type: object
+      properties:
+        app: {type: string}
+        title: {type: string}
+        reach: {type: string}
+        rules: {type: array, items: {$ref: "#/components/schemas/ReachRule"}}
+        lines: {type: array, items: {$ref: "#/components/schemas/RuleLine"}}
+        order: {type: string}
+        places: {type: array, items: {$ref: "#/components/schemas/Place"}}
+    ReachAnswer:
+      type: object
+      properties:
+        allow: {type: boolean}
+        signIn: {type: boolean}
+        groups: {type: array, items: {type: string}}
+        people: {type: array, items: {type: string}}
+        rule: {type: string}
+        why: {type: string}
+        limits: {type: array, items: {type: string}}
+        check: {type: boolean}
+        ahead: {type: array, items: {type: string}}
+        order: {type: string}
+        tried: {type: string}
+    Place:
+      type: object
+      properties:
+        name: {type: string}
+        addresses: {type: array, items: {type: string}}
+        why: {type: string}
+        usedBy: {type: array, items: {type: string}}
+    Places:
+      type: object
+      properties:
+        places: {type: array, items: {$ref: "#/components/schemas/Place"}}
     Said:
       type: object
       description: What was done, in plain words (`says`), with its facts.
@@ -8496,6 +8782,7 @@ components:
         wayIn: {type: string, enum: [proxy, oidc, none], description: "proxy: behind the cell's sign-in; oidc: its own sign-in with cell accounts; none: anyone with the link, or no web page at all (kind noWeb or block)."}
         reach: {type: string, enum: [anyone, signedIn, network], description: "From where people open it (E-528); absent for one nobody opens in a browser. Against the cell's reach: anyone on a cell the internet does not reach is the company network."}
         kind: {type: string, enum: [noWeb, block], description: "noWeb: no web page; block: a database of its own, which the apps sharing it and the connections made for it reach."}
+        rules: {type: integer, description: "How many reach rules it has beyond its reach and needs (E-545); getReachRules says them in words."}
         adminsOnly: {type: boolean, description: "Its setup is not done: only admins reach it (E-420)."}
         groups: {type: array, items: {type: string}, description: "Empty: everyone with an account."}
         mayOpen: {type: array, items: {type: string}, description: "Usernames of the people who may open it."}

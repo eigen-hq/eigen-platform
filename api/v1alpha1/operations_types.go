@@ -885,6 +885,12 @@ func (a *App) NeedsPerson(patch *apiextensionsv1.JSON) bool {
 	if to, ok := reachOnly(patch); ok {
 		return !a.Spec.Narrows(to)
 	}
+	// Reach rules change the app's routes and network rules, never its
+	// data: rules that let in and reach nothing new apply themselves (E-545).
+	if patch != nil && patchWithin(patch.Raw, map[string]any{"rules": true}) {
+		next, err := a.Spec.merged(patch)
+		return err != nil || !a.Spec.RulesNarrow(next)
+	}
 	// Route limits and bandwidth change the app's routes and pods, never
 	// its data: what only holds it back more applies itself (E-541).
 	if edgeOnly(patch) {
@@ -1270,7 +1276,20 @@ func AddsSFU(before, after *AppSpec) bool { return before.Needs.SFU == nil && af
 // after as a whole, its login with it: the company network's limit or the
 // cell login goes.
 func WidensReach(before, after *AppSpec) bool {
-	return before.Reach() == AppReachNetwork && after.Reach() != AppReachNetwork || before.CellLogin() && !after.CellLogin()
+	return before.Reach() == AppReachNetwork && after.Reach() != AppReachNetwork || before.CellLogin() && !after.CellLogin() || !before.RulesNarrow(after)
+}
+
+// merged is the spec after a JSON merge patch.
+func (s *AppSpec) merged(patch *apiextensionsv1.JSON) (*AppSpec, error) {
+	raw, err := json.Marshal(s)
+	if err == nil {
+		raw, err = jsonpatch.MergePatch(raw, patch.Raw)
+	}
+	var next AppSpec
+	if err == nil {
+		err = json.Unmarshal(raw, &next)
+	}
+	return &next, err
 }
 
 // AddsMailboxes tells whether after lets the app read and send people's

@@ -77,6 +77,8 @@ var proposable = map[string]settingProposal{
 	// loosening is a person's to decide.
 	"PUT /v0/protection":         {op: "setProtection", check: proposeProtection, done: protectionDone},
 	"PUT /v0/mail/sender-limits": {op: "setSenderLimit", check: proposeSenderLimit, done: protectionDone},
+	// A place apps' reach rules name: every app that names it follows (E-545).
+	"PUT /v0/places/{place}": {op: "setPlace", request: placeApproval, done: placeDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }

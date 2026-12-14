@@ -136,6 +136,14 @@ type AppSpec struct {
 	// a manifest.
 	// +kubebuilder:validation:MaxItems=32
 	CommandRules []CommandRule `json:"commandRules,omitempty"`
+	// Rules say who reaches the app and where it connects, beyond its reach
+	// and what it needs (E-545): a deny wins, the allow rules of the most
+	// specific target are its whole list, the rest is as before. Set with
+	// setReachRules, which checks them before anything is recorded.
+	// +listType=map
+	// +listMapKey=name
+	// +kubebuilder:validation:MaxItems=32
+	Rules []Rule `json:"rules,omitempty"`
 	// Provisioning makes the app know the cell's people before they first
 	// sign in (E-428): the platform creates, changes, locks and deletes
 	// them in the app. Needs auth oidc.

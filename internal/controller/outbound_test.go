@@ -28,7 +28,7 @@ func TestOutboundPorts(t *testing.T) {
 	}}}}
 	internet := func(a *cellv1.App) map[string]bool {
 		var got map[string]bool
-		for _, o := range network(a, cellv1.Network{}) {
+		for _, o := range network(a, cellv1.Network{}, nil) {
 			if o.GetName() != appEgress {
 				continue
 			}
@@ -69,7 +69,7 @@ func TestOutboundPorts(t *testing.T) {
 	monitor := company.DeepCopy()
 	monitor.Spec.Needs.Outbound = []cellv1.Outbound{{Port: 0}}
 	open := false
-	for _, o := range network(monitor, cellv1.Network{}) {
+	for _, o := range network(monitor, cellv1.Network{}, nil) {
 		if o.GetName() == appEgress {
 			for _, rule := range o.(*networkingv1.NetworkPolicy).Spec.Egress {
 				open = open || len(rule.Ports) == 0 && len(rule.To) == 1 && rule.To[0].IPBlock != nil
@@ -146,7 +146,7 @@ func TestOfficeReach(t *testing.T) {
 	}}}}
 	rules := func(a *cellv1.App) map[string]networkingv1.NetworkPolicyEgressRule {
 		got := map[string]networkingv1.NetworkPolicyEgressRule{}
-		for _, o := range network(a, cellv1.Network{Machines: []netip.Addr{machine}}) {
+		for _, o := range network(a, cellv1.Network{Machines: []netip.Addr{machine}}, nil) {
 			if o.GetName() != appEgress {
 				continue
 			}
@@ -228,7 +228,7 @@ func TestOfficePolicyValid(t *testing.T) {
 	// the internet over IPv6 leaves out the machines' site and the tunnels
 	// (E-435).
 	cellNet := cellv1.Network{Machines: []netip.Addr{netip.MustParseAddr("10.0.0.5"), netip.MustParseAddr("192.168.1.10"), netip.MustParseAddr("2001:db8:1::10"), netip.MustParseAddr("2001:db8:1::11")}, Dual: true, IPv6: true}
-	for _, o := range network(app, cellNet) {
+	for _, o := range network(app, cellNet, nil) {
 		if o.GetName() != appEgress {
 			continue
 		}
@@ -299,7 +299,7 @@ func TestOfficeNames(t *testing.T) {
 		t.Errorf("a name that does not resolve: %+v", n)
 	}
 	var peers []string
-	for _, o := range network(app, cellv1.Network{Machines: []netip.Addr{machine}}) {
+	for _, o := range network(app, cellv1.Network{Machines: []netip.Addr{machine}}, nil) {
 		if o.GetName() != appEgress {
 			continue
 		}

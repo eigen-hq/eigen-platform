@@ -54,6 +54,9 @@ type boundaryApp struct {
 	// Reach is from where people open it (E-528): anyone, signedIn or
 	// network; empty for one nobody opens in a browser.
 	Reach string `json:"reach,omitempty"`
+	// Rules is how many reach rules the app has beyond its reach and needs
+	// (E-545); getReachRules says them in words.
+	Rules int `json:"rules,omitempty"`
 	// AdminsOnly: its setup is not done, so only admins reach it (E-420).
 	AdminsOnly bool     `json:"adminsOnly,omitempty"`
 	Groups     []string `json:"groups"`
@@ -297,7 +300,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	for i := range apps {
 		a := &apps[i]
 		v := boundaryApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Owner: a.Spec.Owner, URL: a.Status.URL,
-			WayIn: wayIn(&a.Spec), Reach: reachOf(a), AdminsOnly: a.Spec.Guarded(), Groups: orEmpty(a.Spec.Access.Groups),
+			WayIn: wayIn(&a.Spec), Reach: reachOf(a), Rules: len(a.Spec.Rules), AdminsOnly: a.Spec.Guarded(), Groups: orEmpty(a.Spec.Access.Groups),
 			MayOpen: []string{}, Ports: []boundaryPort{}, Names: []string{}, Domain: a.Spec.Access.Domain, Aliases: a.Spec.Access.Aliases,
 			Internet: a.Spec.Internet(), Outbound: []cellv1.Outbound{}, Hosts: orEmpty(hosts[sourceApp+a.Name]),
 			Models: orEmpty(a.Spec.Needs.Models), Jobs: []string{}, Expected: orEmpty(expected[a.Name]), Waiting: waiting[a.Name]}

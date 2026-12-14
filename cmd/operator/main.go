@@ -79,6 +79,7 @@ func run() error {
 		Reader:      mgr.GetAPIReader(),
 		Identity:    identity,
 		People:      identity,
+		Teams:       identity,
 		SystemCAs:   systemCAs,
 		BridgeImage: os.Getenv("BRIDGE_IMAGE"),
 	}
