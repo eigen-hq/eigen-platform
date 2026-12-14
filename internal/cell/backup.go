@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -125,6 +128,89 @@ type BackupTarget struct {
 	// Recheck is the last check of the target in use, every hour and after
 	// a new one passed (E-262); while one runs, the one before.
 	Recheck *BackupCheck `json:"recheck,omitempty"`
+	// Places hold a copy of the target's backups (E-565).
+	Places []BackupPlace `json:"places,omitempty"`
+}
+
+// The places beyond the target (E-565): Secret BackupPlaces holds each
+// one's rclone.conf (key <name>.conf, its remote named "target" as in a
+// request) and what people read of it (key <name>.json, a BackupPlace
+// without its copy). The operator mirrors the target's folder there after
+// the backups; the gateway never reads them.
+const (
+	BackupPlaces = "backup-places"
+	// A place's request is a BackupTargetRequest with these keys too.
+	PlaceRequestKey  = "place"
+	PlaceTitleKey    = "title"
+	PlaceRemoveKey   = "remove"
+	CopyRunning      = "copying"
+	CopyDone         = "copied"
+	CopyFailed       = "failed"
+	maxPlaceTitleLen = 60
+)
+
+var placeName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$`)
+
+// CheckPlace refuses a place's name or title that does not fit.
+func CheckPlace(name, title string) error {
+	if !placeName.MatchString(name) {
+		return fmt.Errorf("name: 1 to 30 lowercase letters, digits and -, such as office-nas")
+	}
+	if utf8.RuneCountInString(title) > maxPlaceTitleLen || strings.ContainsFunc(title, unicode.IsControl) {
+		return fmt.Errorf("title: at most %d characters, without control characters", maxPlaceTitleLen)
+	}
+	return nil
+}
+
+// BackupPlace is a place that holds a copy of every backup in the target
+// (E-565): an S3 bucket.
+type BackupPlace struct {
+	Name      string `json:"name"`
+	Title     string `json:"title,omitempty"`
+	Where     string `json:"where"`
+	Endpoint  string `json:"endpoint,omitempty"`
+	Region    string `json:"region,omitempty"`
+	Bucket    string `json:"bucket,omitempty"`
+	AccessKey string `json:"accessKey,omitempty"`
+	// Root is the folder in the place the copy goes to.
+	Root string `json:"root"`
+	// Local: its endpoint is an address of a private network, such as a
+	// machine in the office.
+	Local bool       `json:"local,omitempty"`
+	Added time.Time  `json:"added"`
+	By    string     `json:"by,omitempty"`
+	Copy  *PlaceCopy `json:"copy,omitempty"`
+}
+
+// PlaceCopy is how the copies to a place went.
+type PlaceCopy struct {
+	// State of the last run: CopyRunning, CopyDone or CopyFailed.
+	State   string     `json:"state"`
+	Started time.Time  `json:"started"`
+	Ended   *time.Time `json:"ended,omitempty"`
+	Message string     `json:"message,omitempty"`
+	// Copied is when the last run that worked ended, Bytes what the place
+	// held then, Holds when it started: every backup that had ended by
+	// then is in the place.
+	Copied *time.Time `json:"copied,omitempty"`
+	Holds  *time.Time `json:"holds,omitempty"`
+	Bytes  int64      `json:"bytes,omitempty"`
+	// Current: the last run that worked started after the newest backup
+	// had ended, so the place holds every backup the target holds.
+	Current bool `json:"current"`
+}
+
+// DescribePlace tells a place from its rclone.conf and the root it copies to.
+func DescribePlace(conf, root string) BackupPlace {
+	c := rcloneSection(conf, "target")
+	p := BackupPlace{Endpoint: publicURL(c["endpoint"]), Region: c["region"], AccessKey: c["access_key_id"], Root: root}
+	p.Bucket, _, _ = strings.Cut(root, "/")
+	p.Where = strings.TrimSuffix(p.Endpoint, "/") + "/" + root
+	if u, err := url.Parse(p.Endpoint); err == nil {
+		ip, err := netip.ParseAddr(u.Hostname())
+		p.Local = err == nil && privateAddr(ip)
+	}
+	return p
 }
 
 // BackupCheck is the last check of a target an admin asked for.
@@ -133,6 +219,8 @@ type BackupCheck struct {
 	Message string `json:"message,omitempty"`
 	// Target is where the checked target points, also when it failed.
 	Target string `json:"target"`
+	// Place names the place the check is of; empty for the target (E-565).
+	Place string `json:"place,omitempty"`
 	// At: asked at while checking, ended at afterwards.
 	At time.Time `json:"at"`
 	By string    `json:"by"`

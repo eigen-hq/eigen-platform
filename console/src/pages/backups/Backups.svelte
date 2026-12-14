@@ -35,7 +35,8 @@
   import OldBackups from "../../views/Backups.svelte";
   import MoveOut from "../../views/MoveOut.svelte";
   import type { PageProps } from "../page";
-  import { backedUp, copyable, gapLine, head, keptOn, nightLine, nightsOf, onDay, plainOf, restorable, running, stripLines, tests, when, type Kept } from "./backups";
+  import { backedUp, copiesLine, copyable, gapLine, head, keptOn, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, stripLines, tests, when, type Kept } from "./backups";
+  import PlaceSheet from "./PlaceSheet.svelte";
   import { decided, parts, waits } from "./shared";
 
   type S = components["schemas"];
@@ -68,7 +69,13 @@
   }
 
   // Quick while a backup, a restore or an export runs; every event reloads.
-  const busy = $derived(!!d && (d.backups.some(running) || !!d.changes?.some((c) => c.action === "restore" && c.phase === "Running") || !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running")));
+  const busy = $derived(
+    !!d &&
+      (d.backups.some(running) ||
+        !!d.changes?.some((c) => c.action === "restore" && c.phase === "Running") ||
+        !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running") ||
+        d.target?.check?.state === "checking"),
+  );
   $effect(() => {
     const reload = coalesce(load);
     reload.run();
@@ -193,7 +200,13 @@
       return { text: every ? `An export now starts by itself every ${every}.` : "Exports start only when you ask.", href: "", go: "" };
     });
 
-  let sheet = $state<"" | "all" | "move">("");
+  let sheet = $state<"" | "all" | "move" | "place">("");
+  // A place for a copy (E-565): its name, or "" to add one.
+  let placeOpen = $state("");
+  const openPlace = (name: string) => ((placeOpen = name), (sheet = "place"));
+  const cop = $derived(copiesLine(d?.target));
+  // A place's check that waits or failed, shown under the picture until the next.
+  const placeCheck = $derived(target?.check?.place && target.check.state !== "passed" ? target.check : undefined);
 
   const lastHere = $derived.by(() => {
     if (!d) return "";
@@ -279,7 +292,7 @@
           <Stations
             label="How everything comes back"
             steps={[
-              { icon: "server", title: "A new cell", note: "installed with your backup key and this backup target" },
+              { icon: "server", title: "A new cell", note: `installed with your backup key and this backup target${target?.places?.length ? ` or ${target.places.length === 1 ? placeTitle(target.places[0]!) : "one of its places"}` : ""}` },
               { icon: "backup", title: "Everything comes back", note: target?.configured ? `from ${target.where}; at most what changed since ${lastBackup(d.backups)?.ok ? when(lastBackup(d.backups)!.at) : "the last backup"} is lost` : "from the backup target, once there is one", key: true },
               { icon: "team", title: "Work goes on", note: "each app runs with its data and keys; people sign in to the new cell" },
             ]}
@@ -326,13 +339,32 @@
   <div class="dgrid">
     <AskBand title="Lost something?" sub="Say what is missing or broken. I find the backup from before and bring it back." placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
-    <Section icon="server" title="Copies" statement={!target?.configured ? "Only in the cell" : failing ? "The copy outside does not answer" : "A copy outside the cell"} caption={target?.configured ? `The apps and their data live in the cell. Each backup goes to ${target.where}, so a lost cell loses nothing that was backed up.` : "Without a place outside, a lost cell takes the data with it."} need={!target?.configured || failing}>
+    <Section icon="server" title="Copies" statement={cop.statement} caption={cop.caption} need={cop.need}>
       {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button>{/snippet}
       {@const second = d.apps.filter((a) => a.data?.secondCopy === "On").length}
       <BackupCopies
         here={{ icon: "server", title: "Your cell", note: `${plural(d.apps.filter(backedUp).length, "app")} with their data${second ? `; ${plural(second, "app")} ${second === 1 ? "keeps" : "keep"} a second copy on another machine` : ""}`, tag: "original" }}
-        away={target?.configured ? { icon: "cloud", title: kindTitle(target), note: target.where ?? "", tag: target.recheck ? (target.recheck.state === "failed" ? "check failed" : `checked ${ago(target.recheck.at)}`) : "set", bad: failing } : undefined}
+        away={target?.configured
+          ? [
+              { icon: "cloud", title: kindTitle(target), note: `${target.where ?? ""}; each backup goes here first`, tag: target.recheck ? (target.recheck.state === "failed" ? "check failed" : `checked ${ago(target.recheck.at)}`) : "set", bad: failing },
+              ...(target.places ?? []).map((p) => {
+                const t = placeTag(p);
+                return { icon: p.local ? ("lan" as const) : ("cloud" as const), title: placeTitle(p), note: p.local ? `on your network, ${p.where}` : p.where, tag: t.tag, bad: t.bad, warn: !t.bad && !!p.copy && t.behind && p.copy.state !== "copying", onpick: () => openPlace(p.name) };
+              }),
+            ]
+          : []}
       />
+      {#if placeCheck}
+        <p class="pchk" class:bad={placeCheck.state === "failed"} role="status">
+          {placeCheck.state === "checking" ? `Checking ${placeCheck.target} before it holds a copy …` : `${placeCheck.target} did not pass its check${admin && placeCheck.message ? `: ${placeCheck.message}` : ""}. Nothing was added.`}
+        </p>
+      {/if}
+      {#if target?.configured && (admin || ask.can)}
+        <div class="pact">
+          {#if admin}<button class="b" onclick={() => openPlace("")}><Icon name="plus" size={14} />Add a place</button>{/if}
+          {#if ask.can && !(target.places ?? []).length}<button class="b" onclick={() => ask.open("Where should a second copy of our backups go? Help me pick a place.", "Backups")}>Help me choose</button>{/if}
+        </div>
+      {/if}
     </Section>
 
     <Section icon="sec" title="Restore test" statement={!tested.length ? "Not tried yet" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={`Once a week I bring each app's newest backup back as a hidden copy, check that it starts, and remove it.${tested.length ? ` The newest test ran ${ago(tested[0]!.at)}.` : ""}`} need={flops.length > 0}>
@@ -386,6 +418,11 @@
   <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => ((sheet = ""), load())}><OldBackups {admin} /></Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveOut /></Sheet>
+{:else if sheet === "place" && target}
+  {@const p = (target.places ?? []).find((x) => x.name === placeOpen)}
+  <Sheet title={p ? placeTitle(p) : "Add a place for a copy"} icon={p?.local ? "lan" : "cloud"} page="/guide/backups" onclose={() => (sheet = "")}>
+    <PlaceSheet place={p} {target} {admin} onchanged={load} onclose={() => (sheet = "")} />
+  </Sheet>
 {/if}
 
 <style>
@@ -484,6 +521,14 @@
   .pact .cap2 {
     align-self: center;
     font-size: var(--t-sm);
+  }
+  .pchk {
+    margin: var(--s3) 0 0;
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .pchk.bad {
+    color: var(--bad);
   }
   @media (max-width: 720px) {
     .head {

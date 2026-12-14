@@ -670,6 +670,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/backup-gaps", RoleViewer, s.listBackupGaps},
 		{"GET", "/v0/backup-target", RoleViewer, s.getBackupTarget},
 		{"PUT", "/v0/backup-target", RoleAdmin, s.setBackupTarget},
+		{"PUT", "/v0/backup-places/{name}", RoleAdmin, s.setBackupPlace},
+		{"DELETE", "/v0/backup-places/{name}", RoleAdmin, s.removeBackupPlace},
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
 		// Move out with all data (E-507), and into another cell (E-508).

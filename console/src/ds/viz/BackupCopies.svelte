@@ -1,29 +1,37 @@
 <script lang="ts">
-  // Where the copies are (E-552): the cell on the left, where the apps and
-  // their data live, and the place outside it the backups go to, joined by
-  // the line the nightly copy takes.
+  // Where the copies are (E-552, E-565): the cell on the left, where the
+  // apps and their data live, and on the right every place outside it that
+  // holds the backups, each joined by the line the copy takes. A place
+  // with onpick opens on a click.
   import Icon from "../Icon.svelte";
   import type { IconName } from "../icons";
 
-  type Place = { icon: IconName; title: string; note: string; tag: string; bad?: boolean };
-  let { here, away }: { here: Place; away?: Place } = $props();
+  type Place = { icon: IconName; title: string; note: string; tag: string; bad?: boolean; warn?: boolean; onpick?: () => void };
+  let { here, away }: { here: Place; away: Place[] } = $props();
+
+  // One curve per place, from the cell's middle to the place's.
+  const curves = $derived(away.map((_, i) => ((i + 0.5) / away.length) * 100).map((y) => `M0 50C55 50 45 ${y} 100 ${y}`));
 </script>
 
+{#snippet inner(p: Place)}
+  <span class="mt neu"><Icon name={p.icon} /></span>
+  <span class="nm">{p.title}<small>{p.note}</small></span>
+  <span class="okm" class:bad={p.bad} class:warn={p.warn}><Icon name={p.bad || p.warn ? "warn" : "check"} size={14} />{p.tag}</span>
+{/snippet}
 {#snippet node(p: Place)}
-  <div class="cm-n">
-    <span class="mt neu"><Icon name={p.icon} /></span>
-    <span class="nm">{p.title}<small>{p.note}</small></span>
-    <span class="okm" class:bad={p.bad}><Icon name={p.bad ? "warn" : "check"} size={14} />{p.tag}</span>
-  </div>
+  {#if p.onpick}<button type="button" class="cm-n go" onclick={p.onpick} aria-label="{p.title}: {p.tag}">{@render inner(p)}</button>
+  {:else}<div class="cm-n">{@render inner(p)}</div>{/if}
 {/snippet}
 
 <div class="cmap">
   <span class="cap2 c1">In the cell</span>
   <div class="cm-l">{@render node(here)}</div>
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C55 50 45 50 100 50" vector-effect="non-scaling-stroke" class:none={!away} /></svg>
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    {#each curves as d, i (i)}<path {d} vector-effect="non-scaling-stroke" />{:else}<path d="M0 50 100 50" vector-effect="non-scaling-stroke" class="none" />{/each}
+  </svg>
   <span class="cap2 c3">Outside the cell</span>
   <div class="cm-r">
-    {#if away}{@render node(away)}{:else}<span class="zero">No place yet: every copy stays in the cell.</span>{/if}
+    {#each away as p, i (i)}{@render node(p)}{:else}<span class="zero">No place yet: every copy stays in the cell.</span>{/each}
   </div>
 </div>
 
@@ -83,6 +91,21 @@
     font-size: var(--t-sm);
     min-width: 0;
   }
+  button.cm-n {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  button.cm-n:hover {
+    background: var(--raised);
+  }
+  button.cm-n:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .nm {
     flex: 1;
     min-width: 0;
@@ -105,6 +128,9 @@
   }
   .okm.bad {
     color: var(--bad);
+  }
+  .okm.warn {
+    color: var(--warn);
   }
   .zero {
     padding: 12px;

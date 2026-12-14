@@ -91,10 +91,16 @@ func (r *BackupTargetReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			return o.GetNamespace() == cell.SystemNamespace && slices.Contains(names, o.GetName())
 		}))
 	}
+	// A place's run (E-565): its Job, and the backups it waits for.
+	jobs := builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+		return o.GetNamespace() == cell.SystemNamespace &&
+			(slices.Contains([]string{checkJobName, recheckJobName}, o.GetName()) || o.GetLabels()["app.kubernetes.io/name"] == placeJobLabel)
+	}))
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("backup-target").
-		Watches(&corev1.Secret{}, one, named(cell.BackupTargetSecret, cell.BackupTargetRequest)).
-		Watches(&batchv1.Job{}, one, named(checkJobName, recheckJobName)).
+		Watches(&corev1.Secret{}, one, named(cell.BackupTargetSecret, cell.BackupTargetRequest, cell.BackupPlaces)).
+		Watches(&batchv1.Job{}, one, jobs).
+		Watches(&cellv1.Backup{}, one).
 		Complete(r)
 }
 
@@ -140,18 +146,32 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 		}
 	case err != nil:
 		return ctrl.Result{}, err
+	case string(req.Data[cell.PlaceRequestKey]) != "" && string(req.Data[cell.PlaceRemoveKey]) == "true":
+		// Removing a place needs no check (E-565).
+		if err := r.removePlace(ctx, string(req.Data[cell.PlaceRequestKey])); err != nil {
+			return ctrl.Result{}, err
+		}
+		answered, done = string(req.UID), true
 	default:
 		if check, done, err = r.check(ctx, &target, &req); err != nil {
 			return ctrl.Result{}, err
 		}
 		answered = string(req.UID)
 		// A target that just passed needs no recheck for an hour.
-		if done && check.State == cell.CheckPassed {
+		if done && check.State == cell.CheckPassed && check.Place == "" {
 			recheck = check
 		}
 	}
 	status := cell.DescribeBackupTarget(target.Data)
 	status.Check, status.Recheck = check, recheck
+	places, placesAfter, err := r.places(ctx, &target, status, before.Places)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	status.Places = places
+	if placesAfter > 0 && (after == 0 || placesAfter < after) {
+		after = placesAfter
+	}
 	raw, err := json.Marshal(status)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -212,7 +232,8 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		prefix = cfg.Domain
 	}
 	root := q.Root(prefix)
-	running := &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(root), By: string(req.Data["requester"])}
+	place := string(req.Data[cell.PlaceRequestKey])
+	running := &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(root), By: string(req.Data["requester"]), Place: place}
 	ended := func(state, msg string) (*cell.BackupCheck, bool, error) {
 		c := *running
 		// After the time it was asked at, also when the API's clock is
@@ -228,6 +249,9 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		return ended(cell.CheckFailed, "the request has no valid time; ask again")
 	}
 	running.At = at
+	if invalid == nil && place != "" {
+		invalid = placeInvalid(q, place, string(req.Data[cell.PlaceTitleKey]), running.Target, target)
+	}
 	if invalid != nil {
 		return ended(cell.CheckFailed, invalid.Error())
 	}
@@ -265,6 +289,14 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	if err != nil {
 		return ended(cell.CheckFailed, checkMessage(job, out, q.AccessKey, q.SecretKey, q.Password, cell.Obscure(q.Password)))
+	}
+	// A place passed: it is kept, and the target stays as it is (E-565).
+	if place != "" {
+		p := cell.BackupPlace{Name: place, Title: string(req.Data[cell.PlaceTitleKey]), Root: root, Added: running.At, By: running.By}
+		if err := r.savePlace(ctx, p, conf); err != nil {
+			return nil, false, err
+		}
+		return ended(cell.CheckPassed, "")
 	}
 
 	waiting := func(msg string) (*cell.BackupCheck, bool, error) {

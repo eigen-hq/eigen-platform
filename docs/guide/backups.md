@@ -31,7 +31,20 @@ Tip: you can also ask the agents in the ask box, for example "back up to my Hetz
 
 Under **Copies**, press **Every backup and setting**, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
 
-## If it does not work
+## Keep a copy in more places
+
+One place outside the cell is enough to survive a lost machine. A second place also survives a lost provider, a closed account or a target someone wiped. Each place holds a copy of the same backups, still encrypted with your backup key.
+
+Before you start: an S3 bucket in another place than the target, with an access key that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
+
+1. Under **Copies** on Backups, press **Add a place**.
+2. Under **What do you call it?** give it a name people recognize, such as Office NAS. Pick **Hetzner Object Storage** and its **Location**, or **Another S3 service** and its **Endpoint**; then the **Bucket**, **Access key** and **Secret key**. For a machine in your office reached over plain `http`, tick that it is on your own network.
+3. Press **Check and add**. The cell checks the place as it checks a target, then keeps it. The backup target stays as it is.
+
+Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place says **complete** with the time. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
+
+If the cell is lost, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Restore data from a backup). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
+
 
 - **Failed, nothing changed**: the cell could not use the target, and the message under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
 - **check failed** on the target in use, and the top of Backups says it does not answer, with **Check the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
@@ -45,4 +58,7 @@ Under **Copies**, press **Every backup and setting**, then **Move the backups**,
 - SFTP trusts the server's host key it reads at the check, and only that one (`Trusts host key` on the page). Compare its fingerprint with the one your provider shows.
 - The cell tests the target in use every hour (a write, a read, a delete), and again within 10 minutes after a failure. A failure that lasts 15 minutes is mailed to the admins and sent to the warning channels (Guide: Get warnings by mail or chat).
 - While the target moves, new backups, restores and changes wait. Copies on the former target show as made there; the cell never prunes them, and none of them can be kept beyond the retention any more.
-- Scripts use `setBackupTarget` and `getBackupTarget`. The target never shows a secret.
+- A copy runs after the backups, while no backup runs and the target answers its check; one that fails is tried again an hour later. The first copy of large backups takes hours.
+- A copy mirrors the target's folder: when the cell removes old backups from the target, the next copy removes them from the place too. Nothing goes at once: what a copy would delete waits in a folder next to it (its name ends in `.removed`) through the cell's retention, so a target that was wiped does not empty a place.
+- After the target moves, the next copy to each place holds the new target's backups; the former ones wait in that folder too.
+- Scripts use `setBackupTarget`, `getBackupTarget`, `setBackupPlace` and `removeBackupPlace`. The target and its places never show a secret.

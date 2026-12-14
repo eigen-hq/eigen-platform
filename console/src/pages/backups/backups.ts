@@ -138,3 +138,55 @@ export function tests(apps: App[]): { app: App; at: string; passed: boolean; mes
 export const restorable = (b?: Backup): b is Backup => !!b && b.phase === "Completed" && !b.formerTarget;
 /** A copy needs the app's keys in the backup (E-501). */
 export const copyable = (b?: Backup): b is Backup => restorable(b) && !incomplete(b);
+
+// More than one place (E-565): the target holds the backups, each place a
+// copy of them that the cell makes after the backups.
+type Place = S["BackupPlace"];
+export const placeTitle = (p: Place) => p.title || p.bucket || p.name;
+
+/** A place's state in a few words, and whether it needs a look. */
+export function placeTag(p: Place, now = Date.now()): { tag: string; bad?: boolean; behind?: boolean } {
+  const c = p.copy;
+  if (!c) return { tag: "first copy soon", behind: true };
+  if (c.state === "failed") return { tag: "copy failed", bad: true };
+  if (c.state === "copying") return { tag: c.copied ? "copying the newest" : "first copy running", behind: true };
+  return c.current ? { tag: `complete, ${when(c.copied ?? c.ended ?? c.started, now)}` } : { tag: `behind since ${when(c.copied ?? c.started, now)}`, behind: true };
+}
+
+/** A list in a sentence: "A", "A and B", "A, B and C". */
+const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
+
+/** What the section of copies says: where the backups are, and what needs a look. */
+export function copiesLine(t?: Target): { statement: string; caption: string; need: boolean } {
+  if (!t?.configured) return { statement: "Only in the cell", caption: "Without a place outside, a lost cell takes the data with it.", need: true };
+  const places = t.places ?? [];
+  const failing = t.recheck?.state === "failed" && t.recheck.target === t.where;
+  if (failing) return { statement: "The copy outside does not answer", caption: `${t.where} did not answer the last check. ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until it answers."}`, need: true };
+  if (!places.length) return { statement: "A copy outside the cell", caption: `The apps and their data live in the cell. Each backup goes to ${t.where}, so a lost cell loses nothing that was backed up.`, need: false };
+  const n = places.length + 1;
+  const failed = places.filter((p) => p.copy?.state === "failed");
+  const local = places.filter((p) => p.local).map(placeTitle);
+  const base = `Each backup goes to ${t.where}; then I copy it to ${and(places.map(placeTitle))}, still encrypted with your backup key.${local.length ? ` ${and(local)} ${local.length === 1 ? "is" : "are"} on your own network.` : ""}`;
+  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: `${base} The backups themselves are safe in ${t.where}; I try again within the hour.`, need: true };
+  const behind = places.filter((p) => placeTag(p).behind);
+  return {
+    statement: `In ${n} places outside the cell`,
+    caption: `${base} If one place fails, ${n - 1} remain.${behind.length ? ` ${and(behind.map(placeTitle))} ${behind.length === 1 ? "catches" : "catch"} up after the newest backup.` : ""}`,
+    need: false,
+  };
+}
+
+/** A place's name for the API from what people call it: "Office NAS" is office-nas. */
+export function placeName(title: string, taken: string[]): string {
+  const base =
+    title
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 26)
+      .replace(/-+$/, "") || "place";
+  let name = base;
+  for (let i = 2; taken.includes(name); i++) name = `${base}-${i}`;
+  return name;
+}

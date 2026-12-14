@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -30,12 +33,20 @@ func (s *Server) getBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	// Nor do agents see the key's ID: it goes to the model (E-202).
 	if forViewer(c) || c.Role == RoleAgent {
 		t.AccessKey = ""
+		for i := range t.Places {
+			t.Places[i].AccessKey = ""
+		}
 	}
 	if forViewer(c) {
 		t.User = ""
 		for _, c := range []*cell.BackupCheck{t.Check, t.Recheck} {
 			if c != nil {
 				c.Message = ""
+			}
+		}
+		for i := range t.Places {
+			if p := t.Places[i].Copy; p != nil {
+				p.Message = ""
 			}
 		}
 	}
@@ -71,9 +82,61 @@ func (s *Server) setBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	if err := q.Check(); err != nil {
 		return errorf(http.StatusBadRequest, "%v", err)
 	}
+	return s.askTarget(w, r, c, q, nil)
+}
+
+// BackupPlaceRequest is a place for a copy of the backups (E-565): an S3
+// bucket, with a title for people.
+type BackupPlaceRequest struct {
+	Title          string `json:"title,omitempty"`
+	Endpoint       string `json:"endpoint"`
+	Region         string `json:"region,omitempty"`
+	Bucket         string `json:"bucket"`
+	AccessKey      string `json:"accessKey"`
+	SecretKey      string `json:"secretKey"`
+	Prefix         string `json:"prefix,omitempty"`
+	PrivateNetwork bool   `json:"privateNetwork,omitempty"`
+}
+
+// setBackupPlace asks the operator to check a place and keep it once the
+// check passed; the target stays as it is (E-565).
+func (s *Server) setBackupPlace(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var b BackupPlaceRequest
+	if err := readJSON(r, &b); err != nil {
+		return err
+	}
+	name, title := r.PathValue("name"), strings.TrimSpace(b.Title)
+	q := cell.TargetRequest{Type: cell.TargetS3, Endpoint: b.Endpoint, Region: b.Region, Bucket: b.Bucket, AccessKey: b.AccessKey, SecretKey: b.SecretKey, Prefix: b.Prefix, PrivateNetwork: b.PrivateNetwork}
+	if err := cell.CheckPlace(name, title); err != nil {
+		return errorf(http.StatusBadRequest, "%v", err)
+	}
+	if err := q.Check(); err != nil {
+		return errorf(http.StatusBadRequest, "%v", err)
+	}
+	return s.askTarget(w, r, c, q, map[string]string{cell.PlaceRequestKey: name, cell.PlaceTitleKey: title})
+}
+
+// removeBackupPlace asks the operator to forget a place; the copy there
+// stays (E-565).
+func (s *Server) removeBackupPlace(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	t, err := s.backupTarget(r.Context())
+	if err != nil {
+		return err
+	}
+	name := r.PathValue("name")
+	if !slices.ContainsFunc(t.Places, func(p cell.BackupPlace) bool { return p.Name == name }) {
+		return errorf(http.StatusNotFound, "the cell has no backup place %q", name)
+	}
+	return s.askTarget(w, r, c, cell.TargetRequest{}, map[string]string{cell.PlaceRequestKey: name, cell.PlaceRemoveKey: "true"})
+}
+
+// askTarget writes the request the operator answers: a target or a place
+// to check, with extra's keys for a place, or a place to forget.
+func (s *Server) askTarget(w http.ResponseWriter, r *http.Request, c *Caller, q cell.TargetRequest, extra map[string]string) error {
 	// Milliseconds: the console tells this check from an earlier one by it.
 	at := s.now().UTC().Truncate(time.Millisecond)
 	data := q.Data()
+	maps.Copy(data, extra)
 	data["requester"], data["requestedAt"] = c.Username, at.Format(time.RFC3339Nano)
 	req := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{Name: cell.BackupTargetRequest, Namespace: cell.SystemNamespace},
@@ -82,7 +145,7 @@ func (s *Server) setBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	err := s.Kube.Create(r.Context(), req)
 	if apierrors.IsAlreadyExists(err) {
-		return errorf(http.StatusConflict, "a backup target is being checked; wait for its result")
+		return errorf(http.StatusConflict, "a backup target or place is being checked; wait for its result")
 	}
 	if err != nil {
 		return err
@@ -94,11 +157,13 @@ func (s *Server) setBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	if err != nil {
 		return err
 	}
-	prefix := q.Prefix
-	if prefix == "" {
-		prefix = t.Prefix
+	if extra[cell.PlaceRemoveKey] == "" {
+		prefix := q.Prefix
+		if prefix == "" {
+			prefix = t.Prefix
+		}
+		t.Check = &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(q.Root(prefix)), At: at, By: c.Username, Place: extra[cell.PlaceRequestKey]}
 	}
-	t.Check = &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(q.Root(prefix)), At: at, By: c.Username}
 	writeJSON(w, http.StatusAccepted, t)
 	return nil
 }
