@@ -120,12 +120,19 @@
   let opt = $state(false);
   let depth = $state<"low" | "medium" | "high">("medium");
   let model = $state("");
-  let models = $state<string[]>([]);
+  // The model a new task asks for (E-280): the usual one, the fast one for
+  // short work (E-485), or one provider's. Shown once there is a choice.
+  let models = $state<string[] | null>(null);
+  let fast = $state(false);
   $effect(() => {
-    if (!opt || task || models.length) return;
+    if (!opt || task || models) return;
     api
       .GET("/v0/models")
-      .then((m) => (models = (must(m).providers ?? []).map((p) => (p.provider === "cell" ? p.model : `${p.name}/${p.model}`))))
+      .then((m) => {
+        const ps = must(m).providers ?? [];
+        fast = ps.some((p) => p.fast);
+        models = ps.map((p) => (p.provider === "cell" ? p.model : `${p.name}/${p.model}`));
+      })
       .catch((e: unknown) => console.error("the models did not load; the agent's own answers", e));
   });
   let sending = $state(false);
@@ -432,10 +439,11 @@
                 <span role="radio" tabindex="0" aria-checked={depth === v} class:on={depth === v} onclick={() => (depth = v as typeof depth)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (depth = v as typeof depth)}>{label}</span>
               {/each}
             </span>
-            {#if models.length}
-              <select class="tk-sel" aria-label="Model" bind:value={model}>
-                <option value="">The usual model</option>
-                {#each models as m (m)}<option value={m}>{m}</option>{/each}
+            {#if fast || (models?.length ?? 0) > 1}
+              <select class="tk-sel" aria-label="Model for this task" bind:value={model}>
+                <option value="">Usual model</option>
+                {#if fast}<option value="fast">Fast model, for short work</option>{/if}
+                {#if (models?.length ?? 0) > 1}{#each models ?? [] as m (m)}<option value={m}>{m}</option>{/each}{/if}
               </select>
             {/if}
           {/if}

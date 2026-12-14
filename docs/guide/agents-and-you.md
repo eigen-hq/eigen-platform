@@ -38,7 +38,7 @@ An agent that does not understand you asks one question, with answers to tap, an
 
 Admins bring in a person themselves at any time:
 
-1. In the ask box, open the options (the sliders) and press **I'd like to talk to a person**.
+1. In the ask box, open the options (the sliders) and press **Talk to a person**.
 2. Press **Bring in** beside your admins or beside your host's support.
 
 Result: they get a mail with your question, what the agent understood and checked, and a link to the conversation, so nobody tells it twice. Support opens the conversation once an admin lets them in: in Settings, **Let someone in** (Guide: Let outside support in). The agent never sends anything outside the cell itself.

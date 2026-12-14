@@ -293,6 +293,7 @@
       <div class="btns">
         {#if !kept}<button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>{/if}
         <button type="button" class="b sm" disabled={!!busy || running(t)} onclick={() => decideProposal(p, false)}>No</button>
+        {#if running(t)}<span class="cap">Decide once I have answered.</span>{/if}
       </div>
     {/if}
     {@render failure(key)}

@@ -16,7 +16,7 @@ Before you start: only admins ask Ops today (Guide: Ask the agents); everyone el
 1. Ask Ops on Agents, `https://console.{{domain}}/agents`, in your own words. Name the app.
 2. Ops reads first, as you: what is there, and how the app does the job, from its tools, its own API or its command line.
 3. Everything that changes or deletes comes as one card, **Carry out a plan**: each step says which call or tool runs in which app, with what.
-4. Press **Approve and apply**.
+4. Press **Yes, apply it**.
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.
 
@@ -27,7 +27,7 @@ Reads run at once, and so do app tools that only add something. Nothing that cha
 Some apps take only keys they make themselves, not the cell's sign-in: Forgejo, Vikunja and BookStack among them. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
-2. Ops's card has a field for it: paste the key there and press **Approve and apply**. The key goes to the app only; Ops never sees it.
+2. Ops's card has a field for it: paste the key there and press **Yes, apply it**. The key goes to the app only; Ops never sees it.
 
 Result: from then on, agents and your own assistant work in that app as you, with that key. Deleting the key in the app ends it.
 
