@@ -327,19 +327,21 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 		} else if err != nil {
 			return err
 		}
+		// As for a step's reading: a task about one app shows that app, its
+		// copy or one an admin gave its agent (E-462), whatever a list of
+		// all apps told the agent.
+		if t.Spec.App != "" && b.Subject != t.Spec.App && b.Subject != copyName(t.Spec.App) {
+			ref := taskRef{App: t.Spec.App, Reads: true}
+			if a := agentOf(ctx); a != nil {
+				ref.Rights = callRights(a, t)
+			}
+			if !ref.reaches(b.Subject) {
+				return bad("the task is about %s, not app %s", t.Spec.App, b.Subject)
+			}
+		}
 	case "person":
-		u, err := s.findPerson(ctx, b.Subject)
-		if err != nil {
+		if err := s.mayAct(ctx, t, b.Component, b.Subject); err != nil {
 			return bad("%v", err)
-		}
-		// A lock or a new password acts on the account itself: never on a
-		// script's or an agent's, nor on the asker's own, so a request or
-		// text the agent read cannot steer a click at them.
-		if u.Machine {
-			return bad("%s is a machine account: a %s block is for people only", u.Username, b.Component)
-		}
-		if t.Spec.Requester.Kind == "Human" && (t.Spec.Requester.Name == u.Username || t.Spec.Requester.ID != "" && t.Spec.Requester.ID == u.UID) {
-			return bad("%s asked this task: a %s block is never about the asker's own account", u.Username, b.Component)
 		}
 	case "group":
 		if err := s.findGroup(ctx, b.Subject); err != nil {
@@ -359,13 +361,18 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 			return bad("change %s is of app %s; the task is about %s", cr.Name, cr.Spec.App, t.Spec.App)
 		}
 	case "since":
+		// The list holds every app's changes: a task about one app names
+		// its changes one by one.
+		if t.Spec.App != "" {
+			return bad("Changes lists the whole cell's changes; the task is about %s: show its changes one by one with Change", t.Spec.App)
+		}
 		at, err := time.Parse(time.RFC3339, b.Subject)
 		if err != nil || at.After(s.now()) {
 			return bad("the subject of Changes is the time since when, in RFC 3339 and not in the future, such as 2026-12-13T18:00:00Z")
 		}
 	}
 	if b.Person != "" {
-		if _, err := s.findPerson(ctx, b.Person); err != nil {
+		if err := s.mayAct(ctx, t, b.Component, b.Person); err != nil {
 			return bad("%v", err)
 		}
 		reads = append(slices.Clone(reads), "GET /v0/users")
@@ -385,6 +392,24 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 		if err := s.agentMayRead(ctx, t, part, app); err != nil {
 			return bad("%v", err)
 		}
+	}
+	return nil
+}
+
+// mayAct finds the person a block acts on: a lock, a new password and
+// access act on the account itself, so never on a script's or an agent's,
+// nor on the asker's own, and a request or text the agent read cannot aim
+// a click at them.
+func (s *Server) mayAct(ctx context.Context, t *cellv1.Task, component, name string) error {
+	u, err := s.findPerson(ctx, name)
+	if err != nil {
+		return err
+	}
+	if u.Machine {
+		return fmt.Errorf("%s is a machine account: %s is for people only", u.Username, component)
+	}
+	if r := t.Spec.Requester; r.Kind == "Human" && (r.Name == u.Username || r.ID != "" && r.ID == u.UID) {
+		return fmt.Errorf("%s asked this task: %s is never about the asker's own account", u.Username, component)
 	}
 	return nil
 }
@@ -437,6 +462,12 @@ func (s *Server) agentMayRead(ctx context.Context, t *cellv1.Task, calls []strin
 	for _, call := range calls {
 		method, path, _ := strings.Cut(call, " ")
 		ref.Op, ref.Reads = ops[call].ID, method == http.MethodGet
+		// What steers a request's or an alert's task bounds its blocks as
+		// it bounds its calls (E-496, E-517).
+		if t.Spec.Kind == cellv1.TaskRequest && !slices.Contains(cellv1.RequestCalls, ref.Op) || t.Spec.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, ref.Op) {
+			why = fmt.Errorf("%s tasks do not call %s", t.Spec.Kind, ref.Op)
+			continue
+		}
 		about := ref.App
 		if pathApp(call) {
 			about = ref.aboutApp(app)
