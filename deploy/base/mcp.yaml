@@ -101,6 +101,32 @@ spec:
     - host: mcp.${CELL_DOMAIN}
       http:
         paths:
+          # The cell's icon, which assistants show beside its tools, and the
+          # bare address, which leads to the page that connects one: the API.
+          - path: /
+            pathType: Exact
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
+          - path: /favicon.ico
+            pathType: Exact
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
+          - path: /favicon.svg
+            pathType: Exact
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
+          - path: /apple-touch-icon.png
+            pathType: Exact
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
           - path: /
             pathType: Prefix
             backend:

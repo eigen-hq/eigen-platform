@@ -24,8 +24,13 @@ type Login struct {
 // Console is the web console. The API serves it on its own host, so the
 // console calls the API on the same origin.
 type Console struct {
-	Host  string
-	Files fs.FS // the built console: index.html and assets/
+	Host string
+	// MCPHost is the MCP gateway's host (mcp.<domain>). Assistants show the
+	// cell by the icon they find there, so it serves the console's icons, and
+	// a person who opens the address lands on the page that connects an
+	// assistant.
+	MCPHost string
+	Files   fs.FS // the built console: index.html and assets/
 	// AuthOrigin is the identity's origin; the console exchanges its login
 	// code there.
 	AuthOrigin string
@@ -43,6 +48,29 @@ func (s *Server) getLogin(w http.ResponseWriter, _ *http.Request, _ *Caller) err
 func (s *Server) onConsole(r *http.Request) bool {
 	host, _, _ := strings.Cut(r.Host, ":")
 	return s.Console != nil && host == s.Console.Host && !strings.HasPrefix(r.URL.Path, "/v0/")
+}
+
+// mcpHostFiles are the console's icons the MCP host serves as well.
+var mcpHostFiles = map[string]bool{"/favicon.ico": true, "/favicon.svg": true, "/apple-touch-icon.png": true}
+
+// onMCPHost reports whether a request reached the API on the MCP host: the
+// ingress sends it only the icons and the bare address.
+func (s *Server) onMCPHost(r *http.Request) bool {
+	host, _, _ := strings.Cut(r.Host, ":")
+	return s.Console != nil && s.Console.MCPHost != "" && host == s.Console.MCPHost
+}
+
+// serveMCPHost serves the cell's icons on the MCP host, and sends the bare
+// address to the page that connects an assistant.
+func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case mcpHostFiles[r.URL.Path]:
+		s.serveConsole(w, r)
+	case r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		http.Redirect(w, r, "https://"+s.Console.Host+"/assistant", http.StatusFound)
+	default:
+		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
+	}
 }
 
 // serveConsole serves a file of the console, or index.html for any other

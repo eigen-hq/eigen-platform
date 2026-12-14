@@ -25,9 +25,10 @@ func TestLogin(t *testing.T) {
 // the API's; the API host never serves the console.
 func TestConsole(t *testing.T) {
 	h := newHarness(t)
-	h.server.Console = &Console{Host: "console.x", AuthOrigin: "https://auth.x", Files: fstest.MapFS{
+	h.server.Console = &Console{Host: "console.x", MCPHost: "mcp.x", AuthOrigin: "https://auth.x", Files: fstest.MapFS{
 		"index.html":         {Data: []byte("<!doctype html>console")},
 		"assets/app-1a2b.js": {Data: []byte("app()")},
+		"favicon.ico":        {Data: []byte("icon")},
 	}}
 	get := func(host, path, token string) (*http.Response, string) {
 		t.Helper()
@@ -65,5 +66,17 @@ func TestConsole(t *testing.T) {
 	}
 	if resp, body := get("api.x", "/", ""); resp.StatusCode != 404 || strings.Contains(body, "console") {
 		t.Errorf("API host: %d %q", resp.StatusCode, body)
+	}
+	// The MCP host: the cell's icon for assistants, the bare address leads to
+	// the page that connects one, nothing else of the console.
+	if _, body := get("mcp.x", "/favicon.ico", ""); body != "icon" {
+		t.Errorf("icon on the MCP host: %q", body)
+	}
+	h.srv.Client().CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	if resp, _ := get("mcp.x", "/", ""); resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != "https://console.x/assistant" {
+		t.Errorf("bare MCP address: %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if resp, body := get("mcp.x", "/apps/notes", ""); resp.StatusCode != 404 || strings.Contains(body, "console") {
+		t.Errorf("console page on the MCP host: %d %q", resp.StatusCode, body)
 	}
 }

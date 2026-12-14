@@ -731,6 +731,10 @@ func (s *Server) Handler() http.Handler {
 			s.serveConsole(w, r)
 			return
 		}
+		if s.onMCPHost(r) {
+			s.serveMCPHost(w, r)
+			return
+		}
 		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
 	})
 	return mux
