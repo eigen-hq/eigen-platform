@@ -2,6 +2,7 @@ package cell
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"unicode"
 
@@ -21,7 +22,12 @@ func ReadCompany(ctx context.Context, c client.Reader) (string, error) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: Company}, &cm); err != nil && !apierrors.IsNotFound(err) {
 		return "", err
 	}
-	return cm.Data["name"], nil
+	// The installer writes it unchecked: the rule holds here too.
+	name, why := CompanyName(cm.Data["name"])
+	if why != "" {
+		return "", fmt.Errorf("ConfigMap %s: %s", Company, why)
+	}
+	return name, nil
 }
 
 // CompanyName checks a company's name: at most 100 characters, no control
