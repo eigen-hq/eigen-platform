@@ -47,6 +47,10 @@ type WarningReconciler struct {
 	Reader client.Reader
 	// Recipients are the admins' mail addresses.
 	Recipients func(context.Context) ([]string, error)
+	// Everyone are all admins' addresses, also of those in their quiet
+	// hours, for what cannot wait: the cell itself needs attention (E-553).
+	// nil means Recipients.
+	Everyone func(context.Context) ([]string, error)
 	// Send is cell.Mail.Send; tests replace it.
 	Send func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 	Now  func() time.Time
@@ -195,6 +199,9 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 	}
 	body += fmt.Sprintf("\nOpen it in the console: https://%s/agents/%s\n", cfg.Host("console"), t.Name)
 	warned, err := tell(ctx, r.Reader, r.Send, r.Recipients, fmt.Sprintf("%s (%s)", what, cfg.Domain), body, now)
+	if err == nil {
+		warned, err = r.quietMark(ctx, warned)
+	}
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("warning of task %s: %w", t.Name, err)
 	}
@@ -355,12 +362,16 @@ func (r *WarningReconciler) mail(ctx context.Context, app, cause, who string, no
 		return "", err
 	}
 	subject := fmt.Sprintf("%s needs attention (%s)", app, cfg.Domain)
+	to := r.Recipients
 	body := fmt.Sprintf("The app %s in the cell %s needs attention.\n\nCause: %s\n\n"+
 		"%s is looking into it; what it proposes waits for your approval.\n\n"+
 		"Open the app in the console: https://%s/apps/%s\n",
 		app, cfg.Domain, cause, who, cfg.Host("console"), app)
 	if app == "" {
 		app = "the cell"
+		if r.Everyone != nil {
+			to = r.Everyone
+		}
 		subject = fmt.Sprintf("The cell needs attention (%s)", cfg.Domain)
 		body = fmt.Sprintf("The cell %s needs attention.\n\nCause: %s\n\n"+
 			"%s is looking into it and says in the console what it finds and what needs you.\n\n"+
@@ -369,15 +380,32 @@ func (r *WarningReconciler) mail(ctx context.Context, app, cause, who string, no
 	}
 	// Sent before it is marked: a mark that fails sends it again, a mail
 	// that fails is tried again.
-	warned, err := tell(ctx, r.Reader, r.Send, r.Recipients, subject, body, now)
+	warned, err := tell(ctx, r.Reader, r.Send, to, subject, body, now)
 	if err != nil {
 		return "", fmt.Errorf("warning about %s: %w", app, err)
 	}
-	return warned, nil
+	return r.quietMark(ctx, warned)
 }
 
 // nobody is the mark of a warning that reached nobody.
 const nobody = "nobody: no admin has a mail address"
+
+// asleep is the mark of a warning that could wait and found every admin
+// with an address in their quiet hours (E-553): the console holds it.
+const asleep = "nobody: every admin is in their quiet hours"
+
+// quietMark tells a warning that reached nobody because of the quiet hours
+// from one that reached nobody at all.
+func (r *WarningReconciler) quietMark(ctx context.Context, warned string) (string, error) {
+	if warned != nobody || r.Everyone == nil {
+		return warned, nil
+	}
+	all, err := r.Everyone(ctx)
+	if err != nil || len(all) == 0 {
+		return warned, err
+	}
+	return asleep, nil
+}
 
 // tell warns the admins: by mail when the cell has a mail server and an
 // admin an address, and on each of the cell's channels (E-267). It returns

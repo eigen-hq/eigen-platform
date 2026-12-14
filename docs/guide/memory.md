@@ -4,16 +4,16 @@ summary: "Read, add, correct and forget the notes agents keep across tasks."
 area: Agents and changes
 order: 5
 icon: draft
-page: /agents
+page: /me
 ---
 
 Agents keep notes so the next task does not start from nothing: a cause they found and its fix, a quirk of an app, a house rule you told them. Read them to see what the agents go by, add what they cannot find out, and correct what is wrong.
 
-Before you start: you need an admin role. The notes are under **Memory** at the foot of Agents, `https://console.{{domain}}/agents`.
+Before you start: you need an admin role. The notes are in Settings, `https://console.{{domain}}/me`; on Agents, **What they remember** leads there.
 
 ## Read the notes
 
-1. On Agents, scroll to **Memory**. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
+1. Open the notes in Settings. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
 2. Check each note's writer: the tag **Agent** or **Person**, and for an agent a link to the task it came from.
 
 ## Add a note
@@ -51,8 +51,9 @@ Result: the old note stays 30 days under "forgotten or replaced, kept 30 days". 
 ## Details
 
 - A note is at most 500 characters. **Memory** says how many notes every task starts with.
-- The scope comes from the task, never from the model. A task about an app reads the cell's notes and that app's, and may write that app's; a task about the cell reads and writes the cell's notes. So something an app's log talks an agent into noting reaches only later tasks about that app.
+- The scope comes from the task, never from the model. A task about an app reads the cell's notes and that app's, and may write that app's; a task about the cell reads and writes the cell's notes. So something an app's log talks an agent into noting reaches only later tasks about that app. Notes about a person are kept only in tasks about the cell, and read only by that person's tasks.
 - Each task gets its notes in its prompt, one line each with writer and date. If the notes cannot be read, the task does not start; it waits.
 - A note about an app survives a reinstall, because it names the app, not an install.
+- A note has a kind: a fact, a word of your company's own ("the cloud" means Files) or a rule. A note can also be about one person: only that person's tasks read it, and the person reads and forgets it in their Settings (Guide: Tell the agents how you like it).
 - Agents change only notes agents wrote, in their task's scope. An agent does not write while its task is private (it read what only one person reads), so a private entry never reaches the notes everyone's tasks read.
 - **Restore** retires whatever replaced the note. **Delete for good**, then **Yes, delete for good**, removes a retired note at once; otherwise it goes on the next write after 30 days.

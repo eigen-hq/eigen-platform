@@ -1,0 +1,27 @@
+package agent
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+// The prompt ends with how the task's person wants answers (E-553), and
+// names each note's kind and a person's notes as theirs (E-557).
+func TestPersonPrompt(t *testing.T) {
+	p := promptFor(task{Person: &person{Name: "Anna  Berg", Length: "short", Words: "technical"}}, "")
+	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so.\n") {
+		t.Errorf("prompt ends:\n%s", p[max(0, len(p)-400):])
+	}
+	if s := personPrompt(&person{Name: "x", Length: "huge", Words: "plain"}); s != "" {
+		t.Errorf("an unknown length: %q", s)
+	}
+	if personPrompt(nil) != "" || strings.Contains(promptFor(task{}, ""), "## The person") {
+		t.Error("a task without a person")
+	}
+	n := note{ID: "7", Kind: "word", Text: "The cloud is Files.", WriterKind: "person", Writer: "anna", CreatedAt: time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)}
+	n.Scope.Kind = "person"
+	if got := notesPrompt([]note{n}); !strings.Contains(got, "- note 7 (word, the person of this task; a person, anna, 2026-12-14): The cloud is Files.\n") {
+		t.Errorf("notes: %s", got)
+	}
+}

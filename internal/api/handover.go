@@ -1,0 +1,160 @@
+package api
+
+import (
+	"cmp"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// handover is who took a task over and when (E-555).
+type handover struct {
+	To string `json:"to"`
+	// Names are who got it: the admins by name, or the host's support.
+	Names []string  `json:"names"`
+	At    time.Time `json:"at"`
+}
+
+// handOver brings a person into a task the agent cannot solve (E-555): it
+// mails the cell's other admins, or the support of the cell's host
+// (E-473), what the person asked and what the agent checked, so nobody
+// tells it twice. An admin calls it, or the task's own agent, which says
+// what it understood and checked: mid-run, the task's answer is not yet
+// written. Only a person sends a task outside the cell, to support.
+func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	name := r.PathValue("name")
+	if agentOf(ctx) != nil && taskOf(ctx).Name != name {
+		return errorf(http.StatusForbidden, "an agent hands over its own task only")
+	}
+	if agentOf(ctx) == nil && c.Role != RoleAdmin {
+		return errorf(http.StatusForbidden, "admins hand a task over")
+	}
+	var req struct {
+		To         string   `json:"to"`
+		Note       string   `json:"note"`
+		Understood string   `json:"understood"`
+		Checked    []string `json:"checked"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if n := utf8.RuneCountInString(req.Note); n > 1000 {
+		return errorf(http.StatusBadRequest, "the note has %d characters, at most 1000", n)
+	}
+	if len(req.Checked) > 10 {
+		return errorf(http.StatusBadRequest, "checked has %d items, at most 10: the ones that matter", len(req.Checked))
+	}
+	if agentOf(ctx) != nil && req.To == "support" {
+		return errorf(http.StatusForbidden, "only a person sends a task outside the cell: offer support as an option, the person hands it over")
+	}
+	t, err := s.task(ctx, name)
+	if err != nil {
+		return err
+	}
+	if agentOf(ctx) == nil {
+		if err := onlyRequester(ctx, c, t); err != nil {
+			return err
+		}
+	}
+	reach, err := s.adminReach(ctx)
+	if err != nil {
+		return err
+	}
+	if reach.mail == nil {
+		return &Error{Status: http.StatusConflict, Code: "no-mail", Msg: "The cell cannot send mail yet, so nobody can be brought in",
+			Detail: "A handover goes out by mail, and the cell has no mail server set.",
+			Next:   []Step{{Text: "Set up how the cell sends mail.", Operation: "setMail"}}}
+	}
+	var to, names []string
+	switch req.To {
+	case "admins":
+		for _, u := range reach.users {
+			if u.Active && u.Email != "" && !u.Machine && slices.Contains(u.Groups, GroupAdmins) && u.UID != c.ID && u.UID != t.Spec.Requester.ID {
+				to, names = append(to, u.Email), append(names, cmp.Or(u.Name, u.Username))
+			}
+		}
+		if len(to) == 0 {
+			return &Error{Status: http.StatusConflict, Code: "no-admin", Msg: "No other admin can be reached by mail",
+				Detail: "A handover goes to the cell's other admins, and none has a mail address.",
+				Next:   []Step{{Text: "Hand it to the support of your cell's host.", Operation: "handOver"}, {Text: "Give a second person admin rights under People."}}}
+		}
+	case "support":
+		cm, err := s.systemConfig(ctx, cell.HostingProfile)
+		if err != nil {
+			return err
+		}
+		h := cell.Hosting{}
+		if cm != nil {
+			if h, err = cell.ReadHosting(cm.Data); err != nil {
+				return err
+			}
+		}
+		if h.SupportEmail == "" {
+			return &Error{Status: http.StatusConflict, Code: "no-support", Msg: "This cell has no support from a host",
+				Detail: "Nobody hosts this cell for you, so there is no support address to write to.",
+				Next: []Step{{Text: "Let the person who supports you in for a while.", Operation: "grantSupport"},
+					{Text: "Hand it to another admin instead.", Operation: "handOver"}}}
+		}
+		to, names = []string{h.SupportEmail}, []string{cmp.Or(h.SupportName, "Support")}
+	default:
+		return errorf(http.StatusBadRequest, "to is admins or support")
+	}
+	who := cmp.Or(t.Spec.Requester.Name, "The platform")
+	asked, _, _ := strings.Cut(strings.TrimSpace(t.Spec.Input), "\n")
+	subject := fmt.Sprintf("%s needs a person: %s (%s)", who, oneLine(asked, 80), reach.cfg.Domain)
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s asked an agent in the cell %s, and the agent brings you in: it could not solve it alone.\n\nThe request:\n%s\n", who, reach.cfg.Domain, oneLine(t.Spec.Input, 1000))
+	if req.Understood != "" || len(req.Checked) > 0 {
+		if req.Understood != "" {
+			fmt.Fprintf(&b, "\nWhat the agent understood: %s\n", oneLine(req.Understood, 400))
+		}
+		if len(req.Checked) > 0 {
+			b.WriteString("\nWhat it checked:\n")
+			for _, x := range req.Checked {
+				fmt.Fprintf(&b, "- %s\n", oneLine(x, 300))
+			}
+		}
+	} else if a := t.Status.Answer; a != nil {
+		if a.Understood != "" {
+			fmt.Fprintf(&b, "\nWhat the agent understood: %s\n", oneLine(a.Understood, 400))
+		}
+		if a.Summary != "" {
+			fmt.Fprintf(&b, "\nWhere it stands: %s\n", oneLine(a.Summary, 1000))
+		}
+		if len(a.Findings) > 0 {
+			b.WriteString("\nWhat it checked:\n")
+			for _, f := range a.Findings[:min(len(a.Findings), 10)] {
+				fmt.Fprintf(&b, "- %s: %s\n", f.Status, oneLine(f.Claim, 300))
+			}
+		}
+	}
+	if req.Note != "" {
+		fmt.Fprintf(&b, "\nNote from %s: %s\n", c.Username, oneLine(req.Note, 1000))
+	}
+	fmt.Fprintf(&b, "\nThe whole conversation, with every step the agent took: https://%s/agents/%s\n", reach.cfg.Host("console"), t.Name)
+	if req.To == "support" {
+		b.WriteString("You can open it once an admin of the cell lets you in (Organization, Support from outside).\n")
+	}
+	if err := s.send(ctx, *reach.mail, to, subject, b.String()); err != nil {
+		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")
+	}
+	affects(ctx, "task/"+t.Name)
+	actionDetail(ctx, "to "+req.To)
+	writeJSON(w, http.StatusOK, handover{To: req.To, Names: names, At: s.now().UTC()})
+	return nil
+}
+
+// oneLine is text on one line, cut to at most n characters.
+func oneLine(text string, n int) string {
+	r := []rune(strings.Join(strings.Fields(text), " "))
+	if len(r) > n {
+		return string(r[:n]) + "..."
+	}
+	return string(r)
+}

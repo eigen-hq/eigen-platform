@@ -74,6 +74,9 @@ type User struct {
 	DropMailbox bool
 	// Support is a support account's grant while it is let in (E-392).
 	Support *SupportGrant
+	// Preferences are how the person wants to be spoken to and when
+	// (E-553): their own, else cell.DefaultPreferences.
+	Preferences cell.Preferences
 }
 
 // machineAttr marks a machine account; a person has none.
@@ -118,7 +121,7 @@ func (u kuser) machine() bool {
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.entered(), Address: u.Email, UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
-		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support()}
+		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences()}
 }
 
 // removedAttr marks a removed person with the time of the removal; an

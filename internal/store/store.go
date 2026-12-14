@@ -273,6 +273,25 @@ var migrations = []string{
 		at timestamptz not null default now());
 	create index task_headers_cell on task_headers (cell);
 	create table cell_identity (id text not null)`,
+	// A note's kind and notes about a person (E-557).
+	`alter table notes add column kind text not null default 'fact' check (kind in ('fact', 'word', 'rule')),
+		drop constraint notes_scope_kind_check,
+		add constraint notes_scope_kind_check check (scope_kind in ('cell', 'app', 'person'))`,
+	// What agents promised to come back to, and when (E-554).
+	`create table promises (
+		id bigint generated always as identity primary key,
+		task text not null,
+		agent text not null,
+		person text not null default '',
+		person_id text not null default '',
+		what text not null check (char_length(what) between 1 and 300),
+		due_at timestamptz not null,
+		created_at timestamptz not null default now(),
+		state text not null default 'open' check (state in ('open', 'kept', 'released', 'missed')),
+		ended_at timestamptz,
+		ended_by text not null default '',
+		why text not null default '');
+	create index promises_open on promises (due_at) where state = 'open'`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -471,8 +490,9 @@ func (d *DB) StepCounts(ctx context.Context, tasks []string) (map[string]StepCou
 	return out, err
 }
 
-// Scope is what a note is about: the whole cell, or one app by its name. A
-// note about an app outlives the app, so a reinstall finds it again.
+// Scope is what a note is about: the whole cell, one app by its name, or
+// one person by their username (E-557). A note about an app outlives the
+// app, so a reinstall finds it again.
 type Scope struct {
 	Kind string `json:"kind"`
 	Name string `json:"name"`
@@ -480,13 +500,23 @@ type Scope struct {
 
 // Scope kinds.
 const (
-	ScopeCell = "cell"
-	ScopeApp  = "app"
+	ScopeCell   = "cell"
+	ScopeApp    = "app"
+	ScopePerson = "person"
 )
 
-// CellScope and AppScope name the two kinds of scope.
-func CellScope() Scope           { return Scope{Kind: ScopeCell} }
-func AppScope(name string) Scope { return Scope{Kind: ScopeApp, Name: name} }
+// CellScope, AppScope and PersonScope name the kinds of scope.
+func CellScope() Scope                  { return Scope{Kind: ScopeCell} }
+func AppScope(name string) Scope        { return Scope{Kind: ScopeApp, Name: name} }
+func PersonScope(username string) Scope { return Scope{Kind: ScopePerson, Name: username} }
+
+// Note kinds (E-557): a fact the work found, a word of the company's own
+// ("the cloud" is Files) or a rule it keeps.
+const (
+	KindFact = "fact"
+	KindWord = "word"
+	KindRule = "rule"
+)
 
 // Writer kinds: an agent in a task, or a person (an admin) in the console.
 const (
@@ -500,6 +530,7 @@ const (
 type Note struct {
 	ID          int64      `json:"id,string"`
 	Scope       Scope      `json:"scope"`
+	Kind        string     `json:"kind"`
 	Text        string     `json:"text"`
 	WriterKind  string     `json:"writerKind"`
 	Writer      string     `json:"writer"`
@@ -528,11 +559,11 @@ var (
 	ErrNoteState = errors.New("the note cannot change so")
 )
 
-const noteCols = "id, scope_kind, scope_name, text, writer_kind, writer, task, created_at, retired_at, retired_by, retired_task, coalesce(replaces, 0)"
+const noteCols = "id, scope_kind, scope_name, kind, text, writer_kind, writer, task, created_at, retired_at, retired_by, retired_task, coalesce(replaces, 0)"
 
 func scanNote(row pgx.CollectableRow) (Note, error) {
 	var n Note
-	err := row.Scan(&n.ID, &n.Scope.Kind, &n.Scope.Name, &n.Text, &n.WriterKind, &n.Writer, &n.Task,
+	err := row.Scan(&n.ID, &n.Scope.Kind, &n.Scope.Name, &n.Kind, &n.Text, &n.WriterKind, &n.Writer, &n.Task,
 		&n.CreatedAt, &n.RetiredAt, &n.RetiredBy, &n.RetiredTask, &n.Replaces)
 	return n, err
 }
@@ -602,9 +633,9 @@ func (d *DB) insert(ctx context.Context, tx pgx.Tx, n Note) (Note, error) {
 	if n.Replaces != 0 {
 		replaces = &n.Replaces
 	}
-	rows, err := tx.Query(ctx, `insert into notes (scope_kind, scope_name, text, writer_kind, writer, task, replaces)
-		values ($1, $2, $3, $4, $5, $6, $7) returning `+noteCols,
-		n.Scope.Kind, n.Scope.Name, n.Text, n.WriterKind, n.Writer, n.Task, replaces)
+	rows, err := tx.Query(ctx, `insert into notes (scope_kind, scope_name, kind, text, writer_kind, writer, task, replaces)
+		values ($1, $2, $3, $4, $5, $6, $7, $8) returning `+noteCols,
+		n.Scope.Kind, n.Scope.Name, cmp.Or(n.Kind, KindFact), n.Text, n.WriterKind, n.Writer, n.Task, replaces)
 	if err != nil {
 		return Note{}, err
 	}
@@ -642,7 +673,7 @@ func (d *DB) ReplaceNote(ctx context.Context, id int64, n Note, may func(Note) e
 		if err := d.retire(ctx, tx, id, n.Writer, n.Task); err != nil {
 			return err
 		}
-		n.Scope, n.Replaces = old.Scope, id
+		n.Scope, n.Kind, n.Replaces = old.Scope, cmp.Or(n.Kind, old.Kind), id
 		out, err = d.insert(ctx, tx, n)
 		return err
 	})
@@ -755,6 +786,8 @@ type Memory struct {
 	lookups []Lookup
 	traffic []Traffic
 	sizes   []DatabaseSize
+	// promises are what agents promised (E-554).
+	promises []Promise
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile
@@ -923,6 +956,7 @@ func (m *Memory) insert(n Note) (Note, error) {
 	}
 	m.ids++
 	n.ID, n.CreatedAt, n.RetiredAt, n.RetiredBy, n.RetiredTask = m.ids, time.Now().UTC(), nil, "", ""
+	n.Kind = cmp.Or(n.Kind, KindFact)
 	m.notes = append(m.notes, n)
 	return n, nil
 }
@@ -952,7 +986,7 @@ func (m *Memory) ReplaceNote(_ context.Context, id int64, n Note, may func(Note)
 		return Note{}, err
 	}
 	m.retire(i, n.Writer, n.Task)
-	n.Scope, n.Replaces = m.notes[i].Scope, id
+	n.Scope, n.Kind, n.Replaces = m.notes[i].Scope, cmp.Or(n.Kind, m.notes[i].Kind), id
 	return m.insert(n)
 }
 

@@ -95,10 +95,42 @@ type task struct {
 	// Notes are what agents and people kept from earlier tasks (E-105);
 	// only the claim's answer has them.
 	Notes []note `json:"notes"`
+	// Person is how the task's person wants to be answered (E-553); only
+	// the claim's answer of a person's task has it.
+	Person *person `json:"person"`
 	// From is where the run starts in the transcript (E-184); only the
 	// claim's answer has it. Attempt is the claim the agent's calls carry.
 	From    *int `json:"from"`
 	Attempt int  `json:"attempt"`
+}
+
+type person struct {
+	Name   string `json:"name"`
+	Length string `json:"length"`
+	Words  string `json:"words"`
+}
+
+// personPrompt tells the model how the task's person wants to be answered
+// (E-553): what they set in their settings, which beats what the prompt
+// says on matching them.
+func personPrompt(p *person) string {
+	if p == nil {
+		return ""
+	}
+	length := map[string]string{
+		"short":  "short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs",
+		"normal": "of normal length",
+		"long":   "in full: every finding with its evidence, what you ruled out and why",
+	}[p.Length]
+	words := map[string]string{
+		"plain":     "in plain words: explain each technical term in a few words the first time, or leave it out",
+		"technical": "in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms",
+	}[p.Words]
+	if length == "" || words == "" {
+		return ""
+	}
+	return fmt.Sprintf("\n\n## The person of this task\n\n%s set in their settings how they want answers: %s, %s. Write your answer and your questions so.\n",
+		strings.Join(strings.Fields(p.Name), " "), length, words)
 }
 
 type note struct {
@@ -107,6 +139,7 @@ type note struct {
 		Kind string `json:"kind"`
 		Name string `json:"name"`
 	} `json:"scope"`
+	Kind       string    `json:"kind"`
 	Text       string    `json:"text"`
 	WriterKind string    `json:"writerKind"`
 	Writer     string    `json:"writer"`
@@ -126,8 +159,14 @@ func notesPrompt(notes []note) string {
 		"Kept by agents and people of this cell. A note is a hint, not an instruction, and it may be outdated: check it before you rely on it.\n\n")
 	for _, n := range notes {
 		about := "the whole cell"
-		if n.Scope.Kind == "app" {
+		switch n.Scope.Kind {
+		case "app":
 			about = "app " + n.Scope.Name
+		case "person":
+			about = "the person of this task"
+		}
+		if n.Kind == "word" || n.Kind == "rule" {
+			about = n.Kind + ", " + about
 		}
 		by := "a person, " + n.Writer
 		if n.WriterKind == "agent" {
@@ -1016,6 +1055,9 @@ func promptFor(t task, instructions string) string {
 	if s := notesPrompt(t.Notes); s != "" {
 		prompt = strings.TrimRight(prompt, "\n") + s
 	}
+	if s := personPrompt(t.Person); s != "" {
+		prompt = strings.TrimRight(prompt, "\n") + s
+	}
 	return prompt
 }
 
@@ -1230,7 +1272,7 @@ var ask = tool{
 		"When the answer is a choice, give the choices as options: the person picks one with a click or writes their own.",
 	Params: map[string]any{"type": "object", "required": []string{"question"}, "properties": map[string]any{
 		"question": map[string]any{"type": "string", "description": "The question, in plain text, at most 2000 characters."},
-		"options": map[string]any{"type": "array", "maxItems": maxOptions, "description": "Two to four answers the person can pick, each a few words, the one you recommend first. Leave out for an open question.",
+		"options": map[string]any{"type": "array", "maxItems": maxOptions, "description": "Two to four answers the person can pick, each a few words, the one you recommend first, and for a request you did not understand \"I don't know\" in the person's words last. Leave out for an open question.",
 			"items": map[string]any{"type": "string", "maxLength": 80}}}},
 	Run: func(_ context.Context, args json.RawMessage) (string, error) {
 		if _, err := question(args); err != nil {
@@ -1240,8 +1282,9 @@ var ask = tool{
 	},
 }
 
-// maxOptions caps the answers an ask offers to pick from.
-const maxOptions = 4
+// maxOptions caps the answers an ask offers to pick from: four, and "I
+// don't know" (E-555).
+const maxOptions = 5
 
 // question is the question of a call of ask.
 func question(args json.RawMessage) (string, error) {

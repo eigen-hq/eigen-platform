@@ -24,6 +24,8 @@ import (
 var asRequester = map[string]bool{
 	"GET /v0/apps/{name}/tools": true, "POST /v0/apps/{name}/tools/{tool}": true,
 	"POST /v0/agents/{name}/messages": true, "GET /v0/agents/{name}/tasks/{id}": true,
+	// A promise is made to that person and wakes their own task (E-554).
+	"POST /v0/promises": true,
 }
 
 // requesterOf is the account of the person a task works for, as the
@@ -148,6 +150,8 @@ var carriesOut = map[string]bool{
 	"POST /v0/notes": true, "PUT /v0/notes/{id}": true, "DELETE /v0/notes/{id}": true,
 	"POST /v0/mcp-servers/{name}/tools/{tool}": true, "POST /v0/remote-agents/{name}/messages": true,
 	"GET /v0/web/search": true, "GET /v0/web/page": true,
+	// A handover mails what the task found to others (E-555).
+	"POST /v0/tasks/{name}/handover": true,
 }
 
 // privateEntry is an entry neither everyone nor the admins read, or one

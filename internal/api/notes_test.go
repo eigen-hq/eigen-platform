@@ -220,3 +220,72 @@ func TestNotes(t *testing.T) {
 		t.Errorf("full scope: %d", code)
 	}
 }
+
+// Notes have a kind, and some are about the person a task works for
+// (E-557): only that person's tasks read them, the person sees and forgets
+// them and brings them back, nobody else does.
+func TestNotesAboutPeople(t *testing.T) {
+	cellAsk := pendingTask("cell-ask")
+	cellAsk.Spec.Kind, cellAsk.Spec.App = "ask", ""
+	cellAsk.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
+	cellAsk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	h := newHarness(t, cellAsk)
+	h.server.Notes = &store.Memory{}
+	// In a task about an app, what its logs say stays in its notes.
+	if code, body := h.do("POST", "/v0/notes", "agent", map[string]any{"text": "x", "person": true}); code != 403 {
+		t.Errorf("about the person from an app's task: %d %v", code, body)
+	}
+	// The task about the cell works for admin-user.
+	h.agentTask = "cell-ask"
+	code, body := h.do("POST", "/v0/notes", "agent", map[string]any{"text": "Decides on costs; Jonas on technology.", "person": true, "kind": "rule"})
+	if code != 201 || field(body, "scope", "kind") != "person" || field(body, "scope", "name") != "uid-admin-user" || field(body, "kind") != "rule" {
+		t.Fatalf("agent's note about the person: %d %v", code, body)
+	}
+	id := field(body, "id").(string)
+	if code, body := h.do("POST", "/v0/notes", "admin", map[string]any{"text": "The cloud is Files.", "kind": "word"}); code != 201 || field(body, "kind") != "word" || field(body, "scope", "kind") != "cell" {
+		t.Errorf("a word: %d %v", code, body)
+	}
+	for _, c := range []map[string]any{{"text": "x", "kind": "secret"}, {"text": "x", "person": true, "app": "notes"}} {
+		if code, _ := h.do("POST", "/v0/notes", "admin", c); code != 400 {
+			t.Errorf("%v: %d", c, code)
+		}
+	}
+	if code, body := h.do("GET", "/v0/me/notes", "admin", nil); code != 200 || len(body.([]any)) != 1 || field(body.([]any)[0], "id") != id {
+		t.Errorf("mine: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/notes", "admin", nil); code != 200 || len(body.([]any)) != 2 {
+		t.Errorf("the admin's list with their own: %d %v", code, body)
+	}
+	harnessAuth := h.server.Authenticate
+	h.server.Authenticate = func(context.Context, string) (*Caller, error) {
+		return &Caller{Username: "jonas", ID: "uid-jonas", Role: RoleAdmin}, nil
+	}
+	if code, body := h.do("GET", "/v0/notes", "admin", nil); code != 200 || len(body.([]any)) != 1 {
+		t.Errorf("another admin's list: %d %v", code, body)
+	}
+	h.server.Authenticate = harnessAuth
+	if code, body := h.do("GET", "/v0/me/notes", "viewer", nil); code != 200 || len(body.([]any)) != 0 {
+		t.Errorf("a viewer's: %d %v", code, body)
+	}
+	if code, _ := h.do("DELETE", "/v0/me/notes/"+id, "viewer", nil); code != 404 {
+		t.Errorf("forgotten by another: %d", code)
+	}
+	if code, body := h.do("DELETE", "/v0/me/notes/"+id, "admin", nil); code != 200 || field(body, "retiredBy") != "admin-user" {
+		t.Errorf("forgotten: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/me/notes/"+id+"/restore", "viewer", nil); code != 404 {
+		t.Errorf("restored by another: %d", code)
+	}
+	if code, body := h.do("POST", "/v0/me/notes/"+id+"/restore", "admin", nil); code != 200 || field(body, "retiredAt") != nil {
+		t.Errorf("restored: %d %v", code, body)
+	}
+	// A task reads the notes about its own person only.
+	mine := &cellv1.Task{Spec: cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}}}
+	other := &cellv1.Task{Spec: cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "ben", ID: "uid-ben"}}}
+	if ns, err := h.server.notesOf(context.Background(), mine, RoleAdmin); err != nil || len(ns) != 2 {
+		t.Errorf("admin-user's task: %v %+v", err, ns)
+	}
+	if ns, err := h.server.notesOf(context.Background(), other, RoleAdmin); err != nil || len(ns) != 1 || ns[0].Kind != store.KindWord {
+		t.Errorf("ben's task: %v %+v", err, ns)
+	}
+}

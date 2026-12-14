@@ -683,6 +683,8 @@ type outreach struct {
 	channels map[string]string
 	users    []keycloak.User
 	cfg      cell.Config
+	// quiet tells who is in their quiet hours now (E-553).
+	quiet func(keycloak.User) bool
 }
 
 func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
@@ -705,16 +707,20 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 	if r.users, err = s.Identity.ListUsers(ctx); err != nil {
 		return nil, identityError(err)
 	}
+	if r.quiet, err = s.quietNow(ctx); err != nil {
+		return nil, err
+	}
 	r.cfg, err = cell.LoadConfig(ctx, s.Kube)
 	return r, err
 }
 
 // tell mails the admins and sends to every channel. Once it went out
-// somewhere it counts (E-267); with nowhere to go it counts too.
+// somewhere it counts (E-267); with nowhere to go it counts too. A request
+// can wait: an admin in their quiet hours finds it in the console (E-553).
 func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) error {
 	var to []string
 	for _, u := range r.users {
-		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) {
+		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && !r.quiet(u) {
 			to = append(to, u.Email)
 		}
 	}
