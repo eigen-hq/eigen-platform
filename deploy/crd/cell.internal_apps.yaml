@@ -3265,6 +3265,9 @@ spec:
         - message: names starting with cell- belong to the platform (its own clients
             in the identity)
           rule: '!self.metadata.name.startsWith(''cell-'')'
+        - message: 'access.appTools names other apps: an app calls its own tools directly'
+          rule: '!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t,
+            t.app != self.metadata.name)'
     served: true
     storage: true
     subresources:

@@ -42,7 +42,8 @@ func TestGatewayConfig(t *testing.T) {
 	invoice.Spec.Access.AppTools = []cellv1.AppTools{{App: "journal", Groups: []string{"team"}}}
 	board := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}}
 	board.Spec.Access.Auth.Mode = "oidc"
-	board.Spec.Access.AppTools = []cellv1.AppTools{{App: "notes"}}
+	// A self-grant stored before the CRD refused it gives nothing (#608).
+	board.Spec.Access.AppTools = []cellv1.AppTools{{App: "notes"}, {App: "board"}}
 	apps := []cellv1.App{
 		notes, invoice, board,
 		mcpApp("journal", "http://journal.app-journal.svc.cluster.local:5230/mcp", "team", hostile),
@@ -276,6 +277,9 @@ func TestGatewayConfig(t *testing.T) {
 		{"journal", map[string]any{"azp": "board", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
 		{"journal", map[string]any{"azp": "notes", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
 		{"cell-api", map[string]any{"azp": "invoice", "scope": app}, false},
+		// An app never gets its own tools through the gateway: it calls
+		// itself directly.
+		{"board", map[string]any{"azp": "board", "scope": app}, false},
 		// An app that is leaving, or gone, is still an app.
 		{"notes", map[string]any{"azp": "leaving", "scope": app}, false},
 		{"notes", map[string]any{"azp": "gone", "scope": "profile " + keycloak.AppToolsScope}, false},
