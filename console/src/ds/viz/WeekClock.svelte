@@ -3,9 +3,10 @@
   // side, the night on top and the evening below. A ring is an agent's
   // change, a dot a person's; what the filter leaves out fades. A day is a
   // button that narrows the list to it.
-  import { clusters, type Day } from "../../lib/weeklog";
+  import { clusters, type Day, type Mark } from "../../lib/weeklog";
 
-  let { days, picked = "", onpick }: { days: Day[]; picked?: string; onpick: (key: string) => void } = $props();
+  // plan: what is planned for the next days, one more column at the right, its marks dashed rings.
+  let { days, picked = "", onpick, plan }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[] } = $props();
   const now = new Date();
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   // A cluster shows at most this many marks; the rest is a count.
@@ -13,7 +14,7 @@
   const top = (h: number) => `${((h / 24) * 100).toFixed(1)}%`;
 </script>
 
-<div class="wkp" role="group" aria-label="The week by day and time of day" style:--n={days.length}>
+<div class="wkp" role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d (d.key)}
     <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
@@ -30,8 +31,23 @@
       <span class="wk-l">{d.label}</span>
     </button>
   {/each}
+  {#if plan?.length}
+    {@const hits = plan.filter((m) => m.hit).length}
+    <button type="button" class="wk-c fut" class:on={picked === "plan"} aria-pressed={picked === "plan"} title="Planned: {hits} of {plan.length}" aria-label="Planned: {hits} of {plan.length}" onclick={() => onpick(picked === "plan" ? "" : "plan")}>
+      <span class="wk-b">
+        {#each clusters(plan) as g, gi (gi)}
+          {@const shown = g.slice(0, MAX)}
+          {#each shown as m, j (j)}
+            <i class="wk-m pl" class:off={!m.hit} style:top={top(g[0]!.hour)} style:--o={j - (shown.length - 1) / 2} title={m.text}></i>
+          {/each}
+          {#if g.length > MAX}<b class="wk-n" style:top={top(g[0]!.hour)}>+{g.length - MAX}</b>{/if}
+        {/each}
+      </span>
+      <span class="wk-l">Planned</span>
+    </button>
+  {/if}
 </div>
-<div class="wk-k"><span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span><span class="wk-h">Tap a day to read only it.</span></div>
+<div class="wk-k"><span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
 
 <style>
   .wkp {
@@ -127,6 +143,13 @@
     background: linear-gradient(45deg, var(--g1), var(--g2), var(--g3), var(--g4));
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.1px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.1px));
+  }
+  .wk-m.pl {
+    border: 1.5px dashed var(--t2);
+    background: none;
+  }
+  .wk-c.fut .wk-l {
+    font-style: italic;
   }
   .wk-m.off {
     opacity: 0.16;
