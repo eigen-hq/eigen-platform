@@ -5619,7 +5619,7 @@ paths:
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
-        "202": {description: Looking, or what it found., content: {application/json: {schema: {$ref: "#/components/schemas/BackupChanges"}}}}
+        "202": {description: "Looking, or what it found.", content: {application/json: {schema: {$ref: "#/components/schemas/BackupChanges"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
